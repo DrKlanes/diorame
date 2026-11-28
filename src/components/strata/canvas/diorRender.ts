@@ -59,7 +59,7 @@ function loadFonts(shapes: readonly Shape[]): Promise<unknown> {
 }
 
 let paperLoad: Promise<HTMLImageElement> | null = null;
-function loadPaper(): Promise<HTMLImageElement> {
+export function loadPaper(): Promise<HTMLImageElement> {
 	paperLoad ??= new Promise<HTMLImageElement>((resolve, reject) => {
 		const img = new Image();
 		img.crossOrigin = 'anonymous'; // drawn into the result: an untainted canvas the caller can read
@@ -73,7 +73,7 @@ function loadPaper(): Promise<HTMLImageElement> {
 // The project as the app holds it after opening it: the real LOAD_PROJECT (saved values rule, defaults fill gaps), seen in
 // DRAW at zoom 1 with every FX off (DRAW draws none, and Super Riso would load its engine for nothing).
 const states = new WeakMap<object, AppState>();
-function stateOf(project: DiorProject): AppState {
+export function stateOf(project: DiorProject): AppState {
 	let s = states.get(project);
 	if (!s) {
 		const meta = readProjectMeta(project.meta) ?? createProjectMeta();
@@ -85,7 +85,7 @@ function stateOf(project: DiorProject): AppState {
 	return s;
 }
 
-const byZ = (shapes: readonly Shape[]) => {
+export const byZ = (shapes: readonly Shape[]) => {
 	const map = new Map<number, Shape[]>();
 	for (const s of shapes) { if (!map.has(s.zIndex)) map.set(s.zIndex, []); map.get(s.zIndex)!.push(s); }
 	return map;
@@ -94,7 +94,7 @@ const byZ = (shapes: readonly Shape[]) => {
 // x0, y0: where the frame's corner falls in DRAW coordinates (offset from the world origin, zoom 1).
 type Frame = { x0: number; y0: number; width: number; height: number };
 const frames = new WeakMap<object, Frame>();
-function frame(project: DiorProject): Frame {
+export function frame(project: DiorProject): Frame {
 	let f = frames.get(project);
 	if (f) return f;
 	const state = stateOf(project);

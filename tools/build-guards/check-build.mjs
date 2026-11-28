@@ -1,7 +1,7 @@
 // Build guards (v3.26.91), run by `npm run build` after both Vite builds (and so by the CI before every deploy).
 // Fails the build when:
 //  1. build/dior-render.js stops being self-contained: it imports a chunk (static or dynamic), it does not export exactly
-//     frameOf, parseDior and renderDior, or a file it points at (new URL(..., import.meta.url)) is missing. The Super
+//     frameOf, parseDior, renderDior and paletteOf (v3.26.109), or a file it points at (new URL(..., import.meta.url)) is missing. The Super
 //     Riso Lab imports it from another domain and a cached copy must survive the next deploy (REFERENCE.md §8).
 //  2. the service-worker precache grows: total over PRECACHE_MAX_BYTES, one file over FILE_MAX_BYTES, an image over
 //     IMAGE_MAX_BYTES or any video. Heavy media go to runtime caching or the network, never to the precache (every
@@ -16,7 +16,7 @@ export const FILE_MAX_BYTES = 1024 * 1024;
 export const IMAGE_MAX_BYTES = 300 * 1024;
 const MEDIA = /\.(mp4|webm|mov|m4v|mp3|wav|ogg)$/i;
 const IMAGE = /\.(png|jpe?g|webp|avif|gif)$/i;
-export const CONTRACT = ['frameOf', 'parseDior', 'renderDior'];
+export const CONTRACT = ['frameOf', 'paletteOf', 'parseDior', 'renderDior'];
 
 /** Problems of dior-render.js's text. `exists(rel)` tells whether a file next to it exists. */
 export function checkDiorRender(code, exists = () => true) {

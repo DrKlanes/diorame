@@ -7,14 +7,14 @@ import { checkDiorRender, checkPrecache, precacheUrls } from '../tools/build-gua
 // https://diorame.dumaker.com/dior-render.js as served by v3.26.87: it only re-exported hashed chunks, which the next
 // deploy deleted, so a copy cached by the browser or the CDN imported files that no longer existed.
 const DIOR_RENDER_3_26_87 = 'import{frameOf as f,parseDior as i,renderDior as m}from"./assets/diorRender-DjgoZQIQ.js";import"./assets/inknut-antiqua-latin-700-normal-VPLnRFzO.js";export{f as frameOf,i as parseDior,m as renderDior};';
-const SELF_CONTAINED = 'const Ya="/assets/texture-paper-UDnKwmuf.png";const E=e=>new URL(e,import.meta.url).href;function of(){}async function nf(){}async function rf(){}export{of as frameOf,nf as parseDior,rf as renderDior};';
+const SELF_CONTAINED = 'const Ya="/assets/texture-paper-UDnKwmuf.png";const E=e=>new URL(e,import.meta.url).href;function of(){}async function nf(){}async function rf(){}async function pf(){}export{of as frameOf,nf as parseDior,rf as renderDior,pf as paletteOf};';
 
 describe('build guard · dior-render.js', () => {
 	it('fails on the v3.26.87 file (imports hashed chunks)', () => {
 		const problems: string[] = checkDiorRender(DIOR_RENDER_3_26_87);
 		expect(problems.some(p => p.includes('imports other modules'))).toBe(true);
 	});
-	it('passes a self-contained file with exactly the three exports', () => {
+	it('passes a self-contained file with exactly the four exports', () => {
 		expect(checkDiorRender(SELF_CONTAINED, () => true)).toEqual([]);
 	});
 	it('fails on a dynamic import()', () => {
@@ -22,6 +22,7 @@ describe('build guard · dior-render.js', () => {
 	});
 	it('fails when an export of the contract is missing or one is added', () => {
 		expect(checkDiorRender(SELF_CONTAINED.replace(',rf as renderDior', '')).some((p: string) => p.includes('contract'))).toBe(true);
+		expect(checkDiorRender(SELF_CONTAINED.replace(',pf as paletteOf', '')).some((p: string) => p.includes('contract'))).toBe(true);
 		expect(checkDiorRender(SELF_CONTAINED.replace('rf as renderDior', 'rf as renderDior,of as version')).some((p: string) => p.includes('contract'))).toBe(true);
 	});
 	it('fails when a file it points at is not in the build', () => {
