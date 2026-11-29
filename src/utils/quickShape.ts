@@ -6,6 +6,8 @@ import type { Point } from '../types/strataTypes';
 import {
 	QUICKSHAPE_MIN_SIZE_PX, QUICKSHAPE_LINE_STRAIGHTEN_DEG, QUICKSHAPE_RECT_STRAIGHTEN_DEG, QUICKSHAPE_ELLIPSE_STRAIGHTEN_DEG,
 	QUICKSHAPE_SQUARE_TOLERANCE, QUICKSHAPE_CIRCLE_TOLERANCE, QUICKSHAPE_PERFECT_LINE_STEP_DEG,
+	QUICKSHAPE_BLOB_SIDE_PARALLEL_DEG, QUICKSHAPE_BLOB_SIDE_LENGTH_TOLERANCE, QUICKSHAPE_BLOB_SIDE_SQUARE_DEG,
+	QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD,
 } from '../constants/quickShape';
 
 type XY = { x: number; y: number };
@@ -21,7 +23,7 @@ export type QuickShape = { fit: QuickShapeFit; start: XY; sign: 1 | -1 };
 export type RecognizeOptions = {
 	/** CSS px of the screen per world unit on the active layer (zoom × projection). */
 	pxPerWorld: number;
-	/** Blob: only closed shapes (a filled line has no area). */
+	/** Blob: only closed shapes (a filled line has no area), and the fill closes the stroke end → start (v3.26.113). */
 	closedOnly?: boolean;
 };
 
@@ -171,6 +173,42 @@ const fitEllipse = (body: XY[], fill: number): QuickShapeFit | null => {
 	return { kind: 'ellipse', cx: c.x, cy: c.y, rx, ry, angle, circle };
 };
 
+/** Angle between two segments taken as lines: 0 (parallel) … π/2 (perpendicular). */
+const lineAngle = (a: XY, b: XY, c: XY, d: XY) => {
+	const t = Math.abs(Math.atan2(b.y - a.y, b.x - a.x) - Math.atan2(d.y - c.y, d.x - c.x)) % Math.PI;
+	return Math.min(t, Math.PI - t);
+};
+
+/**
+ * Blob with its ends far apart (v3.26.113): the hand drew three sides of a rectangle, a «U», and the chord end → start
+ * that the fill closes it with has to be a believable fourth one — parallel to the opposite side, about as long, and
+ * square to the two sides next to it. Those three are the hand's own, read between the samples nearest to the box's
+ * corners.
+ */
+const closesAsFourthSide = (r: XY[], box: ReturnType<typeof minAreaRect>): boolean => {
+	const start = r[0], end = r[r.length - 1];
+	const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([su, sv]) => fromFrame(su * box.w / 2, sv * box.h / 2, box.cx, box.cy, box.angle));
+	// The side of the box the chord stands for: the one whose middle is nearest to the chord's.
+	const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+	let k = 0, kd = Infinity;
+	for (let i = 0; i < 4; i++) {
+		const a = corners[i], b = corners[(i + 1) % 4];
+		const d = dist(mid, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+		if (d < kd) { kd = d; k = i; }
+	}
+	// Where the hand went through the two corners of the opposite side, in the order it drew them.
+	const [i, j] = [corners[(k + 2) % 4], corners[(k + 3) % 4]]
+		.map(c => r.reduce((best, q, n) => dist(q, c) < dist(r[best], c) ? n : best, 0))
+		.sort((a, b) => a - b);
+	const p = r[i], q = r[j];
+	const opposite = dist(p, q);
+	if (opposite === 0 || dist(start, p) === 0 || dist(q, end) === 0) return false;
+	const square = (a: XY, b: XY) => Math.PI / 2 - lineAngle(end, start, a, b) <= QUICKSHAPE_BLOB_SIDE_SQUARE_DEG * DEG;
+	return lineAngle(end, start, p, q) <= QUICKSHAPE_BLOB_SIDE_PARALLEL_DEG * DEG
+		&& Math.abs(dist(end, start) - opposite) <= QUICKSHAPE_BLOB_SIDE_LENGTH_TOLERANCE * opposite
+		&& square(start, p) && square(q, end);
+};
+
 /** The shape a held stroke is read as, or null (the stroke stays as drawn). */
 export const recognizeQuickShape = (points: readonly Point[], opts: RecognizeOptions): QuickShape | null => {
 	const hand: XY[] = points.map(p => ({ x: p.x, y: p.y }));
@@ -197,11 +235,14 @@ export const recognizeQuickShape = (points: readonly Point[], opts: RecognizeOpt
 		}
 	}
 
-	if (!body) {
-		if (opts.closedOnly) return null;
+	if (!body && !opts.closedOnly) {
 		const fit = fitLine(r, hand);
 		return fit ? { fit, start, sign: 1 } : null;
 	}
+	// Blob closes every stroke with the chord end → start. Where that chord is all that closes it, the shape has to
+	// answer for it: a fourth side for a rectangle, a small part of the outline for an ellipse.
+	const byChord = !body;
+	body ??= r;
 
 	const hull = convexHull(body);
 	if (hull.length < 3) return null;
@@ -212,7 +253,11 @@ export const recognizeQuickShape = (points: readonly Point[], opts: RecognizeOpt
 	const sign: 1 | -1 = loopArea >= 0 ? 1 : -1;
 	const box = minAreaRect(hull);
 	const fill = hullArea / box.area;
-	const fit = fitRect(body, dense, box, fill) ?? fitEllipse(resample(body, RESAMPLE), fill);
+	let rect = fitRect(body, dense, box, fill);
+	if (rect && byChord && !closesAsFourthSide(r, box)) rect = null;
+	const chord = dist(start, hand[hand.length - 1]);
+	const longChord = byChord && chord > QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD * (arcLength(r) + chord);
+	const fit = rect ?? (longChord ? null : fitEllipse(resample(body, RESAMPLE), fill));
 	return fit ? { fit, start, sign } : null;
 };
 

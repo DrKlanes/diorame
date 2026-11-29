@@ -18,6 +18,17 @@ export const QUICKSHAPE_SQUARE_TOLERANCE = 0.06;
 /** Perfect: an ellipse whose axes differ by at most this fraction becomes a circle. */
 export const QUICKSHAPE_CIRCLE_TOLERANCE = 0.08;
 
+// Blob closes every stroke with the chord end → start (v3.26.113). These apply only when that chord is all that closes
+// it (the ends are neither near each other nor overshot): a «U» held still is a rectangle.
+/** The chord is a rectangle's fourth side only if parallel to the opposite side within this angle… */
+export const QUICKSHAPE_BLOB_SIDE_PARALLEL_DEG = 10;
+/** …its length within this fraction of the opposite side's… */
+export const QUICKSHAPE_BLOB_SIDE_LENGTH_TOLERANCE = 0.2;
+/** …and square to each of the two sides next to it within this angle. */
+export const QUICKSHAPE_BLOB_SIDE_SQUARE_DEG = 15;
+/** An ellipse only if the chord is at most this fraction of the closed outline (stroke + chord). */
+export const QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD = 0.25;
+
 /** Perfect form (Shift held, or the «Forma perfecta» switch, v3.26.111): a line is laid on a multiple of this angle. */
 export const QUICKSHAPE_PERFECT_LINE_STEP_DEG = 15;
 
