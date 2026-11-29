@@ -149,11 +149,11 @@ export function buildSheet() {
 	};
 	const ADJUST: { name: string; path: P[]; kind: string; adjust: (s: QuickShape, g: P) => QuickShape; want: (s: QuickShape) => boolean }[] = [
 		{ name: 'rect girado 25° ×0,8', path: rect(190, 120), kind: 'rect', adjust: (s, g) => around(s, g, 25, 0.8), want: s => s.fit.kind === 'rect' && Math.abs(s.fit.angle * 180 / Math.PI - 25) < 1e-6 },
-		{ name: 'rect girado 5° → imán 0°', path: rect(190, 120), kind: 'rect', adjust: (s, g) => around(s, g, 5, 1), want: s => s.fit.kind === 'rect' && s.fit.angle === 0 },
+		{ name: 'rect girado 5° sin imán', path: rect(190, 120), kind: 'rect', adjust: (s, g) => around(s, g, 5, 1), want: s => s.fit.kind === 'rect' && Math.abs(s.fit.angle * 180 / Math.PI - 5) < 1e-6 },
 		{ name: 'elipse girada 40° ×1,2', path: ell(90, 50), kind: 'ellipse', adjust: (s, g) => around(s, g, 40, 1.2), want: s => s.fit.kind === 'ellipse' && Math.abs(s.fit.angle * 180 / Math.PI - 40) < 1e-6 },
 		{ name: 'círculo ×0,6 sigue círculo', path: ell(80, 76), kind: 'ellipse', adjust: (s, g) => around(s, g, 0, 0.6), want: s => s.fit.kind === 'ellipse' && s.fit.rx === s.fit.ry },
 		{ name: 'línea: el final sigue', path: [{ x: -100, y: 0 }, { x: 100, y: 0 }], kind: 'line', adjust: (s, g) => adjustQuickShape(s, g, { x: g.x - 60, y: g.y + 90 }), want: s => s.fit.kind === 'line' && Math.abs(s.fit.a.x - s.start.x) < 1e-9 },
-		{ name: 'línea a 43° → imán 45°', path: [{ x: -100, y: 0 }, { x: 100, y: 0 }], kind: 'line', adjust: (s, g) => { if (s.fit.kind !== 'line') return s; const L = Math.hypot(s.fit.b.x - s.fit.a.x, s.fit.b.y - s.fit.a.y), a = 43 * Math.PI / 180; return adjustQuickShape(s, g, { x: g.x + s.fit.a.x + L * Math.cos(a) - s.fit.b.x, y: g.y + s.fit.a.y + L * Math.sin(a) - s.fit.b.y }); }, want: s => s.fit.kind === 'line' && Math.abs(Math.atan2(s.fit.b.y - s.fit.a.y, s.fit.b.x - s.fit.a.x) * 180 / Math.PI - 45) < 1e-6 },
+		{ name: 'línea a 43° sin imán', path: [{ x: -100, y: 0 }, { x: 100, y: 0 }], kind: 'line', adjust: (s, g) => { if (s.fit.kind !== 'line') return s; const L = Math.hypot(s.fit.b.x - s.fit.a.x, s.fit.b.y - s.fit.a.y), a = 43 * Math.PI / 180; return adjustQuickShape(s, g, { x: g.x + s.fit.a.x + L * Math.cos(a) - s.fit.b.x, y: g.y + s.fit.a.y + L * Math.sin(a) - s.fit.b.y }); }, want: s => s.fit.kind === 'line' && Math.abs(Math.atan2(s.fit.b.y - s.fit.a.y, s.fit.b.x - s.fit.a.x) * 180 / Math.PI - 43) < 1e-6 },
 	];
 	ADJUST.forEach((c, i) => {
 		const before = checks.length;

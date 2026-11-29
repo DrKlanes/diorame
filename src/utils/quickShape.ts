@@ -293,27 +293,21 @@ export const quickShapeOutline = (shape: QuickShape, opts: OutlineOptions): Poin
  * - Closed shapes: the centre is the pivot; the pointer's angle around it (relative to the grab's) turns the shape
  *   and its distance (relative to the grab's) scales it uniformly — proportions never change, so a square stays a
  *   square and a circle a circle. The start the seam is placed from turns and scales with it.
- * - Magnet: the same straightening as the recognizer (lines on 0°/45°/90° within ±4°, rectangles and ellipses on
- *   0°/90° within ±7°); outside that band the angle is free, so nothing gets stuck.
+ * - No magnet (v3.26.112): angle and size are free. The straightening of the recognizer happens at the snap only, and
+ *   the adjustment starts from that straightened angle; exact angles are asked for (perfectQuickShape).
  */
 export const adjustQuickShape = (shape: QuickShape, grab: XY, pointer: XY): QuickShape => {
 	const { fit } = shape;
 	if (fit.kind === 'line') {
-		const bx = fit.b.x + pointer.x - grab.x, by = fit.b.y + pointer.y - grab.y;
-		const L = Math.hypot(bx - fit.a.x, by - fit.a.y);
-		if (L < 1e-6) return { ...shape, fit: { ...fit, b: { x: bx, y: by } } };
-		const angle = straighten(Math.atan2(by - fit.a.y, bx - fit.a.x), 45 * DEG, QUICKSHAPE_LINE_STRAIGHTEN_DEG * DEG);
-		return { ...shape, fit: { ...fit, b: { x: fit.a.x + Math.cos(angle) * L, y: fit.a.y + Math.sin(angle) * L } } };
+		return { ...shape, fit: { ...fit, b: { x: fit.b.x + pointer.x - grab.x, y: fit.b.y + pointer.y - grab.y } } };
 	}
 	const { cx, cy } = fit;
 	const r0 = Math.hypot(grab.x - cx, grab.y - cy);
 	if (r0 < 1e-6) return shape;
 	const k = Math.max(0.02, Math.hypot(pointer.x - cx, pointer.y - cy) / r0);
 	const turn = Math.atan2(pointer.y - cy, pointer.x - cx) - Math.atan2(grab.y - cy, grab.x - cx);
-	const tol = (fit.kind === 'rect' ? QUICKSHAPE_RECT_STRAIGHTEN_DEG : QUICKSHAPE_ELLIPSE_STRAIGHTEN_DEG) * DEG;
-	const angle = straighten(fit.angle + turn, Math.PI / 2, tol);
-	const applied = angle - fit.angle;
-	const sx = shape.start.x - cx, sy = shape.start.y - cy, c = Math.cos(applied), s = Math.sin(applied);
+	const angle = fit.angle + turn;
+	const sx = shape.start.x - cx, sy = shape.start.y - cy, c = Math.cos(turn), s = Math.sin(turn);
 	const start = { x: cx + k * (sx * c - sy * s), y: cy + k * (sx * s + sy * c) };
 	const next: QuickShapeFit = fit.kind === 'rect'
 		? { ...fit, angle, w: fit.w * k, h: fit.h * k }

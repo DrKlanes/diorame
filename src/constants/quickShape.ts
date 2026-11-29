@@ -8,7 +8,7 @@ export const QUICKSHAPE_STILL_RADIUS_PX = 6;
 /** Smallest stroke recognized: the larger side of its box, in CSS px of the screen (a line: its length). */
 export const QUICKSHAPE_MIN_SIZE_PX = 40;
 
-/** Straightening, at the snap and as the magnet while adjusting: a line within this many degrees of 0°/45°/90° is laid on it. */
+/** Straightening, at the snap only (the adjustment is free): a line within this many degrees of 0°/45°/90° is laid on it. */
 export const QUICKSHAPE_LINE_STRAIGHTEN_DEG = 4;
 /** Straightening: a rectangle (and an ellipse) within this many degrees of 0°/90° is laid square. */
 export const QUICKSHAPE_RECT_STRAIGHTEN_DEG = 7;

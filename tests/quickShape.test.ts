@@ -203,13 +203,6 @@ describe('QuickShape · ajuste mientras se mantiene', () => {
 		expect(q.fit.a).toEqual({ x: 0, y: 0 });
 		expect(q.fit.b.x).toBeCloseTo(100, 6); expect(q.fit.b.y).toBeCloseTo(150, 6);
 	});
-	it('línea: imán a 45° dentro de ±4°, libre fuera', () => {
-		const L = 200 * Math.SQRT2;
-		const near = adjustQuickShape(line, { x: 200, y: 0 }, { x: L * Math.cos(43 * Math.PI / 180), y: L * Math.sin(43 * Math.PI / 180) });
-		expect(angOf(near)).toBeCloseTo(45, 6);
-		const free = adjustQuickShape(line, { x: 200, y: 0 }, { x: L * Math.cos(40 * Math.PI / 180), y: L * Math.sin(40 * Math.PI / 180) });
-		expect(angOf(free)).toBeCloseTo(40, 6);
-	});
 	it('cerradas: el centro es el pivote; girar el puntero 30° gira la forma 30°; alejarlo ×1,5 la escala ×1,5 sin deformar', () => {
 		const r = Math.hypot(grab.x, grab.y), a0 = Math.atan2(grab.y, grab.x), a1 = a0 + 30 * Math.PI / 180;
 		const q = adjustQuickShape(rect, grab, { x: 1.5 * r * Math.cos(a1), y: 1.5 * r * Math.sin(a1) });
@@ -220,11 +213,43 @@ describe('QuickShape · ajuste mientras se mantiene', () => {
 		// The seam's start turns and scales with it.
 		expect(Math.hypot(q.start.x, q.start.y)).toBeCloseTo(1.5 * Math.hypot(rect.start.x, rect.start.y), 6);
 	});
-	it('rectángulo: imán a 0°/90° dentro de ±7°, libre fuera', () => {
-		const at = (d: number) => { const a = Math.atan2(grab.y, grab.x) + d * Math.PI / 180, r = Math.hypot(grab.x, grab.y); return { x: r * Math.cos(a), y: r * Math.sin(a) }; };
-		expect(angOf(adjustQuickShape(rect, grab, at(6)))).toBeCloseTo(0, 6);
-		expect(angOf(adjustQuickShape(rect, grab, at(8)))).toBeCloseTo(8, 6);
-		expect(angOf(adjustQuickShape(rect, grab, at(85)))).toBeCloseTo(90, 6);
+	// v3.26.112: no magnet. From a real snap (recognizer, with its straightening), any angle can be reached exactly,
+	// and the first move starts from the straightened angle.
+	it('sin imán · línea enderezada a 0° al engancharse: se deja a 2°, 43°, 88° y 91° exactos', () => {
+		const hand = sample(rotate([{ x: 0, y: 0 }, { x: 300, y: 0 }], 2), { noise: 1, seed: 5 });
+		const snap = recognizeQuickShape(hand, PX1)!;
+		const from = hand[hand.length - 1];
+		if (snap.fit.kind !== 'line') throw new Error('line expected');
+		expect(angOf(snap)).toBeCloseTo(0, 9);
+		const { a, b } = snap.fit, L = Math.hypot(b.x - a.x, b.y - a.y);
+		for (const want of [2, 43, 88, 91]) {
+			const r = want * Math.PI / 180;
+			// The pointer moves by what the end has to move.
+			const q = adjustQuickShape(snap, from, { x: from.x + a.x + L * Math.cos(r) - b.x, y: from.y + a.y + L * Math.sin(r) - b.y });
+			expect(angOf(q)).toBeCloseTo(want, 9);
+		}
+		// First move, half a unit across: off 0° at once, by just that much.
+		expect(angOf(adjustQuickShape(snap, from, { x: from.x, y: from.y + 0.5 }))).toBeCloseTo(deg(Math.atan2(0.5, L)), 9);
+	});
+	it.each(['rect', 'ellipse'] as const)('sin imán · %s enderezada a 0° al engancharse: se deja a 0,2°, 3° y 86° exactos, con escala libre', (want) => {
+		const path = want === 'rect' ? rotate(rectPath(240, 140), 5, 120, 70) : rotate(ellipsePath(100, 55, 150, 100), 5, 150, 100);
+		const hand = sample(path, { noise: 1, seed: 9 });
+		const snap = recognizeQuickShape(hand, PX1)!;
+		const from = hand[hand.length - 1];
+		if (snap.fit.kind === 'line' || snap.fit.kind !== want) throw new Error(`${want} expected`);
+		expect(snap.fit.angle).toBe(0);
+		const { cx, cy } = snap.fit;
+		const turned = (d: number, k: number) => {
+			const a = Math.atan2(from.y - cy, from.x - cx) + d * Math.PI / 180, r = k * Math.hypot(from.x - cx, from.y - cy);
+			return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
+		};
+		for (const d of [0.2, 3, 86]) {
+			const q = adjustQuickShape(snap, from, turned(d, 1.013));
+			if (q.fit.kind === 'line') throw new Error('closed expected');
+			expect(deg(q.fit.angle)).toBeCloseTo(d, 9);
+			const size = (f: typeof q.fit) => f.kind === 'rect' ? f.w : f.rx;
+			expect(size(q.fit) / size(snap.fit)).toBeCloseTo(1.013, 9);
+		}
 	});
 	it('un círculo sigue siendo círculo; un cuadrado, cuadrado', () => {
 		const q = adjustQuickShape(circ, { x: 80, y: 0 }, { x: 0, y: 120 });
