@@ -59,9 +59,8 @@ const moveSetup: Pick<HandlerScenario, 'state' | 'setup'> = { state: { tool: 'mo
 const withHandles = ref('transformHandlesRef', HANDLES);
 const brush = (brushMode: AppState['brushMode'], extra: Partial<AppState> = {}): Partial<AppState> => ({ tool: 'brush', brushMode, ...extra });
 
-/** A rectangle drawn by hand from (x0, y0) to (x1, y1), starting on its top side and running on past the start. */
-const handRect = (x0: number, y0: number, x1: number, y1: number): [number, number][] => {
-	const path: [number, number][] = [[x0 + 40, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0], [x0 + 60, y0]];
+/** A polyline drawn by hand: a sample every ≤ 40 units, with a little tremor. */
+const handPath = (path: [number, number][]): [number, number][] => {
 	const out: [number, number][] = [path[0]];
 	for (let i = 1; i < path.length; i++) {
 		const [ax, ay] = path[i - 1], [bx, by] = path[i], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 40);
@@ -69,7 +68,18 @@ const handRect = (x0: number, y0: number, x1: number, y1: number): [number, numb
 	}
 	return out;
 };
+/** A rectangle drawn by hand from (x0, y0) to (x1, y1), starting on its top side and running on past the start. */
+const handRect = (x0: number, y0: number, x1: number, y1: number): [number, number][] =>
+	handPath([[x0 + 40, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0], [x0 + 60, y0]]);
 const RECT = handRect(-100, -60, 100, 60);
+/** Three sides of that rectangle, a «U»: its two ends stay far apart. */
+const U = handPath([[-100, -60], [-100, 60], [100, 60], [100, -60]]);
+/** Two sides, an «L», and a «C»: 240° of a circle of radius 90. */
+const ELL = handPath([[-100, -60], [-100, 60], [100, 60]]);
+const CEE: [number, number][] = Array.from({ length: 17 }, (_, i) => {
+	const t = (60 + i * 15) * Math.PI / 180;
+	return [90 * Math.cos(t), 90 * Math.sin(t)] as [number, number];
+});
 const LINE: [number, number][] = Array.from({ length: 11 }, (_, i) => [-100 + i * 20, 3 * Math.sin(i)] as [number, number]);
 /** down → moves, no release: the stroke is still held. */
 /** An ellipse drawn by hand (110 × 60), from its top, one step on past the start. */
@@ -301,6 +311,19 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'quickshape/ink/line/perfect-switch/15deg', state: brush('ink', { quickShapePerfect: true } as Partial<AppState>), steps: [...hold(LINE), tick(600), p('move', 120, 40), p('up', 120, 40)] },
 	{ name: 'quickshape/blob/rect/perfect-switch/square', state: { tool: 'blob', quickShapePerfect: true } as Partial<AppState>, steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
 	{ name: 'quickshape/ink/rect/perfect-switch/hold-to-shape-off', state: brush('ink', { quickShapeEnabled: false, quickShapePerfect: true } as Partial<AppState>), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	// Blob closes every stroke end → start (v3.26.113): three sides held still are a rectangle. Frozen with the handlers
+	// and the recognizer of v3.26.112, where a «U» stayed as drawn; the «C», the «L», Brush and the stroke with no pause
+	// must come out the same after it.
+	{ name: 'quickshape/blob/u/held/snaps', state: { tool: 'blob' }, steps: [...hold(U), tick(600), p('up', ...last(U))] },
+	{ name: 'quickshape/blob/u/held/rotate-and-scale', state: { tool: 'blob' }, steps: [...hold(U), tick(600), p('move', 150, -40), p('move', 130, 80), p('up', 130, 80)] },
+	{ name: 'quickshape/blob/u/held/shift/square', state: { tool: 'blob' }, steps: [...hold(U), tick(600), key('Shift'), p('up', ...last(U), { shift: true })] },
+	{ name: 'quickshape/blob/u/held/esc/back-to-hand', state: { tool: 'blob' }, steps: [...hold(U), tick(600), key('Escape'), p('move', 100, -90), tick(600), p('up', 100, -90)] },
+	{ name: 'quickshape/blob/u/perfect-switch/square', state: { tool: 'blob', quickShapePerfect: true } as Partial<AppState>, steps: [...hold(U), tick(600), p('up', ...last(U))] },
+	{ name: 'quickshape/blob/u/held/smoothing-symmetry', state: { tool: 'blob', blobSmoothing: true, isSymmetryEnabled: true }, steps: [...hold(U, { type: 'pen' }), tick(600), p('up', ...last(U), { type: 'pen' })] },
+	{ name: 'quickshape/blob/u/no-pause/stays-as-drawn', state: { tool: 'blob' }, steps: [...hold(U), tick(300), p('up', ...last(U))] },
+	{ name: 'quickshape/blob/c/held/stays', state: { tool: 'blob' }, steps: [...hold(CEE), tick(600), p('up', ...last(CEE))] },
+	{ name: 'quickshape/blob/l/held/stays', state: { tool: 'blob' }, steps: [...hold(ELL), tick(600), p('up', ...last(ELL))] },
+	{ name: 'quickshape/ink/u/held/stays', state: brush('ink'), steps: [...hold(U), tick(600), p('up', ...last(U))] },
 	{ name: 'flat/pen/pan/palm-lands/pan-not-reseeded', state: cinema('flat', { drawingPan: { x: 12, y: -7 } }), steps: [
 		p('down', 0, 0, { type: 'pen', id: 2 }), p('move', 30, -20, { type: 'pen', id: 2 }),
 		touch('start', [200, 200]), p('down', 200, 200, { type: 'touch', id: 7 }),
