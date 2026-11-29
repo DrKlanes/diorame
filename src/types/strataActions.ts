@@ -34,6 +34,7 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 export type Action =
 	| { type: 'ADD_SHAPE'; payload: Shape }
 	| { type: 'ADD_SHAPES'; payload: Shape[] }
+	| { type: 'ADD_QUICKSHAPE'; payload: { hand: Shape[]; shape: Shape[] } }
 	| { type: 'UNDO' }
 	| { type: 'REDO' }
 	| { type: 'SET_MODE'; payload: AppMode }
@@ -91,6 +92,7 @@ export type Action =
 	| { type: 'TOGGLE_DRAW_INSIDE' }
 	| { type: 'TOGGLE_ORGANIC_MODE' }
 	| { type: 'TOGGLE_BLOB_SMOOTHING' }
+	| { type: 'TOGGLE_QUICKSHAPE' }
 	| { type: 'SET_BRUSH_THICKNESS'; payload: number }
 	| { type: 'SET_BRUSH_THICKNESS_PREVIEW'; payload: number }
 	| { type: 'COMMIT_BRUSH_THICKNESS' }

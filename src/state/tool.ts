@@ -3,6 +3,7 @@
 // (exclusive), and whether a stroke is in progress. No undo step, and choosing a tool does not dirty (CLAUDE.md, the
 // decided exception). Out of StrataContext.tsx (v3.26.35, refactor phase 3B), moved as it was.
 import { playSound } from '../utils/soundManager';
+import { writeQuickShapeEnabled } from '../constants/quickShape';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -76,4 +77,12 @@ export function toggleBlobSmoothing(state: AppState): AppState {
 		blobSmoothing: !state.blobSmoothing,
 		isOrganicMode: state.blobSmoothing ? state.isOrganicMode : false
 	};
+}
+
+// «Formas al mantener» (v3.26.110): a preference of this browser, like the grid — persisted in localStorage, never in the
+// .dior, the history or isDirty.
+export function toggleQuickShape(state: AppState): AppState {
+	const quickShapeEnabled = !state.quickShapeEnabled;
+	writeQuickShapeEnabled(quickShapeEnabled);
+	return { ...state, quickShapeEnabled };
 }

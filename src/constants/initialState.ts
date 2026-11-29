@@ -1,11 +1,12 @@
 // The state a new session starts from. Out of StrataContext.tsx (v3.26.14, refactor phase 2d), which
 // re-exports it. As before, evaluated once when the module loads: a fresh project identity
-// (createProjectMeta) and the grid preference read from localStorage.
+// (createProjectMeta) and the grid and QuickShape preferences read from localStorage.
 import type { AppState } from '../types/strataTypes';
 import { FIXED_PALETTE } from './palette';
 import { SUPER_RISO_DEFAULTS } from './superRiso';
 import { UNTITLED_PROJECT_SENTINEL } from './project';
 import { createProjectMeta } from '../utils/projectMeta';
+import { readQuickShapeEnabled } from './quickShape';
 
 export const initialState: AppState = {
 	shapes: [],
@@ -107,6 +108,7 @@ export const initialState: AppState = {
 	isDrawInside: false,
 	isOrganicMode: false,
 	blobSmoothing: false,
+	quickShapeEnabled: readQuickShapeEnabled(),
 	currentBrushThickness: 25,
 	brushThicknessBeforePreview: null,
 	brushScaleGesture: null,

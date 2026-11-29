@@ -332,6 +332,7 @@ export interface AppState {
   isDrawInside: boolean; // New: Draw Inside (Alpha Lock) mode
   isOrganicMode: boolean; // New: Organic/Fluid line mode
   blobSmoothing: boolean;
+  quickShapeEnabled: boolean; // «Formas al mantener» (v3.26.110). UI preference persisted in localStorage. NOT in .dior or history
   currentBrushThickness: number; // New: Brush Thickness (continuous value)
   brushThicknessBeforePreview: Shape[] | null; // Store shapes before thickness preview
   brushScaleGesture: { baseThickness: number; k: number } | null; // Transient: an open proportional scale of a «Mixto» layer (v3.26.25)

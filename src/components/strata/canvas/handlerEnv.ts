@@ -5,6 +5,7 @@ import type { TransformRefState, DrawnFrameOptics } from './renderPipeline';
 import type { OrbitState } from './cinematicCamera';
 import type { GizmoHandles } from './drawGizmo';
 import type { TransformMode } from './moveGizmoInteraction';
+import type { QuickShapeGesture } from './quickShapeGesture';
 
 /**
  * What the pointer and touch handlers of the canvas close over (handlers sprint, v3.26.61).
@@ -33,6 +34,8 @@ export type CanvasHandlerEnv = {
 	drawingPressureRef: React.MutableRefObject<number>;
 	organicPhaseRef: React.MutableRefObject<number>;
 	activePointerIdRef: React.MutableRefObject<number | null>;
+	// QuickShape: the stillness timer and, once snapped, the stroke as drawn (canvas/quickShapeGesture.ts)
+	quickShapeRef: React.MutableRefObject<QuickShapeGesture>;
 
 	// Touch gestures, pan and zoom
 	gestureRef: React.MutableRefObject<GestureState>;

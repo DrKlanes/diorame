@@ -1,4 +1,5 @@
 import type React from 'react';
+import { clearQuickShape } from './quickShapeGesture';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { isFlatView } from '../../../utils/flatView';
 import { twoTouchMetrics, threeTouchCenter, hasTapMoved, canStartPinch, tapGestureAction, pinchZoom, pinchPan, orbitTouchPan, orbitTouchRotation, orbitPinchZoomOffset } from './touchGestures';
@@ -18,7 +19,7 @@ import { twoTouchMetrics, threeTouchCenter, hasTapMoved, canStartPinch, tapGestu
  * two-finger tap — current behaviour, pinned by tests/handlers.characterization.test.ts.
  */
 export const createTouchHandlers = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, gestureRef, pinchEndTimestampRef, isPanningRef, orbitRef, transformRef, pendingDeselectRef, setIsDrawing, MAX_PAN } = env;
+	const { state, dispatch, canvasRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, gestureRef, pinchEndTimestampRef, isPanningRef, orbitRef, transformRef, pendingDeselectRef, quickShapeRef, setIsDrawing, MAX_PAN } = env;
 
 	const handleTouchStart = (e: React.TouchEvent) => {
 		if (state.textSession.isActive) return;
@@ -30,6 +31,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 			if (e.touches.length === 2) {
 				setIsDrawing(false);
 				currentPointsRef.current = [];
+				clearQuickShape(quickShapeRef.current);
 				// Flat view: the first finger's plain-drag pan gives way to the pinch (DRAW has no such pan to end).
 				if (isFlatView(state)) isPanningRef.current = false;
 				// A second finger turns this into a multi-touch gesture, so the
@@ -62,6 +64,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 			} else if (e.touches.length === 3) {
 				setIsDrawing(false);
 				currentPointsRef.current = [];
+				clearQuickShape(quickShapeRef.current);
 				if (isFlatView(state)) isPanningRef.current = false;
 				drawingPointerTypeRef.current = null;
 				// Same abandonment as the 2-touch branch above.

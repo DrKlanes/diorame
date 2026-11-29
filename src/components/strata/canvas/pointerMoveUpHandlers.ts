@@ -6,6 +6,7 @@ import { analytics } from '../../../analytics/analytics';
 import { hitTestGizmo, computeMoveTransform, isSignificantTransform, isDragEngaged, transformLayerPayload, isSignificantMove } from './moveGizmoInteraction';
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
+import { trackQuickShape, clearQuickShape } from './quickShapeGesture';
 
 /**
  * The pointermove and pointerup handlers of the canvas. Move: middle-button / Space pan, the live
@@ -27,7 +28,7 @@ import { cursorClassForGizmoMode } from './gizmoCursor';
  * canvas/commitStroke.ts.
  */
 export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, orbitRef, moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN } = env;
+	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, orbitRef, moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, quickShapeRef, setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN } = env;
 
 	const handlePointerMove = (e: React.PointerEvent) => {
 		if (isPanningRef.current) {
@@ -140,6 +141,10 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 				return;
 			}
 
+			// QuickShape (canvas/quickShapeGesture.ts): re-arm the stillness timer; once the stroke has snapped
+			// to a shape, this move adjusts the shape and adds no sample. Radius and sizes are in screen px.
+			if (trackQuickShape(env, e.clientX, e.clientY, worldX, worldY, currentZoom * FL / (FL + activeZ - camZ))) return;
+
 			const lastPoint = currentPointsRef.current[currentPointsRef.current.length - 1];
 			if (!lastPoint) return;
 
@@ -180,6 +185,9 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 
 		try { if(e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); } catch(err) {}
 		activePointerIdRef.current = null;
+		// A recognized shape keeps the stroke as drawn; the timer and the rest die with the gesture, on every path below.
+		const quickShapeHand = quickShapeRef.current.hand;
+		clearQuickShape(quickShapeRef.current);
 
 		// The release that confirms a deselection recorded by the Move selection table, if no
 		// second touch cancelled it in the meantime. Self-contained and unreachable by every
@@ -238,7 +246,14 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 					}
 				// Extracted to canvas/commitStroke.ts
 				const { shapeOriginal, shapeMirrored } = buildStrokeShapes(currentPointsRef.current, state, getActiveZ(state.currentLayerIndex));
-				if (shapeMirrored) {
+				if (quickShapeHand) {
+					// The shape, and one undo step behind it the stroke as drawn (pairs with symmetry).
+					const hand = buildStrokeShapes(quickShapeHand, state, getActiveZ(state.currentLayerIndex));
+					dispatch({ type: 'ADD_QUICKSHAPE', payload: {
+						hand: hand.shapeMirrored ? [hand.shapeOriginal, hand.shapeMirrored] : [hand.shapeOriginal],
+						shape: shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal],
+					} });
+				} else if (shapeMirrored) {
 					dispatch({ type: 'ADD_SHAPES', payload: [shapeOriginal, shapeMirrored] });
 				} else {
 					dispatch({ type: 'ADD_SHAPE', payload: shapeOriginal });

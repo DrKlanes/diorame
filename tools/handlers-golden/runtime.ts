@@ -9,6 +9,7 @@
 // pending when the scenario ends never runs. Code that sets no timer leaves no entry: its traces do not change.
 import { appReducer } from '../../src/state/appReducer';
 import { initialState } from '../../src/constants/initialState';
+import { createQuickShapeGesture } from '../../src/components/strata/canvas/quickShapeGesture';
 import type { AppState, Shape } from '../../src/types/strataTypes';
 import type { HandlerScenario, Step } from '../../tests/helpers/handlerScenarios';
 
@@ -69,6 +70,8 @@ const makeRefs = () => ({
 	hoverGizmoModeRef: { current: null as unknown },
 	activePointerIdRef: { current: null as number | null },
 	pendingDeselectRef: { current: false },
+	// QuickShape (v3.26.110). Not in the snapshot: a revision without it never reads it.
+	quickShapeRef: { current: createQuickShapeGesture() },
 });
 
 const mulberry32 = (seed: number) => () => {

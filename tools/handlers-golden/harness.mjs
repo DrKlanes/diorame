@@ -34,7 +34,7 @@ const ENV_NAMES = [
 	'currentPointsRef', 'isDrawingRef', 'drawingPointerTypeRef', 'pinchEndTimestampRef', 'drawingPressureRef',
 	'gestureRef', 'orbitRef', 'moveRef', 'lastClickTimeRef', 'lastClickPosRef', 'poiMarkerSetAtRef', 'drawnFrameRef',
 	'organicPhaseRef', 'transformRef', 'transformHandlesRef', 'isPanningRef', 'isSpaceDownRef', 'spacePanEngagedRef',
-	'hoverGizmoModeRef', 'activePointerIdRef', 'pendingDeselectRef',
+	'hoverGizmoModeRef', 'activePointerIdRef', 'pendingDeselectRef', 'quickShapeRef',
 	'setCursorOverride', 'setGizmoCursor',
 ];
 const HANDLER_NAMES = [

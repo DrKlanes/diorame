@@ -14,6 +14,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	// Strokes and history
 	{ label: 'ADD_SHAPE', action: { type: 'ADD_SHAPE', payload: stroke('new-a', 'ink', straight(300), 30, 1) } },
 	{ label: 'ADD_SHAPES', action: { type: 'ADD_SHAPES', payload: [stroke('new-b', 'ink', straight(320), 30, 1), blob('new-c', 1, 40)] } },
+	{ label: 'ADD_QUICKSHAPE', action: { type: 'ADD_QUICKSHAPE', payload: { hand: [stroke('qs-hand', 'ink', straight(340), 30, 1)], shape: [stroke('qs-shape', 'ink', straight(345), 30, 1)] } } },
 	{ label: 'UNDO', action: { type: 'UNDO' } },
 	{ label: 'REDO', setup: [{ type: 'UNDO' }], action: { type: 'REDO' } },
 	// Brush thickness and mode
@@ -111,6 +112,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'TOGGLE_DRAW_INSIDE', action: { type: 'TOGGLE_DRAW_INSIDE' } },
 	{ label: 'TOGGLE_ORGANIC_MODE', action: { type: 'TOGGLE_ORGANIC_MODE' } },
 	{ label: 'TOGGLE_BLOB_SMOOTHING', action: { type: 'TOGGLE_BLOB_SMOOTHING' } },
+	{ label: 'TOGGLE_QUICKSHAPE', action: { type: 'TOGGLE_QUICKSHAPE' } },
 	{ label: 'SET_TOOL', action: { type: 'SET_TOOL', payload: 'move' } },
 	{ label: 'TOGGLE_DARK_MODE', action: { type: 'TOGGLE_DARK_MODE' } },
 	{ label: 'REQUEST_EXPORT', action: { type: 'REQUEST_EXPORT', payload: 'png' } },

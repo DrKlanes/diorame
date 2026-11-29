@@ -7,6 +7,7 @@ import type { CanvasHandlerEnv } from './canvas/handlerEnv';
 import { createPointerMoveUpHandlers } from './canvas/pointerMoveUpHandlers';
 import { createPointerDownHandler } from './canvas/pointerDownHandler';
 import { createTouchHandlers } from './canvas/touchHandlers';
+import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from './canvas/quickShapeGesture';
 import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
 import paperTexture from "figma:asset/texture-paper.png";
 import grungeTexture from "figma:asset/texture-grunge.png";
@@ -44,6 +45,7 @@ export const StrataCanvas = () => {
 	// --- Refs ---
 	const stateRef = useRef(state);
 	const currentPointsRef = useRef<Point[]>([]);
+	const quickShapeRef = useRef<QuickShapeGesture>(createQuickShapeGesture());
 	const isDrawingRef = useRef(false);
 	// Sync isDrawingRef with React state for pass-through behavior on panels.
 	// Guard avoids redundant dispatches when value is unchanged.
@@ -539,7 +541,7 @@ export const StrataCanvas = () => {
 	// handlers used to be written. Their bodies moved out as they were; the refs stay declared above.
 	const handlerEnv: CanvasHandlerEnv = {
 		state, dispatch, canvasRef, canvasRectRef,
-		currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef,
+		currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
 		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
 		orbitRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef,
 		moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef,
@@ -578,6 +580,7 @@ export const StrataCanvas = () => {
 		isPanningRef.current = false;
 		setCursorOverride(null);
 		currentPointsRef.current = [];
+		clearQuickShape(quickShapeRef.current);
 		drawingPointerTypeRef.current = null;
 
 		// In-progress gizmo drag. Same reasoning as the stroke above: no dispatch, so the

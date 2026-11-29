@@ -1,3 +1,4 @@
+import { clearQuickShape } from './quickShapeGesture';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { CanvasPointerInput } from '../../../types/strataTypes';
@@ -25,7 +26,7 @@ import { isFlatView } from '../../../utils/flatView';
  * Maths and decisions: canvas/pointerMath.ts, canvas/cinemaFraming.ts, canvas/moveGizmoInteraction.ts.
  */
 export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
+	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, quickShapeRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
 
 	const handlePointerDown = (e: CanvasPointerInput) => {
 		// Pen Priority: If using a pen, ignore/cancel pinch and allow secondary pointer (palm rejection)
@@ -258,6 +259,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 			e.currentTarget.setPointerCapture(e.pointerId);
 			setIsDrawing(true);
 			drawingPointerTypeRef.current = e.pointerType;
+			clearQuickShape(quickShapeRef.current);
 			currentPointsRef.current = [{ x: worldX, y: worldY, pressure: 0.5 }];
 			drawingPressureRef.current = 0.5;
 			organicPhaseRef.current = Math.random() * 1000;

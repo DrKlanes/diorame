@@ -45,3 +45,25 @@ export function addShapes(state: AppState, action: Extract<Action, { type: 'ADD_
 		isDirty: true,
 	};
 }
+
+// QuickShape (v3.26.110): a held stroke that was recognized as a line, a rectangle or an ellipse. Two undo steps in one
+// dispatch — the stroke as drawn, then the shape — so that one undo gives the hand back and a second removes it. One
+// sound, one creation time for both (the timelapse only ever sees the shape), dirty once.
+export function addQuickShape(state: AppState, action: Extract<Action, { type: 'ADD_QUICKSHAPE' }>): AppState {
+	if (state.tool === 'blob' || state.tool === 'brush') playSound('brushStroke');
+	const t = Date.now();
+	const handShapes = [...state.shapes, ...action.payload.hand.map(s => withInkSeed({ ...s, t }))];
+	const handStep = pushHistory(state.history, state.historyIndex, createSnapshot({ ...state, shapes: handShapes }));
+	const newShapes = [...state.shapes, ...action.payload.shape.map(s => withInkSeed({ ...s, t }))];
+	const snapshot = createSnapshot({ ...state, shapes: newShapes });
+	const { history, index } = pushHistory(handStep.history, handStep.index, snapshot);
+
+	return {
+		...state,
+		shapes: newShapes,
+		layerBrushSettings: snapshot.layerBrushSettings,
+		history,
+		historyIndex: index,
+		isDirty: true,
+	};
+}
