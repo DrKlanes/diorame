@@ -7,6 +7,11 @@
 // Timers (v3.26.110, QuickShape's stillness timer): setTimeout / clearTimeout run on the scenario's clock. A `tick`
 // step fires the timers it makes due, in order, and records each as a `timer` entry of the trace; a timer still
 // pending when the scenario ends never runs. Code that sets no timer leaves no entry: its traces do not change.
+//
+// Keys (v3.26.111): a `key` step is a keydown (or keyup) reaching the document while the handlers are live. It goes
+// first to handleStrokeKey when the revision has one (canvas/strokeKeyHandler.ts); if that does not stop it, a keydown
+// goes on to the app's shortcuts — stood in for by SHORTCUT below, the DRAW mappings of useKeyboardShortcuts that a
+// stroke can meet. A revision without handleStrokeKey sends every keydown straight to SHORTCUT, as the app did.
 import { appReducer } from '../../src/state/appReducer';
 import { initialState } from '../../src/constants/initialState';
 import { createQuickShapeGesture } from '../../src/components/strata/canvas/quickShapeGesture';
@@ -32,6 +37,14 @@ export const __stubs = {
 };
 
 const RECT = { left: 20, top: 10, width: 1000, height: 800 };
+
+/** useKeyboardShortcuts in DRAW: undo / redo and the tool keys (its focus and animation guards are not modelled). */
+const SHORTCUT = (key: string, ctrl: boolean) => {
+	const k = key.toLowerCase();
+	if (ctrl) return k === 'z' ? { type: 'UNDO' } : k === 'y' ? { type: 'REDO' } : null;
+	const tool = ({ b: 'blob', l: 'brush', e: 'eraser', t: 'text', m: 'move' } as Rec)[k];
+	return tool ? { type: 'SET_TOOL', payload: tool } : null;
+};
 const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 /** Same initial values as the useRef calls of StrataCanvas.tsx. */
@@ -173,8 +186,23 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 			}
 		};
 
+		const fireKey = (s: Extract<Step, { key: string }>) => {
+			actions = []; capture = []; log.length = 0;
+			let prevented = 0, stopped = 0;
+			const type = s.up ? 'keyup' : 'keydown';
+			const e = { type, key: s.key, ctrlKey: !!s.ctrl, metaKey: false, preventDefault: () => { prevented++; }, stopPropagation: () => { stopped++; } };
+			const strokeKey = makeHandlers(env()).handleStrokeKey as ((e: unknown) => void) | undefined;
+			if (strokeKey) strokeKey(e);
+			if (!stopped && type === 'keydown') {
+				const a = SHORTCUT(s.key, !!s.ctrl);
+				if (a) dispatch(a as Parameters<typeof appReducer>[1]);
+			}
+			trace.push({ ev: `${type} ${s.ctrl ? 'Ctrl+' : ''}${s.key}`, actions, prevented, stopped, capture, log: clone(log), refs: changed() });
+		};
+
 		const step = (s: Step) => {
 			if ('tick' in s) { now += s.tick; runDueTimers(); return; }
+			if ('key' in s) { fireKey(s); return; }
 			if ('dispatch' in s) { state = appReducer(state, s.dispatch); last = snapshot(); return; }
 			if ('ref' in s) {
 				const r = (refs as unknown as Record<string, { current: unknown }>)[s.ref];

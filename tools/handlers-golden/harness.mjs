@@ -41,6 +41,8 @@ const HANDLER_NAMES = [
 	'handleTouchStart', 'handleTouchMove', 'handleTouchEnd', 'handleTouchCancel',
 	'handlePointerDown', 'handlePointerMove', 'handlePointerUp', 'resetGestureState',
 ];
+/** Handlers a revision may not have (v3.26.111: the keyboard of a stroke in flight). Absent → undefined, and the runtime says what that means. */
+const OPTIONAL_HANDLER_NAMES = ['handleStrokeKey'];
 
 const braceBlock = (source, from) => {
 	let depth = 0;
@@ -117,7 +119,7 @@ ${cut.maxPan}
 ${cut.setIsDrawing}
 ${cut.getActiveZ}
 ${cut.region}
-	return { ${HANDLER_NAMES.join(', ')} };
+	return { ${HANDLER_NAMES.join(', ')}, ${OPTIONAL_HANDLER_NAMES.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ')} };
 };
 export const results = runScenarios(makeHandlers, HANDLER_SCENARIOS);
 `;

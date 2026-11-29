@@ -18,7 +18,8 @@ export type Step =
 	| { dispatch: Action }
 	| { ref: string; value: unknown; merge?: boolean }
 	| ({ pointer: PointerKind; x: number; y: number } & PointerOpts)
-	| { touch: 'start' | 'move' | 'end' | 'cancel'; touches: [number, number][] };
+	| { touch: 'start' | 'move' | 'end' | 'cancel'; touches: [number, number][] }
+	| { key: string; ctrl?: boolean; up?: boolean };
 export type HandlerScenario = { name: string; state?: Partial<AppState>; setup?: Action[]; steps: Step[] };
 
 // ── Builders ────────────────────────────────────────────────────────────────────────────────────
@@ -27,6 +28,8 @@ const p = (pointer: PointerKind, wx: number, wy: number, o: PointerOpts = {}): S
 const tick = (ms: number): Step => ({ tick: ms });
 const touch = (kind: 'start' | 'move' | 'end' | 'cancel', ...pts: [number, number][]): Step => ({ touch: kind, touches: pts.map(([x, y]) => [CX + x, CY + y] as [number, number]) });
 const ref = (name: string, value: unknown, merge = false): Step => ({ ref: name, value, merge });
+/** A key pressed (or, with `up`, released) while the handlers are live: see tools/handlers-golden/runtime.ts. */
+const key = (k: string, o: { ctrl?: boolean; up?: boolean } = {}): Step => ({ key: k, ...o });
 
 /** down → moves → up, all with the same pointer options. */
 const drag = (pts: [number, number][], o: PointerOpts = {}, end: PointerKind = 'up'): Step[] => [
@@ -69,6 +72,11 @@ const handRect = (x0: number, y0: number, x1: number, y1: number): [number, numb
 const RECT = handRect(-100, -60, 100, 60);
 const LINE: [number, number][] = Array.from({ length: 11 }, (_, i) => [-100 + i * 20, 3 * Math.sin(i)] as [number, number]);
 /** down → moves, no release: the stroke is still held. */
+/** An ellipse drawn by hand (110 × 60), from its top, one step on past the start. */
+const ELLIPSE: [number, number][] = Array.from({ length: 26 }, (_, i) => {
+	const t = -Math.PI / 2 + i * Math.PI / 12;
+	return [110 * Math.cos(t) + 2 * Math.sin(3 * t), 60 * Math.sin(t)] as [number, number];
+});
 const hold = (pts: [number, number][], o: PointerOpts = {}): Step[] => [p('down', pts[0][0], pts[0][1], o), ...pts.slice(1).map(([x, y]) => p('move', x, y, o))];
 const last = (pts: [number, number][]) => pts[pts.length - 1];
 
@@ -276,6 +284,23 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'quickshape/ink/rect/moving-on/no-snap', state: brush('ink'), steps: [...hold(RECT), tick(300), p('move', 40, -40), tick(300), p('move', 20, -10), tick(300), p('up', 20, -10)] },
 	{ name: 'quickshape/touch/rect/held/second-finger-cancels', state: brush('ink'), steps: [...hold(RECT, { type: 'touch' }), tick(600), touch('start', [0, 0], [80, 40]), touch('end'), p('up', ...last(RECT), { type: 'touch' })] },
 	{ name: 'quickshape/ink/rect/held/pointercancel', state: brush('ink'), steps: [...hold(RECT), tick(600), p('cancel', ...last(RECT))] },
+	// QuickShape F2 and the keyboard of a stroke in flight (v3.26.111). Frozen with the handlers of v3.26.110, before:
+	// Shift and Esc did nothing to a snapped shape, and every key mid-stroke reached the shortcuts (B / M / Ctrl+Z).
+	{ name: 'quickshape/ink/rect/held/shift/square', state: brush('ink'), steps: [...hold(RECT), tick(600), key('Shift'), p('up', ...last(RECT), { shift: true })] },
+	{ name: 'quickshape/ink/rect/held/shift-released/free-again', state: brush('ink'), steps: [...hold(RECT), tick(600), key('Shift'), p('move', 110, 90, { shift: true }), key('Shift', { up: true }), p('up', 110, 90)] },
+	{ name: 'quickshape/ink/ellipse/held/shift/circle', state: brush('ink'), steps: [...hold(ELLIPSE), tick(600), key('Shift'), p('move', 130, -20, { shift: true }), p('up', 130, -20, { shift: true })] },
+	{ name: 'quickshape/ink/line/held/shift/15deg', state: brush('ink'), steps: [...hold(LINE), tick(600), key('Shift'), p('move', 120, 40, { shift: true }), p('up', 120, 40, { shift: true })] },
+	{ name: 'quickshape/ink/rect/held/esc/back-to-hand', state: brush('ink'), steps: [...hold(RECT), tick(600), key('Escape'), p('move', 40, -40), tick(600), p('up', 40, -40)] },
+	{ name: 'quickshape/ink/rect/esc-before-snap/unchanged', state: brush('ink'), steps: [...hold(RECT), tick(300), key('Escape'), tick(300), p('up', ...last(RECT))] },
+	{ name: 'quickshape/ink/rect/held/b-after-snap/ignored', state: brush('ink'), steps: [...hold(RECT), tick(600), key('b'), p('move', 110, 90), p('up', 110, 90)] },
+	{ name: 'stroke/ink/b-mid-stroke/ignored', state: brush('ink'), steps: [p('down', ...WAVE[0]), ...WAVE.slice(1, 4).map(([x, y]) => p('move', x, y)), key('b'), ...WAVE.slice(4).map(([x, y]) => p('move', x, y)), p('up', ...last(WAVE))] },
+	{ name: 'stroke/ink/m-mid-stroke/ignored', state: brush('ink'), steps: [p('down', ...WAVE[0]), ...WAVE.slice(1, 4).map(([x, y]) => p('move', x, y)), key('m'), ...WAVE.slice(4).map(([x, y]) => p('move', x, y)), p('up', ...last(WAVE))] },
+	{ name: 'stroke/ink/ctrl-z-mid-stroke/ignored', state: brush('ink'), setup: [add(square('prev', 0))], steps: [p('down', ...WAVE[0]), ...WAVE.slice(1, 4).map(([x, y]) => p('move', x, y)), key('z', { ctrl: true }), ...WAVE.slice(4).map(([x, y]) => p('move', x, y)), p('up', ...last(WAVE))] },
+	{ name: 'stroke/ink/ctrl-z-after-stroke/undoes', state: brush('ink'), steps: [...drag(WAVE), key('z', { ctrl: true })] },
+	{ name: 'quickshape/ink/rect/perfect-switch/square', state: brush('ink', { quickShapePerfect: true } as Partial<AppState>), steps: [...hold(RECT), tick(600), p('move', 110, 90), p('up', 110, 90)] },
+	{ name: 'quickshape/ink/line/perfect-switch/15deg', state: brush('ink', { quickShapePerfect: true } as Partial<AppState>), steps: [...hold(LINE), tick(600), p('move', 120, 40), p('up', 120, 40)] },
+	{ name: 'quickshape/blob/rect/perfect-switch/square', state: { tool: 'blob', quickShapePerfect: true } as Partial<AppState>, steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/ink/rect/perfect-switch/hold-to-shape-off', state: brush('ink', { quickShapeEnabled: false, quickShapePerfect: true } as Partial<AppState>), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
 	{ name: 'flat/pen/pan/palm-lands/pan-not-reseeded', state: cinema('flat', { drawingPan: { x: 12, y: -7 } }), steps: [
 		p('down', 0, 0, { type: 'pen', id: 2 }), p('move', 30, -20, { type: 'pen', id: 2 }),
 		touch('start', [200, 200]), p('down', 200, 200, { type: 'touch', id: 7 }),
