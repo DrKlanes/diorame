@@ -3,11 +3,13 @@ import { useStrata, BASE_DEPTH_STEP } from './StrataContext';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useSpacePan } from '../../hooks/useSpacePan';
+import { useStrokeKeys } from '../../hooks/useStrokeKeys';
 import type { CanvasHandlerEnv } from './canvas/handlerEnv';
 import { createPointerMoveUpHandlers } from './canvas/pointerMoveUpHandlers';
 import { createPointerDownHandler } from './canvas/pointerDownHandler';
 import { createTouchHandlers } from './canvas/touchHandlers';
 import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from './canvas/quickShapeGesture';
+import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
 import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
 import paperTexture from "figma:asset/texture-paper.png";
 import grungeTexture from "figma:asset/texture-grunge.png";
@@ -557,6 +559,9 @@ export const StrataCanvas = () => {
 	// Extracted to canvas/pointerMoveUpHandlers.ts
 	const { handlePointerMove, handlePointerUp } = createPointerMoveUpHandlers(handlerEnv);
 
+	// Extracted to canvas/strokeKeyHandler.ts (v3.26.111): Shift / Esc of QuickShape, no shortcuts mid-stroke
+	const handleStrokeKey = createStrokeKeyHandler(handlerEnv);
+
 	// Clears every gesture flag that can be left orphaned when the app is backgrounded
 	// mid-gesture (iOS may not deliver pointerup/cancel/touchend). Called by
 	// useCanvasRecovery on foreground return and by the canvas onPointerCancel.
@@ -640,6 +645,8 @@ export const StrataCanvas = () => {
 		window.addEventListener('keydown', handleEscape);
 		return () => window.removeEventListener('keydown', handleEscape);
 	}, [state.tool]);
+
+	useStrokeKeys(handleStrokeKey);
 
 	// Extracted to hooks/useSpacePan.ts
 	useSpacePan({ state, dispatch, isDrawingRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, setCursorOverride });

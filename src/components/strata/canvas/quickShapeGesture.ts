@@ -13,10 +13,14 @@
 // (adjustQuickShape). The samples drawn by hand are kept as they were at the snap (`hand`): pointerup commits both
 // (ADD_QUICKSHAPE: one undo gives the hand back). The state dies with the stroke: pointerdown, pointerup,
 // resetGestureState and the 2/3-finger branch of the touch handlers clear it.
+//
+// Perfect form and Esc (v3.26.111, third GO, same pattern as the timer): while snapped, Shift held (or the «Forma
+// perfecta» switch) shows the shape perfect — square, circle, line at 15° — on top of the adjustment, and Esc gives
+// the stroke back as drawn. Both rewrite currentPointsRef from a key event (canvas/strokeKeyHandler.ts).
 import type { CanvasHandlerEnv } from './handlerEnv';
 import type { AppState, Point } from '../../../types/strataTypes';
 import { organicWiggle } from './pointerMath';
-import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, type QuickShape } from '../../../utils/quickShape';
+import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, perfectQuickShape, type QuickShape } from '../../../utils/quickShape';
 import { QUICKSHAPE_PAUSE_MS, QUICKSHAPE_STILL_RADIUS_PX } from '../../../constants/quickShape';
 
 export type QuickShapeGesture = {
@@ -33,9 +37,13 @@ export type QuickShapeGesture = {
 	shape: QuickShape | null;
 	grab: { x: number; y: number } | null;
 	organicPhase: number;
+	/** Shift is held (key events, and every pointermove's own shiftKey). A key state: it outlives the stroke. */
+	shift: boolean;
+	/** Esc gave this stroke back as drawn: no snap again until the next stroke. */
+	cancelled: boolean;
 };
 
-export const createQuickShapeGesture = (): QuickShapeGesture => ({ timer: null, anchor: null, pxPerWorld: 1, pointer: null, hand: null, shape: null, grab: null, organicPhase: 0 });
+export const createQuickShapeGesture = (): QuickShapeGesture => ({ timer: null, anchor: null, pxPerWorld: 1, pointer: null, hand: null, shape: null, grab: null, organicPhase: 0, shift: false, cancelled: false });
 
 export const clearQuickShape = (qs: QuickShapeGesture): void => {
 	if (qs.timer !== null) clearTimeout(qs.timer);
@@ -45,10 +53,26 @@ export const clearQuickShape = (qs: QuickShapeGesture): void => {
 	qs.hand = null;
 	qs.shape = null;
 	qs.grab = null;
+	qs.cancelled = false;
 };
 
 const quickShapeApplies = (state: AppState) =>
 	state.quickShapeEnabled && state.mode === 'drawing' && (state.tool === 'brush' || state.tool === 'blob');
+
+/**
+ * The shape as shown now: the snap, adjusted by the pointer's displacement, and perfect while Shift or the switch
+ * says so. Until a pointermove replaces it, `pointer` IS `grab` (the same object): the snap is shown as it was
+ * recognized, not run through the adjustment, exactly as before v3.26.111.
+ */
+const currentShape = (qs: QuickShapeGesture, state: AppState): QuickShape => {
+	const shape = qs.pointer && qs.grab && qs.pointer !== qs.grab ? adjustQuickShape(qs.shape!, qs.grab, qs.pointer) : qs.shape!;
+	return qs.shift || state.quickShapePerfect ? perfectQuickShape(shape) : shape;
+};
+
+const showShape = (env: CanvasHandlerEnv): void => {
+	const qs = env.quickShapeRef.current;
+	env.currentPointsRef.current = quickShapeStroke(currentShape(qs, env.state), qs.hand!, env.state, qs.organicPhase);
+};
 
 /** The live stroke of a recognized shape: what currentPointsRef shows and what pointerup commits. */
 export const quickShapeStroke = (shape: QuickShape, hand: Point[], state: Pick<AppState, 'tool' | 'brushMode' | 'currentBrushThickness' | 'isOrganicMode'>, organicPhase: number): Point[] => {
@@ -87,30 +111,57 @@ const snapQuickShape = (env: CanvasHandlerEnv): void => {
 	const { state, quickShapeRef, currentPointsRef, isDrawingRef, gestureRef, organicPhaseRef } = env;
 	const qs = quickShapeRef.current;
 	qs.timer = null;
-	if (!isDrawingRef.current || gestureRef.current.isPinching || qs.hand || !quickShapeApplies(state)) return;
+	if (!isDrawingRef.current || gestureRef.current.isPinching || qs.hand || qs.cancelled || !quickShapeApplies(state)) return;
 	const hand = currentPointsRef.current;
 	const shape = recognizeQuickShape(hand, { pxPerWorld: qs.pxPerWorld, closedOnly: state.tool === 'blob' });
 	if (!shape) return;
-	currentPointsRef.current = quickShapeStroke(shape, hand, state, organicPhaseRef.current);
 	qs.hand = hand;
 	qs.shape = shape;
 	qs.grab = qs.pointer ?? hand[hand.length - 1];
 	qs.organicPhase = organicPhaseRef.current;
+	showShape(env);
+};
+
+/** Shift pressed or released. While snapped, the shape is shown again, perfect or free, with no pointer move. */
+export const setQuickShapeShift = (env: CanvasHandlerEnv, held: boolean): void => {
+	const qs = env.quickShapeRef.current;
+	if (qs.shift === held) return;
+	qs.shift = held;
+	if (qs.hand && qs.shape && env.isDrawingRef.current && quickShapeApplies(env.state)) showShape(env);
+};
+
+/**
+ * Esc while snapped: the stroke goes back to the samples drawn by hand, as they were at the snap, and carries on as
+ * a hand stroke from wherever the pointer goes next; this stroke does not snap again. False when nothing was snapped.
+ */
+export const cancelQuickShape = (env: CanvasHandlerEnv): boolean => {
+	const qs = env.quickShapeRef.current;
+	if (!qs.hand || !env.isDrawingRef.current) return false;
+	env.currentPointsRef.current = qs.hand;
+	if (qs.timer !== null) clearTimeout(qs.timer);
+	qs.timer = null;
+	qs.hand = null;
+	qs.shape = null;
+	qs.grab = null;
+	qs.cancelled = true;
+	return true;
 };
 
 /**
  * handlePointerMove, DRAW, a stroke of Brush or Blob in progress. Snapped: edit the shape and return true (the
  * caller adds no sample). Otherwise: re-arm the timer when the pointer leaves the stillness radius, return false.
  */
-export const trackQuickShape = (env: CanvasHandlerEnv, clientX: number, clientY: number, worldX: number, worldY: number, pxPerWorld: number): boolean => {
-	const { state, quickShapeRef, currentPointsRef } = env;
+export const trackQuickShape = (env: CanvasHandlerEnv, clientX: number, clientY: number, worldX: number, worldY: number, pxPerWorld: number, shiftKey = false): boolean => {
+	const { state, quickShapeRef } = env;
 	if (!quickShapeApplies(state)) return false;
 	const qs = quickShapeRef.current;
 	qs.pointer = { x: worldX, y: worldY };
+	qs.shift = shiftKey;
 	if (qs.hand && qs.shape && qs.grab) {
-		currentPointsRef.current = quickShapeStroke(adjustQuickShape(qs.shape, qs.grab, qs.pointer), qs.hand, state, qs.organicPhase);
+		showShape(env);
 		return true;
 	}
+	if (qs.cancelled) return false;
 	if (qs.anchor && Math.hypot(clientX - qs.anchor.x, clientY - qs.anchor.y) <= QUICKSHAPE_STILL_RADIUS_PX) return false;
 	qs.anchor = { x: clientX, y: clientY };
 	qs.pxPerWorld = pxPerWorld;

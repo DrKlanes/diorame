@@ -5,7 +5,7 @@
 import type { Point } from '../types/strataTypes';
 import {
 	QUICKSHAPE_MIN_SIZE_PX, QUICKSHAPE_LINE_STRAIGHTEN_DEG, QUICKSHAPE_RECT_STRAIGHTEN_DEG, QUICKSHAPE_ELLIPSE_STRAIGHTEN_DEG,
-	QUICKSHAPE_SQUARE_TOLERANCE, QUICKSHAPE_CIRCLE_TOLERANCE,
+	QUICKSHAPE_SQUARE_TOLERANCE, QUICKSHAPE_CIRCLE_TOLERANCE, QUICKSHAPE_PERFECT_LINE_STEP_DEG,
 } from '../constants/quickShape';
 
 type XY = { x: number; y: number };
@@ -319,4 +319,27 @@ export const adjustQuickShape = (shape: QuickShape, grab: XY, pointer: XY): Quic
 		? { ...fit, angle, w: fit.w * k, h: fit.h * k }
 		: { ...fit, angle, rx: fit.rx * k, ry: fit.ry * k };
 	return { ...shape, fit: next, start };
+};
+
+/**
+ * The perfect form of a shape (v3.26.111: Shift held, or the «Forma perfecta» switch): a rectangle becomes a
+ * square, an ellipse a circle, a line is laid on the nearest multiple of 15°. Centre, rotation and size are kept —
+ * the side / radius is the mean of the two — and a line keeps its start and its length. Applied on top of the
+ * adjustment, never stored: releasing Shift gives the free shape back as it is now.
+ */
+export const perfectQuickShape = (shape: QuickShape): QuickShape => {
+	const { fit } = shape;
+	if (fit.kind === 'line') {
+		const L = dist(fit.a, fit.b);
+		if (L < 1e-6) return shape;
+		const step = QUICKSHAPE_PERFECT_LINE_STEP_DEG * DEG;
+		const angle = Math.round(Math.atan2(fit.b.y - fit.a.y, fit.b.x - fit.a.x) / step) * step;
+		return { ...shape, fit: { ...fit, b: { x: fit.a.x + Math.cos(angle) * L, y: fit.a.y + Math.sin(angle) * L } } };
+	}
+	if (fit.kind === 'rect') {
+		const side = (fit.w + fit.h) / 2;
+		return { ...shape, fit: { ...fit, w: side, h: side, square: true } };
+	}
+	const r = (fit.rx + fit.ry) / 2;
+	return { ...shape, fit: { ...fit, rx: r, ry: r, circle: true } };
 };

@@ -333,6 +333,7 @@ export interface AppState {
   isOrganicMode: boolean; // New: Organic/Fluid line mode
   blobSmoothing: boolean;
   quickShapeEnabled: boolean; // «Formas al mantener» (v3.26.110). UI preference persisted in localStorage. NOT in .dior or history
+  quickShapePerfect: boolean; // «Forma perfecta» (v3.26.111): every recognized shape square / circle / line at 15°. localStorage only, like quickShapeEnabled
   currentBrushThickness: number; // New: Brush Thickness (continuous value)
   brushThicknessBeforePreview: Shape[] | null; // Store shapes before thickness preview
   brushScaleGesture: { baseThickness: number; k: number } | null; // Transient: an open proportional scale of a «Mixto» layer (v3.26.25)

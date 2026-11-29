@@ -18,6 +18,9 @@ export const QUICKSHAPE_SQUARE_TOLERANCE = 0.06;
 /** Perfect: an ellipse whose axes differ by at most this fraction becomes a circle. */
 export const QUICKSHAPE_CIRCLE_TOLERANCE = 0.08;
 
+/** Perfect form (Shift held, or the «Forma perfecta» switch, v3.26.111): a line is laid on a multiple of this angle. */
+export const QUICKSHAPE_PERFECT_LINE_STEP_DEG = 15;
+
 /** The «Formas al mantener» switch: a UI preference of this browser, never in the .dior nor in the history. */
 export const QUICKSHAPE_STORAGE_KEY = 'diorame-quickshape-enabled';
 
@@ -29,4 +32,16 @@ export const readQuickShapeEnabled = (): boolean => {
 
 export const writeQuickShapeEnabled = (on: boolean): void => {
 	try { window.localStorage.setItem(QUICKSHAPE_STORAGE_KEY, String(on)); } catch (_) { /* not remembered this time */ }
+};
+
+/** The «Forma perfecta» switch (v3.26.111): every recognized shape comes out perfect, as with Shift held. Off by default. */
+export const QUICKSHAPE_PERFECT_STORAGE_KEY = 'diorame-quickshape-perfect';
+
+export const readQuickShapePerfect = (): boolean => {
+	try { return typeof window !== 'undefined' && window.localStorage?.getItem(QUICKSHAPE_PERFECT_STORAGE_KEY) === 'true'; }
+	catch (_) { return false; }
+};
+
+export const writeQuickShapePerfect = (on: boolean): void => {
+	try { window.localStorage.setItem(QUICKSHAPE_PERFECT_STORAGE_KEY, String(on)); } catch (_) { /* not remembered this time */ }
 };

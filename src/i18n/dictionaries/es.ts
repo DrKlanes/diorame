@@ -119,7 +119,8 @@ export const es: Dictionary = {
 	'bottombar.draw.mod.drawBehind': 'Pintar detrás',
 	'bottombar.draw.mod.organic': 'Orgánico',
 	'bottombar.draw.mod.smooth': 'Suavizado',
-	'bottombar.draw.mod.quickShape': 'Formas al mantener: deja quieto el final del trazo y se convierte en línea, rectángulo o elipse',
+	'bottombar.draw.mod.quickShape': 'Formas al mantener — deja quieto el final del trazo y se convierte en línea, rectángulo o elipse · Mayús: forma perfecta · Esc: cancelar',
+	'bottombar.draw.mod.quickShapePerfect': 'Forma perfecta — cuadrados, círculos y líneas a 15°',
 
 	'bottombar.draw.lineMode.tapered': 'Fluido',
 	'bottombar.draw.lineMode.uniform': 'Uniforme',

@@ -24,6 +24,7 @@ type ModifierFields = {
 	isOrganicMode: boolean;
 	blobSmoothing: boolean;
 	quickShapeEnabled: boolean;
+	quickShapePerfect: boolean;
 };
 
 const MODIFIERS_BY_TOOL: Record<ToolType, ModifierConfig[]> = {
@@ -34,12 +35,14 @@ const MODIFIERS_BY_TOOL: Record<ToolType, ModifierConfig[]> = {
 		{ iconName: 'organic',     field: 'isOrganicMode',     actionType: 'TOGGLE_ORGANIC_MODE',   tooltipKey: 'bottombar.draw.mod.organic' },
 		{ iconName: 'smooth',      field: 'blobSmoothing',     actionType: 'TOGGLE_BLOB_SMOOTHING', tooltipKey: 'bottombar.draw.mod.smooth' },
 		{ iconName: 'quick-shape', field: 'quickShapeEnabled', actionType: 'TOGGLE_QUICKSHAPE',     tooltipKey: 'bottombar.draw.mod.quickShape' },
+		{ iconName: 'quick-shape-perfect', field: 'quickShapePerfect', actionType: 'TOGGLE_QUICKSHAPE_PERFECT', tooltipKey: 'bottombar.draw.mod.quickShapePerfect' },
 	],
 	'brush': [
 		{ iconName: 'symmetry',    field: 'isSymmetryEnabled', actionType: 'TOGGLE_SYMMETRY',    tooltipKey: 'bottombar.draw.mod.symmetry' },
 		{ iconName: 'draw-inside', field: 'isDrawInside',      actionType: 'TOGGLE_DRAW_INSIDE', tooltipKey: 'bottombar.draw.mod.drawInside' },
 		{ iconName: 'draw-behind', field: 'isDrawBehind',      actionType: 'TOGGLE_DRAW_BEHIND', tooltipKey: 'bottombar.draw.mod.drawBehind' },
 		{ iconName: 'quick-shape', field: 'quickShapeEnabled', actionType: 'TOGGLE_QUICKSHAPE',  tooltipKey: 'bottombar.draw.mod.quickShape' },
+		{ iconName: 'quick-shape-perfect', field: 'quickShapePerfect', actionType: 'TOGGLE_QUICKSHAPE_PERFECT', tooltipKey: 'bottombar.draw.mod.quickShapePerfect' },
 	],
 	'eraser': [
 		{ iconName: 'symmetry', field: 'isSymmetryEnabled', actionType: 'TOGGLE_SYMMETRY',       tooltipKey: 'bottombar.draw.mod.symmetry' },
@@ -73,6 +76,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 		isOrganicMode:     state.isOrganicMode,
 		blobSmoothing:     state.blobSmoothing,
 		quickShapeEnabled: state.quickShapeEnabled,
+		quickShapePerfect: state.quickShapePerfect,
 	};
 
 	return (
@@ -105,8 +109,8 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 			</div>
 			{/* VSep estructural: siempre visible, comunica que la zona derecha es expansible */}
 			<DiVSep dark={dark} />
-			{/* Block 2: Modifier zone — minWidth 190 = 6 mods x 30 + 5 gaps x 2 (Blob, since QuickShape v3.26.110) */}
-			<div style={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 190, flexShrink: 0, opacity: isPlaybackLocked ? 0.3 : undefined, pointerEvents: isPlaybackLocked ? 'none' : undefined }}>
+			{/* Block 2: Modifier zone — minWidth 222 = 7 mods x 30 + 6 gaps x 2 (Blob, since «Forma perfecta» v3.26.111): the pill keeps one width for every tool */}
+			<div style={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 222, flexShrink: 0, opacity: isPlaybackLocked ? 0.3 : undefined, pointerEvents: isPlaybackLocked ? 'none' : undefined }}>
 				{hasModifiers && modifiers.map(mod => (
 					<DiActionButton
 						key={mod.field}
@@ -117,7 +121,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 						activeStyle="wash"
 						iconWeight="secondary"
 						tooltip={t(mod.tooltipKey)}
-						disabled={isPlaybackLocked || (layerIsEmpty && (mod.field === 'isDrawInside' || mod.field === 'isDrawBehind'))}
+						disabled={isPlaybackLocked || (layerIsEmpty && (mod.field === 'isDrawInside' || mod.field === 'isDrawBehind')) || (mod.field === 'quickShapePerfect' && !state.quickShapeEnabled)}
 					/>
 				))}
 				{tool === 'brush' && <><DiVSep dark={dark} /><BrushModeButton dark={dark} /></>}

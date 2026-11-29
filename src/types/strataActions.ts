@@ -93,6 +93,7 @@ export type Action =
 	| { type: 'TOGGLE_ORGANIC_MODE' }
 	| { type: 'TOGGLE_BLOB_SMOOTHING' }
 	| { type: 'TOGGLE_QUICKSHAPE' }
+	| { type: 'TOGGLE_QUICKSHAPE_PERFECT' }
 	| { type: 'SET_BRUSH_THICKNESS'; payload: number }
 	| { type: 'SET_BRUSH_THICKNESS_PREVIEW'; payload: number }
 	| { type: 'COMMIT_BRUSH_THICKNESS' }

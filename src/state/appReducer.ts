@@ -15,7 +15,7 @@ import { startTextSession, updateTextSession, commitTextSession, cancelTextSessi
 import { addShape, addShapes, addQuickShape } from './shapes';
 import { setMode, updateCamera, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
 import { setDrawingZoom, resetDrawingView, setFormat, setViewportSize, completeFitToView, toggleGrid } from './drawView';
-import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape } from './tool';
+import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
 import { markClean, projectSaved, setProjectName, duplicateProject, clearCanvas } from './project';
 import type { AppState } from '../types/strataTypes';
@@ -38,6 +38,7 @@ export function appReducer(state: AppState, action: Action): AppState {
 		case 'TOGGLE_ORGANIC_MODE': return toggleOrganicMode(state); // Moved to state/tool.ts
 		case 'TOGGLE_BLOB_SMOOTHING': return toggleBlobSmoothing(state); // Moved to state/tool.ts
 		case 'TOGGLE_QUICKSHAPE': return toggleQuickShape(state);
+		case 'TOGGLE_QUICKSHAPE_PERFECT': return toggleQuickShapePerfect(state);
 		case 'SET_PALETTE_MODE': return setPaletteMode(state, action); // Moved to state/palette.ts
 		case 'SET_PALETTE_GRADIENT_ANGLE': return setPaletteGradientAngle(state, action); // Moved to state/palette.ts
 		case 'SET_PALETTE_GRADIENT_INTENSITY': return setPaletteGradientIntensity(state, action); // Moved to state/palette.ts

@@ -6,7 +6,7 @@ import { FIXED_PALETTE } from './palette';
 import { SUPER_RISO_DEFAULTS } from './superRiso';
 import { UNTITLED_PROJECT_SENTINEL } from './project';
 import { createProjectMeta } from '../utils/projectMeta';
-import { readQuickShapeEnabled } from './quickShape';
+import { readQuickShapeEnabled, readQuickShapePerfect } from './quickShape';
 
 export const initialState: AppState = {
 	shapes: [],
@@ -109,6 +109,7 @@ export const initialState: AppState = {
 	isOrganicMode: false,
 	blobSmoothing: false,
 	quickShapeEnabled: readQuickShapeEnabled(),
+	quickShapePerfect: readQuickShapePerfect(),
 	currentBrushThickness: 25,
 	brushThicknessBeforePreview: null,
 	brushScaleGesture: null,

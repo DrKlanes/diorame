@@ -126,7 +126,8 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.drawBehind': 'Draw Behind',
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
-	'bottombar.draw.mod.quickShape': 'Hold to shape: keep the end of a stroke still and it becomes a line, a rectangle or an ellipse',
+	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift: perfect shape · Esc: cancel',
+	'bottombar.draw.mod.quickShapePerfect': 'Perfect shape — squares, circles and lines at 15°',
 
 	// Line modes (Brush types)
 	'bottombar.draw.lineMode.tapered': 'Tapered',

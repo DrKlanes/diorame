@@ -2,7 +2,7 @@
 // pointer handler samples them (a point every > 3 world units), clean, noisy and «almost» — the ones that
 // must NOT be recognized (letters, arrows, handwriting) — and the ADD_QUICKSHAPE undo contract.
 import { describe, it, expect } from 'vitest';
-import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, type QuickShape } from '../src/utils/quickShape';
+import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, perfectQuickShape, type QuickShape } from '../src/utils/quickShape';
 import { quickShapeStroke } from '../src/components/strata/canvas/quickShapeGesture';
 import { base, run, stroke, straight } from './helpers/fixtures';
 import type { Point } from '../src/types/strataTypes';
@@ -260,5 +260,35 @@ describe('ADD_QUICKSHAPE · deshacer en dos pasos', () => {
 		const s = run(s0, { type: 'ADD_QUICKSHAPE', payload: { hand: [hand, { ...hand, id: 'hand-m' }], shape: [shape, { ...shape, id: 'shape-m' }] } });
 		expect(s.shapes.map(x => x.id)).toEqual(['shape', 'shape-m']);
 		expect(run(s, { type: 'UNDO' }).shapes.map(x => x.id)).toEqual(['hand', 'hand-m']);
+	});
+});
+
+// v3.26.111: Shift held / the «Forma perfecta» switch. Centre, rotation and size kept; a line keeps start and length.
+describe('QuickShape · forma perfecta', () => {
+	const start = { x: 0, y: 0 };
+	it('rectángulo → cuadrado: mismo centro y giro, lado = media de los dos', () => {
+		const sh: QuickShape = { fit: { kind: 'rect', cx: 10, cy: -5, w: 200, h: 120, angle: 0.3, square: false }, start, sign: 1 };
+		const f = perfectQuickShape(sh).fit;
+		expect(f).toMatchObject({ kind: 'rect', cx: 10, cy: -5, w: 160, h: 160, angle: 0.3, square: true });
+	});
+	it('elipse → círculo: mismo centro, radio = media de los dos', () => {
+		const sh: QuickShape = { fit: { kind: 'ellipse', cx: 3, cy: 4, rx: 110, ry: 60, angle: -0.4, circle: false }, start, sign: -1 };
+		expect(perfectQuickShape(sh).fit).toMatchObject({ kind: 'ellipse', cx: 3, cy: 4, rx: 85, ry: 85, circle: true });
+	});
+	it.each([[10.7, 15], [7.4, 0], [7.6, 15], [-52, -45], [97, 90], [173, 180]])('línea a %f° → %f°, mismo origen y longitud', (deg, want) => {
+		const a = { x: 5, y: 7 }, L = 140, r = deg * Math.PI / 180;
+		const sh: QuickShape = { fit: { kind: 'line', a, b: { x: a.x + L * Math.cos(r), y: a.y + L * Math.sin(r) } }, start, sign: 1 };
+		const f = perfectQuickShape(sh).fit;
+		if (f.kind !== 'line') throw new Error('line expected');
+		expect(f.a).toEqual(a);
+		expect(Math.hypot(f.b.x - a.x, f.b.y - a.y)).toBeCloseTo(L, 9);
+		expect(Math.atan2(f.b.y - a.y, f.b.x - a.x) * 180 / Math.PI).toBeCloseTo(want, 9);
+	});
+	it('no se acumula: perfecta de la ajustada, y soltar Mayús devuelve la ajustada tal cual', () => {
+		const sh: QuickShape = { fit: { kind: 'rect', cx: 0, cy: 0, w: 200, h: 100, angle: 0, square: false }, start: { x: 0, y: -50 }, sign: 1 };
+		const adj = adjustQuickShape(sh, { x: 100, y: 50 }, { x: 150, y: 75 });
+		const p = perfectQuickShape(adj).fit, f = adj.fit;
+		if (p.kind !== 'rect' || f.kind !== 'rect') throw new Error('rect expected');
+		expect([p.w, p.h, f.w, f.h].map(v => Math.round(v * 1e9) / 1e9)).toEqual([225, 225, 300, 150]);
 	});
 });

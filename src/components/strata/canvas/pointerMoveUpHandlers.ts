@@ -143,7 +143,7 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 
 			// QuickShape (canvas/quickShapeGesture.ts): re-arm the stillness timer; once the stroke has snapped
 			// to a shape, this move adjusts the shape and adds no sample. Radius and sizes are in screen px.
-			if (trackQuickShape(env, e.clientX, e.clientY, worldX, worldY, currentZoom * FL / (FL + activeZ - camZ))) return;
+			if (trackQuickShape(env, e.clientX, e.clientY, worldX, worldY, currentZoom * FL / (FL + activeZ - camZ), e.shiftKey)) return;
 
 			const lastPoint = currentPointsRef.current[currentPointsRef.current.length - 1];
 			if (!lastPoint) return;

@@ -3,7 +3,7 @@
 // (exclusive), and whether a stroke is in progress. No undo step, and choosing a tool does not dirty (CLAUDE.md, the
 // decided exception). Out of StrataContext.tsx (v3.26.35, refactor phase 3B), moved as it was.
 import { playSound } from '../utils/soundManager';
-import { writeQuickShapeEnabled } from '../constants/quickShape';
+import { writeQuickShapeEnabled, writeQuickShapePerfect } from '../constants/quickShape';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -85,4 +85,12 @@ export function toggleQuickShape(state: AppState): AppState {
 	const quickShapeEnabled = !state.quickShapeEnabled;
 	writeQuickShapeEnabled(quickShapeEnabled);
 	return { ...state, quickShapeEnabled };
+}
+
+// «Forma perfecta» (v3.26.111): every recognized shape comes out square / circle / line at 15°. Same kind of
+// preference as the switch above: localStorage only.
+export function toggleQuickShapePerfect(state: AppState): AppState {
+	const quickShapePerfect = !state.quickShapePerfect;
+	writeQuickShapePerfect(quickShapePerfect);
+	return { ...state, quickShapePerfect };
 }

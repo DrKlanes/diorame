@@ -5,12 +5,18 @@
 // Layer 0: the shapes. Layer 1 (hidden): the strokes as drawn, to compare by showing it. The legend of the grid is in
 // README.md. It also returns the checks: every case recognized as its kind, every «almost» case not recognized, and
 // the seam of the closed Ink / Tapered outlines measured by nonzero winding (how Canvas and the SVG export fill them).
+//
+// F2 (v3.26.111), rows 8-10: Shift, the «Forma perfecta» switch and Esc, run through the gesture itself
+// (canvas/quickShapeGesture.ts: trackQuickShape arms the timer, the timer snaps, then setQuickShapeShift /
+// cancelQuickShape). Checked on the live stroke: square / circle by its box in the shape's own frame, lines on a
+// multiple of 15°, Esc giving back exactly the samples drawn by hand.
 import { appReducer } from '../../src/state/appReducer';
 import { initialState } from '../../src/constants/initialState';
 import { buildDiorData } from '../../src/utils/diorPayload';
 import { DIOR_FORMAT_VERSION } from '../../src/utils/projectMeta';
 import { recognizeQuickShape, adjustQuickShape, type QuickShape } from '../../src/utils/quickShape';
-import { quickShapeStroke } from '../../src/components/strata/canvas/quickShapeGesture';
+import { quickShapeStroke, createQuickShapeGesture, trackQuickShape, setQuickShapeShift, cancelQuickShape } from '../../src/components/strata/canvas/quickShapeGesture';
+import type { CanvasHandlerEnv } from '../../src/components/strata/canvas/handlerEnv';
 import { buildStrokeShapes } from '../../src/components/strata/canvas/commitStroke';
 import type { AppState, BrushMode, Point, Shape } from '../../src/types/strataTypes';
 
@@ -156,10 +162,91 @@ export function buildSheet() {
 		const s = recognizeQuickShape(hand, { pxPerWorld: 1 });
 		if (checks.length > before && s && !c.want(c.adjust(s, hand[hand.length - 1]))) checks[checks.length - 1].got = 'ajuste MAL';
 	});
+	// F2: the gesture with a stand-in env and the timer captured (the timer IS the snap).
+	const gesture = (t: Tool, perfect: boolean, hand: Point[], script: (env: CanvasHandlerEnv, move: (x: number, y: number, shift?: boolean) => void) => void): Point[] => {
+		const g = globalThis as unknown as { setTimeout: unknown; clearTimeout: unknown };
+		const saved = [g.setTimeout, g.clearTimeout];
+		let fire: (() => void) | null = null;
+		g.setTimeout = (fn: () => void) => { fire = fn; return 1; };
+		g.clearTimeout = () => { fire = null; };
+		try {
+			const state = { ...commitState(t, 0), mode: 'drawing', quickShapeEnabled: true, quickShapePerfect: perfect } as AppState;
+			const env = { state, quickShapeRef: { current: createQuickShapeGesture() }, currentPointsRef: { current: hand.slice() }, isDrawingRef: { current: true }, gestureRef: { current: { isPinching: false } }, organicPhaseRef: { current: 123.4 } } as unknown as CanvasHandlerEnv;
+			const move = (x: number, y: number, shift = false) => { if (!trackQuickShape(env, x, y, x, y, 1, shift)) env.currentPointsRef.current.push({ x, y, pressure: 0.5 }); };
+			const last = hand[hand.length - 1];
+			trackQuickShape(env, last.x, last.y, last.x, last.y, 1);
+			(fire as (() => void) | null)?.();
+			script(env, move);
+			return env.currentPointsRef.current;
+		} finally { [g.setTimeout, g.clearTimeout] = saved; }
+	};
+	const frameBox = (pts: P[], angle: number) => {
+		const c = Math.cos(-angle), sn = Math.sin(-angle), u = pts.map(q => q.x * c - q.y * sn), v = pts.map(q => q.x * sn + q.y * c);
+		return { w: Math.max(...u) - Math.min(...u), h: Math.max(...v) - Math.min(...v) };
+	};
+	/** A circle's points all lie at one distance from their mean centre (the overlap repeats a few: excluded). Relative spread. */
+	const roundness = (pts: P[]) => {
+		const ring = pts.slice(0, pts.length - 2);
+		const cx = ring.reduce((a, q) => a + q.x, 0) / ring.length, cy = ring.reduce((a, q) => a + q.y, 0) / ring.length;
+		const d = ring.map(q => Math.hypot(q.x - cx, q.y - cy));
+		return (Math.max(...d) - Math.min(...d)) / Math.max(...d);
+	};
+	const lineDeg = (pts: P[]) => { const a = pts[0], b = pts[pts.length - 1]; return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; };
+	type Move = (x: number, y: number, shift?: boolean) => void;
+	type F2 = { name: string; path: P[]; kind: 'line' | 'rect' | 'ellipse' | 'hand'; tool?: Tool; script: (env: CanvasHandlerEnv, move: Move, last: P) => void };
+	const BLOB: Tool = { label: 'Blob', tool: 'blob' };
+	const LINE24 = rot([{ x: -100, y: 0 }, { x: 100, y: 0 }], 24);
+	const F2_ROWS: { label: string; perfect: boolean; cases: F2[] }[] = [
+		{ label: 'Mayús Ink 8', perfect: false, cases: [
+			{ name: 'rect → cuadrado', path: rect(190, 120), kind: 'rect', script: env => setQuickShapeShift(env, true) },
+			{ name: 'rect 20° → cuadrado 20°', path: rot(rect(180, 110), 20), kind: 'rect', script: env => setQuickShapeShift(env, true) },
+			{ name: 'elipse → círculo', path: ell(100, 60), kind: 'ellipse', script: env => setQuickShapeShift(env, true) },
+			{ name: 'línea 24° → 30°', path: LINE24, kind: 'line', script: env => setQuickShapeShift(env, true) },
+			{ name: 'ajuste girado + Mayús', path: rect(190, 120), kind: 'rect', script: (env, move, l) => { setQuickShapeShift(env, true); move(l.x + 40, l.y + 70, true); } },
+			{ name: 'línea: final movido + Mayús', path: [{ x: -100, y: 0 }, { x: 100, y: 0 }], kind: 'line', script: (_e, move, l) => move(l.x - 80, l.y + 150, true) },
+			{ name: 'Mayús y suelta → libre', path: rect(190, 120), kind: 'hand', script: env => { setQuickShapeShift(env, true); setQuickShapeShift(env, false); } },
+		] },
+		{ label: 'Interruptor Ink 8', perfect: true, cases: [
+			{ name: 'rect → cuadrado', path: rect(190, 120), kind: 'rect', script: () => {} },
+			{ name: 'rect 20° → cuadrado 20°', path: rot(rect(180, 110), 20), kind: 'rect', script: () => {} },
+			{ name: 'elipse → círculo', path: ell(100, 60), kind: 'ellipse', script: () => {} },
+			{ name: 'línea 24° → 30°', path: LINE24, kind: 'line', script: () => {} },
+			{ name: 'ajuste conserva cuadrado', path: rect(190, 120), kind: 'rect', script: (_e, move, l) => move(l.x + 40, l.y + 70) },
+			{ name: 'Blob rect → cuadrado', path: rect(190, 120), kind: 'rect', tool: BLOB, script: () => {} },
+			{ name: 'Blob elipse → círculo', path: ell(100, 60), kind: 'ellipse', tool: BLOB, script: () => {} },
+		] },
+		{ label: 'Esc Ink 8', perfect: false, cases: [
+			{ name: 'rect: Esc → a mano', path: rect(190, 120), kind: 'hand', script: env => { cancelQuickShape(env); } },
+			{ name: 'rect ajustado: Esc, sigue a mano', path: rect(190, 120), kind: 'hand', script: (env, move, l) => { move(l.x + 40, l.y + 70); cancelQuickShape(env); move(l.x + 30, l.y + 40); move(l.x + 60, l.y + 60); } },
+			{ name: 'elipse: Esc → a mano', path: ell(100, 60), kind: 'hand', script: env => { cancelQuickShape(env); } },
+			{ name: 'línea: Esc → a mano', path: LINE24, kind: 'hand', script: env => { cancelQuickShape(env); } },
+		] },
+	];
+	F2_ROWS.forEach((row, r) => row.cases.forEach((c, i) => {
+		const t: Tool = c.tool ?? { label: row.label, tool: 'brush', mode: 'ink', thickness: 8 };
+		const x = (i - 3) * CELL, y = (8 + r) * CELL;
+		const hand = sample(at(c.path, x, y), t.tool === 'blob' ? 2 : 1.5, 300 + 10 * r + i);
+		const found = recognizeQuickShape(hand, { pxPerWorld: 1, closedOnly: t.tool === 'blob' });
+		const live = gesture(t, row.perfect, hand, (env, move) => c.script(env, move, hand[hand.length - 1]));
+		let got: string | null = null;
+		if (c.kind === 'hand') {
+			// Esc: exactly the samples drawn by hand, then whatever came after. Shift released: the free shape again.
+			const want = c.name.startsWith('Mayús') && found ? quickShapeStroke(found, hand, commitState(t, 0), 123.4) : hand;
+			got = live.length >= want.length && want.every((q, k) => q.x === live[k].x && q.y === live[k].y) ? 'hand' : 'MAL';
+		} else if (found) {
+			const deg = lineDeg(live), b = frameBox(live, found.fit.kind === 'line' ? 0 : found.fit.angle);
+			// Blob: the organic-free outline is spaced like the hand, so its box sits a sample short of the corners.
+			const ok = c.kind === 'line' ? Math.abs(deg / 15 - Math.round(deg / 15)) < 1e-6 : c.kind === 'ellipse' && t.tool === 'brush' ? roundness(live) < 1e-9 : Math.abs(b.w - b.h) <= (t.tool === 'blob' ? 0.02 : 1e-6) * b.w;
+			got = ok ? found.fit.kind : 'MAL';
+		}
+		checks.push({ row: row.label, name: c.name, expected: c.kind, got });
+		s = appReducer(s, { type: 'ADD_QUICKSHAPE', payload: { hand: [], shape: pair(buildStrokeShapes(live, commitState(t, 0), z(0))) } });
+		s = appReducer(s, { type: 'ADD_SHAPES', payload: pair(buildStrokeShapes(hand, commitState(t, 1), z(1))) });
+	}));
 	// «Almost»: must stay as drawn (Ink 6).
 	const almost: Tool = { label: 'Casi (no deben)', tool: 'brush', mode: 'ink', thickness: 6 };
 	ALMOST.forEach((a, i) => add(almost, a.name, a.path, (i % 6 - 3) * CELL, (5 + Math.floor(i / 6)) * CELL, null, 100 + i, a.gap));
 	s = { ...s, hiddenLayers: [1], currentLayerIndex: 0, isDirty: false };
-	const data = buildDiorData(s, 'QuickShape — lámina F1', { formatVersion: DIOR_FORMAT_VERSION, ...s.projectMeta, shapeCount: s.shapes.length, thumbnail: null });
+	const data = buildDiorData(s, 'QuickShape — lámina F1 + F2', { formatVersion: DIOR_FORMAT_VERSION, ...s.projectMeta, shapeCount: s.shapes.length, thumbnail: null });
 	return { data, checks };
 }

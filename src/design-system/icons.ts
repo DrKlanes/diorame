@@ -159,6 +159,8 @@ export const ICONS: Record<string, string> = {
 		`<path d="M4 10.5C6 6.5 8 14.5 10 10.5C12 6.5 14 14.5 16 10.5C18 6.5 19 11.5 20 10.5M4.5 14.5C6.5 12.5 9 16.5 11 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 	'quick-shape':
 		`<path d="M9.5 6H19V15.5H9.5V6ZM3.5 20C4.6 18.6 5.4 20.4 6.5 19C7.2 18.1 7.6 17.4 8.4 17.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+	'quick-shape-perfect':
+		`<path d="M4 4H12V12H4V4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.5" stroke="currentColor" stroke-width="1.5"/>`,
 	'draw-behind':
 		`<path d="M13.6 10.22C14.1 7.72 12.1 5.22 9.6 4.72C7.1 4.22 4.1 5.22 4.1 7.72C4.1 10.72 6.1 12.72 9.1 12.72M10.1 11.72C10.1 9.22 13.1 8.22 15.6 8.72C19.1 9.72 20.6 13.22 19.6 16.22C18.6 19.22 14.1 20.22 11.1 18.72C8.6 17.42 8.6 13.72 10.1 11.72Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 	'draw-inside':
