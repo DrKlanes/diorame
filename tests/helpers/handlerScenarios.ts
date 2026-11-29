@@ -56,6 +56,22 @@ const moveSetup: Pick<HandlerScenario, 'state' | 'setup'> = { state: { tool: 'mo
 const withHandles = ref('transformHandlesRef', HANDLES);
 const brush = (brushMode: AppState['brushMode'], extra: Partial<AppState> = {}): Partial<AppState> => ({ tool: 'brush', brushMode, ...extra });
 
+/** A rectangle drawn by hand from (x0, y0) to (x1, y1), starting on its top side and running on past the start. */
+const handRect = (x0: number, y0: number, x1: number, y1: number): [number, number][] => {
+	const path: [number, number][] = [[x0 + 40, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0], [x0 + 60, y0]];
+	const out: [number, number][] = [path[0]];
+	for (let i = 1; i < path.length; i++) {
+		const [ax, ay] = path[i - 1], [bx, by] = path[i], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 40);
+		for (let j = 1; j <= n; j++) out.push([ax + (bx - ax) * j / n + (j % 2 ? 0.6 : -0.6), ay + (by - ay) * j / n + (j % 3 ? 0.5 : -0.5)]);
+	}
+	return out;
+};
+const RECT = handRect(-100, -60, 100, 60);
+const LINE: [number, number][] = Array.from({ length: 11 }, (_, i) => [-100 + i * 20, 3 * Math.sin(i)] as [number, number]);
+/** down → moves, no release: the stroke is still held. */
+const hold = (pts: [number, number][], o: PointerOpts = {}): Step[] => [p('down', pts[0][0], pts[0][1], o), ...pts.slice(1).map(([x, y]) => p('move', x, y, o))];
+const last = (pts: [number, number][]) => pts[pts.length - 1];
+
 const threeStrokes: Action[] = [add(square('a', 0, 0, 0, 20, 20)), add(square('b', 0, 30, 0, 50, 20)), add(square('c', 0, 60, 0, 80, 20))];
 
 const cinema = (cinematicType: AppState['cinematicType'], extra: Partial<AppState> = {}): Partial<AppState> =>
@@ -245,6 +261,21 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 		touch('move', [10, 20], [250, 50]), p('move', 10, 20, { type: 'touch', id: 1 }), tick(16),
 		touch('end', [250, 50]), p('up', 10, 20, { type: 'touch', id: 1 }), tick(400), touch('end'),
 	] },
+	// QuickShape (v3.26.110): a held stroke becomes a line / rectangle / ellipse and is adjusted while held. Frozen with
+	// the handlers of v3.26.109, before QuickShape (a pause did nothing); the commit that adds it changes these traces.
+	{ name: 'quickshape/ink/rect/held-600ms/snaps', state: brush('ink'), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/ink/rect/held-499ms/stays-as-drawn', state: brush('ink'), steps: [...hold(RECT), tick(499), p('up', ...last(RECT))] },
+	{ name: 'quickshape/ink/rect/held/rotate-and-scale', state: brush('ink'), steps: [...hold(RECT), tick(600), p('move', 110, 90), p('move', 60, 150), p('up', 60, 150)] },
+	{ name: 'quickshape/ink/line/held/end-follows', state: brush('ink'), steps: [...hold(LINE), tick(600), p('move', 120, 40), p('move', 60, 160), p('up', 60, 160)] },
+	{ name: 'quickshape/tapered/rect/held/snaps', state: brush('tapered'), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/blob/rect/held/snaps', state: { tool: 'blob' }, steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/ink/rect/held/symmetry', state: brush('ink', { isSymmetryEnabled: true }), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/ink/rect/held/switched-off', state: brush('ink', { quickShapeEnabled: false } as Partial<AppState>), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/eraser/rect/held/stays', state: { tool: 'eraser' }, steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/pen/rect/jitter-inside-radius/snaps', state: brush('ink'), steps: [...hold(RECT, { type: 'pen' }), tick(200), p('move', last(RECT)[0] + 3, last(RECT)[1] - 2, { type: 'pen' }), tick(200), p('move', last(RECT)[0] - 2, last(RECT)[1] + 3, { type: 'pen' }), tick(400), p('up', ...last(RECT), { type: 'pen' })] },
+	{ name: 'quickshape/ink/rect/moving-on/no-snap', state: brush('ink'), steps: [...hold(RECT), tick(300), p('move', 40, -40), tick(300), p('move', 20, -10), tick(300), p('up', 20, -10)] },
+	{ name: 'quickshape/touch/rect/held/second-finger-cancels', state: brush('ink'), steps: [...hold(RECT, { type: 'touch' }), tick(600), touch('start', [0, 0], [80, 40]), touch('end'), p('up', ...last(RECT), { type: 'touch' })] },
+	{ name: 'quickshape/ink/rect/held/pointercancel', state: brush('ink'), steps: [...hold(RECT), tick(600), p('cancel', ...last(RECT))] },
 	{ name: 'flat/pen/pan/palm-lands/pan-not-reseeded', state: cinema('flat', { drawingPan: { x: 12, y: -7 } }), steps: [
 		p('down', 0, 0, { type: 'pen', id: 2 }), p('move', 30, -20, { type: 'pen', id: 2 }),
 		touch('start', [200, 200]), p('down', 200, 200, { type: 'touch', id: 7 }),

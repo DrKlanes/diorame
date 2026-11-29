@@ -3,6 +3,10 @@
 // text. Nothing here decides anything a handler decides: it only provides refs with the same
 // initial values as the component, the REAL reducer behind `dispatch`, a clock, a seeded
 // Math.random and a counting crypto.randomUUID, and records what each event did.
+//
+// Timers (v3.26.110, QuickShape's stillness timer): setTimeout / clearTimeout run on the scenario's clock. A `tick`
+// step fires the timers it makes due, in order, and records each as a `timer` entry of the trace; a timer still
+// pending when the scenario ends never runs. Code that sets no timer leaves no entry: its traces do not change.
 import { appReducer } from '../../src/state/appReducer';
 import { initialState } from '../../src/constants/initialState';
 import type { AppState, Shape } from '../../src/types/strataTypes';
@@ -88,7 +92,11 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 	const random = mulberry32(12345);
 	const storage: Record<string, string> = {};
 	const g = globalThis as Rec;
-	const saved = { now: Date.now, random: Math.random, uuid: globalThis.crypto.randomUUID, ls: g.localStorage };
+	const saved = { now: Date.now, random: Math.random, uuid: globalThis.crypto.randomUUID, ls: g.localStorage, setTimeout: g.setTimeout, clearTimeout: g.clearTimeout };
+	let timers: { id: number; due: number; fn: () => void }[] = [];
+	let timerId = 0;
+	g.setTimeout = (fn: () => void, ms = 0) => { const id = ++timerId; timers.push({ id, due: now + ms, fn }); return id; };
+	g.clearTimeout = (id: number) => { timers = timers.filter(t => t.id !== id); };
 	Date.now = () => now;
 	Math.random = random;
 	globalThis.crypto.randomUUID = (() => `id-${++uuid}`) as typeof globalThis.crypto.randomUUID;
@@ -151,8 +159,19 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 		const POINTER = { down: 'handlePointerDown', move: 'handlePointerMove', up: 'handlePointerUp', leave: 'handlePointerUp', cancel: 'resetGestureState' } as const;
 		const TOUCH = { start: 'handleTouchStart', move: 'handleTouchMove', end: 'handleTouchEnd', cancel: 'handleTouchCancel' } as const;
 
+		const runDueTimers = () => {
+			for (;;) {
+				const due = timers.filter(t => t.due <= now).sort((a, b) => a.due - b.due || a.id - b.id)[0];
+				if (!due) return;
+				timers = timers.filter(t => t !== due);
+				actions = []; capture = []; log.length = 0;
+				due.fn();
+				trace.push({ ev: 'timer', actions, prevented: 0, capture, log: clone(log), refs: changed() });
+			}
+		};
+
 		const step = (s: Step) => {
-			if ('tick' in s) { now += s.tick; return; }
+			if ('tick' in s) { now += s.tick; runDueTimers(); return; }
 			if ('dispatch' in s) { state = appReducer(state, s.dispatch); last = snapshot(); return; }
 			if ('ref' in s) {
 				const r = (refs as unknown as Record<string, { current: unknown }>)[s.ref];
@@ -178,6 +197,8 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 		Math.random = saved.random;
 		globalThis.crypto.randomUUID = saved.uuid;
 		g.localStorage = saved.ls;
+		g.setTimeout = saved.setTimeout;
+		g.clearTimeout = saved.clearTimeout;
 	}
 };
 
