@@ -1492,7 +1492,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.26.110)
 
-### 3.26.110 · feat(draw): QuickShape — «Formas al mantener», con ajuste mientras se mantiene (candidata local, 29 nov 2026)
+### 3.26.110 · feat(draw): QuickShape — «Formas al mantener», con ajuste mientras se mantiene (publicada el 29 nov 2026 tras el OK de Moisés en local)
 
 - Brush (Ink, Uniform, Tapered) y Blob: deja quieto el final del trazo (500 ms en 6 px) y se convierte en línea, rectángulo o elipse; si nada encaja, queda a mano. Enderezado (líneas 0/45/90° ±4°, rectángulos y elipses 0/90° ±7°), cuadrado / círculo por tolerancia (6 % / 8 %). Mientras se mantiene: la línea fija su inicio y el final sigue al puntero; las cerradas giran y escalan sobre su centro fijo; imán suave a los mismos ángulos; sin salto (todo se mide desde el puntero del snap). Al soltar, `ADD_QUICKSHAPE`: un deshacer devuelve el trazo a mano, el segundo lo quita. Simetría sin código nuevo. Goma excluida; Blob solo formas cerradas. Interruptor en la barra de modificadores (Brush y Blob), activado por defecto, en `localStorage`, fuera del `.dior`, del historial y de `isDirty`. Decisiones de Moisés en `docs/quickshape-investigacion.md` §7; knobs en `constants/quickShape.ts`.
 - Núcleo (GO de Moisés): un temporizador escribe `currentPointsRef` fuera de un evento de puntero, y tras el snap `handlePointerMove` edita la forma en vez de añadir muestras. RAF, `buildRenderContext`, `RenderContext`, `strokeGenerators.ts` y el `touchstart` nativo, sin tocar.
