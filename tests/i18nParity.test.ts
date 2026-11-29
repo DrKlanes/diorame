@@ -3,7 +3,7 @@
 //
 //   1. The two dictionaries hold the same keys, none empty, none written twice, with the same {params}.
 //   2. A Spanish value identical to the English one is on SAME_IN_BOTH, or it was never translated.
-//   3. Every key the code names exists.
+//   3. Every key the code names exists, and the code names every key of the dictionaries (no orphans).
 //   4. No visible text is written straight into the code (helpers/i18nScan.ts parses every file of src/).
 //
 // A red test is fixed with the two keys. An entry is added to a list below only for what must NOT be
@@ -22,8 +22,8 @@ const NAMESPACES: ReadonlySet<string> = new Set(Object.keys(en).map(k => k.split
 const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 	{ reason: 'only parameters, units and format names', keys: [
 		'topbar.timelapse.seconds', 'topbar.timelapse.rowDesc', 'topbar.timelapse.fps', 'topbar.snapshot.summaryPng',
-		'topbar.file.svg', 'topbar.snapshot.output.png', 'topbar.record.badge', 'topbar.record.pngSeq',
-		'modal.timelapse.frames', 'toast.save.successDesc', 'fx.depth.1bit', 'fx.depth.cga', 'fx.depth.8color',
+		'topbar.file.svg', 'topbar.snapshot.output.png',
+		'toast.save.successDesc', 'fx.depth.1bit', 'fx.depth.cga', 'fx.depth.8color',
 		'fx.superRiso.inks.cmyk', 'fx.panel.header',
 	] },
 	{ reason: 'product, technique, tool and font names', keys: [
@@ -79,6 +79,12 @@ const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: str
 /** Key names a `shortcut` string may spell out. Shift and Space are shown translated by localizeShortcut(). */
 const KEY_NAMES = new Set(['Ctrl', 'Shift', 'Space']);
 
+/** Keys nothing names, neither whole nor as the fixed start of a built one. */
+const orphanKeys = (keys: readonly string[], named: readonly string[], built: readonly string[]): string[] => {
+	const whole = new Set(named);
+	return keys.filter(k => !whole.has(k) && !built.some(p => k.startsWith(p)));
+};
+
 const placeholders = (s: string): string => (s.match(/\{\w+\}/g) ?? []).sort().join(' ');
 
 const files = sourceFiles(SRC).filter(f => !SKIPPED_FILES.some(s => s.path.test(f)));
@@ -118,6 +124,12 @@ describe('i18n parity · code', () => {
 	it('every built key starts like some existing key', () => {
 		const dead = scans.flatMap(s => s.prefixes.filter(p => !Object.keys(en).some(k => k.startsWith(p.prefix))).map(p => `${s.file}:${p.line} ${p.prefix}…`));
 		expect(dead).toEqual([]);
+	});
+
+	it('no orphan key: the code names every key of the dictionaries', () => {
+		const named = scans.flatMap(s => s.keys.map(k => k.key));
+		const built = scans.flatMap(s => s.prefixes.map(p => p.prefix));
+		expect(orphanKeys(Object.keys({ ...en, ...es }), named, built), 'used by nothing: delete it from en.ts and es.ts').toEqual([]);
 	});
 
 	it('no visible text is written outside the dictionaries', () => {
@@ -188,6 +200,11 @@ describe('i18n parity · the scan catches what it says', () => {
 		const scan = scanSource("t('toast.nope.title'); const row = { labelKey: 'fx.nope.label' }; t(`layers.badge.${m}`);", NAMESPACES);
 		expect(scan.keys.map(k => k.key).sort()).toEqual(['fx.nope.label', 'toast.nope.title']);
 		expect(scan.prefixes.map(p => p.prefix)).toEqual(['layers.badge.']);
+	});
+
+	it('sees an orphan key', () => {
+		const scan = scanSource("t('toast.a.title'); t(`layers.badge.${m}`);", NAMESPACES);
+		expect(orphanKeys(['toast.a.title', 'layers.badge.flat', 'toast.a.gone'], scan.keys.map(k => k.key), scan.prefixes.map(p => p.prefix))).toEqual(['toast.a.gone']);
 	});
 
 	it('sees a key written twice in a dictionary', () => {

@@ -113,10 +113,10 @@ export function SuperRisoBlock({ dark, isActive, onToggle }: SuperRisoBlockProps
 						</>
 					)}
 
-					<Field label={t('fx.superRiso.reprint')} value={sr.reprintFps ? `${sr.reprintFps} fps` : t('common.off')} dark={dark} muted={isMuted}>
+					<Field label={t('fx.superRiso.reprint')} value={sr.reprintFps ? `${sr.reprintFps} fps` : t('fx.superRiso.reprint.off')} dark={dark} muted={isMuted}>
 						<div style={segmentWrap(dark)}>
 							<DiSegmentControl<number> dark={dark} small
-								options={SUPER_RISO_REPRINT_FPS.map(v => ({ value: v, label: v ? String(v) : t('common.off') }))}
+								options={SUPER_RISO_REPRINT_FPS.map(v => ({ value: v, label: v ? String(v) : t('fx.superRiso.reprint.off') }))}
 								value={sr.reprintFps} onChange={v => set({ reprintFps: v as SuperRisoSettings['reprintFps'] })} />
 						</div>
 					</Field>

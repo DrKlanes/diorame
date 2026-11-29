@@ -34,7 +34,7 @@ const MODIFIERS_BY_TOOL: Record<ToolType, ModifierConfig[]> = {
 		{ iconName: 'draw-behind', field: 'isDrawBehind',      actionType: 'TOGGLE_DRAW_BEHIND',    tooltipKey: 'bottombar.draw.mod.drawBehind' },
 		{ iconName: 'organic',     field: 'isOrganicMode',     actionType: 'TOGGLE_ORGANIC_MODE',   tooltipKey: 'bottombar.draw.mod.organic' },
 		{ iconName: 'smooth',      field: 'blobSmoothing',     actionType: 'TOGGLE_BLOB_SMOOTHING', tooltipKey: 'bottombar.draw.mod.smooth' },
-		{ iconName: 'quick-shape', field: 'quickShapeEnabled', actionType: 'TOGGLE_QUICKSHAPE',     tooltipKey: 'bottombar.draw.mod.quickShape' },
+		{ iconName: 'quick-shape', field: 'quickShapeEnabled', actionType: 'TOGGLE_QUICKSHAPE',     tooltipKey: 'bottombar.draw.mod.quickShapeBlob' },
 		{ iconName: 'quick-shape-perfect', field: 'quickShapePerfect', actionType: 'TOGGLE_QUICKSHAPE_PERFECT', tooltipKey: 'bottombar.draw.mod.quickShapePerfect' },
 	],
 	'brush': [

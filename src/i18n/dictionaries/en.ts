@@ -17,7 +17,6 @@ export const en: Dictionary = {
 	'topbar.file.saveAsDesc': 'Saves to a new file',
 	'topbar.file.duplicate': 'Duplicate as new drawing',
 	'topbar.file.duplicateDesc': 'Keep working on a copy; the original stays as it is',
-	'topbar.file.exportSvg': 'Export SVG',
 	'topbar.file.undo': 'Undo',
 	'topbar.file.redo': 'Redo',
 	'topbar.file.svg': 'SVG',
@@ -36,7 +35,6 @@ export const en: Dictionary = {
 	'topbar.theme.dark': 'Dark mode',
 
 	// Snapshot/Record
-	'topbar.snapshot.png': 'Snapshot PNG',
 	'topbar.snapshot.deviceSize': 'Screen resolution',
 	'topbar.snapshot.highQuality': 'High quality',
 	'topbar.snapshot.background': 'Background',
@@ -81,15 +79,7 @@ export const en: Dictionary = {
 	'topbar.snapshot.drawingEmpty': 'Nothing visible to export',
 	'topbar.snapshot.ppi': '{n} ppi',
 	'topbar.snapshot.tooBig': 'too large for this device',
-	'topbar.record.start': 'Record MP4',
-	'topbar.record.stop': 'Stop recording',
-	'topbar.record.badge': 'REC',
-	'topbar.record.loops': 'Loops to record',
-	'topbar.record.pngSequence': 'Export PNG sequence (ZIP)',
-	'topbar.record.gifScale': 'GIF resolution',
-	'topbar.record.gif': 'Export animated GIF',
 	'topbar.record.video':          'Video',
-	'topbar.record.pngSeq':         'PNG seq',
 	'topbar.record.videoLoop1Desc': '1 loop',
 	'topbar.record.videoLoop2Desc': '3 loops',
 	'topbar.record.videoLoop3Desc': '6 loops',
@@ -127,6 +117,7 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
 	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift: perfect shape · Esc: cancel',
+	'bottombar.draw.mod.quickShapeBlob': 'Hold to shape — keep the end of a stroke still and it becomes a rectangle or an ellipse (with Blob, three sides of the rectangle are enough) · Shift: perfect shape · Esc: cancel',
 	'bottombar.draw.mod.quickShapePerfect': 'Perfect shape — squares, circles and lines in 15° steps',
 
 	// Line modes (Brush types)
@@ -144,9 +135,6 @@ export const en: Dictionary = {
 	'bottombar.draw.toolOptions.scaleUnify': 'Unify thickness',
 
 	// Animation player (moved to topbar)
-	'bottombar.anim.toggle': 'Animation mode',
-	'bottombar.anim.play':   'Play',
-	'bottombar.anim.pause':  'Pause',
 	'topbar.anim.toggle':        'Animation mode',
 	'topbar.anim.play':          'Play',
 	'topbar.anim.pause':         'Pause',
@@ -252,6 +240,7 @@ export const en: Dictionary = {
 	'fx.superRiso.inks.dpal.tooltip': 'Riso ink palette',
 	'fx.superRiso.maxInks': 'Number of inks',
 	'fx.superRiso.reprint': 'Reprint',
+	'fx.superRiso.reprint.off': 'off',
 	'fx.superRiso.printSettings': 'Print settings',
 	'fx.superRiso.paper': 'Paper',
 	'fx.superRiso.paper.white': 'White',
@@ -828,7 +817,6 @@ export const en: Dictionary = {
 
 	'common.close': 'Close',
 	'common.off': 'off',
-	'common.loading': 'Loading…',
 	'common.pleaseRetry': 'Please try again',
 	'error.boundary.title': 'Something went wrong',
 	'error.boundary.body': 'Your work can be recovered: reload and choose “Continue previous work”.',
