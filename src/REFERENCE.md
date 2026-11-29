@@ -1494,7 +1494,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.26.111)
 
-### 3.26.111 · feat(draw): QuickShape F2 — Mayús y «Forma perfecta», Esc para cancelar, teclado bloqueado durante el trazo (candidata local, 29 nov 2026)
+### 3.26.111 · feat(draw): QuickShape F2 — Mayús y «Forma perfecta», Esc para cancelar, teclado bloqueado durante el trazo (publicada el 29 nov 2026 tras el OK de Moisés en local)
 
 - Con la forma enganchada, **Mayús** la hace perfecta: rectángulo → cuadrado, elipse → círculo (lado / radio = media de los dos, mismo centro y giro), línea → múltiplo de 15° (mismo origen y longitud); también durante el ajuste, y al soltar Mayús vuelve la forma libre tal como está. Sin pulsar nada en tablet: interruptor **«Forma perfecta»** junto a «Formas al mantener» (`TOGGLE_QUICKSHAPE_PERFECT`, `localStorage`, desactivado por defecto, atenuado si «Formas al mantener» está apagado; fuera del `.dior`, del historial y de `isDirty`). La perfecta se calcula encima de la ajustada y nunca se guarda: no acumula.
 - **Esc** con la forma enganchada devuelve el trazo a mano exactamente como iba en el snap, y sigue como trazo a mano; ese trazo ya no vuelve a engancharse. Esc sin forma: lo de siempre (cancelar el arrastre del gizmo).
