@@ -23,6 +23,8 @@ import type { QuickShapeGesture } from './quickShapeGesture';
 export type CanvasHandlerEnv = {
 	state: AppState;
 	dispatch: React.Dispatch<Action>;
+	/** For the toasts a handler shows. */
+	t: (key: string) => string;
 
 	canvasRef: React.RefObject<HTMLCanvasElement>;
 	canvasRectRef: React.MutableRefObject<DOMRect | null>;

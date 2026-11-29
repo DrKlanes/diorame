@@ -133,7 +133,8 @@ export function useSaveLoad() {
 			analytics.projectLoaded();
 			onLoaded?.();
 		} catch (err) {
-			toast.error(t('toast.load.errorTitle'), { description: err instanceof Error ? err.message : t('toast.load.errorDescGeneric') });
+			console.error('[load] could not open the project:', err);
+			toast.error(t('toast.load.errorTitle'), { description: t('toast.load.errorDescGeneric') });
 		}
 	}, [dispatch, t]);
 

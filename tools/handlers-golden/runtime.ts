@@ -14,6 +14,7 @@
 // stroke can meet. A revision without handleStrokeKey sends every keydown straight to SHORTCUT, as the app did.
 import { appReducer } from '../../src/state/appReducer';
 import { initialState } from '../../src/constants/initialState';
+import { en } from '../../src/i18n/dictionaries/en';
 import { createQuickShapeGesture } from '../../src/components/strata/canvas/quickShapeGesture';
 import type { AppState, Shape } from '../../src/types/strataTypes';
 import type { HandlerScenario, Step } from '../../tests/helpers/handlerScenarios';
@@ -136,7 +137,8 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 		};
 		const ui = { cursorOverride: null as string | null, gizmoCursor: null as string | null };
 		const env = (): Rec => ({
-			...refs, state, dispatch, t: (k: string) => k,
+			// t answers with the real English dictionary: a toast is traced with the words the app shows.
+			...refs, state, dispatch, t: (k: string) => en[k] ?? k,
 			canvasRef: { current: canvas }, containerRef: { current: null }, stateRef: { current: state },
 			setCursorOverride: (v: string | null) => { ui.cursorOverride = v; },
 			setGizmoCursor: (v: string | null) => { ui.gizmoCursor = v; },

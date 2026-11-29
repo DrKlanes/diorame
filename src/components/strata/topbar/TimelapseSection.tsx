@@ -47,7 +47,7 @@ interface TimelapseSectionProps {
  */
 export function TimelapseSection({ dark, open, framing, onFraming, close }: TimelapseSectionProps) {
 	const { state, dispatch } = useStrata();
-	const { t } = useTranslation();
+	const { t, language } = useTranslation();
 	const [prefs, setPrefs] = useState<Prefs>(readPrefs);
 	const update = (p: Partial<Prefs>) => setPrefs(prev => { const next = { ...prev, ...p }; savePrefs(next); return next; });
 
@@ -96,7 +96,7 @@ export function TimelapseSection({ dark, open, framing, onFraming, close }: Time
 	);
 	const chosen = sizes.find(s => s.long === prefs.long);
 	const ok = chosen ? support[key(chosen, prefs.fps)] : false;
-	const seconds = (prefs.duration + TIMELAPSE_HOLD_S).toLocaleString(undefined, { maximumFractionDigits: 1 });
+	const seconds = (prefs.duration + TIMELAPSE_HOLD_S).toLocaleString(language, { maximumFractionDigits: 1 });
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
 	const start = () => {
 		setNextTimelapse({ framing, duration: prefs.duration, long: prefs.long, background: prefs.background, fps: prefs.fps });

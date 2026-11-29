@@ -26,7 +26,7 @@ import { isFlatView } from '../../../utils/flatView';
  * Maths and decisions: canvas/pointerMath.ts, canvas/cinemaFraming.ts, canvas/moveGizmoInteraction.ts.
  */
 export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, quickShapeRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
+	const { state, dispatch, t, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, quickShapeRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
 
 	const handlePointerDown = (e: CanvasPointerInput) => {
 		// Pen Priority: If using a pen, ignore/cancel pinch and allow secondary pointer (palm rejection)
@@ -163,8 +163,8 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 		if (state.mode === 'drawing') {
 			// Block all interactions on hidden layers
 			if (state.hiddenLayers.includes(state.currentLayerIndex)) {
-				toast.error('Layer is hidden', {
-					description: 'Make the layer visible to edit it',
+				toast.error(t('toast.layers.hiddenTitle'), {
+					description: t('toast.layers.hiddenDesc'),
 					duration: 2000,
 				});
 				return;

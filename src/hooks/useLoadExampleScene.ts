@@ -25,8 +25,9 @@ export function useLoadExampleScene(): () => Promise<void> {
 			if (!Array.isArray(json.shapes)) throw new Error('Missing or invalid shapes data');
 			dispatch({ type: 'LOAD_PROJECT', payload: json });
 		} catch (err) {
+			console.error('[example] could not load the example scene:', err);
 			toast.error(t('toast.example.errorTitle'), {
-				description: err instanceof Error ? err.message : t('toast.example.errorDesc'),
+				description: t('toast.example.errorDesc'),
 				duration: 3000,
 			});
 			throw err;

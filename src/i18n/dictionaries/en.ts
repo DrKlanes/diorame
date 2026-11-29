@@ -127,7 +127,7 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
 	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift: perfect shape · Esc: cancel',
-	'bottombar.draw.mod.quickShapePerfect': 'Perfect shape — squares, circles and lines at 15°',
+	'bottombar.draw.mod.quickShapePerfect': 'Perfect shape — squares, circles and lines in 15° steps',
 
 	// Line modes (Brush types)
 	'bottombar.draw.lineMode.tapered': 'Tapered',
@@ -750,6 +750,13 @@ export const en: Dictionary = {
 	'toast.export.gif.errorTitle': 'Failed to export GIF',
 
 	// Save/Load
+	// Canvas and layers
+	'toast.layers.hiddenTitle': 'Layer is hidden',
+	'toast.layers.hiddenDesc': 'Make the layer visible to edit it',
+	'toast.canvas.lostTitle': 'Canvas context lost',
+	'toast.canvas.lostDesc': 'Attempting to restore rendering...',
+	'toast.canvas.restoredTitle': 'Canvas context restored',
+
 	'toast.save.successTitle': 'Project saved',
 	'toast.save.successDesc': '{filename}',
 	'toast.save.errorTitle': 'Failed to save',
@@ -809,6 +816,9 @@ export const en: Dictionary = {
 	'shortcuts.label.mergeDown': 'Merge down',
 	'shortcuts.label.panCanvas': 'Pan canvas',
 	'shortcuts.label.centerCanvas': 'Center canvas',
+	// Key names as the keyboard prints them (localizeShortcut)
+	'shortcuts.key.shift': 'Shift',
+	'shortcuts.key.space': 'Space',
 	'shortcuts.qualifier.hold': 'hold',
 	'shortcuts.qualifier.tap': 'tap',
 

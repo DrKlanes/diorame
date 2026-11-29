@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { cn } from './utils';
+import { useTranslation } from '../../i18n';
+import { localizeShortcut } from '../../utils/keyboardShortcuts';
 
 interface EnhancedTooltipProps {
   children: React.ReactNode;
@@ -18,6 +20,7 @@ export function EnhancedTooltip({
   disabled = false
 }: EnhancedTooltipProps) {
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation();
   const pointerTypeRef = useRef<string>('mouse');
 
   // Force-close on any visibility change. Defends against a tooltip left stuck open
@@ -76,7 +79,7 @@ export function EnhancedTooltip({
               <span className="font-medium">{content}</span>
               {shortcut && (
                 <kbd className="inline-flex items-center gap-0.5 rounded bg-white/20 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
-                  {shortcut}
+                  {localizeShortcut(shortcut, t)}
                 </kbd>
               )}
             </div>

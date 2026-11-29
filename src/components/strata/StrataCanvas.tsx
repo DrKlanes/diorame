@@ -40,6 +40,9 @@ export const StrataCanvas = () => {
 	const canvasRectRef = useRef<DOMRect | null>(null);
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
+	// For the listeners of an effect that must not re-run on a language change (it owns the RAF loop).
+	const tRef = useRef(t);
+	tRef.current = t;
 
 	// --- Constants ---
 	const MAX_PAN = 1500;
@@ -542,7 +545,7 @@ export const StrataCanvas = () => {
 	// What the handlers below close over (canvas/handlerEnv.ts): built once per render, right where the
 	// handlers used to be written. Their bodies moved out as they were; the refs stay declared above.
 	const handlerEnv: CanvasHandlerEnv = {
-		state, dispatch, canvasRef, canvasRectRef,
+		state, dispatch, t, canvasRef, canvasRectRef,
 		currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
 		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
 		orbitRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef,
@@ -667,8 +670,8 @@ export const StrataCanvas = () => {
 			contextLossCount++;
 			lastContextLossTime = Date.now();
 			console.warn(`[Diorame] Canvas 2D context lost (count: ${contextLossCount}) at ${new Date(lastContextLossTime).toISOString()}`);
-			toast.error('Canvas context lost', {
-				description: 'Attempting to restore rendering...',
+			toast.error(tRef.current('toast.canvas.lostTitle'), {
+				description: tRef.current('toast.canvas.lostDesc'),
 				duration: 2000,
 			});
 		};
@@ -679,7 +682,7 @@ export const StrataCanvas = () => {
 		const handleContextRestored = () => {
 			idle.markDirty();
 			console.warn(`[Diorame] Canvas 2D context restored at ${new Date().toISOString()}`);
-			toast.success('Canvas context restored', {
+			toast.success(tRef.current('toast.canvas.restoredTitle'), {
 				duration: 2000,
 			});
 		};

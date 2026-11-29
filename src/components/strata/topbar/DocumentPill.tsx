@@ -4,6 +4,7 @@ import { T, RADIUS, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
 import { useSaveLoad } from '../../../hooks/useSaveLoad';
 import { useTranslation } from '../../../i18n';
+import { localizeShortcut } from '../../../utils/keyboardShortcuts';
 import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
 import { ClearCanvasAlertV2 } from '../modals/ClearCanvasAlertV2';
 import { InfoButton } from './InfoButton';
@@ -86,9 +87,9 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 			</DiPill>
 
 			<DiSelectorPopover anchorRef={saveMenuRef} open={saveMenuOpen} onClose={() => setSaveMenuOpen(false)} dark={dark} placement="bottom" align="start">
-				<DiSelectorOption title={t('topbar.file.save')} description="Ctrl+S" onSelect={handleSaveProject} />
+				<DiSelectorOption title={t('topbar.file.save')} description={localizeShortcut('Ctrl+S', t)} onSelect={handleSaveProject} />
 				{canOverwrite && (
-					<DiSelectorOption title={t('topbar.file.saveAs')} description={`${t('topbar.file.saveAsDesc')} · Ctrl+Shift+S`} onSelect={handleSaveProjectAs} />
+					<DiSelectorOption title={t('topbar.file.saveAs')} description={`${t('topbar.file.saveAsDesc')} · ${localizeShortcut('Ctrl+Shift+S', t)}`} onSelect={handleSaveProjectAs} />
 				)}
 				<DiSelectorOption title={t('topbar.file.duplicate')} description={t('topbar.file.duplicateDesc')} onSelect={handleDuplicateProject} />
 			</DiSelectorPopover>

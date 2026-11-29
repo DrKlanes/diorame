@@ -120,7 +120,7 @@ export const es: Dictionary = {
 	'bottombar.draw.mod.organic': 'Orgánico',
 	'bottombar.draw.mod.smooth': 'Suavizado',
 	'bottombar.draw.mod.quickShape': 'Formas al mantener — deja quieto el final del trazo y se convierte en línea, rectángulo o elipse · Mayús: forma perfecta · Esc: cancelar',
-	'bottombar.draw.mod.quickShapePerfect': 'Forma perfecta — cuadrados, círculos y líneas a 15°',
+	'bottombar.draw.mod.quickShapePerfect': 'Forma perfecta — cuadrados, círculos y líneas en pasos de 15°',
 
 	'bottombar.draw.lineMode.tapered': 'Fluido',
 	'bottombar.draw.lineMode.uniform': 'Uniforme',
@@ -567,7 +567,7 @@ export const es: Dictionary = {
 	'viewport.centerLayer': 'Centrar capa',
 	'viewport.cinema.doubleTapHint': 'Doble toque para encuadrar',
 	'viewport.cinema.resetPoi': 'Quitar encuadre',
-	'viewport.cinema.storytellingHint': 'Storytelling sigue su propio recorrido',
+	'viewport.cinema.storytellingHint': 'Narrativa sigue su propio recorrido',
 	'viewport.cinema.flatHint': 'Arrastra · pellizca para zoom',
 
 	// ═══════════════════════════════════════════════
@@ -713,6 +713,13 @@ export const es: Dictionary = {
 	'toast.export.gif.successDesc': 'GIF animado descargado',
 	'toast.export.gif.errorTitle': 'Error al exportar el GIF',
 
+	// Canvas and layers
+	'toast.layers.hiddenTitle': 'La capa está oculta',
+	'toast.layers.hiddenDesc': 'Muéstrala para poder editarla',
+	'toast.canvas.lostTitle': 'Se ha perdido el contexto del lienzo',
+	'toast.canvas.lostDesc': 'Intentando recuperar el dibujo…',
+	'toast.canvas.restoredTitle': 'Lienzo recuperado',
+
 	'toast.save.successTitle': 'Proyecto guardado',
 	'toast.save.successDesc': '{filename}',
 	'toast.save.errorTitle': 'Error al guardar',
@@ -771,6 +778,9 @@ export const es: Dictionary = {
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
 	'shortcuts.label.panCanvas': 'Desplazar lienzo',
 	'shortcuts.label.centerCanvas': 'Centrar lienzo',
+	// Key names as the keyboard prints them (localizeShortcut)
+	'shortcuts.key.shift': 'Mayús',
+	'shortcuts.key.space': 'Espacio',
 	'shortcuts.qualifier.hold': 'mantener',
 	'shortcuts.qualifier.tap': 'toque',
 
