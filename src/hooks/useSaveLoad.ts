@@ -122,8 +122,13 @@ export function useSaveLoad() {
 		try {
 			// Decided here, not in the reducer, so the linked file knows its projectId.
 			const meta = readProjectMeta(json.meta) ?? createProjectMeta();
-			dispatch({ type: 'LOAD_PROJECT', payload: { ...json, meta } });
-			const loadedName = typeof json.projectName === 'string' ? json.projectName.slice(0, 100) : '';
+			// The file's name wins over the one saved inside it (v3.27.0): a file renamed in the gallery or in the
+			// Explorer opens under its new name, and the next «Guardar» writes that name into it. Without the extension
+			// and the date of a download, so a dated copy opens as its drawing. No file (autosave, example) → the saved one.
+			const fileName = file ? diorNameFromFile(file.name) : '';
+			const payload = fileName ? { ...json, meta, projectName: fileName } : { ...json, meta };
+			dispatch({ type: 'LOAD_PROJECT', payload });
+			const loadedName = typeof payload.projectName === 'string' ? payload.projectName.slice(0, 100) : '';
 			setProjectFileLink(meta.projectId, handle && isDiorFile(handle.name) ? handle : null, loadedName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : loadedName);
 			// What was loaded, not what the file listed: a shape that cannot be drawn is left out (v3.26.20).
 			const n = readableShapes(json.shapes).length;
