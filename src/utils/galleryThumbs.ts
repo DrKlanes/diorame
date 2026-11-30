@@ -1,28 +1,38 @@
-import { createStore, get, set } from 'idb-keyval';
+import { createStore, get, set, entries, delMany } from 'idb-keyval';
 import { readDiorThumb, GALLERY_MAX_BYTES, THUMB_MAX, type ThumbOutcome } from './diorThumbCore';
+import { thumbKeysToPrune } from './thumbCachePrune';
 
 // Gallery thumbnails (v3.27.0). Order of the sources for one card:
 //   1. the IndexedDB cache (key: relative path or name + size + lastModified): reopening a folder is instant;
 //   2. the worker (workers/diorThumb.worker.ts), at most WORKER_SLOTS files in flight: reads the .dior and takes the
-//      thumbnail the save embedded;
+//      thumbnail the save embedded. Cards ask ahead of the scroll (preload) and again once on screen (`urgent`): an
+//      on-screen card goes before every preloaded one still waiting;
 //   3. a .dior without one (saved before v3.21.0): rendered on the main thread with the app's own renderer
 //      (canvas/diorRender.ts — never the public dior-render.js), ONE at a time, in idle time.
-// A result is memoised for the session; only images go to the cache (a failure is retried next session).
+// A result is memoised for the session; only images go to the cache (a failure is retried next session). Each cache entry
+// carries the day it was last used; pruneThumbCacheWhenIdle() trims the cache (utils/thumbCachePrune.ts).
 
 export type ThumbResult = { kind: 'ok'; url: string } | { kind: 'empty' } | { kind: 'big' } | { kind: 'read' };
 
+/** What the cache holds per key; a bare Blob is an entry written before the last-use date existed. */
+type CacheValue = { blob: Blob; used: number } | Blob;
+
 const thumbStore = createStore('diorame-gallery-thumbs', 'thumbs');
 const memo = new Map<string, Promise<ThumbResult>>();
-const WORKER_SLOTS = 2;
+/** 3 measured without long tasks on 40 files of 5.7 MB (v3.27.0); 2 until then. */
+const WORKER_SLOTS = 3;
+/** The last-use date is rewritten at most once a day per entry: a read is not a write every time. */
+const TOUCH_MS = 86_400_000;
 
 export const thumbKey = (path: string, size: number, lastModified: number) => `${path}|${size}|${lastModified}`;
 
 // ── worker queue ──────────────────────────────────────────────────────────────
-type Job = { file: File; resolve: (o: ThumbOutcome) => void };
+type Job = { key: string; file: File; urgent: boolean; resolve: (o: ThumbOutcome) => void };
 let worker: Worker | null | undefined;
 let nextId = 1;
 let inFlight = 0;
 const waiting: Job[] = [];
+const urgentKeys = new Set<string>();
 const pending = new Map<number, (o: ThumbOutcome) => void>();
 
 function getWorker(): Worker | null {
@@ -56,6 +66,7 @@ function getWorker(): Worker | null {
 function pump(): void {
 	while (inFlight < WORKER_SLOTS && waiting.length) {
 		const job = waiting.shift()!;
+		urgentKeys.delete(job.key);
 		const w = getWorker();
 		inFlight++;
 		if (!w) {
@@ -68,7 +79,25 @@ function pump(): void {
 	}
 }
 
-const readInWorker = (file: File) => new Promise<ThumbOutcome>(resolve => { waiting.push({ file, resolve }); pump(); });
+/** Urgent jobs go after the urgent ones already waiting (first seen, first served), before every preloaded one. */
+function enqueue(job: Job): void {
+	if (!job.urgent) { waiting.push(job); return; }
+	const firstNormal = waiting.findIndex(j => !j.urgent);
+	waiting.splice(firstNormal < 0 ? waiting.length : firstNormal, 0, job);
+}
+
+function readInWorker(key: string, file: File): Promise<ThumbOutcome> {
+	return new Promise(resolve => { enqueue({ key, file, urgent: urgentKeys.has(key), resolve }); pump(); });
+}
+
+/** The card is on screen: its job, if still waiting, moves ahead of the preloaded ones (or will, once it is queued). */
+function bump(key: string): void {
+	urgentKeys.add(key);
+	const i = waiting.findIndex(j => j.key === key);
+	if (i < 0 || waiting[i].urgent) return;
+	const [job] = waiting.splice(i, 1);
+	enqueue({ ...job, urgent: true });
+}
 
 // ── main-thread render of a .dior without an embedded thumbnail ───────────────
 let renderChain: Promise<unknown> = Promise.resolve();
@@ -100,28 +129,57 @@ export function renderDiorThumb(file: File): Promise<Blob | null> {
 	return p;
 }
 
+// ── cache ─────────────────────────────────────────────────────────────────────
+async function readCache(key: string): Promise<Blob | null> {
+	const v = await get<CacheValue>(key, thumbStore).catch(() => undefined);
+	if (!v) return null;
+	const blob = v instanceof Blob ? v : v.blob;
+	const now = Date.now();
+	if (v instanceof Blob || now - v.used > TOUCH_MS) set(key, { blob, used: now }, thumbStore).catch(() => {});
+	return blob;
+}
+
+let lastPrune = 0;
+/** Called when the panel opens: in idle time, drops what thumbKeysToPrune says. Never more than once a minute. */
+export function pruneThumbCacheWhenIdle(): void {
+	const now = Date.now();
+	if (now - lastPrune < 60_000) return;
+	lastPrune = now;
+	idle()
+		.then(async () => {
+			const all = await entries<IDBValidKey, CacheValue>(thumbStore);
+			// An entry from before the last-use date counts as used now: it gets its date at its next read.
+			const list = all.map(([key, v]) => ({ key: String(key), used: v instanceof Blob ? now : v.used }));
+			const drop = thumbKeysToPrune(list, Date.now());
+			if (drop.length) await delMany(drop, thumbStore);
+		})
+		.catch(err => console.warn('[gallery] thumbnail cache not pruned:', err));
+}
+
 // ── public ────────────────────────────────────────────────────────────────────
 async function load(key: string, getFile: () => Promise<File>): Promise<ThumbResult> {
-	const cached = await get<Blob>(key, thumbStore).catch(() => undefined);
+	const cached = await readCache(key);
 	if (cached) return { kind: 'ok', url: URL.createObjectURL(cached) };
 	let file: File;
 	try { file = await getFile(); } catch { return { kind: 'read' }; }
 	if (file.size > GALLERY_MAX_BYTES) return { kind: 'big' };
-	const out = await readInWorker(file);
+	const out = await readInWorker(key, file);
 	let blob: Blob | null;
 	if (out.kind === 'thumb') blob = out.thumb;
 	else if (out.kind === 'noThumb') {
 		try { blob = await renderDiorThumb(file); } catch { return { kind: 'read' }; }
 		if (!blob) return { kind: 'empty' };
 	} else return { kind: out.kind };
-	set(key, blob, thumbStore).catch(() => {});
+	set(key, { blob, used: Date.now() }, thumbStore).catch(() => {});
 	return { kind: 'ok', url: URL.createObjectURL(blob) };
 }
 
-/** The card's thumbnail, memoised for the session. `getFile` is called only on a cache miss. */
-export function thumbFor(key: string, getFile: () => Promise<File>): Promise<ThumbResult> {
+/** The card's thumbnail, memoised for the session. `getFile` is called only on a cache miss. `urgent`: the card is on
+ *  screen (not just near it), so its read goes before the preloaded ones. */
+export function thumbFor(key: string, getFile: () => Promise<File>, urgent = false): Promise<ThumbResult> {
+	if (urgent) bump(key);
 	let p = memo.get(key);
-	if (!p) { p = load(key, getFile); memo.set(key, p); }
+	if (!p) { p = load(key, getFile).finally(() => urgentKeys.delete(key)); memo.set(key, p); }
 	return p;
 }
 

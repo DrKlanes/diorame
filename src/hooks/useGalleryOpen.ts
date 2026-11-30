@@ -16,3 +16,12 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 export function useGalleryOpen(): boolean {
 	return useSyncExternalStore(subscribe, () => open);
 }
+
+export const isGalleryOpen = (): boolean => open;
+
+/** A file arriving from outside the gallery (drop, OS launch, v3.27.0): the gallery closes, as if that file had been
+ *  chosen on a card, and the file goes to the loader. The welcome hidden under it closes through the loader's onLoaded. */
+export function openFromOutside(load: () => void): void {
+	setGalleryOpen(false);
+	load();
+}

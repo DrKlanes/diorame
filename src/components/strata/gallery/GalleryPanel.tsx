@@ -10,6 +10,7 @@ import { getProjectFileLink } from '../../../utils/projectFile';
 import { toast } from 'sonner@2.0.3';
 import { canPickFolder, entryInFolder, type FolderEntry } from '../../../utils/galleryFolder';
 import { listRecents, subscribeRecents, sameFile, type RecentEntry } from '../../../utils/galleryRecents';
+import { pruneThumbCacheWhenIdle } from '../../../utils/galleryThumbs';
 import { fromRecent, fromEntry, fromFile, filterAndSort, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
 import { GalleryToolbar } from './GalleryToolbar';
 import { GalleryCard, type CardMenuOption } from './GalleryCard';
@@ -73,6 +74,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 			setRecents(null); setSelected(new Set()); setSelectMode(false); setRenaming(null); setQuery('');
 			return;
 		}
+		pruneThumbCacheWhenIdle();
 		let live = true;
 		const pull = () => { listRecents().then(r => { if (live) setRecents(r); }); };
 		pull();

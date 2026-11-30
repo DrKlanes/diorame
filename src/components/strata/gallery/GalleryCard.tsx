@@ -36,10 +36,13 @@ const keepOpenShortcut = (e: React.KeyboardEvent) => { if ((e.ctrlKey || e.metaK
 
 const DOTS = `radial-gradient(circle, ${T.loader.inkBlue}26 0 30%, transparent 36%) 0 0 / 7px 7px`;
 
-function requestThumb(item: GalleryItem): Promise<ThumbResult> {
+/** Preload: up to ~1200 px below the visible part of the grid (400 px above), so a scroll finds them ready. */
+const PRELOAD_MARGIN = '400px 0px 1200px 0px';
+
+function requestThumb(item: GalleryItem, urgent: boolean): Promise<ThumbResult> {
 	if (item.recent) return item.recent.thumb ? thumbFromBlob(item.thumbKey, item.recent.thumb) : Promise.resolve({ kind: 'empty' });
 	const getFile = () => item.file ? Promise.resolve(item.file) : item.entry?.file ? Promise.resolve(item.entry.file) : item.entry!.handle!.getFile();
-	return thumbFor(item.thumbKey, getFile);
+	return thumbFor(item.thumbKey, getFile, urgent);
 }
 
 export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selecting, canSelect, menu, renaming, onOpen, onToggleSelect, onRename, onRenameCancel }: GalleryCardProps) {
@@ -54,13 +57,18 @@ export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selectin
 		const el = ref.current;
 		if (!el) return;
 		let live = true;
-		const go = () => requestThumb(item).then(r => { if (live) setThumb(r); });
-		if (typeof IntersectionObserver === 'undefined') { void go(); return () => { live = false; }; }
-		const io = new IntersectionObserver(entries => {
-			if (entries.some(e => e.isIntersecting)) { io.disconnect(); void go(); }
-		}, { root: scrollRoot, rootMargin: '400px' });
-		io.observe(el);
-		return () => { live = false; io.disconnect(); };
+		const go = (urgent: boolean) => requestThumb(item, urgent).then(r => { if (live) setThumb(r); });
+		if (typeof IntersectionObserver === 'undefined') { void go(true); return () => { live = false; }; }
+		// Two watchers: near → queued as preload; on screen → moved ahead of every preload still waiting.
+		const near = new IntersectionObserver(entries => {
+			if (entries.some(e => e.isIntersecting)) { near.disconnect(); void go(false); }
+		}, { root: scrollRoot, rootMargin: PRELOAD_MARGIN });
+		const onScreen = new IntersectionObserver(entries => {
+			if (entries.some(e => e.isIntersecting)) { onScreen.disconnect(); void go(true); }
+		}, { root: scrollRoot });
+		near.observe(el);
+		onScreen.observe(el);
+		return () => { live = false; near.disconnect(); onScreen.disconnect(); };
 	}, [item.thumbKey, scrollRoot]);   // eslint-disable-line react-hooks/exhaustive-deps
 
 	// The ⋯ menu closes on any press outside it.

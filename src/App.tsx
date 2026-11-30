@@ -19,7 +19,8 @@ import { onLaunchedFile } from './utils/projectFile';
 import { useFileDrop } from './hooks/useFileDrop';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
-import { useGalleryOpen } from './hooks/useGalleryOpen';
+import { useGalleryOpen, isGalleryOpen, openFromOutside } from './hooks/useGalleryOpen';
+import { dropAllowed } from './utils/fileDropGate';
 
 function AppContent() {
   const { state, dispatch } = useStrata();
@@ -72,25 +73,30 @@ function AppContent() {
   launchRef.current = { handleLoadProject, welcomeOpen: state.isWelcomeModalOpen };
   useEffect(() => {
     onLaunchedFile(async handle => {
-      const { handleLoadProject, welcomeOpen } = launchRef.current;
-      handleLoadProject(await handle.getFile(), handle, () => {
+      const file = await handle.getFile();
+      // With the gallery open (v3.27.0) it closes first: the file opens as if chosen on a card.
+      openFromOutside(() => launchRef.current.handleLoadProject(file, handle, () => {
         if (launchRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-      });
+      }));
     });
   }, []);
 
-  // Arrastrar un archivo a la ventana = Abrir (mismo cargador, misma validación por contenido). Solo con el welcome
-  // como único diálogo abierto, y nunca durante un export.
+  // Arrastrar un archivo a la ventana = Abrir (mismo cargador, misma validación por contenido). Solo con el welcome o la
+  // galería (v3.27.0, que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).
   const dropRef = useRef({ exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen });
   dropRef.current = { exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen };
   const fileDragging = useFileDrop(
     file => {
-      launchRef.current.handleLoadProject(file, null, () => {
+      openFromOutside(() => launchRef.current.handleLoadProject(file, null, () => {
         if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-      });
+      }));
     },
-    () => !dropRef.current.exporting
-      && document.querySelectorAll('[aria-modal="true"]').length <= (dropRef.current.welcomeOpen ? 1 : 0),
+    () => dropAllowed({
+      exporting: dropRef.current.exporting,
+      openModals: document.querySelectorAll('[aria-modal="true"]').length,
+      welcomeOpen: dropRef.current.welcomeOpen,
+      galleryOpen: isGalleryOpen(),
+    }),
   );
 
   // Mantener el autosave actualizado cada 30s cuando isDirty
