@@ -1517,7 +1517,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.26.116)
 
-### 3.26.116 · feat(fx): Super Riso Lab v23.32 en Cine (candidata local, sin tag ni push: la juzga Moisés en localhost)
+### 3.26.116 · feat(fx): Super Riso Lab v23.32 en Cine y espera de lienzo (publicada el 30 nov 2026 tras el OK visual de Moisés en local)
 
 - **Sin congelar al compilar** (Lab v23.31): mientras una técnica compila por primera vez, Cine se pinta sin Super Riso y lo tapa la **espera de lienzo** (abajo); nada consulta al proceso de GPU antes de una valla de la tanda, y un worker compila los mismos programas para que lleguen a la caché de disco (esperar a `COMPLETION_STATUS_KHR` los dejaba fuera: cada sesión compilaba en frío). Activar Super Riso 0,79–1,06 s bloqueado → 0 tareas largas; pasar a Fotocopia 6,8–8,2 s congelado → sin bloqueo de compilación. Las exportaciones: un solo motor de exportación para la sesión, precalentado en segundo plano cuando la vista ya está lista y recortado entre exportaciones; siempre con efecto (una exportación que empieza antes de que termine su compilación la espera). Exportar 15 s después de ver el efecto: 353 ms (antes, ~15 s la primera vez en un navegador nuevo) (§14 trampa 11).
 - **Fotocopia, shaders del Lab v23.32** (byte a byte): rotulador con huecos por pasada en escala con el Descuido («Muy fuerte»), sin la máscara difusa (la acuarela, idéntica); trama del modo Foto con ángulo (fijo a 45°, sin control: propuesta pendiente); sin motas de velo con el velo a 0. `FS_XCOLOR` pasa a `shadersXeroxColor.ts`.
