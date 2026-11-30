@@ -1517,13 +1517,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.26.117)
 
-### 3.26.117 · feat(quickshape): un toque con un dedo justo al soltar = forma perfecta (candidata local, pendiente del iPad de Moisés)
+### 3.26.117 · feat(quickshape): un toque con un dedo justo al soltar = forma perfecta (publicada el 30 nov 2026 tras el OK de Moisés en el iPad)
 
 - **El gesto:** al soltar una forma enganchada que no salió perfecta, un toque con **un dedo** en el lienzo durante **1,5 s** (`QUICKSHAPE_TAP_PERFECT_MS`) la convierte en perfecta: cuadrado, círculo, línea en pasos de 15°. Un paso más de deshacer (perfecta → libre → a mano). Una vez por forma; otro trazo entre medias lo anula. Ese toque era un microtrazo de dedo que la app ya descartaba: no choca con deshacer de dos dedos, rehacer de tres ni el pellizco.
 - **Por qué después y no durante (lo que NO funciona):** la petición era «un dedo apoyado mientras el Pencil sigue en la pantalla», como en Procreate. Medido en el iPad con un registro de eventos en pantalla: **mientras el Pencil toca la pantalla, WebKit no entrega ningún toque de dedo a la web** (ni `pointerdown` táctil ni `touchstart`), en Safari y en Chrome. El primer intento (dedo durante el trazo) pasaba todas las pruebas de escritorio y no recibía nada en el iPad; se retiró antes de publicarlo (rama local `backup/quickshape-finger-during-stroke`).
 - **Núcleo:** no se toca el RAF, `buildRenderContext` ni la sincronía refs↔render. Cambia `handlePointerUp`: guarda la forma perfecta al soltar y el descarte del microtrazo de dedo despacha `PERFECT_QUICKSHAPE`. El orden y el momento de los handlers no cambian.
 - Textos: «Formas al mantener» dice «Mayús, o un toque con un dedo justo al soltar»; «Forma perfecta», que en tablet basta con ese toque y que el interruptor la deja fija.
-- Comprobado: `npm test` (937), typecheck y build; 17 escenarios nuevos (commit de test aparte, congelados con v3.26.116: cambian los 9 que deben y los 8 «nada» salen idénticos) y un ancla legible que falla con la referencia vieja. **Sin verificar:** el iPad real y el ojo de Moisés.
+- Comprobado: `npm test` (937), typecheck y build; 17 escenarios nuevos (commit de test aparte, congelados con v3.26.116: cambian los 9 que deben y los 8 «nada» salen idénticos) y un ancla legible que falla con la referencia vieja; Moisés lo probó en el iPad real («funciona bien»). **Límite aceptado:** a diferencia de Procreate, la forma perfecta no se ve mientras se ajusta giro y tamaño; se elige libre y se hace perfecta al soltar.
 - REFERENCE.md §10 sync: updated (cambiados `quickShapeGesture.ts`, `pointerMoveUpHandlers.ts`, `state/shapes.ts`, `constants/quickShape.ts`, `handlerScenarios.ts`).
 
 ### 3.26.116 · feat(fx): Super Riso Lab v23.32 en Cine y espera de lienzo (publicada el 30 nov 2026 tras el OK visual de Moisés en local)
