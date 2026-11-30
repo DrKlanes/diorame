@@ -185,10 +185,11 @@ export function useSaveLoad() {
 	}, [startSave]);
 
 	// `onPicked` (gallery, v3.27.0): a file was chosen in the dialog, before it loads (the panel closes then).
-	const triggerFileSelect = useCallback((onPicked?: () => void) => {
+	// `onLoaded`: as in handleLoadProject (the gallery closes the welcome with it). The input path (iPad) has its own onChange.
+	const triggerFileSelect = useCallback((onPicked?: () => void, onLoaded?: () => void) => {
 		if (!canOverwriteFiles()) { fileInputRef.current?.click(); return; }
 		pickOpenFile()
-			.then(async handle => { if (handle) { onPicked?.(); handleLoadProject(await handle.getFile(), handle); } })
+			.then(async handle => { if (handle) { onPicked?.(); handleLoadProject(await handle.getFile(), handle, onLoaded); } })
 			.catch(err => {
 				if (isAbortError(err)) return;
 				console.warn('[load] file dialog failed:', err);

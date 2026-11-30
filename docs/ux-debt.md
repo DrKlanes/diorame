@@ -50,10 +50,11 @@ inmediato» (abajo). Cuando se aborde: medir primero con un archivo grande real;
 - **Sin probar en la sesión de desarrollo** [POR CONFIRMAR]: el selector de carpetas real (permiso `readwrite`, «Volver a abrir “X”» tras recargar, renombrar, mover a descartados, la caída a solo lectura), reabrir un reciente con handle tras recargar (el navegador pide permiso de lectura), y el iPad entero (pestaña «Abiertos», recientes sin handle, rejilla de 180 px en vertical, botón «Seleccionar»). El grid, las tarjetas, el worker y la caché sí se probaron, con la carpeta en solo lectura.
 - **Abrir una tarjeta sigue pasando por la carga síncrona** (la entrada de arriba, «Abrir un `.dior` grande bloquea el hilo principal»): el panel se cierra y no hay espera de lienzo cableada a la carga. Si se cablea, tiene que arrancar ANTES de `JSON.parse`: con la carga síncrona de ahora una espera que empiece después no llega a pintarse.
 - **Miniatura embebida de 256 px**: en tarjetas de ~230 px CSS a DPR 2 se ve algo blanda. Subirla es cambiar `THUMB_SIZE` de `projectThumbnail.ts`, que cambia lo que escribe el `.dior` y lo que lee el Lab: decisión de Moisés.
-- **Renombrar un archivo que está en Recientes**: el reciente guarda el nombre viejo hasta la próxima vez que se abra o se guarde (el handle sigue valiendo tras `move()`).
+- **Renombrar desde Recientes solo vale dentro de la carpeta elegida**: un archivo abierto de otro sitio no se puede renombrar sin su carpeta (no hay forma de comprobar que el nombre nuevo está libre, y renombrar nunca sobrescribe). Un `move()` que no comprobara podría pisar otro archivo [POR CONFIRMAR: el comportamiento de `move()` de Chromium sobre un nombre existente no está medido].
 - **La caché de miniaturas no se limpia** (`diorame-gallery-thumbs`, ~10–25 KB por archivo y versión): crece con cada archivo y cada guardado de uno que se mira en la galería. Sin tope todavía.
 - **La pestaña Carpeta no ve cambios hechos fuera de Diorame mientras el panel está abierto**: se relee al abrir el panel y tras renombrar o descartar.
-- **Ctrl/Cmd+O con una sesión de texto abierta**: los atajos globales se ignoran entonces (`shouldIgnoreGlobalKey`), así que el atajo no abre la galería y el navegador puede mostrar su propio «Abrir».
+- **Ctrl/Cmd+O con una sesión de texto abierta o durante una exportación**: no abre la galería (el diálogo del navegador sí queda bloqueado).
+- **Soltar un archivo con la galería abierta** lo carga y la galería sigue abierta detrás (la guarda de soltar cuenta un modal más cuando el Welcome está oculto bajo ella). Sin decidir si debe cerrarse.
 
 ---
 

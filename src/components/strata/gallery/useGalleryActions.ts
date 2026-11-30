@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
 import { toast } from 'sonner@2.0.3';
 import { useTranslation } from '../../../i18n';
-import { removeRecent } from '../../../utils/galleryRecents';
-import { renameEntry, discardEntry, GalleryOpError } from '../../../utils/galleryFolder';
+import { removeRecent, recentIdsFor, renameRecents } from '../../../utils/galleryRecents';
+import { renameEntry, discardEntry, GalleryOpError, type FolderEntry } from '../../../utils/galleryFolder';
 import type { ProjectFileHandle } from '../../../utils/projectFile';
 import { displayName, type GalleryItem } from './galleryItems';
 
@@ -62,12 +62,16 @@ export function useGalleryActions({ close, load, pickAgain, refreshFolder }: Dep
 		});
 	}, [close, load, pickAgain, reason, t]);
 
-	const rename = useCallback(async (item: GalleryItem, raw: string) => {
-		if (!item.entry) return;
+	// `entry`: the file in the chosen folder (a card of Carpeta, or a recent found inside it). The recents that are this file
+	// get its new name and handle: a move leaves every other handle to the old name stale.
+	const rename = useCallback(async (entry: FolderEntry, raw: string) => {
 		try {
-			const before = item.entry.name;
-			await renameEntry(item.entry, raw);
-			if (displayName(before) !== raw.trim().replace(/\.dior(\.json)?$/i, '')) toast.success(t('gallery.toast.renamed'));
+			const ids = entry.handle ? await recentIdsFor(entry.handle) : [];
+			const handle = await renameEntry(entry, raw);
+			if (handle.name !== entry.name) {
+				await renameRecents(ids, handle, handle.name);
+				toast.success(t('gallery.toast.renamed'));
+			}
 			refreshFolder();
 		} catch (err) {
 			console.warn('[gallery] rename failed:', err);
@@ -80,7 +84,13 @@ export function useGalleryActions({ close, load, pickAgain, refreshFolder }: Dep
 		let failure: unknown = null;
 		for (const item of items) {
 			if (!item.entry) continue;
-			try { await discardEntry(item.entry, t('gallery.discardFolder')); moved++; } catch (err) { failure ??= err; console.warn('[gallery] discard failed:', err); }
+			try {
+				// A discarded file leaves the recents too (its handle would point at the old place).
+				const ids = item.entry.handle ? await recentIdsFor(item.entry.handle) : [];
+				await discardEntry(item.entry, t('gallery.discardFolder'));
+				await removeRecent(ids);
+				moved++;
+			} catch (err) { failure ??= err; console.warn('[gallery] discard failed:', err); }
 		}
 		if (moved > 0) toast.success(t(moved === 1 ? 'gallery.toast.discardedOne' : 'gallery.toast.discarded', { n: moved, folder: t('gallery.discardFolder') }));
 		if (failure) toast.error(t('gallery.toast.discardError'), { description: reason(failure) });

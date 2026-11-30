@@ -927,4 +927,6 @@ export const en: Dictionary = {
 	'gallery.selection.count': '{n} selected',
 	'gallery.selection.countOne': '{n} selected',
 	'gallery.selection.cancel': 'Cancel',
+	'gallery.toast.renameNeedsFolder': 'To rename, first choose the folder of your drawings in the Folder tab',
+	'gallery.toast.renameOutside': 'Only drawings inside “{folder}” can be renamed',
 };

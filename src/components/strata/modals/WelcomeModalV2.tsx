@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { DiModal } from './index';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
@@ -10,8 +10,7 @@ import { hasFinePointer, formatShortcut, localizeShortcut, SHORTCUTS_GROUPS } fr
 import { useTranslation } from '../../../i18n';
 import { LanguageToggle } from '../../../design-system/LanguageToggle';
 import { useStrata } from '../StrataContext';
-import { useSaveLoad } from '../../../hooks/useSaveLoad';
-import { diorAccept } from '../../../utils/appleTouch';
+import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { INTERFACE_TOUR_SRC } from '../../../constants/videos';
 import { setTourOpen } from '../../../utils/tourFirstRun';
 import { PrivacyNotice } from './PrivacyNotice';
@@ -55,8 +54,6 @@ interface WelcomeModalV2Props {
 export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAutosave, onStart, isMidSession }: WelcomeModalV2Props) {
 	const { t, language } = useTranslation();
 	const { state, dispatch } = useStrata();
-	const { handleLoadProject } = useSaveLoad();
-	const loadFileInputRef = useRef<HTMLInputElement>(null);
 	const [isLoadingExample, setIsLoadingExample] = useState(false);
 	const [shortcutsExpanded, setShortcutsExpanded] = useState(false);
 	const [creditsExpanded, setCreditsExpanded] = useState(false);
@@ -211,18 +208,8 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 								<DiModal.SecondaryAction onClick={handleLoadExample} disabled={isLoadingExample}>
 									{isLoadingExample ? t('modal.welcome.cta.loading') : t('modal.welcome.cta.secondary')}
 								</DiModal.SecondaryAction>
-								<input
-									ref={loadFileInputRef}
-									type="file"
-									accept={diorAccept()}
-									style={{ display: 'none' }}
-									onChange={e => {
-										const f = e.target.files?.[0];
-										if (f) handleLoadProject(f, null, onClose);
-										if (loadFileInputRef.current) loadFileInputRef.current.value = '';
-									}}
-								/>
-								<DiModal.SecondaryAction onClick={() => loadFileInputRef.current?.click()}>
+								{/* The gallery (v3.27.0): the welcome hides under it (App.tsx) and closes when a file loads from it */}
+								<DiModal.SecondaryAction onClick={() => setGalleryOpen(true)}>
 									{t('modal.welcome.cta.loadFile')}
 								</DiModal.SecondaryAction>
 							</>

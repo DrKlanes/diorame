@@ -889,4 +889,6 @@ export const es: Dictionary = {
 	'gallery.selection.count': '{n} seleccionados',
 	'gallery.selection.countOne': '{n} seleccionado',
 	'gallery.selection.cancel': 'Cancelar',
+	'gallery.toast.renameNeedsFolder': 'Para renombrar, elige antes la carpeta de tus dibujos en la pestaña Carpeta',
+	'gallery.toast.renameOutside': 'Solo se pueden renombrar los dibujos que están dentro de «{folder}»',
 };

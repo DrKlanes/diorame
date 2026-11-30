@@ -31,6 +31,9 @@ interface GalleryCardProps {
 // Touch screens have no hover: there the ⋯ button is always shown.
 const NO_HOVER = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
 
+// These keys stop here (Esc must not reach the modal): Ctrl/Cmd+O must not reach the browser's own Open either.
+const keepOpenShortcut = (e: React.KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') e.preventDefault(); };
+
 const DOTS = `radial-gradient(circle, ${T.loader.inkBlue}26 0 30%, transparent 36%) 0 0 / 7px 7px`;
 
 function requestThumb(item: GalleryItem): Promise<ThumbResult> {
@@ -183,6 +186,7 @@ function CardMenu({ options, dark, onClose }: { options: readonly CardMenuOption
 			onClick={e => e.stopPropagation()}
 			onKeyDown={e => {
 				e.stopPropagation();
+				keepOpenShortcut(e);
 				if (e.key === 'Escape') { e.preventDefault(); onClose(); }
 			}}
 			style={{
@@ -233,6 +237,7 @@ function RenameField({ initial, dark, onSubmit, onCancel }: { initial: string; d
 			onKeyDown={e => {
 				// Esc ends the rename, never the panel: the modal listens on document.
 				e.stopPropagation();
+				keepOpenShortcut(e);
 				if (e.key === 'Enter') { e.preventDefault(); onSubmit(value); }
 				if (e.key === 'Escape') { e.preventDefault(); onCancel(); }
 			}}

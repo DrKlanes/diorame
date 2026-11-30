@@ -69,6 +69,16 @@ export function useGalleryFolder(open: boolean) {
 			.catch(err => console.warn('[gallery] permission request failed:', err));
 	}, [load]);
 
+	// Renaming a recent needs the folder it lives in, with write access: asked inside the menu click (the gesture).
+	const ensureFolder = useCallback(async (): Promise<DirHandle | null> => {
+		const cur = stateRef.current;
+		if (cur.readOnly) return null;
+		const dir = cur.dir ?? await savedFolder();
+		if (!dir || await folderPermission(dir, true) !== 'granted') return null;
+		if (stateRef.current.status !== 'ready') void load(dir);
+		return dir;
+	}, [load]);
+
 	const refresh = useCallback(() => { const dir = stateRef.current.dir; if (dir && !stateRef.current.readOnly) void load(dir); }, [load]);
 
 	const onReadOnlyFiles = useCallback((files: FileList | null) => {
@@ -77,5 +87,5 @@ export function useGalleryFolder(open: boolean) {
 		setState({ status: 'ready', dir: null, name: folder, entries, readOnly: true });
 	}, [setState]);
 
-	return { folder: state, choose, reopen, refresh, inputRef, onReadOnlyFiles };
+	return { folder: state, choose, reopen, refresh, ensureFolder, inputRef, onReadOnlyFiles };
 }

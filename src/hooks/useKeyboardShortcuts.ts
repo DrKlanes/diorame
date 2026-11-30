@@ -17,6 +17,14 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
+			// Open = the gallery panel (v3.27.0), in DRAW and CINEMA. BEFORE the focus guard: in a text field (the project
+			// name, the gallery's search) the browser's own Open dialog would come up instead. A text session keeps the key,
+			// but the browser's dialog is still kept away.
+			if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
+				e.preventDefault();
+				if (!state.textSession.isActive && !state.isExporting) setGalleryOpen(true);
+				return;
+			}
 			// Focus / text-session / animation guards. Shared with the Space pan handler
 			// in StrataCanvas so the two window listeners cannot drift apart.
 			if (shouldIgnoreGlobalKey(e, {
@@ -66,12 +74,6 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				if (canOverwriteFiles()) handleSaveProjectAs?.();
 				return;
 			}
-			// Open = the gallery panel (v3.27.0), in DRAW and CINEMA; preventDefault keeps the browser's own Open dialog away.
-			if (cmd && !shift && e.key.toLowerCase() === 'o') {
-				e.preventDefault();
-				setGalleryOpen(true);
-				return;
-			}
 			if (!cmd && shift && e.key === '?') {
 				dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
 				return;
@@ -103,5 +105,5 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 		window.addEventListener('keydown', handleKeyDown);
 		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, dispatch, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying]);
+	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, dispatch, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying, state.isExporting]);
 }

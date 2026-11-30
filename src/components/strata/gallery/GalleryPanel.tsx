@@ -7,7 +7,8 @@ import { useSaveLoad } from '../../../hooks/useSaveLoad';
 import { setGalleryOpen, useGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { diorAccept } from '../../../utils/appleTouch';
 import { getProjectFileLink } from '../../../utils/projectFile';
-import { canPickFolder } from '../../../utils/galleryFolder';
+import { toast } from 'sonner@2.0.3';
+import { canPickFolder, entryInFolder, type FolderEntry } from '../../../utils/galleryFolder';
 import { listRecents, subscribeRecents, sameFile, type RecentEntry } from '../../../utils/galleryRecents';
 import { fromRecent, fromEntry, fromFile, filterAndSort, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
 import { GalleryToolbar } from './GalleryToolbar';
@@ -29,7 +30,7 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(any-pointer: coa
 export function GalleryPanel({ dark }: { dark: boolean }) {
 	const open = useGalleryOpen();
 	const { t, language } = useTranslation();
-	const { state } = useStrata();
+	const { state, dispatch } = useStrata();
 	const { handleLoadProject, triggerFileSelect, fileInputRef } = useSaveLoad();
 	const secondTab = canPickFolder() ? 'folder' : 'opened';
 
@@ -46,14 +47,22 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 	const renamingRef = useRef(renaming);
 	renamingRef.current = renaming;
 	const openedInputRef = useRef<HTMLInputElement>(null);
-	const { folder, choose, reopen, refresh, inputRef: dirInputRef, onReadOnlyFiles } = useGalleryFolder(open);
+	const { folder, choose, reopen, refresh, ensureFolder, inputRef: dirInputRef, onReadOnlyFiles } = useGalleryFolder(open);
+	/** Recents being renamed: the file as an entry of the chosen folder (its parent), found when «Renombrar» was chosen. */
+	const recentEntries = useRef(new Map<string, FolderEntry>());
+
+	// A load from the gallery while the welcome waits behind it (hidden, App.tsx) closes the welcome too, like a drop or an
+	// OS launch: toggled, so the pending autosave is not deleted. Read when the load lands (after a «Cambios sin guardar»).
+	const welcomeRef = useRef(state.isWelcomeModalOpen);
+	welcomeRef.current = state.isWelcomeModalOpen;
+	const closeWelcome = useCallback(() => { if (welcomeRef.current) dispatch({ type: 'TOGGLE_WELCOME_MODAL' }); }, [dispatch]);
 
 	// Esc and the veil close it, except while a name is being typed.
 	const close = useCallback(() => { if (!renamingRef.current) setGalleryOpen(false); }, []);
 	const closeNow = useCallback(() => { setRenaming(null); setGalleryOpen(false); }, []);
 
-	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null), [handleLoadProject]);
-	const pickFile = useCallback(() => triggerFileSelect(closeNow), [triggerFileSelect, closeNow]);
+	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null, closeWelcome), [handleLoadProject, closeWelcome]);
+	const pickFile = useCallback(() => triggerFileSelect(closeNow, closeWelcome), [triggerFileSelect, closeNow, closeWelcome]);
 	const { openItem, rename, discard, forget } = useGalleryActions({ close: closeNow, load, pickAgain: pickFile, refreshFolder: refresh });
 
 	// Recents while open; on every opening, the first tab: Recientes if there is any, else the folder / the opened files.
@@ -117,13 +126,35 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 	};
 
 	const menuFor = (item: GalleryItem): CardMenuOption[] => {
-		if (item.recent) return [{ label: t('gallery.menu.removeRecent'), onSelect: () => forget([item]) }];
+		if (item.recent) {
+			const forgetIt = { label: t('gallery.menu.removeRecent'), onSelect: () => forget([item]) };
+			// Renaming a recent renames the file on disk: only one inside the chosen folder (never overwrites: it needs the parent).
+			if (!item.recent.handle || !canPickFolder()) return [forgetIt];
+			return [{ label: t('gallery.menu.rename'), onSelect: () => startRecentRename(item), disabled: openKeys.has(item.key) }, forgetIt];
+		}
 		if (!item.entry?.handle || folder.readOnly) return [];
 		const isOpen = openKeys.has(item.key);
 		return [
 			{ label: t('gallery.menu.rename'), onSelect: () => setRenaming(item.key), disabled: isOpen },
 			{ label: t('gallery.menu.discard'), onSelect: () => { void discard([item]); }, disabled: isOpen },
 		];
+	};
+
+	// Inside the menu click: the folder's write permission is asked in this gesture.
+	const startRecentRename = (item: GalleryItem) => {
+		const handle = item.recent?.handle;
+		if (!handle) return;
+		(async () => {
+			const dir = await ensureFolder();
+			if (!dir) { toast(t('gallery.toast.renameNeedsFolder')); return; }
+			const entry = await entryInFolder(dir, handle);
+			if (!entry) { toast(t('gallery.toast.renameOutside', { folder: dir.name })); return; }
+			recentEntries.current.set(item.key, entry);
+			setRenaming(item.key);
+		})().catch(err => {
+			console.warn('[gallery] recent rename failed:', err);
+			toast.error(t('gallery.toast.renameError'), { description: t('gallery.error.missing') });
+		});
 	};
 
 	const pickOpened = () => openedInputRef.current?.click();
@@ -152,7 +183,11 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 					renaming={renaming === item.key}
 					onOpen={() => openItem(item)}
 					onToggleSelect={() => toggle(item.key)}
-					onRename={name => { setRenaming(null); void rename(item, name); }}
+					onRename={name => {
+						setRenaming(null);
+						const entry = item.entry ?? recentEntries.current.get(item.key);
+						if (entry) void rename(entry, name);
+					}}
 					onRenameCancel={() => setRenaming(null)}
 				/>
 			))}
@@ -195,7 +230,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 		<DiModal open={open} onClose={close} dark={dark} width="min(1120px, 92vw)">
 			<div style={{ position: 'relative', height: 'min(820px, 88vh)', display: 'flex', flexDirection: 'column' }}>
 				<input ref={fileInputRef} type="file" accept={diorAccept()} style={{ display: 'none' }}
-					onChange={e => { const f = e.target.files?.[0]; if (f) { closeNow(); handleLoadProject(f); } }} />
+					onChange={e => { const f = e.target.files?.[0]; if (f) { closeNow(); handleLoadProject(f, null, closeWelcome); } }} />
 				<input ref={openedInputRef} type="file" multiple style={{ display: 'none' }}
 					onChange={e => { onOpenedFiles(e.target.files); e.target.value = ''; }} />
 				<input ref={dirInputRef} type="file" multiple style={{ display: 'none' }} {...{ webkitdirectory: '' }}

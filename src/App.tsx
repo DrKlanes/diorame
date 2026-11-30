@@ -19,6 +19,7 @@ import { onLaunchedFile } from './utils/projectFile';
 import { useFileDrop } from './hooks/useFileDrop';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
+import { useGalleryOpen } from './hooks/useGalleryOpen';
 
 function AppContent() {
   const { state, dispatch } = useStrata();
@@ -26,6 +27,7 @@ function AppContent() {
   const isStandalone = useIsStandalone();
   const [autosaveData, setAutosaveData] = useState<any>(null);
   const tourOpen = useTourOpen();
+  const galleryOpen = useGalleryOpen();
 
   // Leer autosave al montar (si existe)
   useEffect(() => {
@@ -156,8 +158,9 @@ function AppContent() {
       <StrataCanvas />
       <ControlsV2 />
       <WelcomeModalV2
-        // Hidden under the tour, never stacked: Escape would close both, and closing the welcome drops the autosave.
-        open={state.isWelcomeModalOpen && !tourOpen}
+        // Hidden under the tour and the gallery (v3.27.0), never stacked: Escape would close both, and closing the welcome
+        // drops the autosave. A load from the gallery closes it (GalleryPanel, toggled like a drop).
+        open={state.isWelcomeModalOpen && !tourOpen && !galleryOpen}
         onClose={handleCloseWelcome}
         onStart={handleStart}
         onLoadExample={handleLoadExample}

@@ -111,6 +111,20 @@ export function recordRecent(input: RecentInput): Promise<void> {
 	});
 }
 
+/** The recents that are this file on disk (before a rename or a discard moves it: their handles go stale). */
+export async function recentIdsFor(handle: ProjectFileHandle): Promise<string[]> {
+	const list = await listRecents();
+	const ids: string[] = [];
+	for (const e of list) if (await sameFile(e.handle, handle)) ids.push(e.id);
+	return ids;
+}
+
+/** After a rename: those recents point at the file under its new name. */
+export function renameRecents(ids: readonly string[], handle: ProjectFileHandle, name: string): Promise<void> {
+	if (!ids.length) return Promise.resolve();
+	return serial(async () => { await write((await read()).map(e => ids.includes(e.id) ? { ...e, handle, name } : e)); });
+}
+
 export function removeRecent(ids: readonly string[]): Promise<void> {
 	return serial(async () => { await write((await read()).filter(e => !ids.includes(e.id))); });
 }

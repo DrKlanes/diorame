@@ -17,6 +17,7 @@ export type DirHandle = {
 	removeEntry(name: string): Promise<void>;
 	queryPermission?(d: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
 	requestPermission?(d: { mode: 'read' | 'readwrite' }): Promise<PermissionState>;
+	resolve?(h: ProjectFileHandle): Promise<string[] | null>;
 };
 
 type Movable = ProjectFileHandle & { move?: (...args: unknown[]) => Promise<void> };
@@ -95,6 +96,17 @@ export function entriesFromFiles(files: readonly File[]): { folder: string; entr
 		entries.push({ name: file.name, path: inner.join('/'), sub: inner.slice(0, -1).join('/'), size: file.size, lastModified: file.lastModified, file });
 	}
 	return { folder, entries };
+}
+
+/** A file handle (a recent's) as an entry of `dir`, if it lives inside it: what renaming it needs (its parent). */
+export async function entryInFolder(dir: DirHandle, handle: ProjectFileHandle): Promise<FolderEntry | null> {
+	const path = await dir.resolve?.(handle);
+	if (!path || path.length === 0) return null;
+	let parent = dir;
+	for (const seg of path.slice(0, -1)) parent = await parent.getDirectoryHandle(seg);
+	const f = await handle.getFile();
+	const name = path[path.length - 1];
+	return { name, path: path.join('/'), sub: path.slice(0, -1).join('/'), size: f.size, lastModified: f.lastModified, handle, parent };
 }
 
 async function exists(dir: DirHandle, name: string): Promise<boolean> {
