@@ -104,6 +104,33 @@ const OPTICS = {
 	isArcOrOrbit: true, arcPivotScale: 0.35, pivotPoiX: 10, pivotPoiY: 5, cinematicType: 'arc', shake: { x: 2, y: -1 },
 };
 
+/** QuickShape · a one-finger tap right after the release (v3.26.117): Pencil = pen 2, finger = touch 7, 8. */
+const PEN = { type: 'pen', id: 2 } as const;
+const FX = 300, FY = 200;
+const tap = (id = 7, x = FX, y = FY): Step[] => [touch('start', [x, y]), p('down', x, y, { type: 'touch', id }), tick(80), p('up', x, y, { type: 'touch', id }), touch('end')];
+const quickShapeTapScenarios = (): HandlerScenario[] => {
+	const rect = [...hold(RECT, PEN), tick(600), p('move', 110, 90, PEN), p('up', 110, 90, PEN)];
+	return [
+		{ name: 'quickshape/tap-after/rect/300ms/square', state: brush('ink'), steps: [...rect, tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/rect/1500ms/square', state: brush('ink'), steps: [...rect, tick(1420), ...tap()] },
+		{ name: 'quickshape/tap-after/rect/1600ms/nothing', state: brush('ink'), steps: [...rect, tick(1520), ...tap()] },
+		{ name: 'quickshape/tap-after/rect/then-undo-twice/free-then-hand', state: brush('ink'), steps: [...rect, tick(300), ...tap(), key('z', { ctrl: true }), key('z', { ctrl: true })] },
+		{ name: 'quickshape/tap-after/rect/second-tap/nothing-more', state: brush('ink'), steps: [...rect, tick(300), ...tap(), tick(200), ...tap(8)] },
+		{ name: 'quickshape/tap-after/ellipse/circle', state: brush('ink'), steps: [...hold(ELLIPSE, PEN), tick(600), p('move', 130, -20, PEN), p('up', 130, -20, PEN), tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/line/15deg', state: brush('ink'), steps: [...hold(LINE, PEN), tick(600), p('move', 120, 40, PEN), p('up', 120, 40, PEN), tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/blob-u/square', state: { tool: 'blob' }, steps: [...hold(U, PEN), tick(600), p('up', ...last(U), PEN), tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/rect/symmetry/both', state: brush('ink', { isSymmetryEnabled: true }), steps: [...rect, tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/rect/shift-already-perfect/nothing', state: brush('ink'), steps: [...hold(RECT, PEN), tick(600), key('Shift'), p('up', ...last(RECT), { ...PEN, shift: true }), key('Shift', { up: true }), tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/rect/perfect-switch/nothing', state: brush('ink', { quickShapePerfect: true } as Partial<AppState>), steps: [...rect, tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/no-snap/nothing', state: brush('ink'), steps: [...drag(WAVE, PEN), tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/esc-back-to-hand/nothing', state: brush('ink'), steps: [...hold(RECT, PEN), tick(600), key('Escape'), p('up', ...last(RECT), PEN), tick(300), ...tap()] },
+		{ name: 'quickshape/tap-after/rect/finger-drag-draws', state: brush('ink'), steps: [...rect, tick(300), touch('start', [FX, FY]), ...drag([[FX, FY], [FX + 10, FY], [FX + 20, FY + 4], [FX + 30, FY + 6]], { type: 'touch', id: 7 }), touch('end')] },
+		{ name: 'quickshape/tap-after/rect/two-finger-tap/undo', state: brush('ink'), steps: [...rect, tick(300), touch('start', [FX, FY]), p('down', FX, FY, { type: 'touch', id: 7 }), touch('start', [FX, FY], [FX + 60, FY]), p('down', FX + 60, FY, { type: 'touch', id: 8, isPrimary: false }), tick(80), touch('end', [FX + 60, FY]), p('up', FX, FY, { type: 'touch', id: 7 }), touch('end'), p('up', FX + 60, FY, { type: 'touch', id: 8 })] },
+		{ name: 'quickshape/tap-after/rect/pen-stroke-in-between/nothing', state: brush('ink'), steps: [...rect, tick(100), ...drag([[200, -150], [240, -150], [280, -140]], PEN), tick(100), ...tap()] },
+		{ name: 'quickshape/tap-after/touch-drawn-rect/square', state: brush('ink'), steps: [...hold(RECT, { type: 'touch', id: 5 }), tick(600), p('up', ...last(RECT), { type: 'touch', id: 5 }), tick(300), ...tap()] },
+	];
+};
+
 // ── Scenarios ───────────────────────────────────────────────────────────────────────────────────
 export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	// Drawing: one gesture, one shape
@@ -324,6 +351,10 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'quickshape/blob/c/held/stays', state: { tool: 'blob' }, steps: [...hold(CEE), tick(600), p('up', ...last(CEE))] },
 	{ name: 'quickshape/blob/l/held/stays', state: { tool: 'blob' }, steps: [...hold(ELL), tick(600), p('up', ...last(ELL))] },
 	{ name: 'quickshape/ink/u/held/stays', state: brush('ink'), steps: [...hold(U), tick(600), p('up', ...last(U))] },
+	// QuickShape · a one-finger tap right after releasing a snapped shape makes it perfect (v3.26.117): on iPad, WebKit
+	// delivers no finger while the Pencil touches the screen, so the finger comes after. Frozen with the handlers of
+	// v3.26.116, where that tap was a finger micro-stroke, discarded.
+	...quickShapeTapScenarios(),
 	{ name: 'flat/pen/pan/palm-lands/pan-not-reseeded', state: cinema('flat', { drawingPan: { x: 12, y: -7 } }), steps: [
 		p('down', 0, 0, { type: 'pen', id: 2 }), p('move', 30, -20, { type: 'pen', id: 2 }),
 		touch('start', [200, 200]), p('down', 200, 200, { type: 'touch', id: 7 }),
