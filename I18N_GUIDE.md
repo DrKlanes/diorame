@@ -1,6 +1,10 @@
 # Diorame i18n Guide
 
-> Sistema i18n custom de Diorame. Inglés + Español. Solución ligera (~120 líneas de core, cero dependencias externas).
+> Sistema i18n custom de Diorame. Inglés + Español. Solución ligera (~110 líneas de core, cero dependencias externas).
+>
+> **La regla (CLAUDE.md, «Ningún texto visible sin las dos claves»):** todo lo que se lee en pantalla vive en los dos
+> diccionarios y se pinta con `t()`. La vigila `tests/i18nParity.test.ts` en cada `npm test` y en el CI. Ante cualquier
+> diferencia entre esta guía y ese test, manda el test.
 
 ---
 
@@ -12,7 +16,7 @@
 
    Usa dot notation con namespace lógico. Ejemplo: `'fx.texture.newEffect.label'`.
 
-   **IMPORTANTE**: la paridad de claves entre `en.ts` y `es.ts` es invariante de sistema. Si añades una clave en uno, debe estar en el otro. Si una clave queda sin traducir en ES temporalmente, ponla con el valor en EN como placeholder, no la omitas.
+   **IMPORTANTE**: la paridad de claves entre `en.ts` y `es.ts` es invariante de sistema. Si añades una clave en uno, debe estar en el otro. **No se admite el inglés como relleno en `es.ts`:** un valor ES idéntico al EN hace fallar el test, salvo que esté en su lista `SAME_IN_BOTH` por no deber traducirse. Una clave nueva entra ya con sus dos textos y los mismos `{parámetros}`, y tiene que usarse desde el código: las claves huérfanas también fallan.
 
 2. **Úsalo en el componente** con el hook `useTranslation`:
 
@@ -59,6 +63,7 @@ function MyComponent() {
 | `modal.clearCanvas.*` / `modal.complexScene.*` / `modal.export.*` / `modal.mobile.*` / `modal.onboarding.*` | Otros modales |
 | `toast.export.*` / `toast.save.*` / `toast.load.*` / `toast.example.*` | Notificaciones toast |
 | `shortcuts.category.*` / `shortcuts.label.*` | Sección de atajos de teclado en WelcomeModal |
+| `drop.*` / `error.*` / `pwa.*` | Arrastrar y soltar, errores generales, aviso de actualización |
 | `common.*` | Strings reutilizables (cancel, done, off, loading, pleaseRetry) |
 
 ---
@@ -79,7 +84,7 @@ Interpolación anidada (un t() dentro de otro t()):
 t('bottombar.view.handheld.dynamic', {
 	intensity: t(`bottombar.view.handheld.intensity.${intensity}`)
 })
-// → "Handheld · low" / "Cámara en mano · bajo"
+// → "Handheld · low" / "Cámara en mano · baja"
 ```
 
 ---
@@ -98,31 +103,26 @@ Convención: la clave singular lleva sufijo `One`, la plural va sin sufijo (por 
 
 ---
 
-## Strings no traducibles que pasan por t()
+## Lo que no se traduce
 
-Algunos strings pasan por `t()` con valor idéntico en ambos idiomas, **por consistencia del sistema** (cuesta cero, pero garantiza que cualquier consumer pueda usar `t()` sin pensar):
+Las listas vivas están en `tests/i18nParity.test.ts`, cada una con su motivo; no se copian aquí para que no envejezcan.
+Una entrada se añade **solo** para lo que no debe traducirse (marca, nombre propio, valor de código, instrumento de
+desarrollo), y una entrada que ya no casa con nada también hace fallar el test.
 
-- Términos técnicos sin traducción universal: `1-bit`, `CGA`, `8-Color`, `Hi-Color`, `Pocket`, `Riso`, `Stop Motion`, `Wiggle`, `Pixel Art`, `Blob`, `DoF`, `Grunge`
-- Nombres propios: `Diorame`, `@dumaker`, `Ko-fi`, `Graintouch`
-- Nombres de fuentes: `Noir`, `Mansion`, `Pharma`, `Comic`, `Dungeon`
-- Símbolos como `REC` (badge de grabación)
-
----
-
-## Strings que NO pasan por t()
-
-Estas excepciones están documentadas en el inventario inicial:
-
-| Excepción | Razón |
+| Lista del test | Qué admite |
 |---|---|
-| `'Aa'` en TextSessionPanel | Convención tipográfica universal (sample de fuente). Decisión A9. |
-| `'·'` (middle dot) | Separador visual estético en JSX. Decisión A5. |
-| `'?'` fallback en DEPTH_LABEL_MAP | Defensivo técnico — solo aparece si el state está corrupto fuera de rango válido. |
-| `'0 px'`, `'+250 px'`, etc. en formatZPlane | Unidad técnica `px` no traducible. |
-| `'0.00'`, `'+0.50'`, `'-0.25'` en formatBipolar | Formato numérico no traducible. |
-| `'™'` dentro de `<Wordmark />` | Símbolo de marca registrada, mismo en todos los idiomas. |
-| `'—'` em-dash dentro de valores del glosario | El separador es parte del string traducido, no hardcoded. |
-| Identificadores técnicos: `'primary'`, `'flat'`, `'circle'`, etc. | Son values internos del state, NO display strings. |
+| `SAME_IN_BOTH` | Claves que pasan por `t()` con el mismo valor en EN y ES: unidades y formatos, nombres de producto, técnica, herramienta y fuente, términos del oficio |
+| `EXCEPTIONS` | Texto literal que se queda literal en un archivo concreto |
+| `SKIPPED_FILES` | Archivos fuera de la interfaz del producto (diccionarios, analítica, preview e instrumentos de desarrollo) |
+
+Lo que el análisis no puede ver: REFERENCE.md §10, «Tests».
+
+## Atajos y nombres en español
+
+- Los atajos se escriben **en inglés** en el código (`Shift+D`) y se muestran con `localizeShortcut()`
+  (`utils/keyboardShortcuts.ts`), que traduce `Shift` y `Space`.
+- En ES, los presets y las herramientas se nombran como en su botón (`Narrativa`, no `Storytelling`).
+- Los números se formatean con el idioma de la app, nunca con el del navegador. Un `err.message` no va en un toast.
 
 ---
 
@@ -155,8 +155,8 @@ t('fx.nonexistent.key')  // → 'fx.nonexistent.key' (literal)
 ### Por qué solución custom y no librería
 
 - **Cero dependencias** externas (no `i18next`, no `react-intl`)
-- **~120 líneas de core** total — más simple que cualquier librería
-- **Bundle impact**: ~25 kB adicionales (diccionarios EN+ES). Una librería como `i18next` añadiría 30 kB **+** los diccionarios
+- **~110 líneas de core** total — más simple que cualquier librería
+- **Sin peso de librería:** lo único que crece con el producto son los diccionarios
 - **Sin features que no usamos**: namespaces dinámicos, lazy loading, formatters complejos. No los necesitamos.
 - **Type-safe**: el sistema usa types simples (`Language`, `TranslationParams`, `Dictionary`)
 
@@ -170,8 +170,8 @@ t('fx.nonexistent.key')  // → 'fx.nonexistent.key' (literal)
 | `detectLanguage.ts` | `getInitialLanguage()` + `persistLanguage()` (localStorage) |
 | `LanguageContext.tsx` | Provider + `useLanguage()` hook (throws si fuera de provider) |
 | `useTranslation.ts` | Hook principal — retorna `{ t, language }` |
-| `dictionaries/en.ts` | Diccionario inglés (~650 keys) |
-| `dictionaries/es.ts` | Diccionario español (~650 keys, paridad exacta con EN) |
+| `dictionaries/en.ts` | Diccionario inglés (~700 claves) |
+| `dictionaries/es.ts` | Diccionario español (~700 claves, paridad exacta con EN) |
 
 El `LanguageProvider` está montado en `src/main.tsx` como **provider más externo**, envolviendo a `<App />`. Esto garantiza que **todos los paths de la app** (preview, mobile, tablet/desktop) tengan acceso a `t()`, incluyendo componentes que se renderizan fuera del `StrataProvider` (como `MobileBlockScreenV2`).
 
@@ -232,6 +232,7 @@ Los `exportHandlers.ts` son funciones puras fuera del árbol React. Para que sus
 ```typescript
 export const exportAsPNG = (
 	canvas: HTMLCanvasElement,
+	options: AnimationExportRenderOptions,
 	projectName: string,
 	onFinish: () => void,
 	t: TFunction,  // ← inyectado por el caller
@@ -274,24 +275,9 @@ No requiere cambios en consumer code — solo el módulo i18n + el toggle UI.
 
 ---
 
-## Verificación de paridad de claves (CI)
+## Verificación de paridad
 
-Para asegurar paridad entre diccionarios, se puede correr en CI:
-
-```bash
-npx tsx -e "
-import { en } from './src/i18n/dictionaries/en';
-import { es } from './src/i18n/dictionaries/es';
-const enKeys = Object.keys(en);
-const esKeys = Object.keys(es);
-const enNotEs = enKeys.filter(k => !(k in es));
-const esNotEn = esKeys.filter(k => !(k in en));
-if (enKeys.length !== esKeys.length || enNotEs.length || esNotEn.length) {
-	console.error('Parity check FAIL', { enNotEs, esNotEn });
-	process.exit(1);
-}
-console.log('Parity OK:', enKeys.length, 'keys');
-"
-```
-
-Este check se ejecutó manualmente en Checkpoint B y D (288 keys en ambos diccionarios, paridad exacta).
+Automática desde v3.26.114: `npm test` (y el CI antes de cada despliegue) ejecuta `tests/i18nParity.test.ts`:
+mismas claves y `{parámetros}` en los dos idiomas, ninguna vacía ni repetida, ninguna clave citada que no exista, ninguna
+huérfana, ningún texto visible escrito en el código y ningún valor ES igual al EN fuera de las excepciones. Un test en rojo se
+arregla con las dos claves.

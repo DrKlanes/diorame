@@ -4,8 +4,55 @@ Cosas que la interfaz hace mal y que están **verificadas en el código**, no
 supuestas. Ninguna está planificada. Existen aquí para que, cuando el síntoma
 reaparezca, no se vuelva a diagnosticar desde cero.
 
-> El backlog técnico canónico es `BACKLOG.md` (raíz). Este archivo recoge deuda
-> de **experiencia** surgida de incidentes concretos. Si crece, consolidar allí.
+> Es el único registro vivo de deuda: desde el 30 nov 2026 recoge también lo que seguía abierto en el antiguo
+> `BACKLOG.md` (sección «Heredado del BACKLOG», al final). Última revisión completa: **v3.26.117**.
+
+---
+
+## Riesgos abiertos de Super Riso y de carga (v3.26.116–3.26.117)
+
+**Estado:** documentados, sin programar.
+
+### Un fallo de compilación apaga Super Riso sin avisar
+
+[Leído en el código; no reproducido.] Si un programa no compila o no enlaza, el motor lanza el error en su primer uso
+(`engine.ts`), `applySuperRiso` lo captura y `disable()` apaga Super Riso **para toda la sesión** con un único `console.warn`.
+No hay toast ni estado de fallo en la espera de lienzo; el único aviso que existe es el de «sin WebGL2» al activarlo.
+
+- **Al exportar es lo más grave:** el error de `renderExportFrame` cae en el mismo `catch`, así que **el archivo sale sin el
+  efecto y sin aviso**, y la vista en vivo se queda también sin Super Riso. (El «nunca se exporta sin el efecto» de
+  `exportEngine.ts` vale para una compilación que aún no ha terminado, no para una que falla.)
+- Para mostrarlo haría falta publicar ese `disable` en `superRiso/preparing.ts` (o un store hermano) y, para «Reintentar»,
+  reponer `disabled` y recrear el motor (`hooks.recreateEngine` ya existe).
+
+### Exportar desde Cine justo al aparecer el efecto bloquea ~11 s
+
+[VERIFICADO en escritorio, servidor de desarrollo, en frío; iPad sin medir.] El motor de exportación se precalienta en segundo
+plano cuando la vista en vivo ya tiene la técnica (`exportEngine.prewarmExport`). Una exportación lanzada **en el momento en que
+aparece el efecto** espera el resto de esa compilación, bloqueando la página: **11,6 s** la primera vez en un navegador que nunca
+compiló la técnica. Lanzada 15 s después: 353 ms (tarea más larga, 159 ms). Lanzar las dos compilaciones a la vez no lo
+adelantó. No hay ninguna señal en pantalla de que la exportación aún no está lista. Detalle: REFERENCE.md §14, trampa 11.
+
+### Abrir un `.dior` grande bloquea el hilo principal
+
+[Leído en el código; **POR MEDIR** la duración.] `FileReader` lee en segundo plano, pero después todo es síncrono:
+`JSON.parse` del archivo entero (`useSaveLoad.ts`), `LOAD_PROJECT` en el reducer y el primer pintado de todas las formas. No hay
+espera de lienzo ni ninguna señal entre elegir el archivo y ver el dibujo. Es el reverso de «Guardar `.dior` no da feedback
+inmediato» (abajo). Cuando se aborde: medir primero con un archivo grande real; la señal mínima es la espera de lienzo
+(`startCanvasWait()`), que sale pasado 1 s y por eso tiene que arrancar antes de la parte síncrona.
+
+---
+
+## QuickShape y versiones 3.26.110–3.26.117: abierto
+
+- **SVG: los rectángulos Tapered finos difieren de Canvas** [medido en v3.26.110, sin causa confirmada]. Con grosor 8 y lados
+  alineados a los ejes, 20–58 px de diferencia según un desplazamiento de ¼ px; los mismos a mano, 2–3 px. La hipótesis es el
+  registro de raster en bordes rectos finos, no la costura [POR CONFIRMAR].
+- **Límite aceptado (v3.26.117):** la forma perfecta no se ve mientras se ajustan giro y tamaño; se elige libre y se hace
+  perfecta al soltar. En el iPad no puede hacerse de otra forma: ver el punto de los punteros, más abajo.
+- **iPad sin verificar según el changelog:** v3.26.111 a v3.26.116 se publicaron tras el OK en local, sin pasar por el iPad.
+  La ronda de v3.26.117 probó allí el toque tras soltar; del resto no consta. En particular, si el temblor del Pencil al
+  levantar saca la forma del ángulo enderezado (v3.26.112, sin imán) [POR CONFIRMAR en iPad].
 
 ---
 
@@ -15,7 +62,7 @@ Arreglado en v3.26.88–3.26.91 y Lab v23.11 (`docs/session-report-2026-11-25.md
 
 - **Las texturas de papel y grunge pesan 20 MB y se bajan en cada primera carga.** Son JPEG con extensión `.png` (`src/assets/texture-paper.png` 5000×3333, 7,1 MB; `texture-grunge.png` 5760×4320, 12,8 MB), se piden al montar `StrataCanvas` y compiten con todo lo demás; en una pestaña privada del iPad, cada vez. El grunge solo lo usan los FX de CINEMA. Reducirlas o aplazarlas cambia píxeles (pixcheck) o el momento en que se ven: decisión visual de Moisés y núcleo de `StrataCanvas` (carga de texturas). No se tocó.
 - ~~El motor de Super Riso de la app compila sus programas en serie~~ — portado en v3.26.95 (Lab v23.11: compilar en paralelo, comprobar al usar). Medido en frío (`tools/load-timing/srstart.mjs --cold`): activar Super Riso 1,04 → 0,72 s. REFERENCE.md §14, trampa 11. **Queda:**
-  - **Fotocopia en frío sigue bloqueando ~6 s al elegirla** (escritorio, ANGLE/Direct3D): un solo programa, `FS_XCOLOR` (el de los rotuladores, ~14 600 caracteres de GLSL), tarda ~5,7 s en compilar; los otros seis ~0,2 s. Ningún paralelismo acorta un programa. Esconderlo compilándolo de fondo al crear el motor (lo que hace el Lab) se probó y se DESCARTÓ: la sesión siguiente volvía a compilarlo (4,1–4,3 s en caliente, 3/3). Lo que lo arreglaría es cambiar `FS_XCOLOR` para que el compilador de D3D no lo despliegue tanto (bucles), y eso es un cambio de shader: primero en el Lab, validado por Moisés, luego port 1:1. Sin medir en el iPad (Metal compila distinto) [POR CONFIRMAR].
+  - **Fotocopia en frío tarda ~11–13 s en mostrar el efecto** (escritorio, ANGLE/Direct3D). Desde v3.26.116 **ya no congela la página** (la vista sigue sin el efecto bajo la espera de lienzo; antes, 6,8–8,2 s bloqueada), pero el efecto aparece a los 10,6–12,7 s: el nuevo `FS_XCOLOR` compila en ~9 s (5,6 s el anterior). En las sesiones siguientes del mismo perfil, 0,17–0,23 s. Lo que lo acortaría es cambiar `FS_XCOLOR` para que el compilador de D3D no lo despliegue tanto (bucles), y eso es un cambio de shader: primero en el Lab, validado por Moisés, luego port 1:1. Esconderlo compilándolo al crear el motor se probó en v3.26.95 y se descartó (trampa 11). Sin medir en el iPad (Metal compila distinto) [POR CONFIRMAR].
   - **El Lab v23.11 podría tener la misma trampa de caché** con sus programas de Fotocopia y Stencil, que lanza al arrancar y no usa hasta que se cambia de técnica: no medido en el Lab [POR CONFIRMAR] (medir con `labstages.mjs` dos sesiones seguidas sobre el mismo perfil y cambiando a Fotocopia).
 - **`__superRisoHash` no es determinista en Riso HQ×2** (`riso/forward-hq2`, `riso-fanzine/forward-hq2`, `tools/draw-stress/harness/markeredge.js`): con el MISMO código, dentro de la misma página, dan 2–3 hashes distintos que se alternan (v3.26.94 y v3.26.95 por igual, medido el 25 nov 2026, 19 pasadas). Los otros 16 casos, idénticos y estables. Hasta resolverlo, la comparación before/after de esos dos casos se hace por el conjunto de valores que aparecen en varias pasadas, no por una. Causa sin investigar (el render de exportación crea y destruye un contexto WebGL por fotograma).
 - **El Lab no es determinista en 5 de 26 estilos** (Riso «gallery», Fotocopia «photo», «munari», «lid»; Stencil «layers», «street»): dos pasadas de la MISMA versión dan hashes de lienzo distintos, también con `Math.random` sembrado (carrera del render por bloques). Por eso el cambio de compilación de v23.11 se demostró con 21/26 estilos idénticos y estables y los otros 5 variando igual en v23.10 y v23.11, no con «0 px» en los 26.
@@ -152,10 +199,12 @@ voz de Moisés, no una decisión técnica.
 **Estado:** preexistente, sin arreglar. Medido en v3.17.38; re-medido en v3.17.61 con un
 hallazgo peor (abajo). Arreglo propuesto, pendiente de validación en iPad.
 
-`handleTouchMove` (`StrataCanvas.tsx`, rama `e.touches.length === 2`, ~l. 660-671) decide que
-un gesto de dos dedos se ha movido —y enciende `isPinching`— SOLO si el **centro** de los dos
-toques se desplaza más de 10 px desde `startCenter`. La separación entre los dedos, que es lo
-que define un pinch, solo se usa después para el factor de escala.
+`handleTouchMove` (`canvas/touchHandlers.ts`, rama `e.touches.length === 2`; el umbral es
+`hasTapMoved`, en `canvas/touchGestures.ts`) decide que un gesto de dos dedos se ha movido —y
+enciende `isPinching`— SOLO si el **centro** de los dos toques se desplaza más de 10 px desde
+`startCenter`. La separación entre los dedos, que es lo que define un pinch, solo se usa después
+para el factor de escala. [Comprobado en el código de v3.26.117: sigue igual. Los handlers
+salieron de `StrataCanvas.tsx` en v3.26.53–3.26.65.]
 
 Medido con toques sintéticos (v3.17.61):
 
@@ -166,7 +215,7 @@ Medido con toques sintéticos (v3.17.61):
 | Pinch asimétrico (centro +30 px) | zoom 1 → 3 |
 | Toque de dos dedos (control) | UNDO, correcto |
 
-Lo del UNDO: como `tapMoved` nunca se pone a `true`, `handleTouchEnd` (~l. 760-768) trata el
+Lo del UNDO: como `tapMoved` nunca se pone a `true`, `handleTouchEnd` trata el
 pinch como un **toque de dos dedos** y, si ha durado menos de 300 ms, despacha `UNDO`. Un pinch
 rápido y simétrico borra la última acción del usuario sin que haya pedido deshacer nada, y es
 intermitente por naturaleza (depende de lo simétrica que salga la mano).
@@ -206,12 +255,21 @@ Move (v3.17.36-39) para no mezclar calibración con lo estructural.
 ## `activePointerIdRef` se borra con el pointerup de cualquier dedo — y ese pointerup cierra el gesto ajeno
 
 **Estado:** documentado, sin arreglar. Re-medido en v3.17.61: el problema es más ancho que la
-captura huérfana. Arreglo propuesto, pendiente de validación con Apple Pencil.
+captura huérfana. Arreglo propuesto, pendiente de validación con Apple Pencil. En resumen: **un
+toque que no es del Pencil puede apropiarse del trazo en curso del Pencil.** [Comprobado en el
+código de v3.26.117: no hay ninguna de las dos guardas.]
 
-`handlePointerUp` (`StrataCanvas.tsx`, ~l. 1350) no mira de qué puntero es el evento: libera su
-captura, pone `activePointerIdRef.current = null` y sigue — confirma el trazo, el transform del
+`handlePointerUp` (`canvas/pointerMoveUpHandlers.ts`) no mira de qué puntero es el evento: libera
+su captura, pone `activePointerIdRef.current = null` y sigue — confirma el trazo, el transform del
 Move o el `MOVE_LAYER` del gesto en curso aunque ese `pointerup` sea de otro puntero. Y el canvas
 también lo usa como `onPointerLeave`.
+
+**Qué se sabe del iPad (v3.26.117).** [VERIFICADO en iPad, Safari y Chrome, con registro de
+eventos en pantalla] **mientras el Pencil toca la pantalla, WebKit no entrega a la web ningún
+toque de dedo** (ni `pointerdown` táctil ni `touchstart`). Eso hace improbable S1/S2 en el iPad
+con el Pencil apoyado. Siguen sin confirmar: una palma o un dedo que ya estaba apoyado **antes**
+de que bajara el Pencil (se midió un toque que llega con el Pencil puesto) [POR CONFIRMAR], y
+otras plataformas con lápiz (Windows, Android) [POR CONFIRMAR].
 
 Medido con eventos de puntero sintéticos (v3.17.61):
 
@@ -220,12 +278,13 @@ Medido con eventos de puntero sintéticos (v3.17.61):
   puede soltarla) **y el trazo del primero se confirma a medias** (9 puntos; el resto del
   movimiento se pierde).
 - **S2** — un Apple Pencil dibuja; un toque de palma (primer toque, así que `isPrimary: true`)
-  baja y sube: `handlePointerDown` lo acepta —la guarda del lápiz existe en `handleTouchStart`
-  (~l. 562) pero no en `pointerdown`—, sobrescribe `activePointerIdRef` con el id de la palma y
-  **el trazo del lápiz se pierde entero** (0 shapes al levantar el lápiz).
+  baja y sube: `handlePointerDown` (`canvas/pointerDownHandler.ts`) lo acepta —la guarda del lápiz
+  existe en `handleTouchStart` (`canvas/touchHandlers.ts`) pero no en `pointerdown`—, sobrescribe
+  `activePointerIdRef` con el id de la palma y **el trazo del lápiz se pierde entero** (0 shapes
+  al levantar el lápiz).
 
-Salvedad: eventos sintéticos. iPadOS puede suprimir la palma por su cuenta cuando se usa el
-Pencil; hay que confirmarlo en hardware antes de dimensionar S2.
+Salvedad: eventos sintéticos. La medida de iPad de arriba (v3.26.117) acota el caso, pero antes
+de dimensionar S2 hay que probar la palma apoyada antes que el Pencil.
 
 - **S3 (Plana, leído en el código en v3.26.81, sin medir)** — un Pencil hace pan en la vista plana
   y la palma se apoya: su `pointerdown` no vuelve a sembrar el pan (fijado en la suite:
@@ -291,7 +350,7 @@ que no deshacía nada visible.
 con `state.tool === 'brush'` (`if (state.tool !== 'brush') return null;`). El
 eraser comparte la misma variable de estado
 (`brushThickness: (isBrushTool || isEraserTool) ? state.currentBrushThickness :
-undefined`, `StrataCanvas.tsx:1487`) pero no tiene forma de ajustarla mientras
+undefined`, en la forma que se confirma, `canvas/commitStroke.ts`) pero no tiene forma de ajustarla mientras
 está activo: hereda lo que quedó puesto la última vez que se usó el pincel, sin
 ningún control visible que lo confirme ni lo contradiga.
 
@@ -514,7 +573,7 @@ Atmósfera y Super Riso), con el estado en `localStorage`. No se hizo: solo se p
 entero a píldora, y la subsección «Ajustes de impresión» de Super Riso. Con los 12 FX activos el
 panel ya hacía scroll a 1920×1080; con el cuarto grupo desplegado hace más. Pendiente.
 
-### `applySuperRiso.ts` está a 393 de 400 líneas
+### `applySuperRiso.ts` está a 395 de 400 líneas
 
 Cualquier adición exige partirlo antes (regla dorada 2). El corte natural: el camino síncrono y
 el de retención/refinado a módulos propios; las rutas de depuración (`srpipe`, `srhold`,
@@ -553,8 +612,10 @@ tras el push.
 
 ### Lo que quedó abierto
 
-**Estado:** fases 0.5, 1, 2, 3 y 3p hechas; el tóner seco de Lab v23.17 **no está en Diorame** (26 nov 2026: v23.17 + v23.18 portados y publicados en v3.26.104); plan, números y decisiones en `docs/fotocopia-v2-proposal.md`; relato de la sesión en
-`docs/session-report-2026-11-25-fotocopia-v2.md`. Lo de abajo NO está hecho.
+**Estado:** fases 0.5, 1, 2, 3 y 3p hechas; el tóner seco de Lab v23.17 y el rotulador de v23.18 están en Diorame desde
+v3.26.104, y Fotocopia va con los shaders del Lab v23.32 desde v3.26.116. Plan, números y decisiones en
+`docs/fotocopia-v2-proposal.md`; relato de la sesión en `docs/session-report-2026-11-25-fotocopia-v2.md`. Lo de abajo NO está
+hecho (las cifras de G2 y G4 son del 25 nov: no se han vuelto a medir).
 
 - **iPad sin medir** [POR CONFIRMAR]. El tóner nuevo lee mucha más textura: `XGEN` 15 lecturas por generación (antes 2) y `XLUM`
   hasta 53 más. En escritorio no se nota (1,3 ms de GPU de motor a 1366×1024). En iPad puede empujar Fotocopia al modo ligero o
@@ -594,8 +655,9 @@ tras el push.
   100 mm, límite 0,7) y G4 (5,8 s de compilación en frío, límite 1,2 s) siguen fallando a propósito. El fundido de aerógrafo de las
   zonas sin pintar del rotulador (decisión D6) va en la fase 4.
 - **`lab\research` (1,6 MB de anatomías) sigue sin control de versiones**; `lab\tools` y `lab\web` sí lo tienen.
-- **La lista `KNOWN` de `markeredge.js`** conserva tres «fallos conocidos» que ya no se dan (pasa 6/6 desde v3.26.100). Se deja a
-  propósito como red; se puede limpiar cuando la fase 4 sustituya esa guardia.
+- **La lista `KNOWN` de `markeredge.js`** conserva tres «fallos conocidos» que ya no se dan (pasa 6/6 desde v3.26.100; en
+  v3.26.116 la guardia se recalibró: gama vieja y bordes con Descuido 0). Se deja a propósito como red; se puede limpiar cuando
+  otra guardia sustituya a esta.
 
 ## Super Riso · Fotocopia y Stencil (v3.19.0–3.20.1): pendientes y decisiones abiertas
 
@@ -630,7 +692,8 @@ diferir. Los rotuladores salen de los colores de la escena, no de un k-means de 
 
 Ni Fotocopia ni Stencil se han medido en iPad (usan el nivel y el aviso de Riso; sin variantes con pérdida, el
 nivel *preview* solo baja la resolución). Stencil genera el campo de spray (~150 ms) la primera vez que se
-activa, y cada instancia de exportación vuelve a compilar los programas de la técnica activa.
+activa. (Desde v3.26.116 hay un solo motor de exportación para toda la sesión: ya no recompila en cada exportación. Lo que
+queda, en «Exportar desde Cine justo al aparecer el efecto», arriba.)
 
 ### Restos del dibujo del rotulador y sin ajuste fino
 
@@ -639,9 +702,9 @@ eje cruzaba el contorno) y se arreglaron en el Lab v22 → Diorame v3.22.0 (fina
 1,5 texels de v3.20.1 se mantiene. Ninguna técnica tiene sliders de
 ajuste fino: los valores salen de `xBase()` / `sBase()` y de los `fine` de los estilos.
 
-**PROBLEMA CONOCIDO — almenas del Rotulador (v3.26.86 / Lab v23.9, aparcado el 24 nov 2026).** Los escalones cuadrados alineados con los
-ejes en los bordes del rotulador siguen apareciendo, mitigados pero no eliminados. Historia completa, por qué fallaron las guardias, cómo
-reproducirlo y la regla para el próximo intento: `docs/known-issues/marker-edges.md`.
+**Almenas del Rotulador — reescrito; almenas sin veredicto actual [POR CONFIRMAR]; sin guardia en la app que las mida.** El
+rotulador cambió en v3.26.104 (Lab v23.18) y en v3.26.116 (Lab v23.31), después de aparcarse el problema el 24 nov 2026.
+Historia, por qué fallaron las guardias, cómo reproducirlo y la regla para otro intento: `docs/known-issues/marker-edges.md`.
 
 ---
 
@@ -814,3 +877,24 @@ de texto no usan `lineTo`); al retirarlo, 0 px. `__diorRenderHash`: tres `after`
 **Lo que NO era la causa:** el backend de raster GPU/CPU de los lienzos nuevos (la hipótesis anterior), estado residual entre pasadas,
 cachés de lienzo ni otros arneses ejecutados antes en la misma página (`pixcheck`, `flatcheck`, `alphaleak`, `mergedrift`,
 `__cinemaHash`, `__flatDistortCheck`, `__flatAnimCheck`: probados uno a uno, 0 px después de cada uno).
+
+---
+
+## Heredado del BACKLOG (cerrado el 30 nov 2026)
+
+Lo que seguía abierto en el antiguo `BACKLOG.md` de la raíz, comprobado contra el código de v3.26.117. Lo ya cerrado consta en
+el changelog (REFERENCE.md, Apéndice C) y en la historia de git. Sin agenda.
+
+- **Continuidad de la animación entre DRAW y CINEMA** (UX). Diseño deseado: la animación en marcha continúa al pasar a CINEMA.
+  Hoy no se puede pasar mientras se reproduce: el selector de modo está bloqueado (`topbar/ModeSwitchPill.tsx`,
+  `isPlaybackLocked`) y en DRAW los atajos se bloquean durante la reproducción; hay que pausar antes. `setMode`
+  (`state/cinema.ts`) no toca la reproducción. [Leído en el código.]
+- **Tweening: interpolación entre fotogramas** (feature, riesgo alto). La animación es fotograma a fotograma; interpolar
+  posición y escala entre claves exige ampliar el modelo de formas / capas.
+- **Progreso real de las exportaciones.** `modals/ExportProgressV2.tsx` sigue pintando una curva asintótica simulada; solo el
+  timelapse tiene progreso real.
+- **Cancelar una exportación en curso.** Solo el timelapse tiene «Cancelar».
+- **`StrataCanvas.tsx` por encima de 400 líneas** (849). Los handlers ya salieron (v3.26.53–3.26.65); la deuda está anotada en
+  CLAUDE.md, regla dorada 2.
+- **Tipo `Layer` unificado** (riesgo medio): no existe en `types/strataTypes.ts`.
+- **Lanzamiento en Instagram / X** (no técnico): cuando haya 3–5 piezas de muestra. Sin confirmar si sigue en pie.

@@ -1,5 +1,8 @@
 # Sprint de handlers de `StrataCanvas.tsx` — informe (16 nov 2026)
 
+> **30 nov 2026:** la rama `refactor/handlers` se borró; sus commits están en `main` (tags `v3.26.65` y `v3.26.65-handlers`). Las
+> órdenes de este informe que la nombran son históricas.
+
 Trabajo desatendido en la rama **`refactor/handlers`** (desde `main` en `ca3cb8f`, v3.26.52). Nada se ha subido ni fusionado: 13 commits locales, v3.26.53 → v3.26.65, cada uno con su tag anotado `-handlers`.
 
 **Resultado:** `StrataCanvas.tsx` **1 719 → 853 líneas** (−866, −50 %). Los handlers de puntero y táctiles viven en `canvas/`; el componente conserva refs, efectos, `resetGestureState`, el listener nativo del Pencil y el bucle RAF, todos **idénticos al byte** a v3.26.52. **Nada probado en iPad** (§8 es la matriz para hacerlo).

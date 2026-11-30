@@ -1,7 +1,7 @@
 # Super Riso — página de diseño
 
 Estado: público desde **v3.18.0**; tres técnicas desde **v3.20.0** (Riso, Fotocopia en v3.19.0, Stencil en
-v3.20.0); última versión auditada: **v3.20.1**. Este documento es la visión de producto y de uso. La descripción
+v3.20.0); revisado hasta **v3.26.117** (Fotocopia y Stencil al día con el **Super Riso Lab v23.32**, v3.26.116). Este documento es la visión de producto y de uso. La descripción
 técnica (tablas de estado, mapeos, pasadas, mapas en CPU, trampas de GPU, procedencia del Lab) está en
 `src/REFERENCE.md` §14 y §10; reglas de trabajo y lecciones de medición, en `CLAUDE.md`; deuda y decisiones
 abiertas, en `docs/ux-debt.md`.
@@ -36,11 +36,13 @@ Tintas (Dibujo · CMYK · Riso), Número de tintas, Reimpresión y los ajustes d
 (tóner, generaciones de copia, suciedad física, sólidos huecos) y el color puesto a mano después (rotulador o
 acuarela), que no casa con la línea. Controles: Copiadora (Oscuridad, Negro del tóner, Generaciones), Color a mano
 (Sin color · Rotulador · Acuarela; «Manchas de color» pinta cada zona de color del dibujo con su rotulador, con
-selector de los 16 y ↺ para volver al automático; «Huecos en blanco» colorea los huecos cerrados por la línea con
+selector de la gama del modo (16 rotuladores: 6 flúor, 6 de fibra y 4 pastel; 14 acuarelas) y ↺ para volver al automático; «Huecos en blanco» colorea los huecos cerrados por la línea con
 la caja de rotuladores y «Otro reparto»), Descuido. 8 estilos: Flyer punk, Fanzine a rotulador, Acuarela sobre
-copia, Papel flúor, Copia de copia, Modo foto, Munari y Tapa abierta.
+copia, Papel flúor, Copia de copia, Modo foto, Munari y Tapa abierta. En el modo Foto la trama va de 5 a 80 lpi (logarítmica,
+el panel enseña «N lpi») y tiene **ángulo** (0 · 15 · 45 · 75 · 90 · 135°); «Modo foto» sale a 40 lpi. Suciedad a 0 % es
+cristal limpio. Las escenas guardadas antes de v3.26.116 conservan su gama y sus colores automáticos.
 
-**Stencil** (v3.20.0) — plantilla recortada + spray. Hasta 4 plantillas por tono o por color (+ negro) con filo
+**Stencil** (v3.20.0; 27 sprays en cinco familias desde v3.26.116) — plantilla recortada + spray. Hasta 4 plantillas por tono o por color (+ negro) con filo
 de cuchilla y puentes opcionales, spray punteado, plantilla levantada, niebla, goteras, salpicaduras, nube a mano
 alzada y soporte (pared gris/blanca/oscura, cartón, lienzo, madera, papel). Controles: Plantillas, Spray, Colores
 (sprays o los del dibujo, una fila por capa, acento y nube) y, en los ajustes de impresión, Soporte, Textura del
@@ -106,15 +108,26 @@ síncrono: nunca se dibuja un frame con un tamaño viejo.
 
 La medida usa el temporizador de GPU donde existe (escritorio) y la espera de un readback 1×1
 donde no (Safari). Las exportaciones (PNG HQ, GIF, PNG-secuencia) van en su propia instancia
-del motor, siempre síncronas y a nivel completo; el MP4 graba el canvas vivo y hereda el nivel
-vivo.
+del motor, **una para toda la sesión** (v3.26.116: se precalienta en segundo plano cuando la vista ya
+está lista y entre exportaciones solo conserva programas y texturas fijas), siempre síncronas y a nivel
+completo; el MP4 graba el canvas vivo y hereda el nivel vivo.
+
+**Arranque sin congelar (v3.26.116).** La primera vez que una técnica compila en un navegador, CINEMA se
+pinta sin Super Riso bajo la **espera de lienzo** («Preparando las tintas…», «Calentando la
+fotocopiadora…», «Cortando las plantillas…»; a los 6 s, «Solo la primera vez en este navegador.»). Un
+worker compila los mismos programas para que entren en la caché de disco. En frío, en escritorio,
+Fotocopia tarda ~11–13 s en aparecer, sin bloquear la página; en las sesiones siguientes, ~0,2 s. Una
+exportación lanzada antes de que su motor haya terminado espera el resto de la compilación, bloqueando
+la página (`docs/ux-debt.md`). iPad sin medir.
 
 **Reimpresión determinista.** Vivo: semilla = tick puro de `reprintFps` (0 = fija). GIF y
 PNG-secuencia: `floor(i · reprintFps / fpsExport)` vía `RenderContext.exportFrame`.
 
 **Robustez.** `try/catch` total fuera de `renderFrame`; fallo de texturas, excepción o pérdida
 de contexto (iOS libera la GPU en segundo plano) saltan el efecto sin dejar `offCtx` a medias y
-el frame sale sin Super Riso. Sin WebGL2: aviso al activar y nada más.
+el frame sale sin Super Riso. Sin WebGL2: aviso al activar y nada más. **Hueco conocido:** si lo que
+falla es la compilación o el propio motor, Super Riso se apaga para la sesión sin ningún aviso, y una
+exportación sale sin el efecto (`docs/ux-debt.md`, «Un fallo de compilación apaga Super Riso sin avisar»).
 
 ## Decisiones
 
@@ -178,9 +191,8 @@ Las 4 texturas de `public/textures/superRiso/` son propias:
 
 ## Dónde viven las herramientas
 
-**Fuera del repo**, en `C:\Users\Usuario\Desktop\Diorame\lab` (privado: `tools/textures/data/` sale de
-escaneos de terceros). Es la fuente canónica de las tres técnicas: `tools/studio/` (shaders y motor por técnica,
-interfaz), `research/` (anatomías y plan, `PLAN-super-riso.md` §1–§16), `lab/` (versiones publicadas del
-laboratorio) y `renders/`. Su `tools/README.md` lista las fuentes y la tabla Lab ↔ versión de Diorame (la
-versión sincronizada hoy es la v21; el procedimiento para cambios futuros está en REFERENCE.md §14,
-«provenance»). No subir nada de esa carpeta al repo público.
+**Fuera del repo**, en `C:\Users\Usuario\Desktop\Diorame\lab`. Es la fuente canónica de las tres técnicas. Desde el 25 nov
+2026, `lab\web` es el repo público del Lab (`DrKlanes/super-riso`) y `lab\tools` el privado, con las fuentes canónicas
+(`studio/`) y las guardias (`measure/guards/`); el resto de `lab\` no está versionado y no sube a ningún repo público
+(`tools/textures/data/` sale de escaneos de terceros). Diorame está sincronizado con el **Lab v23.32**; la tabla Lab ↔ Diorame y
+el procedimiento para cambios futuros están en REFERENCE.md §14, «provenance».

@@ -16,8 +16,8 @@ exactamente cada evento, y qué NO significa.
 - **Única puerta:** los componentes llaman a `analytics.*`
   (`src/analytics/analytics.ts`). El contrato de eventos es `DioramEventMap`
   (`events.ts`) y la traducción a GoatCounter, `eventNames.ts`.
-- **Por qué existe cada evento:** ver `docs/BRIEF-CLAUDE-CODE.md` (histórico,
-  escrito para GA4).
+- **Por qué existe cada evento:** lo explicaba el encargo original, escrito para
+  GA4 (`docs/BRIEF-CLAUDE-CODE.md`, borrado el 30 nov 2026; en la historia de git).
 
 ---
 

@@ -72,3 +72,4 @@ Opciones: `framing: 'format' | 'view' | 'drawing'` (por defecto el marco si hay,
 
 La CPU solo se compara en A/B alternado en las mismas condiciones: entre sesiones el equipo puede ir el doble de lento.
 
+`legacy/` guarda tres arneses de un solo uso (`exportcap.js`: pulsa el menú de exportar y saca la huella de la descarga; `exportcheck.js`: antes / después del menú y las exportaciones al partir ExportPill; `grainmem.js`: huellas de CINEMA HQ con grano y memoria de un PNG A4 a 300), conservados como estaban el 30 nov 2026: **no se mantienen ni forman parte de ninguna comprobación**, y sus textos y selectores son de su época.

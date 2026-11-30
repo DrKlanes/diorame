@@ -1,7 +1,8 @@
 # tools/port-lab — láminas Lab ↔ Diorame del port de Super Riso Lab v23.32 (v3.26.116)
 
-`index.html` abre las láminas: cada caso, **Lab | Diorame | |Δ| ×8** (blanco = igual), fotograma entero a media escala y un
-recorte 1:1 debajo. Mismas entradas para los dos motores: la escena de ejemplo en CINEMA sin Super Riso (960 × 720), los
+Las láminas (`index.html` más un JPEG por caso, que genera `run.mjs`) **no se guardan en el repo**: se regeneran (abajo); las del
+port están en la historia de git (commit `e07f5c6` y anteriores). Cada caso: **Lab | Diorame | |Δ| ×8** (blanco = igual), fotograma
+entero a media escala y un recorte 1:1 debajo. Mismas entradas para los dos motores: la escena de ejemplo en CINEMA sin Super Riso (960 × 720), los
 parámetros de Diorame (`xeroxParams` / `stencilParams`), sus rotuladores, sprays y mapa de orientación, la misma semilla.
 Solo cambia el motor. Residuo del instrumento (el Lab pinta por bloques con margen, Diorame el fotograma entero): |Δ| medio
 0,001–0,010 (`tools/draw-stress/harness/labcompare.js`).
@@ -31,9 +32,7 @@ En la consola de la app: cargar `tools/draw-stress/harness/markeredge.js` y `com
 
 ## Espera de lienzo (v3.26.116)
 
-- `espera-{es,en}-{light,dark}.png` y `espera-es-light-reducir-movimiento.png`: Cine, Fotocopia en frío (Chrome headless,
-  perfil desechable sin caché de shaders), a los 7 s (ya con la pista). La de «reducir movimiento», con las tintas quietas y
-  en registro.
-- `espera-vs-lab-{light,dark}.png`: la misma zona del `#dioLoad` del Lab v23.32 (`?from=diorame`, servido en solo lectura) y
-  de la espera de Diorame, lado a lado. Las tintas solo difieren en la fase de la animación.
-- Trama a 0° y 135° (`trama-40-0`, `trama-40-135`): el ángulo del modo Foto contra el Lab con las mismas entradas.
+Evidencia guardada: `docs/media/espera-vs-lab-{light,dark}.png`, la misma zona del `#dioLoad` del Lab v23.32 (`?from=diorame`,
+servido en solo lectura) y de la espera de Diorame, lado a lado (las tintas solo difieren en la fase de la animación). Las
+capturas sueltas de la espera (ES / EN, claro / oscuro y «reducir movimiento»; Cine, Fotocopia en frío, a los 7 s) están en la
+historia de git. El ángulo del modo Foto se comparó contra el Lab con las mismas entradas a 0° y 135°.

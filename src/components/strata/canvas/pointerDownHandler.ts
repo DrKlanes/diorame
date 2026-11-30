@@ -20,7 +20,8 @@ import { isFlatView } from '../../../utils/flatView';
  * preventDefault and pointer capture, same order of ref writes and dispatches. What it closed
  * over arrives in `env` (canvas/handlerEnv.ts): the state of the render that created it and the
  * component's refs, read at event time as before. StrataCanvas calls this once per render, where
- * the handler was defined; the canvas prop and the native pen listener bind the same function.
+ * the handler was defined; the canvas binds it as its onPointerDown prop (the native pen listener
+ * that also bound it was removed in v3.26.69, H12).
  * No effect and no listener is registered here.
  *
  * Maths and decisions: canvas/pointerMath.ts, canvas/cinemaFraming.ts, canvas/moveGizmoInteraction.ts.

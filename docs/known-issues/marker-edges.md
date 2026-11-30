@@ -1,7 +1,12 @@
 # Problema conocido: almenas (escalones cuadrados) en los bordes del Rotulador
 
-**Estado: MITIGADO en Diorame v3.26.86 / Lab v23.9; APARCADO por decisión de Moisés el 24 nov 2026.** No hay más intentos hasta que
-se cumpla la regla del §6. Este documento existe para retomarlo sin repetir lo ya descartado.
+**Estado (30 nov 2026): reescrito; almenas sin veredicto actual [POR CONFIRMAR]; sin guardia en la app que las mida.**
+
+El rotulador cambió dos veces después de aparcar este problema (24 nov 2026, mitigado en v3.26.86 / Lab v23.9): en **v3.26.104**
+(Lab v23.18, «rotulador sin dientes de sierra»: `FS_XCOLOR` nuevo y mapa de orientación por color) y en **v3.26.116**
+(Lab v23.31, huecos por pasada en escala con el Descuido). `FS_XCOLOR` vive ahora en `shadersXeroxColor.ts` y la guardia se
+recalibró (§9). Los §1–§8 son **historial**: describen el síntoma, las causas y el estado de entonces, no el de hoy. Se
+conservan para no repetir lo descartado, y la regla del §6.c sigue siendo la de entrada para otro intento.
 
 ## 1 · Síntoma
 
@@ -73,7 +78,7 @@ b. **Banco de prueba sintético diseñado para el defecto:** manchas alargadas a
 c. **Regla de entrada:** el próximo intento empieza con una guardia que **falle con holgura (≥ 3×) sobre el canvas visible por la UI** antes de
    tocar el shader. Sin eso no se publica (es el error de v3.26.83).
 
-## 7 · Estado actual
+## 7 · Estado al aparcar (24–25 nov 2026)
 
 Mitigado en v3.26.86 / Lab v23.9; aparcado por decisión de Moisés el 24 nov 2026. Reversión de la mitigación, si hiciera falta: `git revert` del
 commit de v3.26.86 en `app` y del de v23.9 en `lab\web`.
@@ -105,3 +110,15 @@ hay de nuevo:
 **Dónde lo ve peor Moisés (25 nov 2026):** en **Diorame con Descuido alto** y en el **Lab con «Zonas que se colorean» alto**.
 Sin reproducir ni diagnosticar en esas dos condiciones [POR CONFIRMAR]: el próximo intento debe incluirlas en su banco.
 
+## 9 · Cambios posteriores (26–30 nov 2026)
+
+- **v3.26.104 (Lab v23.18):** `strokes` con ventanas completas de candidatos y rampas de un píxel desde distancias en mm; mapa de
+  orientación por color. Comparado con el motor del Lab con las mismas entradas (REFERENCE.md §14, «Port of v23.17 + v23.18»).
+- **v3.26.116 (Lab v23.31):** huecos por pasada que siguen al trazo, en escala con el Descuido; sustituyen a la máscara difusa. Esos
+  huecos son finales de trazo DENTRO de las zonas, por diseño.
+- **Guardia recalibrada en v3.26.116** (decisión delegada por Moisés): `__markerEdgeCheck` mide con la gama vieja (`gv: 0`) y los
+  bordes con Descuido 0. v3.26.115 y v3.26.116 dan las mismas seis filas; v3.26.82 sigue fallando 6/6. Mide la rejilla ¼ y los
+  halos de papel: **sigue sin ver las almenas**.
+- **Lo que no consta:** un veredicto visual sobre las almenas posterior a v3.26.104, ni una medida de G2 (Lab) sobre el rotulador
+  nuevo. La valoración «el dentado me sigue pareciendo horrible» (`docs/ux-debt.md`, «Fotocopia v2») es del 25 nov, sobre el
+  rotulador anterior.
