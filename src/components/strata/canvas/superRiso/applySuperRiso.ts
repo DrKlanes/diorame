@@ -34,7 +34,7 @@ import * as quality from './quality';
 import { isSuperRisoPreviewDevice } from './deviceLevel';
 import { detectSample, stillFor, animKey, qualityReport, STILL_MS, ANIM_MS } from './quality';
 import { fullMode, liveMode, modeLabel, pathLabel, prepare, engineParams, seedOf, seedTickFor, tickAt, opts, lastFrame, type Mode, type Frame, type SuperRisoInput } from './frame';
-import { renderExportFrame } from './exportEngine';
+import { renderExportFrame, prewarmExport } from './exportEngine';
 import { record, mountOverlay, setHeader, snapshot, reset } from './perfOverlay';
 import { cfg as KNOBS, live, hooks, DEBUG } from './runtimeConfig';
 import { runMeasurement } from './measure';
@@ -258,6 +258,7 @@ export function applySuperRiso(
 		if (!isLive) return renderExportFrame(offCtx, w, h, inp, assets!);
 		const { m, level } = liveMode(w, h, inp.settings);
 		if (!techReady(ensureEngine(), inp.settings, opts(m), opts(fullMode()))) { pending = null; return false; }   // Lab v23.31: compiling cold → no effect this frame
+		prewarmExport(inp.settings.technique, assets!);   // then the export engine compiles it too, in the background (exportEngine.ts)
 		const tick = seedTickFor(inp);
 		const fr = prepare(w, h, inp, m);
 		live.level = level;

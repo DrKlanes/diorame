@@ -1,29 +1,48 @@
-// Super Riso — exports (PNG HQ, GIF, PNG-sequence). Their own engine instance, created at the first
-// frame of an export and destroyed after its last one, so an HQ ×2 or a GIF never reallocates the
-// live engine's textures nor leaves its result in the live canvas. Always synchronous, always at
-// the full level (decision 5), on their own flatten canvas.
-//   PNG HQ: no exportFrame → one frame, created and destroyed in the same call.
-//   GIF / PNG-sequence: exportFrame { index, count, fps } → created at 0, destroyed at count − 1
-//   (a sequence that dies half-way is replaced at the next export's frame 0).
+// Super Riso — exports (PNG HQ, GIF, PNG-sequence). Their own engine instance, so an HQ ×2 or a GIF never reallocates the live
+// engine's textures nor leaves its result in the live canvas. Always synchronous, always at the full level (decision 5), on
+// their own flatten canvas.
+//
+// v3.26.116: ONE export engine, kept for the session. Up to v3.26.115 each export created a WebGL context and destroyed it at
+// its last frame; its compile hit the program cache the live view had filled with its blocking first use. Since the live view
+// waits for its programs without blocking (engine.ready, Lab v23.31), nothing fills that cache within the session: the first
+// export of a technique in a browser that never compiled it blocked for the whole compile (~15 s measured on the dev server).
+// Now the export engine is created and its programs issued in the background once the live view has the technique ready
+// (prewarmExport, from applySuperRiso: after, so the two compiles do not compete — measured: issued at the same time as the live
+// view's it was not done any earlier, the GPU process ran about two heavy batches at once), and between exports it only keeps its
+// programs and fixed textures (Engine.trim frees the frame-size targets). An export that starts before its programs are done
+// still waits for them (the blocking first use): it is never exported without the effect.
+//   PNG HQ: no exportFrame → one frame, trimmed after it.
+//   GIF / PNG-sequence: exportFrame { index, count, fps } → trimmed after count − 1.
 
 import { createEngine, type Engine, type EngineAssets } from './engine';
 import { fullMode, prepare, engineParams, seedOf, seedTickFor, opts, type SuperRisoInput } from './frame';
 import { flatten, exportFlat, drawBack } from './bridge';
 import { DEBUG } from './runtimeConfig';
+import type { SuperRisoSettings } from '../../../../types/strataTypes';
 
-let current: Engine | null = null;
+let kept: Engine | null = null;
+const warmed = new Set<string>();
 
-const release = () => { current?.destroy(); current = null; };
+function engineFor(assets: EngineAssets): Engine {
+	if (kept && kept.gl.isContextLost()) { kept = null; warmed.clear(); }
+	return kept ??= createEngine(document.createElement('canvas'), assets, { preserveDrawingBuffer: true });
+}
+
+/** Live side (applySuperRiso), once the live view has this technique ready: issue the export engine's programs, once per technique. */
+export function prewarmExport(tech: SuperRisoSettings['technique'], assets: EngineAssets): void {
+	if (warmed.has(tech) && kept && !kept.gl.isContextLost()) return;
+	warmed.add(tech);
+	try { engineFor(assets).ready(tech, opts(fullMode())); } catch (e) { console.warn('[SuperRiso] export engine prewarm failed', e); }
+}
 
 /** @returns true when offCtx now holds the opaque Super Riso frame */
 export function renderExportFrame(offCtx: CanvasRenderingContext2D, w: number, h: number, inp: SuperRisoInput, assets: EngineAssets): boolean {
 	const t0 = performance.now();
 	const ef = inp.exportFrame;
-	const first = !ef || ef.index === 0;
 	const last = !ef || ef.index >= ef.count - 1;
+	let eng: Engine | null = null;
 	try {
-		if (first) release();
-		const eng = current ?? (current = createEngine(document.createElement('canvas'), assets, { preserveDrawingBuffer: true }));
+		eng = engineFor(assets);
 		const m = fullMode();
 		const fr = prepare(w, h, inp, m);
 		const flat = flatten(exportFlat, offCtx.canvas, fr.fw, fr.fh, fr.base, inp.isDarkMode);
@@ -33,7 +52,11 @@ export function renderExportFrame(offCtx: CanvasRenderingContext2D, w: number, h
 		drawBack(offCtx, eng.canvas, eng.width, eng.height, w, h, !!fr.style.crisp);
 		if (DEBUG) console.info(`[SuperRiso] export frame ${ef ? `${ef.index + 1}/${ef.count}` : 'single'} ${w}×${h} → sim ${eng.width}×${eng.height}: ${(performance.now() - t0).toFixed(1)} ms · ${eng.lastVariants}`);
 		return true;
+	} catch (e) {
+		// a failed export engine is dropped (a fresh one next time); the caller's try/catch disables Super Riso as before
+		kept?.destroy(); kept = null; warmed.clear(); eng = null;
+		throw e;
 	} finally {
-		if (last) release();
+		if (last && eng && !eng.gl.isContextLost()) eng.trim();
 	}
 }

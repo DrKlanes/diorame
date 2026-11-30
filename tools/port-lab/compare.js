@@ -59,12 +59,13 @@
 			const mk = MK.xeroxMarkers(sr, ex.shapes, [], [1, 1, 1], null), keys = mk.keys ?? mk.paint;
 			const ori = x.hand === 'none' ? null : L.R.regionMaps(src, { keys, srcPaper: [1, 1, 1] }).ori;
 			const P = { ...XP.xeroxParams(sr.xerox, W, .85), printW: 240, pxmm: W / 240, tex: 0, markers: mk.paint, keys, regionMap: null, orientMap: ori, srcPaper: [1, 1, 1], seed, tech: 'xerox', ...over };
-			out.push({ id, label, ...(await run(P)), note: x.hand === 'none' ? `lpi ${P.lpi}` : `${x.hand === 'water' ? 'acuarelas' : 'rotuladores'}: ${mk.paint.join(' ')}` });
+			out.push({ id, label, ...(await run(P)), note: x.hand === 'none' ? `lpi ${P.lpi} · ${P.photoAng}°` : `${x.hand === 'water' ? 'acuarelas' : 'rotuladores'}: ${mk.paint.join(' ')}` });
 		};
 		const zine = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'zine'), water = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'water'), photo = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'photo');
 		for (const s of [0, .55, .75, 1]) await xerox(`rotulador-${Math.round(s * 100)}`, `Rotulador · Descuido ${Math.round(s * 100)} %`, { ...zine, sloppy: s });
 		await xerox('acuarela', 'Acuarela · Descuido 40 %', water);
 		for (const lpi of [5, 15, 40, 80]) await xerox(`trama-${lpi}`, `Trama del modo Foto · ${lpi} lpi`, photo, { lpi });
+		for (const ang of [0, 135]) await xerox(`trama-40-${ang}`, `Trama del modo Foto · 40 lpi · ${ang}°`, { ...photo, photoAng: ang }, { lpi: 40 });
 		// Stencil «Capas de color» with sprays: Diorame's layers (its sprays, its maps) to both engines.
 		const st = STC.applyStencilStyle(STC.STENCIL_DEFAULTS, 'color');
 		const sr = K.sanitizeSuperRiso({ ...K.SUPER_RISO_DEFAULTS, technique: 'stencil', resolution: .85, reprintFps: 0, stencil: st });

@@ -57,6 +57,8 @@ export type Engine = {
 	ready(tech?: 'riso' | 'xerox' | 'stencil', ...modes: RenderOpts[]): boolean;
 	/** Forces the separation LUT to be rebuilt on the next render (diagnostics). */
 	invalidateLut(): void;
+	/** Frees the frame-size targets (the persistent export engine between exports, v3.26.116); programs and fixed textures stay. */
+	trim(): void;
 };
 
 export type TexOpts = { filter?: number; wrap?: number; mip?: boolean };
@@ -257,6 +259,11 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 			eng.lastUploadMs = t1 - t0; eng.lastMipMs = performance.now() - t1;
 		},
 		invalidateLut() { lutKey = ''; },
+		trim() {
+			if (TG) Object.values(TG).forEach(freeTarget);
+			TG = null; simW = simH = 0; xerox?.trim(); stencil?.trim();
+			canvas.width = canvas.height = 1;
+		},
 		present() {
 			if (!TG) return;
 			const T = TG;

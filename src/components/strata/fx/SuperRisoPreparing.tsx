@@ -1,25 +1,23 @@
-import { useEffect, useSyncExternalStore } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { useSyncExternalStore } from 'react';
 import { useStrata } from '../StrataContext';
-import { useTranslation } from '../../../i18n';
+import { useCanvasWait } from '../../../hooks/useCanvasWait';
 import { isSuperRisoPreparing, subscribeSuperRisoPreparing } from '../canvas/superRiso/preparing';
+import type { SuperRisoSettings } from '../../../types/strataTypes';
 
-const TOAST_ID = 'superriso-preparing';
-/** A warm start is ready within a frame or two: the notice only appears for a compile that really takes time. */
-const SHOW_AFTER_MS = 250;
+// In the words of the print shop, one per technique.
+const TITLE: Readonly<Record<SuperRisoSettings['technique'], string>> = {
+	riso: 'fx.superRiso.preparing.riso',
+	xerox: 'fx.superRiso.preparing.xerox',
+	stencil: 'fx.superRiso.preparing.stencil',
+};
 
-// Super Riso — the notice of Lab v23.31 while a technique compiles for the first time in this browser (canvas/superRiso/preparing.ts).
-// Meanwhile CINEMA keeps painting without the effect. Shown only while the effect is really on screen: Super Riso on, FX on, CINEMA.
+// Super Riso — while a technique compiles for the first time in this browser (canvas/superRiso/preparing.ts; Lab v23.31), CINEMA
+// keeps painting without the effect and the canvas wait covers it (v3.26.116; a toast until the candidate was reviewed). Only while
+// the effect would really be on screen: Super Riso on, FX on, CINEMA. Turning it off or leaving CINEMA removes the veil at once.
 export function SuperRisoPreparing() {
 	const { state } = useStrata();
-	const { t } = useTranslation();
 	const preparing = useSyncExternalStore(subscribeSuperRisoPreparing, isSuperRisoPreparing);
-	const show = preparing && state.postProcessingEnabled.superRiso && state.fxMasterEnabled && state.mode === 'cinematic';
-	const text = t('fx.superRiso.preparing');
-	useEffect(() => {
-		if (!show) { toast.dismiss(TOAST_ID); return; }
-		const id = window.setTimeout(() => toast.loading(text, { id: TOAST_ID, duration: Infinity }), SHOW_AFTER_MS);
-		return () => { window.clearTimeout(id); toast.dismiss(TOAST_ID); };
-	}, [show, text]);
+	const on = state.postProcessingEnabled.superRiso && state.fxMasterEnabled && state.mode === 'cinematic';
+	useCanvasWait(preparing && on, { title: TITLE[state.postProcessing.superRiso.technique], hint: 'fx.superRiso.preparing.hint', endAtOnce: preparing });
 	return null;
 }

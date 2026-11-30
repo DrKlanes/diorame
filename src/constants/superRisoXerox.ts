@@ -83,6 +83,15 @@ export const xeroxLpi = (x: Pick<XeroxSettings, 'screenSize' | 'gv'>) => x.gv >=
 	? Math.round(XEROX_LPI_MIN * Math.pow(XEROX_LPI_MAX / XEROX_LPI_MIN, 1 - x.screenSize))
 	: Math.round(80 - 65 * Math.pow(x.screenSize, .7));
 
+/** Lab v23.20: the photo screen's angles (direction of the lines: 0° horizontal, 45° «\», 90° vertical, 135° «/»). 45° is the
+ *  angle it always had (the v23.19 shader text). Segments, not a slider (Moisés's decision in the Lab). */
+export const XEROX_PHOTO_ANGLES = [0, 15, 45, 75, 90, 135] as const;
+/** Lab snapAng: a value that is not one of them goes to the nearest (a tie to the one closest to 45°); none → 45. */
+export function snapPhotoAngle(a: unknown): number {
+	const v = typeof a === 'number' && Number.isFinite(a) ? a : 45;
+	return XEROX_PHOTO_ANGLES.reduce<number>((m, x) => { const d = Math.abs(x - v) - Math.abs(m - v); return d < 0 || (d === 0 && Math.abs(x - 45) < Math.abs(m - 45)) ? x : m; }, XEROX_PHOTO_ANGLES[0]);
+}
+
 /** Lab XFINE ranges: the only valid values of a `fine` override. */
 export const XEROX_FINE_RANGES: Readonly<Record<XeroxFineKey, readonly [number, number]>> = {
 	hollow: [0, 1], thr: [.3, .6], grain: [.02, .2], genSpread: [.01, .15],
@@ -96,7 +105,7 @@ export const XEROX_FINE_RANGES: Readonly<Record<XeroxFineKey, readonly [number, 
 
 /** The lab's st.x defaults ("Fanzine a rotulador"). */
 export const XEROX_DEFAULTS: Readonly<XeroxSettings> = {
-	style: 'zine', gv: 3, mode: 'line', screenSize: .35, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
+	style: 'zine', gv: 3, mode: 'line', screenSize: .35, photoAng: 45, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
 	paper: 'copy', paperHex: '#f6f6f2', fillCover: .85, fillSeed: 1, fine: {},
 };
 
@@ -131,6 +140,7 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 		gv: s.gv === 3 || !Object.keys(s).length ? 3 : 0,
 		mode: oneOf(s.mode, ['line', 'photo'] as const, d.mode),
 		screenSize: num(s.screenSize, 0, 1, d.screenSize),
+		photoAng: snapPhotoAngle(s.photoAng),
 		dark: num(s.dark, 0, 1, d.dark),
 		toner: num(s.toner, 0, 1, d.toner),
 		gens: int(s.gens, 1, 6, d.gens),
@@ -153,7 +163,7 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 /** Lab applyXStyle: fine cleared and toner back to .75, then the style; everything else stays. */
 export function applyXeroxStyle(current: XeroxSettings, style: XeroxStyle): XeroxSettings {
 	const s = XEROX_STYLES[style];
-	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', gv: 3, ...s, style });
+	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', gv: 3, photoAng: 45, ...s, style });
 	if (next.paper !== 'custom') next.paperHex = XEROX_PAPERS[next.paper].paper;
 	return next;
 }

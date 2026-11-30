@@ -4,7 +4,7 @@ import { Ico, DiMiniSlider, DiSegmentControl, DiChip } from '../../../design-sys
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { SUPER_RISO_STYLES, SUPER_RISO_PAPERS, SUPER_RISO_REPRINT_FPS, type SuperRisoPatch } from '../../../constants/superRiso';
-import { XEROX_STYLE_ORDER, XEROX_PAPERS, XEROX_PAPER_ORDER, xeroxStyleMatches, xeroxLpi } from '../../../constants/superRisoXerox';
+import { XEROX_STYLE_ORDER, XEROX_PAPERS, XEROX_PAPER_ORDER, XEROX_PHOTO_ANGLES, xeroxStyleMatches, xeroxLpi } from '../../../constants/superRisoXerox';
 import { STENCIL_STYLE_ORDER, STENCIL_SUPPORTS, STENCIL_SUPPORT_ORDER, supTexSlider, stencilStyleMatches } from '../../../constants/superRisoStencil';
 import { isSuperRisoPreviewDevice, subscribeSuperRisoPreviewDevice } from '../canvas/superRiso/deviceLevel';
 import type { SuperRisoSettings, SuperRisoStyle, SuperRisoPaper, XeroxSettings } from '../../../types/strataTypes';
@@ -176,6 +176,16 @@ export function SuperRisoBlock({ dark, isActive, onToggle }: SuperRisoBlockProps
 									)}
 								</div>
 							</Field>}
+							{/* The screen's angle (Lab v23.20): only in Fotocopia › Foto, right under the Trama it belongs to */}
+							{xerox && sr.xerox.mode === 'photo' && (
+								<Field label={t('fx.superRiso.xerox.angle')} dark={dark} muted={isMuted}>
+									<div style={segmentWrap(dark)}>
+										<DiSegmentControl<number> dark={dark} small
+											options={XEROX_PHOTO_ANGLES.map(v => ({ value: v, label: t('fx.superRiso.xerox.angleDeg', { n: v }) }))}
+											value={sr.xerox.photoAng} onChange={v => set({ xerox: { photoAng: v } })} />
+									</div>
+								</Field>
+							)}
 
 							<Field label={t(stencil ? 'fx.superRiso.stencil.drop' : 'fx.superRiso.screenSize')} value={xerox && sr.xerox.mode === 'photo' ? t('fx.superRiso.xerox.lpi', { n: xeroxLpi(sr.xerox) }) : pct(screenSize)} dark={dark} muted={isMuted}>
 								<DiMiniSlider dark={dark} value={screenSize} min={0} max={1} step={0.01} onChange={setSize} />

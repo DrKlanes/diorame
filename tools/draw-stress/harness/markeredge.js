@@ -77,7 +77,13 @@
 		return { ...base, mode: 'cinematic', cinematicType: type, fxMasterEnabled: true, isDarkMode: false, currentLayerIndex: 0, drawingZoom: 1, drawingPan: { x: 0, y: 0 },
 			postProcessingEnabled: { ...fxOff(base), superRiso: !!sr }, postProcessing: { ...base.postProcessing, ...(sr ? { superRiso: sr } : {}) } };
 	}
-	const zine = ({ K, X }, { resolution = 0.85, sloppy } = {}) => { const x = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'zine');
+	// v3.26.116 recalibration (Lab v23.29 gamuts and v23.31 marker gaps). gv 0: the OLD marker library, saturated, which the ink
+	// reading was calibrated on — with the new gamut these light test colours get pastel markers it cannot read (halos 10–60 %).
+	// The edges are measured at Sloppiness 0 (EDGE_SLOPPY): from v23.31 each pass has gaps that are stroke ends INSIDE the zones,
+	// whose position at ×1 and at ×4 differs by design (stairPx .31 at 55 %); at 0 there are none, and what is left is the zone's
+	// edge, the thing this guard watches. Checked: v3.26.115 and v3.26.116 give the same six rows; v3.26.82 still FAILS 6/6.
+	const EDGE_SLOPPY = 0;
+	const zine = ({ K, X }, { resolution = 0.85, sloppy } = {}) => { const x = { ...X.applyXeroxStyle(X.XEROX_DEFAULTS, 'zine'), gv: 0 };
 		return K.sanitizeSuperRiso({ ...K.SUPER_RISO_DEFAULTS, technique: 'xerox', resolution, reprintFps: 0, xerox: sloppy == null ? x : { ...x, sloppy } }); };
 	const CAM = { forward: { x: 0, y: 0, z: 500, rotation: 0 }, flat: { x: 0, y: 0, z: 0, rotation: 0 } };
 
@@ -187,7 +193,7 @@
 		const lh = lw * 0.75, base = { ...m.C.initialState, shapes: sheetShapes(lw / 250) }, cam = CAM[view];
 		const shot = (sr, sc) => { seed(4711); const cv = m.D.renderSnapshot(optsOf(cinemaState(m, base, view, sr), cam, lw, lh), sc).canvas; Math.random = realRandom; return cv; };
 		const g = fit(shot(null, scale));
-		const sr = zine(m, { resolution }), tidy = zine(m, { resolution, sloppy: 0 });
+		const sr = zine(m, { resolution, sloppy: EDGE_SLOPPY }), tidy = zine(m, { resolution, sloppy: 0 });
 		const target = level === 'preview' ? await previewRender(m, base, lw, lh, sr) : shot(sr, scale);
 		const tidyCv = level === 'preview' ? await previewRender(m, base, lw, lh, tidy) : shot(tidy, scale);
 		const ref = reduce(shot(sr, scale * 4), 4);

@@ -34,6 +34,19 @@ export const T = {
 
 	// Stage (outside canvas) — always this regardless of dark mode
 	stage: '#0e0e0e',
+	// The light stage of the Super Riso Lab (its page behind the sheet): the canvas wait's veil in light mode; dark uses `stage`
+	stageLight: '#d9d9d7',
+
+	// DiInkLoader (v3.26.116): the Lab's misregistration sheet (#dioLoad) — paper, three riso inks and the sheet's shadows
+	loader: {
+		paper:       '#f3eee4',
+		inkPink:     '#ff48b0',
+		inkBlue:     '#0078bf',
+		inkYellow:   '#ffe800',
+		shadow:      '0 8px 32px rgba(0,0,0,.16)',
+		shadowDark:  '0 12px 50px rgba(0,0,0,.65)',
+		sheen:       'rgba(255,255,255,.35)',
+	},
 
 	// Danger / Destructive
 	danger:          'rgb(220, 38, 38)',
@@ -111,6 +124,7 @@ export const SHADOW = {
 // Layer 6: Z-index scale
 // ──────────────────────────────────────────────────────────────────
 export const Z_INDEX = {
+	canvasWait:     20,   // the canvas wait's veil: over the canvas (and the playback blocker at 1), under every panel (≥ 50)
 	onboarding:    800,
 	toast:         900,
 	popover:       950,

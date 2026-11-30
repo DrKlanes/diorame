@@ -194,6 +194,12 @@ html {
 }
 
 /* Ripple effect animation */
+/* DiInkLoader (v3.26.116): each riso ink goes from its misregistered offset to registered (the Lab's #dioLoad «dioReg»).
+   --a is the ink's screen angle; the element's own transform is the offset. */
+@keyframes di-ink-reg {
+  to { transform: translate(0, 0) rotate(var(--a)); }
+}
+
 @keyframes ripple {
   0% {
     transform: scale(0);

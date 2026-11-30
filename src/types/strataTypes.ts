@@ -121,6 +121,7 @@ export type XeroxSettings = {
     gv: 0 | 3;                  // automatic colours' gamut and photo-screen curve: 3 = Lab v23.29+ (new scenes, any style applied); 0 = saved before v3.26.116
     mode: 'line' | 'photo';     // «Trama» in the print settings: line = toner grain, photo = line screen
     screenSize: number;         // 0–1: toner grain (line) or screen ruling (photo), coarser = higher
+    photoAng: number;           // photo screen angle, one of XEROX_PHOTO_ANGLES (v3.26.116, Lab v23.20); 45 = the angle it always had
     dark: number;               // 0–1
     toner: number;              // 0–1 (worn grey … deep black)
     gens: number;               // 1–6

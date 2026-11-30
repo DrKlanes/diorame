@@ -427,7 +427,12 @@ export const es: Dictionary = {
 	'fx.superRiso.xerox.marker.burntUmber': 'Sombra tostada',
 	'fx.superRiso.xerox.marker.paynesGray': 'Gris de Payne',
 	'fx.superRiso.xerox.lpi': '{n} lpi',
-	'fx.superRiso.preparing': 'Preparando la técnica (solo la primera vez en este navegador)…',
+	'fx.superRiso.xerox.angle': 'Ángulo',
+	'fx.superRiso.xerox.angleDeg': '{n}°',
+	'fx.superRiso.preparing.riso': 'Preparando las tintas…',
+	'fx.superRiso.preparing.xerox': 'Calentando la fotocopiadora…',
+	'fx.superRiso.preparing.stencil': 'Cortando las plantillas…',
+	'fx.superRiso.preparing.hint': 'Solo la primera vez en este navegador.',
 
 	'fx.subcontrol.size': 'Tamaño',
 	'fx.subcontrol.depth': 'Profundidad',

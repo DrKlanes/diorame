@@ -28,3 +28,12 @@ En la consola de la app: cargar `tools/draw-stress/harness/markeredge.js` y `com
 - Acuarela 0,013; trama del modo Foto 5 / 15 / 40 / 80 lpi 0,008–0,055 sin píxeles > 16; Stencil con sprays 0,012.
 - Los colores de los rotuladores de la escena de ejemplo los elige Diorame (zonas por croma); el Lab, con un `.dior`, los ordena
   por importancia (v23.28): las láminas comparan motores, no esa elección.
+
+## Espera de lienzo (v3.26.116)
+
+- `espera-{es,en}-{light,dark}.png` y `espera-es-light-reducir-movimiento.png`: Cine, Fotocopia en frío (Chrome headless,
+  perfil desechable sin caché de shaders), a los 7 s (ya con la pista). La de «reducir movimiento», con las tintas quietas y
+  en registro.
+- `espera-vs-lab-{light,dark}.png`: la misma zona del `#dioLoad` del Lab v23.32 (`?from=diorame`, servido en solo lectura) y
+  de la espera de Diorame, lado a lado. Las tintas solo difieren en la fase de la animación.
+- Trama a 0° y 135° (`trama-40-0`, `trama-40-135`): el ángulo del modo Foto contra el Lab con las mismas entradas.

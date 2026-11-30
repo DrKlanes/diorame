@@ -124,5 +124,11 @@ export function createXerox(H: XeroxHost) {
 		});
 		run('SCAN', H.PR.scan, toTexture ? S.out : null, a => { a.f('uSeed', P.seed); a.t('uComp', S.comp.t[0]); a.f('uBlurPx', P.scanBlur); a.f('uNoise', P.scanNoise); a.i('uNorm', 0); a.f('uPaper', ...paperLin); });
 	}
-	return { render, programs };
+	/** Frees the frame-size targets (Engine.trim). */
+	function trim() {
+		if (XT) Object.values(XT).forEach(H.freeTarget);
+		if (XE) Object.values(XE).forEach(H.freeTarget);
+		XT = null; XE = null; xw = xh = 0;
+	}
+	return { render, programs, trim };
 }

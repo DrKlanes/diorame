@@ -84,5 +84,10 @@ export function createStencil(H: XeroxHost) {
 		});
 		run('SCAN', H.PR.scan, toTexture ? S.out : null, a => { a.f('uSeed', P.seed); a.t('uComp', S.comp.t[0]); a.f('uBlurPx', P.scanBlur); a.f('uNoise', P.scanNoise); a.i('uNorm', 0); a.f('uPaper', ...supLin); });
 	}
-	return { render, programs };
+	/** Frees the frame-size targets (Engine.trim). */
+	function trim() {
+		if (ST) Object.values(ST).forEach(H.freeTarget);
+		ST = null; sw = sh = 0;
+	}
+	return { render, programs, trim };
 }

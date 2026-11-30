@@ -49,7 +49,7 @@ function xBase(x: XeroxSettings) {
 	return {
 		dark: x.dark, tonerK: x.toner, tonerDry: x.hand !== 'none' ? 1 : 0, soft: .05,
 		hairs: gd(v => lerp(.1, 1, v)), scratch: lerp(0, .7, d), prints: lerp(0, .45, d), smear: lerp(0, .5, d),
-		slop: sl, dry: .5, fast: .35, wobMm: lerp(.3, 1.2, sl), gran: .6, dryB: .3, bloom: .5, gens: x.gens, photo: x.mode === 'photo' ? 1 : 0, lpi: xeroxLpi(x), motion: 0, lid: 0,
+		slop: sl, dry: .5, fast: .35, wobMm: lerp(.3, 1.2, sl), gran: .6, dryB: .3, bloom: .5, gens: x.gens, photo: x.mode === 'photo' ? 1 : 0, lpi: xeroxLpi(x), photoAng: x.photoAng, motion: 0, lid: 0,
 		dust: gd(v => lerp(.05, 1, v)), fog: gd(v => lerp(.05, 1, v)), streak: lerp(0, .8, d), band: gd(v => lerp(.1, .8, v)), hollow: gd(v => lerp(.2, .7, v)), grain: lerp(.035, .14, x.screenSize), thr: .44, genSpread: .05,
 		hand: x.hand === 'marker' ? 1 : x.hand === 'water' ? 2 : 0, offset: lerp(.1, 2.2, sl), sloppy: lerp(.25, 1.2, sl), wobble: lerp(.2, .9, sl), cover: lerp(1, .75, sl),
 		stroke: 5, strokeAng: 35, overlap: .28, strength: 1, colorSmooth: .25,

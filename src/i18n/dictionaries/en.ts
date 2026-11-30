@@ -439,7 +439,12 @@ export const en: Dictionary = {
 	'fx.superRiso.xerox.marker.burntUmber': 'Burnt umber',
 	'fx.superRiso.xerox.marker.paynesGray': 'Payne’s grey',
 	'fx.superRiso.xerox.lpi': '{n} lpi',
-	'fx.superRiso.preparing': 'Preparing the technique (first time only in this browser)…',
+	'fx.superRiso.xerox.angle': 'Angle',
+	'fx.superRiso.xerox.angleDeg': '{n}°',
+	'fx.superRiso.preparing.riso': 'Preparing the inks…',
+	'fx.superRiso.preparing.xerox': 'Warming up the copier…',
+	'fx.superRiso.preparing.stencil': 'Cutting the stencils…',
+	'fx.superRiso.preparing.hint': 'Only the first time in this browser.',
 
 	// Sub-controls
 	'fx.subcontrol.size': 'Size',

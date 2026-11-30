@@ -31,14 +31,15 @@ for (const r of rows) {
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lab ${labTag} ↔ Diorame</title>
 <style>body{font:14px/1.45 system-ui,sans-serif;margin:16px;max-width:1500px;color:#222;background:#fafafa}h1{font-size:20px}h2{font-size:15px;margin:28px 0 6px}
-img{width:100%;height:auto;border:1px solid #ddd}table{border-collapse:collapse}td,th{padding:3px 10px;border-bottom:1px solid #ddd;text-align:left}.n{font-variant-numeric:tabular-nums}</style>
+img{width:100%;height:auto;border:1px solid #ddd}table{border-collapse:collapse}td,th{padding:3px 10px;border-bottom:1px solid #ddd;text-align:left}.n{font-variant-numeric:tabular-nums}.cap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-weight:600;margin:0 0 4px}.cap span:last-child{color:#666}</style>
 <h1>Super Riso Lab ${labTag} ↔ Diorame — mismas entradas, misma semilla</h1>
+<p><b>Cómo leer cada lámina.</b> Tres planchas: a la izquierda lo que pinta el Lab, en el centro lo que pinta Diorame con la misma escena, los mismos ajustes, colores y semilla, y a la derecha en qué píxeles se diferencian (multiplicado por 8 para que se vea): <b>blanco = idénticos</b>, gris o negro = distintos. Una plancha derecha casi blanca es lo que se busca. La fila de abajo es lo mismo a tamaño real, en un recorte del centro.</p>
 <p>Cada lámina: <b>Lab</b> | <b>Diorame</b> | <b>|Δ| ×8</b> (blanco = igual), el fotograma entero a media escala y debajo un recorte 1:1. Fuente: la escena de ejemplo en CINEMA sin Super Riso,
 960 × 720; parámetros, rotuladores, sprays y mapa de orientación de Diorame para los dos motores. Residuo del instrumento (el Lab pinta por bloques con margen,
 Diorame el fotograma entero): |Δ| medio 0,001–0,010.</p>
 <table><tr><th>Caso</th><th class="n">|Δ| medio</th><th class="n">% píx. &gt; 16</th><th class="n">máx.</th><th>Entradas</th></tr>
 ${rows.map(r => `<tr><td><a href="#${r.id}">${esc(r.label)}</a></td><td class="n">${r.meanAbs}</td><td class="n">${r.pctOver16}</td><td class="n">${r.max}</td><td>${esc(r.note)}</td></tr>`).join('\n')}</table>
-${rows.map(r => `<h2 id="${r.id}">${esc(r.label)} — |Δ| ${r.meanAbs} · ${r.pctOver16} % &gt; 16 · máx. ${r.max}</h2><img src="${r.id}.jpg" alt="${esc(r.label)}">`).join('\n')}
+${rows.map(r => `<h2 id="${r.id}">${esc(r.label)} — |Δ| ${r.meanAbs} · ${r.pctOver16} % &gt; 16 · máx. ${r.max}</h2><div class="cap"><span>Lab v23.32</span><span>Diorame</span><span>Diferencias ×8 — blanco = igual</span></div><img src="${r.id}.jpg" alt="${esc(r.label)}">`).join('\n')}
 `;
 fs.writeFileSync(path.join(HERE, 'index.html'), html);
 console.log(JSON.stringify(rows.map(r => [r.id, r.meanAbs, r.pctOver16, r.max, r.note])));
