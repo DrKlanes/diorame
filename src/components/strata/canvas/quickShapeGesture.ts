@@ -17,11 +17,17 @@
 // Perfect form and Esc (v3.26.111, third GO, same pattern as the timer): while snapped, Shift held (or the «Forma
 // perfecta» switch) shows the shape perfect — square, circle, line at 15° — on top of the adjustment, and Esc gives
 // the stroke back as drawn. Both rewrite currentPointsRef from a key event (canvas/strokeKeyHandler.ts).
+//
+// Tap after the release (v3.26.117): the release of a snapped shape that did not come out perfect keeps its perfect
+// form ready (`perfectAfter`), and a one-finger tap within QUICKSHAPE_TAP_PERFECT_MS — the finger micro-stroke the
+// app already discarded — makes the committed shape perfect (PERFECT_QUICKSHAPE). A finger during the Pencil stroke
+// cannot do it: on iPad, WebKit delivers no touch while the Pencil is on the screen (measured on Safari and Chrome).
 import type { CanvasHandlerEnv } from './handlerEnv';
 import type { AppState, Point } from '../../../types/strataTypes';
+import { buildStrokeShapes } from './commitStroke';
 import { organicWiggle } from './pointerMath';
 import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, perfectQuickShape, type QuickShape } from '../../../utils/quickShape';
-import { QUICKSHAPE_PAUSE_MS, QUICKSHAPE_STILL_RADIUS_PX } from '../../../constants/quickShape';
+import { QUICKSHAPE_PAUSE_MS, QUICKSHAPE_STILL_RADIUS_PX, QUICKSHAPE_TAP_PERFECT_MS } from '../../../constants/quickShape';
 
 export type QuickShapeGesture = {
 	timer: ReturnType<typeof setTimeout> | null;
@@ -41,9 +47,15 @@ export type QuickShapeGesture = {
 	shift: boolean;
 	/** Esc gave this stroke back as drawn: no snap again until the next stroke. */
 	cancelled: boolean;
+	/**
+	 * Set by the release of a snapped shape that is not perfect yet, for a tap right after: when, the perfect form's
+	 * points, the state and plane they are built with, and the ids of the shapes committed. Outlives the stroke.
+	 * Built into shapes only when the tap comes (building takes ids from crypto.randomUUID).
+	 */
+	perfectAfter: { at: number; points: Point[]; state: AppState; z: number; ids: string[] } | null;
 };
 
-export const createQuickShapeGesture = (): QuickShapeGesture => ({ timer: null, anchor: null, pxPerWorld: 1, pointer: null, hand: null, shape: null, grab: null, organicPhase: 0, shift: false, cancelled: false });
+export const createQuickShapeGesture = (): QuickShapeGesture => ({ timer: null, anchor: null, pxPerWorld: 1, pointer: null, hand: null, shape: null, grab: null, organicPhase: 0, shift: false, cancelled: false, perfectAfter: null });
 
 export const clearQuickShape = (qs: QuickShapeGesture): void => {
 	if (qs.timer !== null) clearTimeout(qs.timer);
@@ -168,4 +180,23 @@ export const trackQuickShape = (env: CanvasHandlerEnv, clientX: number, clientY:
 	if (qs.timer !== null) clearTimeout(qs.timer);
 	qs.timer = setTimeout(() => snapQuickShape(env), QUICKSHAPE_PAUSE_MS);
 	return false;
+};
+
+/** handlePointerUp, before the state dies: the points of the shape's perfect form, or null (not snapped, or already perfect). */
+export const quickShapePerfectStroke = (env: CanvasHandlerEnv): Point[] | null => {
+	const qs = env.quickShapeRef.current;
+	if (!qs.hand || !qs.shape || qs.shift || env.state.quickShapePerfect || !quickShapeApplies(env.state)) return null;
+	const shape = qs.pointer && qs.grab && qs.pointer !== qs.grab ? adjustQuickShape(qs.shape, qs.grab, qs.pointer) : qs.shape;
+	return quickShapeStroke(perfectQuickShape(shape), qs.hand, env.state, qs.organicPhase);
+};
+
+/** A finger micro-stroke (a tap) was discarded: if a shape was released just before, make it perfect. Once per release. */
+export const tapQuickShapePerfect = (env: CanvasHandlerEnv): void => {
+	const qs = env.quickShapeRef.current;
+	const pending = qs.perfectAfter;
+	qs.perfectAfter = null;
+	if (!pending || Date.now() - pending.at > QUICKSHAPE_TAP_PERFECT_MS) return;
+	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(pending.points, pending.state, pending.z);
+	const built = shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal];
+	env.dispatch({ type: 'PERFECT_QUICKSHAPE', payload: pending.ids.map((id, i) => ({ ...built[i], id })).filter(s => s.points) });
 };

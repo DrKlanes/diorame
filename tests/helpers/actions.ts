@@ -15,6 +15,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'ADD_SHAPE', action: { type: 'ADD_SHAPE', payload: stroke('new-a', 'ink', straight(300), 30, 1) } },
 	{ label: 'ADD_SHAPES', action: { type: 'ADD_SHAPES', payload: [stroke('new-b', 'ink', straight(320), 30, 1), blob('new-c', 1, 40)] } },
 	{ label: 'ADD_QUICKSHAPE', action: { type: 'ADD_QUICKSHAPE', payload: { hand: [stroke('qs-hand', 'ink', straight(340), 30, 1)], shape: [stroke('qs-shape', 'ink', straight(345), 30, 1)] } } },
+	{ label: 'PERFECT_QUICKSHAPE', setup: [{ type: 'ADD_QUICKSHAPE', payload: { hand: [stroke('qs-hand-2', 'ink', straight(340), 30, 1)], shape: [stroke('qs-shape-2', 'ink', straight(345), 30, 1)] } }], action: { type: 'PERFECT_QUICKSHAPE', payload: [stroke('qs-shape-2', 'ink', straight(350), 30, 1)] } },
 	{ label: 'UNDO', action: { type: 'UNDO' } },
 	{ label: 'REDO', setup: [{ type: 'UNDO' }], action: { type: 'REDO' } },
 	// Brush thickness and mode

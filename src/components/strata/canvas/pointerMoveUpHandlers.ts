@@ -6,7 +6,7 @@ import { analytics } from '../../../analytics/analytics';
 import { hitTestGizmo, computeMoveTransform, isSignificantTransform, isDragEngaged, transformLayerPayload, isSignificantMove } from './moveGizmoInteraction';
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
-import { trackQuickShape, clearQuickShape } from './quickShapeGesture';
+import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShapePerfect } from './quickShapeGesture';
 
 /**
  * The pointermove and pointerup handlers of the canvas. Move: middle-button / Space pan, the live
@@ -187,6 +187,7 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 		activePointerIdRef.current = null;
 		// A recognized shape keeps the stroke as drawn; the timer and the rest die with the gesture, on every path below.
 		const quickShapeHand = quickShapeRef.current.hand;
+		const quickShapePerfect = quickShapeHand && isDrawingRef.current ? quickShapePerfectStroke(env) : null;
 		clearQuickShape(quickShapeRef.current);
 
 		// The release that confirms a deselection recorded by the Move selection table, if no
@@ -242,6 +243,8 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 						currentPointsRef.current = [];
 						setIsDrawing(false);
 						drawingPointerTypeRef.current = null;
+						// A tap right after releasing a snapped shape: its perfect form (canvas/quickShapeGesture.ts).
+						tapQuickShapePerfect(env);
 						return;
 					}
 				// Extracted to canvas/commitStroke.ts
@@ -253,11 +256,17 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 						hand: hand.shapeMirrored ? [hand.shapeOriginal, hand.shapeMirrored] : [hand.shapeOriginal],
 						shape: shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal],
 					} });
+					// Its perfect form, for a one-finger tap right after (built then, with these ids).
+					quickShapeRef.current.perfectAfter = quickShapePerfect ? {
+						at: Date.now(), points: quickShapePerfect, state, z: getActiveZ(state.currentLayerIndex),
+						ids: shapeMirrored ? [shapeOriginal.id, shapeMirrored.id] : [shapeOriginal.id],
+					} : null;
 				} else if (shapeMirrored) {
 					dispatch({ type: 'ADD_SHAPES', payload: [shapeOriginal, shapeMirrored] });
 				} else {
 					dispatch({ type: 'ADD_SHAPE', payload: shapeOriginal });
 				}
+				if (!quickShapeHand) quickShapeRef.current.perfectAfter = null;
 				analytics.strokeEnded(state.tool);
 			}
 

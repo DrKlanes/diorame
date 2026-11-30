@@ -5,6 +5,11 @@
 export const QUICKSHAPE_PAUSE_MS = 500;
 /** "Still" = the pointer stays within this radius of where it stopped (CSS px of the screen). */
 export const QUICKSHAPE_STILL_RADIUS_PX = 6;
+/**
+ * A one-finger tap this soon after releasing a snapped shape makes it perfect (v3.26.117): on iPad, WebKit delivers no
+ * finger while the Pencil touches the screen, so the finger comes after the release. Measured release → tap's lift.
+ */
+export const QUICKSHAPE_TAP_PERFECT_MS = 1500;
 /** Smallest stroke recognized: the larger side of its box, in CSS px of the screen (a line: its length). */
 export const QUICKSHAPE_MIN_SIZE_PX = 40;
 

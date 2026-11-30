@@ -67,3 +67,20 @@ export function addQuickShape(state: AppState, action: Extract<Action, { type: '
 		isDirty: true,
 	};
 }
+
+/**
+ * A one-finger tap right after releasing a snapped shape (v3.26.117): the shapes just committed by ADD_QUICKSHAPE get
+ * the geometry of their perfect form (same id, colour, `t` and Ink seed). One more undo step: undo gives the free shape
+ * back, then the hand. Nothing to replace (undone in the meantime) → no step.
+ */
+export function perfectQuickShapeShapes(state: AppState, action: Extract<Action, { type: 'PERFECT_QUICKSHAPE' }>): AppState {
+	const byId = new Map(action.payload.map(s => [s.id, s]));
+	if (!state.shapes.some(s => byId.has(s.id))) return state;
+	const newShapes = state.shapes.map(s => {
+		const p = byId.get(s.id);
+		return p ? { ...s, points: p.points, originalPoints: p.originalPoints } : s;
+	});
+	const snapshot = createSnapshot({ ...state, shapes: newShapes });
+	const { history, index } = pushHistory(state.history, state.historyIndex, snapshot);
+	return { ...state, shapes: newShapes, layerBrushSettings: snapshot.layerBrushSettings, history, historyIndex: index, isDirty: true };
+}

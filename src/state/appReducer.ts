@@ -12,7 +12,7 @@ import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, s
 import { setFxIntensity, setParticleType, toggleFx, setSuperRiso, setSuperRisoStyle, toggleFxMaster } from './fx';
 import { toggleAnimationMode, setAnimationPlaying, setAnimationFramerate, setAnimationExportLoops, setGifExportScale, toggleOnionSkin, toggleAnimationFlatZ, advanceAnimationFrame, stepAnimationFrame, toggleAnimationPlaybackMode } from './animation';
 import { startTextSession, updateTextSession, commitTextSession, cancelTextSession } from './textSession';
-import { addShape, addShapes, addQuickShape } from './shapes';
+import { addShape, addShapes, addQuickShape, perfectQuickShapeShapes } from './shapes';
 import { setMode, updateCamera, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
 import { setDrawingZoom, resetDrawingView, setFormat, setViewportSize, completeFitToView, toggleGrid } from './drawView';
 import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
@@ -50,6 +50,7 @@ export function appReducer(state: AppState, action: Action): AppState {
 		case 'ADD_SHAPE': return addShape(state, action); // Moved to state/shapes.ts
 		case 'ADD_SHAPES': return addShapes(state, action); // Moved to state/shapes.ts
 		case 'ADD_QUICKSHAPE': return addQuickShape(state, action);
+		case 'PERFECT_QUICKSHAPE': return perfectQuickShapeShapes(state, action);
 		case 'UNDO': return undo(state); // Moved to state/history.ts
 		case 'REDO': return redo(state); // Moved to state/history.ts
 		case 'SET_MODE': return setMode(state, action); // Moved to state/cinema.ts

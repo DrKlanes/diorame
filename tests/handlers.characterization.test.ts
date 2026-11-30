@@ -130,6 +130,36 @@ describe('StrataCanvas handlers · what the reference itself says', () => {
 		expect(pans('flat/pen/pan/palm-lands/pan-not-reseeded').map(p => p.pan)).toEqual([{ x: 42, y: -27 }, { x: 72, y: -17 }, { x: 102, y: 8 }]);
 	});
 
+	it('QuickShape · a one-finger tap within 1.5 s of releasing a snapped shape makes it perfect, once, as one more undo step', () => {
+		const perfected = (name: string) => g[name].trace.flatMap(e => e.actions.filter(a => a.type === 'PERFECT_QUICKSHAPE').map(a => a.payload as { id: string; points: { x: number; y: number }[]; originalPoints?: { x: number; y: number }[] }[]));
+		// max / min distance from the centre of the spine: a square ≈ √2 (corners vs mid-sides), a circle 1.
+		const spread = (pts: { x: number; y: number }[]) => {
+			const cx = pts.reduce((s, q) => s + q.x, 0) / pts.length, cy = pts.reduce((s, q) => s + q.y, 0) / pts.length;
+			const d = pts.map(q => Math.hypot(q.x - cx, q.y - cy));
+			return Math.max(...d) / Math.min(...d);
+		};
+		for (const name of ['quickshape/tap-after/rect/300ms/square', 'quickshape/tap-after/rect/1500ms/square', 'quickshape/tap-after/touch-drawn-rect/square']) {
+			const [shapes] = perfected(name);
+			expect(shapes, name).toHaveLength(1);
+			expect(spread(shapes[0].originalPoints!), name).toBeCloseTo(Math.SQRT2, 1);
+			expect(g[name].state.shapes as unknown[], name).toHaveLength(1);
+		}
+		expect(spread(perfected('quickshape/tap-after/ellipse/circle')[0][0].originalPoints!)).toBeCloseTo(1, 1);
+		expect(spread(perfected('quickshape/tap-after/blob-u/square')[0][0].points)).toBeCloseTo(Math.SQRT2, 1);
+		const line = perfected('quickshape/tap-after/line/15deg')[0][0].originalPoints!;
+		const angle = Math.atan2(line[line.length - 1].y - line[0].y, line[line.length - 1].x - line[0].x) * 180 / Math.PI;
+		expect(angle / 15).toBeCloseTo(Math.round(angle / 15), 6);
+		expect(perfected('quickshape/tap-after/rect/symmetry/both')[0]).toHaveLength(2);
+		expect(perfected('quickshape/tap-after/rect/second-tap/nothing-more')).toHaveLength(1);
+		const undo = g['quickshape/tap-after/rect/then-undo-twice/free-then-hand'];
+		expect(dispatched(undo).filter(t => ['ADD_QUICKSHAPE', 'PERFECT_QUICKSHAPE', 'UNDO'].includes(t))).toEqual(['ADD_QUICKSHAPE', 'PERFECT_QUICKSHAPE', 'UNDO', 'UNDO']);
+		expect(undo.state.historyIndex).toBe(1);
+		for (const name of ['quickshape/tap-after/rect/1600ms/nothing', 'quickshape/tap-after/rect/shift-already-perfect/nothing', 'quickshape/tap-after/rect/perfect-switch/nothing', 'quickshape/tap-after/no-snap/nothing', 'quickshape/tap-after/esc-back-to-hand/nothing', 'quickshape/tap-after/rect/finger-drag-draws', 'quickshape/tap-after/rect/pen-stroke-in-between/nothing']) {
+			expect(perfected(name), name).toEqual([]);
+		}
+		expect(dispatched(g['quickshape/tap-after/rect/two-finger-tap/undo'])).toContain('UNDO');
+	});
+
 	it('CINEMA double click frames only within 300 ms and 40 px', () => {
 		const poi = (name: string) => dispatched(g[name]).filter(t => t === 'SET_POINT_OF_INTEREST').length;
 		expect(poi('poi/double-click/299ms')).toBe(1);

@@ -116,10 +116,10 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.drawBehind': 'Draw Behind',
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
-	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift: perfect shape · Esc: cancel',
-	'bottombar.draw.mod.quickShapeBlob': 'Hold to shape — keep the end of a stroke still:\na rectangle (three sides are enough) or an ellipse · Shift: perfect · Esc: cancel',
-	'bottombar.draw.mod.quickShapePerfect': 'Perfect shape — squares, circles and lines in 15° steps',
-	'bottombar.draw.mod.quickShapePerfectBlob': 'Perfect shape — squares and circles',
+	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift, or a one-finger tap right after releasing: perfect shape · Esc: cancel',
+	'bottombar.draw.mod.quickShapeBlob': 'Hold to shape — keep the end of a stroke still:\na rectangle (three sides are enough) or an ellipse · Shift, or a one-finger tap on release: perfect · Esc: cancel',
+	'bottombar.draw.mod.quickShapePerfect': 'Perfect shape — squares, circles and lines in 15° steps · On a tablet, a one-finger tap right after releasing the shape is enough; the switch keeps it on',
+	'bottombar.draw.mod.quickShapePerfectBlob': 'Perfect shape — squares and circles · On a tablet, a one-finger tap right after releasing the shape is enough; the switch keeps it on',
 
 	// Line modes (Brush types)
 	'bottombar.draw.lineMode.tapered': 'Tapered',

@@ -35,6 +35,7 @@ export type Action =
 	| { type: 'ADD_SHAPE'; payload: Shape }
 	| { type: 'ADD_SHAPES'; payload: Shape[] }
 	| { type: 'ADD_QUICKSHAPE'; payload: { hand: Shape[]; shape: Shape[] } }
+	| { type: 'PERFECT_QUICKSHAPE'; payload: Shape[] }
 	| { type: 'UNDO' }
 	| { type: 'REDO' }
 	| { type: 'SET_MODE'; payload: AppMode }
