@@ -4,16 +4,15 @@
 // palette never flickers. Cached per scene and settings, never per frame.
 
 import type { Shape, SuperRisoSettings, XeroxSettings } from '../../../../types/strataTypes';
-import { XEROX_MARKERS, XEROX_FILL_DEFAULT, xeroxMarkerId } from '../../../../constants/superRisoXerox';
+import { xeroxAutoList, xeroxAutoFill, xeroxMarkerId } from '../../../../constants/superRisoXerox';
 import { sceneInks } from './sceneInks';
 import { hex2rgb, oklab, dP, type RGB } from './inks';
-import type { XeroxMarker, XeroxRow } from './xeroxPalette';
+import type { XeroxRow } from './xeroxPalette';
 
 /** rows: what the panel lists. paint: the colour of each row; keys: the colour of the ORIGINAL that marks each zone
  *  (null in "white gaps"); zones: how many colour zones the drawing has. */
 export type XeroxMarkers = { rows: XeroxRow[]; paint: string[]; keys: string[] | null; what: 'color' | 'fill'; zones: number };
 
-const marker = (id: string): XeroxMarker => { const m = XEROX_MARKERS.find(e => e[0] === id)!; return { hex: m[1], id: m[0] }; };
 const okd = (a: RGB, b: RGB) => { const e0 = (a[0] - b[0]) * .6, e1 = a[1] - b[1], e2 = a[2] - b[2]; return e0 * e0 + e1 * e1 + e2 * e2; };
 
 /** Colours of the drawing a marker can take: the most vivid ones (not the paper, not the near-black, which is toner). */
@@ -42,7 +41,7 @@ function build(s: SuperRisoSettings, shapes: readonly Shape[], hidden: readonly 
 	const what = x.what === 'auto' ? (pool.length ? 'color' : 'fill') : x.what;
 	let rows: XeroxRow[], keys: string[] | null = null;
 	if (what === 'fill') {
-		rows = (x.box.length ? x.box : XEROX_FILL_DEFAULT.slice(0, 3).map(id => marker(id).hex)).slice(0, 6).map((hex, i) => ({ hex, id: xeroxMarkerId(hex), box: i }));
+		rows = (x.box.length ? x.box : xeroxAutoFill(x).slice(0, 3)).slice(0, 6).map((hex, i) => ({ hex, id: xeroxMarkerId(hex), box: i }));
 	} else {
 		// Each row is a ZONE of the drawing → the colour it is painted with. Editing a row only touches its own entry.
 		const zones = pool.slice(0, Math.max(1, Math.min(x.n, pool.length))), used = new Set<string>();
@@ -53,7 +52,7 @@ function build(s: SuperRisoSettings, shapes: readonly Shape[], hidden: readonly 
 				if (x.pal === 'own') hex = zone;
 				else { // the nearest marker not yet used, zones by chroma (lab updateMarkers)
 					const L = oklab(hex2rgb(zone)); let bd = 1e9;
-					for (const m of XEROX_MARKERS) { if (used.has(m[1])) continue; const d = dP(L, oklab(hex2rgb(m[1]))); if (d < bd) { bd = d; hex = m[1]; } }
+					for (const m of xeroxAutoList(x)) { if (used.has(m[1])) continue; const d = dP(L, oklab(hex2rgb(m[1]))); if (d < bd) { bd = d; hex = m[1]; } }
 				}
 			}
 			used.add(hex!);
@@ -61,7 +60,7 @@ function build(s: SuperRisoSettings, shapes: readonly Shape[], hidden: readonly 
 		});
 		keys = zones.slice();
 	}
-	if (!rows.length) rows = [{ ...marker('red'), id: 'red' }];
+	if (!rows.length) { const hex = xeroxAutoList(x)[0][1]; rows = [{ hex, id: xeroxMarkerId(hex) }]; }
 	return { rows, paint: rows.map(r => r.hex), keys, what, zones: pool.length };
 }
 
@@ -69,7 +68,7 @@ let cache: { shapes: readonly Shape[]; hidden: readonly number[]; key: string; m
 
 export function xeroxMarkers(s: SuperRisoSettings, shapes: readonly Shape[], hidden: readonly number[], srcPaper: RGB, darkBase: string | null): XeroxMarkers {
 	const x = s.xerox;
-	const key = JSON.stringify([x.what, x.pal, x.n, x.over, x.box, srcPaper, darkBase]);
+	const key = JSON.stringify([x.what, x.pal, x.n, x.over, x.box, x.gv, x.hand, srcPaper, darkBase]);
 	if (cache && cache.shapes === shapes && cache.hidden === hidden && cache.key === key) return cache.mk;
 	const mk = build(s, shapes, hidden, srcPaper, darkBase);
 	cache = { shapes, hidden, key, mk };

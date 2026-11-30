@@ -22,8 +22,13 @@ export function createStencil(H: XeroxHost) {
 		if (!black) { black = document.createElement('canvas'); black.width = black.height = 1; const x = black.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 1, 1); }
 		return black;
 	};
-	function ensure(w: number, h: number) {
+	/** Issues the programs (once) and returns them: Engine.ready() asks whether they finished compiling. */
+	function programs(): Program[] {
 		if (!PR) PR = { scut: H.compile(FS_SCUT), spray: H.compile(FS_SPRAY) };
+		return [PR.scut, PR.spray];
+	}
+	function ensure(w: number, h: number) {
+		programs();
 		if (!spT) spT = H.texFrom(sprayField(), { wrap: gl.REPEAT, mip: true });
 		if (ST && w === sw && h === sh) return;
 		if (ST) Object.values(ST).forEach(H.freeTarget);
@@ -79,5 +84,5 @@ export function createStencil(H: XeroxHost) {
 		});
 		run('SCAN', H.PR.scan, toTexture ? S.out : null, a => { a.f('uSeed', P.seed); a.t('uComp', S.comp.t[0]); a.f('uBlurPx', P.scanBlur); a.f('uNoise', P.scanNoise); a.i('uNorm', 0); a.f('uPaper', ...supLin); });
 	}
-	return { render };
+	return { render, programs };
 }

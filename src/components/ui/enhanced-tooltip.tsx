@@ -76,7 +76,7 @@ export function EnhancedTooltip({
             )}
           >
             <div className="flex items-center gap-2">
-              <span className="font-medium">{content}</span>
+              <span className="font-medium whitespace-pre-line">{content}</span>
               {shortcut && (
                 <kbd className="inline-flex items-center gap-0.5 rounded bg-white/20 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
                   {localizeShortcut(shortcut, t)}

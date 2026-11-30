@@ -35,8 +35,13 @@ export function createXerox(H: XeroxHost) {
 		if (!blank) { blank = document.createElement('canvas'); blank.width = blank.height = 1; const x = blank.getContext('2d')!; x.fillStyle = 'rgb(255,128,0)'; x.fillRect(0, 0, 1, 1); }
 		return blank;
 	};
-	function ensure(w: number, h: number) {
+	/** Issues the programs (once) and returns them: Engine.ready() asks whether they finished compiling. */
+	function programs(): Program[] {
 		if (!PR) PR = { xlum: H.compile(FS_XLUM), xgen: H.compile(FS_XGEN), xid: H.compile(FS_XID), xedge: H.compile(FS_XEDGE), xcolor: H.compile(FS_XCOLOR), xcomp: H.compile(FS_XCOMP), xdirt: H.compile(FS_XDIRT) };
+		return Object.values(PR);
+	}
+	function ensure(w: number, h: number) {
+		programs();
 		if (XT && w === xw && h === xh) return;
 		if (XT) Object.values(XT).forEach(H.freeTarget);
 		if (XE) { Object.values(XE).forEach(H.freeTarget); XE = null; }
@@ -66,7 +71,8 @@ export function createXerox(H: XeroxHost) {
 		const run = (name: string, prog: Program, tg: Target | null, setup: (a: RunApi) => void) =>
 			H.run(name, prog, tg, a => { a.f('uOff', 0, 0); a.f('uImg', w, h); setup(a); });
 		run('PREP', H.PR.prep, S.prep, a => { a.t('uSrc', srcTex); a.f('uSrcRes', srcW, srcH); a.f('uSmoothPx', P.smooth * srcW / P.printW); a.f('uSrcPaper', ...(P.srcPaper || [1, 1, 1])); a.f('uPaper', 1, 1, 1); });
-		run('XLUM', R.xlum, X.xa, a => { a.f('uPxMm', pxmm); a.t('uPrep', S.prep.t[0]); a.f('uDark', P.dark); a.f('uSoft', P.soft); a.f('uMotion', P.motion); a.f('uPhoto', P.photo); a.f('uLpi', P.lpi); a.f('uLid', P.lid); a.f('uTexPx', P.tex); });
+		run('XLUM', R.xlum, X.xa, a => { a.f('uPxMm', pxmm); a.t('uPrep', S.prep.t[0]); a.f('uDark', P.dark); a.f('uSoft', P.soft); a.f('uMotion', P.motion); a.f('uPhoto', P.photo); a.f('uLpi', P.lpi); a.f('uLid', P.lid); a.f('uTexPx', P.tex);
+			const ang = P.photoAng * Math.PI / 180; a.f('uAngOn', P.photoAng === 45 ? 0 : 1); a.f('uScrAxis', Math.sin(ang), -Math.cos(ang)); });   // Lab v23.20 (45° = the v23.19 text)
 		const bl = (label: string, src: Target, dst: Target, dx: number, dy: number, sig: number) => run(`BLUR ${label}`, H.PR.blur, dst, a => { a.t('uTexA', src.t[0]); a.t('uTexB', src.t[src.t.length > 1 ? 1 : 0]); a.f('uDir', dx, dy); a.f('uSig', sig); });
 		const G = light ? 1 : Math.max(1, Math.round(P.gens));
 		for (let g = 1; g <= G; g++) {
@@ -107,7 +113,7 @@ export function createXerox(H: XeroxHost) {
 			run('XCOLOR', R.xcolor, X.xc, a => {
 				a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uMA', X.xq1.t[0]); a.t('uMB', X.xq1.t[1]); a.t('uFA', FT.t[0]); a.t('uFB', FT.t[1]); a.fv('uMk', mkLin, 3); a.i('uNk', nk); a.i('uMed', P.hand);
 				a.fv('uCOff', off, 2); a.f('uWobble', P.wobble); a.f('uCover', P.cover); a.f('uStroke', P.stroke); a.f('uAng', P.strokeAng * Math.PI / 180); a.f('uOverlap', P.overlap); a.f('uStrength', P.strength);
-				a.f('uSlop', P.slop); a.f('uDry', P.dry); a.f('uFast', P.fast);
+				a.f('uSlop', P.slop); a.f('uDry', P.dry); a.f('uFast', P.fast); a.f('uGapP', ...(P.gapP ?? [.18, .45, .4, .9])); a.f('uGapL', ...(P.gapL ?? [1, 1.25, 1.25, 21]));   // Lab v23.31 «Muy fuerte»
 				if (oriSrc === undefined) { H.texFrom(blankOri(), { filter: gl.NEAREST }, oriTex); oriSrc = null; }
 				a.t('uOri', oriTex); a.i('uOriRows', ((oriSrc as OriMap | null)?.__srOriRows ?? 0) | 0); a.f('uSheetMm', w / pxmm, h / pxmm); a.f('uWobMm', P.wobMm); a.f('uGran', P.gran); a.f('uDryB', P.dryB); a.f('uBloom', P.bloom);
 			});
@@ -118,5 +124,5 @@ export function createXerox(H: XeroxHost) {
 		});
 		run('SCAN', H.PR.scan, toTexture ? S.out : null, a => { a.f('uSeed', P.seed); a.t('uComp', S.comp.t[0]); a.f('uBlurPx', P.scanBlur); a.f('uNoise', P.scanNoise); a.i('uNorm', 0); a.f('uPaper', ...paperLin); });
 	}
-	return { render };
+	return { render, programs };
 }

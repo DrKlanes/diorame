@@ -92,6 +92,7 @@ export type StencilSettings = {
     splat: number;              // 0–1
     sloppy: number;             // 0–1 misregistration, blade edge, uneven pass
     colors: 'spray' | 'own';
+    sg: 1 | 2;                  // sprays of the automatic colours: 2 = the 27 of Lab v23.30 (new scenes, any style applied); 1 = the first 18 (saved before v3.26.116)
     manual: string[];           // per-layer spray colours (only used while their count matches the layers)
     accent: boolean;            // tone mode: one colour accent
     cloud: 'none' | 'white' | 'color';
@@ -107,13 +108,17 @@ export type StencilSettings = {
 export type XeroxStyle = 'flyer' | 'zine' | 'water' | 'fluor' | 'degen' | 'photo' | 'munari' | 'lid';
 export type XeroxPaper = 'copy' | 'recycled' | 'fpink' | 'fyellow' | 'fgreen' | 'forange' | 'blue' | 'custom';
 export type XeroxMarkerId = 'red' | 'pink' | 'magenta' | 'orange' | 'yellow' | 'lemon' | 'green' | 'lime'
-    | 'turquoise' | 'cyan' | 'blue' | 'violet' | 'brown' | 'skin' | 'warmGray' | 'coolGray';
+    | 'turquoise' | 'cyan' | 'blue' | 'violet' | 'brown' | 'skin' | 'warmGray' | 'coolGray'
+    | 'fluoYellow' | 'fluoPink' | 'fluoOrange' | 'fluoGreen' | 'fluoBlue' | 'fluoLilac' | 'palePink' | 'pastelSky' | 'mintGreen'
+    | 'lemonYellow' | 'cadmiumYellow' | 'cadmiumOrange' | 'cadmiumRed' | 'alizarin' | 'dioxazine' | 'ultramarine' | 'cerulean'
+    | 'sapGreen' | 'viridian' | 'yellowOchre' | 'burntSienna' | 'burntUmber' | 'paynesGray';
 /** Fine-tuning keys of the lab (no sliders in Diorame: only style overrides land here). */
 export type XeroxFineKey = 'hollow' | 'thr' | 'grain' | 'genSpread' | 'dust' | 'hairs' | 'scratch' | 'prints' | 'smear' | 'fog' | 'streak' | 'band'
     | 'lid' | 'motion' | 'lpi' | 'offset' | 'sloppy' | 'wobble' | 'cover' | 'slop' | 'dry' | 'fast' | 'stroke' | 'strokeAng' | 'overlap' | 'strength'
     | 'wobMm' | 'bloom' | 'gran' | 'dryB' | 'scanNoise';
 export type XeroxSettings = {
     style: XeroxStyle | '';
+    gv: 0 | 3;                  // automatic colours' gamut and photo-screen curve: 3 = Lab v23.29+ (new scenes, any style applied); 0 = saved before v3.26.116
     mode: 'line' | 'photo';     // «Trama» in the print settings: line = toner grain, photo = line screen
     screenSize: number;         // 0–1: toner grain (line) or screen ruling (photo), coarser = higher
     dark: number;               // 0–1

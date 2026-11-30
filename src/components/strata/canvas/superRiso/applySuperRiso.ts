@@ -39,6 +39,7 @@ import { record, mountOverlay, setHeader, snapshot, reset } from './perfOverlay'
 import { cfg as KNOBS, live, hooks, DEBUG } from './runtimeConfig';
 import { runMeasurement } from './measure';
 import { loadAssets } from './textures';
+import { techReady } from './preparing';
 import { flatten, liveFlat, takeBitmap, resetBitmaps, drawBack, drawFrom, holdResult, heldResult, dropHeld, makeGLCanvas, isOffscreen, offscreenWebGL2Available } from './bridge';
 
 export type { SuperRisoInput } from './frame';
@@ -138,7 +139,7 @@ export function beginSuperRisoFrame(w: number, h: number, inp: SuperRisoInput): 
 	st.begin = 0; st.upload = 0; st.mip = 0; st.render = 0; st.backBegin = 0;
 	if (blocked()) return;
 	const { m } = liveMode(w, h, inp.settings);
-	if (!m.pipe || refined) return;
+	if (!m.pipe || refined || !engine?.ready(inp.settings.technique)) return;
 	const t0 = performance.now();
 	try {
 		const fr = prepare(w, h, inp, m);
@@ -255,8 +256,8 @@ export function applySuperRiso(
 	if (blocked()) return false;
 	try {
 		if (!isLive) return renderExportFrame(offCtx, w, h, inp, assets!);
-
 		const { m, level } = liveMode(w, h, inp.settings);
+		if (!techReady(ensureEngine(), inp.settings, opts(m), opts(fullMode()))) { pending = null; return false; }   // Lab v23.31: compiling cold → no effect this frame
 		const tick = seedTickFor(inp);
 		const fr = prepare(w, h, inp, m);
 		live.level = level;

@@ -39,8 +39,11 @@ let labWindow: Window | null = null;
  * Resolves { ok: true } when the Lab confirms it received the file; { ok: false } if the window is blocked, nothing
  * answers in time or `prepare` fails. `payload` is whatever `prepare` produced, for the download fallback.
  */
-export function launchSuperRiso(prepare: () => Promise<SuperRisoPayload>): Promise<{ ok: boolean; payload: SuperRisoPayload | null }> {
+export function launchSuperRiso(prepare: () => Promise<SuperRisoPayload>, lang: 'es' | 'en'): Promise<{ ok: boolean; payload: SuperRisoPayload | null }> {
 	const origin = LAB_URL.origin;
+	// Lab v23.32 is ES / EN: a Lab loaded from here opens in Diorame's language (?lang beats its own memory and the browser's).
+	// A Lab tab reused through the ping keeps the language it has: nothing is sent with the ping or the image.
+	const labUrl = new URL(LAB_URL.href); labUrl.searchParams.set('lang', lang);
 	// Never window.open(url, name) on a live Lab: it reloads the tab and the user loses the style and framing prepared there.
 	// A known live window, or the named one (window.open with no URL returns it without touching it), is pinged instead.
 	const win = labWindow && !labWindow.closed ? labWindow : window.open('', WINDOW_NAME);
@@ -81,7 +84,7 @@ export function launchSuperRiso(prepare: () => Promise<SuperRisoPayload>): Promi
 		try { win.postMessage({ type: 'superriso:ping' }, origin); win.focus(); } catch (_) { /* cross-origin focus quirks: the timer decides */ }
 		// No answer: a blank window, a closed Lab or one older than v23.5. Load the Lab there; its first 'ready' continues the flow.
 		pingTimer = window.setTimeout(() => {
-			try { win.location.href = LAB_URL.href; } catch (_) { finish(false); }
+			try { win.location.href = labUrl.href; } catch (_) { finish(false); }
 		}, PING_MS);
 		prepare().then(p => {
 			if (done) return;

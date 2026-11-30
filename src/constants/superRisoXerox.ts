@@ -16,14 +16,50 @@ export const XEROX_PAPERS: Readonly<Record<Exclude<XeroxPaper, 'custom'>, { pape
 };
 export const XEROX_PAPER_ORDER: readonly Exclude<XeroxPaper, 'custom'>[] = ['copy', 'recycled', 'fpink', 'fyellow', 'fgreen', 'forange', 'blue'];
 
-/** The 16 markers of the lab's library (names in i18n: fx.superRiso.xerox.marker.<id>). */
+/** The lab's first library (MARKERS, 16; names in i18n: fx.superRiso.xerox.marker.<id>). Since v3.26.116 only for scenes saved
+ *  before it (gv 0): their automatic colours keep coming from here. Do not change its order or values. */
 export const XEROX_MARKERS: readonly (readonly [XeroxMarkerId, string])[] = [
 	['red', '#e8202a'], ['pink', '#ff5aa5'], ['magenta', '#d4237a'], ['orange', '#ff7a1a'], ['yellow', '#ffd51a'], ['lemon', '#f0ee3a'], ['green', '#2fb24c'], ['lime', '#8fd33a'],
 	['turquoise', '#14b5b0'], ['cyan', '#19a7e6'], ['blue', '#2b5fd0'], ['violet', '#7a3fb8'], ['brown', '#8a5a33'], ['skin', '#f2b38a'], ['warmGray', '#a59e94'], ['coolGray', '#8f99a3'],
 ];
-/** Without colour zones in the drawing: these markers, in this order (lab FILL_DEFAULT). */
+/** Without colour zones in the drawing: these markers, in this order (lab FILL_DEFAULT). gv 0 only, like XEROX_MARKERS. */
 export const XEROX_FILL_DEFAULT: readonly XeroxMarkerId[] = ['red', 'yellow', 'cyan', 'pink', 'green', 'blue'];
-export const xeroxMarkerId = (hex: string): XeroxMarkerId | undefined => XEROX_MARKERS.find(m => m[1] === hex.toLowerCase())?.[0];
+
+type Swatch = readonly [XeroxMarkerId, string];
+/** Lab v23.29 GAMAS (same hex, names and order): one gamut per hand mode, shown by the picker in rows — markers fluorescent (6) ·
+ *  fibre (6, with Brown and no Black) · pastel (4); watercolours warm to cool (7) · greens, earths and grey (7). `fill`: the
+ *  initial box of «Huecos en blanco». The AUTOMATIC colours (nearest marker per zone, initial box) come from the gamut of the
+ *  mode when gv = 3 (new scenes and any style applied); a scene saved before v3.26.116 has no gv (0) and keeps XEROX_MARKERS /
+ *  XEROX_FILL_DEFAULT until a style is applied (the Lab's savedGv). Colours saved in `over` / `box` are hexes: never migrated. */
+export const XEROX_GAMUTS: Readonly<Record<'marker' | 'water', { rows: readonly (readonly Swatch[])[]; fill: readonly XeroxMarkerId[] }>> = {
+	marker: {
+		rows: [
+			[['fluoYellow', '#fff22e'], ['fluoPink', '#ff4fa0'], ['fluoOrange', '#ff8a2a'], ['fluoGreen', '#7cf04a'], ['fluoBlue', '#3ccdf2'], ['fluoLilac', '#c27bff']],
+			[['red', '#e3262e'], ['blue', '#1f5fbf'], ['green', '#1e9e4a'], ['violet', '#7a3fb0'], ['brown', '#7a4a2a'], ['coolGray', '#8f99a3']],
+			[['palePink', '#f6c1cc'], ['skin', '#f2c9a0'], ['pastelSky', '#a9d8f0'], ['mintGreen', '#b8e6c1']],
+		],
+		fill: ['red', 'fluoYellow', 'fluoBlue', 'fluoPink', 'fluoGreen', 'blue'],
+	},
+	water: {
+		rows: [
+			[['lemonYellow', '#f2e34c'], ['cadmiumYellow', '#f5b400'], ['cadmiumOrange', '#f07a1f'], ['cadmiumRed', '#e03c31'], ['alizarin', '#b0203a'], ['dioxazine', '#5b3a8e'], ['ultramarine', '#2d3fa8']],
+			[['cerulean', '#2a86c0'], ['sapGreen', '#5a7d2a'], ['viridian', '#2f8c7a'], ['yellowOchre', '#c99a3c'], ['burntSienna', '#a0522d'], ['burntUmber', '#6b4226'], ['paynesGray', '#4a5560']],
+		],
+		fill: ['cadmiumRed', 'cadmiumYellow', 'cerulean', 'cadmiumOrange', 'sapGreen', 'dioxazine'],
+	},
+};
+/** The gamut the picker shows for a hand mode (none: markers, as the Lab's handKey). */
+export const xeroxGamut = (hand: XeroxSettings['hand']) => XEROX_GAMUTS[hand === 'water' ? 'water' : 'marker'];
+/** The list the automatic colours come from (Lab autoList). */
+export const xeroxAutoList = (x: Pick<XeroxSettings, 'gv' | 'hand'>): readonly Swatch[] => x.gv >= 3 ? xeroxGamut(x.hand).rows.flat() : XEROX_MARKERS;
+/** The initial box of «Huecos en blanco» (Lab autoFill), as hexes. */
+export function xeroxAutoFill(x: Pick<XeroxSettings, 'gv' | 'hand'>): string[] {
+	const list = xeroxAutoList(x), ids = x.gv >= 3 ? xeroxGamut(x.hand).fill : XEROX_FILL_DEFAULT;
+	return ids.map(id => list.find(m => m[0] === id)![1]);
+}
+const ALL_SWATCHES: readonly Swatch[] = [...XEROX_GAMUTS.marker.rows.flat(), ...XEROX_GAMUTS.water.rows.flat(), ...XEROX_MARKERS];
+/** The name of a colour by its hex (any gamut, the old library included); undefined = a colour of the drawing. */
+export const xeroxMarkerId = (hex: string): XeroxMarkerId | undefined => ALL_SWATCHES.find(m => m[1] === hex.toLowerCase())?.[0];
 
 type StyleFields = Partial<Omit<XeroxSettings, 'style' | 'fine' | 'over' | 'box'>> & { fine?: Partial<Record<XeroxFineKey, number>> };
 /** The lab's XSTYLES. `fine` overrides (Munari → motion, Tapa abierta → lid) have no slider: they live in state.fine. */
@@ -33,17 +69,25 @@ export const XEROX_STYLES: Readonly<Record<XeroxStyle, StyleFields>> = {
 	water:  { mode: 'line', dark: .45, gens: 1, dirt: .3, hand: 'water', pal: 'own', n: 4, sloppy: .4, paper: 'copy' },
 	fluor:  { mode: 'line', dark: .55, gens: 2, dirt: .45, hand: 'none', paper: 'fpink' },
 	degen:  { mode: 'line', dark: .6, toner: .5, gens: 5, dirt: .85, hand: 'none', paper: 'recycled' },
-	photo:  { mode: 'photo', screenSize: .6, dark: .5, gens: 1, dirt: .35, hand: 'none', paper: 'copy' },
+	photo:  { mode: 'photo', screenSize: .25, dark: .5, gens: 1, dirt: .35, hand: 'none', paper: 'copy' },
 	munari: { mode: 'line', dark: .5, gens: 1, dirt: .3, hand: 'none', paper: 'copy', fine: { motion: 10 } },
 	lid:    { mode: 'line', dark: .55, gens: 2, dirt: .5, hand: 'marker', pal: 'kit', n: 2, sloppy: .6, paper: 'copy', fine: { lid: 1 } },
 };
 export const XEROX_STYLE_ORDER: readonly XeroxStyle[] = ['flyer', 'zine', 'water', 'fluor', 'degen', 'photo', 'munari', 'lid'];
 
+/** Photo-mode screen (lpi) from «Tamaño de trama» (0 = fine, 1 = coarse). Lab v23.24: 5–80 lpi on a logarithmic slider (20 lpi
+ *  in the middle: 5–20 takes as much travel as 20–80). Scenes saved before it (gv 0) keep the old 80 → 15 curve until a style is
+ *  applied, as the Lab keeps a saved state's gamut (gv): what was saved prints as it was saved. */
+export const XEROX_LPI_MIN = 5, XEROX_LPI_MAX = 80;
+export const xeroxLpi = (x: Pick<XeroxSettings, 'screenSize' | 'gv'>) => x.gv >= 3
+	? Math.round(XEROX_LPI_MIN * Math.pow(XEROX_LPI_MAX / XEROX_LPI_MIN, 1 - x.screenSize))
+	: Math.round(80 - 65 * Math.pow(x.screenSize, .7));
+
 /** Lab XFINE ranges: the only valid values of a `fine` override. */
 export const XEROX_FINE_RANGES: Readonly<Record<XeroxFineKey, readonly [number, number]>> = {
 	hollow: [0, 1], thr: [.3, .6], grain: [.02, .2], genSpread: [.01, .15],
 	dust: [0, 1.5], hairs: [0, 1.5], scratch: [0, 1.5], prints: [0, 1.5], smear: [0, 1.5], fog: [0, 1.5], streak: [0, 1.5], band: [0, 1],
-	lid: [0, 1], motion: [0, 30], lpi: [15, 80],
+	lid: [0, 1], motion: [0, 30], lpi: [5, 80],
 	offset: [0, 4], sloppy: [0, 2], wobble: [0, 1.2], cover: [.3, 1],
 	slop: [0, 1.5], dry: [0, 1], fast: [0, 1], stroke: [1.5, 10], strokeAng: [0, 180], overlap: [.05, .5], strength: [.4, 1.6],
 	wobMm: [0, 2.5], bloom: [0, 1.5], gran: [0, 1.5], dryB: [0, 1],
@@ -52,7 +96,7 @@ export const XEROX_FINE_RANGES: Readonly<Record<XeroxFineKey, readonly [number, 
 
 /** The lab's st.x defaults ("Fanzine a rotulador"). */
 export const XEROX_DEFAULTS: Readonly<XeroxSettings> = {
-	style: 'zine', mode: 'line', screenSize: .35, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
+	style: 'zine', gv: 3, mode: 'line', screenSize: .35, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
 	paper: 'copy', paperHex: '#f6f6f2', fillCover: .85, fillSeed: 1, fine: {},
 };
 
@@ -82,6 +126,9 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 	}
 	return {
 		style: s.style === '' ? '' : oneOf(s.style, XEROX_STYLE_ORDER, d.style),
+		// gv (Lab v23.23 / v23.29): which gamut the automatic colours (and the photo screen's curve) come from. A settings object saved
+		// before v3.26.116 has none: 0, the old library, so it prints as it was saved. An empty object (no Fotocopia in the file): 3.
+		gv: s.gv === 3 || !Object.keys(s).length ? 3 : 0,
 		mode: oneOf(s.mode, ['line', 'photo'] as const, d.mode),
 		screenSize: num(s.screenSize, 0, 1, d.screenSize),
 		dark: num(s.dark, 0, 1, d.dark),
@@ -106,7 +153,7 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 /** Lab applyXStyle: fine cleared and toner back to .75, then the style; everything else stays. */
 export function applyXeroxStyle(current: XeroxSettings, style: XeroxStyle): XeroxSettings {
 	const s = XEROX_STYLES[style];
-	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', ...s, style });
+	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', gv: 3, ...s, style });
 	if (next.paper !== 'custom') next.paperHex = XEROX_PAPERS[next.paper].paper;
 	return next;
 }

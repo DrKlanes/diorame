@@ -2,7 +2,7 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { DiMiniSlider, DiSegmentControl, DiChip } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
-import { STENCIL_SPRAYS, stencilSprayId } from '../../../constants/superRisoStencil';
+import { STENCIL_SPRAYS, STENCIL_SPRAY_FAMILIES, stencilSprayId } from '../../../constants/superRisoStencil';
 import type { SuperRisoPatch } from '../../../constants/superRiso';
 import { getStencilPalette, subscribeStencilPalette, type StencilRow } from '../canvas/superRiso/xeroxPalette';
 import type { StencilSettings } from '../../../types/strataTypes';
@@ -101,10 +101,18 @@ export function StencilControls({ dark, muted, s, set }: StencilControlsProps) {
 				))}
 			</div>
 			{picking !== null && (
-				<div style={{ display: 'grid', gridTemplateColumns: 'repeat(9, 1fr)', gap: 3 }}>
-					{STENCIL_SPRAYS.map(([id, hex]) => (
-						<DiChip key={id} dark={dark} swatch={hex} tooltip={t(`fx.superRiso.stencil.spray.${id}`)} ariaLabel={t(`fx.superRiso.stencil.spray.${id}`)}
-							onClick={() => pick(hex)} />
+				<div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+					{/* Lab v23.30: the 27 sprays in five families, one row each */}
+					{STENCIL_SPRAY_FAMILIES.map(([fam, ids]) => (
+						<React.Fragment key={fam}>
+							<span style={{ ...labelStyle, color: dk(dark, T.muted, T.textDarkMuted) as string }}>{t(`fx.superRiso.stencil.fam.${fam}`)}</span>
+							<div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 3 }}>
+								{ids.map(id => { const hex = STENCIL_SPRAYS.find(e => e[0] === id)![1]; return (
+									<DiChip key={id} dark={dark} swatch={hex} tooltip={t(`fx.superRiso.stencil.spray.${id}`)} ariaLabel={t(`fx.superRiso.stencil.spray.${id}`)}
+										onClick={() => pick(hex)} />
+								); })}
+							</div>
+						</React.Fragment>
 					))}
 				</div>
 			)}

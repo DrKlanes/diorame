@@ -4,7 +4,7 @@ import { Ico, DiMiniSlider, DiSegmentControl, DiChip } from '../../../design-sys
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { SUPER_RISO_STYLES, SUPER_RISO_PAPERS, SUPER_RISO_REPRINT_FPS, type SuperRisoPatch } from '../../../constants/superRiso';
-import { XEROX_STYLE_ORDER, XEROX_PAPERS, XEROX_PAPER_ORDER, xeroxStyleMatches } from '../../../constants/superRisoXerox';
+import { XEROX_STYLE_ORDER, XEROX_PAPERS, XEROX_PAPER_ORDER, xeroxStyleMatches, xeroxLpi } from '../../../constants/superRisoXerox';
 import { STENCIL_STYLE_ORDER, STENCIL_SUPPORTS, STENCIL_SUPPORT_ORDER, supTexSlider, stencilStyleMatches } from '../../../constants/superRisoStencil';
 import { isSuperRisoPreviewDevice, subscribeSuperRisoPreviewDevice } from '../canvas/superRiso/deviceLevel';
 import type { SuperRisoSettings, SuperRisoStyle, SuperRisoPaper, XeroxSettings } from '../../../types/strataTypes';
@@ -177,7 +177,7 @@ export function SuperRisoBlock({ dark, isActive, onToggle }: SuperRisoBlockProps
 								</div>
 							</Field>}
 
-							<Field label={t(stencil ? 'fx.superRiso.stencil.drop' : 'fx.superRiso.screenSize')} value={pct(screenSize)} dark={dark} muted={isMuted}>
+							<Field label={t(stencil ? 'fx.superRiso.stencil.drop' : 'fx.superRiso.screenSize')} value={xerox && sr.xerox.mode === 'photo' ? t('fx.superRiso.xerox.lpi', { n: xeroxLpi(sr.xerox) }) : pct(screenSize)} dark={dark} muted={isMuted}>
 								<DiMiniSlider dark={dark} value={screenSize} min={0} max={1} step={0.01} onChange={setSize} />
 							</Field>
 							<Field label={t(xerox ? 'fx.superRiso.xerox.dirt' : stencil ? 'fx.superRiso.xerox.sloppy' : 'fx.superRiso.imperfection')} value={pct(imperfection)} dark={dark} muted={isMuted}>

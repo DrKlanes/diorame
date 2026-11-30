@@ -16,6 +16,7 @@ import { FS_SCREEN, FS_SPREAD, FS_COMPOSE, FS_SCAN } from './shadersPrint';
 import { MAXI, hex2rgb, lin, oklab, printedHex, rng } from './inks';
 import { DEFAULTS, type EngineParams } from './panel';
 import { createPassProfiler, type PassProfiler } from './passProfiler';
+import { warmShaderCache, shaderCacheWarmable } from './shaderCache';
 import { createXerox } from './xeroxEngine';
 import type { XeroxEngineParams } from './xeroxParams';
 import { createStencil } from './stencilEngine';
@@ -50,12 +51,16 @@ export type Engine = {
 	finish(): void;
 	/** Releases the context (export instances: one per export). */
 	destroy(): void;
+	/** Lab v23.31 whenReady, as a poll: issues the technique's programs if they were never issued and says, WITHOUT blocking,
+	 *  whether all of them finished compiling (COMPLETION_STATUS_KHR). Without KHR_parallel_shader_compile: always true (the
+	 *  first render waits for the compile, as before). */
+	ready(tech?: 'riso' | 'xerox' | 'stencil', ...modes: RenderOpts[]): boolean;
 	/** Forces the separation LUT to be rebuilt on the next render (diagnostics). */
 	invalidateLut(): void;
 };
 
 export type TexOpts = { filter?: number; wrap?: number; mip?: boolean };
-export type Program = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
+export type Program = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null>; done(): boolean };
 export type Target = { f: WebGLFramebuffer; t: WebGLTexture[]; w: number; h: number };
 export type RunApi = {
 	t(name: string, texture: WebGLTexture): void;
@@ -110,16 +115,19 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	// (KHR_parallel_shader_compile where available). Same GLSL, same programs, same errors (thrown at first use).
 	// Do NOT issue Fotocopia's / Stencil's programs at creation, as the Lab does: a program whose parallel link ends long before
 	// its first use did not reach Chrome's shader disk cache (measured, v3.26.95), so the NEXT session paid FS_XCOLOR again (~4 s).
-	gl.getExtension('KHR_parallel_shader_compile');
+	// Lab v23.31: with the extension the engine can ask whether a program finished compiling without waiting for it
+	// (COMPLETION_STATUS_KHR): ready(tech) below. The live view keeps painting without the effect meanwhile (applySuperRiso).
+	const PAR = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
 	function compile(fs: string): Program {
 		const p = gl!.createProgram()!, sh: WebGLShader[] = [];
 		for (const [t, src] of [[gl!.VERTEX_SHADER, VS], [gl!.FRAGMENT_SHADER, fs]] as const) {
 			const s = gl!.createShader(t)!; gl!.shaderSource(s, src); gl!.compileShader(s); gl!.attachShader(p, s); sh.push(s);
 		}
-		gl!.bindAttribLocation(p, 0, 'p'); gl!.linkProgram(p);
+		gl!.bindAttribLocation(p, 0, 'p'); gl!.linkProgram(p); issued++; fresh.push(fs);
 		let u: Program['u'] | null = null;
 		return {
 			p,
+			done: () => !!u || !PAR || !!gl!.getProgramParameter(p, PAR.COMPLETION_STATUS_KHR),
 			get u() {
 				if (u) return u;
 				if (!gl!.getProgramParameter(p, gl!.LINK_STATUS)) {
@@ -135,7 +143,26 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	// C2a variants, compiled on first use.
 	const variants = new Map<string, Program>();
 	const variant = (src: string) => { let p = variants.get(src); if (!p) { p = compile(src); variants.set(src, p); } return p; };
+	let issued = 0;   // programs issued so far (ready() fences each new batch)
+	const fresh: string[] = [];   // their sources, until ready() hands them to the cache warmer (shaderCache.ts)
+	let warming = 0;              // cache-warmer batches still compiling: ready() asks the GPU process nothing meanwhile
 	const PR = { fill: compile(FS_FILL), sep0: compile(FS_SEP0), lut: compile(FS_LUT), prep: compile(FS_PREP), sep: compile(FS_SEP), blur: compile(FS_BLUR), screen: compile(FS_SCREEN), spread: compile(FS_SPREAD), compose: compile(FS_COMPOSE), scan: compile(FS_SCAN) };
+	// Every status query is a synchronous round trip to the GPU process, and that process translates each batch of shaders on
+	// its own thread before it can answer: measured cold (v3.26.116), the first COMPLETION_STATUS_KHR after issuing Riso waited
+	// 275 ms, 500 ms in all. A fence answers without a round trip (WebGL 2 updates sync objects between tasks): ready() asks
+	// nothing until the GPU process has gone past the batch, and the per-program polls that follow are cheap.
+	let fence: WebGLSync | null = null;
+	/** The SCREEN / SPREAD / SCAN programs a Riso render with these options runs (C2a variants: compiled at first use). */
+	const risoVariants = (o: RenderOpts) => {
+		const pv = o.preview ?? 0, ll = !!o.lossless || pv !== 0, light = !!(pv & PV_LIGHT);
+		return {
+			screen: light ? variant(FS_SCREEN_LT) : (pv & PV_SCREEN) ? variant(FS_SCREEN_PV) : PR.screen,
+			spread: (pv & PV_SPREAD) ? variant(FS_SPREAD_PV) : ll ? variant(FS_SPREAD_LL) : PR.spread,
+			scan: (pv & PV_SCAN) ? variant(FS_SCAN_PV) : PR.scan,
+		};
+	};
+	const fenceBatch = () => { if (!PAR) return; if (fence) gl!.deleteSync(fence); fence = gl!.fenceSync(gl!.SYNC_GPU_COMMANDS_COMPLETE, 0); gl!.flush(); };
+	fenceBatch();
 	const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 	gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 	function tex(w: number, h: number, { filter = gl!.LINEAR, wrap = gl!.CLAMP_TO_EDGE }: TexOpts = {}): WebGLTexture {
@@ -189,6 +216,7 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	const exU = (a: RunApi) => { a.t('uExB', EX.b); a.t('uExR', EX.r); a.t('uExLut', EX.lut); a.f('uExBSize', EX.bs[0], EX.bs[1]); a.f('uExRSize', EX.rs[0], EX.rs[1]); a.f('uExPxMm', EX_PXMM); };
 
 	let xerox: ReturnType<typeof createXerox> | null = null, stencil: ReturnType<typeof createStencil> | null = null;
+	const host = () => ({ gl: gl!, compile, run, target, freeTarget, texFrom, greenTex, fibTex, PR: { prep: PR.prep, blur: PR.blur, scan: PR.scan } });
 	const LUT = target(33 * 33, 33, 2); let lutKey = '';
 	const srcTex = gl.createTexture()!; let srcW = 0, srcH = 0;
 	let TG: Record<'prep' | 'sep' | 'tmp' | 'loc' | 'qtmp' | 'sol' | 'scr' | 'cov' | 'comp' | 'out', Target> | null = null, simW = 0, simH = 0;
@@ -241,9 +269,26 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 		destroy() {
 			gl!.getExtension('WEBGL_lose_context')?.loseContext();
 		},
+		ready(tech = 'riso', ...modes) {
+			if (!PAR || !shaderCacheWarmable()) return true;
+			// Fotocopia / Stencil issue their own programs here the first time (as their first render did), never at creation (trap 11);
+			// Riso, the C2a variants its modes will use (FS_SPREAD_LL at the full level: 575 ms of first use measured cold).
+			const n0 = issued;
+			const own = tech === 'xerox' ? (xerox ??= createXerox(host())).programs() : tech === 'stencil' ? (stencil ??= createStencil(host())).programs()
+				: modes.flatMap(o => Object.values(risoVariants(o)));
+			if (issued !== n0) fenceBatch();
+			if (fresh.length) { warming++; void warmShaderCache(VS, fresh.splice(0)).then(() => { warming--; }); }   // a worker waits for these links, so they reach the cache
+			if (warming) return false;
+			if (fence) {
+				if (gl!.getSyncParameter(fence, gl!.SYNC_STATUS) !== gl!.SIGNALED) return false;
+				gl!.deleteSync(fence); fence = null;
+			}
+			const base = tech === 'riso' ? Object.values(PR) : [PR.prep, PR.blur, PR.scan];
+			return base.every(p => p.done()) && own.every(p => p.done());
+		},
 		render(params, opts = {}) {
 			const P: EngineParams = Object.assign({}, DEFAULTS, params);
-			const pv = opts.preview ?? 0, ll = !!opts.lossless || pv !== 0, light = !!(pv & PV_LIGHT);
+			const pv = opts.preview ?? 0, ll = !!opts.lossless || pv !== 0, light = !!(pv & PV_LIGHT);   // risoVariants() decides the same
 			const lvl = (bit: number, hasLL: boolean) => (pv & bit) ? 'preview' : (ll && hasLL) ? 'lossless' : 'lab';
 			eng.lastVariants = `screen:${light ? 'light' : lvl(PV_SCREEN, false)} spread:${lvl(PV_SPREAD, true)} scan:${lvl(PV_SCAN, false)}`;
 			const t0 = performance.now();
@@ -260,10 +305,9 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 			ensureTargets(w, h); eng.width = w; eng.height = h;
 			const T = TG!;
 			if (xr) {
-				const host = { gl: gl!, compile, run, target, freeTarget, texFrom, greenTex, fibTex, PR: { prep: PR.prep, blur: PR.blur, scan: PR.scan } };
 				const shared = { prep: T.prep, qtmp: T.qtmp, comp: T.comp, out: T.out };
-				if (params.tech === 'stencil') (stencil ??= createStencil(host)).render(params as Partial<StencilEngineParams>, shared, srcTex, srcW, srcH, w, h, !!opts.toTexture, light);
-				else (xerox ??= createXerox(host)).render(params as Partial<XeroxEngineParams>, shared, srcTex, srcW, srcH, w, h, !!opts.toTexture, light);
+				if (params.tech === 'stencil') (stencil ??= createStencil(host())).render(params as Partial<StencilEngineParams>, shared, srcTex, srcW, srcH, w, h, !!opts.toTexture, light);
+				else (xerox ??= createXerox(host())).render(params as Partial<XeroxEngineParams>, shared, srcTex, srcW, srcH, w, h, !!opts.toTexture, light);
 				eng.lastVariants = (params.tech ?? 'xerox') + (light ? ' light' : '');
 				if (query) { gl!.endQuery(timerExt!.TIME_ELAPSED_EXT); pendingQuery = query; }
 				gl!.flush();
@@ -298,11 +342,12 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 			};
 			blur2('loc', T.sep, T.tmp, T.loc, .22 * pxmm);
 			blur2('sol ¼', T.sep, T.qtmp, T.sol, 1.5 * pxmm / 4);
-			run('SCREEN', light ? variant(FS_SCREEN_LT) : (pv & PV_SCREEN) ? variant(FS_SCREEN_PV) : PR.screen, T.scr, a => {
+			const V = risoVariants(opts);
+			run('SCREEN', V.screen, T.scr, a => {
 				exU(a); a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uSepA', T.sep.t[0]); a.t('uSepB', T.sep.t[1]); a.t('uSolA', T.sol.t[0]); a.t('uSolB', T.sol.t[1]); a.t('uLocA', T.loc.t[0]); a.t('uLocB', T.loc.t[1]); a.t('uGreen', greenTex);
 				a.i('uN', N); a.i('uMode', +P.screen); a.f('uGrain', P.grain); a.f('uLoad', P.inkLoad); a.f('uLpi', P.lpi); a.f('uMottle', P.mottle); a.f('uStarve', P.starve); a.f('uTexAmp', P.texAmp); a.f('uStreak', P.streak); a.f('uSolidLv', P.solidLv); a.fv('uExSel', exSel, 1); a.f('uTrap', P.trap);
 			});
-			run('SPREAD', (pv & PV_SPREAD) ? variant(FS_SPREAD_PV) : ll ? variant(FS_SPREAD_LL) : PR.spread, T.cov, a => {
+			run('SPREAD', V.spread, T.cov, a => {
 				exU(a); a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uScrA', T.scr.t[0]); a.t('uScrB', T.scr.t[1]); a.t('uSepA', T.sep.t[0]); a.t('uSepB', T.sep.t[1]); a.t('uLocA', T.loc.t[0]); a.t('uLocB', T.loc.t[1]);
 				a.i('uN', N); a.f('uBleedPx', P.bleed * pxmm); a.f('uGain', P.gain); a.f('uEdge', P.edge); a.f('uSolidLv', P.solidLv); a.fv('uExSel', exSel, 1);
 			});
@@ -310,7 +355,7 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 				exU(a); a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uCovA', T.cov.t[0]); a.t('uCovB', T.cov.t[1]); a.t('uSolA', T.sol.t[0]); a.t('uSolB', T.sol.t[1]); a.f('uStarve', P.starve); a.t('uFib', fibTex); a.t('uInc', incTex); a.i('uN', N); a.fv('uInk', inkLin, 3); a.fv('uOp', opac, 1); a.f('uPaper', ...paperLin);
 				a.f('uPaperTex', P.paperTex); a.f('uFibers', P.fibers); a.f('uIncl', P.incl); a.f('uVoids', P.voids); a.f('uMottle', P.mottle); a.f('uTexAmp', P.texAmp); a.fv('uExSel', exSel, 1);
 			});
-			run('SCAN', (pv & PV_SCAN) ? variant(FS_SCAN_PV) : PR.scan, opts.toTexture ? T.out : null, a => { a.f('uSeed', P.seed); a.t('uComp', T.comp.t[0]); a.f('uBlurPx', P.scanBlur); a.f('uNoise', P.scanNoise); a.i('uNorm', +P.normWhite); a.f('uPaper', ...paperLin); });
+			run('SCAN', V.scan, opts.toTexture ? T.out : null, a => { a.f('uSeed', P.seed); a.t('uComp', T.comp.t[0]); a.f('uBlurPx', P.scanBlur); a.f('uNoise', P.scanNoise); a.i('uNorm', +P.normWhite); a.f('uPaper', ...paperLin); });
 			if (query) { gl!.endQuery(timerExt!.TIME_ELAPSED_EXT); pendingQuery = query; }
 			gl!.flush();
 			eng.lastMs = performance.now() - t0; return eng;

@@ -13,7 +13,7 @@
 // do not count, or the maps would never appear with Stop Motion on.
 
 import type { Shape, SuperRisoSettings, StencilSettings } from '../../../../types/strataTypes';
-import { STENCIL_SPRAYS, STENCIL_TONES } from '../../../../constants/superRisoStencil';
+import { stencilAutoSprays, STENCIL_TONES } from '../../../../constants/superRisoStencil';
 import { hex2rgb, oklab, type RGB } from './inks';
 import { xPool } from './xeroxMarkers';
 import { stencilTones, stencilMaps, type StencilLayer, type StencilMaps, type StencilMapOpts } from './stencilCpu';
@@ -25,9 +25,9 @@ const THROTTLE_MS = 300;
 const REST_MS = 200;
 
 const opFor = (h: string) => oklab(hex2rgb(h))[0] < .3 ? .995 : .97;
-export function nearestSpray(h: string): string {
-	const L = oklab(hex2rgb(h)); let best = STENCIL_SPRAYS[0][1], bd = 1e9;
-	for (const [, m] of STENCIL_SPRAYS) { const M = oklab(hex2rgb(m)); const d = Math.hypot(L[0] - M[0], 2 * (L[1] - M[1]), 2 * (L[2] - M[2])); if (d < bd) { bd = d; best = m; } }
+export function nearestSpray(h: string, sg: number): string {
+	const L = oklab(hex2rgb(h)); let best = stencilAutoSprays(sg)[0][1], bd = 1e9;
+	for (const [, m] of stencilAutoSprays(sg)) { const M = oklab(hex2rgb(m)); const d = Math.hypot(L[0] - M[0], 2 * (L[1] - M[1]), 2 * (L[2] - M[2])); if (d < bd) { bd = d; best = m; } }
 	return best;
 }
 /** The source paper is only normalised when it is light: with a dark or coloured background, the background is part of the template. */
@@ -39,10 +39,10 @@ export function stencilLayers(s: StencilSettings, pool: string[], tones: (n: num
 	if (s.mode === 'tone') {
 		const n = s.n; const base = tones(n);
 		L = base.map((t, k) => ({ kind: 0, thr: cl(t - sh), hex: STENCIL_TONES[n][k] }));
-		if (s.accent && pool.length) { accKey = pool[0]; L.push({ kind: 3, hex: s.colors === 'own' ? pool[0] : nearestSpray(pool[0]) }); }
+		if (s.accent && pool.length) { accKey = pool[0]; L.push({ kind: 3, hex: s.colors === 'own' ? pool[0] : nearestSpray(pool[0], s.sg) }); }
 	} else {
 		const ks = pool.slice(0, s.n).sort((a, b) => oklab(hex2rgb(b))[0] - oklab(hex2rgb(a))[0]);
-		L = ks.map(h => ({ kind: 1, key: h, hex: s.colors === 'own' ? h : nearestSpray(h) }));
+		L = ks.map(h => ({ kind: 1, key: h, hex: s.colors === 'own' ? h : nearestSpray(h, s.sg) }));
 		L.push({ kind: 2, thr: cl(Math.max(.5, tones(2)[1]) - sh), hex: '#161616' });
 	}
 	if (s.manual.length === L.length) L.forEach((l, i) => { l.hex = s.manual[i]; });

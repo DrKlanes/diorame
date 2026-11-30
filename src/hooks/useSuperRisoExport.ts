@@ -14,7 +14,7 @@ import { renderProjectThumbnail } from '../components/strata/canvas/projectThumb
 // same meta), without writing a file, bumping the version or touching the linked file; with the DRAW view on screen.
 export function useSuperRisoExport() {
 	const { state } = useStrata();
-	const { t } = useTranslation();
+	const { t, language } = useTranslation();
 
 	return useCallback(() => {
 		const canvas = document.querySelector('[data-drawing-canvas]');
@@ -44,7 +44,7 @@ export function useSuperRisoExport() {
 			// camera. For the frame this is format.rect itself (outside animation); the protocol does not change.
 			const seen = state.format ? frameInView(state.format, state.camera.z, state.isAnimationMode) : visibleDrawView(state, w, h);
 			return { blob, name: filename, drawView: scaleRect(seen, 1 / layer0Scale(state.camera.z)) };
-		});
+		}, language);
 		// A cold Lab takes several seconds to start (superRisoBridge.ts, READY_MS): say that something is happening.
 		toast.loading(t('toast.superRiso.opening'), { id: TOAST_ID, description: t('toast.superRiso.openingDesc') });
 		launched.then(({ ok, payload }) => {
@@ -65,5 +65,5 @@ export function useSuperRisoExport() {
 				},
 			});
 		});
-	}, [state, t]);
+	}, [state, t, language]);
 }

@@ -2,7 +2,7 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { DiMiniSlider, DiSegmentControl, DiChip } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
-import { XEROX_MARKERS } from '../../../constants/superRisoXerox';
+import { xeroxGamut } from '../../../constants/superRisoXerox';
 import type { SuperRisoPatch } from '../../../constants/superRiso';
 import { getXeroxPalette, subscribeXeroxPalette, type XeroxRow } from '../canvas/superRiso/xeroxPalette';
 import type { XeroxSettings } from '../../../types/strataTypes';
@@ -136,10 +136,15 @@ export function XeroxControls({ dark, muted, x, set }: XeroxControlsProps) {
 						</>
 					)}
 					{picking !== null && (
-						<div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: 3 }}>
-							{XEROX_MARKERS.map(([id, hex]) => (
-								<DiChip key={id} dark={dark} swatch={hex} tooltip={t(`fx.superRiso.xerox.marker.${id}`)} ariaLabel={t(`fx.superRiso.xerox.marker.${id}`)}
-									onClick={() => pick(hex)} />
+						<div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+							{/* Lab v23.29: the gamut of the mode, in its rows (markers 6 · 6 · 4, watercolours 7 · 7) */}
+							{xeroxGamut(x.hand).rows.map((row, ri) => (
+								<div key={ri} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 }}>
+									{row.map(([id, hex]) => (
+										<DiChip key={id} dark={dark} swatch={hex} tooltip={t(`fx.superRiso.xerox.marker.${id}`)} ariaLabel={t(`fx.superRiso.xerox.marker.${id}`)}
+											onClick={() => pick(hex)} />
+									))}
+								</div>
 							))}
 						</div>
 					)}
