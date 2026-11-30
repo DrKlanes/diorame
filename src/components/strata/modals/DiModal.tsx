@@ -38,7 +38,8 @@ type DiModalRootProps = {
 	onClose: () => void;
 	variant?: DiModalVariant;
 	size?: DiModalSize;
-	width?: number;
+	/** px, or a CSS length (the gallery: min(1120px, 92vw)) */
+	width?: number | string;
 	dark: boolean;
 	children: React.ReactNode;
 };

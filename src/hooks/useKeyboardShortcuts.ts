@@ -3,6 +3,7 @@ import { useStrata } from '../components/strata/StrataContext';
 import { shouldIgnoreGlobalKey } from '../utils/keyboardShortcuts';
 import { canOverwriteFiles } from '../utils/projectFile';
 import { useMergeLayerDown } from './useMergeLayerDown';
+import { setGalleryOpen } from './useGalleryOpen';
 
 interface KeyboardShortcutsDeps {
 	handleExportRequest: (format: 'svg' | 'svgz') => void;
@@ -63,6 +64,12 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 			if (cmd && shift && e.key.toLowerCase() === 's') {
 				e.preventDefault();
 				if (canOverwriteFiles()) handleSaveProjectAs?.();
+				return;
+			}
+			// Open = the gallery panel (v3.27.0), in DRAW and CINEMA; preventDefault keeps the browser's own Open dialog away.
+			if (cmd && !shift && e.key.toLowerCase() === 'o') {
+				e.preventDefault();
+				setGalleryOpen(true);
 				return;
 			}
 			if (!cmd && shift && e.key === '?') {

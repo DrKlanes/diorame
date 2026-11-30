@@ -1,0 +1,237 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
+import { DiModal } from '../modals';
+import { useTranslation } from '../../../i18n';
+import { useStrata } from '../StrataContext';
+import { useSaveLoad } from '../../../hooks/useSaveLoad';
+import { setGalleryOpen, useGalleryOpen } from '../../../hooks/useGalleryOpen';
+import { diorAccept } from '../../../utils/appleTouch';
+import { getProjectFileLink } from '../../../utils/projectFile';
+import { canPickFolder } from '../../../utils/galleryFolder';
+import { listRecents, subscribeRecents, sameFile, type RecentEntry } from '../../../utils/galleryRecents';
+import { fromRecent, fromEntry, fromFile, filterAndSort, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
+import { GalleryToolbar } from './GalleryToolbar';
+import { GalleryCard, type CardMenuOption } from './GalleryCard';
+import { GalleryEmpty, FolderChoose, FolderReopen, GalleryLoading, FolderBar, LinkButton } from './GalleryStates';
+import { useGalleryFolder } from './useGalleryFolder';
+import { useGalleryActions } from './useGalleryActions';
+
+// «Abrir» (v3.27.0): a gallery of .dior over the canvas, the drawing visible behind. Opened by the Open button and
+// Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB, every platform) and
+// Carpeta (File System Access, Chromium desktop) or Abiertos (the files chosen this session, where there is no folder
+// picker). Capabilities by feature detection, never by user agent. Data: utils/gallery*.ts; thumbnails in a worker.
+
+/** «Abiertos»: the .dior chosen this session where no folder can be kept. */
+let openedKept: File[] = [];
+
+const COARSE = typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches;
+
+export function GalleryPanel({ dark }: { dark: boolean }) {
+	const open = useGalleryOpen();
+	const { t, language } = useTranslation();
+	const { state } = useStrata();
+	const { handleLoadProject, triggerFileSelect, fileInputRef } = useSaveLoad();
+	const secondTab = canPickFolder() ? 'folder' : 'opened';
+
+	const [tab, setTab] = useState<GalleryTab>('recent');
+	const [query, setQuery] = useState('');
+	const [sort, setSort] = useState<GallerySort>('new');
+	const [recents, setRecents] = useState<RecentEntry[] | null>(null);
+	const [opened, setOpened] = useState<File[]>(openedKept);
+	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+	const [selectMode, setSelectMode] = useState(false);
+	const [renaming, setRenaming] = useState<string | null>(null);
+	const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(new Set());
+	const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
+	const renamingRef = useRef(renaming);
+	renamingRef.current = renaming;
+	const openedInputRef = useRef<HTMLInputElement>(null);
+	const { folder, choose, reopen, refresh, inputRef: dirInputRef, onReadOnlyFiles } = useGalleryFolder(open);
+
+	// Esc and the veil close it, except while a name is being typed.
+	const close = useCallback(() => { if (!renamingRef.current) setGalleryOpen(false); }, []);
+	const closeNow = useCallback(() => { setRenaming(null); setGalleryOpen(false); }, []);
+
+	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null), [handleLoadProject]);
+	const pickFile = useCallback(() => triggerFileSelect(closeNow), [triggerFileSelect, closeNow]);
+	const { openItem, rename, discard, forget } = useGalleryActions({ close: closeNow, load, pickAgain: pickFile, refreshFolder: refresh });
+
+	// Recents while open; on every opening, the first tab: Recientes if there is any, else the folder / the opened files.
+	const decided = useRef(false);
+	useEffect(() => {
+		if (!open) {
+			decided.current = false;
+			setRecents(null); setSelected(new Set()); setSelectMode(false); setRenaming(null); setQuery('');
+			return;
+		}
+		let live = true;
+		const pull = () => { listRecents().then(r => { if (live) setRecents(r); }); };
+		pull();
+		const off = subscribeRecents(pull);
+		return () => { live = false; off(); };
+	}, [open]);
+	useEffect(() => {
+		if (!open || decided.current || recents === null) return;
+		decided.current = true;
+		setTab(recents.length ? 'recent' : secondTab);
+	}, [open, recents, secondTab]);
+
+	const items = useMemo<GalleryItem[]>(() => (
+		tab === 'recent' ? (recents ?? []).map(fromRecent)
+			: tab === 'folder' ? folder.entries.map(fromEntry)
+			: opened.map(fromFile)
+	), [tab, recents, folder.entries, opened]);
+	const shown = useMemo(() => filterAndSort(items, query, sort, language), [items, query, sort, language]);
+
+	// «Abierto»: the file the drawing is linked to (same entry on disk); without a handle, the same drawing (projectId).
+	const projectId = state.projectMeta.projectId;
+	useEffect(() => {
+		if (!open) return;
+		let live = true;
+		const link = getProjectFileLink(projectId)?.handle ?? null;
+		(async () => {
+			const keys = new Set<string>();
+			for (const it of items) {
+				const h = it.entry?.handle ?? it.recent?.handle;
+				const same = h && link ? await sameFile(link, h) : !!it.recent?.projectId && it.recent.projectId === projectId;
+				if (same) keys.add(it.key);
+			}
+			if (live) setOpenKeys(keys);
+		})();
+		return () => { live = false; };
+	}, [open, items, projectId]);
+
+	const changeTab = (next: GalleryTab) => { setTab(next); setSelected(new Set()); setSelectMode(false); setRenaming(null); };
+	const canSelect = tab === 'recent' || (tab === 'folder' && !folder.readOnly);
+	const selecting = canSelect && (selectMode || selected.size > 0);
+	const toggle = (key: string) => setSelected(prev => {
+		const next = new Set(prev);
+		if (next.has(key)) next.delete(key); else next.add(key);
+		return next;
+	});
+	const endSelection = () => { setSelected(new Set()); setSelectMode(false); };
+	const chosen = shown.filter(i => selected.has(i.key));
+	const bulk = () => {
+		if (tab === 'recent') forget(chosen); else void discard(chosen.filter(i => !openKeys.has(i.key)));
+		endSelection();
+	};
+
+	const menuFor = (item: GalleryItem): CardMenuOption[] => {
+		if (item.recent) return [{ label: t('gallery.menu.removeRecent'), onSelect: () => forget([item]) }];
+		if (!item.entry?.handle || folder.readOnly) return [];
+		const isOpen = openKeys.has(item.key);
+		return [
+			{ label: t('gallery.menu.rename'), onSelect: () => setRenaming(item.key), disabled: isOpen },
+			{ label: t('gallery.menu.discard'), onSelect: () => { void discard([item]); }, disabled: isOpen },
+		];
+	};
+
+	const pickOpened = () => openedInputRef.current?.click();
+	const onOpenedFiles = (files: FileList | null) => {
+		if (!files || files.length === 0) return;
+		openedKept = [...openedKept, ...Array.from(files)];
+		setOpened(openedKept);
+	};
+
+	const grid = (
+		<div style={{
+			display: 'grid', gap: 6, padding: '4px 14px 88px',
+			gridTemplateColumns: `repeat(auto-fill, minmax(${COARSE && typeof matchMedia === 'function' && matchMedia('(orientation: portrait)').matches ? 180 : 200}px, 1fr))`,
+		}}>
+			{shown.map(item => (
+				<GalleryCard
+					key={item.key}
+					item={item}
+					dark={dark}
+					scrollRoot={scrollRoot}
+					isOpen={openKeys.has(item.key)}
+					selected={selected.has(item.key)}
+					selecting={selecting}
+					canSelect={canSelect}
+					menu={menuFor(item)}
+					renaming={renaming === item.key}
+					onOpen={() => openItem(item)}
+					onToggleSelect={() => toggle(item.key)}
+					onRename={name => { setRenaming(null); void rename(item, name); }}
+					onRenameCancel={() => setRenaming(null)}
+				/>
+			))}
+		</div>
+	);
+	const noMatch = items.length > 0 && shown.length === 0
+		? <GalleryEmpty dark={dark} title={t('gallery.noMatch', { q: query.trim() })} />
+		: null;
+
+	let body: React.ReactNode;
+	if (tab === 'recent') {
+		body = recents === null ? null
+			: recents.length === 0 ? <GalleryEmpty dark={dark} title={t('gallery.recent.emptyTitle')} hint={t('gallery.recent.emptyHint')} />
+			: noMatch ?? grid;
+	} else if (tab === 'folder') {
+		body = folder.status === 'idle' ? <FolderChoose dark={dark} onChoose={choose} />
+			: folder.status === 'prompt' ? <FolderReopen dark={dark} name={folder.name} onReopen={reopen} onChoose={choose} />
+			: folder.status === 'loading' ? <GalleryLoading dark={dark} />
+			: (
+				<>
+					<FolderBar dark={dark} name={folder.name} readOnly={folder.readOnly} count={folder.entries.length} onChange={choose} />
+					{folder.entries.length === 0 ? <GalleryEmpty dark={dark} title={t('gallery.folder.noFiles')} /> : noMatch ?? grid}
+				</>
+			);
+	} else {
+		body = opened.length === 0
+			? <GalleryEmpty dark={dark} title={t('gallery.opened.emptyTitle')} hint={t('gallery.opened.emptyHint')} action={<DiModal.PrimaryAction onClick={pickOpened}>{t('gallery.opened.pick')}</DiModal.PrimaryAction>} />
+			: (
+				<>
+					<div style={{ display: 'flex', justifyContent: 'flex-end', padding: '0 20px 8px' }}>
+						<LinkButton dark={dark} onClick={pickOpened}>{t('gallery.opened.pick')}</LinkButton>
+					</div>
+					{noMatch ?? grid}
+				</>
+			);
+	}
+
+	const muted = dk(dark, T.muted, T.textDarkMuted);
+	return (
+		<DiModal open={open} onClose={close} dark={dark} width="min(1120px, 92vw)">
+			<div style={{ position: 'relative', height: 'min(820px, 88vh)', display: 'flex', flexDirection: 'column' }}>
+				<input ref={fileInputRef} type="file" accept={diorAccept()} style={{ display: 'none' }}
+					onChange={e => { const f = e.target.files?.[0]; if (f) { closeNow(); handleLoadProject(f); } }} />
+				<input ref={openedInputRef} type="file" multiple style={{ display: 'none' }}
+					onChange={e => { onOpenedFiles(e.target.files); e.target.value = ''; }} />
+				<input ref={dirInputRef} type="file" multiple style={{ display: 'none' }} {...{ webkitdirectory: '' }}
+					onChange={e => { onReadOnlyFiles(e.target.files); e.target.value = ''; }} />
+
+				<div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '20px 20px 0' }}>
+					<span style={{ flex: 1, fontFamily: TYPE.panelHeader.family, fontWeight: 700, fontSize: 15, color: dk(dark, T.dark, T.textDark) }}>
+						{t('gallery.title')}
+					</span>
+					{COARSE && canSelect && !selectMode && (
+						<LinkButton dark={dark} onClick={() => setSelectMode(true)}>{t('gallery.select')}</LinkButton>
+					)}
+					<DiModal.CloseButton />
+				</div>
+				<GalleryToolbar dark={dark} tab={tab} secondTab={secondTab} onTab={changeTab} query={query} onQuery={setQuery} sort={sort} onSort={setSort} onPickFile={pickFile} />
+				<div ref={setScrollRoot} style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+					{body}
+				</div>
+
+				{selecting && (
+					<div role="toolbar" style={{
+						position: 'absolute', left: '50%', bottom: 20, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 4,
+						height: 44, padding: '0 6px 0 18px', borderRadius: RADIUS.pill, whiteSpace: 'nowrap',
+						background: dk(dark, T.white, T.panelDarkOpaque), boxShadow: dk(dark, '0 8px 28px rgba(0,0,0,0.18)', '0 8px 28px rgba(0,0,0,0.6)'),
+						border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
+					}}>
+						<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 700, fontSize: 13, color: selected.size ? dk(dark, T.dark, T.textDark) : muted, marginRight: 8 }}>
+							{t(selected.size === 1 ? 'gallery.selection.countOne' : 'gallery.selection.count', { n: selected.size })}
+						</span>
+						<DiModal.PrimaryAction onClick={bulk} disabled={chosen.length === 0}>
+							{t(tab === 'recent' ? 'gallery.menu.removeRecent' : 'gallery.menu.discard')}
+						</DiModal.PrimaryAction>
+						<DiModal.SecondaryAction onClick={endSelection}>{t('gallery.selection.cancel')}</DiModal.SecondaryAction>
+					</div>
+				)}
+			</div>
+		</DiModal>
+	);
+}

@@ -21,6 +21,7 @@ import { PerfHud, PERF_ENABLED } from './viewport/PerfHud';
 import { SuperRisoPreparing } from './fx/SuperRisoPreparing';
 import { CanvasWaitHost } from './viewport/CanvasWaitHost';
 import { SaveDialogsV2 } from './modals/SaveDialogsV2';
+import { GalleryPanel } from './gallery/GalleryPanel';
 import { useBeforeUnload } from '../../hooks/useBeforeUnload';
 import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
 import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
@@ -163,6 +164,7 @@ export function ControlsV2() {
 
 			{/* Save flow questions (empty canvas, name) — outside the hidden-UI block: Ctrl+S works with the UI hidden */}
 			<SaveDialogsV2 dark={dark} />
+			<GalleryPanel dark={dark} />
 
 			{/* Canvas waits (utils/canvasWait.ts): the one veil over the canvas, under the panels. Super Riso's cold compile is its first user */}
 			<CanvasWaitHost />

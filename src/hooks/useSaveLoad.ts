@@ -19,6 +19,7 @@ import { renderProjectThumbnail } from '../components/strata/canvas/projectThumb
 import { setSavePrompt, type SaveIntent } from './useSavePrompt';
 import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave } from './useOpenPrompt';
 import type { ProjectMeta } from '../types/strataTypes';
+import { recordRecent } from '../utils/galleryRecents';
 
 export function useSaveLoad() {
 	const { state, dispatch } = useStrata();
@@ -72,6 +73,8 @@ export function useSaveLoad() {
 				filename = `${projectFileStem(name, now)}.dior`;
 				downloadBlob(blob, filename);
 			}
+			// Gallery «Recientes» (v3.27.0): every save, with the file's handle where there is one.
+			void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: fileMeta.thumbnail, projectId: meta.projectId });
 			toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
 			playSound('success');
 			dispatch({ type: 'PROJECT_SAVED', payload: nextMeta });
@@ -115,7 +118,7 @@ export function useSaveLoad() {
 		void performSave(intent, name);
 	}, [dispatch, performSave, t]);
 
-	const applyProject = useCallback((json: any, handle: ProjectFileHandle | null, onLoaded?: () => void) => {
+	const applyProject = useCallback((json: any, handle: ProjectFileHandle | null, onLoaded?: () => void, file?: File) => {
 		try {
 			// Decided here, not in the reducer, so the linked file knows its projectId.
 			const meta = readProjectMeta(json.meta) ?? createProjectMeta();
@@ -131,6 +134,8 @@ export function useSaveLoad() {
 			// Said on screen too (v3.26.22), and for longer: part of the file did not make it.
 			if (skipped > 0) toast.warning(t('toast.load.skippedTitle'), { description: t(skipped === 1 ? 'toast.load.skippedDescOne' : 'toast.load.skippedDesc', { n: skipped }), duration: 8000 });
 			analytics.projectLoaded();
+			// Gallery «Recientes» (v3.27.0): whatever path the file came by (gallery, picker, drop, OS launch).
+			if (file) void recordRecent({ name: file.name, size: file.size, lastModified: file.lastModified, handle, thumbDataUrl: json.meta?.thumbnail, projectId: meta.projectId, file });
 			onLoaded?.();
 		} catch (err) {
 			console.error('[load] could not open the project:', err);
@@ -158,7 +163,7 @@ export function useSaveLoad() {
 				toast.error(t('toast.load.notProject'));
 				return;
 			}
-			const apply = () => applyProject(json, handle, onLoaded);
+			const apply = () => applyProject(json, handle, onLoaded, file);
 			if (stateRef.current.isDirty) setOpenPrompt({ apply }); else apply();
 		};
 		reader.readAsText(file);
@@ -179,10 +184,11 @@ export function useSaveLoad() {
 		startSave('save');
 	}, [startSave]);
 
-	const triggerFileSelect = useCallback(() => {
+	// `onPicked` (gallery, v3.27.0): a file was chosen in the dialog, before it loads (the panel closes then).
+	const triggerFileSelect = useCallback((onPicked?: () => void) => {
 		if (!canOverwriteFiles()) { fileInputRef.current?.click(); return; }
 		pickOpenFile()
-			.then(async handle => { if (handle) handleLoadProject(await handle.getFile(), handle); })
+			.then(async handle => { if (handle) { onPicked?.(); handleLoadProject(await handle.getFile(), handle); } })
 			.catch(err => {
 				if (isAbortError(err)) return;
 				console.warn('[load] file dialog failed:', err);

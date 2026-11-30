@@ -9,7 +9,7 @@ import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
 import { ClearCanvasAlertV2 } from '../modals/ClearCanvasAlertV2';
 import { InfoButton } from './InfoButton';
 import { DiSelectorPopover, DiSelectorOption } from '../popovers';
-import { diorAccept } from '../../../utils/appleTouch';
+import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { canOverwriteFiles, getProjectFileLink } from '../../../utils/projectFile';
 import { projectFileStem } from '../../../utils/projectMeta';
 import { ProjectNameButton } from './ProjectNameButton';
@@ -18,7 +18,7 @@ interface DocumentPillProps { dark: boolean; }
 
 export function DocumentPill({ dark }: DocumentPillProps) {
 	const { state, dispatch } = useStrata();
-	const { handleSaveProject, handleSaveProjectAs, handleDuplicateProject, handleLoadProject, triggerFileSelect, fileInputRef } = useSaveLoad();
+	const { handleSaveProject, handleSaveProjectAs, handleDuplicateProject } = useSaveLoad();
 	const { t } = useTranslation();
 	const [clearCanvasOpen, setClearCanvasOpen] = useState(false);
 	const [saveMenuOpen, setSaveMenuOpen] = useState(false);
@@ -51,20 +51,13 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 
 	return (
 		<>
-			<input
-				ref={fileInputRef}
-				type="file"
-				accept={diorAccept()}
-				style={{ display: 'none' }}
-				onChange={e => { const f = e.target.files?.[0]; if (f) handleLoadProject(f); }}
-			/>
-
 			<DiPill dark={dark} height={40} padding="0 6px" gap={2}>
 				<InfoButton dark={dark} />
 				<DiVSep dark={dark} />
 
 				<DiActionButton name="new"  onClick={handleNew}         dark={dark} tooltip={t('topbar.file.new')} />
-				<DiActionButton name="open" onClick={triggerFileSelect} dark={dark} tooltip={t('topbar.file.open')} />
+				{/* Open = the gallery panel (v3.27.0); the classic picker is its «Abrir archivo…» */}
+				<DiActionButton name="open" onClick={() => setGalleryOpen(true)} dark={dark} tooltip={t('topbar.file.open')} shortcut="Ctrl+O" />
 				{/* Split button: Save + menu are one control */}
 				<div ref={saveMenuRef} style={{ display: 'flex', alignItems: 'center', height: 30, borderRadius: RADIUS.iconBtn, boxShadow: `inset 0 0 0 1px ${dk(dark, T.border, T.borderDark)}` }}>
 					<DiActionButton name="save" onClick={handleSaveProject} dark={dark} tooltip={saveTooltip} shortcut="Ctrl+S" />
