@@ -1,5 +1,7 @@
 import type { RecentEntry } from '../../../utils/galleryRecents';
 import type { FolderEntry } from '../../../utils/galleryFolder';
+import type { OpenedFile } from '../../../hooks/useGalleryOpen';
+import type { ProjectFileHandle } from '../../../utils/projectFile';
 import { stemOf } from '../../../utils/galleryFolder';
 import { thumbKey } from '../../../utils/galleryThumbs';
 
@@ -18,6 +20,8 @@ export type GalleryItem = {
 	recent?: RecentEntry;
 	entry?: FolderEntry;
 	file?: File;
+	/** «Abiertos» from an OS launch: the file on disk */
+	handle?: ProjectFileHandle;
 };
 
 export const fromRecent = (r: RecentEntry): GalleryItem => ({
@@ -30,9 +34,9 @@ export const fromEntry = (e: FolderEntry): GalleryItem => ({
 	thumbKey: thumbKey(e.path, e.size, e.lastModified), entry: e,
 });
 
-export const fromFile = (f: File, i: number): GalleryItem => ({
+export const fromFile = ({ file: f, handle }: OpenedFile, i: number): GalleryItem => ({
 	key: `o:${i}:${f.name}`, name: f.name, sub: '', size: f.size, date: f.lastModified,
-	thumbKey: thumbKey(f.name, f.size, f.lastModified), file: f,
+	thumbKey: thumbKey(f.name, f.size, f.lastModified), file: f, handle,
 });
 
 export const displayName = (name: string) => stemOf(name);

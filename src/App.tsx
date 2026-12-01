@@ -15,11 +15,12 @@ import { initSoundsFromStorage } from './utils/soundManager';
 import { analytics } from './analytics/analytics';
 import { useIsStandalone } from './hooks/useIsStandalone';
 import { useSaveLoad } from './hooks/useSaveLoad';
-import { onLaunchedFile } from './utils/projectFile';
+import { launchHub } from './utils/launchConsumer';
+import { dropPendingOpen } from './hooks/useOpenPrompt';
 import { useFileDrop } from './hooks/useFileDrop';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
-import { useGalleryOpen, isGalleryOpen, openFromOutside } from './hooks/useGalleryOpen';
+import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
 
 function AppContent() {
@@ -67,19 +68,24 @@ function AppContent() {
   }, [state.mode, state.tool]);
 
   // .dior abierto desde el sistema (doble clic) en la PWA instalada de escritorio: manifest file_handlers (v3.21.0).
-  // Queda enlazado para que «Guardar» escriba sobre él. El autoguardado pendiente no se borra.
+  // Con launch_handler (v3.27.1) cada doble clic llega a esta misma ventana (utils/launchConsumer.ts). Queda enlazado para que «Guardar» escriba sobre él. El autoguardado pendiente no se borra.
   const { handleLoadProject } = useSaveLoad();
   const launchRef = useRef({ handleLoadProject, welcomeOpen: state.isWelcomeModalOpen });
   launchRef.current = { handleLoadProject, welcomeOpen: state.isWelcomeModalOpen };
-  useEffect(() => {
-    onLaunchedFile(async handle => {
-      const file = await handle.getFile();
+  useEffect(() => launchHub.subscribe({
+    one: ({ file, handle }, isCurrent) => {
       // With the gallery open (v3.27.0) it closes first: the file opens as if chosen on a card.
       openFromOutside(() => launchRef.current.handleLoadProject(file, handle, () => {
         if (launchRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-      }));
-    });
-  }, []);
+      }, isCurrent));
+    },
+    // Varios a la vez (v3.27.1): la galería los enseña en «Abiertos» y no abre ninguno.
+    many: launched => {
+      dropPendingOpen();
+      setTourOpen(false);
+      showLaunchedFiles(launched);
+    },
+  }), []);
 
   // Arrastrar un archivo a la ventana = Abrir (mismo cargador, misma validación por contenido). Solo con el welcome o la
   // galería (v3.27.0, que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).

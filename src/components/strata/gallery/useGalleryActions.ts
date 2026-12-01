@@ -38,9 +38,10 @@ export function useGalleryActions({ close, load, pickAgain, refreshFolder }: Dep
 
 	// Runs inside the click: the permission request and the picker need the gesture, so nothing awaits before them.
 	const openItem = useCallback((item: GalleryItem) => {
-		const direct = item.file ?? item.entry?.file;
+		// With a handle the file is read again: after a save over it, the File taken at the launch can no longer be read.
+		const direct = item.handle ? undefined : item.file ?? item.entry?.file;
 		if (direct) { close(); load(direct, null); return; }
-		const handle = item.entry?.handle ?? item.recent?.handle;
+		const handle = item.handle ?? item.entry?.handle ?? item.recent?.handle;
 		if (!handle) {
 			// A recent without a handle (iPad, a download): the browser cannot reopen it by itself.
 			toast(t('gallery.toast.pickAgainTitle', { name: displayName(item.name) }), { description: t('gallery.toast.pickAgainDesc') });

@@ -10,6 +10,8 @@ interface GalleryToolbarProps {
 	dark: boolean;
 	tab: GalleryTab;
 	secondTab: 'folder' | 'opened';
+	/** «Abiertos» beside «Carpeta», once an OS launch brought several files (v3.27.1) */
+	withOpened: boolean;
 	onTab: (t: GalleryTab) => void;
 	query: string;
 	onQuery: (q: string) => void;
@@ -18,7 +20,7 @@ interface GalleryToolbarProps {
 	onPickFile: () => void;
 }
 
-export function GalleryToolbar({ dark, tab, secondTab, onTab, query, onQuery, sort, onSort, onPickFile }: GalleryToolbarProps) {
+export function GalleryToolbar({ dark, tab, secondTab, withOpened, onTab, query, onQuery, sort, onSort, onPickFile }: GalleryToolbarProps) {
 	const { t } = useTranslation();
 	const field: React.CSSProperties = {
 		height: 32, borderRadius: RADIUS.pill, border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
@@ -27,7 +29,7 @@ export function GalleryToolbar({ dark, tab, secondTab, onTab, query, onQuery, so
 	};
 	return (
 		<div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: '14px 20px 12px' }}>
-			<div style={{ width: 200 }}>
+			<div style={{ width: withOpened ? 300 : 200 }}>
 				<DiSegmentControl<GalleryTab>
 					dark={dark}
 					value={tab}
@@ -35,6 +37,7 @@ export function GalleryToolbar({ dark, tab, secondTab, onTab, query, onQuery, so
 					options={[
 						{ value: 'recent', label: t('gallery.tab.recent') },
 						{ value: secondTab, label: t(secondTab === 'folder' ? 'gallery.tab.folder' : 'gallery.tab.opened') },
+						...(withOpened ? [{ value: 'opened' as const, label: t('gallery.tab.opened') }] : []),
 					]}
 				/>
 			</div>

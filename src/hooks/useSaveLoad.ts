@@ -17,7 +17,7 @@ import {
 } from '../utils/projectFile';
 import { renderProjectThumbnail } from '../components/strata/canvas/projectThumbnail';
 import { setSavePrompt, type SaveIntent } from './useSavePrompt';
-import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave } from './useOpenPrompt';
+import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave, askBeforeOpening } from './useOpenPrompt';
 import type { ProjectMeta } from '../types/strataTypes';
 import { recordRecent } from '../utils/galleryRecents';
 
@@ -151,7 +151,8 @@ export function useSaveLoad() {
 	// `handle`: the file on disk (Chromium open dialog, or the OS through launchQueue). A real .dior stays
 	// linked, so "Guardar" writes over it; any other load unlinks. Open, OS launch and drop all end here: the file is
 	// validated FIRST (an invalid one never asks anything); then, with unsaved changes, the user decides (v3.25.3).
-	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void) => {
+	// `isCurrent` (OS launch, v3.27.1): false once a newer launch arrived while this file was being read.
+	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean) => {
 		if (file.size > 50 * 1024 * 1024) {
 			toast.error(t('toast.load.errorDescFile'), { description: t('toast.load.errorDescSize') });
 			if (fileInputRef.current) fileInputRef.current.value = '';
@@ -159,6 +160,7 @@ export function useSaveLoad() {
 		}
 		const reader = new FileReader();
 		reader.onload = (ev) => {
+			if (isCurrent && !isCurrent()) return;
 			// Content decides, not the extension: with no `accept` (iPad) any file can arrive. Not a project → current one untouched.
 			let json: any;
 			try {
@@ -169,7 +171,7 @@ export function useSaveLoad() {
 				return;
 			}
 			const apply = () => applyProject(json, handle, onLoaded, file);
-			if (stateRef.current.isDirty) setOpenPrompt({ apply }); else apply();
+			if (stateRef.current.isDirty) askBeforeOpening(apply); else apply();
 		};
 		reader.readAsText(file);
 		if (fileInputRef.current) fileInputRef.current.value = '';

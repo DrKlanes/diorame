@@ -4,7 +4,7 @@ import { DiModal } from '../modals';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
 import { useSaveLoad } from '../../../hooks/useSaveLoad';
-import { setGalleryOpen, useGalleryOpen } from '../../../hooks/useGalleryOpen';
+import { setGalleryOpen, useGalleryOpen, useOpenedFiles, addOpenedFiles } from '../../../hooks/useGalleryOpen';
 import { diorAccept } from '../../../utils/appleTouch';
 import { getProjectFileLink } from '../../../utils/projectFile';
 import { toast } from 'sonner@2.0.3';
@@ -23,9 +23,6 @@ import { useGalleryActions } from './useGalleryActions';
 // Carpeta (File System Access, Chromium desktop) or Abiertos (the files chosen this session, where there is no folder
 // picker). Capabilities by feature detection, never by user agent. Data: utils/gallery*.ts; thumbnails in a worker.
 
-/** «Abiertos»: the .dior chosen this session where no folder can be kept. */
-let openedKept: File[] = [];
-
 const COARSE = typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches;
 
 export function GalleryPanel({ dark }: { dark: boolean }) {
@@ -39,7 +36,8 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 	const [query, setQuery] = useState('');
 	const [sort, setSort] = useState<GallerySort>('new');
 	const [recents, setRecents] = useState<RecentEntry[] | null>(null);
-	const [opened, setOpened] = useState<File[]>(openedKept);
+	const { files: opened, launch } = useOpenedFiles();
+	const seenLaunch = useRef(0);
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [selectMode, setSelectMode] = useState(false);
 	const [renaming, setRenaming] = useState<string | null>(null);
@@ -81,6 +79,14 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 		const off = subscribeRecents(pull);
 		return () => { live = false; off(); };
 	}, [open]);
+	// Several files launched at once (v3.27.1): their tab, with nothing left over from before. Before the effect below,
+	// so that a gallery opened by the launch does not move to its usual first tab.
+	useEffect(() => {
+		if (!open || seenLaunch.current === launch) return;
+		seenLaunch.current = launch;
+		decided.current = true;
+		setTab('opened'); setSelected(new Set()); setSelectMode(false); setRenaming(null); setQuery('');
+	}, [open, launch]);
 	useEffect(() => {
 		if (!open || decided.current || recents === null) return;
 		decided.current = true;
@@ -103,7 +109,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 		(async () => {
 			const keys = new Set<string>();
 			for (const it of items) {
-				const h = it.entry?.handle ?? it.recent?.handle;
+				const h = it.handle ?? it.entry?.handle ?? it.recent?.handle;
 				const same = h && link ? await sameFile(link, h) : !!it.recent?.projectId && it.recent.projectId === projectId;
 				if (same) keys.add(it.key);
 			}
@@ -162,8 +168,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 	const pickOpened = () => openedInputRef.current?.click();
 	const onOpenedFiles = (files: FileList | null) => {
 		if (!files || files.length === 0) return;
-		openedKept = [...openedKept, ...Array.from(files)];
-		setOpened(openedKept);
+		addOpenedFiles(Array.from(files));
 	};
 
 	const grid = (
@@ -247,7 +252,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 					)}
 					<DiModal.CloseButton />
 				</div>
-				<GalleryToolbar dark={dark} tab={tab} secondTab={secondTab} onTab={changeTab} query={query} onQuery={setQuery} sort={sort} onSort={setSort} onPickFile={pickFile} />
+				<GalleryToolbar dark={dark} tab={tab} secondTab={secondTab} withOpened={secondTab === 'folder' && launch > 0} onTab={changeTab} query={query} onQuery={setQuery} sort={sort} onSort={setSort} onPickFile={pickFile} />
 				<div ref={setScrollRoot} style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
 					{body}
 				</div>

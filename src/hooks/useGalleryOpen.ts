@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { ProjectFileHandle } from '../utils/projectFile';
 
 // Whether the gallery panel (components/strata/gallery/GalleryPanel.tsx, v3.27.0) is open. Shared like useOpenPrompt:
 // the Open button (DocumentPill) and Ctrl/Cmd+O (useKeyboardShortcuts) open it; the panel is mounted once (ControlsV2).
@@ -18,6 +19,30 @@ export function useGalleryOpen(): boolean {
 }
 
 export const isGalleryOpen = (): boolean => open;
+
+/** «Abiertos»: the .dior chosen this session where no folder can be kept, and (v3.27.1) the ones of an OS launch with
+ *  several files, which keep their handle (opening one links it for «Guardar»). `launch` counts those launches: the
+ *  panel goes to that tab on each. */
+export type OpenedFile = { file: File; handle?: ProjectFileHandle };
+let opened: { readonly files: readonly OpenedFile[]; readonly launch: number } = { files: [], launch: 0 };
+
+export const getOpenedFiles = () => opened;
+
+export function useOpenedFiles() {
+	return useSyncExternalStore(subscribe, getOpenedFiles);
+}
+
+export function addOpenedFiles(files: readonly File[]): void {
+	opened = { ...opened, files: [...opened.files, ...files.map(file => ({ file }))] };
+	listeners.forEach(l => l());
+}
+
+/** Several files launched at once: the gallery opens (or stays open) showing exactly those. */
+export function showLaunchedFiles(files: readonly OpenedFile[]): void {
+	opened = { files, launch: opened.launch + 1 };
+	open = true;
+	listeners.forEach(l => l());
+}
 
 /** A file arriving from outside the gallery (drop, OS launch, v3.27.0): the gallery closes, as if that file had been
  *  chosen on a card, and the file goes to the loader. The welcome hidden under it closes through the loader's onLoaded. */

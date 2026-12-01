@@ -20,7 +20,6 @@ type PickerOptions = {
 type FSWindow = Window & {
 	showSaveFilePicker?: (o: PickerOptions) => Promise<FileHandle>;
 	showOpenFilePicker?: (o: PickerOptions) => Promise<FileHandle[]>;
-	launchQueue?: { setConsumer(cb: (params: { files?: FileHandle[] }) => void): void };
 };
 
 export type ProjectFileHandle = FileHandle;
@@ -77,14 +76,4 @@ export async function writeProjectFile(handle: FileHandle, blob: Blob): Promise<
 	const writable = await handle.createWritable();
 	await writable.write(blob);
 	await writable.close();
-}
-
-// Desktop PWA: a .dior opened from the OS (manifest file_handlers) arrives here.
-export function onLaunchedFile(cb: (handle: FileHandle) => void): void {
-	const queue = fsWindow().launchQueue;
-	if (!queue) return;
-	queue.setConsumer(params => {
-		const handle = params.files?.[0];
-		if (handle) cb(handle);
-	});
 }
