@@ -140,6 +140,8 @@ El «antes» de C se midió sobre el mismo código de hoy sin el cambio C (no so
    Captura de cómo se ve: `A-espera-abriendo.png`.
 6. **Pantalla quieta ~9 s la primera vez que se usa Fotocopia** (apartado 5.1): ¿lo damos por aceptable o abro una sesión
    para medir alternativas? Es elegir entre eso y que cada sesión tarde más en preparar el efecto.
+   **Actualización del mismo día:** se abrió esa sesión y su arreglo se publicó como v3.27.5 con tu visto bueno: la pantalla
+   sigue viva durante la compilación y el efecto llega 2–4 s más tarde la primera vez. Detalle: `docs/ux-debt.md`.
 
 ---
 
@@ -150,6 +152,7 @@ El «antes» de C se midió sobre el mismo código de hoy sin el cambio C (no so
    espera de tintas ni «Preparando Super Riso…» se ven hasta que la compilación termina. Causa medida: el calentador de la
    caché de shaders retiene el proceso gráfico (sin él: 561 fotogramas en el mismo tiempo). Solo la primera vez de cada
    técnica en un navegador, y tras un despliegue que cambie shaders. Detalle y alternativas: `docs/ux-debt.md`.
+   **Actualización del mismo día:** arreglado en v3.27.5 (el calentador ya no retiene el proceso gráfico).
 2. **La miniatura de archivos antiguos sigue costando ~0,5 s** en el hilo principal (movida de sitio, no eliminada).
 3. **Riso recién encendido:** la primera exportación sigue costando ~1 s de hilo (0,6 s con todo compilado).
 4. **Vídeo MP4** no pasa por la espera de C ni se cancela con un fallo de B: graba lo que haya en el lienzo.

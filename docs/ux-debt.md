@@ -56,7 +56,7 @@ Super Riso…» y tiene «Cancelar».
   (primer uso bloqueante). Tras 90 s de espera también sigue adelante así (no debe colgarse).
 - iPad / Metal sin medir.
 
-### Mientras una técnica compila en frío, la pantalla no recibe frames (~10 s) — candidata local del 6 dic 2026, pendiente de Moisés
+### Mientras una técnica compila en frío, la pantalla no recibe frames (~10 s) — arreglado en v3.27.5 (6 dic 2026); pendiente el paso de `engine.ts`
 
 [VERIFICADO en escritorio: RTX 5070 Ti, ANGLE / D3D11, Chrome headless y con ventana, perfiles nuevos, ≥ 3 pasadas por caso,
 `tools/load-timing/srexport.mjs --noexport`; tabla completa en `tools/load-timing/README.md`. Otras GPU e iPad sin medir.]
@@ -86,14 +86,14 @@ programa ya está completo. Nadie bloquea y el binario llega a disco.
 | (b′) + la página emite sus programas cuando el worker acaba (prototipo, toca `engine.ts`) | 33–83 ms | 9,2–10,3 s | 0,17–0,28 s | lo mismo **sin el retraso** (una sola compilación de `FS_XCOLOR` en vez de dos a la vez) |
 | (c) Trocear `FS_XCOLOR` | — | — | — | sin medir: pasa por el Lab (abajo) |
 
-**Recomendación:** (b′) — commit local sin subir, solo `shaderCache.ts`, sin tocar shaders ni el motor —, y a continuación el
+**Recomendación:** (b′) — publicada en v3.27.5, solo `shaderCache.ts`, sin tocar shaders ni el motor —, y a continuación el
 paso de `engine.ts` para que la primera vez no tarde más que hoy. Con la candidata, exportar mientras compila recibe 830 frames
 entre el clic y el archivo (antes ninguno) y el modal y la espera de lienzo se ven; el archivo llega a los 14,4 s (antes
 8,5–9,1 s), el mismo retraso que el efecto.
 
-**Lo que decide Moisés en `localhost:3000`** (perfil de Chrome nuevo o ventana de invitado, escena de ejemplo → Cine → Super
-Riso → Fotocopia): si la espera viva («Calentando la fotocopiadora…» animada, paneles que responden) compensa 2–4 s más la
-primera vez, o si se espera al paso de `engine.ts` para publicar las dos cosas juntas.
+**Decidido por Moisés (6 dic 2026):** se publica (b′) sola, sin esperar al paso de `engine.ts`. Lo que se le planteó: si la
+espera viva («Calentando la fotocopiadora…» animada, paneles que responden) compensa 2–4 s más la primera vez. Para verlo:
+perfil de Chrome nuevo o ventana de invitado, escena de ejemplo → Cine → Super Riso → Fotocopia.
 
 **El paso de `engine.ts` (propuesto, no hecho):** `compile()` apunta el programa y lo emite cuando el calentador ha terminado
 con esas fuentes; el enlace de la página sale entonces de la memoria del proceso de GPU (~0,2 s). Pide: que el motor de
