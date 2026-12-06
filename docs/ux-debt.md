@@ -53,7 +53,7 @@ inmediato» (abajo). Cuando se aborde: medir primero con un archivo grande real;
 - **Renombrar desde Recientes solo vale dentro de la carpeta elegida**: un archivo abierto de otro sitio no se puede renombrar sin su carpeta (no hay forma de comprobar que el nombre nuevo está libre, y renombrar nunca sobrescribe). Un `move()` que no comprobara podría pisar otro archivo [POR CONFIRMAR: el comportamiento de `move()` de Chromium sobre un nombre existente no está medido].
 - **La pestaña Carpeta no ve cambios hechos fuera de Diorame mientras el panel está abierto**: se relee al abrir el panel y tras renombrar o descartar.
 - **Ctrl/Cmd+O con una sesión de texto abierta o durante una exportación**: no abre la galería (el diálogo del navegador sí queda bloqueado).
-- **Fila «Recientes» del Welcome (v3.27.2)** [POR CONFIRMAR]: probada solo en el navegador integrado con recientes sin handle (miniaturas, «Elegir de nuevo», «Ver todos»). Sin probar a mano: abrir una tarjeta con handle desde el Welcome (con y sin «Cambios sin guardar» a mitad de sesión) ni la rejilla de 6 en tableta vertical, donde las tarjetas quedan de ~80 px.
+- **Fila «Recientes» del Welcome (v3.27.2)** [POR CONFIRMAR]: probada solo en el navegador integrado con recientes sin handle (miniaturas, «Elegir de nuevo», «Ver todos»). Sin probar a mano: abrir una tarjeta con handle desde el Welcome (con y sin «Cambios sin guardar» a mitad de sesión).
 - **Doble clic en la PWA instalada (v3.27.1)** [POR CONFIRMAR]: la reutilización de la ventana, varios archivos seleccionados + Intro y que el manifest nuevo se recoja solo no están probados con la PWA instalada. Un lanzamiento durante una exportación no tiene guarda (soltar un archivo sí la tiene); es anterior a 3.27.1 y no está medido qué pasa.
 
 ---
