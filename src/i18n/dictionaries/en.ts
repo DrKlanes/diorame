@@ -714,6 +714,8 @@ export const en: Dictionary = {
 	'modal.export.vector': 'Exporting vector…',
 	'modal.export.pngSequence': 'Rendering frames…',
 	'modal.export.gif': 'Encoding GIF…',
+	'modal.export.superRisoWait': 'Preparing Super Riso…',
+	'modal.export.superRisoWaitHint': 'The export starts by itself as soon as the effect is ready. Only the first time in this browser.',
 	'modal.timelapse.title': 'Creating the timelapse…',
 	'modal.timelapse.frames': '{done} / {total} frames',
 	'modal.timelapse.preparing': 'Preparing…',

@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { DiModal } from './index';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import type { ExportType } from '../../../types/strataTypes';
+import { subscribeSuperRisoExportWait, isSuperRisoExportWaiting, cancelSuperRisoExportWait } from '../canvas/superRiso/exportWait';
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -31,9 +32,12 @@ interface ExportProgressV2Props {
 export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Props) {
 	const { t } = useTranslation();
 	const [progress, setProgress] = useState(0);
+	// v3.27.4: Super Riso is still compiling for this export (superRiso/exportWait.ts). The export has not started: the banner
+	// says what it waits for, shows no figure, and offers Cancel (a visible button: on a tablet there is no Esc).
+	const waiting = useSyncExternalStore(subscribeSuperRisoExportWait, isSuperRisoExportWaiting);
 
 	useEffect(() => {
-		if (!open) {
+		if (!open || waiting) {
 			setProgress(0);
 			return;
 		}
@@ -41,10 +45,10 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 			setProgress(p => p + (100 - p) * 0.02);
 		}, 50);
 		return () => clearInterval(interval);
-	}, [open]);
+	}, [open, waiting]);
 
 	const { icon, labelKey } = EXPORT_CONFIG[exportType];
-	const label      = t(labelKey);
+	const label      = t(waiting ? 'modal.export.superRisoWait' : labelKey);
 	const muted      = dk(dark, T.muted,  T.textDarkMuted) as string;
 	const labelColor = dk(dark, T.dark,   T.textDark)      as string;
 	const trackColor = dk(dark, T.border, T.borderDark)    as string;
@@ -88,9 +92,10 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 					}}>
 						<div style={{
 							height:     '100%',
-							width:      `${pct}%`,
+							width:      waiting ? '100%' : `${pct}%`,
 							background: T.purple,
 							transition: 'width 100ms ease-out',
+							animation:  waiting ? 'ico-pulse 1.5s ease-in-out infinite' : undefined,
 						}} />
 					</div>
 
@@ -104,11 +109,23 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 						textAlign:   'right' as const,
 						flexShrink:  0,
 					}}>
-						{pct}%
+						{waiting ? '' : `${pct}%`}
 					</span>
 
 				</div>
+				{waiting && (
+					<div style={{ marginTop: 8, fontFamily: TYPE.numericValue.family, fontSize: TYPE.numericValue.size, color: muted }}>
+						{t('modal.export.superRisoWaitHint')}
+					</div>
+				)}
 			</DiModal.Body>
+			{waiting && (
+				<DiModal.Footer>
+					<DiModal.SecondaryAction onClick={cancelSuperRisoExportWait}>
+						{t('modal.timelapse.cancel')}
+					</DiModal.SecondaryAction>
+				</DiModal.Footer>
+			)}
 		</DiModal>
 	);
 }

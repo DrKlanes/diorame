@@ -35,13 +35,46 @@ toast lo dice. Un contexto que vuelve a tiempo sigue recuperándose en silencio,
 - **«Sin WebGL2» con un `.dior` que trae Super Riso activado** sigue como estaba: el aviso solo sale al activarlo a mano.
   Ahora, al no poder crear el contexto, cae en este mismo aviso («no se ha podido preparar») y se apaga.
 
-### Exportar desde Cine justo al aparecer el efecto bloquea ~11 s
+### Exportar desde Cine mientras Super Riso compila bloqueaba 8–11 s — resuelto en v3.27.4, con resto
 
-[VERIFICADO en escritorio, servidor de desarrollo, en frío; iPad sin medir.] El motor de exportación se precalienta en segundo
-plano cuando la vista en vivo ya tiene la técnica (`exportEngine.prewarmExport`). Una exportación lanzada **en el momento en que
-aparece el efecto** espera el resto de esa compilación, bloqueando la página: **11,6 s** la primera vez en un navegador que nunca
-compiló la técnica. Lanzada 15 s después: 353 ms (tarea más larga, 159 ms). Lanzar las dos compilaciones a la vez no lo
-adelantó. No hay ninguna señal en pantalla de que la exportación aún no está lista. Detalle: REFERENCE.md §14, trampa 11.
+[VERIFICADO en escritorio, servidor de desarrollo, en frío, `tools/load-timing/srexport.mjs`; iPad sin medir.]
+**Causa medida:** el motor de exportación usaba sus programas en el acto; si aún compilaban, ese primer uso esperaba con la
+página congelada. Exportando «Alta calidad» 1,5 s después de elegir Fotocopia: UNA tarea de **8,2–11,3 s** (2/2). Ahora PNG,
+secuencia PNG y GIF preguntan sin esperar (`superRiso/exportWait.ts`) y arrancan solos cuando el motor está listo: tarea más
+larga **0,31–0,40 s** (4/4), que es lo que cuesta la captura. Mientras esperan, el modal de exportación dice «Preparando
+Super Riso…» y tiene «Cancelar».
+
+**Lo que NO era:** «justo al aparecer el efecto» (el fotograma siguiente) ya no bloqueaba por la compilación: 0,37–0,51 s
+(5/5) antes y después. El bloqueo de segundos es exportar ANTES de que aparezca, mientras compila.
+
+**Resto abierto:**
+- **Riso recién encendido:** la primera exportación sigue costando ~1,0 s de hilo (0,6 s con todo compilado): ~0,4 s de primer
+  uso tras terminar el enlace. No es una compilación en curso; la espera no lo cubre.
+- **Vídeo (MP4)** graba el lienzo en vivo y no pasa por la espera: si se lanza mientras la técnica compila, los primeros
+  segundos salen sin el efecto.
+- **Sin `KHR_parallel_shader_compile` o sin worker** el motor no puede preguntar sin esperar: la exportación va como antes
+  (primer uso bloqueante). Tras 90 s de espera también sigue adelante así (no debe colgarse).
+- iPad / Metal sin medir.
+
+### Mientras una técnica compila en frío, la pantalla no recibe frames (~9 s) — detectado el 6 dic 2026, sin tocar
+
+[VERIFICADO en escritorio: RTX 5070 Ti, ANGLE / D3D11, Chrome headless y con ventana, perfil nuevo, 3/3. Otras GPU e iPad sin
+medir.] Desde v3.26.116 el hilo principal queda libre mientras Fotocopia compila por primera vez (ninguna tarea larga), pero
+**la página no pinta**: tras elegir Fotocopia salieron frames a los 13–229 ms y el siguiente a los 9 063 ms (hueco de 8,8–9,2 s).
+Los clics y los temporizadores sí se atienden; lo que no llega a la pantalla es nada de lo que cambia — tampoco la espera de
+lienzo («Calentando la fotocopiadora…», que sale al segundo) ni el «Preparando Super Riso…» de una exportación: están en el
+DOM y se ven cuando la compilación termina.
+
+**Causa medida:** el calentador de la caché de shaders (`superRiso/shaderCache.ts`) espera cada enlace con un `LINK_STATUS`
+bloqueante en su worker, y esa espera retiene el proceso de GPU, que es quien presenta los frames de toda la página. Con el
+calentador anulado (`srexport.mjs --nowarm`): 561 frames en los mismos 9,6 s, hueco máximo 67 ms.
+
+**Por qué no se ha tocado:** el calentador existe porque sin esa espera bloqueante los programas no llegaban a la caché de
+disco y CADA sesión compilaba Fotocopia en frío (REFERENCE.md §14, trampa 11 (b), medido en v3.26.116). Cambiarlo es elegir
+entre «pantalla quieta ~9 s la primera vez» y «compilar en frío en cada sesión», o encontrar una tercera vía (¿cebar la caché
+después, con la pestaña en reposo?, ¿trocear `FS_XCOLOR`, que es quien tarda?): pide medir 2.ª y 3.ª sesión por perfil y,
+para `FS_XCOLOR`, pasar antes por el Lab. Solo ocurre la primera vez de cada técnica en un navegador (y tras un deploy que
+cambie shaders).
 
 ### Abrir un `.dior` grande bloquea el hilo principal — resuelto en v3.27.4, con resto
 
@@ -612,7 +645,7 @@ Atmósfera y Super Riso), con el estado en `localStorage`. No se hizo: solo se p
 entero a píldora, y la subsección «Ajustes de impresión» de Super Riso. Con los 12 FX activos el
 panel ya hacía scroll a 1920×1080; con el cuarto grupo desplegado hace más. Pendiente.
 
-### `applySuperRiso.ts` está a 385 de 400 líneas (395 hasta v3.27.3)
+### `applySuperRiso.ts` está a 388 de 400 líneas (395 hasta v3.27.3)
 
 Cualquier adición exige partirlo antes (regla dorada 2). El corte natural: el camino síncrono y
 el de retención/refinado a módulos propios; las rutas de depuración (`srpipe`, `srhold`,

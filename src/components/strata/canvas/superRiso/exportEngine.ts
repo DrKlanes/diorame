@@ -11,6 +11,8 @@
 // view's it was not done any earlier, the GPU process ran about two heavy batches at once), and between exports it only keeps its
 // programs and fixed textures (Engine.trim frees the frame-size targets). An export that starts before its programs are done
 // still waits for them (the blocking first use): it is never exported without the effect.
+// v3.27.4: that wait no longer freezes the page — the export handlers ask exportReady() until it is true before rendering
+// (exportWait.ts). The blocking first use stays as the last resort (no KHR_parallel_shader_compile, or the wait gave up).
 // v3.27.4: a frame that cannot carry the effect (a program that does not compile, a lost context, no textures) reports it
 // (failure.ts, `inExport`): the export handler does not write the file, and the UI says why.
 //   PNG HQ: no exportFrame → one frame, trimmed after it.
@@ -36,6 +38,14 @@ export function prewarmExport(tech: SuperRisoSettings['technique'], assets: Engi
 	if (warmed.has(tech) && kept && !kept.gl.isContextLost()) return;
 	warmed.add(tech);
 	try { engineFor(assets).ready(tech, opts(fullMode())); } catch (e) { console.warn('[SuperRiso] export engine prewarm failed', e); }
+}
+
+/**
+ * Exports (exportWait.ts): can a frame of this technique render without waiting for a compile? Never waits; issues the export
+ * engine's programs the first time it is asked. An engine that cannot be created answers yes: the frame reports why.
+ */
+export function exportReady(tech: SuperRisoSettings['technique'], assets: EngineAssets): boolean {
+	try { warmed.add(tech); return engineFor(assets).ready(tech, opts(fullMode())); } catch { return true; }
 }
 
 /** @returns true when offCtx now holds the opaque Super Riso frame */

@@ -34,12 +34,12 @@ import * as quality from './quality';
 import { isSuperRisoPreviewDevice } from './deviceLevel';
 import { detectSample, stillFor, animKey, qualityReport, STILL_MS, ANIM_MS } from './quality';
 import { fullMode, liveMode, modeLabel, pathLabel, prepare, engineParams, seedOf, seedTickFor, tickAt, opts, lastFrame, type Mode, type Frame, type SuperRisoInput } from './frame';
-import { renderExportFrame, prewarmExport } from './exportEngine';
+import { renderExportFrame, prewarmExport, exportReady } from './exportEngine';
 import { record, mountOverlay, setHeader, snapshot, reset } from './perfOverlay';
 import { cfg as KNOBS, live, hooks, DEBUG } from './runtimeConfig';
 import { runMeasurement } from './measure';
 import { loadAssets } from './textures';
-import { techReady } from './preparing';
+import { techReady, isSuperRisoPreparing } from './preparing';
 import { reportSuperRisoFailure, getSuperRisoFailure, failureEpoch, failureKind, SuperRisoLoadError } from './failure';
 import { watchContext } from './health';
 import { flatten, liveFlat, takeBitmap, resetBitmaps, drawBack, drawFrom, holdResult, heldResult, dropHeld, makeGLCanvas, isOffscreen, offscreenWebGL2Available } from './bridge';
@@ -222,6 +222,9 @@ function runSync(fr: Frame, flat: HTMLCanvasElement, params: Partial<EngineParam
 	st.upload += eng.lastUploadMs + tTake; st.mip += eng.lastMipMs; st.render += performance.now() - t2;
 	return eng;
 }
+
+/** Exports (exportWait.ts): ready to render a frame without blocking? Not asked while the live view compiles: the two would compete. */
+export const superRisoExportReady = (s: SuperRisoInput['settings']): boolean => KNOBS.bypass || (!!assets && !isSuperRisoPreparing() && exportReady(s.technique, assets));
 
 /**
  * Phase 3, in the applyRisoV2 slot.

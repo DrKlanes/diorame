@@ -25,6 +25,7 @@ import { registerThumbnailSource } from './canvas/projectThumbnail';
 import { exportAsSVG } from './canvas/svgExport';
 import { renderAnimationFrames } from './canvas/animationExportRender';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
+import { whenSuperRisoExportReady } from './canvas/superRiso/exportWait';
 import { exportAsPNGSequence } from './canvas/pngSequenceHandler';
 import { exportAsGIF } from './canvas/gifHandler';
 import { useTranslation } from '../../i18n';
@@ -417,7 +418,9 @@ export const StrataCanvas = () => {
 		// Super Riso failed while rendering the frames (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
 		const missedSuperRiso = watchSuperRisoExport();
 
-		if (state.exportRequest === 'png') {
+		// The three exports that render frames wait for Super Riso when it is still compiling, without blocking
+		// (superRiso/exportWait.ts, v3.27.4); otherwise they run here and now, as before.
+		const png = () => {
 			// Snapshot all inputs so HQ can re-render the scene at 2× off the live RAF.
 			// (device quality ignores these and upscales the live canvas bitmap.)
 			const pngOptions = {
@@ -436,7 +439,7 @@ export const StrataCanvas = () => {
 				getActiveZ,
 			};
 			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
-		}
+		};
 		if (state.exportRequest === 'timelapse') {
 			// Same snapshot as the PNG; the video is rendered off the live loop (canvas/timelapseExport.ts, v3.25.19).
 			exportAsTimelapse({
@@ -473,7 +476,7 @@ export const StrataCanvas = () => {
 				: undefined;
 			exportAsMP4(canvas, state.projectName, recordedChunksRef, onFinish, t, state.mode, animationOptions);
 		}
-		if (state.exportRequest === 'png-sequence') {
+		const pngSequence = () => {
 			// Snapshot all inputs so the frame-by-frame renderer is decoupled from the RAF.
 			const exportOptions = {
 				state: stateRef.current,
@@ -493,8 +496,8 @@ export const StrataCanvas = () => {
 			renderAnimationFrames(exportOptions).then(frames =>
 				missedSuperRiso() ? onFinish() : exportAsPNGSequence(frames, state.projectName, onFinish, t, state.mode)
 			);
-		}
-		if (state.exportRequest === 'gif') {
+		};
+		const gif = () => {
 			// Same snapshot pattern as png-sequence; exportAsGIF uses the same infrastructure.
 			const exportOptions = {
 				state: stateRef.current,
@@ -520,7 +523,9 @@ export const StrataCanvas = () => {
 					mode: state.mode,
 				}, onFinish, t)
 			);
-		}
+		};
+		const framed = state.exportRequest === 'png' ? png : state.exportRequest === 'png-sequence' ? pngSequence : state.exportRequest === 'gif' ? gif : null;
+		if (framed) return whenSuperRisoExportReady(stateRef.current, framed, onFinish);
 	}, [state.exportRequest, dispatch, state.shapes, state.projectName, t]);
 
 	// Thumbnail of the .dior (v3.21.0): the save reads the same snapshot inputs as the PNG export, on demand.

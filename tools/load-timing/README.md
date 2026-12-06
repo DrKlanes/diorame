@@ -44,8 +44,36 @@ y los builds de comparación van a la carpeta temporal, nunca dentro de `Diorame
   miniatura de «Recientes» diferida (5 s sin entrada). `--throttle=20` + `--welcome` + `--shot`: la espera de lienzo en un
   equipo rápido. El archivo solo se lee. La primera pasada de un perfil recién creado puede no cargar nada (`ok: false`):
   repetir con el mismo perfil.
+- `srexport.mjs <url> <profileDir> [--cold] [--tech=xerox|stencil|riso] [--delay=ms] [--at=ms] [--cancel=ms] [--shot=<png>@<ms>] [--headed] [--nowarm]`
+  — (v3.27.4) exportar «Captura → Alta calidad» por la UI justo cuando aparece una técnica de Super Riso (o `--at` ms después
+  de elegirla, mientras compila; `--delay` ms después de aparecer). Desde el clic de exportar: `exportMs` (hasta entregar el
+  archivo, que se captura y no se guarda), `longTasks` (`longest` y `blocked` son los números a comparar), frames (`maxGap`,
+  `frames`), cuándo sale el modal y qué dice (`modalTexts`). `prepGap` / `prepFrames` / `prepTicks` / `prepTasks`: lo mismo
+  entre elegir la técnica y que aparezca (la espera de la vista en vivo). `--cancel`: pulsa «Cancelar» en el modal.
+  `--headed`: ventana real. `--nowarm`: diagnóstico, anula el calentador de la caché de shaders. `--cold` con un perfil NUEVO
+  por llamada.
 
 Regla del proyecto: rendimiento solo en A/B alternado, viejo y nuevo en la misma sesión.
+
+## Números del 6 dic 2026 — exportar «Alta calidad» alrededor de la primera compilación de una técnica
+
+RTX 5070 Ti (ANGLE / D3D11), Chrome headless, servidor de desarrollo, escena de ejemplo en Cine 1366×1024, perfil nuevo y
+`--cold` por pasada. «Antes» = v3.27.4 sin el cambio C (mismo árbol, mismo día); «después» = con `superRiso/exportWait.ts`.
+Tarea más larga del hilo principal tras el clic de exportar.
+
+| Caso (`srexport.mjs`) | Antes | Después |
+|---|---|---|
+| Fotocopia, exportar 1,5 s después de elegirla, mientras compila (`--at=1500`) | **8 239 · 11 283 ms** (una sola tarea; el modal no se pinta hasta el final) | **312 · 339 · 392 · 402 ms**; modal «Preparando Super Riso…» en el DOM a los 12–33 ms |
+| Fotocopia, exportar el fotograma siguiente a aparecer el efecto (por defecto) | 365–509 ms (5 pasadas) | 401–474 ms (3 pasadas; no hay nada que esperar) |
+| Stencil, mientras compila (`--tech=stencil --at=300`) | 1 014 ms | 541 ms |
+| Riso al encender Super Riso (`--tech=riso`, y `--at=60`) | 1 052 · 780 ms | 1 022 · 1 050 ms (sin cambio: ~0,4 s de primer uso tras el enlace) |
+| Coste base, todo compilado (`--delay=6000`): Fotocopia / Stencil / Riso | — | 338 / 495 / 605 ms |
+| «Cancelar» durante la espera (`--at=1500 --cancel=1500`) | — | no se exporta nada, 0 tareas largas, sin toast |
+| Tiempo hasta el archivo, Fotocopia mientras compila | 8,7–11,8 s | 8,5–9,1 s (lo que tarda la compilación; no se alarga) |
+
+Frames mientras Fotocopia compila en frío (sin exportar nada; anterior a C, sin tocar): `rAF` a los 13–229 ms y después a los
+9 063 ms — **hueco de 8,8–9,2 s** (3/3; con `--headed` igual), con 0 tareas largas. Con `--nowarm` (calentador de la caché de
+shaders anulado): 561 frames, hueco máximo 67 ms. Causa y por qué no se ha tocado: `docs/ux-debt.md`.
 
 ## Números del 6 dic 2026 — abrir un `.dior` de 21 MB (1 715 formas, 399 188 puntos, sin miniatura embebida)
 
