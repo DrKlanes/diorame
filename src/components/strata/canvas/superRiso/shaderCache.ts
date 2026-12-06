@@ -32,24 +32,30 @@ const CODE = `onmessage = e => {
 	ask();
 };`;
 
-const sent = new Set<string>();
+// v3.27.7: the engines issue their own programs when this resolves (engine.ts), so it resolves when EVERY source of the list
+// is done — also the ones another engine sent before and that are still compiling (the export engine asked for the live view's
+// sources got an answer at once, and compiled FS_XCOLOR at the same time as the worker).
+const sent = new Map<string, Promise<void>>();
 let usable = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 
 /** false: no worker can compile here (or one already failed to get WebGL2) — the engine waits the blocking way. */
 export const shaderCacheWarmable = () => usable;
 
-/** Compiles these fragment shaders (with the engine's VS) in a worker, once per source and page. Resolves when it is done. */
+/** Compiles these fragment shaders (with the engine's VS) in a worker, once per source and page. Resolves when all of them are done. */
 export function warmShaderCache(vs: string, list: readonly string[]): Promise<void> {
+	if (!usable) return Promise.resolve();
 	const todo = list.filter(s => !sent.has(s));
-	if (!todo.length || !usable) return Promise.resolve();
-	todo.forEach(s => sent.add(s));
-	return new Promise(resolve => {
-		try {
-			const url = URL.createObjectURL(new Blob([CODE], { type: 'text/javascript' }));
-			const w = new Worker(url);
-			const end = (ok: boolean) => { if (!ok) usable = false; w.terminate(); URL.revokeObjectURL(url); resolve(); };
-			w.onmessage = e => end(e.data === 1); w.onerror = () => end(false);
-			w.postMessage({ vs, list: todo });
-		} catch (_) { usable = false; resolve(); }
-	});
+	if (todo.length) {
+		const job = new Promise<void>(resolve => {
+			try {
+				const url = URL.createObjectURL(new Blob([CODE], { type: 'text/javascript' }));
+				const w = new Worker(url);
+				const end = (ok: boolean) => { if (!ok) usable = false; w.terminate(); URL.revokeObjectURL(url); resolve(); };
+				w.onmessage = e => end(e.data === 1); w.onerror = () => end(false);
+				w.postMessage({ vs, list: todo });
+			} catch (_) { usable = false; resolve(); }
+		});
+		todo.forEach(s => sent.set(s, job));
+	}
+	return Promise.all(list.map(s => sent.get(s))).then(() => {});
 }

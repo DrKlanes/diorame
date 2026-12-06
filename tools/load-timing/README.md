@@ -109,6 +109,12 @@ Stencil y Riso con la candidata (`--tech=`, un perfil cada uno, código del repo
 Stencil 1.ª sesión 1,14 s con hueco de 17 ms (antes 0,97 s con hueco de 0,55 s), 2.ª / 3.ª 0,39–0,40 s (antes 0,35 s); Riso al
 encender 0,40 s (antes 0,35 s), 2.ª / 3.ª 0,13–0,14 s (antes 0,28 s).
 
+**v3.27.7 — el paso de `engine.ts` en el repo** (la página emite sus programas cuando el worker acaba; el motor de exportación
+espera al mismo calentador). Misma máquina y método, headless, servidor de desarrollo, **una pasada por caso**: Fotocopia con
+perfil nuevo — hueco 50 ms, 562 frames, efecto a los 9,5 s; 2.ª sesión del mismo perfil, 0,22 s. Riso al encender 0,37 s; Stencil
+0,91 s. `--cold --at=1500` (exportar mientras compila): archivo a los 8,6 s del clic (10,1 s desde elegir Fotocopia; v3.27.5:
+14,4 s), 488 frames, hueco máximo 250 ms, tarea más larga 239 ms, modal «Preparando Super Riso…» a los 40 ms.
+
 Lo que explican los números: con la extensión activada al enlazar, el navegador resuelve el enlace por su cuenta y el binario
 se queda en la memoria del proceso de GPU, sin pasar a disco; enlazando antes de activarla, lo resuelve el `LINK_STATUS` del
 worker y sí pasa. Los ~14 s de (b) y (b′) son dos compilaciones de `FS_XCOLOR` a la vez (la de la página y la del worker) con la

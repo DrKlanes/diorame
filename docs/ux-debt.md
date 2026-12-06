@@ -65,7 +65,7 @@ Super Riso…» y tiene «Cancelar».
   (primer uso bloqueante). Tras 90 s de espera también sigue adelante así (no debe colgarse).
 - iPad / Metal sin medir.
 
-### Mientras una técnica compila en frío, la pantalla no recibe frames (~10 s) — arreglado en v3.27.5 (6 dic 2026); pendiente el paso de `engine.ts`
+### Mientras una técnica compila en frío, la pantalla no recibe frames (~10 s) — arreglado en v3.27.5 (6 dic 2026); el paso de `engine.ts`, en v3.27.7
 
 [VERIFICADO en escritorio: RTX 5070 Ti, ANGLE / D3D11, Chrome headless y con ventana, perfiles nuevos, ≥ 3 pasadas por caso,
 `tools/load-timing/srexport.mjs --noexport`; tabla completa en `tools/load-timing/README.md`. Otras GPU e iPad sin medir.]
@@ -104,7 +104,7 @@ entre el clic y el archivo (antes ninguno) y el modal y la espera de lienzo se v
 espera viva («Calentando la fotocopiadora…» animada, paneles que responden) compensa 2–4 s más la primera vez. Para verlo:
 perfil de Chrome nuevo o ventana de invitado, escena de ejemplo → Cine → Super Riso → Fotocopia.
 
-**El paso de `engine.ts` (propuesto, no hecho):** `compile()` apunta el programa y lo emite cuando el calentador ha terminado
+**El paso de `engine.ts` (hecho en v3.27.7; informe al final de esta entrada):** `compile()` apunta el programa y lo emite cuando el calentador ha terminado
 con esas fuentes; el enlace de la página sale entonces de la memoria del proceso de GPU (~0,2 s). Pide: que el motor de
 exportación espere al mismo calentador en vez de compilar a la vez (hoy `warmShaderCache` le responde al instante si las
 fuentes ya se enviaron), y que el primer uso bloqueante (sin worker o sin extensión) siga emitiendo en el acto. No es el núcleo
@@ -129,6 +129,14 @@ vuelve a «frío en cada sesión» sin ningún error: repetir la tabla tras un c
 vuelve a tardar en la 2.ª sesión); sin la extensión en el worker, la espera bloqueante de antes; Stencil y Riso usan el mismo
 calentador y no empeoran (un perfil cada uno: Stencil 1,14 s la 1.ª vez con hueco de 17 ms — antes 0,97 s con hueco de 0,55 s —
 y 0,39–0,40 s después; Riso 0,40 s y 0,13–0,14 s); Safari / iPad / Firefox sin medir.
+
+**Informe de cierre (6 dic 2026, sesión sin supervisión, GO de Moisés para `engine.ts`):**
+- **A · v3.27.7 — el paso de `engine.ts`.** `compile()` anota el programa y `ready()` lo emite cuando el calentador ha terminado
+  con sus fuentes; `warmShaderCache()` responde cuando TODAS las fuentes pedidas han terminado (el motor de exportación espera al
+  mismo calentador); sin worker o sin extensión, o en un primer uso anterior, se emite en el acto. [VERIFICADO, escritorio, una
+  pasada por caso, `srexport.mjs`, RTX 5070 Ti] Fotocopia con perfil nuevo: **efecto a los 9,5 s, hueco máximo entre frames 50 ms**
+  (562 frames; v3.27.6: 12,8–14,9 s); **2.ª sesión del mismo perfil: 0,22 s**. Controles: Riso 0,37 s, Stencil 0,91 s; PNG lanzado
+  1,5 s después de elegir Fotocopia: archivo a los 8,6 s del clic, 488 frames, tarea más larga 239 ms.
 
 ### Abrir un `.dior` grande bloquea el hilo principal — resuelto en v3.27.4, con resto
 

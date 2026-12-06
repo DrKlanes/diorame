@@ -121,18 +121,30 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	// Lab v23.31: with the extension the engine can ask whether a program finished compiling without waiting for it
 	// (COMPLETION_STATUS_KHR): ready(tech) below. The live view keeps painting without the effect meanwhile (applySuperRiso).
 	const PAR = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
+	// v3.27.7: with the extension and the cache warmer (shaderCache.ts), compile() only NOTES the program; ready() issues it when
+	// the warmer is done with its sources, and the link then comes out of the GPU process's memory (~0.2 s). Issued at once, as
+	// up to v3.27.6, the page and the warmer compiled FS_XCOLOR at the same time: the effect came 2–4 s later the first time.
+	// Without the extension or the warmer, or at a first use that comes earlier (a render nobody asked ready() for, an export
+	// that gave up waiting), the programs are issued on the spot: the blocking first use, as before.
+	const held = new Set<() => void>();
 	function compile(fs: string): Program {
 		const p = gl!.createProgram()!, sh: WebGLShader[] = [];
-		for (const [t, src] of [[gl!.VERTEX_SHADER, VS], [gl!.FRAGMENT_SHADER, fs]] as const) {
-			const s = gl!.createShader(t)!; gl!.shaderSource(s, src); gl!.compileShader(s); gl!.attachShader(p, s); sh.push(s);
-		}
-		gl!.bindAttribLocation(p, 0, 'p'); gl!.linkProgram(p); issued++; fresh.push(fs);
-		let u: Program['u'] | null = null;
+		let u: Program['u'] | null = null, out = false;
+		const emit = () => {
+			if (out) return; out = true; held.delete(emit);
+			for (const [t, src] of [[gl!.VERTEX_SHADER, VS], [gl!.FRAGMENT_SHADER, fs]] as const) {
+				const s = gl!.createShader(t)!; gl!.shaderSource(s, src); gl!.compileShader(s); gl!.attachShader(p, s); sh.push(s);
+			}
+			gl!.bindAttribLocation(p, 0, 'p'); gl!.linkProgram(p);
+		};
+		fresh.push([fs, emit]);
+		if (PAR && shaderCacheWarmable()) held.add(emit); else emit();
 		return {
 			p,
-			done: () => !!u || !PAR || !!gl!.getProgramParameter(p, PAR.COMPLETION_STATUS_KHR),
+			done: () => !!u || (out && (!PAR || !!gl!.getProgramParameter(p, PAR.COMPLETION_STATUS_KHR))),
 			get u() {
 				if (u) return u;
+				held.forEach(e => e());   // not issued yet: every noted program at once, so they still compile in parallel
 				if (!gl!.getProgramParameter(p, gl!.LINK_STATUS)) {
 					const bad = sh.find(s => !gl!.getShaderParameter(s, gl!.COMPILE_STATUS));
 					throw new SuperRisoShaderError((bad ? gl!.getShaderInfoLog(bad) ?? 'shader compile error' : gl!.getProgramInfoLog(p) ?? 'program link error'));
@@ -146,8 +158,7 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	// C2a variants, compiled on first use.
 	const variants = new Map<string, Program>();
 	const variant = (src: string) => { let p = variants.get(src); if (!p) { p = compile(src); variants.set(src, p); } return p; };
-	let issued = 0;   // programs issued so far (ready() fences each new batch)
-	const fresh: string[] = [];   // their sources, until ready() hands them to the cache warmer (shaderCache.ts)
+	const fresh: [fs: string, emit: () => void][] = [];   // programs whose sources ready() has not handed to the cache warmer yet (shaderCache.ts)
 	let warming = 0;              // cache-warmer batches still compiling: ready() asks the GPU process nothing meanwhile
 	const PR = { fill: compile(FS_FILL), sep0: compile(FS_SEP0), lut: compile(FS_LUT), prep: compile(FS_PREP), sep: compile(FS_SEP), blur: compile(FS_BLUR), screen: compile(FS_SCREEN), spread: compile(FS_SPREAD), compose: compile(FS_COMPOSE), scan: compile(FS_SCAN) };
 	// Every status query is a synchronous round trip to the GPU process, and that process translates each batch of shaders on
@@ -165,7 +176,6 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 		};
 	};
 	const fenceBatch = () => { if (!PAR) return; if (fence) gl!.deleteSync(fence); fence = gl!.fenceSync(gl!.SYNC_GPU_COMMANDS_COMPLETE, 0); gl!.flush(); };
-	fenceBatch();
 	const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 	gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 	function tex(w: number, h: number, { filter = gl!.LINEAR, wrap = gl!.CLAMP_TO_EDGE }: TexOpts = {}): WebGLTexture {
@@ -281,11 +291,10 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 			if (!PAR || !shaderCacheWarmable()) return true;
 			// Fotocopia / Stencil issue their own programs here the first time (as their first render did), never at creation (trap 11);
 			// Riso, the C2a variants its modes will use (FS_SPREAD_LL at the full level: 575 ms of first use measured cold).
-			const n0 = issued;
 			const own = tech === 'xerox' ? (xerox ??= createXerox(host())).programs() : tech === 'stencil' ? (stencil ??= createStencil(host())).programs()
 				: modes.flatMap(o => Object.values(risoVariants(o)));
-			if (issued !== n0) fenceBatch();
-			if (fresh.length) { warming++; void warmShaderCache(VS, fresh.splice(0)).then(() => { warming--; }); }   // a worker waits for these links, so they reach the cache
+			// A worker links these sources first, so they reach the disk cache; then the noted programs are issued here, and fenced.
+			if (fresh.length) { const batch = fresh.splice(0); warming++; void warmShaderCache(VS, batch.map(b => b[0])).then(() => { warming--; batch.forEach(b => b[1]()); fenceBatch(); }); }
 			if (warming) return false;
 			if (fence) {
 				if (gl!.getSyncParameter(fence, gl!.SYNC_STATUS) !== gl!.SIGNALED) return false;
