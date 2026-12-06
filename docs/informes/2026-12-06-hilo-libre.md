@@ -194,3 +194,32 @@ Sin probar: el diálogo nativo de carpetas y archivos de Windows, el iPad, y el 
 - Commits de la sesión: `efd35a8` (A) · `85c6e87` (B) · `c36150e` (C) · y el de este informe (solo documentación), encima.
 - Tag anotado **`v3.27.4`** sobre `c36150e`, subido y confirmado en el remoto.
 - Temporales fuera del repositorio, borrados al cerrar; la carpeta `Diorame\` contiene solo `app`, `lab`, `landing` y `motion`.
+
+---
+
+## 7. Cierre (v3.27.6, 6-dic-2026, segunda tanda sin supervisión)
+
+**Publicado: v3.27.6** (Lab v23.36: L-7 + L-8, con el OK de Moisés a las láminas del Lab y comprobado en su Windows: no cambia un píxel).
+
+**Commits de la app** (sobre `d2bc728`):
+- `01dfa57` · port de L-8 y L-7 (Riso independiente del motor gráfico; `renderDior` acepta `seed`). Ya existía como candidata local.
+- `65a1b43` · el modal «Preparando Super Riso…» de la exportación ya no dice «Solo la primera vez en este navegador» (ES/EN): lo dice la espera de tintas del lienzo, que sale a la vez.
+- `9e1b6af` · un fallo del motor apaga Super Riso **para la sesión**, no en el proyecto.
+- `b48764a` · documentación: decisiones, changelog y REFERENCE §10.
+- Tag anotado **`v3.27.6`** sobre `b48764a`, subido y confirmado con `git ls-remote`. Sin nuevo bump: la 3.27.6 no se había publicado.
+
+**Decisiones**
+- **El fallo no ensucia el dibujo.** El apagado es un interruptor de sesión en `superRiso/failure.ts` (`isSuperRisoSessionOff`, `setSuperRisoSessionOff`, `switchOffSuperRisoForSession`; hook `useSuperRisoSessionOff`), no `TOGGLE_FX`: sin «cambios sin guardar», sin clic, y el `.dior` guardado tras el fallo lleva Super Riso activado. Panel, lienzo, exportaciones y la espera de tintas lo leen apagado; «Reactivar» o encenderlo desde el panel lo quita y el motor arranca de cero. No hizo falta el plan B ni tocar el núcleo de `StrataCanvas` ni el reducer. Si se abre otro proyecto o se recarga la página: el interruptor sigue hasta Reactivar (una GPU que falla no es cosa del proyecto) y se pierde al recargar.
+- **Las miniaturas antiguas se quedan como están**; se rehacen al volver a guardar.
+- Ambas decisiones, en `docs/ux-debt.md`.
+
+**Verificación**
+- `tsc`, `npm test` (27 archivos, 1006 pruebas, +4 nuevas en `tests/superRisoFailure.test.ts`: sin «sin guardar» ni sonido, guardar conserva el ajuste, Reactivar, fallo con Super Riso apagado), `npm run build` y su guardia: en verde.
+- `portsync.mjs` y `gputraps.mjs` (`lab\tools\measure\guards`): en verde (18 pasadas idénticas, 6 distintas y anotadas).
+- Navegador integrado, servidor de desarrollo con `?srdebug=1`, descargas capturadas y sin diálogos: ejemplo → Cine → Super Riso (Riso) → Guardar → estado limpio → pérdida real de contexto (`WEBGL_lose_context`): toast, lienzo sin efecto, panel apagado, **sigue limpio**; guardar de nuevo: `.dior` con `superRiso: true`; «Reactivar» por el botón del panel y por el toast: efecto de vuelta con contexto nuevo, sigue limpio; PNG de alta calidad con Super Riso 2048×1536.
+- Web: GitHub Pages sirve 3.27.6 y el `dior-render.js` servido (121 262 B, igual al del build) acepta `seed`.
+- **Sin probar:** el fallo durante un fotograma de exportación en el navegador (solo por la prueba unitaria y porque ese camino no cambió: sigue sin escribir el archivo), y el iPad.
+
+**Lab\tools:** push de `main` (incluye `74223c9`); ramas locales `revision/L-7` y `revision/L-8` borradas (`git branch --merged main` las listaba); `tonerv2-*` intactas. README: la fila v23.36 y las otras tres menciones de «candidata local» pasan a «publicada en Diorame 3.27.6».
+
+**Estado git:** `app`, `lab\tools` y `lab\web`: `main` igual a `origin/main` y árbol limpio. `Diorame\` contiene solo `app`, `lab`, `landing` y `motion`.
