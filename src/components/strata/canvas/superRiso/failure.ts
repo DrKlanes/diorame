@@ -4,7 +4,8 @@
 // without it, and an export wrote the file without it too.
 //   Engine side (applySuperRiso, exportEngine, flag): reportSuperRisoFailure(). The first one stands — and blocks the engine —
 //   until the UI takes it.
-//   UI (fx/SuperRisoHealth.tsx): takeSuperRisoFailure() → switches Super Riso off in the state and says so in a toast.
+//   UI (fx/SuperRisoHealth.tsx): switchOffSuperRisoForSession() → Super Riso off for the session (below; v3.27.4 switched it off in
+//   the state) and says so in a toast.
 //   Taking it clears it: the next time Super Riso is switched on the engine starts from scratch (failureEpoch()).
 //   Exports: watchSuperRisoExport() before rendering → afterwards, did a frame go out without the effect it should carry?
 //   Then the file is not written.

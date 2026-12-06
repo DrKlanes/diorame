@@ -13,21 +13,30 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 **Estado:** documentados, sin programar.
 
-### Un fallo de compilación apaga Super Riso sin avisar — resuelto en v3.27.4, con resto
+### Un fallo de compilación apaga Super Riso sin avisar — resuelto en v3.27.4 (y sin ensuciar el dibujo en v3.27.6), con resto
 
 [VERIFICADO forzando el fallo: test con un WebGL2 de pega cuyos programas no enlazan, y en el navegador (servidor de
 desarrollo) haciendo que `LINK_STATUS` devuelva falso y perdiendo el contexto con `WEBGL_lose_context`.] Un programa que no
 compila o no enlaza, un contexto WebGL perdido que no vuelve en 4 s con la página en pantalla, las texturas o el código del
-motor que no llegan: el motor lo publica (`superRiso/failure.ts`), `fx/SuperRisoHealth.tsx` apaga Super Riso en el estado y
-sale el toast «Super Riso se ha desactivado» con el motivo y «Reactivar» (arranque desde cero: lienzo, contexto y motor
+motor que no llegan: el motor lo publica (`superRiso/failure.ts`), `fx/SuperRisoHealth.tsx` apaga Super Riso **para la sesión**
+(v3.27.4 lo apagaba en el estado; ver «Decisiones de v3.27.6» más abajo) y sale el toast «Super Riso se ha desactivado» con el motivo y «Reactivar» (arranque desde cero: lienzo, contexto y motor
 nuevos). Si pasa en un fotograma de exportación (PNG alta calidad, GIF, secuencia PNG), **el archivo no se escribe** y el
 toast lo dice. Un contexto que vuelve a tiempo sigue recuperándose en silencio, como antes.
 
 **Resto abierto:**
-- **El apagado ensucia el dibujo** (`TOGGLE_FX`, como si lo apagara el usuario, con su sonido de clic si los sonidos están
-  activos): un `.dior` recién abierto con Super Riso queda con cambios sin guardar si el efecto falla en ese equipo, y si se
-  guarda, se guarda apagado. Decidido así para que panel, lienzo, exportaciones y archivo digan lo mismo. Alternativa: una
-  acción propia que no ensucie (decisión de producto).
+- ~~El apagado ensucia el dibujo~~ — resuelto en v3.27.6 (abajo).
+- **Decisiones de v3.27.6 (6 dic 2026, Moisés delegó):**
+  - **El fallo no ensucia el dibujo.** El apagado por fallo es un interruptor de SESIÓN (`isSuperRisoSessionOff()`, `superRiso/failure.ts`), no
+    una acción del reducer: no marca «cambios sin guardar», no suena el clic de `TOGGLE_FX` y el ajuste del proyecto
+    (`postProcessingEnabled.superRiso`) se conserva, así que guardar escribe el `.dior` con Super Riso activado y al abrirlo en
+    un equipo sano el efecto vuelve. Panel (`FXPanel`), lienzo (`renderPipeline`), exportaciones (`exportUsesSuperRiso`) y la
+    espera de tintas (`SuperRisoPreparing`) lo leen apagado mientras dure; «Reactivar» del toast, o encenderlo desde el panel,
+    lo quita y el motor arranca desde cero. Dura lo que la página: recargar, o abrir otro proyecto, no lo quita (un fallo de
+    GPU no es del proyecto); Reactivar sí. No se tocó el núcleo de `StrataCanvas` ni el reducer (el plan B, `TOGGLE_FX` sin
+    ensuciar ni sonar, no hizo falta). Coste: dos lectores más de un estado fuera de `AppState`; si hay más, subirlo al estado.
+  - **Las miniaturas antiguas se quedan como están.** Con L-7/L-8 el Riso se dibuja igual en todas las GPU, así que un `.dior`
+    guardado antes lleva una miniatura con la impresión de entonces (en Direct3D no cambia un píxel; en otros motores era más blanda). No se
+    regeneran en bloque: la miniatura se rehace sola al guardar de nuevo.
 - **Vídeo (MP4) graba el lienzo en vivo:** si Super Riso falla a mitad de grabación, sale el toast y el vídeo sigue sin el
   efecto desde ese punto; no se cancela.
 - **El fallo de enlazado real no se ha visto nunca** en un equipo: solo forzado. Tampoco el aviso en iPad (Safari pierde el

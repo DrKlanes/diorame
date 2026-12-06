@@ -126,8 +126,8 @@ PNG-secuencia: `floor(i · reprintFps / fpsExport)` vía `RenderContext.exportFr
 **Robustez.** `try/catch` total fuera de `renderFrame`; fallo de texturas, excepción o pérdida
 de contexto (iOS libera la GPU en segundo plano) saltan el efecto sin dejar `offCtx` a medias y
 el frame sale sin Super Riso. Sin WebGL2: aviso al activar y nada más. **Hueco conocido:** si lo que
-falla es la compilación o el propio motor, Super Riso se apaga para la sesión sin ningún aviso, y una
-exportación sale sin el efecto (`docs/ux-debt.md`, «Un fallo de compilación apaga Super Riso sin avisar»).
+falla es la compilación o el propio motor, Super Riso se apaga para la sesión (v3.27.4: con aviso y «Reactivar»; v3.27.6: sin tocar el
+proyecto, que conserva su ajuste), y una exportación afectada no se escribe (`docs/ux-debt.md`, «Un fallo de compilación apaga Super Riso sin avisar»).
 
 ## Decisiones
 
