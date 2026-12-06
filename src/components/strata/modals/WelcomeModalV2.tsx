@@ -14,6 +14,7 @@ import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { INTERFACE_TOUR_SRC } from '../../../constants/videos';
 import { setTourOpen } from '../../../utils/tourFirstRun';
 import { PrivacyNotice } from './PrivacyNotice';
+import { WelcomeRecents } from './WelcomeRecents';
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
@@ -91,6 +92,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 
 	return (
 		<DiModal open={open} onClose={onClose} dark={dark} variant="dialog" size="md" width={580}>
+			<div>
 			<div style={{ display: 'flex', minHeight: 280 }}>
 
 				{/* ── Left: full-bleed illustration ────────────────────────── */}
@@ -370,6 +372,8 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 					</div>
 
 				</div>
+				</div>
+				<WelcomeRecents open={open} dark={dark} />
 			</div>
 		</DiModal>
 	);

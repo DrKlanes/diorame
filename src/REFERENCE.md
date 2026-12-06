@@ -751,6 +751,7 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `i18n/` | 6 files + 2 dictionaries | `LanguageContext.tsx` (`LanguageProvider`, `useLanguage`), `detectLanguage.ts` (saved choice → `navigator.language` → `en`; key `diorame-language`), `interpolate.ts` (`{key}` placeholders), `types.ts` (`Language`, `Dictionary`), `useTranslation.ts` (`t(key, params)`; a missing key returns the key), `index.ts`. `dictionaries/en.ts` and `es.ts` hold the same keys (670 each at v3.26.114; enforced by `tests/i18nParity.test.ts`) and are exempt from the 400-line limit (data, CLAUDE.md rule 2) |
 | `design-system/` (rest) | — | `DiPill`, `DiVSep`, `DiMiniSlider`, `DiActionButton`, `DiBadge`, `DiButton`, `DiDivider`, `DiIconButton`, `DiPanel`, `DiSlider`, `DiToggleSlider` (primitives, table in CLAUDE.md), `Ico.tsx` + `icons.ts` (the icon set as data, `ICONS` / `ICON_SECTIONS`), `tokens.ts` (`T`, `TYPE`, `SPACE`, `RADIUS`, `SHADOW`, `BLUR`, `Z_INDEX`, `dk`, `diTokens`), `useTheme.ts`, `Wordmark.tsx`, `LanguageToggle.tsx`, `index.ts` (the public API) |
 | `modals/DiModal*.tsx`, `DiModalContext.ts` | ~19–170 each | The pieces of the `DiModal` compound component: `DiModal` (shell; `width` takes px or, since v3.27.0, a CSS length), `DiModalBackdrop`, `DiModalHeader`, `DiModalBody`, `DiModalFooter`, `DiModalActions` (`PrimaryAction`, `SecondaryAction`, `TertiaryAction`), `DiModalCloseButton`, `DiModalContext` |
+| `modals/WelcomeRecents.tsx` | ~115 | (v3.27.2) Fila «Recientes» del Welcome: hasta 6 tarjetas con miniatura (`listRecents` + `thumbFromBlob`), abre con `useGalleryActions.openItem` y el cargador único; «Ver todos» abre la galería. Sin recientes no pinta nada |
 | `modals/PrivacyNotice.tsx` | ~37 | (v3.26.108) Collapsible privacy notice (`modal.privacy.*`): anonymous measurement with GoatCounter, no cookies. In `WelcomeModalV2` and `MobileBlockScreenV2` |
 | `modals/useModalBehavior.ts` | ~87 | Behaviour shared by the `DiModal` variants: Escape (`closeOnEsc`), focus trap over the focusable elements, initial focus, and per-variant scroll lock / backdrop rules |
 | `bottombar/_shared.tsx` | — | Tool and layer buttons shared by the bottom-bar zones |
@@ -1550,7 +1551,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.27.1)
+## Appendix C: Changelog Highlights (1.7.3 → 3.27.2)
+
+### 3.27.2 · feat(welcome): fila «Recientes» en la bienvenida
+
+- **Qué:** el Welcome muestra hasta 6 recientes con miniatura (`modals/WelcomeRecents.tsx`, nuevo), con los mismos datos (`galleryRecents`) y la misma caché de miniaturas que la pestaña Recientes de la galería. Sin recientes la fila no aparece.
+- **Abrir:** una tarjeta usa `useGalleryActions.openItem` y el cargador único (`useSaveLoad.handleLoadProject`): misma validación, mismo «Cambios sin guardar», mismos toasts; al cargar cierra el Welcome conmutado (no borra el autoguardado). Un reciente sin handle (iPad) lo indica («Elegir de nuevo») y al pulsarlo abre el selector de Archivos. «Ver todos» abre la galería (que arranca en Recientes si hay).
+- **Files**: `modals/WelcomeRecents.tsx` (nuevo), `modals/WelcomeModalV2.tsx`, `i18n/dictionaries/{es,en}.ts`, `REFERENCE.md`, `version.ts`, `package.json`. **REFERENCE.md §10 sync: updated.**
 
 ### 3.27.1 · fix(pwa): el doble clic en un .dior reutiliza la ventana abierta
 
