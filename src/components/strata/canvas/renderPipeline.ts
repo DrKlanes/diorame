@@ -27,6 +27,7 @@ import {
 import { renderLayer } from './renderLayerBody';
 import { getOnionGhostZs } from '../../../utils/animationFrames';
 import { getSuperRiso } from './superRiso/flag';
+import { isSuperRisoSessionOff } from './superRiso/failure';
 import type { SuperRisoInput } from './superRiso/applySuperRiso';
 
 // Onion skin composite opacities. Prev (where you came from) is more visible.
@@ -456,7 +457,7 @@ export function renderFrame(
 	// this frame: with a pipelined level it uploads the previous frame's flatten while nothing 2D is
 	// pending (what WebKit waits for). Otherwise superRiso is null and nothing happens here or in
 	// phase 3.
-	const superRisoLoaded = currentState.postProcessingEnabled.superRiso ? getSuperRiso() : null;
+	const superRisoLoaded = currentState.postProcessingEnabled.superRiso && !isSuperRisoSessionOff() ? getSuperRiso() : null;
 	const superRiso = fxEnabled ? superRisoLoaded : null;
 	const superRisoInput: SuperRisoInput | null = superRiso && {
 		settings: currentState.postProcessing.superRiso,

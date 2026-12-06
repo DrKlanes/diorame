@@ -5,10 +5,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
 	reportSuperRisoFailure, takeSuperRisoFailure, getSuperRisoFailure, subscribeSuperRisoFailure, failureEpoch, failureKind,
-	watchSuperRisoExport, superRisoContextLost, superRisoContextRestored, CONTEXT_GRACE_MS, SuperRisoShaderError, SuperRisoLoadError,
+	watchSuperRisoExport, superRisoContextLost, switchOffSuperRisoForSession, isSuperRisoSessionOff, setSuperRisoSessionOff, superRisoContextRestored, CONTEXT_GRACE_MS, SuperRisoShaderError, SuperRisoLoadError,
 } from '../src/components/strata/canvas/superRiso/failure';
+import { exportUsesSuperRiso } from '../src/components/strata/canvas/superRiso/exportWait';
+import { base, diorOf, run } from './helpers/fixtures';
 import { isSuperRisoPreparing, techReady } from '../src/components/strata/canvas/superRiso/preparing';
 import { createEngine, type EngineAssets, type GLCanvas } from '../src/components/strata/canvas/superRiso/engine';
+
+// The reducer clicks on TOGGLE_FX: count it.
+const soundSpy = vi.hoisted(() => vi.fn());
+vi.mock('../src/utils/soundManager', () => ({ playSound: soundSpy }));
 
 let warn: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {}); });
@@ -137,5 +143,67 @@ describe('super riso engine with programs that do not link', () => {
 		eng.render({});
 		expect(calls.draw).toBeGreaterThan(0);
 		expect(getSuperRisoFailure()).toBeNull();
+	});
+});
+
+// ── switched off for the session (v3.27.6) ─────────────────────────────────────
+describe('super riso switched off for the session after a failure', () => {
+	const withSuperRiso = () => run(base(), { type: 'TOGGLE_FX', payload: 'superRiso' });
+	afterEach(() => { setSuperRisoSessionOff(false); soundSpy.mockClear(); });
+
+	it('is not a change of the project: no «unsaved», no click, the setting is untouched; the old route (TOGGLE_FX) did all three', () => {
+		const s = run(withSuperRiso(), { type: 'MARK_CLEAN' });
+		soundSpy.mockClear();
+		expect(s.isDirty).toBe(false);
+		reportSuperRisoFailure('shader', 'forced');
+		const taken = switchOffSuperRisoForSession(s.postProcessingEnabled.superRiso);
+		expect(taken).toEqual({ kind: 'shader', inExport: false });
+		expect(isSuperRisoSessionOff()).toBe(true);
+		expect(soundSpy).not.toHaveBeenCalled();
+		expect(s.isDirty).toBe(false);
+		expect(s.postProcessingEnabled.superRiso).toBe(true);
+		const old = run(s, { type: 'TOGGLE_FX', payload: 'superRiso' });
+		expect(old.isDirty).toBe(true);
+		expect(old.postProcessingEnabled.superRiso).toBe(false);
+		expect(soundSpy).toHaveBeenCalledTimes(1);
+	});
+
+	it('saving after the failure writes the .dior with Super Riso on, and opening it brings it back on', () => {
+		const s = withSuperRiso();
+		reportSuperRisoFailure('context', 'forced');
+		switchOffSuperRisoForSession(s.postProcessingEnabled.superRiso);
+		const saved = diorOf(s);
+		expect((saved.postProcessingEnabled as { superRiso: boolean }).superRiso).toBe(true);
+		const loaded = run(base(), { type: 'LOAD_PROJECT', payload: saved as never });
+		expect(loaded.postProcessingEnabled.superRiso).toBe(true);
+	});
+
+	it('the canvas and the exports see it off while it lasts; «Reactivar» gives it back and the engine starts afresh', () => {
+		const s = withSuperRiso();
+		const fxState = { mode: 'cinematic', fxMasterEnabled: true, postProcessingEnabled: s.postProcessingEnabled, postProcessing: s.postProcessing } as never;
+		expect(exportUsesSuperRiso(fxState)).toBe(true);
+		const epoch = failureEpoch();
+		reportSuperRisoFailure('shader', 'forced');
+		const seen: boolean[] = [];
+		const off = subscribeSuperRisoFailure(() => seen.push(isSuperRisoSessionOff()));
+		switchOffSuperRisoForSession(true);
+		expect(exportUsesSuperRiso(fxState)).toBe(false);
+		expect(getSuperRisoFailure()).toBeNull();
+		setSuperRisoSessionOff(false);
+		expect(exportUsesSuperRiso(fxState)).toBe(true);
+		expect(seen).toEqual([false, true, false]);
+		// the failure was taken: a new one is reported afresh (the engine compares epochs) and can switch it off again
+		reportSuperRisoFailure('shader', 'again');
+		expect(failureEpoch()).toBe(epoch + 2);
+		expect(switchOffSuperRisoForSession(true)).toEqual({ kind: 'shader', inExport: false });
+		expect(isSuperRisoSessionOff()).toBe(true);
+		off();
+	});
+
+	it('a failure with Super Riso off in the project is taken in silence and switches nothing off', () => {
+		reportSuperRisoFailure('load', 'forced');
+		expect(switchOffSuperRisoForSession(false)).toBeNull();
+		expect(getSuperRisoFailure()).toBeNull();
+		expect(isSuperRisoSessionOff()).toBe(false);
 	});
 });

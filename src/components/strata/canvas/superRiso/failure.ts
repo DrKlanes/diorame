@@ -67,6 +67,27 @@ export function watchSuperRisoExport(): () => boolean {
 	return () => exportMisses !== n;
 }
 
+// ── switched off for the session (v3.27.6) ─────────────────────────────────────
+// After a failure Super Riso is off for as long as the page lives, but that is NOT a change of the project: the state keeps
+// postProcessingEnabled.superRiso as the user left it, so nothing turns «unsaved», nothing clicks and a save writes the .dior
+// with Super Riso on. Whoever shows or applies the effect asks isSuperRisoSessionOff() (panel, canvas, exports); switching it
+// on again from the panel, or «Reactivar» in the toast, clears it and the engine starts from scratch (failureEpoch()).
+let sessionOff = false;
+export const isSuperRisoSessionOff = (): boolean => sessionOff;
+export function setSuperRisoSessionOff(off: boolean): void {
+	if (sessionOff === off) return;
+	sessionOff = off;
+	emit();
+}
+
+/** UI side: takes the failure; with Super Riso on in the project it switches it off for the session and returns what it took. */
+export function switchOffSuperRisoForSession(on: boolean): SuperRisoFailure | null {
+	const f = takeSuperRisoFailure();
+	if (!f || !on) return null;
+	setSuperRisoSessionOff(true);
+	return f;
+}
+
 // ── lost context ──────────────────────────────────────────────────────────────
 export const CONTEXT_GRACE_MS = 4000;
 let lostTimer: ReturnType<typeof setTimeout> | null = null;

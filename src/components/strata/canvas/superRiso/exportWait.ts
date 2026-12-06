@@ -8,7 +8,7 @@
 
 import type { AppState } from '../../../../types/strataTypes';
 import { getSuperRiso } from './flag';
-import { failureEpoch, getSuperRisoFailure, reportSuperRisoFailure } from './failure';
+import { failureEpoch, getSuperRisoFailure, isSuperRisoSessionOff, reportSuperRisoFailure } from './failure';
 
 export const POLL_MS = 100;
 /** After this long the export goes ahead anyway, with the blocking first use of before: it must never hang. */
@@ -33,8 +33,8 @@ export function cancelSuperRisoExportWait(): void {
 
 type FxState = Pick<AppState, 'mode' | 'fxMasterEnabled' | 'postProcessingEnabled' | 'postProcessing'>;
 
-/** Will the frames of an export of this state carry Super Riso? The rule of renderFrame: FX on (CINEMA only) and Super Riso on. */
-export const exportUsesSuperRiso = (s: FxState): boolean => s.mode === 'cinematic' && s.fxMasterEnabled && s.postProcessingEnabled.superRiso;
+/** Will the frames of an export of this state carry Super Riso? The rule of renderFrame: FX on (CINEMA only), Super Riso on and not switched off for the session after a failure. */
+export const exportUsesSuperRiso = (s: FxState): boolean => s.mode === 'cinematic' && s.fxMasterEnabled && s.postProcessingEnabled.superRiso && !isSuperRisoSessionOff();
 
 /** Can an export frame render now without waiting for a compile? A pending failure answers yes: the frame reports it (failure.ts). */
 const engineSaysReady = (s: FxState): boolean => {

@@ -9,6 +9,8 @@ import { toast } from 'sonner@2.0.3';
 import { FXRow } from './FXRow';
 import { SuperRisoBlock } from './SuperRisoBlock';
 import { isWebGL2Available } from '../canvas/superRiso/flag';
+import { setSuperRisoSessionOff } from '../canvas/superRiso/failure';
+import { useSuperRisoSessionOff } from '../../../hooks/useSuperRisoSessionOff';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { useIsCameraBarCompact } from '../../../hooks/useIsCameraBarCompact';
 import { rightPanelInsets, CAMERA_BAR_HEIGHT } from '../../../utils/panelLayout';
@@ -116,11 +118,14 @@ export function FXPanel() {
 	});
 	const isStandalone = useIsStandalone();
 	const isCameraBarCompact = useIsCameraBarCompact();
+	const superRisoSessionOff = useSuperRisoSessionOff();
 
 	if (state.mode !== 'cinematic') return null;
 	if (state.isUIHidden) return null;
 
-	const { postProcessingEnabled: px, fxMasterEnabled } = state;
+	const { fxMasterEnabled } = state;
+	// After an engine failure Super Riso shows off for the session while the project keeps its setting (failure.ts, v3.27.6).
+	const px = superRisoSessionOff ? { ...state.postProcessingEnabled, superRiso: false } : state.postProcessingEnabled;
 	const snap = state.postProcessingSnapshot;
 	const hasSnapshot = snap !== null;
 	// Unico punto que decide si un FX cuenta como "aplicado".
@@ -131,6 +136,11 @@ export function FXPanel() {
 		if (key === 'superRiso' && !px.superRiso && !isWebGL2Available()) {
 			toast.warning(t('fx.superRiso.noWebgl2'));
 			return;
+		}
+		if (key === 'superRiso' && superRisoSessionOff) {
+			// Switching it on again: the project still has it on (nothing to dispatch) unless Riso took its place meanwhile.
+			setSuperRisoSessionOff(false);
+			if (state.postProcessingEnabled.superRiso) { analytics.filterApplied(key); return; }
 		}
 		dispatch({ type: 'TOGGLE_FX', payload: key });
 		if (!px[key]) analytics.filterApplied(key);

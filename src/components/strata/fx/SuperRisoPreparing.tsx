@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useStrata } from '../StrataContext';
 import { useCanvasWait } from '../../../hooks/useCanvasWait';
+import { useSuperRisoSessionOff } from '../../../hooks/useSuperRisoSessionOff';
 import { isSuperRisoPreparing, subscribeSuperRisoPreparing } from '../canvas/superRiso/preparing';
 import type { SuperRisoSettings } from '../../../types/strataTypes';
 
@@ -17,7 +18,8 @@ const TITLE: Readonly<Record<SuperRisoSettings['technique'], string>> = {
 export function SuperRisoPreparing() {
 	const { state } = useStrata();
 	const preparing = useSyncExternalStore(subscribeSuperRisoPreparing, isSuperRisoPreparing);
-	const on = state.postProcessingEnabled.superRiso && state.fxMasterEnabled && state.mode === 'cinematic';
+	const sessionOff = useSuperRisoSessionOff();
+	const on = state.postProcessingEnabled.superRiso && !sessionOff && state.fxMasterEnabled && state.mode === 'cinematic';
 	useCanvasWait(preparing && on, { title: TITLE[state.postProcessing.superRiso.technique], hint: 'fx.superRiso.preparing.hint', endAtOnce: preparing });
 	return null;
 }
