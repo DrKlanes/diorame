@@ -34,11 +34,11 @@ describe('reducer · humo', () => {
 	beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-15T12:00:00.000Z')); });
 	afterEach(() => { vi.useRealTimers(); });
 
-	it('el catálogo cubre exactamente las acciones del reducer (95 desde v3.26.117: PERFECT_QUICKSHAPE)', () => {
+	it('el catálogo cubre exactamente las acciones del reducer (96 desde v3.27.9: CLEAR_DRAW_MODES)', () => {
 		const cases = reducerCases();
 		const covered = [...new Set(CATALOGUE.map(e => e.action.type))].sort();
 		expect(covered).toEqual(cases);
-		expect(cases).toHaveLength(95);
+		expect(cases).toHaveLength(96);
 	});
 
 	it.each(CATALOGUE.map(e => [e.label, e] as const))('%s corre sobre un estado con contenido', (_label, entry) => {

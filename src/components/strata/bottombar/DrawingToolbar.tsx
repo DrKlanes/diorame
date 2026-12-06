@@ -4,7 +4,7 @@ import { DiPill, DiVSep } from '../../../design-system';
 import { DiActionButton } from '../../../design-system';
 import { ToolBtn, BrushModeButton } from './_shared';
 import type { ToolType } from '../StrataContext';
-import { isLayerEmpty } from '../../../utils/animationFrames';
+import { useLayerInk } from '../../../hooks/useLayerInk';
 import { useTranslation } from '../../../i18n';
 
 interface DrawingToolbarProps { dark: boolean; }
@@ -63,7 +63,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 
 	const setTool = (t: ToolType) => dispatch({ type: 'SET_TOOL', payload: t });
 
-	const layerIsEmpty = isLayerEmpty(state, state.currentLayerIndex);
+	const layerHasInk = useLayerInk();
 
 	const modifiers = MODIFIERS_BY_TOOL[tool] ?? [];
 	const hasModifiers = modifiers.length > 0;
@@ -121,7 +121,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 						activeStyle="wash"
 						iconWeight="secondary"
 						tooltip={t(mod.tooltipKey)}
-						disabled={isPlaybackLocked || (layerIsEmpty && (mod.field === 'isDrawInside' || mod.field === 'isDrawBehind')) || (mod.field === 'quickShapePerfect' && !state.quickShapeEnabled)}
+						disabled={isPlaybackLocked || (!layerHasInk && (mod.field === 'isDrawInside' || mod.field === 'isDrawBehind')) || (mod.field === 'quickShapePerfect' && !state.quickShapeEnabled)}
 					/>
 				))}
 				{tool === 'brush' && <><DiVSep dark={dark} /><BrushModeButton dark={dark} /></>}

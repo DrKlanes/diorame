@@ -4,11 +4,9 @@ import { measureTextBlock, boxCorners } from '../../../utils/textMetrics';
 import { textMatrix } from '../../../utils/textTransform';
 import { paintShapeRun } from './renderShapeRun';
 
-export const getLayerBoundingBox = (shapes: Shape[]) => {
-	if (shapes.length === 0) return null;
-
-	// First, get rough bounds from all non-eraser shapes to size the temp canvas
-	let roughMinX = Infinity, roughMaxX = -Infinity, roughMinY = Infinity, roughMaxY = -Infinity;
+// Bounds of the non-eraser geometry plus padding for line thickness and effects; null when there is none.
+const roughInkBounds = (shapes: Shape[]) => {
+	let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
 	shapes.forEach(s => {
 		if (s.isEraser) return; // Skip erasers for rough bounds
@@ -17,21 +15,83 @@ export const getLayerBoundingBox = (shapes: Shape[]) => {
 			? [...s.points, ...boxCorners(measureTextBlock(s).ink, s.points[0], textMatrix(s))]
 			: s.points;
 		extent.forEach(p => {
-			if (p.x < roughMinX) roughMinX = p.x;
-			if (p.x > roughMaxX) roughMaxX = p.x;
-			if (p.y < roughMinY) roughMinY = p.y;
-			if (p.y > roughMaxY) roughMaxY = p.y;
+			if (p.x < minX) minX = p.x;
+			if (p.x > maxX) maxX = p.x;
+			if (p.y < minY) minY = p.y;
+			if (p.y > maxY) maxY = p.y;
 		});
 	});
 
-	if (roughMinX === Infinity) return null;
+	if (minX === Infinity) return null;
 
-	// Add padding for line thickness and effects
 	const padding = 100;
-	roughMinX -= padding;
-	roughMinY -= padding;
-	roughMaxX += padding;
-	roughMaxY += padding;
+	return { minX: minX - padding, minY: minY - padding, maxX: maxX + padding, maxY: maxY + padding };
+};
+
+// Paints one shape of a layer with its real composite operation, origin at (ox, oy) and scaled by k (1 = world pixels).
+const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: number, oy: number, k: number) => {
+	const localPoints = s.points.map(p => ({ x: (p.x - ox) * k, y: (p.y - oy) * k }));
+
+	if (s.type === 'text' && s.text && localPoints.length > 0) {
+		// Text rendering: same layout as renderTextShape (font, spacing, lines, matrix around the anchor)
+		const layout = layoutText(s, s.fontSize || 40);
+		tempCtx.font = layout.font;
+		// @ts-ignore - letterSpacing is standard in modern browsers but TS might not know
+		tempCtx.letterSpacing = layout.letterSpacing;
+		tempCtx.fillStyle = s.color;
+		tempCtx.textAlign = layout.align;
+		tempCtx.textBaseline = 'middle';
+
+		if (s.isEraser) {
+			tempCtx.globalCompositeOperation = 'destination-out';
+		} else if (s.isDrawBehind) {
+			tempCtx.globalCompositeOperation = 'destination-over';
+		} else if (s.isDrawInside) {
+			tempCtx.globalCompositeOperation = 'source-atop';
+		} else {
+			tempCtx.globalCompositeOperation = 'source-over';
+		}
+
+		tempCtx.save();
+		const [a, b, c, d] = textMatrix(s);
+		tempCtx.transform(a * k, b * k, c * k, d * k, localPoints[0].x, localPoints[0].y);
+		layout.lines.forEach(line => {
+			tempCtx.fillText(line.text, 0, line.y);
+		});
+		tempCtx.restore();
+	} else if (localPoints.length > 0) {
+		// Stroke rendering
+		if (s.isEraser) {
+			tempCtx.globalCompositeOperation = 'destination-out';
+			tempCtx.fillStyle = '#000000';
+		} else if (s.isDrawBehind) {
+			tempCtx.globalCompositeOperation = 'destination-over';
+			tempCtx.fillStyle = s.color;
+		} else if (s.isDrawInside) {
+			tempCtx.globalCompositeOperation = 'source-atop';
+			tempCtx.fillStyle = s.color;
+		} else {
+			tempCtx.globalCompositeOperation = 'source-over';
+			tempCtx.fillStyle = s.color;
+		}
+
+		tempCtx.beginPath();
+		tempCtx.moveTo(localPoints[0].x, localPoints[0].y);
+		for (let i = 1; i < localPoints.length; i++) {
+			tempCtx.lineTo(localPoints[i].x, localPoints[i].y);
+		}
+		tempCtx.closePath();
+		tempCtx.fill();
+	}
+};
+
+export const getLayerBoundingBox = (shapes: Shape[]) => {
+	if (shapes.length === 0) return null;
+
+	// First, get rough bounds from all non-eraser shapes to size the temp canvas
+	const rough = roughInkBounds(shapes);
+	if (!rough) return null;
+	const { minX: roughMinX, minY: roughMinY, maxX: roughMaxX, maxY: roughMaxY } = rough;
 
 	const width = roughMaxX - roughMinX;
 	const height = roughMaxY - roughMinY;
@@ -44,61 +104,7 @@ export const getLayerBoundingBox = (shapes: Shape[]) => {
 	if (!tempCtx) return null;
 
 	// Render all shapes with proper composite operations
-	paintShapeRun(tempCtx, shapes, (tempCtx, s) => {
-		const localPoints = s.points.map(p => ({ x: p.x - roughMinX, y: p.y - roughMinY }));
-
-		if (s.type === 'text' && s.text && localPoints.length > 0) {
-			// Text rendering: same layout as renderTextShape (font, spacing, lines, matrix around the anchor)
-			const layout = layoutText(s, s.fontSize || 40);
-			tempCtx.font = layout.font;
-			// @ts-ignore - letterSpacing is standard in modern browsers but TS might not know
-			tempCtx.letterSpacing = layout.letterSpacing;
-			tempCtx.fillStyle = s.color;
-			tempCtx.textAlign = layout.align;
-			tempCtx.textBaseline = 'middle';
-
-			if (s.isEraser) {
-				tempCtx.globalCompositeOperation = 'destination-out';
-			} else if (s.isDrawBehind) {
-				tempCtx.globalCompositeOperation = 'destination-over';
-			} else if (s.isDrawInside) {
-				tempCtx.globalCompositeOperation = 'source-atop';
-			} else {
-				tempCtx.globalCompositeOperation = 'source-over';
-			}
-
-			tempCtx.save();
-			const [a, b, c, d] = textMatrix(s);
-			tempCtx.transform(a, b, c, d, localPoints[0].x, localPoints[0].y);
-			layout.lines.forEach(line => {
-				tempCtx.fillText(line.text, 0, line.y);
-			});
-			tempCtx.restore();
-		} else if (localPoints.length > 0) {
-			// Stroke rendering
-			if (s.isEraser) {
-				tempCtx.globalCompositeOperation = 'destination-out';
-				tempCtx.fillStyle = '#000000';
-			} else if (s.isDrawBehind) {
-				tempCtx.globalCompositeOperation = 'destination-over';
-				tempCtx.fillStyle = s.color;
-			} else if (s.isDrawInside) {
-				tempCtx.globalCompositeOperation = 'source-atop';
-				tempCtx.fillStyle = s.color;
-			} else {
-				tempCtx.globalCompositeOperation = 'source-over';
-				tempCtx.fillStyle = s.color;
-			}
-
-			tempCtx.beginPath();
-			tempCtx.moveTo(localPoints[0].x, localPoints[0].y);
-			for (let i = 1; i < localPoints.length; i++) {
-				tempCtx.lineTo(localPoints[i].x, localPoints[i].y);
-			}
-			tempCtx.closePath();
-			tempCtx.fill();
-		}
-	});
+	paintShapeRun(tempCtx, shapes, (tempCtx, s) => paintBoundsShape(tempCtx, s, roughMinX, roughMinY, 1));
 
 	// Scan pixels to find actual visible bounds
 	const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
@@ -140,4 +146,35 @@ export const getLayerBoundingBox = (shapes: Shape[]) => {
 		cx: (worldMinX + worldMaxX) / 2,
 		cy: (worldMinY + worldMaxY) / 2
 	};
+};
+
+// Longest side of the canvas the ink scan paints on, and the alpha (of 255) from which a pixel counts as ink: a stroke
+// 1 px thin on a 4000 px layer still covers ~6 % of its reduced pixel, and the faint fringe an eraser leaves does not.
+const INK_SCAN_MAX_SIDE = 1024;
+const INK_SCAN_MIN_ALPHA = 12;
+
+/**
+ * Whether the layer still shows any ink: its shapes painted in order with their real composite operations (erasers,
+ * draw inside / behind, isolated groups), at reduced resolution, stopping at the first visible pixel. Costs one paint
+ * of the layer: call it when the layer changes, never per frame.
+ */
+export const layerHasVisibleInk = (shapes: Shape[]): boolean => {
+	const rough = roughInkBounds(shapes);
+	if (!rough) return false;
+	const { minX, minY, maxX, maxY } = rough;
+	const k = Math.min(1, INK_SCAN_MAX_SIDE / Math.max(maxX - minX, maxY - minY));
+
+	const canvas = document.createElement('canvas');
+	canvas.width = Math.max(1, Math.ceil((maxX - minX) * k));
+	canvas.height = Math.max(1, Math.ceil((maxY - minY) * k));
+	const ctx = canvas.getContext('2d', { willReadFrequently: true });
+	if (!ctx) return true;
+
+	paintShapeRun(ctx, shapes, (c, s) => paintBoundsShape(c, s, minX, minY, k));
+
+	const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+	for (let i = 3; i < data.length; i += 4) {
+		if (data[i] >= INK_SCAN_MIN_ALPHA) return true;
+	}
+	return false;
 };

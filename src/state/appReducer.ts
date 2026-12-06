@@ -15,7 +15,7 @@ import { startTextSession, updateTextSession, commitTextSession, cancelTextSessi
 import { addShape, addShapes, addQuickShape, perfectQuickShapeShapes } from './shapes';
 import { setMode, updateCamera, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
 import { setDrawingZoom, resetDrawingView, setFormat, setViewportSize, completeFitToView, toggleGrid } from './drawView';
-import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
+import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
 import { markClean, projectSaved, setProjectName, duplicateProject, clearCanvas } from './project';
 import type { AppState } from '../types/strataTypes';
@@ -35,6 +35,7 @@ export function appReducer(state: AppState, action: Action): AppState {
 		case 'TOGGLE_GRID': return toggleGrid(state); // Moved to state/drawView.ts
 		case 'TOGGLE_DRAW_BEHIND': return toggleDrawBehind(state); // Moved to state/tool.ts
 		case 'TOGGLE_DRAW_INSIDE': return toggleDrawInside(state); // Moved to state/tool.ts
+		case 'CLEAR_DRAW_MODES': return clearDrawModes(state); // Moved to state/tool.ts
 		case 'TOGGLE_ORGANIC_MODE': return toggleOrganicMode(state); // Moved to state/tool.ts
 		case 'TOGGLE_BLOB_SMOOTHING': return toggleBlobSmoothing(state); // Moved to state/tool.ts
 		case 'TOGGLE_QUICKSHAPE': return toggleQuickShape(state);

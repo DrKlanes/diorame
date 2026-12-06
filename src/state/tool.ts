@@ -63,6 +63,13 @@ export function toggleDrawInside(state: AppState): AppState {
 	};
 }
 
+// The active layer lost its visible ink (useLayerInk): Draw Inside / Behind go back to the normal mode. Same state back
+// when neither is on, so the effect that dispatches it can never loop. No undo step, no dirty: the modes are not saved.
+export function clearDrawModes(state: AppState): AppState {
+	if (!state.isDrawInside && !state.isDrawBehind) return state;
+	return { ...state, isDrawInside: false, isDrawBehind: false };
+}
+
 export function toggleOrganicMode(state: AppState): AppState {
 	return {
 		...state,

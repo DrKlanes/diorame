@@ -111,6 +111,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'TOGGLE_SYMMETRY', action: { type: 'TOGGLE_SYMMETRY' } },
 	{ label: 'TOGGLE_DRAW_BEHIND', action: { type: 'TOGGLE_DRAW_BEHIND' } },
 	{ label: 'TOGGLE_DRAW_INSIDE', action: { type: 'TOGGLE_DRAW_INSIDE' } },
+	{ label: 'CLEAR_DRAW_MODES', setup: [{ type: 'TOGGLE_DRAW_INSIDE' }], action: { type: 'CLEAR_DRAW_MODES' } },
 	{ label: 'TOGGLE_ORGANIC_MODE', action: { type: 'TOGGLE_ORGANIC_MODE' } },
 	{ label: 'TOGGLE_BLOB_SMOOTHING', action: { type: 'TOGGLE_BLOB_SMOOTHING' } },
 	{ label: 'TOGGLE_QUICKSHAPE', action: { type: 'TOGGLE_QUICKSHAPE' } },

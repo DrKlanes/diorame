@@ -91,6 +91,7 @@ export type Action =
 	| { type: 'INIT_CINEMA_VIEW'; payload: { focalLength: number; viewZoomOffset: number; layerSpacingFactor: number; cinematicType: CinematicType } }
 	| { type: 'TOGGLE_DRAW_BEHIND' }
 	| { type: 'TOGGLE_DRAW_INSIDE' }
+	| { type: 'CLEAR_DRAW_MODES' }
 	| { type: 'TOGGLE_ORGANIC_MODE' }
 	| { type: 'TOGGLE_BLOB_SMOOTHING' }
 	| { type: 'TOGGLE_QUICKSHAPE' }
