@@ -248,6 +248,10 @@ export type AnimationRecordOptions = {
  *   5. recorder.onstop stops playback and downloads the blob.
  *
  * onFinish is called inside recorder.onstop (async) and on error.
+ *
+ * `watchSuperRiso` (v3.27.8, superRiso/exportWait.ts): the recording is of the live canvas, so if Super Riso fails while it
+ * lasts the rest would go out without the effect — the recording stops there and no file is written (the notice is
+ * SuperRisoHealth's). It returns «stop watching».
  */
 export const exportAsMP4 = (
 	canvas: HTMLCanvasElement,
@@ -257,7 +261,9 @@ export const exportAsMP4 = (
 	t: TFunction,
 	mode: AppMode,
 	animation?: AnimationRecordOptions,
+	watchSuperRiso?: (onFail: () => void) => () => void,
 ): void => {
+	let unwatch: (() => void) | undefined;
 	try {
 		const stream = canvas.captureStream(60);
 		let mimeType = 'video/webm;codecs=vp9';
@@ -270,6 +276,17 @@ export const exportAsMP4 = (
 
 		const recorder = new MediaRecorder(stream, { mimeType });
 		recordedChunksRef.current = [];
+		let failed = false;
+		let timer: ReturnType<typeof setTimeout> | null = null;
+		unwatch = watchSuperRiso?.(() => {
+			failed = true;
+			if (timer) clearTimeout(timer);
+			if (recorder.state !== 'inactive') { recorder.stop(); return; }
+			// not recording yet (the pre-roll, or it had failed before starting): nothing to stop
+			if (animation) animation.dispatch({ type: 'SET_ANIMATION_PLAYING', payload: false });
+			onFinish();
+		});
+		if (failed) return;
 		recorder.ondataavailable = (e) => {
 			if (e.data.size > 0) recordedChunksRef.current.push(e.data);
 		};
@@ -278,6 +295,8 @@ export const exportAsMP4 = (
 			if (animation) {
 				animation.dispatch({ type: 'SET_ANIMATION_PLAYING', payload: false });
 			}
+			unwatch?.();
+			if (failed) { recordedChunksRef.current = []; onFinish(); return; }
 			const blob = new Blob(recordedChunksRef.current, { type: mimeType });
 			const displayName = projectName === UNTITLED_PROJECT_SENTINEL
 				? t('topbar.file.untitledProject')
@@ -300,19 +319,20 @@ export const exportAsMP4 = (
 			animation.dispatch({ type: 'SET_ANIMATION_PLAYING', payload: false });
 			animation.dispatch({ type: 'SET_CURRENT_LAYER', payload: animation.firstFrameIndex });
 			// 2-4. Pre-roll, then record + start playback, then stop after `loops` cycles.
-			setTimeout(() => {
+			timer = setTimeout(() => {
 				recorder.start();
 				// Start playback AFTER capture begins: the first ADVANCE fires one
 				// period later, so frame[0] is captured for its full period.
 				animation.dispatch({ type: 'SET_ANIMATION_PLAYING', payload: true });
-				setTimeout(() => { recorder.stop(); }, durationMs);
+				timer = setTimeout(() => { recorder.stop(); }, durationMs);
 			}, ANIMATION_SETTLE_MS);
 		} else {
 			recorder.start();
-			setTimeout(() => { recorder.stop(); }, STATIC_RECORD_MS);
+			timer = setTimeout(() => { recorder.stop(); }, STATIC_RECORD_MS);
 		}
 	} catch (e) {
 		console.error("Export MP4 failed", e);
+		unwatch?.();
 		// On error, ensure playback doesn't keep running.
 		if (animation) {
 			animation.dispatch({ type: 'SET_ANIMATION_PLAYING', payload: false });

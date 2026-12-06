@@ -59,8 +59,8 @@ Super Riso…» y tiene «Cancelar».
 **Resto abierto:**
 - **Riso recién encendido:** la primera exportación sigue costando ~1,0 s de hilo (0,6 s con todo compilado): ~0,4 s de primer
   uso tras terminar el enlace. No es una compilación en curso; la espera no lo cubre.
-- **Vídeo (MP4)** graba el lienzo en vivo y no pasa por la espera: si se lanza mientras la técnica compila, los primeros
-  segundos salen sin el efecto.
+- ~~**Vídeo (MP4)** graba el lienzo en vivo y no pasa por la espera~~ — resuelto en v3.27.8: usa la misma espera y, si Super
+  Riso falla mientras graba, se cancela sin archivo (informe al final de la entrada siguiente).
 - **Sin `KHR_parallel_shader_compile` o sin worker** el motor no puede preguntar sin esperar: la exportación va como antes
   (primer uso bloqueante). Tras 90 s de espera también sigue adelante así (no debe colgarse).
 - iPad / Metal sin medir.
@@ -137,6 +137,13 @@ y 0,39–0,40 s después; Riso 0,40 s y 0,13–0,14 s); Safari / iPad / Firefox 
   pasada por caso, `srexport.mjs`, RTX 5070 Ti] Fotocopia con perfil nuevo: **efecto a los 9,5 s, hueco máximo entre frames 50 ms**
   (562 frames; v3.27.6: 12,8–14,9 s); **2.ª sesión del mismo perfil: 0,22 s**. Controles: Riso 0,37 s, Stencil 0,91 s; PNG lanzado
   1,5 s después de elegir Fotocopia: archivo a los 8,6 s del clic, 488 frames, tarea más larga 239 ms.
+- **B · v3.27.8 — el vídeo (MP4)** usa la espera de `exportWait.ts` y `watchSuperRisoRecording` lo cancela si Super Riso falla
+  mientras graba: sin archivo, con el aviso de exportación cancelada. Dos tests nuevos. [VERIFICADO en el navegador integrado,
+  una vez: Fotocopia se ve, PNG y MP4 se exportan, y un fallo forzado a los 2 s de grabación no deja archivo.]
+- **Queda:** una sola pasada por caso (no es la tabla de ≥ 3 de v3.27.5); el contenido del MP4 sin mirar (pestaña en segundo
+  plano, `rAF` a 1 fps) y sin test del lado `MediaRecorder` de `exportAsMP4`; un MP4 lanzado en el primer uso bloqueante (sin
+  worker o sin extensión) empieza a grabar al dar el motor el «listo», no al verse el efecto [POR CONFIRMAR]; iPad / Metal /
+  Safari sin medir; (c) trocear `FS_XCOLOR` sigue siendo lo único que acorta los ~9,5 s (Lab primero).
 
 ### Abrir un `.dior` grande bloquea el hilo principal — resuelto en v3.27.4, con resto
 

@@ -5,10 +5,12 @@
 // it: ONE main-thread task of 8.2–11.3 s, and the progress modal could not even paint.
 // Here the export asks instead (Engine.ready() polls, it never waits), every POLL_MS, and runs when the answer is yes. The
 // export progress modal says what it is waiting for and can cancel (modals/ExportProgressV2.tsx).
+// v3.27.8: the video (MP4) records the live canvas instead of rendering frames, and waits the same way — launched while the
+// technique compiled, its first seconds went out without the effect. While it records, watchSuperRisoRecording() below.
 
 import type { AppState } from '../../../../types/strataTypes';
 import { getSuperRiso } from './flag';
-import { failureEpoch, getSuperRisoFailure, isSuperRisoSessionOff, reportSuperRisoFailure } from './failure';
+import { failureEpoch, getSuperRisoFailure, isSuperRisoSessionOff, reportSuperRisoFailure, subscribeSuperRisoFailure } from './failure';
 
 export const POLL_MS = 100;
 /** After this long the export goes ahead anyway, with the blocking first use of before: it must never hang. */
@@ -80,4 +82,27 @@ export function whenSuperRisoExportReady(state: FxState, go: () => void, onCance
 	setWaiting(true);
 	timer = setTimeout(ask, POLL_MS);
 	return end;
+}
+
+/**
+ * A recording of the live canvas (the MP4) whose frames carry Super Riso: `onFail` runs, once, if Super Riso fails while it
+ * lasts (or had just failed) — from there on the canvas shows the drawing without the effect, so there must be no file. The
+ * failure is marked as an export's: the notice says the export was cancelled too (fx/SuperRisoHealth.tsx).
+ * @returns stop watching (the recording ended)
+ */
+export function watchSuperRisoRecording(state: FxState, onFail: () => void): () => void {
+	if (!exportUsesSuperRiso(state)) return () => {};
+	const epoch = failureEpoch();
+	const failed = () => {
+		const f = getSuperRisoFailure();
+		if (f) reportSuperRisoFailure(f.kind, 'while a video was being recorded', undefined, true);
+		onFail();
+	};
+	if (getSuperRisoFailure()) { failed(); return () => {}; }
+	const off = subscribeSuperRisoFailure(() => {
+		if (failureEpoch() === epoch) return;   // other news of the store (taken, switched off for the session)
+		off();
+		failed();
+	});
+	return off;
 }

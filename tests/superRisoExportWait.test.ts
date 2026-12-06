@@ -2,12 +2,15 @@
 // An export that does not involve Super Riso, or whose engine is ready, must run inside the call (nothing changes for it);
 // one that is not ready must run later, exactly once, and never after a cancel, a failure or being abandoned.
 // Not covered here: the engine's own answer (Engine.ready) and the modal (browser checks, tools/load-timing/srexport.mjs).
+// v3.27.8: the video (MP4) records the live canvas; while it records, a failure of Super Riso must cancel it (no file).
+// Not covered here: the MediaRecorder side of exportAsMP4 (browser check).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
 	whenSuperRisoExportReady, exportUsesSuperRiso, isSuperRisoExportWaiting, subscribeSuperRisoExportWait, cancelSuperRisoExportWait,
+	watchSuperRisoRecording,
 	POLL_MS, GIVE_UP_MS,
 } from '../src/components/strata/canvas/superRiso/exportWait';
-import { reportSuperRisoFailure, takeSuperRisoFailure, getSuperRisoFailure, watchSuperRisoExport } from '../src/components/strata/canvas/superRiso/failure';
+import { reportSuperRisoFailure, takeSuperRisoFailure, getSuperRisoFailure, watchSuperRisoExport, setSuperRisoSessionOff } from '../src/components/strata/canvas/superRiso/failure';
 
 type Fx = Parameters<typeof exportUsesSuperRiso>[0];
 const fx = (over: Partial<{ mode: string; fxMasterEnabled: boolean; superRiso: boolean }> = {}): Fx => ({
@@ -126,5 +129,37 @@ describe('super riso export wait', () => {
 		expect(go1).not.toHaveBeenCalled();
 		expect(go2).toHaveBeenCalledTimes(1);
 		expect(cancel2).not.toHaveBeenCalled();
+	});
+
+	it('a recording of the live canvas (MP4): Super Riso failing while it lasts cancels it, once, and the failure says it was in an export', () => {
+		const missed = watchSuperRisoExport();
+		const notInvolved = vi.fn(), ended = vi.fn(), onFail = vi.fn();
+		watchSuperRisoRecording(fx({ superRiso: false }), notInvolved);   // Super Riso off: nobody watches
+		watchSuperRisoRecording(fx(), ended)();                           // the recording ended before the failure
+		watchSuperRisoRecording(fx(), onFail);
+		// other news of the failure store are not a failure
+		setSuperRisoSessionOff(true);
+		setSuperRisoSessionOff(false);
+		expect(onFail).not.toHaveBeenCalled();
+		expect(missed()).toBe(false);
+
+		reportSuperRisoFailure('context', 'forced, in the live view');
+		expect(onFail).toHaveBeenCalledTimes(1);
+		expect(getSuperRisoFailure()).toEqual({ kind: 'context', inExport: true });
+		expect(missed()).toBe(true);
+		// once: neither the UI taking it nor a later failure calls again
+		takeSuperRisoFailure();
+		reportSuperRisoFailure('shader', 'forced, later');
+		expect(onFail).toHaveBeenCalledTimes(1);
+		expect(notInvolved).not.toHaveBeenCalled();
+		expect(ended).not.toHaveBeenCalled();
+	});
+
+	it('a recording that starts with a failure the UI has not taken yet is cancelled at once', () => {
+		reportSuperRisoFailure('shader', 'forced, the frame before');
+		const onFail = vi.fn();
+		watchSuperRisoRecording(fx(), onFail);
+		expect(onFail).toHaveBeenCalledTimes(1);
+		expect(getSuperRisoFailure()).toEqual({ kind: 'shader', inExport: true });
 	});
 });
