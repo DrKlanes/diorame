@@ -1,25 +1,35 @@
-// Super Riso — fills Chrome's shader cache without blocking the page (v3.26.116).
-// The live engine waits for its programs WITHOUT blocking (COMPLETION_STATUS_KHR, Lab v23.31: engine.ready). Measured on
-// v3.26.116 (RTX 5070 Ti, ANGLE / D3D11, 3 sessions per profile): a program whose link finished before anyone asked for it never
-// reached the browser's shader disk cache, so EVERY session compiled Fotocopia cold again (9.6–10 s without the effect, against
-// 0.15 s from the second session with the blocking first use). REFERENCE.md §14, trap 11. What did reach the cache is a link
-// waited for while pending — so a worker does exactly that with the same sources, blocking only its own thread, and the next
-// session finds the programs ready. The page asks the GPU process nothing until the worker is done: run in parallel, its status
-// polls queued behind the worker's shader translation (blocks of 270–450 ms measured). Without Worker + OffscreenCanvas
-// WebGL2, engine.ready() falls back to the blocking first use of v3.26.115, which does fill the cache.
+// Super Riso — fills Chrome's shader cache without blocking the page (v3.26.116) nor holding its frames back (6 Dec 2026).
+// The live engine waits for its programs WITHOUT blocking (COMPLETION_STATUS_KHR, Lab v23.31: engine.ready), and a program
+// linked that way never reaches the browser's shader disk cache: EVERY session compiled Fotocopia cold again (9.4–14 s without
+// the effect, against 0.2 s). REFERENCE.md §14, trap 11. Why (Chromium's source, then measured): with
+// KHR_parallel_shader_compile enabled, linkProgram carries a completion query and it is the GPU process that resolves the link
+// when the query completes — outside the window in which a finished binary is also written to disk. A link resolved by a
+// command of the page (LINK_STATUS) is written. So a worker links the same sources in a context where the extension is NOT
+// enabled yet (no query), enables it afterwards only to ask COMPLETION_STATUS_KHR, and asks LINK_STATUS once a program is
+// complete: that resolves it and the next session finds it ready. Up to v3.27.4 the worker waited for each link with a
+// blocking LINK_STATUS instead: the cache was filled too, but that wait held the GPU process, which presents every frame of
+// the page — no frames for ~10 s while Fotocopia compiled (tools/load-timing/README.md). Do not enable the extension before
+// linkProgram here, and do not drop the LINK_STATUS: either way the programs stop reaching the disk and nothing fails.
+// The page asks the GPU process nothing until the worker is done: run in parallel, its status polls queued behind the worker's
+// shader translation (blocks of 270–450 ms measured). Without Worker + OffscreenCanvas WebGL2, engine.ready() falls back to
+// the blocking first use of v3.26.115, which does fill the cache; without the extension in the worker, LINK_STATUS waits.
 // The VS, the attribute binding and the sources must be those of engine.compile(): the cache is keyed by them.
 
 const CODE = `onmessage = e => {
 	const { vs, list } = e.data; let gl = null;
 	try { gl = new OffscreenCanvas(1, 1).getContext('webgl2'); } catch (_) {}
 	if (!gl) { postMessage(0); return; }
-	gl.getExtension('KHR_parallel_shader_compile');
-	const progs = list.map(fs => { const p = gl.createProgram();
+	const left = new Set(list.map(fs => { const p = gl.createProgram();
 		for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
-		gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return p; });
-	for (const p of progs) gl.getProgramParameter(p, gl.LINK_STATUS);
-	const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
-	postMessage(1);
+		gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); return p; }));
+	const par = gl.getExtension('KHR_parallel_shader_compile');
+	const ask = () => {
+		for (const p of left) if (!par || gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) { gl.getProgramParameter(p, gl.LINK_STATUS); left.delete(p); }
+		if (left.size) { setTimeout(ask, 50); return; }
+		const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+		postMessage(1);
+	};
+	ask();
 };`;
 
 const sent = new Set<string>();

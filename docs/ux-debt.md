@@ -56,25 +56,70 @@ Super Riso…» y tiene «Cancelar».
   (primer uso bloqueante). Tras 90 s de espera también sigue adelante así (no debe colgarse).
 - iPad / Metal sin medir.
 
-### Mientras una técnica compila en frío, la pantalla no recibe frames (~9 s) — detectado el 6 dic 2026, sin tocar
+### Mientras una técnica compila en frío, la pantalla no recibe frames (~10 s) — candidata local del 6 dic 2026, pendiente de Moisés
 
-[VERIFICADO en escritorio: RTX 5070 Ti, ANGLE / D3D11, Chrome headless y con ventana, perfil nuevo, 3/3. Otras GPU e iPad sin
-medir.] Desde v3.26.116 el hilo principal queda libre mientras Fotocopia compila por primera vez (ninguna tarea larga), pero
-**la página no pinta**: tras elegir Fotocopia salieron frames a los 13–229 ms y el siguiente a los 9 063 ms (hueco de 8,8–9,2 s).
-Los clics y los temporizadores sí se atienden; lo que no llega a la pantalla es nada de lo que cambia — tampoco la espera de
-lienzo («Calentando la fotocopiadora…», que sale al segundo) ni el «Preparando Super Riso…» de una exportación: están en el
-DOM y se ven cuando la compilación termina.
+[VERIFICADO en escritorio: RTX 5070 Ti, ANGLE / D3D11, Chrome headless y con ventana, perfiles nuevos, ≥ 3 pasadas por caso,
+`tools/load-timing/srexport.mjs --noexport`; tabla completa en `tools/load-timing/README.md`. Otras GPU e iPad sin medir.]
+Desde v3.26.116 el hilo principal queda libre mientras Fotocopia compila por primera vez, pero **la página no pintaba**: hueco
+de 9,1–13,3 s entre dos frames (9 pasadas), con la espera de lienzo («Calentando la fotocopiadora…») y el «Preparando Super
+Riso…» de una exportación en el DOM pero sin llegar a la pantalla.
 
-**Causa medida:** el calentador de la caché de shaders (`superRiso/shaderCache.ts`) espera cada enlace con un `LINK_STATUS`
-bloqueante en su worker, y esa espera retiene el proceso de GPU, que es quien presenta los frames de toda la página. Con el
-calentador anulado (`srexport.mjs --nowarm`): 561 frames en los mismos 9,6 s, hueco máximo 67 ms.
+**Causa medida:** el calentador de la caché de shaders (`superRiso/shaderCache.ts`) esperaba cada enlace con un `LINK_STATUS`
+bloqueante en su worker, y esa espera retiene el proceso de GPU, que presenta los frames de toda la página.
 
-**Por qué no se ha tocado:** el calentador existe porque sin esa espera bloqueante los programas no llegaban a la caché de
-disco y CADA sesión compilaba Fotocopia en frío (REFERENCE.md §14, trampa 11 (b), medido en v3.26.116). Cambiarlo es elegir
-entre «pantalla quieta ~9 s la primera vez» y «compilar en frío en cada sesión», o encontrar una tercera vía (¿cebar la caché
-después, con la pestaña en reposo?, ¿trocear `FS_XCOLOR`, que es quien tarda?): pide medir 2.ª y 3.ª sesión por perfil y,
-para `FS_XCOLOR`, pasar antes por el Lab. Solo ocurre la primera vez de cada técnica en un navegador (y tras un deploy que
-cambie shaders).
+**Por qué el calentador necesitaba bloquear, y la salida** [mecanismo leído en el código de Chromium `main` el 6 dic 2026 y
+coherente con todas las medidas; POR CONFIRMAR paso a paso]: con `KHR_parallel_shader_compile` activada, `linkProgram` lleva
+una consulta de finalización y es el proceso de GPU quien resuelve el enlace al completarse, fuera del tramo en que un binario
+terminado se escribe también en disco: se queda en memoria y la sesión siguiente compila en frío. Un enlace que resuelve una
+orden de la página (`LINK_STATUS`) sí se escribe. **El orden lo decide todo:** si el worker enlaza ANTES de activar la extensión,
+no hay consulta; la activa después solo para preguntar `COMPLETION_STATUS_KHR` sin esperar, y pide `LINK_STATUS` cuando el
+programa ya está completo. Nadie bloquea y el binario llega a disco.
+
+**Alternativas medidas** (hueco entre frames en la 1.ª sesión · efecto en la 1.ª · efecto en la 2.ª y 3.ª del mismo perfil):
+
+| | Hueco | Efecto, 1.ª sesión | Efecto, 2.ª / 3.ª | Veredicto |
+|---|---|---|---|---|
+| Antes (v3.27.4) | 9,1–13,3 s | 9,5–13,8 s | 0,16–0,37 s | pantalla quieta |
+| (a) Cebar después, con el efecto ya en pantalla | 33–67 ms | 9,1–9,9 s | 9,1–9,6 s | **descartada**: el worker tardío encuentra los programas en la memoria del proceso de GPU (15 ms) y no escribe nada en disco |
+| (b) Worker que pregunta `COMPLETION_STATUS_KHR` con la extensión activada | 33–50 ms | 13,9–14,1 s | 13,6–14,1 s | **descartada**: frío en cada sesión |
+| (b′) Worker que enlaza antes de activar la extensión — **la candidata** | 33–83 ms | 12,8–14,9 s | 0,18–0,25 s | quita el hueco y mantiene la caché; el efecto llega **2–4 s más tarde** la primera vez |
+| (b′) + la página emite sus programas cuando el worker acaba (prototipo, toca `engine.ts`) | 33–83 ms | 9,2–10,3 s | 0,17–0,28 s | lo mismo **sin el retraso** (una sola compilación de `FS_XCOLOR` en vez de dos a la vez) |
+| (c) Trocear `FS_XCOLOR` | — | — | — | sin medir: pasa por el Lab (abajo) |
+
+**Recomendación:** (b′) — commit local sin subir, solo `shaderCache.ts`, sin tocar shaders ni el motor —, y a continuación el
+paso de `engine.ts` para que la primera vez no tarde más que hoy. Con la candidata, exportar mientras compila recibe 830 frames
+entre el clic y el archivo (antes ninguno) y el modal y la espera de lienzo se ven; el archivo llega a los 14,4 s (antes
+8,5–9,1 s), el mismo retraso que el efecto.
+
+**Lo que decide Moisés en `localhost:3000`** (perfil de Chrome nuevo o ventana de invitado, escena de ejemplo → Cine → Super
+Riso → Fotocopia): si la espera viva («Calentando la fotocopiadora…» animada, paneles que responden) compensa 2–4 s más la
+primera vez, o si se espera al paso de `engine.ts` para publicar las dos cosas juntas.
+
+**El paso de `engine.ts` (propuesto, no hecho):** `compile()` apunta el programa y lo emite cuando el calentador ha terminado
+con esas fuentes; el enlace de la página sale entonces de la memoria del proceso de GPU (~0,2 s). Pide: que el motor de
+exportación espere al mismo calentador en vez de compilar a la vez (hoy `warmShaderCache` le responde al instante si las
+fuentes ya se enviaron), y que el primer uso bloqueante (sin worker o sin extensión) siga emitiendo en el acto. No es el núcleo
+de `StrataCanvas` ni el gancho `beginSuperRisoFrame`, pero cambia cuándo emite el motor: con plan y GO.
+
+**(c) Trocear `FS_XCOLOR` (Lab primero, sin medir):** es el único camino que acorta la espera en sí (9–10 s de un solo
+programa en Direct3D; los otros seis de Fotocopia suman ~0,2 s). El programa lleva dentro el rotulador y la acuarela (`uMed`)
+y un bucle de 6 tintas sobre `strokes()` (ventanas de 11 × 3 × 3 candidatos y 9 discos por pasada), que el compilador de HLSL
+despliega. A explorar en `lab	ools`, midiendo con `labstages.mjs --cold`: (1) un programa por medio (rotulador / acuarela),
+para compilar solo el que se usa; (2) una tinta por pasada en vez del bucle de 6, si el despliegue del bucle resulta ser el
+coste [POR CONFIRMAR]. Cualquier cambio: guardias del Lab, port 1:1, `__g1Check`, `__markerEdgeCheck` y `__superRisoHash`.
+
+**Lo que NO es / corrige a notas anteriores:**
+- «El contexto de exportación no reutiliza en la sesión los programas de la vista en vivo ni del worker» (REFERENCE.md §14,
+  trampa 11): un contexto que enlaza las mismas fuentes DESPUÉS de que otro las haya terminado sí las encuentra en memoria
+  (15–16 ms los 7 programas; ~0,2 s en la página). Lo medido entonces eran compilaciones lanzadas a la vez.
+- La caché de disco no depende de «esperar bloqueando», sino de quién resuelve el enlace.
+- `--cold` (`--disable-gpu-shader-disk-cache`) no sirve para la 1.ª sesión de una prueba de caché: no escribe. Perfil nuevo sin `--cold`.
+
+**Resto abierto:** depende de un comportamiento de Chrome que no está documentado (si un día emite la consulta siempre, se
+vuelve a «frío en cada sesión» sin ningún error: repetir la tabla tras un cambio de versión mayor que toque WebGL si Fotocopia
+vuelve a tardar en la 2.ª sesión); sin la extensión en el worker, la espera bloqueante de antes; Stencil y Riso usan el mismo
+calentador y no empeoran (un perfil cada uno: Stencil 1,14 s la 1.ª vez con hueco de 17 ms — antes 0,97 s con hueco de 0,55 s —
+y 0,39–0,40 s después; Riso 0,40 s y 0,13–0,14 s); Safari / iPad / Firefox sin medir.
 
 ### Abrir un `.dior` grande bloquea el hilo principal — resuelto en v3.27.4, con resto
 

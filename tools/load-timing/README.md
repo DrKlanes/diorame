@@ -44,14 +44,17 @@ y los builds de comparación van a la carpeta temporal, nunca dentro de `Diorame
   miniatura de «Recientes» diferida (5 s sin entrada). `--throttle=20` + `--welcome` + `--shot`: la espera de lienzo en un
   equipo rápido. El archivo solo se lee. La primera pasada de un perfil recién creado puede no cargar nada (`ok: false`):
   repetir con el mismo perfil.
-- `srexport.mjs <url> <profileDir> [--cold] [--tech=xerox|stencil|riso] [--delay=ms] [--at=ms] [--cancel=ms] [--shot=<png>@<ms>] [--headed] [--nowarm]`
+- `srexport.mjs <url> <profileDir> [--cold] [--tech=xerox|stencil|riso] [--delay=ms] [--at=ms] [--cancel=ms] [--shot=<png>@<ms>] [--headed] [--nowarm] [--noexport] [--idle=ms]`
   — (v3.27.4) exportar «Captura → Alta calidad» por la UI justo cuando aparece una técnica de Super Riso (o `--at` ms después
   de elegirla, mientras compila; `--delay` ms después de aparecer). Desde el clic de exportar: `exportMs` (hasta entregar el
   archivo, que se captura y no se guarda), `longTasks` (`longest` y `blocked` son los números a comparar), frames (`maxGap`,
   `frames`), cuándo sale el modal y qué dice (`modalTexts`). `prepGap` / `prepFrames` / `prepTicks` / `prepTasks`: lo mismo
   entre elegir la técnica y que aparezca (la espera de la vista en vivo). `--cancel`: pulsa «Cancelar» en el modal.
   `--headed`: ventana real. `--nowarm`: diagnóstico, anula el calentador de la caché de shaders. `--cold` con un perfil NUEVO
-  por llamada.
+  por llamada. `--noexport` (6 dic 2026): no exporta nada; mide solo la espera de la vista en vivo y los `--idle` ms siguientes
+  (`postGap`, `postFrames`, `postGaps`) y cierra. **Para saber si los programas llegan a la caché de disco:** perfil NUEVO
+  **sin** `--cold` (1.ª sesión: compila en frío y sí escribe la caché; `--cold` la desactiva) y el MISMO perfil dos veces más
+  (2.ª y 3.ª sesión): `effectAt` ≈ 0,2 s si estaban en disco, segundos si no.
 
 Regla del proyecto: rendimiento solo en A/B alternado, viejo y nuevo en la misma sesión.
 
@@ -73,7 +76,44 @@ Tarea más larga del hilo principal tras el clic de exportar.
 
 Frames mientras Fotocopia compila en frío (sin exportar nada; anterior a C, sin tocar): `rAF` a los 13–229 ms y después a los
 9 063 ms — **hueco de 8,8–9,2 s** (3/3; con `--headed` igual), con 0 tareas largas. Con `--nowarm` (calentador de la caché de
-shaders anulado): 561 frames, hueco máximo 67 ms. Causa y por qué no se ha tocado: `docs/ux-debt.md`.
+shaders anulado): 561 frames, hueco máximo 67 ms. Alternativas medidas y candidata: sección siguiente y `docs/ux-debt.md`.
+
+## Números del 6 dic 2026 (2) — el calentador de la caché de shaders: frames mientras Fotocopia compila y 2.ª / 3.ª sesión
+
+RTX 5070 Ti (ANGLE / D3D11), Chrome 158.0.8127.108, servidor de desarrollo, escena de ejemplo en Cine 1366×1024, `srexport.mjs --noexport`.
+Por pasada: un perfil NUEVO sin `--cold` (1.ª sesión) y el mismo perfil dos veces más (2.ª y 3.ª). Variantes alternadas en la
+misma tanda, 3 pasadas por caso salvo donde se dice. «Hueco» = mayor intervalo entre dos `rAF` desde elegir Fotocopia hasta
+que aparece (`prepGap`); «frames» = `prepFrames`; «efecto» = `effectAt`. Ninguna tarea del hilo principal > 270 ms en ningún caso.
+Las variantes se midieron en una copia de HEAD fuera del repo (calentador elegible por URL); la candidata, además, con el
+código del repo.
+
+| Calentador (worker de `shaderCache.ts`) | 1.ª sesión: hueco | frames | efecto a los | 2.ª / 3.ª sesión: efecto a los | |
+|---|---|---|---|---|---|
+| **Antes (v3.27.4):** `LINK_STATUS` bloqueante — headless, 6 pasadas | **9,1–12,0 s** | 7–10 | 9,5–12,5 s | 0,16–0,37 s | pantalla quieta |
+| Antes, con ventana (`--headed`) | **9,6–13,3 s** | 9–20 | 10,2–13,8 s | 0,17–0,31 s | igual |
+| Sin calentador (diagnóstico) | 33–67 ms | 535–575 | 9,6–9,8 s | **9,4–9,6 s** | frío en cada sesión |
+| **(a)** cebar después: el mismo worker bloqueante 20 s más tarde, efecto ya en pantalla | 33–67 ms | 542–583 | 9,1–9,9 s | **9,1–9,6 s** | no ceba: enlaza los 7 programas en 15–16 ms (ya están en la memoria del proceso de GPU) y no escribe nada en disco |
+| **(b)** worker con la extensión activada, pregunta `COMPLETION_STATUS_KHR` y luego `LINK_STATUS` | 33–50 ms | 770–836 | 13,9–14,1 s | **13,6–14,1 s** | frío en cada sesión (trampa 11 b, también desde un worker) |
+| **(b′) candidata:** el worker enlaza ANTES de activar la extensión; luego pregunta y, al completarse, `LINK_STATUS` — headless | **33–54 ms** | 771–834 | 14,0 s | **0,18–0,25 s** | frames y caché; el efecto, 2–4 s más tarde |
+| (b′) con ventana | 50–83 ms | 823–882 | 13,9–14,9 s | 0,22–0,24 s | igual |
+| (b′) código del repo (`:3000`), headless | 50 ms | 757–888 | 12,8–14,9 s | 0,19–0,23 s | igual |
+| **(b′) + la página emite sus programas cuando el worker acaba** (prototipo en `engine.ts`, NO en el repo) — headless | 33–83 ms | 546–570 | **9,2–9,7 s** | 0,17–0,24 s | frames, caché y sin retraso |
+| lo mismo, con ventana | 50–83 ms | 604–610 | 10,2–10,3 s | 0,18–0,28 s | igual |
+
+Exportar «Alta calidad» 1,5 s después de elegir Fotocopia, con la candidata (`--cold --at=1500`, código del repo, 2 pasadas): entre
+el clic y el archivo, **830–832 frames** (antes: el modal no se pintaba hasta el final), hueco máximo 350–417 ms (la captura),
+modal «Preparando Super Riso…» a los 37–51 ms y visible junto a «Calentando la fotocopiadora…» en una captura a los 3 s; el
+archivo llega a los 14,4 s (antes 8,5–9,1 s: mismo retraso que el efecto).
+
+Stencil y Riso con la candidata (`--tech=`, un perfil cada uno, código del repo; «antes» en la copia con el worker bloqueante):
+Stencil 1.ª sesión 1,14 s con hueco de 17 ms (antes 0,97 s con hueco de 0,55 s), 2.ª / 3.ª 0,39–0,40 s (antes 0,35 s); Riso al
+encender 0,40 s (antes 0,35 s), 2.ª / 3.ª 0,13–0,14 s (antes 0,28 s).
+
+Lo que explican los números: con la extensión activada al enlazar, el navegador resuelve el enlace por su cuenta y el binario
+se queda en la memoria del proceso de GPU, sin pasar a disco; enlazando antes de activarla, lo resuelve el `LINK_STATUS` del
+worker y sí pasa. Los ~14 s de (b) y (b′) son dos compilaciones de `FS_XCOLOR` a la vez (la de la página y la del worker) con la
+página pintando; la última fila compila una sola vez. (c) — trocear `FS_XCOLOR` — no se ha medido: pasa por el Lab
+(`docs/ux-debt.md`).
 
 ## Números del 6 dic 2026 — abrir un `.dior` de 21 MB (1 715 formas, 399 188 puntos, sin miniatura embebida)
 
