@@ -148,8 +148,22 @@ export function frameOf(project: DiorProject): { width: number; height: number; 
 	return { width, height, x0, y0 };
 }
 
-/** The drawing (no Super Riso, no UI) with the project's background: `view` (frameOf coordinates, null = all) at width px. */
-export async function renderDior(project: DiorProject, { width, view }: { width: number; view?: DiorView | null }): Promise<HTMLCanvasElement> {
+// The ink texture's generator under a seed: the one of layersZip.ts and timelapseSources.ts (same numbers for the same seed).
+const seeded = (seed: number) => {
+	let s = seed | 0;
+	return () => {
+		s = s + 0x6D2B79F5 | 0;
+		let t = Math.imul(s ^ s >>> 15, 1 | s);
+		t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+};
+
+/** The drawing (no Super Riso, no UI) with the project's background: `view` (frameOf coordinates, null = all) at width px.
+ *  `seed` (Super Riso Lab v23.36, L-7): the ink texture (createNoise, Math.random) is drawn under that seed, so the same
+ *  project gives the same pixels in every session. Without it, as before: a new texture on every call. Math.random is
+ *  swapped only around the synchronous draw and restored at once. */
+export async function renderDior(project: DiorProject, { width, view, seed }: { width: number; view?: DiorView | null; seed?: number }): Promise<HTMLCanvasElement> {
 	const state = stateOf(project);
 	const f = frame(project);
 	const [paperImg] = await Promise.all([loadPaper(), loadFonts(state.shapes)]);
@@ -161,6 +175,9 @@ export async function renderDior(project: DiorProject, { width, view }: { width:
 	const S = W / v.w;
 	const w = (W + 0.5) / S, h = (H + 0.5) / S;
 	const shapesByZ = byZ(state.shapes);
+	const real = Math.random;
+	if (seed != null) Math.random = seeded(seed);
+	try {
 	return renderDrawSnapshot({
 		state: { ...state, drawingPan: { x: -w / 2 - (v.x + f.x0), y: -h / 2 - (v.y + f.y0) } },
 		shapesByZ,
@@ -170,4 +187,7 @@ export async function renderDior(project: DiorProject, { width, view }: { width:
 		paperImg, risoGrain: null, grungeImg: null, particles: [], noiseCanvas: null, shapePattern: null,
 		getActiveZ: (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP,
 	}, S, 'paper');
+	} finally {
+		Math.random = real;
+	}
 }

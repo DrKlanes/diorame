@@ -1,6 +1,7 @@
 // Super Riso — separation shaders: LUT 33³ of coverages, prep (bilateral + paper balance), per-pixel separation (trilinear LUT read), overprint fill, plate warp, blur.
 // Copied VERBATIM from lab/lab/dist/superRiso.engine.js (laboratorio v0.3); synced with lab v21
-// (tools/studio/shaders.studio.js: optical-density LUT and trilinear SEP0, FILL only under solid darker ink).
+// (tools/studio/shaders.studio.js: optical-density LUT and trilinear SEP0, FILL only under solid darker ink) and with
+// Lab v23.36 (L-8: the ink loop of SEP with if(i<uN){…} instead of break — why: shadersCommon.ts, EXF).
 // Do not reformat the GLSL: it is the lab's engine, byte for byte.
 import { HEAD, MRT } from './shadersCommon';
 
@@ -92,10 +93,10 @@ export const FS_SEP = HEAD+MRT+`
 uniform sampler2D uSA, uSB; uniform int uN; uniform vec2 uCtr; uniform mat2 uM[8]; uniform vec2 uT[8];
 void main(){
   vec2 mm=gl_FragCoord.xy/uPxMm; vec4 A=vec4(0), B=vec4(0);
-  for(int i=0;i<8;i++){ if(i>=uN) break;
+  for(int i=0;i<8;i++){ if(i<uN){
     vec2 q=uM[i]*(mm-uCtr)+uCtr+uT[i]; vec2 uv=q*uPxMm/uRes; float v=0.;
     if(all(greaterThanEqual(uv,vec2(0))) && all(lessThanEqual(uv,vec2(1)))) v=pick(texture(uSA,uv),texture(uSB,uv),i);
-    put(A,B,i,v); }
+    put(A,B,i,v); } }
   oA=A; oB=B;
 }`;
 

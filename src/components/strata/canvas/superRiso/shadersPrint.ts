@@ -1,6 +1,7 @@
 // Super Riso — print shaders: screening (FM/AM), ink spread, compose on paper, scanner.
 // Copied VERBATIM from lab/lab/dist/superRiso.engine.js (laboratorio v0.3); synced with lab v21
-// (tools/studio/shaders.studio.js: continuous close to solid in SCREEN and SPREAD).
+// (tools/studio/shaders.studio.js: continuous close to solid in SCREEN and SPREAD) and with Lab v23.36 (L-8: no fwidth in
+// amDots, ink loops with if(i<uN){…} instead of break / continue — why: shadersCommon.ts, EXF).
 // Do not reformat the GLSL: it is the lab's engine, byte for byte.
 import { HEAD, EXF, MRT } from './shadersCommon';
 
@@ -26,30 +27,30 @@ float fmDots(vec2 mm, float x, float s){
 float amDots(vec2 mm, float x, float s, float a){
   vec2 r=mat2(cos(a),sin(a),-sin(a),cos(a))*mm*(uLpi/25.4);
   float spot=.5+.25*(cos(6.2831853*r.x)+cos(6.2831853*r.y)) + (h12(floor(r)+s)-.5)*.06;
-  float aa=fwidth(spot)*.8+.01;
+  float aa=.01;
   return smoothstep(1.-x-aa, 1.-x+aa, spot); }
 void main(){
   vec2 mm=gl_FragCoord.xy/uPxMm; vec2 uv=gl_FragCoord.xy/uRes;
   vec4 sA=texture(uSepA,uv), sB=texture(uSepB,uv), qA=texture(uSolA,uv), qB=texture(uSolB,uv), lA=texture(uLocA,uv), lB=texture(uLocB,uv);
   vec4 A=vec4(0), B=vec4(0);
   float ang[8]=float[8](.2618,1.309,0.,.7854,.5236,1.0472,.1309,1.1781);
-  float sumD=0.; for(int j=0;j<8;j++){ if(j>=uN) break; sumD+=pick(sA,sB,j); }
-  for(int i=0;i<8;i++){ if(i>=uN) break;
+  float sumD=0.; for(int j=0;j<8;j++){ if(j<uN) sumD+=pick(sA,sB,j); }
+  for(int i=0;i<8;i++){ if(i<uN){
     float d=pick(sA,sB,i);
     // trapping: donde otra tinta ocupa el sitio y esta plancha está a menos de ~0,2 mm, la tinta se solapa (como un trap real)
     if(d<.05 && sumD-d>.5) d=max(d, uTrap*smoothstep(.04,.3,pick(lA,lB,i)));
-    if(d<=0.){ continue; }
+    if(d>0.){
     float tone=1.-smoothstep(.06,.18,abs(d-pick(lA,lB,i)));     // zona suave (degradado o tinte) vs. borde/línea
     bool grad= tone>.5 && slope(uLocA,uLocB,uv,i,uPxMm)>.02;
     d=mix(d,1.,smoothstep(max(uSolidLv,.93),.99,d)*(grad?.3:1.));   // casi lleno → se cierra hacia sólido de forma continua (sin escalón)
-    if(d>=.995){ put(A,B,i,1.); continue; }
+    if(d>=.995){ put(A,B,i,1.); } else {
     float s=uSeed*7.31+float(i)*19.17;
     float t=exT(mm,s,uExSel[i]);
     float x=d*(1.+uTexAmp*(t-1.))*(1.+uMottle*.05*(vnoise(mm/28.+s)-.5)*2.);
     x+=uStreak*.05*(vnoise(vec2(mm.x/.35, mm.y/30.)+s*2.3)-.5)*2.;
     float g= uMode==0 ? fmDots(mm,x,s) : amDots(mm,x,s,ang[i]);
     // codifico en un solo valor: zona de línea → d (se umbraliza en SPREAD); zona de tono → puntos ya dibujados
-    put(A,B,i, mix(d, g, tone)); }
+    put(A,B,i, mix(d, g, tone)); } } } }
   oA=A; oB=B;
 }`;
 
@@ -62,7 +63,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gl_FragCoord.xy/uPxMm;
   a/=w; b/=w;
   vec4 sA=texture(uSepA,uv), sB=texture(uSepB,uv), lA=texture(uLocA,uv), lB=texture(uLocB,uv);
   vec4 A=vec4(0), B=vec4(0);
-  for(int i=0;i<8;i++){ if(i>=uN) break;
+  for(int i=0;i<8;i++){ if(i<uN){
     float s=uSeed*7.31+float(i)*19.17;
     float v=pick(a,b,i); float d=pick(sA,sB,i);
     float tone=1.-smoothstep(.06,.18,abs(d-pick(lA,lB,i))); bool grad= tone>.5 && slope(uLocA,uLocB,uv,i,uPxMm)>.02;
@@ -70,7 +71,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gl_FragCoord.xy/uPxMm;
     float t=exT(mm,s,uExSel[i])-1., t2=exThickR(mm*2.3+17.,s*1.7)-1.;
     float aa=clamp(.5/(2.*r+1.),.06,.3);
     float edge=smoothstep(uGain-aa, uGain+aa, v + uEdge*(2.2*t+1.6*t2));
-    put(A,B,i, mix(edge, v, tone)); }
+    put(A,B,i, mix(edge, v, tone)); } }
   oA=A; oB=B; }`;
 
 // COMPOSE: papel + tintas en orden de impresión (claras primero). Película con grosor medido; multiplican con algo de cubrición.
@@ -86,8 +87,8 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gl_FragCoord.xy/uPxMm;
   vec3 c=uPaper*(1.+uPaperTex*(.02*(fbm3(mm/.18)-.5)*2.+.015*(fbm3(mm/2.5)-.5)*2.))*(1.+uFibers*.04*fib);
   c=mix(c, c*vec3(.6,.58,.55), uIncl*I.r); c=mix(c, c*vec3(.8,.84,.92), uIncl*I.g*.7);
   vec4 cA=texture(uCovA,uv), cB=texture(uCovB,uv);
-  for(int i=0;i<8;i++){ if(i>=uN) break;
-    float k=pick(cA,cB,i); if(k<=0.) continue;
+  for(int i=0;i<8;i++){ if(i<uN){
+    float k=pick(cA,cB,i); if(k>0.){
     float s=uSeed*7.31+float(i)*19.17;
     float t=exT(mm,s,uExSel[i]);
     float th=1.+uTexAmp*(t-1.);
@@ -96,7 +97,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gl_FragCoord.xy/uPxMm;
     th*=1.-uStarve*.12*smoothstep(.7,1.,pick(texture(uSolA,uv),texture(uSolB,uv),i));   // sólidos grandes: el tambor se queda corto de tinta
     k*=1.-uVoids*.5*smoothstep(.6,.9,fib*uFibers);              // fibras que rechazan tinta
     vec3 T=pow(max(uInk[i],vec3(1e-3)), vec3(max(th,0.)));
-    c=mix(c, mix(c*T, uPaper*T, uOp[i]), k); }
+    c=mix(c, mix(c*T, uPaper*T, uOp[i]), k); } } }
   o=vec4(l2s(min(c,vec3(1.))),1.); }`;
 
 // SCAN: óptica del escáner (gaussiana), normalización de blanco, ruido de sensor; volteo final

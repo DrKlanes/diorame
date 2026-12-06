@@ -1,5 +1,5 @@
 // Super Riso — shared GLSL: vertex shader, header (hash/noise/sRGB), ink-thickness textures, OKLab, MRT helpers.
-// Copied VERBATIM from lab/lab/dist/superRiso.engine.js (laboratorio v0.3).
+// Copied VERBATIM from lab/lab/dist/superRiso.engine.js (laboratorio v0.3); EXF synced with Lab v23.36 (L-8).
 // Do not reformat the GLSL: it is the lab's engine, byte for byte.
 
 // Pixels per mm of the ink-thickness textures (exBlack / exRed).
@@ -24,6 +24,13 @@ float slope(sampler2D LA, sampler2D LB, vec2 uv, int i, float pxmm){ vec2 h=vec2
   return abs(gx)+abs(gy); }
 `;
 
+// Lab v23.36 (L-8) — no derivatives and no loop with a way out in Riso. Until v3.27.5 exS asked for the ink texture with
+// textureGrad(dFdx(uv), dFdy(uv)), amDots softened the dot with fwidth(spot) and the ink loops left with break / continue.
+// On Direct3D (ANGLE) a derivative inside a loop with break or continue compiles as ZERO and the sampling reads level 0;
+// Metal and OpenGL compute them: the same sheet came out different per graphics backend. The code now says what D3D
+// already did, and says it for everyone: ink texture at level 0 (textureLod), the screen dot with its fixed .01 margin
+// (shadersPrint.ts) and loops with if(i<uN){…}. Removing only the breaks does NOT do: the derivatives switch on and
+// Windows changes. Numbers and what is left between backends: REFERENCE.md §14, trap 2.
 export const EXF = `
 uniform sampler2D uExB, uExR, uExLut; uniform vec2 uExBSize, uExRSize; uniform float uExPxMm;
 vec2 hash2(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
@@ -33,8 +40,7 @@ float exS(sampler2D T, vec2 sz, float row, vec2 mm, float seed){
   vec2 v1,v2,v3; vec3 w;
   if(z>0.){ w=vec3(z,f.y,f.x); v1=b; v2=b+vec2(0,1); v3=b+vec2(1,0); } else { w=vec3(-z,1.-f.y,1.-f.x); v1=b+vec2(1); v2=b+vec2(1,0); v3=b+vec2(0,1); }
   w=pow(w,vec3(5.)); w/=(w.x+w.y+w.z);
-  vec2 dx=dFdx(uv), dy=dFdy(uv);
-  float t1=textureGrad(T,uv+hash2(v1+seed),dx,dy).r, t2=textureGrad(T,uv+hash2(v2+seed),dx,dy).r, t3=textureGrad(T,uv+hash2(v3+seed),dx,dy).r;
+  float t1=textureLod(T,uv+hash2(v1+seed),0.).r, t2=textureLod(T,uv+hash2(v2+seed),0.).r, t3=textureLod(T,uv+hash2(v3+seed),0.).r;
   float G=(dot(w,vec3(t1,t2,t3))-.5)*inversesqrt(dot(w,w))+.5;
   return texture(uExLut, vec2(clamp(G,0.,1.)*(255./256.)+.5/256., row)).r*2.;
 }

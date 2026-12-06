@@ -5,7 +5,8 @@
 // LOSSLESS (the full level since L1, exports included; srlossless=0 under srdebug compares against
 // the lab shaders; verified identical on a frozen frame):
 //   SPREAD_LL  an ink with no density, no blurred coverage and no local density is skipped: the lab
-//              computes mix(edge, v, tone) with tone = 1 and v = 0 there, i.e. exactly 0.
+//              computes mix(edge, v, tone) with tone = 1 and v = 0 there, i.e. exactly 0. Skipped with an if
+//              around the ink's block, never with `continue` (Lab v23.36, L-8: shadersCommon.ts, EXF).
 //
 // PREVIEW (srpreview=1 = all bits, srprevmask=N for one at a time; live only, NEVER in exports):
 //   1 SEP0     no variant since v3.20.13 (lab v21: SEP0 is one trilinear LUT read; the bit does nothing)
@@ -29,8 +30,10 @@ function patch(src: string, from: string, to: string): string {
 // v3.20.13 (lab v21): BLUR1 and SEP0_LL retired with the old SEP0 — the new SEP0 is one LUT read and no
 // longer needs the blurred PREP.
 const SPREAD_INK = '    float v=pick(a,b,i); float d=pick(sA,sB,i);\n';
-export const FS_SPREAD_LL = patch(FS_SPREAD, SPREAD_INK,
-	SPREAD_INK + '    if(v<=0. && d<=0. && pick(lA,lB,i)<=0.) continue;\n');
+const SPREAD_PUT = '    put(A,B,i, mix(edge, v, tone)); } }\n';
+export const FS_SPREAD_LL = patch(patch(FS_SPREAD, SPREAD_INK,
+	SPREAD_INK + '    if(!(v<=0. && d<=0. && pick(lA,lB,i)<=0.)){\n'),
+	SPREAD_PUT, '    put(A,B,i, mix(edge, v, tone)); } } }\n');
 
 // ── Preview ────────────────────────────────────────────────────────────────────────────────────
 export const PV_SEP0 = 1, PV_SPREAD = 2, PV_SCAN = 4, PV_SCREEN = 8, PV_ALL = 15, PV_LIGHT = 16;
