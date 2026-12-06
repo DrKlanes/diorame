@@ -15,6 +15,9 @@ import { fromRecent, displayName, relativeDate, type GalleryItem } from '../gall
 // single loader (useSaveLoad.handleLoadProject): same validation, same «unsaved changes» question, same toasts.
 
 const WELCOME_RECENTS = 6;
+/** Narrowest a card may get: with less room fewer are shown (4, 3…), never shrunk. */
+const MIN_CARD = 110;
+const GAP = 8;
 const NOOP = () => {};
 
 export function WelcomeRecents({ open, dark }: { open: boolean; dark: boolean }) {
@@ -22,6 +25,18 @@ export function WelcomeRecents({ open, dark }: { open: boolean; dark: boolean })
 	const { state, dispatch } = useStrata();
 	const { handleLoadProject, triggerFileSelect, fileInputRef } = useSaveLoad();
 	const [recents, setRecents] = useState<RecentEntry[]>([]);
+	const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+	const [fit, setFit] = useState(WELCOME_RECENTS);
+
+	useEffect(() => {
+		if (!gridEl) return;
+		const measure = () => setFit(Math.max(1, Math.min(WELCOME_RECENTS, Math.floor((gridEl.clientWidth + GAP) / (MIN_CARD + GAP)))));
+		measure();
+		if (typeof ResizeObserver === 'undefined') return;
+		const ro = new ResizeObserver(measure);
+		ro.observe(gridEl);
+		return () => ro.disconnect();
+	}, [gridEl]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -60,8 +75,8 @@ export function WelcomeRecents({ open, dark }: { open: boolean; dark: boolean })
 					{t('modal.welcome.recent.viewAll')}
 				</button>
 			</div>
-			<div style={{ display: 'grid', gridTemplateColumns: `repeat(${WELCOME_RECENTS}, minmax(0, 1fr))`, gap: 8 }}>
-				{recents.map(r => <RecentCard key={r.id} item={fromRecent(r)} dark={dark} muted={muted} onOpen={openItem} />)}
+			<div ref={setGridEl} style={{ display: 'grid', gridTemplateColumns: `repeat(${fit}, minmax(0, 1fr))`, gap: GAP }}>
+				{recents.slice(0, fit).map(r => <RecentCard key={r.id} item={fromRecent(r)} dark={dark} muted={muted} onOpen={openItem} />)}
 			</div>
 		</div>
 	);
