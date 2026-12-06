@@ -19,6 +19,7 @@ import { TextSessionPanel } from './text/TextSessionPanel';
 import { ShowUIButton } from './viewport/ShowUIButton';
 import { PerfHud, PERF_ENABLED } from './viewport/PerfHud';
 import { SuperRisoPreparing } from './fx/SuperRisoPreparing';
+import { SuperRisoHealth } from './fx/SuperRisoHealth';
 import { CanvasWaitHost } from './viewport/CanvasWaitHost';
 import { SaveDialogsV2 } from './modals/SaveDialogsV2';
 import { GalleryPanel } from './gallery/GalleryPanel';
@@ -169,6 +170,7 @@ export function ControlsV2() {
 			{/* Canvas waits (utils/canvasWait.ts): the one veil over the canvas, under the panels. Super Riso's cold compile is its first user */}
 			<CanvasWaitHost />
 			<SuperRisoPreparing />
+			<SuperRisoHealth />
 
 			{/* ?perf=1 only: frame cadence + autosave cost (tools/draw-stress). Stays visible with the UI hidden */}
 			{PERF_ENABLED && <PerfHud />}

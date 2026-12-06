@@ -17,6 +17,11 @@ export function subscribeSuperRisoPreparing(cb: () => void): () => void {
 	return () => { listeners.delete(cb); };
 }
 
+/** The engine failed (failure.ts): nothing is being prepared any more. */
+export function resetSuperRisoPreparing(): void {
+	if (preparing) { preparing = false; listeners.forEach(cb => cb()); }
+}
+
 /** Engine side (applySuperRiso, live frames only): is the technique ready? Publishes the answer when it changes. */
 export function techReady(eng: Engine, s: SuperRisoSettings, ...modes: RenderOpts[]): boolean {
 	const ok = eng.ready(s.technique, ...modes);

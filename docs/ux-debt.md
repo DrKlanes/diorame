@@ -13,17 +13,27 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 **Estado:** documentados, sin programar.
 
-### Un fallo de compilación apaga Super Riso sin avisar
+### Un fallo de compilación apaga Super Riso sin avisar — resuelto en v3.27.4, con resto
 
-[Leído en el código; no reproducido.] Si un programa no compila o no enlaza, el motor lanza el error en su primer uso
-(`engine.ts`), `applySuperRiso` lo captura y `disable()` apaga Super Riso **para toda la sesión** con un único `console.warn`.
-No hay toast ni estado de fallo en la espera de lienzo; el único aviso que existe es el de «sin WebGL2» al activarlo.
+[VERIFICADO forzando el fallo: test con un WebGL2 de pega cuyos programas no enlazan, y en el navegador (servidor de
+desarrollo) haciendo que `LINK_STATUS` devuelva falso y perdiendo el contexto con `WEBGL_lose_context`.] Un programa que no
+compila o no enlaza, un contexto WebGL perdido que no vuelve en 4 s con la página en pantalla, las texturas o el código del
+motor que no llegan: el motor lo publica (`superRiso/failure.ts`), `fx/SuperRisoHealth.tsx` apaga Super Riso en el estado y
+sale el toast «Super Riso se ha desactivado» con el motivo y «Reactivar» (arranque desde cero: lienzo, contexto y motor
+nuevos). Si pasa en un fotograma de exportación (PNG alta calidad, GIF, secuencia PNG), **el archivo no se escribe** y el
+toast lo dice. Un contexto que vuelve a tiempo sigue recuperándose en silencio, como antes.
 
-- **Al exportar es lo más grave:** el error de `renderExportFrame` cae en el mismo `catch`, así que **el archivo sale sin el
-  efecto y sin aviso**, y la vista en vivo se queda también sin Super Riso. (El «nunca se exporta sin el efecto» de
-  `exportEngine.ts` vale para una compilación que aún no ha terminado, no para una que falla.)
-- Para mostrarlo haría falta publicar ese `disable` en `superRiso/preparing.ts` (o un store hermano) y, para «Reintentar»,
-  reponer `disabled` y recrear el motor (`hooks.recreateEngine` ya existe).
+**Resto abierto:**
+- **El apagado ensucia el dibujo** (`TOGGLE_FX`, como si lo apagara el usuario, con su sonido de clic si los sonidos están
+  activos): un `.dior` recién abierto con Super Riso queda con cambios sin guardar si el efecto falla en ese equipo, y si se
+  guarda, se guarda apagado. Decidido así para que panel, lienzo, exportaciones y archivo digan lo mismo. Alternativa: una
+  acción propia que no ensucie (decisión de producto).
+- **Vídeo (MP4) graba el lienzo en vivo:** si Super Riso falla a mitad de grabación, sale el toast y el vídeo sigue sin el
+  efecto desde ese punto; no se cancela.
+- **El fallo de enlazado real no se ha visto nunca** en un equipo: solo forzado. Tampoco el aviso en iPad (Safari pierde el
+  contexto al dejar la pestaña en segundo plano; lo normal es que vuelva y no haya aviso) [POR CONFIRMAR en iPad].
+- **«Sin WebGL2» con un `.dior` que trae Super Riso activado** sigue como estaba: el aviso solo sale al activarlo a mano.
+  Ahora, al no poder crear el contexto, cae en este mismo aviso («no se ha podido preparar») y se apaga.
 
 ### Exportar desde Cine justo al aparecer el efecto bloquea ~11 s
 
@@ -602,7 +612,7 @@ Atmósfera y Super Riso), con el estado en `localStorage`. No se hizo: solo se p
 entero a píldora, y la subsección «Ajustes de impresión» de Super Riso. Con los 12 FX activos el
 panel ya hacía scroll a 1920×1080; con el cuarto grupo desplegado hace más. Pendiente.
 
-### `applySuperRiso.ts` está a 395 de 400 líneas
+### `applySuperRiso.ts` está a 385 de 400 líneas (395 hasta v3.27.3)
 
 Cualquier adición exige partirlo antes (regla dorada 2). El corte natural: el camino síncrono y
 el de retención/refinado a módulos propios; las rutas de depuración (`srpipe`, `srhold`,

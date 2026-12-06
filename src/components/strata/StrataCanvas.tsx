@@ -24,6 +24,7 @@ import { exportAsTimelapse } from './canvas/timelapseExport';
 import { registerThumbnailSource } from './canvas/projectThumbnail';
 import { exportAsSVG } from './canvas/svgExport';
 import { renderAnimationFrames } from './canvas/animationExportRender';
+import { watchSuperRisoExport } from './canvas/superRiso/failure';
 import { exportAsPNGSequence } from './canvas/pngSequenceHandler';
 import { exportAsGIF } from './canvas/gifHandler';
 import { useTranslation } from '../../i18n';
@@ -413,6 +414,8 @@ export const StrataCanvas = () => {
 		const canvas = canvasRef.current;
 		if (!canvas) { dispatch({ type: 'FINISH_EXPORT' }); return; }
 		const onFinish = () => dispatch({ type: 'FINISH_EXPORT' });
+		// Super Riso failed while rendering the frames (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
+		const missedSuperRiso = watchSuperRisoExport();
 
 		if (state.exportRequest === 'png') {
 			// Snapshot all inputs so HQ can re-render the scene at 2× off the live RAF.
@@ -488,7 +491,7 @@ export const StrataCanvas = () => {
 				getActiveZ,
 			};
 			renderAnimationFrames(exportOptions).then(frames =>
-				exportAsPNGSequence(frames, state.projectName, onFinish, t, state.mode)
+				missedSuperRiso() ? onFinish() : exportAsPNGSequence(frames, state.projectName, onFinish, t, state.mode)
 			);
 		}
 		if (state.exportRequest === 'gif') {
@@ -509,7 +512,7 @@ export const StrataCanvas = () => {
 				getActiveZ,
 			};
 			renderAnimationFrames(exportOptions).then(frames =>
-				exportAsGIF(frames, {
+				missedSuperRiso() ? onFinish() : exportAsGIF(frames, {
 					framerate: state.animationFramerate,
 					scale: state.gifExportScale,
 					projectName: state.projectName,

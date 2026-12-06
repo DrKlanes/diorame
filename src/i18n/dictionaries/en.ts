@@ -445,6 +445,12 @@ export const en: Dictionary = {
 	'fx.superRiso.preparing.xerox': 'Warming up the copier…',
 	'fx.superRiso.preparing.stencil': 'Cutting the stencils…',
 	'fx.superRiso.preparing.hint': 'Only the first time in this browser.',
+	'fx.superRiso.failed.title': 'Super Riso has been turned off',
+	'fx.superRiso.failed.shader': 'The effect could not be prepared on this device. Your drawing is untouched.',
+	'fx.superRiso.failed.context': 'The browser lost its connection to the graphics card. Your drawing is untouched.',
+	'fx.superRiso.failed.load': "The effect's files could not be downloaded. Check your connection. Your drawing is untouched.",
+	'fx.superRiso.failed.inExport': '{reason} The export was cancelled so the file is not saved without the effect.',
+	'fx.superRiso.failed.retry': 'Turn back on',
 
 	// Sub-controls
 	'fx.subcontrol.size': 'Size',

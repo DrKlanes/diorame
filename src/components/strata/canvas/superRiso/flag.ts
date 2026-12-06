@@ -5,17 +5,21 @@
 // the first frame after the user switches it on, or after a .dior / autosave that has it on is
 // loaded. Until the chunk arrives getSuperRiso() returns null and frames go out without it.
 
+import { reportSuperRisoFailure, getSuperRisoFailure } from './failure';
+
 type SuperRisoModule = typeof import('./applySuperRiso');
 
 let loaded: SuperRisoModule | null = null;
 let started = false;
+/** After a failed fetch of the chunk (offline, a deploy that renamed it): not before this time, and not while the UI has not said it. */
+let retryAt = 0;
 
 export function getSuperRiso(): SuperRisoModule | null {
-	if (!started) {
+	if (!started && performance.now() >= retryAt && !getSuperRisoFailure()) {
 		started = true;
 		import('./applySuperRiso')
 			.then(m => { loaded = m; })
-			.catch(e => console.warn('[SuperRiso] module failed to load; disabled for this session', e));
+			.catch(e => { started = false; retryAt = performance.now() + 5000; reportSuperRisoFailure('load', 'the engine module failed to load', e); });
 	}
 	return loaded;
 }

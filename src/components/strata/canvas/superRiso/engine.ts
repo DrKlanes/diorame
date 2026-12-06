@@ -15,6 +15,7 @@ import { FS_LUT, FS_PREP, FS_SEP0, FS_FILL, FS_SEP, FS_BLUR } from './shadersSep
 import { FS_SCREEN, FS_SPREAD, FS_COMPOSE, FS_SCAN } from './shadersPrint';
 import { MAXI, hex2rgb, lin, oklab, printedHex, rng } from './inks';
 import { DEFAULTS, type EngineParams } from './panel';
+import { SuperRisoShaderError } from './failure';
 import { createPassProfiler, type PassProfiler } from './passProfiler';
 import { warmShaderCache, shaderCacheWarmable } from './shaderCache';
 import { createXerox } from './xeroxEngine';
@@ -134,7 +135,7 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 				if (u) return u;
 				if (!gl!.getProgramParameter(p, gl!.LINK_STATUS)) {
 					const bad = sh.find(s => !gl!.getShaderParameter(s, gl!.COMPILE_STATUS));
-					throw new Error((bad ? gl!.getShaderInfoLog(bad) ?? 'shader compile error' : gl!.getProgramInfoLog(p) ?? 'program link error'));
+					throw new SuperRisoShaderError((bad ? gl!.getShaderInfoLog(bad) ?? 'shader compile error' : gl!.getProgramInfoLog(p) ?? 'program link error'));
 				}
 				const U: Program['u'] = {}; const n: number = gl!.getProgramParameter(p, gl!.ACTIVE_UNIFORMS);
 				for (let i = 0; i < n; i++) { const info = gl!.getActiveUniform(p, i)!; U[info.name.replace(/\[0\]$/, '')] = gl!.getUniformLocation(p, info.name); }

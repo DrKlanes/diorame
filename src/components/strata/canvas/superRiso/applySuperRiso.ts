@@ -40,12 +40,13 @@ import { cfg as KNOBS, live, hooks, DEBUG } from './runtimeConfig';
 import { runMeasurement } from './measure';
 import { loadAssets } from './textures';
 import { techReady } from './preparing';
+import { reportSuperRisoFailure, getSuperRisoFailure, failureEpoch, failureKind, SuperRisoLoadError } from './failure';
+import { watchContext } from './health';
 import { flatten, liveFlat, takeBitmap, resetBitmaps, drawBack, drawFrom, holdResult, heldResult, dropHeld, makeGLCanvas, isOffscreen, offscreenWebGL2Available } from './bridge';
 
 export type { SuperRisoInput } from './frame';
 
 let assets: EngineAssets | null = null;
-let disabled = false;
 let contextLost = false;
 let engine: Engine | null = null;
 // The engine's GL canvas can be replaced: preserveDrawingBuffer is a context attribute and the
@@ -54,29 +55,14 @@ let glCanvas: GLCanvas = makeGLCanvas(KNOBS.offscreenBack);
 let engineIsPdb = KNOBS.preserveDrawingBuffer;
 let lastLiveCall = 0;
 
-const disable = (why: string, e?: unknown) => {
-	if (disabled) return;
-	disabled = true;
-	console.warn(`[SuperRiso] disabled for this session: ${why}`, e ?? '');
-};
+// A failure is published (failure.ts): the UI switches Super Riso off and says so; nothing runs until it has (v3.27.4).
+const fail = (why: string, e?: unknown) => { engine = null; reportSuperRisoFailure(failureKind(e, contextLost), why, e); };
 
-loadAssets().then(a => { assets = a; }).catch(e => disable('textures', e));
+const fetchAssets = () => { loadAssets().then(a => { assets = a; }).catch(e => fail('textures', new SuperRisoLoadError(String(e)))); };
+fetchAssets();
 
-const watchContext = (c: GLCanvas) => {
-	c.addEventListener('webglcontextlost', (e) => {
-		e.preventDefault();
-		if (c !== glCanvas) return;
-		contextLost = true;
-		engine = null;
-		console.warn('[SuperRiso] WebGL context lost — frames go out without Super Riso');
-	});
-	c.addEventListener('webglcontextrestored', () => {
-		if (c !== glCanvas) return;
-		contextLost = false;
-		console.warn('[SuperRiso] WebGL context restored — engine will be recreated');
-	});
-};
-watchContext(glCanvas);
+const watch = (c: GLCanvas) => watchContext(c, () => glCanvas, lost => { contextLost = lost; if (lost) engine = null; });
+watch(glCanvas);
 
 /** Drops the engine and its context; the next frame creates a fresh one on a new canvas. */
 const recreateEngine = () => {
@@ -85,7 +71,7 @@ const recreateEngine = () => {
 	resetBitmaps();
 	pending = null; ready = null; held = null; refined = null; launch2 = null; res2 = null; dropHeld();
 	glCanvas = makeGLCanvas(KNOBS.offscreenBack);
-	watchContext(glCanvas);
+	watch(glCanvas);
 	(old.getContext('webgl2') as WebGL2RenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext();
 };
 hooks.recreateEngine = recreateEngine;
@@ -96,7 +82,7 @@ hooks.profiler = () => engine ? engine.profiler : null;
 if (DEBUG) {
 	mountOverlay(() => { void runMeasurement(); });
 	setHeader(`SUPER RISO · ${pathLabel()}`);
-	(window as unknown as { __superRiso: unknown }).__superRiso = { KNOBS, snapshot, reset, live, qualityReport, isSuperRisoPreviewDevice, get lastChange() { return quality.lastChange; }, get inks() { return lastFrame.inks; }, get params() { return lastFrame.params; }, get engine() { return engine; }, get disabled() { return disabled; }, get glCanvas() { return glCanvas; }, get flat() { return liveFlat.canvas; } };
+	(window as unknown as { __superRiso: unknown }).__superRiso = { KNOBS, snapshot, reset, live, qualityReport, isSuperRisoPreviewDevice, get lastChange() { return quality.lastChange; }, get inks() { return lastFrame.inks; }, get params() { return lastFrame.params; }, get engine() { return engine; }, get disabled() { return !!getSuperRisoFailure(); }, get glCanvas() { return glCanvas; }, get flat() { return liveFlat.canvas; } };
 }
 
 function ensureEngine(): Engine {
@@ -126,7 +112,13 @@ const st = { begin: 0, upload: 0, mip: 0, render: 0, backBegin: 0 };
 let launch2: { key: string; frame: number; tick: number; ew: number; eh: number; crisp: boolean } | null = null;
 let res2: { key: string; frame: number; tick: number; ew: number; eh: number; crisp: boolean } | null = null;
 
-const blocked = () => disabled || contextLost || !assets || KNOBS.bypass;
+let epoch = failureEpoch();
+const blocked = () => {
+	if (getSuperRisoFailure()) return true;
+	// Switched on again after a failure: a fresh canvas, context and engine, and the textures again if they never arrived.
+	if (epoch !== failureEpoch()) { epoch = failureEpoch(); contextLost = false; recreateEngine(); if (!assets) fetchAssets(); }
+	return contextLost || !assets || KNOBS.bypass;
+};
 
 /**
  * Called by renderFrame BEFORE phase 1 (no 2D of this frame emitted yet). Pipelined modes only:
@@ -161,8 +153,7 @@ export function beginSuperRisoFrame(w: number, h: number, inp: SuperRisoInput): 
 		st.upload = eng.lastUploadMs; st.mip = eng.lastMipMs; st.render = t2 - t1;
 		st.begin = t2 - t0;
 	} catch (e) {
-		engine = null;
-		disable('exception in beginSuperRisoFrame', e);
+		fail('exception in beginSuperRisoFrame', e);
 	}
 }
 
@@ -253,9 +244,9 @@ export function applySuperRiso(
 		live.preset = info.preset; live.speed = info.speed;
 		live.offscreenFallback = KNOBS.offscreenBack && !offscreenWebGL2Available;
 	}
+	if (!isLive) return !KNOBS.bypass && renderExportFrame(offCtx, w, h, inp, assets);   // its own engine and context; reports its own failures
 	if (blocked()) return false;
 	try {
-		if (!isLive) return renderExportFrame(offCtx, w, h, inp, assets!);
 		const { m, level } = liveMode(w, h, inp.settings);
 		if (!techReady(ensureEngine(), inp.settings, opts(m), opts(fullMode()))) { pending = null; return false; }   // Lab v23.31: compiling cold → no effect this frame
 		prewarmExport(inp.settings.technique, assets!);   // then the export engine compiles it too, in the background (exportEngine.ts)
@@ -388,8 +379,7 @@ export function applySuperRiso(
 		show(offCtx, w, h, m, { key: fr.key, tick: holdTick, ew: eng.width, eh: eng.height, crisp: !!fr.style.crisp, at: tFlat, seed: tick }, fr.hk);
 		return done('sync');
 	} catch (e) {
-		engine = null;
-		disable('exception in applySuperRiso', e);
+		fail('exception in applySuperRiso', e);
 		return false;
 	}
 }

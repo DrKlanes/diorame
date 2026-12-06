@@ -433,6 +433,12 @@ export const es: Dictionary = {
 	'fx.superRiso.preparing.xerox': 'Calentando la fotocopiadora…',
 	'fx.superRiso.preparing.stencil': 'Cortando las plantillas…',
 	'fx.superRiso.preparing.hint': 'Solo la primera vez en este navegador.',
+	'fx.superRiso.failed.title': 'Super Riso se ha desactivado',
+	'fx.superRiso.failed.shader': 'El efecto no se ha podido preparar en este equipo. Tu dibujo está intacto.',
+	'fx.superRiso.failed.context': 'El navegador ha perdido la conexión con la tarjeta gráfica. Tu dibujo está intacto.',
+	'fx.superRiso.failed.load': 'No se han podido descargar los archivos del efecto. Comprueba la conexión. Tu dibujo está intacto.',
+	'fx.superRiso.failed.inExport': '{reason} La exportación se ha cancelado para no guardar el archivo sin el efecto.',
+	'fx.superRiso.failed.retry': 'Reactivar',
 
 	'fx.subcontrol.size': 'Tamaño',
 	'fx.subcontrol.depth': 'Profundidad',

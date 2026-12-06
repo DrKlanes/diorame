@@ -1,6 +1,7 @@
 import { toast } from 'sonner@2.0.3';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
+import { watchSuperRisoExport } from './superRiso/failure';
 import { analytics } from '../../../analytics/analytics';
 import { getFilenameBase, UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
 import { projectFileStem } from '../../../utils/projectMeta';
@@ -106,6 +107,8 @@ export const exportAsPNG = (
 	const format = (isDraw || isFlat) && formatSize ? options.state.format : null;
 	// The flat view frames through DRAW's camera; the snapshot's camera is the CINEMA tick's.
 	const framed = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => (isFlat ? { ...o, camera: flatViewCamera(o.state) } : o);
+	// Super Riso failed while rendering (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
+	const missedSuperRiso = watchSuperRisoExport();
 	try {
 		let src: HTMLCanvasElement;
 		// DRAW: the framing resolved once into a render function — the single PNG calls it once; «Capas (ZIP)»
@@ -167,6 +170,7 @@ export const exportAsPNG = (
 				src = canvas;
 			}
 		}
+		if (missedSuperRiso()) { onFinish(); return; }
 		const sanitizedName = getFilenameBase(displayName);
 		// toBlob (async) instead of toDataURL: iPadOS WebKit silently drops
 		// downloads of large data: URLs. Toasts and onFinish resolve in the callback.

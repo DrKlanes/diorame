@@ -11,6 +11,8 @@
 // view's it was not done any earlier, the GPU process ran about two heavy batches at once), and between exports it only keeps its
 // programs and fixed textures (Engine.trim frees the frame-size targets). An export that starts before its programs are done
 // still waits for them (the blocking first use): it is never exported without the effect.
+// v3.27.4: a frame that cannot carry the effect (a program that does not compile, a lost context, no textures) reports it
+// (failure.ts, `inExport`): the export handler does not write the file, and the UI says why.
 //   PNG HQ: no exportFrame → one frame, trimmed after it.
 //   GIF / PNG-sequence: exportFrame { index, count, fps } → trimmed after count − 1.
 
@@ -18,6 +20,7 @@ import { createEngine, type Engine, type EngineAssets } from './engine';
 import { fullMode, prepare, engineParams, seedOf, seedTickFor, opts, type SuperRisoInput } from './frame';
 import { flatten, exportFlat, drawBack } from './bridge';
 import { DEBUG } from './runtimeConfig';
+import { reportSuperRisoFailure, getSuperRisoFailure, failureKind } from './failure';
 import type { SuperRisoSettings } from '../../../../types/strataTypes';
 
 let kept: Engine | null = null;
@@ -36,8 +39,11 @@ export function prewarmExport(tech: SuperRisoSettings['technique'], assets: Engi
 }
 
 /** @returns true when offCtx now holds the opaque Super Riso frame */
-export function renderExportFrame(offCtx: CanvasRenderingContext2D, w: number, h: number, inp: SuperRisoInput, assets: EngineAssets): boolean {
+export function renderExportFrame(offCtx: CanvasRenderingContext2D, w: number, h: number, inp: SuperRisoInput, assets: EngineAssets | null): boolean {
 	const t0 = performance.now();
+	const pendingFailure = getSuperRisoFailure();
+	if (pendingFailure) { reportSuperRisoFailure(pendingFailure.kind, 'export frame after a failure', undefined, true); return false; }
+	if (!assets) { reportSuperRisoFailure('load', 'export before the textures arrived', undefined, true); return false; }
 	const ef = inp.exportFrame;
 	const last = !ef || ef.index >= ef.count - 1;
 	let eng: Engine | null = null;
@@ -48,14 +54,16 @@ export function renderExportFrame(offCtx: CanvasRenderingContext2D, w: number, h
 		const flat = flatten(exportFlat, offCtx.canvas, fr.fw, fr.fh, fr.base, inp.isDarkMode);
 		eng.setSource(flat, true);
 		eng.render({ ...engineParams(fr), seed: seedOf(seedTickFor(inp)) }, opts(m));
-		if (eng.gl.isContextLost()) return false;
+		if (eng.gl.isContextLost()) { reportSuperRisoFailure('context', 'the export engine lost its context', undefined, true); return false; }
 		drawBack(offCtx, eng.canvas, eng.width, eng.height, w, h, !!fr.style.crisp);
 		if (DEBUG) console.info(`[SuperRiso] export frame ${ef ? `${ef.index + 1}/${ef.count}` : 'single'} ${w}×${h} → sim ${eng.width}×${eng.height}: ${(performance.now() - t0).toFixed(1)} ms · ${eng.lastVariants}`);
 		return true;
 	} catch (e) {
-		// a failed export engine is dropped (a fresh one next time); the caller's try/catch disables Super Riso as before
+		// a failed export engine is dropped (a fresh one next time)
+		const lost = !!eng?.gl.isContextLost();
 		kept?.destroy(); kept = null; warmed.clear(); eng = null;
-		throw e;
+		reportSuperRisoFailure(failureKind(e, lost), 'exception in an export frame', e, true);
+		return false;
 	} finally {
 		if (last && eng && !eng.gl.isContextLost()) eng.trim();
 	}
