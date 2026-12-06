@@ -686,7 +686,7 @@ export const es: Dictionary = {
 	'modal.export.pngSequence': 'Renderizando fotogramas…',
 	'modal.export.gif': 'Codificando GIF…',
 	'modal.export.superRisoWait': 'Preparando Super Riso…',
-	'modal.export.superRisoWaitHint': 'La exportación empieza sola en cuanto el efecto esté listo. Solo la primera vez en este navegador.',
+	'modal.export.superRisoWaitHint': 'La exportación empieza sola en cuanto el efecto esté listo.',
 	'modal.timelapse.title': 'Creando el timelapse…',
 	'modal.timelapse.frames': '{done} / {total} fotogramas',
 	'modal.timelapse.preparing': 'Preparando…',
