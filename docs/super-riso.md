@@ -37,9 +37,13 @@ Tintas (Dibujo · CMYK · Riso), Número de tintas, Reimpresión y los ajustes d
 acuarela), que no casa con la línea. Controles: Copiadora (Oscuridad, Negro del tóner, Generaciones), Color a mano
 (Sin color · Rotulador · Acuarela; «Manchas de color» pinta cada zona de color del dibujo con su rotulador, con
 selector de la gama del modo (16 rotuladores: 6 flúor, 6 de fibra y 4 pastel; 14 acuarelas) y ↺ para volver al automático; «Huecos en blanco» colorea los huecos cerrados por la línea con
-la caja de rotuladores y «Otro reparto»), Descuido. 8 estilos: Flyer punk, Fanzine a rotulador, Acuarela sobre
-copia, Papel flúor, Copia de copia, Modo foto, Munari y Tapa abierta. En el modo Foto la trama va de 5 a 80 lpi (logarítmica,
-el panel enseña «N lpi») y tiene **ángulo** (0 · 15 · 45 · 75 · 90 · 135°); «Modo foto» sale a 40 lpi. Suciedad a 0 % es
+la caja de rotuladores y «Otro reparto»), Descuido. 9 estilos: Flyer punk, Fanzine a rotulador, Acuarela sobre
+copia, Papel flúor, Copia de copia, Modo foto, Foto fotocopiada, Munari y Tapa abierta. La trama tiene tres modos (v3.28.0, Lab v23.40):
+**Línea · Trama · Grano** («Trama» es el antiguo «Foto»: solo cambió la etiqueta). En Trama va de 5 a 80 lpi (logarítmica,
+el panel enseña «N lpi») y tiene **ángulo** (0 · 15 · 45 · 75 · 90 · 135°); «Modo foto» sale a 40 lpi. En **Grano** los grises
+salen de la densidad del grano de tóner, y «Tamaño de trama» baja hasta un grano de 0,015 mm; «Foto fotocopiada» es su estilo de
+fábrica. **Escaneado** (los tres modos; 30 % = la copia de siempre): a la derecha el escáner desenfoca y mete ruido, a la
+izquierda lo limpia. Suciedad a 0 % es
 cristal limpio. Las escenas guardadas antes de v3.26.116 conservan su gama y sus colores automáticos.
 
 **Stencil** (v3.20.0; 27 sprays en cinco familias desde v3.26.116) — plantilla recortada + spray. Hasta 4 plantillas por tono o por color (+ negro) con filo

@@ -164,6 +164,7 @@ export function SuperRisoBlock({ dark, isActive, onToggle }: SuperRisoBlockProps
 											options={[
 												{ value: 'line', label: t('fx.superRiso.xerox.mode.line') },
 												{ value: 'photo', label: t('fx.superRiso.xerox.mode.photo') },
+												{ value: 'grain', label: t('fx.superRiso.xerox.mode.grain') },
 											]}
 											value={sr.xerox.mode} onChange={v => set({ xerox: { mode: v } })} />
 									) : (
@@ -176,7 +177,7 @@ export function SuperRisoBlock({ dark, isActive, onToggle }: SuperRisoBlockProps
 									)}
 								</div>
 							</Field>}
-							{/* The screen's angle (Lab v23.20): only in Fotocopia › Foto, right under the Trama it belongs to */}
+							{/* The screen's angle (Lab v23.20): only in Fotocopia › Trama (mode 'photo'), right under the Trama it belongs to */}
 							{xerox && sr.xerox.mode === 'photo' && (
 								<Field label={t('fx.superRiso.xerox.angle')} dark={dark} muted={isMuted}>
 									<div style={segmentWrap(dark)}>
@@ -193,6 +194,12 @@ export function SuperRisoBlock({ dark, isActive, onToggle }: SuperRisoBlockProps
 							<Field label={t(xerox ? 'fx.superRiso.xerox.dirt' : stencil ? 'fx.superRiso.xerox.sloppy' : 'fx.superRiso.imperfection')} value={pct(imperfection)} dark={dark} muted={isMuted}>
 								<DiMiniSlider dark={dark} value={imperfection} min={0} max={1} step={0.01} onChange={setImperfection} />
 							</Field>
+							{/* «Escaneado» (Lab v23.40): Fotocopia's scanner, in its three modes; in the Lab it also sits right after Suciedad */}
+							{xerox && (
+								<Field label={t('fx.superRiso.xerox.scan')} value={pct(sr.xerox.scan)} dark={dark} muted={isMuted}>
+									<DiMiniSlider dark={dark} value={sr.xerox.scan} min={0} max={1} step={0.01} onChange={v => set({ xerox: { scan: v } })} />
+								</Field>
+							)}
 							<Field label={t('fx.superRiso.resolution')} value={pct(sr.resolution)} dark={dark} muted={isMuted}>
 								<DiMiniSlider dark={dark} value={sr.resolution} min={0} max={1} step={0.01} onChange={v => set({ resolution: v })} />
 							</Field>

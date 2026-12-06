@@ -105,7 +105,7 @@ export type StencilSettings = {
 };
 
 // Super Riso · Fotocopia (v3.19.0): the lab's st.x. Data, styles and sanitising in constants/superRisoXerox.ts.
-export type XeroxStyle = 'flyer' | 'zine' | 'water' | 'fluor' | 'degen' | 'photo' | 'munari' | 'lid';
+export type XeroxStyle = 'flyer' | 'zine' | 'water' | 'fluor' | 'degen' | 'photo' | 'grain' | 'munari' | 'lid';
 export type XeroxPaper = 'copy' | 'recycled' | 'fpink' | 'fyellow' | 'fgreen' | 'forange' | 'blue' | 'custom';
 export type XeroxMarkerId = 'red' | 'pink' | 'magenta' | 'orange' | 'yellow' | 'lemon' | 'green' | 'lime'
     | 'turquoise' | 'cyan' | 'blue' | 'violet' | 'brown' | 'skin' | 'warmGray' | 'coolGray'
@@ -119,8 +119,9 @@ export type XeroxFineKey = 'hollow' | 'thr' | 'grain' | 'genSpread' | 'dust' | '
 export type XeroxSettings = {
     style: XeroxStyle | '';
     gv: 0 | 3;                  // automatic colours' gamut and photo-screen curve: 3 = Lab v23.29+ (new scenes, any style applied); 0 = saved before v3.26.116
-    mode: 'line' | 'photo';     // «Trama» in the print settings: line = toner grain, photo = line screen
-    screenSize: number;         // 0–1: toner grain (line) or screen ruling (photo), coarser = higher
+    mode: 'line' | 'photo' | 'grain';  // «Trama» in the print settings: line = toner grain, photo = line screen (labelled «Trama» / «Screen» since v3.28.0), grain = greys from the density of the toner grain (Lab v23.40)
+    screenSize: number;         // 0–1: toner grain (line, grain) or screen ruling (photo), coarser = higher
+    scan: number;               // 0–1 «Escaneado» (Lab v23.40): the scanner's blur and noise; .3 = the copy of always
     photoAng: number;           // photo screen angle, one of XEROX_PHOTO_ANGLES (v3.26.116, Lab v23.20); 45 = the angle it always had
     dark: number;               // 0–1
     toner: number;              // 0–1 (worn grey … deep black)

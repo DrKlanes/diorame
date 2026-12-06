@@ -2,6 +2,10 @@
 // tools/draw-stress/harness/markeredge.js (its __markerEdgeShot gives the source: the drawing without Super Riso).
 //
 //   await __portLab({ lab: 'v23.32', W: 960 })   → [{ id, label, meanAbs, pctOver16, max, lab, dio, diff, note }]   (images as data URLs)
+//   await __portLab({ lab: 'v23.40', set: 'grain' })   the cases of the v23.40 port (v3.28.0): Grain mode, «Escaneado», and Line / Screen at their defaults
+//   await __xgenSame()   → { pass, textMatches, cases }   Line and Screen do not change with the v23.40 FS_XGEN: the new text against the previous one
+//                          (served as SRV/old/shadersXerox.ts ← git show <previous commit>:…/shadersXerox.ts), a NEW engine per render, three per text.
+//                          { tamper: true } changes one constant of the previous text: every case must then come out different (the instrument sees a change).
 //
 // Same method as tools/draw-stress/harness/labcompare.js (REFERENCE.md §14, trap 9): the Lab engine is built from its sources at a
 // tag inside the Diorame page; both engines get the SAME source canvas, the SAME parameters (Diorame's xeroxParams / stencilParams,
@@ -39,7 +43,7 @@
 	}
 	const url = (c) => c.toDataURL('image/png');
 
-	window.__portLab = async ({ lab: lv = 'v23.32', W = 960, seed = 1 } = {}) => {
+	window.__portLab = async ({ lab: lv = 'v23.32', W = 960, seed = 1, set = 'v23.32' } = {}) => {
 		const E = await mod(SR + 'engine.ts'), Tx = await mod(SR + 'textures.ts'), XP = await mod(SR + 'xeroxParams.ts'), XM = await mod(SR + 'xeroxMaps.ts'), MK = await mod(SR + 'xeroxMarkers.ts');
 		const SP = await mod(SR + 'stencilParams.ts'), SS = await mod(SR + 'stencilScene.ts');
 		const K = await mod('/src/constants/superRiso.ts'), X = await mod('/src/constants/superRisoXerox.ts'), STC = await mod('/src/constants/superRisoStencil.ts'), C = await mod('/src/components/strata/StrataContext.tsx');
@@ -59,9 +63,26 @@
 			const mk = MK.xeroxMarkers(sr, ex.shapes, [], [1, 1, 1], null), keys = mk.keys ?? mk.paint;
 			const ori = x.hand === 'none' ? null : L.R.regionMaps(src, { keys, srcPaper: [1, 1, 1] }).ori;
 			const P = { ...XP.xeroxParams(sr.xerox, W, .85), printW: 240, pxmm: W / 240, tex: 0, markers: mk.paint, keys, regionMap: null, orientMap: ori, srcPaper: [1, 1, 1], seed, tech: 'xerox', ...over };
-			out.push({ id, label, ...(await run(P)), note: x.hand === 'none' ? `lpi ${P.lpi} · ${P.photoAng}°` : `${x.hand === 'water' ? 'acuarelas' : 'rotuladores'}: ${mk.paint.join(' ')}` });
+			out.push({ id, label, ...(await run(P)), note: x.mode === 'grain' ? `grano ${+P.grain.toFixed(4)} mm · uFine ${+P.gfine.toFixed(2)} · escáner ${+P.scanBlur.toFixed(3)} px / ruido ${+P.scanNoise.toFixed(3)}`
+				: set === 'grain' ? `${x.mode === 'photo' ? `lpi ${P.lpi}` : `grano ${+P.grain.toFixed(4)} mm`} · escáner ${+P.scanBlur.toFixed(3)} px / ruido ${+P.scanNoise.toFixed(3)}`
+				: x.hand === 'none' ? `lpi ${P.lpi} · ${P.photoAng}°` : `${x.hand === 'water' ? 'acuarelas' : 'rotuladores'}: ${mk.paint.join(' ')}` });
 		};
 		const zine = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'zine'), water = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'water'), photo = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'photo');
+		if (set === 'grain') {
+			// Lab v23.40: «Foto fotocopiada» and its «Tamaño de trama» (the fine stretch below .30 included), more than one generation
+			// (Grain only in the first), «Escaneado» in the three modes, and Line / Screen at their defaults.
+			const grain = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'grain'), flyer = X.applyXeroxStyle(X.XEROX_DEFAULTS, 'flyer');
+			await xerox('grano-estilo', 'Grano · «Foto fotocopiada» (trama 37 %)', grain);
+			for (const z of [0, .15, 1]) await xerox(`grano-trama-${Math.round(z * 100)}`, `Grano · Tamaño de trama ${Math.round(z * 100)} %`, { ...grain, screenSize: z });
+			await xerox('grano-gens-3', 'Grano · 3 generaciones', { ...grain, gens: 3 });
+			for (const sc of [.65, 1]) await xerox(`grano-escaneado-${Math.round(sc * 100)}`, `Grano · Escaneado ${Math.round(sc * 100)} %`, { ...grain, scan: sc });
+			await xerox('trama-escaneado-100', 'Trama · Escaneado 100 %', { ...photo, scan: 1 });
+			for (const sc of [0, 1]) await xerox(`linea-escaneado-${Math.round(sc * 100)}`, `Línea · Escaneado ${Math.round(sc * 100)} %`, { ...flyer, scan: sc });
+			await xerox('linea-defecto', 'Línea · «Flyer punk», valores por defecto', flyer);
+			await xerox('trama-defecto', 'Trama · «Modo foto», valores por defecto', photo);
+			dio.destroy();
+			return out;
+		}
 		for (const s of [0, .55, .75, 1]) await xerox(`rotulador-${Math.round(s * 100)}`, `Rotulador · Descuido ${Math.round(s * 100)} %`, { ...zine, sloppy: s });
 		await xerox('acuarela', 'Acuarela · Descuido 40 %', water);
 		for (const lpi of [5, 15, 40, 80]) await xerox(`trama-${lpi}`, `Trama del modo Foto · ${lpi} lpi`, photo, { lpi });
@@ -75,5 +96,40 @@
 		out.push({ id: 'sprays', label: 'Stencil · Capas de color con sprays', ...(await run(P)), note: `sprays: ${r.layers.map(l => (STC.stencilSprayId(l.hex) ?? l.hex)).join(' · ')}` });
 		dio.destroy();
 		return out;
+	};
+
+	// Line and Screen with the v23.40 FS_XGEN: must be the pixels of the previous text. The previous text is rebuilt from the new one
+	// (the three uniforms and the `if(uTone>0.){…}` block out) and checked against SRV/old/shadersXerox.ts; an engine whose context
+	// swaps the source at shaderSource() runs it (its uTone / uBody / uFine uniforms do not exist: setting them is a no-op).
+	// A NEW engine per render (D3D11 drifts between renders of one engine), three per text: every hash of one text must be a hash of the other.
+	window.__xgenSame = async ({ W = 960, seed = 1, tamper = false } = {}) => {
+		const E = await mod(SR + 'engine.ts'), Tx = await mod(SR + 'textures.ts'), XP = await mod(SR + 'xeroxParams.ts'), SH = await mod(SR + 'shadersXerox.ts');
+		const K = await mod('/src/constants/superRiso.ts'), X = await mod('/src/constants/superRisoXerox.ts');
+		const body = (t) => { const a = t.indexOf('`', t.indexOf('export const FS_XGEN')), b = t.indexOf('`', a + 1); return t.slice(a + 1, b); };
+		// Works on the text as the engine sends it (it may strip comments): the block goes by its code, not by its comment.
+		const toOld = (s) => s.replace(/if\(uTone>0\.\)\{[\s\S]*?tn\+gr\*uTone\);\s*\}/, '').replace(/,\s*uTone,\s*uBody,\s*uFine;/, ';');
+		const norm = (s) => s.replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ').trim();   // as the Lab's portsync: comments and spacing out
+		const oldText = body((await txt(BASE + 'old/shadersXerox.ts')).replace(/\r\n/g, '\n'));
+		const textMatches = !norm(toOld(SH.FS_XGEN)).includes('uTone') && norm(toOld(SH.FS_XGEN)).endsWith(norm(oldText)) && norm(oldText).length > 2000;
+		const assets = await Tx.loadAssets();
+		const src = to2d(await window.__markerEdgeShot({ example: true, view: 'forward', width: W, superRiso: false }), W, W * .75);
+		const sha = async (d) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', d))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+		const proto = WebGL2RenderingContext.prototype, real = proto.shaderSource; let old = false, swapped = 0;
+		proto.shaderSource = function (sh, s) { if (old && s.includes('uTone')) { swapped++; s = toOld(s); if (tamper) s = s.replace('max(.06, length(gD)*1.4+length(gN)*.5)', 'max(.12, length(gD)*1.4+length(gN)*.5)'); } return real.call(this, sh, s); };
+		const shot = async (P, useOld) => {
+			old = useOld; const eng = E.createEngine(document.createElement('canvas'), assets, { preserveDrawingBuffer: true });
+			eng.setSource(src, true); eng.render({ ...P }); const h = await sha(pix(to2d(eng.canvas, eng.width, eng.height))); eng.destroy(); old = false; return h;
+		};
+		const cases = {};
+		try {
+			for (const style of ['flyer', 'zine', 'water', 'photo', 'degen']) {
+				const sr = K.sanitizeSuperRiso({ ...K.SUPER_RISO_DEFAULTS, technique: 'xerox', resolution: .85, reprintFps: 0, xerox: X.applyXeroxStyle(X.XEROX_DEFAULTS, style) });
+				const P = { ...XP.xeroxParams(sr.xerox, W, .85), printW: 240, pxmm: W / 240, tex: 0, markers: [], keys: null, regionMap: null, orientMap: null, srcPaper: [1, 1, 1], seed, tech: 'xerox' };
+				const neu = [], prev = [];
+				for (let i = 0; i < 3; i++) { neu.push(await shot(P, false)); prev.push(await shot(P, true)); }
+				cases[style] = { mode: sr.xerox.mode, gens: sr.xerox.gens, new: [...new Set(neu)], previous: [...new Set(prev)], same: neu.every(h => prev.includes(h)) && prev.every(h => neu.includes(h)) };
+			}
+		} finally { proto.shaderSource = real; }
+		return { pass: textMatches && swapped > 0 && Object.values(cases).every(c => c.same), textMatches, swapped, cases };
 	};
 })();

@@ -78,7 +78,8 @@ export function createXerox(H: XeroxHost) {
 		for (let g = 1; g <= G; g++) {
 			const sig = Math.max(.05, P.genSpread * pxmm * (g === 1 ? .6 : 1));
 			bl(`gen${g} H`, X.xa, X.xb, 1, 0, sig); bl(`gen${g} V`, X.xb, X.xc, 0, 1, sig);
-			run(`XGEN ${g}`, R.xgen, X.xa, a => { a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uD', X.xc.t[0]); a.t('uGreen', H.greenTex); a.f('uThr', P.thr); a.f('uGrain', P.grain); a.f('uDust', P.dust); a.f('uFog', P.fog); a.f('uStreak', P.streak); a.f('uGen', g); a.f('uTDry', P.tonerDry ? 1 : 0); });
+			run(`XGEN ${g}`, R.xgen, X.xa, a => { a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uD', X.xc.t[0]); a.t('uGreen', H.greenTex); a.f('uThr', P.thr); a.f('uGrain', P.grain); a.f('uDust', P.dust); a.f('uFog', P.fog); a.f('uStreak', P.streak); a.f('uGen', g); a.f('uTDry', P.tonerDry ? 1 : 0);
+				a.f('uTone', g === 1 ? (P.tone || 0) : 0); a.f('uBody', g === 1 ? (P.body || 0) : 0); a.f('uFine', g === 1 ? (P.gfine || 0) : 0); });   // Lab v23.40: Grain mode, first generation only (the rest copy that copy as always)
 		}
 		// physical dirt of the sheet (hairs, lint, scratches, prints, fuser smear) over the last copy
 		run('XDIRT', R.xdirt, X.xb, a => { a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uD', X.xa.t[0]); a.f('uHair', P.hairs); a.f('uScratch', P.scratch); a.f('uPrint', P.prints); a.f('uSmear', P.smear); });

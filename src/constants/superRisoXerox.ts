@@ -70,10 +70,12 @@ export const XEROX_STYLES: Readonly<Record<XeroxStyle, StyleFields>> = {
 	fluor:  { mode: 'line', dark: .55, gens: 2, dirt: .45, hand: 'none', paper: 'fpink' },
 	degen:  { mode: 'line', dark: .6, toner: .5, gens: 5, dirt: .85, hand: 'none', paper: 'recycled' },
 	photo:  { mode: 'photo', screenSize: .25, dark: .5, gens: 1, dirt: .35, hand: 'none', paper: 'copy' },
+	// Lab v23.40 «Foto fotocopiada»: fine grain (.37 on Grain's scale = .0455 mm) and a little more darkness.
+	grain:  { mode: 'grain', dark: .6, gens: 1, dirt: .4, screenSize: .37, hand: 'none', paper: 'copy' },
 	munari: { mode: 'line', dark: .5, gens: 1, dirt: .3, hand: 'none', paper: 'copy', fine: { motion: 10 } },
 	lid:    { mode: 'line', dark: .55, gens: 2, dirt: .5, hand: 'marker', pal: 'kit', n: 2, sloppy: .6, paper: 'copy', fine: { lid: 1 } },
 };
-export const XEROX_STYLE_ORDER: readonly XeroxStyle[] = ['flyer', 'zine', 'water', 'fluor', 'degen', 'photo', 'munari', 'lid'];
+export const XEROX_STYLE_ORDER: readonly XeroxStyle[] = ['flyer', 'zine', 'water', 'fluor', 'degen', 'photo', 'grain', 'munari', 'lid'];
 
 /** Photo-mode screen (lpi) from «Tamaño de trama» (0 = fine, 1 = coarse). Lab v23.24: 5–80 lpi on a logarithmic slider (20 lpi
  *  in the middle: 5–20 takes as much travel as 20–80). Scenes saved before it (gv 0) keep the old 80 → 15 curve until a style is
@@ -103,9 +105,12 @@ export const XEROX_FINE_RANGES: Readonly<Record<XeroxFineKey, readonly [number, 
 	scanNoise: [0, 1.5],
 };
 
+/** «Escaneado» (Lab v23.40, XSCAN0): the value that leaves the scanner as it always was. A settings object without it gets it. */
+export const XEROX_SCAN_DEFAULT = .3;
+
 /** The lab's st.x defaults ("Fanzine a rotulador"). */
 export const XEROX_DEFAULTS: Readonly<XeroxSettings> = {
-	style: 'zine', gv: 3, mode: 'line', screenSize: .35, photoAng: 45, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
+	style: 'zine', gv: 3, mode: 'line', screenSize: .35, scan: XEROX_SCAN_DEFAULT, photoAng: 45, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
 	paper: 'copy', paperHex: '#f6f6f2', fillCover: .85, fillSeed: 1, fine: {},
 };
 
@@ -138,8 +143,9 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 		// gv (Lab v23.23 / v23.29): which gamut the automatic colours (and the photo screen's curve) come from. A settings object saved
 		// before v3.26.116 has none: 0, the old library, so it prints as it was saved. An empty object (no Fotocopia in the file): 3.
 		gv: s.gv === 3 || !Object.keys(s).length ? 3 : 0,
-		mode: oneOf(s.mode, ['line', 'photo'] as const, d.mode),
+		mode: oneOf(s.mode, ['line', 'photo', 'grain'] as const, d.mode),
 		screenSize: num(s.screenSize, 0, 1, d.screenSize),
+		scan: num(s.scan, 0, 1, d.scan),
 		photoAng: snapPhotoAngle(s.photoAng),
 		dark: num(s.dark, 0, 1, d.dark),
 		toner: num(s.toner, 0, 1, d.toner),
@@ -160,10 +166,10 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 	};
 }
 
-/** Lab applyXStyle: fine cleared and toner back to .75, then the style; everything else stays. */
+/** Lab applyXStyle: fine cleared, toner back to .75 and «Escaneado» to its default, then the style; everything else stays. */
 export function applyXeroxStyle(current: XeroxSettings, style: XeroxStyle): XeroxSettings {
 	const s = XEROX_STYLES[style];
-	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', gv: 3, photoAng: 45, ...s, style });
+	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', gv: 3, photoAng: 45, scan: XEROX_SCAN_DEFAULT, ...s, style });
 	if (next.paper !== 'custom') next.paperHex = XEROX_PAPERS[next.paper].paper;
 	return next;
 }
@@ -171,7 +177,7 @@ export function applyXeroxStyle(current: XeroxSettings, style: XeroxStyle): Xero
 /** A style chip stays lit while the controls (and its fine overrides) still match it. */
 export function xeroxStyleMatches(x: XeroxSettings, id: XeroxStyle): boolean {
 	const { fine = {}, ...s } = XEROX_STYLES[id];
-	const fields = { toner: .75, ...s } as Record<string, unknown>;
+	const fields = { toner: .75, scan: XEROX_SCAN_DEFAULT, ...s } as Record<string, unknown>;
 	const fk = Object.keys(fine) as XeroxFineKey[];
 	return x.style === id && Object.entries(fields).every(([k, v]) => (x as unknown as Record<string, unknown>)[k] === v)
 		&& fk.length === Object.keys(x.fine).length && fk.every(k => x.fine[k] === fine[k]);

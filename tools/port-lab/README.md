@@ -1,4 +1,4 @@
-# tools/port-lab — láminas Lab ↔ Diorame del port de Super Riso Lab v23.32 (v3.26.116)
+# tools/port-lab — láminas Lab ↔ Diorame de los ports de Super Riso Lab (v23.32 en v3.26.116; v23.40 en v3.28.0)
 
 Las láminas (`index.html` más un JPEG por caso, que genera `run.mjs`) **no se guardan en el repo**: se regeneran (abajo); las del
 port están en la historia de git (commit `e07f5c6` y anteriores). Cada caso: **Lab | Diorame | |Δ| ×8** (blanco = igual), fotograma
@@ -29,6 +29,23 @@ En la consola de la app: cargar `tools/draw-stress/harness/markeredge.js` y `com
 - Acuarela 0,013; trama del modo Foto 5 / 15 / 40 / 80 lpi 0,008–0,055 sin píxeles > 16; Stencil con sprays 0,012.
 - Los colores de los rotuladores de la escena de ejemplo los elige Diorame (zonas por croma); el Lab, con un `.dior`, los ordena
   por importancia (v23.28): las láminas comparan motores, no esa elección.
+
+## Port del Lab v23.40 (v3.28.0, 6 dic 2026): modo Grano y «Escaneado»
+
+Mismo montaje, con `SRV/v23.40` (y `SRV/v23.39` para el cruce) y, para `__xgenSame`, `SRV/old/shadersXerox.ts` ←
+`git show <commit anterior al port>:src/components/strata/canvas/superRiso/shadersXerox.ts`.
+
+- `await __portLab({ lab: 'v23.40', set: 'grain' })`: Grano (estilo «Foto fotocopiada», trama 0 / 15 / 100 %, 3 generaciones),
+  «Escaneado» 0 / 65 / 100 % en Grano, Línea y Trama, y Línea / Trama por defecto. Lectura (RTX 5070 Ti): Grano y Línea |Δ| medio
+  0,006–0,008, Trama 0,025–0,031, ≤ 0,002 % de píxeles > 16 (máximos sueltos: 205 en un punto con 3 generaciones, 43 en Línea).
+  Cruce con `lab: 'v23.39'`: los casos de Grano dan 14–43 (el instrumento ve el cambio); Línea y Trama, los mismos números.
+- `await __xgenSame()`: Línea y Trama con los valores por defecto no cambian. Reconstruye el texto anterior de `FS_XGEN` a partir
+  del nuevo (fuera los tres uniforms y el bloque `if(uTone>0.){…}`), comprueba que es el de `SRV/old`, y lo ejecuta cambiando la
+  fuente en `shaderSource()`; motor NUEVO por render (D3D11 deriva entre renders de un motor), 3 por texto, estilos Flyer punk,
+  Fanzine, Acuarela, Modo foto y Copia de copia: `pass: true`, huellas idénticas. Control negativo: `__xgenSame({ tamper: true })`
+  cambia una constante del umbral y debe dar `same: false` en los estilos que pasan por esa rama (Flyer, Modo foto, Copia de
+  copia; Fanzine y Acuarela van por la rama de tóner seco y no la tocan).
+- Editar `compare.js` con la página abierta la recarga (Vite): volver a cargar `markeredge.js` y `compare.js`.
 
 ## Espera de lienzo (v3.26.116)
 

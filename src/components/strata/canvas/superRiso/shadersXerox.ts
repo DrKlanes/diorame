@@ -52,7 +52,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm;
 // umbral con grano de tóner (racimos), motas del cristal, pelos, velo de fondo y rayas del tambor.
 export const FS_XGEN = HEADX+`
 out vec4 o;
-uniform sampler2D uD, uGreen; uniform float uThr, uGrain, uDust, uFog, uStreak, uGen, uTDry;
+uniform sampler2D uD, uGreen; uniform float uThr, uGrain, uDust, uFog, uStreak, uGen, uTDry, uTone, uBody, uFine;
 float seg(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.); return length(pa-ba*h); }
 // v23.15 — grano del tóner (racimos + grano fino) como campo continuo. Antes el ruido en racimos se leía alineado con la
 // rejilla de su textura y el fino iba por debajo del píxel: al umbralizarlo, un tono medio salía como un damero de cuadraditos.
@@ -89,6 +89,23 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm; float g=uGen+uSe
   // alargaba la transición varios píxeles: grises de aerógrafo). Los contornos conservan su rampa (G1).
   float wT=uTDry>.5 ? max(.012, length(gD)*1.4+length(gN)*.5) : max(.06, length(gD)*1.4+length(gN)*.5);
   float on=smoothstep(uThr-wT,uThr+wT, F);
+  // v23.40 — modo GRANO (uTone > 0: solo en la 1.ª generación de ese modo; en Línea y Trama y en las demás generaciones vale 0 y manda
+  // el texto de arriba, intacto). Los grises salen de la DENSIDAD del grano, sin trama: d llega de XLUM como tono continuo (rampa ancha,
+  // uSoft ≈ 1, en vez del umbral blanco/negro) y el grano de tóner de siempre (grainF: racimos + fino + moteado, a la escala de uGrain,
+  // o sea, de «Tamaño de trama») hace de mapa de umbral con uTone veces su amplitud, hasta cubrir la gama entera. Curva de contraste de
+  // copiadora: una S suave sobre el tono (40 % de smoothstep) más la campana del propio grano: las sombras cierran en masa negra con algún poro, los
+  // medios tonos son nube de motas y el blanco no queda limpio, se rompe en grano suelto. El ancho del umbral, con el mismo criterio de
+  // arriba (un píxel de lo que umbraliza). Sin derivadas, sin texturas con mipmaps y sin bucles.
+  // «Más cuerpo» (uBody, ajuste de Moisés tras la primera lámina): los medios tonos y las pieles claras se quedaban sin tóner. uBody mezcla el
+  // tono con su versión levantada x·(2−x) (una copiadora carga los medios: el blanco y el negro casi no se mueven, el gris medio sube).
+  if(uTone>0.){ float tn=mix(d, d*d*(3.-2.*d), .4); tn=mix(tn, tn*(2.-tn), uBody);
+    // «Trama más fina» (uFine, segundo ajuste de Moisés): con el deslizador en su tramo bajo, el racimo del grano (varios píxeles pegados, por
+    // fino que sea) cede el sitio a una mota suelta, del tamaño de uGrain y nunca menor que un píxel: sal y pimienta. Misma amplitud total
+    // (la curva de tono no se mueve). Value noise girado, sin rejilla fija, sin derivadas y sin bucles.
+    float gr=F-d, sl=length(gN)*.5;
+    if(uFine>0.){ float nf=(vnoise(mat2(.6,.8,-.8,.6)*mm/max(uGrain,pm)+g*7.3)-.5)*1.7; gr=mix(gr, nf*.13+gr*.3, uFine); sl*=1.-.7*uFine; }
+    float wG=max(.06, length(gD)*1.4+sl*uTone);
+    on=smoothstep(uThr-wG,uThr+wG, tn+gr*uTone); }
   // motas del cristal (fijas en la hoja para toda la tirada; cada generación añade su cristal)
   vec2 c=floor(mm/1.6); float hs=h12(c+g*11.3);
   if(hs<uDust*.05){ vec2 ctr=(c+vec2(h12(c+1.7+g),h12(c+5.3+g)))*1.6; float r=max(.07,.035+.16*pow(h12(c+9.1+g),3.));   // v23.15: radio mínimo 0,07 mm
