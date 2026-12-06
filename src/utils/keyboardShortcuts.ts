@@ -63,6 +63,18 @@ export function shouldIgnoreGlobalKey(
 	return false;
 }
 
+/**
+ * Undo / redo from the keyboard (v3.27.3). Z with Shift is redo, Z without it undoes: with Shift `e.key` is 'Z', so the
+ * key is lowered (not `e.code`, which would break AZERTY / QWERTZ) and Shift is read apart. Ctrl/Cmd+Y still redoes.
+ */
+export function historyShortcut(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>): 'UNDO' | 'REDO' | null {
+	if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
+	const key = e.key.toLowerCase();
+	if (key === 'z') return e.shiftKey ? 'REDO' : 'UNDO';
+	if (key === 'y') return 'REDO';
+	return null;
+}
+
 export function hasFinePointer(): boolean {
 	return typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
 }
@@ -99,7 +111,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 	] },
 	{ categoryKey: 'shortcuts.category.edit', items: [
 		{ labelKey: 'shortcuts.label.undo', shortcut: 'Ctrl+Z' },
-		{ labelKey: 'shortcuts.label.redo', shortcut: 'Ctrl+Y' },
+		{ labelKey: 'shortcuts.label.redo', shortcut: 'Ctrl+Shift+Z / Ctrl+Y' },
 	] },
 	{ categoryKey: 'shortcuts.category.view', items: [
 		{ labelKey: 'shortcuts.label.darkMode',       shortcut: 'Shift+D' },

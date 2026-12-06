@@ -74,7 +74,7 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 					<>
 						<DiVSep dark={dark} />
 						<DiActionButton name="undo" onClick={handleUndo} dark={dark} tooltip={t('topbar.file.undo')} shortcut="Ctrl+Z" disabled={state.historyIndex <= 0} />
-						<DiActionButton name="redo" onClick={handleRedo} dark={dark} tooltip={t('topbar.file.redo')} shortcut="Ctrl+Y" disabled={state.historyIndex >= state.history.length - 1} />
+						<DiActionButton name="redo" onClick={handleRedo} dark={dark} tooltip={t('topbar.file.redo')} shortcut="Ctrl+Shift+Z" disabled={state.historyIndex >= state.history.length - 1} />
 					</>
 				)}
 			</DiPill>

@@ -650,7 +650,7 @@ The logic of the reducer, by subject (refactor phase 3, v3.26.15–3.26.38). The
 | `remapViewLayers.ts` | ~55 | v3.24.1: `remapLayerIndices` (UNDO/REDO: hidden/pinned layers follow their content by shape id), `remapFocusLayer`, `shiftFocusLayer` (ADD/DUPLICATE/DELETE shift the pinned DoF layer like they shift hidden/locked) |
 | `mergeLayers.ts` | ~135 | `MERGE_LAYER_DOWN` as a pure function (v3.24.0, §6): `mergeLayerDown(state, pushStep)`, `canMergeDown` (guards shared by button, shortcut and reducer), `mergeChangesGradient` (toast condition). `planeScale` from A's camera (`viewZ`, v3.25.28; §6 «Plane change on merge») Since v3.26.22 a seedless Ink stroke gets its seed before the change of plane |
 | `cinematic.ts` | ~10 | `flToMm`, `mmToFl` — focal-length conversion helpers (FL raw ↔ mm); extracted from legacy ControlsCinematic |
-| `keyboardShortcuts.ts` | ~105 | `ShortcutItem`/`ShortcutGroup` types, `formatShortcut`, `localizeShortcut` (v3.26.114: «Shift» / «Space» as the app's language prints them), `isMac`, `hasFinePointer` — shared keyboard shortcut formatting and platform detection. Also `shouldIgnoreGlobalKey`: the focus / text-session / animation guards for global KEYDOWNs, shared by `useKeyboardShortcuts` and the Space pan in `StrataCanvas` so the two window listeners cannot drift apart. Never applied to a keyup — releasing state is unconditional |
+| `keyboardShortcuts.ts` | ~105 | `ShortcutItem`/`ShortcutGroup` types, `formatShortcut`, `localizeShortcut` (v3.26.114: «Shift» / «Space» as the app's language prints them), `isMac`, `hasFinePointer`, `historyShortcut` (v3.27.3: Ctrl/Cmd+Z / +Shift+Z / +Y) — shared keyboard shortcut formatting and platform detection. Also `shouldIgnoreGlobalKey`: the focus / text-session / animation guards for global KEYDOWNs, shared by `useKeyboardShortcuts` and the Space pan in `StrataCanvas` so the two window listeners cannot drift apart. Never applied to a keyup — releasing state is unconditional |
 | `browserCapabilities.ts` | ~55 | `supportsCanvasFilter()` — cached functional detection for `ctx.filter` support (Safari/WebKit silently ignores filter). Consumed by `postProcessing.ts` to route Glow/DoF to `blurCompat` |
 | `panelLayout.ts` | ~25 | `rightPanelInsets(bottomBarHeight, isStandalone)` → `{ top, bottom }` CSS for a wrapper that spans the free band on the right edge (below the TopBar pills, above the bottom bar, safe-area included); `CAMERA_BAR_HEIGHT` (40 wide · 88 compact). The panel is centred in the band and never taller than it (`maxHeight: 100%`, inner scroll). First user: `FXPanel` (v3.20.3); the DRAW inspector will reuse it |
 | `canvasWait.ts` | ~60 | (v3.26.116) The store of canvas waits (`useSyncExternalStore` pattern, no React): `startCanvasWait({ title, hint, actions, failed })` → `{ update, end({ atOnce }) }`, `getCanvasWait()` = the most recent, `subscribeCanvasWait`, `lastEndedCanvasWait`. Texts are i18n keys (the host translates). Shown by `viewport/CanvasWaitHost.tsx` |
@@ -864,6 +864,7 @@ The safety net of the refactor (plan and invariants: `docs/audit-2026-11.md` §3
 | `dior.roundtrip.test.ts` | ~360 | `buildDiorData` → JSON → `LOAD_PROJECT` (I11), the 30 keys of a `.dior`, the additive fields of v3.26.22 with and without them in the file (`layerBrushSettings`, `inkSeed`, `inkMirrored`; G7), the autosave holding the same fields as the file (`buildDiorFields`, v3.26.19), migration of old files, the `tool` value by generation of the file (current v2, a real v3.17.55 file, autosave, pre-v2.3.0), «loading B after A inherits nothing from A» |
 | `flatView.test.ts` | ~95 | (v3.26.71) Flat front view: `isFlatView` / `flatViewCamera`, the preset dirties and survives a `.dior` round trip (unknown preset → default), the default stays *forward*, the tick is static and ignores the handheld while time and Stop Motion run; «Centrar vista» fits the Formato through DRAW's camera in the flat view and through `state.camera` elsewhere (v3.26.73). Pixels: `tools/draw-stress/harness/flatcheck.js` v3.26.80: distortion — activation, centre and normalisation with/without Formato, screen ↔ PNG Formato equivalence from layers 0 / 3 and in animation, the formula, and the monotonic limit swept over the panel's whole range (intensity −1…1 × focal 24–300 mm × 5 rays × 60 half-frames: 4,8 M points, never folds; the unlimited formula is caught folding). |
 | `buildGuards.test.ts` | ~60 | (v3.26.91) The build guards of `tools/build-guards/check-build.mjs` fail on what production served up to v3.26.87 (`dior-render.js` re-exporting hashed chunks; the 4.3 MB precache with the 1.6 MB logo), on a dynamic import, a missing or extra export, a missing asset, the Super Riso engine inside, a video in the precache; pass the self-contained file and the 2.8 MB precache; read the Workbox manifest and skip the kill-switch |
+| `historyShortcut.test.ts` | ~55 | (v3.27.3) `historyShortcut`: Ctrl/Meta+Z undoes, +Shift+Z redoes and does not undo, Y redoes, Alt/other keys no; the global handler stands down in an input / textarea |
 | `thumbCachePrune.test.ts` | ~60 | (v3.27.0) Pruning of the gallery's thumbnail cache with fake dates: > 90 days out, exactly 90 kept, above 2000 the least recently used, the 2000 counted after the old ones go |
 | `galleryExternalOpen.test.ts` | ~55 | (v3.27.0) A drop / OS launch with the gallery open: `dropAllowed` (welcome or gallery alone → yes; another dialog or an export → no) and `openFromOutside` (the gallery is closed before the loader runs) |
 | `launchConsumer.test.ts` | ~145 | (v3.27.1) The OS launch into the open window: one consumer, last launch wins (also over a slow read), one file opens / several are shown, the last one waits without a subscriber, and «Cambios sin guardar» / «Save first» with a new launch |
@@ -1537,7 +1538,7 @@ APP_VERSION                     // → src/constants/version.ts (single source; 
 | **Cmd/Ctrl + E** | Export SVG |
 | **Cmd/Ctrl + Shift + E** | Export SVGZ |
 | **Cmd/Ctrl + Z** | Undo |
-| **Cmd/Ctrl + Y** | Redo (there is no Shift + Z) |
+| **Cmd/Ctrl + Shift + Z** / **Cmd/Ctrl + Y** | Redo (v3.27.3: both work; Z without Shift is Undo) |
 | **Shift + D** | Toggle dark mode |
 | **Shift + ?** | Open the Welcome modal (shortcuts list) |
 | **B** / **L** / **E** / **T** / **M** | Tool: blob / brush / eraser / text / move (DRAW only) |
@@ -1551,7 +1552,14 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.27.2)
+## Appendix C: Changelog Highlights (1.7.3 → 3.27.3)
+
+### 3.27.3 · feat(shortcuts): Ctrl/Cmd+Shift+Z rehace; fix(welcome): Recientes muestra menos tarjetas en vez de encogerlas
+
+- **Rehacer:** `Ctrl/Cmd+Shift+Z` rehace; `Ctrl/Cmd+Y` se mantiene; `Ctrl/Cmd+Z` deshace. La decisión vive en `historyShortcut` (`utils/keyboardShortcuts.ts`), que usa `useKeyboardShortcuts`: `e.key` en minúsculas (con Shift llega «Z»; nunca `e.code`, para AZERTY / QWERTZ) y Shift leído aparte, así que el deshacer no captura Ctrl+Shift+Z. En un campo de texto sigue mandando el navegador (`shouldIgnoreGlobalKey`, sin cambios). Se confirmó antes que Ctrl+Shift+Z no estaba asignado a nada. Textos: tooltip de rehacer (`DocumentPill`) y la lista de atajos del Welcome («Ctrl+Shift+Z / Ctrl+Y»).
+- **Welcome · Recientes:** la fila mide su ancho y muestra solo las tarjetas que caben a ≥ 110 px (1–6) en vez de encogerlas: con el modal de 580 px salen 4 de ~127 px, en 768 px vertical y en escritorio.
+- **Tests:** `tests/historyShortcut.test.ts` (nuevo, 6 tests).
+- **Files**: `utils/keyboardShortcuts.ts`, `hooks/useKeyboardShortcuts.ts`, `topbar/DocumentPill.tsx`, `modals/WelcomeRecents.tsx`, `tests/historyShortcut.test.ts` (nuevo), `REFERENCE.md`, `docs/ux-debt.md`, `version.ts`, `package.json`. **REFERENCE.md §10 sync: updated.**
 
 ### 3.27.2 · feat(welcome): fila «Recientes» en la bienvenida
 

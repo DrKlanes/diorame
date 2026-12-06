@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useStrata } from '../components/strata/StrataContext';
-import { shouldIgnoreGlobalKey } from '../utils/keyboardShortcuts';
+import { shouldIgnoreGlobalKey, historyShortcut } from '../utils/keyboardShortcuts';
 import { canOverwriteFiles } from '../utils/projectFile';
 import { useMergeLayerDown } from './useMergeLayerDown';
 import { setGalleryOpen } from './useGalleryOpen';
@@ -51,14 +51,10 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				dispatch({ type: 'TOGGLE_DARK_MODE' });
 				return;
 			}
-			if (cmd && !shift && e.key.toLowerCase() === 'z') {
+			const history = historyShortcut(e);
+			if (history) {
 				e.preventDefault();
-				dispatch({ type: 'UNDO' });
-				return;
-			}
-			if (cmd && e.key.toLowerCase() === 'y') {
-				e.preventDefault();
-				dispatch({ type: 'REDO' });
+				dispatch({ type: history });
 				return;
 			}
 
