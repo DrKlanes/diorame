@@ -5,6 +5,7 @@ import { useTranslation } from '../../../i18n';
 import { isKeyboardFocus } from '../../../utils/inputModality';
 import { thumbFor, thumbFromBlob, type ThumbResult } from '../../../utils/galleryThumbs';
 import { displayName, relativeDate, fileSize, type GalleryItem } from './galleryItems';
+import { opensFromFiles } from './recentPick';
 
 // One .dior of the gallery (v3.27.0): thumbnail on paper, name, «date · size», subfolder. Click / tap / Enter opens it;
 // while a selection is going on, it toggles instead. The thumbnail is asked for only when the card nears the visible
@@ -85,6 +86,7 @@ export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selectin
 	};
 	const showCheck = canSelect && (selecting || hovered);
 	const sub = item.sub;
+	const fromFiles = opensFromFiles(item);
 	const text = dk(dark, T.dark, T.textDark);
 	const muted = dk(dark, T.muted, T.textDarkMuted);
 
@@ -93,7 +95,7 @@ export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selectin
 			ref={ref}
 			role="button"
 			tabIndex={0}
-			aria-label={displayName(item.name)}
+			aria-label={fromFiles ? t('gallery.card.openFromFiles', { name: displayName(item.name) }) : displayName(item.name)}
 			aria-pressed={selecting ? selected : undefined}
 			onClick={activate}
 			onKeyDown={e => {
@@ -170,8 +172,11 @@ export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selectin
 					{displayName(item.name)}
 				</span>
 			)}
-			<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: 11, color: muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: -4 }}>
-				{t('gallery.card.meta', { date: relativeDate(item.date, language), size: fileSize(item.size, language) })}
+			<span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: 11, color: muted, marginTop: -4 }}>
+				<span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+					{t('gallery.card.meta', { date: relativeDate(item.date, language), size: fileSize(item.size, language) })}
+				</span>
+				{fromFiles && <Ico name="open" size={12} />}
 			</span>
 			{sub && (
 				<span title={sub} style={{ display: 'flex', alignItems: 'center', gap: 4, fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: 11, color: muted, marginTop: -4, minWidth: 0 }}>

@@ -4,7 +4,9 @@ import { useTranslation } from '../../../i18n';
 import { removeRecent, recentIdsFor, renameRecents } from '../../../utils/galleryRecents';
 import { renameEntry, discardEntry, GalleryOpError, type FolderEntry } from '../../../utils/galleryFolder';
 import type { ProjectFileHandle } from '../../../utils/projectFile';
+import { getOpenedFiles } from '../../../hooks/useGalleryOpen';
 import { displayName, type GalleryItem } from './galleryItems';
+import { rememberedFor } from './recentPick';
 
 // What the gallery's cards do (v3.27.0). Opening always ends in the app's single loader (useSaveLoad.handleLoadProject):
 // same validation, same «unsaved changes» question, same toasts. Results and errors are toasts (REFERENCE.md §3).
@@ -21,7 +23,8 @@ async function canRead(handle: ProjectFileHandle): Promise<boolean> {
 interface Deps {
 	close: () => void;
 	load: (file: File, handle?: ProjectFileHandle | null) => void;
-	pickAgain: () => void;
+	/** a recent with no handle: ask the picker for it (its name is the one the card has) */
+	pickAgain: (name: string) => void;
 	refreshFolder: () => void;
 }
 
@@ -43,9 +46,11 @@ export function useGalleryActions({ close, load, pickAgain, refreshFolder }: Dep
 		if (direct) { close(); load(direct, null); return; }
 		const handle = item.handle ?? item.entry?.handle ?? item.recent?.handle;
 		if (!handle) {
-			// A recent without a handle (iPad, a download): the browser cannot reopen it by itself.
-			toast(t('gallery.toast.pickAgainTitle', { name: displayName(item.name) }), { description: t('gallery.toast.pickAgainDesc') });
-			pickAgain();
+			// A recent without a handle (iPad, a download): the browser cannot reopen it by itself. A file chosen earlier in
+			// the session (v3.27.10) opens straight away; otherwise the picker, with no toast.
+			const remembered = rememberedFor(getOpenedFiles().files, item);
+			if (remembered) { close(); load(remembered.file, remembered.handle ?? null); return; }
+			pickAgain(item.name);
 			return;
 		}
 		(async () => {

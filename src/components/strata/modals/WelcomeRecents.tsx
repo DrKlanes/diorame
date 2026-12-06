@@ -7,7 +7,10 @@ import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { diorAccept } from '../../../utils/appleTouch';
 import { listRecents, subscribeRecents, renderPendingRecentThumbs, type RecentEntry } from '../../../utils/galleryRecents';
 import { thumbFromBlob, type ThumbResult } from '../../../utils/galleryThumbs';
+import { Ico } from '../../../design-system/Ico';
 import { useGalleryActions } from '../gallery/useGalleryActions';
+import { useRecentPicker } from '../gallery/useRecentPicker';
+import { opensFromFiles } from '../gallery/recentPick';
 import { fromRecent, displayName, relativeDate, type GalleryItem } from '../gallery/galleryItems';
 
 // «Recientes» row of the welcome (v3.27.2): the last WELCOME_RECENTS files, from the same store and the same thumbnail
@@ -55,18 +58,29 @@ export function WelcomeRecents({ open, dark }: { open: boolean; dark: boolean })
 
 	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null, closeWelcome), [handleLoadProject, closeWelcome]);
 	const pickFile = useCallback(() => triggerFileSelect(NOOP, closeWelcome), [triggerFileSelect, closeWelcome]);
-	const { openItem } = useGalleryActions({ close: NOOP, load, pickAgain: pickFile, refreshFolder: NOOP });
+	const { pickRecent, inputProps } = useRecentPicker({ load, onPicked: NOOP, pickSingle: pickFile });
+	const { openItem } = useGalleryActions({ close: NOOP, load, pickAgain: pickRecent, refreshFolder: NOOP });
 
 	if (recents.length === 0) return null;
 
 	const muted = dk(dark, T.muted, T.textDarkMuted) as string;
+	const shown = recents.slice(0, fit).map(fromRecent);
+	const filesHint = shown.some(opensFromFiles);
 	return (
 		<div style={{ padding: '14px 24px 18px', borderTop: `1px solid ${dk(dark, T.border, T.borderDark)}` }}>
 			<input ref={fileInputRef} type="file" accept={diorAccept()} style={{ display: 'none' }}
 				onChange={e => { const f = e.target.files?.[0]; if (f) load(f); }} />
+			<input {...inputProps} />
 			<div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-				<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 700, fontSize: 12, color: dk(dark, T.dark, T.textDark) as string }}>
-					{t('modal.welcome.recent.title')}
+				<span style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
+					<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 700, fontSize: 12, color: dk(dark, T.dark, T.textDark) as string }}>
+						{t('modal.welcome.recent.title')}
+					</span>
+					{filesHint && (
+						<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: 10, color: muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+							{t('gallery.recent.filesHint')}
+						</span>
+					)}
 				</span>
 				<button
 					type="button"
@@ -77,7 +91,7 @@ export function WelcomeRecents({ open, dark }: { open: boolean; dark: boolean })
 				</button>
 			</div>
 			<div ref={setGridEl} style={{ display: 'grid', gridTemplateColumns: `repeat(${fit}, minmax(0, 1fr))`, gap: GAP }}>
-				{recents.slice(0, fit).map(r => <RecentCard key={r.id} item={fromRecent(r)} dark={dark} muted={muted} onOpen={openItem} />)}
+				{shown.map(item => <RecentCard key={item.key} item={item} dark={dark} muted={muted} onOpen={openItem} />)}
 			</div>
 		</div>
 	);
@@ -98,12 +112,13 @@ function RecentCard({ item, dark, muted, onOpen }: { item: GalleryItem; dark: bo
 		return () => { live = false; };
 	}, [item.thumbKey, blob]);
 
-	const needsPick = !item.recent?.handle;
+	const fromFiles = opensFromFiles(item);
 	return (
 		<button
 			type="button"
 			onClick={() => onOpen(item)}
 			title={item.name}
+			aria-label={fromFiles ? t('gallery.card.openFromFiles', { name: displayName(item.name) }) : undefined}
 			onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true); }}
 			onPointerLeave={() => setHovered(false)}
 			style={{
@@ -121,8 +136,9 @@ function RecentCard({ item, dark, muted, onOpen }: { item: GalleryItem; dark: bo
 			<span style={{ fontFamily: TYPE.fileName.family, fontWeight: TYPE.fileName.weight, fontSize: 11, color: dk(dark, T.dark, T.textDark) as string, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
 				{displayName(item.name)}
 			</span>
-			<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: 10, color: needsPick ? T.purple : muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: -2 }}>
-				{needsPick ? t('modal.welcome.recent.pickAgain') : relativeDate(item.date, language)}
+			<span style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: 10, color: muted, marginTop: -2 }}>
+				<span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{relativeDate(item.date, language)}</span>
+				{fromFiles && <Ico name="open" size={11} />}
 			</span>
 		</button>
 	);

@@ -17,6 +17,8 @@ import { GalleryCard, type CardMenuOption } from './GalleryCard';
 import { GalleryEmpty, FolderChoose, FolderReopen, GalleryLoading, FolderBar, LinkButton } from './GalleryStates';
 import { useGalleryFolder } from './useGalleryFolder';
 import { useGalleryActions } from './useGalleryActions';
+import { useRecentPicker } from './useRecentPicker';
+import { opensFromFiles } from './recentPick';
 
 // «Abrir» (v3.27.0): a gallery of .dior over the canvas, the drawing visible behind. Opened by the Open button and
 // Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB, every platform) and
@@ -62,7 +64,8 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 
 	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null, closeWelcome), [handleLoadProject, closeWelcome]);
 	const pickFile = useCallback(() => triggerFileSelect(closeNow, closeWelcome), [triggerFileSelect, closeNow, closeWelcome]);
-	const { openItem, rename, discard, forget } = useGalleryActions({ close: closeNow, load, pickAgain: pickFile, refreshFolder: refresh });
+	const { pickRecent, inputProps: recentInputProps } = useRecentPicker({ load, onPicked: closeNow, pickSingle: pickFile });
+	const { openItem, rename, discard, forget } = useGalleryActions({ close: closeNow, load, pickAgain: pickRecent, refreshFolder: refresh });
 
 	// Recents while open; on every opening, the first tab: Recientes if there is any, else the folder / the opened files.
 	const decided = useRef(false);
@@ -209,7 +212,16 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 	if (tab === 'recent') {
 		body = recents === null ? null
 			: recents.length === 0 ? <GalleryEmpty dark={dark} title={t('gallery.recent.emptyTitle')} hint={t('gallery.recent.emptyHint')} />
-			: noMatch ?? grid;
+			: (
+				<>
+					{items.some(opensFromFiles) && (
+						<div style={{ padding: '0 20px 8px', fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: 12, color: dk(dark, T.muted, T.textDarkMuted) }}>
+							{t('gallery.recent.filesHint')}
+						</div>
+					)}
+					{noMatch ?? grid}
+				</>
+			);
 	} else if (tab === 'folder') {
 		body = folder.status === 'idle' ? <FolderChoose dark={dark} onChoose={choose} />
 			: folder.status === 'prompt' ? <FolderReopen dark={dark} name={folder.name} onReopen={reopen} onChoose={choose} />
@@ -239,6 +251,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 			<div style={{ position: 'relative', height: 'min(820px, 88vh)', display: 'flex', flexDirection: 'column' }}>
 				<input ref={fileInputRef} type="file" accept={diorAccept()} style={{ display: 'none' }}
 					onChange={e => { const f = e.target.files?.[0]; if (f) { closeNow(); handleLoadProject(f, null, closeWelcome); } }} />
+				<input {...recentInputProps} />
 				<input ref={openedInputRef} type="file" multiple style={{ display: 'none' }}
 					onChange={e => { onOpenedFiles(e.target.files); e.target.value = ''; }} />
 				<input ref={dirInputRef} type="file" multiple style={{ display: 'none' }} {...{ webkitdirectory: '' }}

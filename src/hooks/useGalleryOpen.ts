@@ -37,6 +37,13 @@ export function addOpenedFiles(files: readonly File[]): void {
 	listeners.forEach(l => l());
 }
 
+/** Files chosen from a recent without a handle (v3.27.10): kept for the session, one entry per name (the newest wins). */
+export function rememberOpenedFiles(files: readonly File[]): void {
+	const names = new Set(files.map(f => f.name));
+	opened = { ...opened, files: [...opened.files.filter(o => !names.has(o.file.name)), ...files.map(file => ({ file }))] };
+	listeners.forEach(l => l());
+}
+
 /** Several files launched at once: the gallery opens (or stays open) showing exactly those. */
 export function showLaunchedFiles(files: readonly OpenedFile[]): void {
 	opened = { files, launch: opened.launch + 1 };
