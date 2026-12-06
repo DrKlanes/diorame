@@ -23,6 +23,7 @@ import { fullMode, prepare, engineParams, seedOf, seedTickFor, opts, type SuperR
 import { flatten, exportFlat, drawBack } from './bridge';
 import { DEBUG } from './runtimeConfig';
 import { reportSuperRisoFailure, getSuperRisoFailure, failureKind } from './failure';
+import { handOf } from './preparing';
 import type { SuperRisoSettings } from '../../../../types/strataTypes';
 
 let kept: Engine | null = null;
@@ -33,19 +34,21 @@ function engineFor(assets: EngineAssets): Engine {
 	return kept ??= createEngine(document.createElement('canvas'), assets, { preserveDrawingBuffer: true });
 }
 
-/** Live side (applySuperRiso), once the live view has this technique ready: issue the export engine's programs, once per technique. */
-export function prewarmExport(tech: SuperRisoSettings['technique'], assets: EngineAssets): void {
-	if (warmed.has(tech) && kept && !kept.gl.isContextLost()) return;
-	warmed.add(tech);
-	try { engineFor(assets).ready(tech, opts(fullMode())); } catch (e) { console.warn('[SuperRiso] export engine prewarm failed', e); }
+/** Live side (applySuperRiso), once the live view has this technique ready: issue the export engine's programs, once per technique
+ *  (and, in Fotocopia, per medium: Lab v23.41). */
+export function prewarmExport(s: SuperRisoSettings, assets: EngineAssets): void {
+	const key = s.technique + handOf(s);
+	if (warmed.has(key) && kept && !kept.gl.isContextLost()) return;
+	warmed.add(key);
+	try { engineFor(assets).ready(s.technique, handOf(s), opts(fullMode())); } catch (e) { console.warn('[SuperRiso] export engine prewarm failed', e); }
 }
 
 /**
  * Exports (exportWait.ts): can a frame of this technique render without waiting for a compile? Never waits; issues the export
  * engine's programs the first time it is asked. An engine that cannot be created answers yes: the frame reports why.
  */
-export function exportReady(tech: SuperRisoSettings['technique'], assets: EngineAssets): boolean {
-	try { warmed.add(tech); return engineFor(assets).ready(tech, opts(fullMode())); } catch { return true; }
+export function exportReady(s: SuperRisoSettings, assets: EngineAssets): boolean {
+	try { warmed.add(s.technique + handOf(s)); return engineFor(assets).ready(s.technique, handOf(s), opts(fullMode())); } catch { return true; }
 }
 
 /** @returns true when offCtx now holds the opaque Super Riso frame */

@@ -54,8 +54,9 @@ export type Engine = {
 	destroy(): void;
 	/** Lab v23.31 whenReady, as a poll: issues the technique's programs if they were never issued and says, WITHOUT blocking,
 	 *  whether all of them finished compiling (COMPLETION_STATUS_KHR). Without KHR_parallel_shader_compile: always true (the
-	 *  first render waits for the compile, as before). */
-	ready(tech?: 'riso' | 'xerox' | 'stencil', ...modes: RenderOpts[]): boolean;
+	 *  first render waits for the compile, as before). hand (Lab v23.41): Fotocopia's medium, as XeroxEngineParams.hand — 0 B/W,
+	 *  1 marker, 2 watercolour: only that medium's programs are compiled. */
+	ready(tech?: 'riso' | 'xerox' | 'stencil', hand?: number, ...modes: RenderOpts[]): boolean;
 	/** Forces the separation LUT to be rebuilt on the next render (diagnostics). */
 	invalidateLut(): void;
 	/** Frees the frame-size targets (the persistent export engine between exports, v3.26.116); programs and fixed textures stay. */
@@ -160,7 +161,13 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	const variant = (src: string) => { let p = variants.get(src); if (!p) { p = compile(src); variants.set(src, p); } return p; };
 	const fresh: [fs: string, emit: () => void][] = [];   // programs whose sources ready() has not handed to the cache warmer yet (shaderCache.ts)
 	let warming = 0;              // cache-warmer batches still compiling: ready() asks the GPU process nothing meanwhile
-	const PR = { fill: compile(FS_FILL), sep0: compile(FS_SEP0), lut: compile(FS_LUT), prep: compile(FS_PREP), sep: compile(FS_SEP), blur: compile(FS_BLUR), screen: compile(FS_SCREEN), spread: compile(FS_SPREAD), compose: compile(FS_COMPOSE), scan: compile(FS_SCAN) };
+	// Lab v23.41 (v3.28.1): a program is compiled the first time it is asked for (PR.xxx), not at creation, so the cache warmer
+	// gets one technique at a time: a session that opens in Fotocopia or Stencil compiles only prep, blur and scan of these ten.
+	// riso() asks for the ten at once (ready('riso') and every Riso render), so they still compile in parallel.
+	const SRC = { fill: FS_FILL, sep0: FS_SEP0, lut: FS_LUT, prep: FS_PREP, sep: FS_SEP, blur: FS_BLUR, screen: FS_SCREEN, spread: FS_SPREAD, compose: FS_COMPOSE, scan: FS_SCAN };
+	const made: Partial<Record<keyof typeof SRC, Program>> = {};
+	const PR = new Proxy({} as Record<keyof typeof SRC, Program>, { get: (_, k) => made[k as keyof typeof SRC] ??= compile(SRC[k as keyof typeof SRC]) });
+	const riso = () => (Object.keys(SRC) as (keyof typeof SRC)[]).map(k => PR[k]);
 	// Every status query is a synchronous round trip to the GPU process, and that process translates each batch of shaders on
 	// its own thread before it can answer: measured cold (v3.26.116), the first COMPLETION_STATUS_KHR after issuing Riso waited
 	// 275 ms, 500 ms in all. A fence answers without a round trip (WebGL 2 updates sync objects between tasks): ready() asks
@@ -287,12 +294,14 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 		destroy() {
 			gl!.getExtension('WEBGL_lose_context')?.loseContext();
 		},
-		ready(tech = 'riso', ...modes) {
+		ready(tech = 'riso', hand = 0, ...modes) {
 			if (!PAR || !shaderCacheWarmable()) return true;
 			// Fotocopia / Stencil issue their own programs here the first time (as their first render did), never at creation (trap 11);
 			// Riso, the C2a variants its modes will use (FS_SPREAD_LL at the full level: 575 ms of first use measured cold).
-			const own = tech === 'xerox' ? (xerox ??= createXerox(host())).programs() : tech === 'stencil' ? (stencil ??= createStencil(host())).programs()
+			// Lab v23.41: only this technique's programs — in Fotocopia, only this medium's — are noted, warmed and asked about.
+			const own = tech === 'xerox' ? (xerox ??= createXerox(host())).programs(hand) : tech === 'stencil' ? (stencil ??= createStencil(host())).programs()
 				: modes.flatMap(o => Object.values(risoVariants(o)));
+			const base = tech === 'riso' ? riso() : [PR.prep, PR.blur, PR.scan];
 			// A worker links these sources first, so they reach the disk cache; then the noted programs are issued here, and fenced.
 			if (fresh.length) { const batch = fresh.splice(0); warming++; void warmShaderCache(VS, batch.map(b => b[0])).then(() => { warming--; batch.forEach(b => b[1]()); fenceBatch(); }); }
 			if (warming) return false;
@@ -300,7 +309,6 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 				if (gl!.getSyncParameter(fence, gl!.SYNC_STATUS) !== gl!.SIGNALED) return false;
 				gl!.deleteSync(fence); fence = null;
 			}
-			const base = tech === 'riso' ? Object.values(PR) : [PR.prep, PR.blur, PR.scan];
 			return base.every(p => p.done()) && own.every(p => p.done());
 		},
 		render(params, opts = {}) {
@@ -330,6 +338,7 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 				gl!.flush();
 				eng.lastMs = performance.now() - t0; return eng;
 			}
+			riso();   // a first use nobody asked ready() for: the ten at once, as when they were issued at creation
 			const pxmm = w / P.printW, paperLin = lin(hex2rgb(P.paper)), N = Math.min(MAXI, P.inks.length);
 			const inks = P.inks.concat(Array(MAXI).fill('#000000')).slice(0, MAXI), opac = P.opac.concat(Array(MAXI).fill(.15)).slice(0, MAXI);
 			const inkLin: number[] = []; for (let i = 0; i < MAXI; i++) inkLin.push(...lin(hex2rgb(printedHex(inks[i]))));

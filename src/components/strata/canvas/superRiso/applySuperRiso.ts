@@ -39,7 +39,7 @@ import { record, mountOverlay, setHeader, snapshot, reset } from './perfOverlay'
 import { cfg as KNOBS, live, hooks, DEBUG } from './runtimeConfig';
 import { runMeasurement } from './measure';
 import { loadAssets } from './textures';
-import { techReady, isSuperRisoPreparing } from './preparing';
+import { techReady, isSuperRisoPreparing, handOf } from './preparing';
 import { reportSuperRisoFailure, getSuperRisoFailure, failureEpoch, failureKind, SuperRisoLoadError } from './failure';
 import { watchContext } from './health';
 import { flatten, liveFlat, takeBitmap, resetBitmaps, drawBack, drawFrom, holdResult, heldResult, dropHeld, makeGLCanvas, isOffscreen, offscreenWebGL2Available } from './bridge';
@@ -131,7 +131,7 @@ export function beginSuperRisoFrame(w: number, h: number, inp: SuperRisoInput): 
 	st.begin = 0; st.upload = 0; st.mip = 0; st.render = 0; st.backBegin = 0;
 	if (blocked()) return;
 	const { m } = liveMode(w, h, inp.settings);
-	if (!m.pipe || refined || !engine?.ready(inp.settings.technique)) return;
+	if (!m.pipe || refined || !engine?.ready(inp.settings.technique, handOf(inp.settings))) return;
 	const t0 = performance.now();
 	try {
 		const fr = prepare(w, h, inp, m);
@@ -224,7 +224,7 @@ function runSync(fr: Frame, flat: HTMLCanvasElement, params: Partial<EngineParam
 }
 
 /** Exports (exportWait.ts): ready to render a frame without blocking? Not asked while the live view compiles: the two would compete. */
-export const superRisoExportReady = (s: SuperRisoInput['settings']): boolean => KNOBS.bypass || (!!assets && !isSuperRisoPreparing() && exportReady(s.technique, assets));
+export const superRisoExportReady = (s: SuperRisoInput['settings']): boolean => KNOBS.bypass || (!!assets && !isSuperRisoPreparing() && exportReady(s, assets));
 
 /**
  * Phase 3, in the applyRisoV2 slot.
@@ -252,7 +252,7 @@ export function applySuperRiso(
 	try {
 		const { m, level } = liveMode(w, h, inp.settings);
 		if (!techReady(ensureEngine(), inp.settings, opts(m), opts(fullMode()))) { pending = null; return false; }   // Lab v23.31: compiling cold → no effect this frame
-		prewarmExport(inp.settings.technique, assets!);   // then the export engine compiles it too, in the background (exportEngine.ts)
+		prewarmExport(inp.settings, assets!);   // then the export engine compiles it too, in the background (exportEngine.ts)
 		const tick = seedTickFor(inp);
 		const fr = prepare(w, h, inp, m);
 		live.level = level;

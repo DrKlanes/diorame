@@ -1,7 +1,7 @@
 // Exporting right when Super Riso appears, through the real UI:
 //   node srexport.mjs <url> <profileDir> [--cold] [--tech=xerox|stencil|riso] [--delay=ms] [--at=ms] [--cancel=ms] [--shot=<png>@<ms>] [--headed] [--nowarm] [--noexport] [--idle=ms]
 //   --cold    no GPU shader disk cache (pass a NEW profile per call): every program is compiled again
-//   --tech    the technique whose first appearance is measured (default xerox: FS_XCOLOR alone is ~6 s cold on Direct3D)
+//   --tech    the technique whose first appearance is measured (default xerox, whose default style is the marker: FS_XCOLOR_M alone is ~6 s cold on Direct3D)
 //   --delay   ms between the effect appearing in the live view and the export click (default 0 = the frame after)
 //   --at      instead: the export click that many ms after the switch, whether the effect is on screen or not (while it compiles)
 //   --cancel  click «Cancelar» in the progress modal that many ms after the export click

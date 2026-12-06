@@ -93,7 +93,7 @@ programa ya está completo. Nadie bloquea y el binario llega a disco.
 | (b) Worker que pregunta `COMPLETION_STATUS_KHR` con la extensión activada | 33–50 ms | 13,9–14,1 s | 13,6–14,1 s | **descartada**: frío en cada sesión |
 | (b′) Worker que enlaza antes de activar la extensión — **la candidata** | 33–83 ms | 12,8–14,9 s | 0,18–0,25 s | quita el hueco y mantiene la caché; el efecto llega **2–4 s más tarde** la primera vez |
 | (b′) + la página emite sus programas cuando el worker acaba (prototipo, toca `engine.ts`) | 33–83 ms | 9,2–10,3 s | 0,17–0,28 s | lo mismo **sin el retraso** (una sola compilación de `FS_XCOLOR` en vez de dos a la vez) |
-| (c) Trocear `FS_XCOLOR` | — | — | — | sin medir: pasa por el Lab (abajo) |
+| (c) Un programa de color por medio + compilar por técnica — **hecho en v3.28.1** (Lab v23.41) | 17–33 ms | B/N 0,29 s · acuarela 0,83 s · rotulador 5,6 s | 0,18 s | acorta la espera en sí; el rotulador sigue siendo largo |
 
 **Recomendación:** (b′) — publicada en v3.27.5, solo `shaderCache.ts`, sin tocar shaders ni el motor —, y a continuación el
 paso de `engine.ts` para que la primera vez no tarde más que hoy. Con la candidata, exportar mientras compila recibe 830 frames
@@ -110,7 +110,9 @@ exportación espere al mismo calentador en vez de compilar a la vez (hoy `warmSh
 fuentes ya se enviaron), y que el primer uso bloqueante (sin worker o sin extensión) siga emitiendo en el acto. No es el núcleo
 de `StrataCanvas` ni el gancho `beginSuperRisoFrame`, pero cambia cuándo emite el motor: con plan y GO.
 
-**(c) Trocear `FS_XCOLOR` (Lab primero, sin medir):** es el único camino que acorta la espera en sí (9–10 s de un solo
+**(c) Trocear `FS_XCOLOR` — HECHO en v3.28.1 (Lab v23.41, 6 dic 2026).** [VERIFICADO, escritorio, una pasada por caso.] Un programa por medio (`FS_XCOLOR_M` / `FS_XCOLOR_W`) y compilación por técnica y medio: primera aparición de Fotocopia B/N 9,7 → 0,29 s, acuarela 10,2 → 0,83 s, rotulador 9,9 → 5,6 s; Riso y Stencil, igual (0,40 y 0,94 s); 2.ª sesión, igual. Medido en el Lab antes de tocar nada: el programa entero 10,1 s, solo rotulador 5,8 s, solo acuarela 0,56 s; **el bucle de 6 tintas NO es el coste** (5,8 → 5,0 s con una tinta), así que «una tinta por pasada» no se probó. **Queda:** los ~5,6 s del rotulador (núcleo del trazo ≈ 3 s, discos ≈ 1,5 s, huecos ≈ 1,1 s, costura ≈ 0,5 s): solo los acorta reescribir el rotulador, que cambia la imagen (Lab primero, con Moisés); iPad sin medir [POR CONFIRMAR]. Informe: `docs/informes/2026-12-07-xcolor.md`. Texto anterior a la medición, por si se retoma:
+
+**(c), como se planteó (Lab primero, sin medir):** es el único camino que acorta la espera en sí (9–10 s de un solo
 programa en Direct3D; los otros seis de Fotocopia suman ~0,2 s). El programa lleva dentro el rotulador y la acuarela (`uMed`)
 y un bucle de 6 tintas sobre `strokes()` (ventanas de 11 × 3 × 3 candidatos y 9 discos por pasada), que el compilador de HLSL
 despliega. A explorar en `lab	ools`, midiendo con `labstages.mjs --cold`: (1) un programa por medio (rotulador / acuarela),
@@ -143,7 +145,7 @@ y 0,39–0,40 s después; Riso 0,40 s y 0,13–0,14 s); Safari / iPad / Firefox 
 - **Queda:** una sola pasada por caso (no es la tabla de ≥ 3 de v3.27.5); el contenido del MP4 sin mirar (pestaña en segundo
   plano, `rAF` a 1 fps) y sin test del lado `MediaRecorder` de `exportAsMP4`; un MP4 lanzado en el primer uso bloqueante (sin
   worker o sin extensión) empieza a grabar al dar el motor el «listo», no al verse el efecto [POR CONFIRMAR]; iPad / Metal /
-  Safari sin medir; (c) trocear `FS_XCOLOR` sigue siendo lo único que acorta los ~9,5 s (Lab primero).
+  Safari sin medir; (c) trocear `FS_XCOLOR` sigue siendo lo único que acorta los ~9,5 s (Lab primero). **Nota: (c) hecho en v3.28.1.**
 
 ### Abrir un `.dior` grande bloquea el hilo principal — resuelto en v3.27.4, con resto
 

@@ -1,4 +1,4 @@
-# tools/port-lab — láminas Lab ↔ Diorame de los ports de Super Riso Lab (v23.32 en v3.26.116; v23.40 en v3.28.0)
+# tools/port-lab — láminas Lab ↔ Diorame de los ports de Super Riso Lab (v23.32 en v3.26.116; v23.40 en v3.28.0; v23.41 en v3.28.1)
 
 Las láminas (`index.html` más un JPEG por caso, que genera `run.mjs`) **no se guardan en el repo**: se regeneran (abajo); las del
 port están en la historia de git (commit `e07f5c6` y anteriores). Cada caso: **Lab | Diorame | |Δ| ×8** (blanco = igual), fotograma
@@ -46,6 +46,18 @@ Mismo montaje, con `SRV/v23.40` (y `SRV/v23.39` para el cruce) y, para `__xgenSa
   cambia una constante del umbral y debe dar `same: false` en los estilos que pasan por esa rama (Flyer, Modo foto, Copia de
   copia; Fanzine y Acuarela van por la rama de tóner seco y no la tocan).
 - Editar `compare.js` con la página abierta la recarga (Vite): volver a cargar `markeredge.js` y `compare.js`.
+
+## Port del Lab v23.41 (v3.28.1, 6 dic 2026): un programa de color por medio
+
+No cambia ningún píxel, así que no hay láminas nuevas. Mismo montaje, con `SRV/v23.41` (y `SRV/v23.40` para el cruce):
+
+- `await __portLab({ lab: 'v23.41' })`: rotulador 0,004 / 0,005 / 0,02 / 0,181 (Descuido 0 / 55 / 75 / 100 %), acuarela 0,013, trama
+  0,008–0,055, Stencil 0,012. Con `lab: 'v23.40'`, los mismos números uno a uno: el motor del Lab tampoco cambió de imagen.
+- Identidad entre versiones de la app (v3.28.0 servida aparte en `:3001`, el árbol nuevo en `:3000`): la misma fuente sembrada
+  (`__markerEdgeShot` sin Super Riso), `frame.prepare` + `engineParams` como `exportEngine.ts`, **motor nuevo por render** y 3 por caso;
+  16 casos (Riso, Stencil, Fotocopia B/N, rotulador y acuarela en Línea / Trama / Grano): una huella por caso, la misma en las dos.
+- `__superRisoHash` no sirve para esto tal cual: reutiliza el motor de exportación de la sesión y la misma versión da 2–3 huellas
+  entre cargas de página (D3D11). Compararlo como conjuntos de ≥ 3 pasadas por versión, o usar el motor nuevo por render.
 
 ## Espera de lienzo (v3.26.116)
 

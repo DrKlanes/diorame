@@ -14,6 +14,9 @@
 // shader translation (blocks of 270–450 ms measured). Without Worker + OffscreenCanvas WebGL2, engine.ready() falls back to
 // the blocking first use of v3.26.115, which does fill the cache; without the extension in the worker, LINK_STATUS waits.
 // The VS, the attribute binding and the sources must be those of engine.compile(): the cache is keyed by them.
+// Lab v23.41 (v3.28.1): it warms ONE TECHNIQUE AT A TIME. The engine notes a program the first time it is asked for, so the list it
+// hands over holds only the technique in use — in Fotocopia, only its medium: the marker's colour program (FS_XCOLOR_M, ~5.7 s cold
+// on Direct3D) is not compiled for a B/W or watercolour copy, nor Riso's seven own programs for a session that opens elsewhere.
 
 const CODE = `onmessage = e => {
 	const { vs, list } = e.data; let gl = null;
@@ -34,7 +37,7 @@ const CODE = `onmessage = e => {
 
 // v3.27.7: the engines issue their own programs when this resolves (engine.ts), so it resolves when EVERY source of the list
 // is done — also the ones another engine sent before and that are still compiling (the export engine asked for the live view's
-// sources got an answer at once, and compiled FS_XCOLOR at the same time as the worker).
+// sources got an answer at once, and compiled FS_XCOLOR (one program then) at the same time as the worker).
 const sent = new Map<string, Promise<void>>();
 let usable = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 

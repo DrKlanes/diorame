@@ -1,6 +1,10 @@
 // Super Riso · Fotocopia — the hand-colour shader (XCOLOR: marker and watercolour), split out of shadersXerox.ts at the
 // Lab v23.31 port (the file passed 400 lines). Copied VERBATIM from lab/tools/studio/shaders.xerox.js: do not reformat or
 // "simplify" the GLSL; the body is checked byte for byte against the Lab's tag.
+// Lab v23.41 (v3.28.1): ONE PROGRAM PER MEDIUM. XCOLOR is the text of always; uMed is no longer a uniform but a constant that
+// each program puts in front (FS_XCOLOR_M, marker = 1; FS_XCOLOR_W, watercolour = 2), and the compiler drops the medium it does
+// not use. Cold on Direct3D the single program took ~10 s to compile; the marker's ~5.7 s, the watercolour's ~0.6 s, and the
+// engine compiles only the one of the medium in use (xeroxEngine.ts, programs()). Same pixels (Lab regress-px).
 import { HEADX } from './shadersCommon';
 
 // XCOLOR: el color a mano.
@@ -9,9 +13,9 @@ import { HEADX } from './shadersCommon';
 //  Donde dos trazos se pisan, la tinta se suma (Beer-Lambert). Entre pasadas pueden quedar rendijas de papel.
 //  ACUARELA: borde orgánico (deformación fractal), cerco oscuro donde se seca, floraciones de borde coliflor, granulación
 //  que sigue la textura del papel, el pigmento se acumula abajo y pincel seco en las crestas del papel.
-export const FS_XCOLOR = HEADX+`
+export const XCOLOR = `
 out vec4 o;
-uniform sampler2D uMA, uMB, uFA, uFB, uOri; uniform vec2 uSheetMm; uniform vec3 uMk[6]; uniform int uNk, uMed, uOriRows; uniform vec2 uCOff[6];
+uniform sampler2D uMA, uMB, uFA, uFB, uOri; uniform vec2 uSheetMm; uniform vec3 uMk[6]; uniform int uNk, uOriRows; uniform vec2 uCOff[6];
 uniform float uWobble, uCover, uStroke, uAng, uOverlap, uStrength, uSlop, uDry, uWobMm, uGran, uDryB, uBloom, uFast;
 // v23.31 · huecos del rotulador en escala con el Descuido. uGapP: cuántos (punta seca, se queda corta, no se da, zonas sin colorear);
 // uGapL: largo de cada familia (×) y radio máximo de las zonas sin colorear en mm
@@ -257,3 +261,5 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm; vec3 T=vec3(1.);
     D*=zone*cov; if(D<=0.) continue;
     T*=pow(max(uMk[i],vec3(1e-3)), vec3(D*uStrength)); }
   o=vec4(T,1.); }`;
+export const FS_XCOLOR_M = HEADX+`const int uMed=1;`+XCOLOR;   // rotulador
+export const FS_XCOLOR_W = HEADX+`const int uMed=2;`+XCOLOR;   // acuarela

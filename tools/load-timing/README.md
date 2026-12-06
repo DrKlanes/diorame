@@ -118,8 +118,31 @@ perfil nuevo — hueco 50 ms, 562 frames, efecto a los 9,5 s; 2.ª sesión del m
 Lo que explican los números: con la extensión activada al enlazar, el navegador resuelve el enlace por su cuenta y el binario
 se queda en la memoria del proceso de GPU, sin pasar a disco; enlazando antes de activarla, lo resuelve el `LINK_STATUS` del
 worker y sí pasa. Los ~14 s de (b) y (b′) son dos compilaciones de `FS_XCOLOR` a la vez (la de la página y la del worker) con la
-página pintando; la última fila compila una sola vez. (c) — trocear `FS_XCOLOR` — no se ha medido: pasa por el Lab
+página pintando; la última fila compila una sola vez. (c) — trocear `FS_XCOLOR` — se hizo en v3.28.1 (sección siguiente). Entonces no se había medido: pasaba por el Lab
 (`docs/ux-debt.md`).
+
+## Números del 6 dic 2026 (3) — v3.28.1: un programa de color por medio y compilación por técnica (Lab v23.41)
+
+RTX 5070 Ti (ANGLE / D3D11), Chrome headless, escena de ejemplo en Cine 1366×1024. «Antes» = v3.28.0 (`git archive` de HEAD servido en
+`:3001`); «después» = el árbol de v3.28.1 en `:3000`; alternados, **una pasada por caso**. `srexport.mjs <url> <perfil> --tech=… --noexport`:
+perfil NUEVO (1.ª sesión, escribe la caché de shaders) y el mismo perfil otra vez (2.ª). «Efecto» = `effectAt`; «hueco» = `prepGap`.
+
+| Técnica (estilo por defecto) | 1.ª sesión: efecto, antes → después | hueco | 2.ª sesión: efecto | hueco > 100 ms tras el efecto |
+|---|---|---|---|---|
+| Fotocopia («Fanzine a rotulador») | 9 941 → **5 636 ms** | 67 → 33 ms | 147 → 178 ms | ninguno (117 → 100 ms) |
+| Riso (al encender Super Riso) | 405 → 398 ms | 17 → 17 ms | 136 → 126 ms | 439 → 433 ms, el primer frame con el efecto (ya estaba) |
+| Stencil | 996 → 936 ms | 17 → 17 ms | 395 → 388 ms | 333 → 250 ms (1.ª) · 267 → 283 ms (2.ª), ya estaba |
+
+Fotocopia con otro medio: el estilo tiene que estar puesto ANTES del primer uso de Fotocopia, así que va en dos sesiones del mismo
+perfil (guion suelto, no está en el repo: sesión 1 elige el estilo y vuelve a Riso, el autoguardado lo recuerda; sesión 2 con
+`--disable-gpu-shader-disk-cache`, «Continuar trabajo anterior» → Cine → Fotocopia):
+
+| Estilo | Efecto, antes → después | Programas enlazados | hueco |
+|---|---|---|---|
+| «Flyer punk» (B/N) | 9 710 → **285 ms** | 14 → 8 | 67 → 17 ms |
+| «Acuarela sobre copia» | 10 151 → **832 ms** | 14 → 12 | 67 → 17 ms |
+
+Lo que queda son los ~5,6 s del rotulador (`FS_XCOLOR_M`). Sin medir: iPad / Metal / Safari.
 
 ## Números del 6 dic 2026 — abrir un `.dior` de 21 MB (1 715 formas, 399 188 puntos, sin miniatura embebida)
 

@@ -168,7 +168,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes;
   oA=A; oB=B; }`;
 
 // XCOLOR (hand colour) lives in shadersXeroxColor.ts since the Lab v23.31 port.
-export { FS_XCOLOR } from './shadersXeroxColor';
+export { FS_XCOLOR_M, FS_XCOLOR_W } from './shadersXeroxColor';
 
 // XDIRT: suciedad física, fija en la hoja: pelos, pelusas, racimos de polvo, arañazos del cristal, huellas de tóner
 // y el arrastre del fusor (cola gris bajo las zonas negras, en la dirección de avance).

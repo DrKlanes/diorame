@@ -2,8 +2,10 @@
 //   prep → XLUM → (blur + XGEN) × generations → XDIRT → solids ¼ → [colour: XID → (marker: XEDGE → blur 1:1) → mask blur → XCOLOR] → XCOMP → SCAN
 // Same targets at ¼ resolution as the lab. Diorame renders the whole frame at once: uOff = 0, uImg = target size.
 // Its own programs and targets are created on the first Fotocopia render (a Riso-only session never pays for them).
+// Lab v23.41 (v3.28.1): and only the programs of the MEDIUM in use — the hand colour is one program per medium (FS_XCOLOR_M /
+// FS_XCOLOR_W) and B/W compiles neither, nor XID / XEDGE.
 
-import { FS_XLUM, FS_XGEN, FS_XID, FS_XEDGE, FS_XCOLOR, FS_XCOMP, FS_XDIRT } from './shadersXerox';
+import { FS_XLUM, FS_XGEN, FS_XID, FS_XEDGE, FS_XCOLOR_M, FS_XCOLOR_W, FS_XCOMP, FS_XDIRT } from './shadersXerox';
 import { hex2rgb, lin, rng } from './inks';
 import { XDEFAULTS, type XeroxEngineParams } from './xeroxParams';
 import type { Program, Target, RunApi, TexOpts } from './engine';
@@ -24,7 +26,11 @@ export type XeroxShared = { prep: Target; qtmp: Target; comp: Target; out: Targe
 
 export function createXerox(H: XeroxHost) {
 	const { gl } = H;
-	let PR: Record<'xlum' | 'xgen' | 'xid' | 'xedge' | 'xcolor' | 'xcomp' | 'xdirt', Program> | null = null;
+	const SRC = { xlum: FS_XLUM, xgen: FS_XGEN, xdirt: FS_XDIRT, xcomp: FS_XCOMP, xid: FS_XID, xedge: FS_XEDGE, xcolorM: FS_XCOLOR_M, xcolorW: FS_XCOLOR_W };
+	type Key = keyof typeof SRC;
+	const PR: Partial<Record<Key, Program>> = {};
+	// The lab's need(): what a render of each medium runs besides the four of always. 0 = B/W, 1 = marker, 2 = watercolour.
+	const MED: Key[][] = [[], ['xid', 'xedge', 'xcolorM'], ['xid', 'xcolorW']];
 	let XT: Record<'xa' | 'xb' | 'xc' | 'xq1' | 'xq2' | 'xs', Target> | null = null, xw = 0, xh = 0;
 	// The marker's edge field at full resolution (lab v23.6: the lab's sep / tmp / loc). Created on the first marker render.
 	let XE: Record<'e1' | 'e2' | 'e3', Target> | null = null;
@@ -35,13 +41,12 @@ export function createXerox(H: XeroxHost) {
 		if (!blank) { blank = document.createElement('canvas'); blank.width = blank.height = 1; const x = blank.getContext('2d')!; x.fillStyle = 'rgb(255,128,0)'; x.fillRect(0, 0, 1, 1); }
 		return blank;
 	};
-	/** Issues the programs (once) and returns them: Engine.ready() asks whether they finished compiling. */
-	function programs(): Program[] {
-		if (!PR) PR = { xlum: H.compile(FS_XLUM), xgen: H.compile(FS_XGEN), xid: H.compile(FS_XID), xedge: H.compile(FS_XEDGE), xcolor: H.compile(FS_XCOLOR), xcomp: H.compile(FS_XCOMP), xdirt: H.compile(FS_XDIRT) };
-		return Object.values(PR);
+	/** Issues the programs a render with this medium runs (once each) and returns them: Engine.ready() asks whether they finished compiling. */
+	function programs(med: number): Program[] {
+		return (['xlum', 'xgen', 'xdirt', 'xcomp', ...(MED[med] ?? [...MED[1], 'xcolorW'])] as Key[]).map(k => PR[k] ??= H.compile(SRC[k]));
 	}
-	function ensure(w: number, h: number) {
-		programs();
+	function ensure(w: number, h: number, med: number) {
+		programs(med);
 		if (XT && w === xw && h === xh) return;
 		if (XT) Object.values(XT).forEach(H.freeTarget);
 		if (XE) { Object.values(XE).forEach(H.freeTarget); XE = null; }
@@ -51,11 +56,12 @@ export function createXerox(H: XeroxHost) {
 
 	/** Renders into the canvas (or shared.out with toTexture). srcW/srcH: the uploaded flattened frame. light: the slow tier in motion (1 generation). */
 	function render(params: Partial<XeroxEngineParams>, S: XeroxShared, srcTex: WebGLTexture, srcW: number, srcH: number, w: number, h: number, toTexture: boolean, light = false) {
-		ensure(w, h);
-		const P: XeroxEngineParams = Object.assign({}, XDEFAULTS, params), X = XT!, R = PR!;
-		const pxmm = w / P.printW;
+		const P: XeroxEngineParams = Object.assign({}, XDEFAULTS, params);
 		// prepareXerox
 		const mk = (P.markers || []).slice(0, 6); const nk = P.hand > 0 ? mk.length : 0;
+		ensure(w, h, nk > 0 ? (P.hand === 1 ? 1 : 2) : 0);
+		const X = XT!, R = PR as Record<Key, Program>;
+		const pxmm = w / P.printW;
 		const mkLin: number[] = []; for (let i = 0; i < 6; i++) mkLin.push(...lin(hex2rgb(mk[i] || '#ffffff')));
 		// keys: the colour of the ORIGINAL that identifies each marker's zone (by default, the marker itself).
 		const ky = (P.keys && P.keys.length ? P.keys : mk).slice(0, 6); const keyLin: number[] = []; for (let i = 0; i < 6; i++) keyLin.push(...lin(hex2rgb(ky[i] || mk[i] || '#ffffff')));
@@ -111,8 +117,8 @@ export function createXerox(H: XeroxHost) {
 			const sg = P.hand === 1 ? Math.max(1.5, .8 * pxmm / 4) : Math.max(.3, P.sloppy * pxmm / 4);
 			bl('mask H', X.xq2, S.qtmp, 1, 0, sg); bl('mask V', S.qtmp, X.xq1, 0, 1, sg);
 			const FT = FE || X.xq1;
-			run('XCOLOR', R.xcolor, X.xc, a => {
-				a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uMA', X.xq1.t[0]); a.t('uMB', X.xq1.t[1]); a.t('uFA', FT.t[0]); a.t('uFB', FT.t[1]); a.fv('uMk', mkLin, 3); a.i('uNk', nk); a.i('uMed', P.hand);
+			run('XCOLOR', P.hand === 1 ? R.xcolorM : R.xcolorW, X.xc, a => {   // Lab v23.41: one program per medium (uMed is a constant of each)
+				a.f('uPxMm', pxmm); a.f('uSeed', P.seed); a.t('uMA', X.xq1.t[0]); a.t('uMB', X.xq1.t[1]); a.t('uFA', FT.t[0]); a.t('uFB', FT.t[1]); a.fv('uMk', mkLin, 3); a.i('uNk', nk);
 				a.fv('uCOff', off, 2); a.f('uWobble', P.wobble); a.f('uCover', P.cover); a.f('uStroke', P.stroke); a.f('uAng', P.strokeAng * Math.PI / 180); a.f('uOverlap', P.overlap); a.f('uStrength', P.strength);
 				a.f('uSlop', P.slop); a.f('uDry', P.dry); a.f('uFast', P.fast); a.f('uGapP', ...(P.gapP ?? [.18, .45, .4, .9])); a.f('uGapL', ...(P.gapL ?? [1, 1.25, 1.25, 21]));   // Lab v23.31 «Muy fuerte»
 				if (oriSrc === undefined) { H.texFrom(blankOri(), { filter: gl.NEAREST }, oriTex); oriSrc = null; }
