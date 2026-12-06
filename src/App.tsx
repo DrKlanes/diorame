@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { get, del } from 'idb-keyval';
 import { StrataProvider, useStrata } from './components/strata/StrataContext';
 import { StrataCanvas } from './components/strata/StrataCanvas';
@@ -22,6 +22,7 @@ import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
+import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 function AppContent() {
   const { state, dispatch } = useStrata();
@@ -30,6 +31,8 @@ function AppContent() {
   const [autosaveData, setAutosaveData] = useState<any>(null);
   const tourOpen = useTourOpen();
   const galleryOpen = useGalleryOpen();
+  // A .dior that takes more than a second to open (v3.27.4): the welcome steps aside for the canvas wait.
+  const openingSlow = useSyncExternalStore(subscribeDiorLoadSlow, isDiorLoadSlow);
 
   // Leer autosave al montar (si existe)
   useEffect(() => {
@@ -172,7 +175,7 @@ function AppContent() {
       <WelcomeModalV2
         // Hidden under the tour and the gallery (v3.27.0), never stacked: Escape would close both, and closing the welcome
         // drops the autosave. A load from the gallery closes it (GalleryPanel, toggled like a drop).
-        open={state.isWelcomeModalOpen && !tourOpen && !galleryOpen}
+        open={state.isWelcomeModalOpen && !tourOpen && !galleryOpen && !openingSlow}
         onClose={handleCloseWelcome}
         onStart={handleStart}
         onLoadExample={handleLoadExample}

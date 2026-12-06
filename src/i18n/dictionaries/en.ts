@@ -627,6 +627,8 @@ export const en: Dictionary = {
 	'viewport.cinema.resetPoi': 'Clear framing',
 	'viewport.cinema.storytellingHint': 'Storytelling follows its own path',
 	'viewport.cinema.flatHint': 'Drag to pan · pinch to zoom',
+	'viewport.opening.title': 'Opening the drawing…',
+	'viewport.opening.hint': 'Large drawings take a little longer.',
 
 	// ═══════════════════════════════════════════════
 	// MODALS

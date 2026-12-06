@@ -35,8 +35,36 @@ y los builds de comparación van a la carpeta temporal, nunca dentro de `Diorame
   ejemplo → «Cine» → botón de Super Riso (panel de FX desplegado); con `--xerox`, después cambia la técnica a Fotocopia.
   Por etapa: bloqueos del hilo principal (`longTasks`, el número a comparar), tiempo dentro de compilar/enlazar y programas
   enlazados. `--cold` con un perfil NUEVO por llamada; el mismo perfil sin `--cold` = caliente (la 1.ª sesión ceba la caché).
+- `dioropen.mjs <url> <profileDir> <archivo.dior> [--runs=3] [--second=<otro.dior>@<ms>] [--settle=2500] [--throttle=<n>] [--welcome] [--shot=<png>@<ms>]`
+  — (v3.27.4) abrir un `.dior` por el cargador real (el archivo se suelta sobre la ventana: mismo camino que la galería,
+  «Abrir archivo…» y el doble clic). Desde que se suelta: `named` (nombre en la barra), `painted` (dos frames después),
+  `longTasks` (inicio y duración; `longest` y `blocked` son los números a comparar), ms dentro de `JSON.parse` en el hilo
+  principal, mayor hueco entre dos `rAF` y si salió la espera de lienzo. `--second`: suelta otro archivo a los `<ms>` (la
+  primera carga debe cancelarse: el nombre final y el único toast son los del segundo). `--settle=9000` alcanza a ver la
+  miniatura de «Recientes» diferida (5 s sin entrada). `--throttle=20` + `--welcome` + `--shot`: la espera de lienzo en un
+  equipo rápido. El archivo solo se lee. La primera pasada de un perfil recién creado puede no cargar nada (`ok: false`):
+  repetir con el mismo perfil.
 
 Regla del proyecto: rendimiento solo en A/B alternado, viejo y nuevo en la misma sesión.
+
+## Números del 6 dic 2026 — abrir un `.dior` de 21 MB (1 715 formas, 399 188 puntos, sin miniatura embebida)
+
+RTX 5070 Ti, Chrome en modo headless, servidor de desarrollo, v3.27.3 → v3.27.4.
+
+| Medida | v3.27.3 | v3.27.4 |
+|---|---|---|
+| Tarea más larga del hilo principal en los 2,5 s tras abrir | 410–441 ms | **ninguna > 50 ms** (4/4) |
+| Bloqueo total (suma de tareas largas) | 529–610 ms | **0 ms** |
+| `JSON.parse` en el hilo principal | 70–77 ms (2 veces: carga + miniatura) | 0 |
+| Mayor hueco entre dos frames | 384–417 ms | 33–50 ms |
+| Nombre en pantalla / pintado | 93–98 ms / 168–171 ms | 208–267 ms / 249–324 ms |
+| Miniatura de «Recientes» (archivo sin miniatura) | a los 0,67 s de abrir: 441 + 118 ms | tras 5 s sin entrada: 411 + 115 ms (mismo coste, otro momento) |
+| Soltar otro archivo a los 20 / 60 / 120 ms | se abrían los dos, uno tras otro | 6/6: solo el segundo, un toast |
+| CPU frenada ×20, sobre el Welcome | sin señal | espera «Abriendo el dibujo…» a 2,4 s, Welcome retirado |
+
+Qué era cada tarea larga de v3.27.3 (perfil de CPU): `[16, 51]` = `FileReader.onload` (`JSON.parse` + validación);
+`[674, 441]` y `[1126, 118]` = la miniatura de «Recientes» (`frameOf` → `getLayerBoundingBox` ≈ 0,49 s, `renderDior` ≈ 0,1 s
+y un segundo `JSON.parse` del archivo entero).
 
 ## Números del 25 nov 2026 (RTX 5070 Ti, Chrome 158, servidor local tipo GitHub Pages)
 

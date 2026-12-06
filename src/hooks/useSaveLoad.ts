@@ -7,7 +7,7 @@ import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { AUTOSAVE_KEY } from './useAutoSave';
 import { buildDiorData } from '../utils/diorPayload';
-import { readableShapes } from '../state/loadProject';
+import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
 import { downloadBlob } from '../utils/downloadBlob';
 import { DIOR_FORMAT_VERSION, DIOR_MIME, createProjectMeta, projectFileStem, diorNameFromFile, readProjectMeta, type DiorFileMeta } from '../utils/projectMeta';
@@ -118,7 +118,8 @@ export function useSaveLoad() {
 		void performSave(intent, name);
 	}, [dispatch, performSave, t]);
 
-	const applyProject = useCallback((json: any, handle: ProjectFileHandle | null, onLoaded?: () => void, file?: File) => {
+	// `total` / `readable`: shapes the file lists and how many of them can be drawn, counted off the main thread.
+	const applyProject = useCallback((json: any, total: number, readable: number, handle: ProjectFileHandle | null, onLoaded?: () => void, file?: File) => {
 		try {
 			// Decided here, not in the reducer, so the linked file knows its projectId.
 			const meta = readProjectMeta(json.meta) ?? createProjectMeta();
@@ -131,8 +132,8 @@ export function useSaveLoad() {
 			const loadedName = typeof payload.projectName === 'string' ? payload.projectName.slice(0, 100) : '';
 			setProjectFileLink(meta.projectId, handle && isDiorFile(handle.name) ? handle : null, loadedName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : loadedName);
 			// What was loaded, not what the file listed: a shape that cannot be drawn is left out (v3.26.20).
-			const n = readableShapes(json.shapes).length;
-			const skipped = json.shapes.length - n;
+			const n = readable;
+			const skipped = total - n;
 			if (skipped > 0) console.warn(`[load] ${skipped} shape(s) could not be read and were left out`);
 			const desc = n === 1 ? t('toast.load.successDescOne', { n }) : t('toast.load.successDesc', { n });
 			toast.success(t('toast.load.successTitle'), { description: desc, duration: 2000 });
@@ -152,28 +153,37 @@ export function useSaveLoad() {
 	// linked, so "Guardar" writes over it; any other load unlinks. Open, OS launch and drop all end here: the file is
 	// validated FIRST (an invalid one never asks anything); then, with unsaved changes, the user decides (v3.25.3).
 	// `isCurrent` (OS launch, v3.27.1): false once a newer launch arrived while this file was being read.
+	// Read, parsed and validated off the main thread (v3.27.4, utils/diorLoader.ts), with the canvas wait up meanwhile.
+	// Another load started before this one lands drops it: nothing is asked, nothing is opened, no toast.
 	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean) => {
 		if (file.size > 50 * 1024 * 1024) {
 			toast.error(t('toast.load.errorDescFile'), { description: t('toast.load.errorDescSize') });
 			if (fileInputRef.current) fileInputRef.current.value = '';
 			return;
 		}
-		const reader = new FileReader();
-		reader.onload = (ev) => {
-			if (isCurrent && !isCurrent()) return;
+		const load = startDiorLoad(file);
+		void load.result.then(res => {
+			if (res.kind === 'aborted' || (isCurrent && !isCurrent())) { load.done({ atOnce: true }); return; }
+			if (res.kind === 'read') {
+				load.done({ atOnce: true });
+				toast.error(t('toast.load.errorTitle'), { description: t('toast.load.errorDescGeneric') });
+				return;
+			}
 			// Content decides, not the extension: with no `accept` (iPad) any file can arrive. Not a project → current one untouched.
-			let json: any;
-			try {
-				json = JSON.parse(ev.target?.result as string);
-				if (!json || typeof json !== 'object' || !Array.isArray(json.shapes)) throw new Error('Invalid project format');
-			} catch {
+			if (res.kind === 'invalid') {
+				load.done({ atOnce: true });
 				toast.error(t('toast.load.notProject'));
 				return;
 			}
-			const apply = () => applyProject(json, handle, onLoaded, file);
-			if (stateRef.current.isDirty) askBeforeOpening(apply); else apply();
-		};
-		reader.readAsText(file);
+			const apply = () => applyProject(res.json, res.total, res.readable, handle, onLoaded, file);
+			if (stateRef.current.isDirty) { load.done({ atOnce: true }); askBeforeOpening(apply); return; }
+			apply();
+			// The wait leaves once the drawing has been painted.
+			requestAnimationFrame(() => requestAnimationFrame(() => load.done()));
+		}).catch(err => {
+			load.done({ atOnce: true });
+			console.error('[load] could not open the project:', err);
+		});
 		if (fileInputRef.current) fileInputRef.current.value = '';
 	}, [t, applyProject]);
 

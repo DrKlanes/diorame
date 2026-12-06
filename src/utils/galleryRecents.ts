@@ -98,17 +98,46 @@ export function recordRecent(input: RecentInput): Promise<void> {
 			...(input.projectId ? { projectId: input.projectId } : {}),
 		};
 		await write([entry, ...list].slice(0, MAX_RECENTS));
-		// A file without an embedded thumbnail (saved before v3.21.0): rendered later, in idle time.
-		if (!entry.thumb && input.file) {
-			const id = entry.id;
-			renderDiorThumb(input.file)
-				.then(blob => blob && serial(async () => {
-					const cur = await read();
-					if (cur.some(e => e.id === id)) await write(cur.map(e => e.id === id ? { ...e, thumb: blob } : e));
-				}))
-				.catch(() => {});
-		}
+		// A file without an embedded thumbnail (saved before v3.21.0): rendered later (renderPendingRecentThumbs).
+		if (!entry.thumb && input.file) { pendingThumbs.set(entry.id, input.file); armQuietRender(); }
 	});
+}
+
+// Rendering that thumbnail holds the main thread (~0.45 s for a 21 MB drawing: the app's own renderer measuring every
+// layer). Until v3.27.3 it ran half a second after the drawing opened, under the first stroke. Now it waits for a moment
+// when nobody is drawing: the recents are on screen (gallery, welcome), the tab goes to the background, or QUIET_MS pass
+// with no pointer, key or wheel.
+const pendingThumbs = new Map<string, File>();
+export const QUIET_MS = 5000;
+let quietTimer: ReturnType<typeof setTimeout> | null = null;
+let quietArmed = false;
+
+export function renderPendingRecentThumbs(): void {
+	if (quietTimer) { clearTimeout(quietTimer); quietTimer = null; }
+	const jobs = [...pendingThumbs];
+	pendingThumbs.clear();
+	for (const [id, file] of jobs) {
+		renderDiorThumb(file)
+			.then(blob => blob && serial(async () => {
+				const cur = await read();
+				if (cur.some(e => e.id === id)) await write(cur.map(e => e.id === id ? { ...e, thumb: blob } : e));
+			}))
+			.catch(() => {});
+	}
+}
+
+function armQuietRender(): void {
+	if (typeof window === 'undefined') return;
+	const restart = () => {
+		if (quietTimer) clearTimeout(quietTimer);
+		quietTimer = pendingThumbs.size ? setTimeout(renderPendingRecentThumbs, QUIET_MS) : null;
+	};
+	if (!quietArmed) {
+		quietArmed = true;
+		for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const) window.addEventListener(type, () => { if (quietTimer) restart(); }, { capture: true, passive: true });
+		document.addEventListener('visibilitychange', () => { if (document.hidden && pendingThumbs.size) renderPendingRecentThumbs(); });
+	}
+	restart();
 }
 
 /** The recents that are this file on disk (before a rename or a discard moves it: their handles go stale). */

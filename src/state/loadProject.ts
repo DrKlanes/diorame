@@ -12,25 +12,15 @@ import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { createProjectMeta, readProjectMeta } from '../utils/projectMeta';
 import { resolveLayerBrush } from '../utils/layerBrush';
 import { sanitizeFormat } from '../utils/formatFrame';
+import { readableShapes, isPointList } from '../utils/readableShapes';
 import type {
 	AppState, Shape, ToolType, CinematicType, HandheldIntensity, HistorySnapshot, LayerGradParams, PostProcessingEnabled,
 } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
 
-const isPoint = (p: any): boolean => !!p && typeof p === 'object' && Number.isFinite(p.x) && Number.isFinite(p.y);
-const isPointList = (v: unknown): boolean => Array.isArray(v) && v.every(isPoint);
-
-/**
- * The shapes of a file that can be drawn (v3.26.20): an object with at least one point, every point
- * with finite x and y, and a finite zIndex. Anything else used to go into the state as it came: a null
- * threw inside LOAD_PROJECT itself, and a shape without points on the first move, transform or flip of
- * its layer. One damaged shape must not take the drawing with it, so it is left out and the rest opens.
- * Exported for the "N shapes loaded" toast (useSaveLoad), which counts what was actually loaded.
- */
-export const readableShapes = (raw: unknown): unknown[] => (Array.isArray(raw)
-	? raw.filter((s: any) => !!s && typeof s === 'object' && isPointList(s.points) && s.points.length > 0 && Number.isFinite(s.zIndex))
-	: []);
+// Moved to utils/readableShapes.ts (v3.27.4): the load worker counts with the same rule. Re-exported for its users.
+export { readableShapes };
 
 export function loadProject(state: AppState, action: Extract<Action, { type: 'LOAD_PROJECT' }>): AppState {
 	// Ensure we merge postProcessing settings correctly to avoid undefined values

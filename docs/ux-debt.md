@@ -33,13 +33,27 @@ aparece el efecto** espera el resto de esa compilación, bloqueando la página: 
 compiló la técnica. Lanzada 15 s después: 353 ms (tarea más larga, 159 ms). Lanzar las dos compilaciones a la vez no lo
 adelantó. No hay ninguna señal en pantalla de que la exportación aún no está lista. Detalle: REFERENCE.md §14, trampa 11.
 
-### Abrir un `.dior` grande bloquea el hilo principal
+### Abrir un `.dior` grande bloquea el hilo principal — resuelto en v3.27.4, con resto
 
-[Leído en el código; **POR MEDIR** la duración.] `FileReader` lee en segundo plano, pero después todo es síncrono:
-`JSON.parse` del archivo entero (`useSaveLoad.ts`), `LOAD_PROJECT` en el reducer y el primer pintado de todas las formas. No hay
-espera de lienzo ni ninguna señal entre elegir el archivo y ver el dibujo. Es el reverso de «Guardar `.dior` no da feedback
-inmediato» (abajo). Cuando se aborde: medir primero con un archivo grande real; la señal mínima es la espera de lienzo
-(`startCanvasWait()`), que sale pasado 1 s y por eso tiene que arrancar antes de la parte síncrona.
+[VERIFICADO, escritorio, servidor de desarrollo, `tools/load-timing/dioropen.mjs`, 21 MB / 1 715 formas / 399 188 puntos.]
+Lectura, `JSON.parse` y validación van en un worker y el proyecto llega a trozos (`utils/diorLoader.ts`); espera de lienzo
+«Abriendo el dibujo…» mientras carga; abrir otro a medias cancela el anterior. Tarea más larga 410–441 ms → ninguna por encima
+de 50 ms; bloqueo total 529–610 ms → 0.
+
+**Lo que NO era la causa principal:** el `JSON.parse` (≈50 ms). Lo que bloqueaba 0,4–0,56 s era la **miniatura de «Recientes»**
+de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hilo principal medio segundo después de abrir.
+
+**Resto abierto:**
+- **Esa miniatura sigue costando lo mismo** (~0,45 s en el hilo principal, `renderDiorThumb`: `frameOf` mide cada capa
+  pintándola). Solo se ha movido a un momento sin dibujo (recientes en pantalla, pestaña en segundo plano, o 5 s sin entrada).
+  Quitarla del todo pide renderizar en un worker con `OffscreenCanvas` (el render de la app usa `document`) o reutilizar
+  `renderProjectThumbnail()` (35–75 ms, pero otro encuadre: decisión visual de Moisés). Solo afecta a archivos antiguos y una
+  vez por archivo.
+- **`LOAD_PROJECT` + primer pintado siguen en el hilo principal** (≈40 ms en escritorio con ese archivo; **iPad sin medir**).
+- **La escena de ejemplo y «Restaurar autoguardado» no pasan por el cargador** (despachan `LOAD_PROJECT` con el objeto ya en
+  memoria): sin espera de lienzo.
+- **La espera con el hilo principal lento:** medida solo con la CPU frenada ×20 por CDP (sale a 2,4 s en vez de a 1 s porque
+  el propio React va frenado). En un iPad real, sin medir.
 
 ---
 
@@ -48,7 +62,7 @@ inmediato» (abajo). Cuando se aborde: medir primero con un archivo grande real;
 **Estado:** publicada el 30 nov 2026; lo de abajo queda pendiente o sin medir.
 
 - **Probado por Moisés en localhost** (escritorio, Chrome): la vista Carpeta con el selector real y renombrar en ella; OK visual el 30 nov 2026. **Sin confirmar** [POR CONFIRMAR]: «Volver a abrir “X”» tras recargar, mover a descartados sobre la carpeta real, la caída a solo lectura, reabrir un reciente con handle tras recargar (el navegador pide permiso de lectura), y el iPad entero (pestaña «Abiertos», recientes sin handle, rejilla de 180 px en vertical, botón «Seleccionar»). En la sesión de desarrollo se probaron el grid, las tarjetas, el worker, la caché, la poda y la prioridad, con la carpeta en solo lectura y con handles del OPFS.
-- **Abrir una tarjeta sigue pasando por la carga síncrona** (la entrada de arriba, «Abrir un `.dior` grande bloquea el hilo principal»): el panel se cierra y no hay espera de lienzo cableada a la carga. Si se cablea, tiene que arrancar ANTES de `JSON.parse`: con la carga síncrona de ahora una espera que empiece después no llega a pintarse.
+- ~~Abrir una tarjeta sigue pasando por la carga síncrona~~ — resuelto en v3.27.4: la tarjeta usa el mismo cargador en worker, con la espera de lienzo (entrada de arriba, «Abrir un `.dior` grande…»).
 - **Miniatura embebida de 256 px**: en tarjetas de ~230 px CSS a DPR 2 se ve algo blanda. Subirla es cambiar `THUMB_SIZE` de `projectThumbnail.ts`, que cambia lo que escribe el `.dior` y lo que lee el Lab: decisión de Moisés.
 - **Renombrar desde Recientes solo vale dentro de la carpeta elegida**: un archivo abierto de otro sitio no se puede renombrar sin su carpeta (no hay forma de comprobar que el nombre nuevo está libre, y renombrar nunca sobrescribe). Un `move()` que no comprobara podría pisar otro archivo [POR CONFIRMAR: el comportamiento de `move()` de Chromium sobre un nombre existente no está medido].
 - **La pestaña Carpeta no ve cambios hechos fuera de Diorame mientras el panel está abierto**: se relee al abrir el panel y tras renombrar o descartar.

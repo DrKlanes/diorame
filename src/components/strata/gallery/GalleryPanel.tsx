@@ -9,7 +9,7 @@ import { diorAccept } from '../../../utils/appleTouch';
 import { getProjectFileLink } from '../../../utils/projectFile';
 import { toast } from 'sonner@2.0.3';
 import { canPickFolder, entryInFolder, type FolderEntry } from '../../../utils/galleryFolder';
-import { listRecents, subscribeRecents, sameFile, type RecentEntry } from '../../../utils/galleryRecents';
+import { listRecents, subscribeRecents, renderPendingRecentThumbs, sameFile, type RecentEntry } from '../../../utils/galleryRecents';
 import { pruneThumbCacheWhenIdle } from '../../../utils/galleryThumbs';
 import { fromRecent, fromEntry, fromFile, filterAndSort, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
 import { GalleryToolbar } from './GalleryToolbar';
@@ -73,6 +73,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 			return;
 		}
 		pruneThumbCacheWhenIdle();
+		renderPendingRecentThumbs();
 		let live = true;
 		const pull = () => { listRecents().then(r => { if (live) setRecents(r); }); };
 		pull();

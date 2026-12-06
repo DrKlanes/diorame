@@ -603,6 +603,8 @@ export const es: Dictionary = {
 	'viewport.cinema.resetPoi': 'Quitar encuadre',
 	'viewport.cinema.storytellingHint': 'Narrativa sigue su propio recorrido',
 	'viewport.cinema.flatHint': 'Arrastra · pellizca para zoom',
+	'viewport.opening.title': 'Abriendo el dibujo…',
+	'viewport.opening.hint': 'Los dibujos grandes tardan un poco más.',
 
 	// ═══════════════════════════════════════════════
 	// MODALS

@@ -5,7 +5,7 @@ import { useStrata } from '../StrataContext';
 import { useSaveLoad } from '../../../hooks/useSaveLoad';
 import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { diorAccept } from '../../../utils/appleTouch';
-import { listRecents, subscribeRecents, type RecentEntry } from '../../../utils/galleryRecents';
+import { listRecents, subscribeRecents, renderPendingRecentThumbs, type RecentEntry } from '../../../utils/galleryRecents';
 import { thumbFromBlob, type ThumbResult } from '../../../utils/galleryThumbs';
 import { useGalleryActions } from '../gallery/useGalleryActions';
 import { fromRecent, displayName, relativeDate, type GalleryItem } from '../gallery/galleryItems';
@@ -40,6 +40,7 @@ export function WelcomeRecents({ open, dark }: { open: boolean; dark: boolean })
 
 	useEffect(() => {
 		if (!open) return;
+		renderPendingRecentThumbs();
 		let live = true;
 		const pull = () => { listRecents().then(r => { if (live) setRecents(r.slice(0, WELCOME_RECENTS)); }); };
 		pull();
