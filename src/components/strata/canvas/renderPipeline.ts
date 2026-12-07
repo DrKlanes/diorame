@@ -608,11 +608,6 @@ export function renderFrame(
 
 	// --- 3. Final Composition ---
 
-	// RISO Texture
-	if (fxEnabled && currentState.postProcessingEnabled.riso && currentState.postProcessing.riso > 0.01 && rc.risoGrain) {
-		applyRisoV2(offCtx, w, h, currentState.postProcessing.riso, rc.risoGrain, rc.helperCanvasRef.current!.getContext('2d')!, S);
-	}
-
 	// Super Riso — see the start of the frame. When it returns true offCtx is opaque (paper
 	// included), so the transfer must not multiply it with the background. motion + scene: what the
 	// USER moves (camera without the handheld shake — cameraRef, unquantised, minus lastShakeRef —,
@@ -634,6 +629,11 @@ export function renderFrame(
 		superRisoInput.playing = currentState.isAnimationMode && currentState.isAnimationPlaying;
 	}
 	const superRisoApplied = superRiso !== null && superRisoInput !== null && superRiso.applySuperRiso(offCtx, w, h, superRisoInput);
+
+	// RISO Texture — after Super Riso when both are on (texture over the print); alone, the same pixels as before.
+	if (fxEnabled && currentState.postProcessingEnabled.riso && currentState.postProcessing.riso > 0.01 && rc.risoGrain) {
+		applyRisoV2(offCtx, w, h, currentState.postProcessing.riso, rc.risoGrain, rc.helperCanvasRef.current!.getContext('2d')!, S);
+	}
 
 	// Chromatic Aberration & Transfer to Main
 	const caInt = currentState.postProcessing.chromaticAberration;

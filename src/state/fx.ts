@@ -1,5 +1,4 @@
-// The FX panel: the intensity of each effect, the particle type, each effect's switch (Riso and Super Riso exclude
-// each other), the master switch (off keeps the look and restores it), and the Super Riso settings and styles. None
+// The FX panel: the intensity of each effect, the particle type, each effect's switch, the master switch (off keeps the look and restores it), and the Super Riso settings and styles. None
 // is an undo step; all of them dirty the project. Out of StrataContext.tsx (v3.26.29, refactor phase 3B), moved as it
 // was.
 import { applySuperRisoStyle, patchSuperRiso } from '../constants/superRiso';
@@ -39,9 +38,6 @@ export function toggleFx(state: AppState, action: Extract<Action, { type: 'TOGGL
 		postProcessingEnabled: {
 			...state.postProcessingEnabled,
 			[action.payload]: turningOn,
-			// Super Riso and Riso exclude each other: switching one on switches the other off.
-			...(turningOn && action.payload === 'superRiso' ? { riso: false } : {}),
-			...(turningOn && action.payload === 'riso' ? { superRiso: false } : {}),
 		},
 		postProcessingSnapshot: null,
 		fxMasterEnabled: true,

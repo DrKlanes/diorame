@@ -43,8 +43,6 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	};
 	delete (mergedPostProcessingEnabled as any).grungeOverlay;
 	if (typeof mergedPostProcessingEnabled.superRiso !== 'boolean') mergedPostProcessingEnabled.superRiso = initialState.postProcessingEnabled.superRiso;
-	// The two risos exclude each other; a file with both on keeps Super Riso.
-	if (mergedPostProcessingEnabled.superRiso && mergedPostProcessingEnabled.riso) mergedPostProcessingEnabled.riso = false;
 	// Master FX OFF (v3.20.5): while it is off every flag is false and the look that was on lives in the
 	// snapshot, so both travel in the file. The snapshot is restored only with the master off, one boolean
 	// per known FX; a stray or empty one is dropped, and loading never inherits the previous project's.
@@ -54,7 +52,6 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		const snap = Object.fromEntries(
 			Object.keys(initialState.postProcessingEnabled).map(k => [k, rawFxSnapshot[k] === true])
 		) as PostProcessingEnabled;
-		if (snap.superRiso && snap.riso) snap.riso = false;
 		if (Object.values(snap).some(v => v)) loadedFxSnapshot = snap;
 	}
 
