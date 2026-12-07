@@ -1,7 +1,7 @@
 import React from 'react';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { RENDER_THROTTLE_MS, NEAR_CLIP } from '../../../constants/renderConstants';
-import { createNoise, consumeNoiseRandoms } from '../../../utils/canvasUtils';
+import { createInkTexture, createGrainNoise } from '../../../utils/canvasUtils';
 import type { AppState, Shape, Point, Waypoint } from '../../../types/strataTypes';
 import type { Particle } from './renderParticles';
 import type { GizmoHandles } from './drawGizmo';
@@ -29,6 +29,7 @@ import { getOnionGhostZs } from '../../../utils/animationFrames';
 import { getSuperRiso } from './superRiso/flag';
 import { isSuperRisoSessionOff } from './superRiso/failure';
 import type { SuperRisoInput } from './superRiso/applySuperRiso';
+import { seededRandom, GRAIN_FRAME_SEED } from '../../../utils/seededRandom';
 
 // Onion skin composite opacities. Prev (where you came from) is more visible.
 // These constants are intentionally named for easy visual tuning.
@@ -422,18 +423,16 @@ export function renderFrame(
 	// each time (v3.25.18). A fresh canvas and an integer size take this branch exactly as before.
 	if (canvas.width !== Math.floor(w) || canvas.height !== Math.floor(h)) {
 		canvas.width = w; canvas.height = h;
-		// Re-init noise — only when the grain is drawn (v3.25.18). Otherwise the same Math.random draws are made
-		// without its canvases (logical size: tens of MP in a «Dibujo completo» export), so the ink texture below
-		// comes out byte-identical under a seed.
+		// Re-init noise — only when the grain is drawn (v3.25.18; logical size: tens of MP in a «Dibujo completo»
+		// export). Ink texture and grain have fixed seeds of their own (v3.28.5, canvasUtils).
 		if (grainUsed) {
-			const nc = createNoise(logicalW, logicalH, 100, 2, 0.45, S);
+			const nc = createGrainNoise(logicalW, logicalH, S);
 			if (nc) rc.noiseCanvasRef.current = nc;
 		} else {
-			consumeNoiseRandoms(logicalW, logicalH, 2);
 			rc.noiseCanvasRef.current = null;
 		}
 
-		const patC = createNoise(256, 256, 15, 1, 0.3, S);
+		const patC = createInkTexture(S);
 		if (patC) rc.shapePatternRef.current = ctx.createPattern(patC, 'repeat');
 	}
 
@@ -445,9 +444,9 @@ export function renderFrame(
 	ensureCanvas(rc.tempCanvasRef, w, h);
 	ensureCanvas(rc.pixelCanvasRef, Math.ceil(w / 4), Math.ceil(h / 4)); // Init small, resize later if needed
 
-	if (grainUsed && !rc.noiseCanvasRef.current) rc.noiseCanvasRef.current = createNoise(logicalW, logicalH, 100, 2, 0.45, S);
+	if (grainUsed && !rc.noiseCanvasRef.current) rc.noiseCanvasRef.current = createGrainNoise(logicalW, logicalH, S);
 	if (!rc.shapePatternRef.current) {
-		const patC = createNoise(256, 256, 15, 1, 0.3, S);
+		const patC = createInkTexture(S);
 		if (patC) rc.shapePatternRef.current = ctx.createPattern(patC, 'repeat');
 	}
 
@@ -661,13 +660,18 @@ export function renderFrame(
 
 	const grain = (fxEnabled && currentState.postProcessingEnabled.grain) ? currentState.postProcessing.grain : 0;
 	if (grain > 0.01 && rc.noiseCanvasRef.current) {
-		applyGrain(ctx, rc.noiseCanvasRef.current, w, h, grain);
+		// Exports: the grain's jitter comes from the frame number (v3.28.5); live, from Math.random as before.
+		applyGrain(ctx, rc.noiseCanvasRef.current, w, h, grain, rc.skipCinematicOverlays ? seededRandom(GRAIN_FRAME_SEED + (rc.exportFrame?.index ?? 0)) : Math.random);
 	}
 
 
 	// --- Grunge Overlay (Animated) ---
 	if (fxEnabled && currentState.postProcessingEnabled.grunge && rc.grungeImg) {
-		applyGrunge(ctx, rc.grungeImg, w, h, currentState.postProcessing.grungeIntensity ?? 0.5);
+		// Exports: the grunge step (~3 fps) comes from the frame number (v3.28.5); live, from the clock as before.
+		const grungeStep = rc.skipCinematicOverlays
+			? (rc.exportFrame ? Math.floor(rc.exportFrame.index * 1000 / (rc.exportFrame.fps * 350)) : 0)
+			: Math.floor(Date.now() / 350);
+		applyGrunge(ctx, rc.grungeImg, w, h, currentState.postProcessing.grungeIntensity ?? 0.5, grungeStep);
 	}
 
 	// --- 4. Overlays (skipped during animation playback) ---

@@ -701,7 +701,13 @@ no debería congelar la UI, pero puede tardar.
 **Estado:** documentado, sin programar. Todo verificado en el código o medido; nada supuesto
 salvo lo marcado [POR CONFIRMAR]. Diseño y cifras: `docs/super-riso.md`.
 
-### El grano usa `Math.random` por frame: las exportaciones con grano no salen idénticas
+### El grano usa `Math.random` por frame: las exportaciones con grano no salen idénticas — resuelto en v3.28.5
+
+**v3.28.5 (decisión de Moisés A):** el ruido del grano tiene semilla fija y su desplazamiento sale del número de fotograma
+en las exportaciones (también el grunge y las partículas; la textura de tinta, semilla 1 como el Lab): dos exportaciones
+del mismo dibujo dan el mismo archivo, con el grano encendido. En vivo el grano sigue animándose con `Math.random`.
+**Abierto:** el residuo de «Alta calidad» ×2 del lienzo 2D acelerado de Chrome (REFERENCE §14). Texto original:
+
 
 `applyGrain` (previo a Super Riso) regenera el ruido con `Math.random` en cada frame y al
 redimensionar. Super Riso en sí es determinista (semilla = tick de reimpresión o índice de

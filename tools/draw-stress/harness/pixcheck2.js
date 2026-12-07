@@ -13,7 +13,9 @@ window.__pixcheck2 = async (label) => {
 	const ex = await load('/examples/diorame_onboarding.dior');
 	const tx = await load('/tools/svg-diff/fixtures/text-legacy-v3.17.55.dior');
 	const s500 = await load('/tools/draw-stress/out/stress-500-6L.dior');
-	const seedRandom = () => { let s = 999; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+	// v3.28.5: no seed. The render draws nothing from Math.random any more (fixed seeds, utils/seededRandom.ts): two runs of
+	// the same code give the same pixels with Math.random free. Before v3.28.5 this seeded it (mulberry32, 999).
+	const seedRandom = () => {};
 	const realRandom = Math.random;
 	const opts = (st, camera, transformState) => {
 		const byZ = new Map();

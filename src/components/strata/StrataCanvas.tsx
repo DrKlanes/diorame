@@ -9,6 +9,7 @@ import { createPointerMoveUpHandlers } from './canvas/pointerMoveUpHandlers';
 import { createPointerDownHandler } from './canvas/pointerDownHandler';
 import { createTouchHandlers } from './canvas/touchHandlers';
 import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from './canvas/quickShapeGesture';
+import { createParticles } from './canvas/renderParticles';
 import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
 import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
 import paperTexture from "figma:asset/texture-paper.png";
@@ -280,36 +281,9 @@ export const StrataCanvas = () => {
 		}
 	}, [state.shapes, state.currentLayerIndex, state.tool, state.mode]);
 
-	// Initialize Particles
+	// Initialize Particles — Extracted to canvas/renderParticles.ts (createParticles, fixed seed, v3.28.5)
 	useEffect(() => {
-		const count = PARTICLE_COUNT;
-		particlesRef.current = Array.from({ length: count }).map(() => {
-			const shade = Math.random();
-			const points = 4 + Math.floor(shade * 3);
-			const strokeShape: {x: number, y: number}[] = [];
-			const seed = Math.random();
-			for (let i = 0; i < points; i++) {
-				const angle = (i / points) * Math.PI * 2;
-				const radius = 0.5 + (Math.sin(seed * 100 + i) * 0.5 + 0.5) * 1.5;
-				const x = Math.cos(angle) * radius;
-				const y = Math.sin(angle) * radius * 0.4;
-				strokeShape.push({x, y});
-			}
-
-			return {
-				x: (Math.random() - 0.5) * 3000,
-				y: (Math.random() - 0.5) * 2000,
-				z: (Math.random()) * -2500,
-				r: Math.random() * 7 + 2.5,
-				a: Math.random() * 0.5 + 0.1,
-				vx: (Math.random() - 0.5) * 0.45, // Slightly faster (was 0.35)
-				vy: (Math.random() - 0.5) * 0.45, // Slightly faster (was 0.35)
-				shade,
-				rotation: Math.random() * Math.PI * 2,
-				rotationSpeed: (Math.random() - 0.5) * 0.02, // Slightly faster rotation (was 0.015)
-				strokeShape
-			};
-		});
+		particlesRef.current = createParticles(PARTICLE_COUNT);
 	}, []);
 
 	useEffect(() => {
@@ -435,7 +409,7 @@ export const StrataCanvas = () => {
 				paperImg: paperImgRef.current,
 				risoGrain: risoGrainRef.current,
 				grungeImg: grungeImgRef.current,
-				particles: particlesRef.current,
+				particles: particlesRef.current.map(p => ({ ...p })), // a copy: the render moves particles (v3.28.5)
 				noiseCanvas: noiseCanvasRef.current,
 				shapePattern: shapePatternRef.current,
 				getActiveZ,
@@ -490,7 +464,7 @@ export const StrataCanvas = () => {
 				paperImg: paperImgRef.current,
 				risoGrain: risoGrainRef.current,
 				grungeImg: grungeImgRef.current,
-				particles: particlesRef.current,
+				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same (v3.28.5)
 				noiseCanvas: noiseCanvasRef.current,
 				shapePattern: shapePatternRef.current,
 				getActiveZ,
@@ -511,7 +485,7 @@ export const StrataCanvas = () => {
 				paperImg: paperImgRef.current,
 				risoGrain: risoGrainRef.current,
 				grungeImg: grungeImgRef.current,
-				particles: particlesRef.current,
+				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same (v3.28.5)
 				noiseCanvas: noiseCanvasRef.current,
 				shapePattern: shapePatternRef.current,
 				getActiveZ,

@@ -21,7 +21,9 @@ window.__pixcheck = async (label) => {
 		['s500-light', 's500', false, 0, 0.6, { x: 0, y: 0 }, 'solid', 1],
 		['s500-dark', 's500', true, 0, 2, { x: 300, y: 200 }, 'solid', 1],
 	];
-	const seedRandom = () => { let s = 12345; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+	// v3.28.5: no seed. The render draws nothing from Math.random any more (fixed seeds, utils/seededRandom.ts): two runs of
+	// the same code give the same pixels with Math.random free. Before v3.28.5 this seeded it (mulberry32, 12345).
+	const seedRandom = () => {};
 	const realRandom = Math.random;
 	const opts = (sc, dark, L, zoom, pan) => {
 		const st = scenes[sc];

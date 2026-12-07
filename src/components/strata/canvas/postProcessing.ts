@@ -338,13 +338,14 @@ export const applyGrain = (
 	noiseCanvas: HTMLCanvasElement,
 	w: number,
 	h: number,
-	grain: number
+	grain: number,
+	random: () => number = Math.random
 ): void => {
 	ctx.globalCompositeOperation = 'overlay';
 	ctx.globalAlpha = grain;
 	// Add vibration to grain by random offset
-	const offsetX = Math.random() * 100 - 50;
-	const offsetY = Math.random() * 100 - 50;
+	const offsetX = random() * 100 - 50;
+	const offsetY = random() * 100 - 50;
 
 	// Use pattern to ensure coverage with offset
 	const pattern = ctx.createPattern(noiseCanvas, 'repeat');
@@ -370,10 +371,10 @@ export const applyGrunge = (
 	grungeImg: HTMLImageElement,
 	w: number,
 	h: number,
-	grungeIntensity: number
+	grungeIntensity: number,
+	// Time posterized to ~3fps (350ms): the caller passes the clock's step live and the frame's in an export.
+	step: number
 ): void => {
-	// Posterize time to ~3fps (350ms)
-	const step = Math.floor(Date.now() / 350);
 
 	// Seed random based on step
 	const seed = step * 123.456;

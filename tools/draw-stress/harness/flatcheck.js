@@ -10,7 +10,9 @@
 // Pixels are read from CPU-backed canvases only through the same procedure on both sides (CLAUDE.md: same backend,
 // fresh page). Storage: IndexedDB 'pixcheck' (shared with pixcheck.js), keys prefixed 'flat:'.
 (() => {
-	const seed = (n) => { let s = n; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+	// v3.28.5: no seed. The render draws nothing from Math.random any more (fixed seeds, utils/seededRandom.ts): two runs of
+	// the same code give the same pixels with Math.random free. Before v3.28.5 this seeded it (mulberry32, n).
+	const seed = () => {};
 	const realRandom = Math.random;
 	const sha = async (px) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', px))].map(b => b.toString(16).padStart(2, '0')).join('');
 	const pixels = (cv) => cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;

@@ -1,5 +1,6 @@
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { Projection } from './transformPoint';
+import { seededRandom, PARTICLES_SEED } from '../../../utils/seededRandom';
 
 /**
  * Particle shape used by the cinematic-mode particle field. Mirrors the
@@ -19,6 +20,41 @@ export type Particle = {
 	rotation: number;
 	rotationSpeed: number;
 	strokeShape: { x: number; y: number }[];
+};
+
+/**
+ * The particle field (moved out of StrataCanvas's init effect, v3.28.5), under a fixed seed: the live field starts the
+ * same on every opening, and a GIF / PNG-sequence export starts from a fresh copy, so its frame i is always the same.
+ */
+export const createParticles = (count: number): Particle[] => {
+	const random = seededRandom(PARTICLES_SEED);
+	return Array.from({ length: count }).map(() => {
+		const shade = random();
+		const points = 4 + Math.floor(shade * 3);
+		const strokeShape: { x: number; y: number }[] = [];
+		const seed = random();
+		for (let i = 0; i < points; i++) {
+			const angle = (i / points) * Math.PI * 2;
+			const radius = 0.5 + (Math.sin(seed * 100 + i) * 0.5 + 0.5) * 1.5;
+			const x = Math.cos(angle) * radius;
+			const y = Math.sin(angle) * radius * 0.4;
+			strokeShape.push({ x, y });
+		}
+
+		return {
+			x: (random() - 0.5) * 3000,
+			y: (random() - 0.5) * 2000,
+			z: (random()) * -2500,
+			r: random() * 7 + 2.5,
+			a: random() * 0.5 + 0.1,
+			vx: (random() - 0.5) * 0.45, // Slightly faster (was 0.35)
+			vy: (random() - 0.5) * 0.45, // Slightly faster (was 0.35)
+			shade,
+			rotation: random() * Math.PI * 2,
+			rotationSpeed: (random() - 0.5) * 0.02, // Slightly faster rotation (was 0.015)
+			strokeShape
+		};
+	});
 };
 
 export type RenderParticlesOpts = {

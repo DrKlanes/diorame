@@ -23,6 +23,7 @@ import { TEXT_FONTS, type TextFontKey } from '../../../utils/textLayout';
 import { getLayerBoundingBox } from './transformUtils';
 import { renderDrawSnapshot } from './drawSnapshot';
 import type { AppState, Shape } from '../../../types/strataTypes';
+import { seededRandom } from '../../../utils/seededRandom';
 
 export type DiorProject = Record<string, unknown> & { shapes: unknown[] };
 export type DiorView = { x: number; y: number; w: number; h: number };
@@ -149,20 +150,12 @@ export function frameOf(project: DiorProject): { width: number; height: number; 
 }
 
 // The ink texture's generator under a seed: the one of layersZip.ts and timelapseSources.ts (same numbers for the same seed).
-const seeded = (seed: number) => {
-	let s = seed | 0;
-	return () => {
-		s = s + 0x6D2B79F5 | 0;
-		let t = Math.imul(s ^ s >>> 15, 1 | s);
-		t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-		return ((t ^ t >>> 14) >>> 0) / 4294967296;
-	};
-};
+const seeded = seededRandom;
 
 /** The drawing (no Super Riso, no UI) with the project's background: `view` (frameOf coordinates, null = all) at width px.
- *  `seed` (Super Riso Lab v23.36, L-7): the ink texture (createNoise, Math.random) is drawn under that seed, so the same
- *  project gives the same pixels in every session. Without it, as before: a new texture on every call. Math.random is
- *  swapped only around the synchronous draw and restored at once. */
+ *  The ink texture has a fixed seed of its own since v3.28.5 (seed 1, canvasUtils.createInkTexture): the same in every
+ *  call, with or without `seed`, and the same as in Diorame's live view and exports. `seed` (Super Riso Lab v23.36, L-7)
+ *  still seeds Math.random around the synchronous draw for anything else that may read it, restored at once. */
 export async function renderDior(project: DiorProject, { width, view, seed }: { width: number; view?: DiorView | null; seed?: number }): Promise<HTMLCanvasElement> {
 	const state = stateOf(project);
 	const f = frame(project);

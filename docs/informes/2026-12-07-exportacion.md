@@ -12,7 +12,7 @@
 - LO QUE NO ES: el navegador integrado no reproduce la deriva (mismo renderer ANGLE; 22 renders iguales con el código viejo): una pasada ahí no prueba el arreglo. El residuo de HQ ×2 no es del motor.
 
 ## PARA LA SIGUIENTE SESIÓN (en orden)
-0. Decisión de Moisés: qué significa «reproducible» si el render usa `Math.random` real (¿sembrarlo por exportación?). Hasta entonces dos exportaciones no son el mismo archivo.
+0. Decisión de Moisés: qué significa «reproducible» si el render usa `Math.random` real (¿sembrarlo por exportación?). Hasta entonces dos exportaciones no son el mismo archivo. **Hecho en v3.28.5 (decisión A):** semillas fijas para lo estático (textura de tinta = semilla 1 del Lab) y derivadas del fotograma para lo animado; dos PNG por la UI con Super Riso, mismo SHA-256 (REFERENCE §14 y Apéndice C).
 A. Causa raíz de la deriva del motor reutilizado (tope 2 h): precisión de texturas intermedias, FBO reutilizado sin clear completo, scissor/viewport, primera ejecución frente a siguientes, carreras entre pasadas. Si aparece, sustituye al motor por exportación. Medir en Chrome real (puppeteer-core de `lab\tools\.tmp\run`), nunca en el navegador integrado.
 A2. Lienzo 2D acelerado no determinista a 2000×1500: probar `willReadFrequently` solo en los lienzos de exportación y medir si cambia el antialiasing (= aspecto) [POR CONFIRMAR].
 C. Comprobar si el motor del Lab también deriva (mismo método: mismo render ×10, huellas).
