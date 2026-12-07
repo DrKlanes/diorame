@@ -64,4 +64,11 @@ describe('Fotocopia · parámetros del motor', () => {
 		const mid = params({ scan: .65 });
 		expect(mid.scanBlur).toBeCloseTo(.13 * rp.pxmm, 10); expect(mid.scanNoise).toBeCloseTo((rp.scanNoise + .75) / 2, 10);
 	});
+	it('«Descuido» (Lab v23.42): a 0 % el color no se desplaza; por debajo del 10 % baja en recta; del 10 % arriba, lo de siempre', () => {
+		expect(params({ sloppy: 0 }).offset).toBe(0);
+		expect(params({ sloppy: .05 }).offset).toBeCloseTo(.155, 10);
+		for (const sl of [.1, .4, .55, 1]) expect(params({ sloppy: sl }).offset).toBe(.1 + (2.2 - .1) * sl);
+		// el desborde y el vaivén del borde no bajan de su suelo: tapan la máscara a ¼ de la acuarela
+		expect(params({ sloppy: 0 })).toMatchObject({ sloppy: .25, wobMm: .3 });
+	});
 });

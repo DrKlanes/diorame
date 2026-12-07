@@ -42,7 +42,7 @@ void main(){
     if(d>0.){
     float tone=1.-smoothstep(.06,.18,abs(d-pick(lA,lB,i)));     // zona suave (degradado o tinte) vs. borde/línea
     bool grad= tone>.5 && slope(uLocA,uLocB,uv,i,uPxMm)>.02;
-    d=mix(d,1.,smoothstep(max(uSolidLv,.93),.99,d)*(grad?.3:1.));   // casi lleno → se cierra hacia sólido de forma continua (sin escalón)
+    d=mix(d,1.,smoothstep(clamp(uSolidLv,.93,.985),.99,d)*(grad?.3:1.));   // casi lleno → se cierra hacia sólido de forma continua (sin escalón). L-4: el umbral vive entre .93 y .985 (por debajo no cambiaba nada; en .99 o más la rampa se invertía)
     if(d>=.995){ put(A,B,i,1.); } else {
     float s=uSeed*7.31+float(i)*19.17;
     float t=exT(mm,s,uExSel[i]);

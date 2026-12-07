@@ -832,6 +832,28 @@ Fotocopia y Stencil usan el fondo del lienzo (blanco en oscuro) como papel de or
 dominante del dibujo. Con las mismas entradas coinciden; con las automáticas los umbrales y las zonas pueden
 diferir. Los rotuladores salen de los colores de la escena, no de un k-means de la imagen.
 
+### Los poros de la pared de Stencil (Lab v23.42, L-4-soporte) NO están portados: el motor en vivo sube un 63 % en GPU
+
+**Estado:** abierto (7 dic 2026, v3.28.2). En el Lab, `FS_SPRAY` promedia 3×3 muestras de `pores1` por píxel para que los
+poros de la pared existan a cualquier resolución (`pore = pores(mm,t) * .61`); en Diorame sigue el texto anterior
+(`pores(mm,t) * smoothstep(1.5, 3., .2*uPxMm)`), con el que los poros valen 0 en vivo (≈ 7,3 px/mm a 1920×1080) y la
+«Textura del soporte» de la pared solo mueve manchas y grano. `portsync` lo lleva anotado en `ESPERADO` (`FS_SPRAY`).
+
+- **Medido** [VERIFICADO, escritorio]: Cine, escena de ejemplo, Stencil «Retrato en muro» (pared gris, textura 75 %), por la UI
+  con `?srdebug=1`; v3.28.1 (`:3001`) y el árbol con el port (`:3000`) en la MISMA sesión de Chrome, alternados, 6 rondas de 6 s
+  (360 frames cada una), 1920×1080 a DPR 1,5 (simulación 1744×980), RTX 5070 Ti, ANGLE / Direct3D 11. **GPU del motor por
+  frame: 0,60 → 0,98 ms (mínimo y mediana; ×1,63)**; p95 0,61 → 0,99–1,47 ms. fps 60,0 en los dos (el `rAF` va a 60 y sobran
+  ~15 ms de frame: en este equipo los fps no pueden bajar por esto); CPU de Super Riso 0,1 ms en los dos.
+- **Por qué no se portó:** la condición del encargo era «si el render en vivo sube más de un 10 %, no se porta». En esta gráfica
+  son 0,4 ms; en un iPad, donde el motor de Stencil es lo que llena el frame, el mismo ×1,6 sobre la pasada de spray no está
+  medido [POR CONFIRMAR] y es justo donde duele (CLAUDE.md, filtro 4 de FX).
+- **Lo que NO es la causa:** no son las capas (una sola capa en la medida) ni la CPU (0,1 ms): son las 9 lecturas de `pores1`
+  por píxel, que solo se ejecutan con soporte de tipo pared (`uSup == 1`); papel, cartón, lienzo y madera no cambian.
+- **Opciones, sin decidir:** (a) portarlo solo en exportaciones (las de Diorame van a DPR 2: hoy sus poros salen con fuerza
+  .1–.3 según el tamaño) con el patrón `if (uniform) { nuevo } else { texto exacto anterior }`, que deja de ser 1:1 con el Lab;
+  (b) portarlo entero tras medir en iPad; (c) pedir al Lab una versión más barata (menos muestras cuando el poro ya ocupa más de
+  un píxel). Mientras tanto, la pared de Diorame y la del Lab NO coinciden: el Lab enseña poros en la vista y Diorame no.
+
 ### Sin medir en iPad real
 
 Ni Fotocopia ni Stencil se han medido en iPad (usan el nivel y el aviso de Riso; sin variantes con pérdida, el

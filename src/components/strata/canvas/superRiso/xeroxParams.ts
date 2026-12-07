@@ -68,13 +68,17 @@ function xBase(x: XeroxSettings) {
 	// Lab v23.29–v23.30: at Dirt 0 everything it governs is 0 (clean glass); from 0 to 10 % each one rises in a straight line from 0
 	// to its value at 10 %. Before, hairs, specks, fog, bands and hollow solids kept a minimum (.1, .05, .05, .1, .2) at 0 %.
 	const gd = (f: (v: number) => number) => d >= .1 ? f(d) : f(.1) * (d / .1);
+	// Lab v23.42 (L-4): below 10 % of «Descuido» the colour's displacement goes down in a straight line to 0 (before, 0 % left .1 mm);
+	// from 10 % up, the one of always. The overflow (sloppy) and the edge's sway (wobMm) do not go below their floor: they are what
+	// covers the wash's ¼ mask; at 0 its steps show (Lab sheet L-4, row «descartado»).
+	const sd = (z: number, f: (v: number) => number) => sl >= .1 ? f(sl) : lerp(z, f(.1), sl / .1);
 	const pap = x.paper === 'custom' ? { paper: x.paperHex, fibers: .15, paperTex: .12 } : XEROX_PAPERS[x.paper];
 	return {
 		dark: x.dark, tonerK: x.toner, tonerDry: x.hand !== 'none' ? 1 : 0, soft: gm ? XTSOFT : .05, tone: gm ? XTONE : 0, body: gm ? XBODY : 0,
 		hairs: gd(v => lerp(.1, 1, v)), scratch: lerp(0, .7, d), prints: lerp(0, .45, d), smear: lerp(0, .5, d),
 		slop: sl, dry: .5, fast: .35, wobMm: lerp(.3, 1.2, sl), gran: .6, dryB: .3, bloom: .5, gens: x.gens, photo: x.mode === 'photo' ? 1 : 0, lpi: xeroxLpi(x), photoAng: x.photoAng, motion: 0, lid: 0,
 		dust: gd(v => lerp(.05, 1, v)), fog: gd(v => lerp(.05, 1, v)), streak: lerp(0, .8, d), band: gd(v => lerp(.1, .8, v)), hollow: gd(v => lerp(.2, .7, v)), grain: gm ? xGrainG(x.screenSize) : xGrainAt(x.screenSize), gfine: gm ? xFineG(x.screenSize) : 0, thr: .44, genSpread: .05,
-		hand: x.hand === 'marker' ? 1 : x.hand === 'water' ? 2 : 0, offset: lerp(.1, 2.2, sl), sloppy: lerp(.25, 1.2, sl), wobble: lerp(.2, .9, sl), cover: lerp(1, .75, sl),
+		hand: x.hand === 'marker' ? 1 : x.hand === 'water' ? 2 : 0, offset: sd(0, v => lerp(.1, 2.2, v)), sloppy: lerp(.25, 1.2, sl), wobble: lerp(.2, .9, sl), cover: lerp(1, .75, sl),
 		stroke: 5, strokeAng: 35, overlap: .28, strength: 1, colorSmooth: .25,
 		paper: pap.paper, fibers: pap.fibers, paperTex: pap.paperTex, smooth: .12,
 	};
