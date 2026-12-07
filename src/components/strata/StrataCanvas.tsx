@@ -25,7 +25,7 @@ import { registerThumbnailSource } from './canvas/projectThumbnail';
 import { exportAsSVG } from './canvas/svgExport';
 import { renderAnimationFrames } from './canvas/animationExportRender';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
-import { whenSuperRisoExportReady, watchSuperRisoRecording } from './canvas/superRiso/exportWait';
+import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './canvas/superRiso/exportWait';
 import { exportAsPNGSequence } from './canvas/pngSequenceHandler';
 import { exportAsGIF } from './canvas/gifHandler';
 import { useTranslation } from '../../i18n';
@@ -417,6 +417,8 @@ export const StrataCanvas = () => {
 		const onFinish = () => dispatch({ type: 'FINISH_EXPORT' });
 		// Super Riso failed while rendering the frames (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
 		const missedSuperRiso = watchSuperRisoExport();
+		// The frames render with the FX of this click, not with those of after the wait below (v3.28.4, exportWait.ts).
+		const exportState = () => fxAtClick(stateRef.current, state);
 
 		// The three exports that render frames, and the video of the live canvas (v3.27.8), wait for Super Riso when it is
 		// still compiling, without blocking (superRiso/exportWait.ts, v3.27.4); otherwise they run here and now, as before.
@@ -424,7 +426,7 @@ export const StrataCanvas = () => {
 			// Snapshot all inputs so HQ can re-render the scene at 2× off the live RAF.
 			// (device quality ignores these and upscales the live canvas bitmap.)
 			const pngOptions = {
-				state: stateRef.current,
+				state: exportState(),
 				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
 				sortedZs: sortedZsRef.current,
 				camera: { ...cameraRef.current },
@@ -479,7 +481,7 @@ export const StrataCanvas = () => {
 		const pngSequence = () => {
 			// Snapshot all inputs so the frame-by-frame renderer is decoupled from the RAF.
 			const exportOptions = {
-				state: stateRef.current,
+				state: exportState(),
 				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
 				sortedZs: sortedZsRef.current,
 				camera: { ...cameraRef.current },
@@ -500,7 +502,7 @@ export const StrataCanvas = () => {
 		const gif = () => {
 			// Same snapshot pattern as png-sequence; exportAsGIF uses the same infrastructure.
 			const exportOptions = {
-				state: stateRef.current,
+				state: exportState(),
 				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
 				sortedZs: sortedZsRef.current,
 				camera: { ...cameraRef.current },

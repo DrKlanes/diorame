@@ -85,6 +85,18 @@ export function whenSuperRisoExportReady(state: FxState, go: () => void, onCance
 }
 
 /**
+ * The FX an export renders with are those of the click on «Exportar» (v3.28.4), not those of the moment its frames are
+ * rendered: the wait above can last seconds with the FX panel usable, and a change made meanwhile went into the file.
+ * Only the FX fields are pinned; the rest of the state is read when the export runs, as before, next to the scene refs it
+ * has to agree with. Nothing changed meanwhile: the live state itself, untouched.
+ * Not covered: the video (MP4) records the live canvas, so it shows whatever the panel says while it records.
+ */
+export function fxAtClick<S extends FxState>(live: S, atClick: FxState): S {
+	if (live.fxMasterEnabled === atClick.fxMasterEnabled && live.postProcessingEnabled === atClick.postProcessingEnabled && live.postProcessing === atClick.postProcessing) return live;
+	return { ...live, fxMasterEnabled: atClick.fxMasterEnabled, postProcessingEnabled: atClick.postProcessingEnabled, postProcessing: atClick.postProcessing };
+}
+
+/**
  * A recording of the live canvas (the MP4) whose frames carry Super Riso: `onFail` runs, once, if Super Riso fails while it
  * lasts (or had just failed) — from there on the canvas shows the drawing without the effect, so there must be no file. The
  * failure is marked as an export's: the notice says the export was cancelled too (fx/SuperRisoHealth.tsx).

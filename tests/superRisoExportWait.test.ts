@@ -4,10 +4,13 @@
 // Not covered here: the engine's own answer (Engine.ready) and the modal (browser checks, tools/load-timing/srexport.mjs).
 // v3.27.8: the video (MP4) records the live canvas; while it records, a failure of Super Riso must cancel it (no file).
 // Not covered here: the MediaRecorder side of exportAsMP4 (browser check).
+// v3.28.4: the frames of an export render with the FX of the click on «Exportar», whatever the panel says after the wait.
+// Not covered here: the MP4 (it records the live canvas) and the pixels of the file.
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
 	whenSuperRisoExportReady, exportUsesSuperRiso, isSuperRisoExportWaiting, subscribeSuperRisoExportWait, cancelSuperRisoExportWait,
-	watchSuperRisoRecording,
+	watchSuperRisoRecording, fxAtClick,
 	POLL_MS, GIVE_UP_MS,
 } from '../src/components/strata/canvas/superRiso/exportWait';
 import { reportSuperRisoFailure, takeSuperRisoFailure, getSuperRisoFailure, watchSuperRisoExport, setSuperRisoSessionOff } from '../src/components/strata/canvas/superRiso/failure';
@@ -153,6 +156,41 @@ describe('super riso export wait', () => {
 		expect(onFail).toHaveBeenCalledTimes(1);
 		expect(notInvolved).not.toHaveBeenCalled();
 		expect(ended).not.toHaveBeenCalled();
+	});
+
+	it('the panel changed during the wait: the frames render with the FX of the click, the rest of the state is the live one (v3.28.4)', () => {
+		type Live = Fx & { projectName: string };
+		const atClick = { ...fx(), projectName: 'a' } as Live;
+		let live = atClick, ok = false;
+		const exported: Live[] = [];
+		whenSuperRisoExportReady(atClick, () => exported.push(fxAtClick(live, atClick)), () => { throw new Error('cancelled'); }, () => ok);
+		vi.advanceTimersByTime(POLL_MS * 5);
+		// while «Preparando Super Riso…» is on screen: another technique, Super Riso off, the FX off, and something that is not FX
+		live = {
+			...atClick, projectName: 'b', fxMasterEnabled: false,
+			postProcessingEnabled: { superRiso: false }, postProcessing: { superRiso: { technique: 'riso' } },
+		} as unknown as Live;
+		ok = true;
+		vi.advanceTimersByTime(POLL_MS);
+		expect(exported).toHaveLength(1);
+		expect(exported[0].postProcessing).toBe(atClick.postProcessing);
+		expect(exported[0].postProcessing.superRiso.technique).toBe('xerox');
+		expect(exported[0].postProcessingEnabled).toBe(atClick.postProcessingEnabled);
+		expect(exported[0].fxMasterEnabled).toBe(true);
+		expect(exported[0].projectName).toBe('b');
+		expect(live.postProcessing.superRiso.technique).toBe('riso');   // the live state is not touched
+		// nothing changed meanwhile: the live state itself
+		expect(fxAtClick(atClick, atClick)).toBe(atClick);
+		const sameFx = { ...atClick, projectName: 'c' };
+		expect(fxAtClick(sameFx, atClick)).toBe(sameFx);
+	});
+
+	it('the export effect of the canvas takes the FX of the click for PNG, PNG sequence and GIF', () => {
+		const src = readFileSync(new URL('../src/components/strata/StrataCanvas.tsx', import.meta.url), 'utf8');
+		const effect = src.slice(src.indexOf('// --- Export Handling ---'), src.indexOf('// Thumbnail of the .dior'));
+		expect(effect).toContain('const exportState = () => fxAtClick(stateRef.current, state);');
+		expect(effect.match(/state: exportState\(\),/g)).toHaveLength(3);
+		expect(effect.match(/state: stateRef\.current,/g)).toHaveLength(1);   // the timelapse: DRAW, no FX, runs at once
 	});
 
 	it('a recording that starts with a failure the UI has not taken yet is cancelled at once', () => {
