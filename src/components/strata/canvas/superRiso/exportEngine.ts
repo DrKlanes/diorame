@@ -15,8 +15,14 @@
 // (exportWait.ts). The blocking first use stays as the last resort (no KHR_parallel_shader_compile, or the wait gave up).
 // v3.27.4: a frame that cannot carry the effect (a program that does not compile, a lost context, no textures) reports it
 // (failure.ts, `inExport`): the export handler does not write the file, and the UI says why.
-//   PNG HQ: no exportFrame → one frame, trimmed after it.
-//   GIF / PNG-sequence: exportFrame { index, count, fps } → trimmed after count − 1.
+// v3.28.3: a NEW engine (its own WebGL context) for every export, destroyed after its last frame. An engine reused between
+// exports changes its own output on native Direct3D 11 with NVIDIA (REFERENCE.md §14, «The persistent export engine drifts»):
+// measured in Chrome, the same frame 10 times on the kept engine gave 2–6 different fingerprints, and 1 on a new engine per
+// render. The engine kept for the session (v3.26.116) is still there, but it never renders: it issues the programs in the
+// background and answers exportReady(), so the programs of the engine of each export come out of the GPU process's memory
+// (§14, trap 11) — measured, ~20–30 ms more per export.
+//   PNG HQ: no exportFrame → one frame, one engine.
+//   GIF / PNG-sequence: exportFrame { index, count, fps } → a new engine at index 0, destroyed after count − 1.
 
 import { createEngine, type Engine, type EngineAssets } from './engine';
 import { fullMode, prepare, engineParams, seedOf, seedTickFor, opts, type SuperRisoInput } from './frame';
@@ -26,13 +32,16 @@ import { reportSuperRisoFailure, getSuperRisoFailure, failureKind } from './fail
 import { handOf } from './preparing';
 import type { SuperRisoSettings } from '../../../../types/strataTypes';
 
-let kept: Engine | null = null;
+let kept: Engine | null = null;      // prepares the programs and answers exportReady(); never renders
+let current: Engine | null = null;   // the engine of the export in course
 const warmed = new Set<string>();
 
+const newEngine = (assets: EngineAssets): Engine => createEngine(document.createElement('canvas'), assets, { preserveDrawingBuffer: true });
 function engineFor(assets: EngineAssets): Engine {
 	if (kept && kept.gl.isContextLost()) { kept = null; warmed.clear(); }
-	return kept ??= createEngine(document.createElement('canvas'), assets, { preserveDrawingBuffer: true });
+	return kept ??= newEngine(assets);
 }
+const dropCurrent = () => { current?.destroy(); current = null; };
 
 /** Live side (applySuperRiso), once the live view has this technique ready: issue the export engine's programs, once per technique
  *  (and, in Fotocopia, per medium: Lab v23.41). */
@@ -61,7 +70,8 @@ export function renderExportFrame(offCtx: CanvasRenderingContext2D, w: number, h
 	const last = !ef || ef.index >= ef.count - 1;
 	let eng: Engine | null = null;
 	try {
-		eng = engineFor(assets);
+		if (!ef || ef.index === 0 || current?.gl.isContextLost()) dropCurrent();   // an export starts: never the engine of another one
+		eng = current ??= newEngine(assets);
 		const m = fullMode();
 		const fr = prepare(w, h, inp, m);
 		const flat = flatten(exportFlat, offCtx.canvas, fr.fw, fr.fh, fr.base, inp.isDarkMode);
@@ -72,12 +82,12 @@ export function renderExportFrame(offCtx: CanvasRenderingContext2D, w: number, h
 		if (DEBUG) console.info(`[SuperRiso] export frame ${ef ? `${ef.index + 1}/${ef.count}` : 'single'} ${w}×${h} → sim ${eng.width}×${eng.height}: ${(performance.now() - t0).toFixed(1)} ms · ${eng.lastVariants}`);
 		return true;
 	} catch (e) {
-		// a failed export engine is dropped (a fresh one next time)
+		// a failed export drops both engines (fresh ones next time)
 		const lost = !!eng?.gl.isContextLost();
-		kept?.destroy(); kept = null; warmed.clear(); eng = null;
+		dropCurrent(); kept?.destroy(); kept = null; warmed.clear();
 		reportSuperRisoFailure(failureKind(e, lost), 'exception in an export frame', e, true);
 		return false;
 	} finally {
-		if (last && eng && !eng.gl.isContextLost()) eng.trim();
+		if (last) dropCurrent();
 	}
 }

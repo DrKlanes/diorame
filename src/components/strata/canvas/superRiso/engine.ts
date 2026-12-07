@@ -50,7 +50,7 @@ export type Engine = {
 	present(): void;
 	/** 1×1 readPixels of the canvas: returns once the GPU has finished the last render. */
 	finish(): void;
-	/** Releases the context. The export instance lives for the session (v3.26.116): destroyed only if an export fails. */
+	/** Releases the context. The engine of each export is destroyed after its last frame (v3.28.3, exportEngine.ts). */
 	destroy(): void;
 	/** Lab v23.31 whenReady, as a poll: issues the technique's programs if they were never issued and says, WITHOUT blocking,
 	 *  whether all of them finished compiling (COMPLETION_STATUS_KHR). Without KHR_parallel_shader_compile: always true (the
