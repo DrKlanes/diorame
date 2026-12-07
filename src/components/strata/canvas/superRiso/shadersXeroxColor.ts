@@ -247,6 +247,36 @@ float water(int i, vec2 p, vec2 pm, float fi, out float cov){
   float gran=1.+uGran*((.5-ph)*1.1+.35*(floc-.4));
   float dryb=1.-uDryB*smoothstep(.6,.78,ph)*smoothstep(.45,.75,vnoise(vec2(dot(p,dr)/16., acr/1.4)+fi));   // pincel seco
   return .8*flow*brush*gran*dryb*(1.-.45*bIn)*(1.+1.4*bEdge*cov)*(1.+1.3*rim*rim+1.6*line+1.*rim*pool); }
+// acuarela-borde (revisión, REFERENCE §14 punto 5: «ningún borde visible sale de una máscara a ¼»). Con «Descuido» bajo la aguada no tiene
+// vaivén que tape la rejilla a ¼ de mkA, y se veían sus escalones. waterF es water() con el campo mezclado: uFull = 1 a «Descuido» 0 %
+// lee la forma a resolución completa (XEDGE desenfocado, como el rotulador: mkF) y baja en recta hasta 0 al 35 %; de ahí arriba se usa
+// water(), el texto de siempre. El borde lleva un píxel de rampa (pendiente por diferencias de lecturas, sin derivadas); el cerco
+// oscuro y la línea del borde seco (la carga de agua) se calculan igual, sobre el campo nuevo.
+uniform float uFull;
+float mkW(int i, vec2 pmm){ return mix(mkA(i,pmm), mkF(i,pmm), uFull); }
+float waterF(int i, vec2 p, vec2 pm, float fi, out float cov){
+  vec2 w=vec2(fbm(p/6.+fi),fbm(p/6.+fi+7.7))-.5;
+  w+=(vec2(vnoise(p/1.3+fi*3.),vnoise(p/1.3+fi*5.))-.5)*.45+(vec2(vnoise(p/.35+fi),vnoise(p/.35+fi+2.))-.5)*.12;
+  vec2 q=p+w*uWobMm;
+  float m=mkW(i,q);
+  float avg=0., avgS=0.;
+  for(int a=0;a<8;a++){ float an=float(a)*.7853982+fi; vec2 o=vec2(cos(an),sin(an)); avg+=mkW(i,q+o*1.1); avgS+=mkW(i,q+o*.35); }
+  avg/=8.; avgS/=8.;
+  float px=1./uPxMm; vec2 gm=vec2(mkW(i,q+vec2(px,0.))-mkW(i,q-vec2(px,0.)), mkW(i,q+vec2(0.,px))-mkW(i,q-vec2(0.,px)))*.5;   // cambio del campo por píxel
+  cov=mix(smoothstep(.47,.53,m), clamp(.5+(m-.5)/max(length(gm),1e-3),0.,1.), uFull);   // un píxel de rampa, a cualquier resolución
+  float rim=clamp((m-avg)*2.2,0.,1.)*cov;
+  float line=clamp((m-avgS)*5.,0.,1.)*cov;
+  float gy=mkW(i,q+vec2(0.,1.))-mkW(i,q-vec2(0.,1.)); float pool=clamp(-gy*1.4,0.,1.);
+  float ang=uAng*.5+(h12(vec2(fi,4.))-.5)*1.2; vec2 dr=vec2(cos(ang),sin(ang)); float acr=dot(p,vec2(-dr.y,dr.x));
+  float brush=.9+.16*(vnoise(vec2(acr/9., dot(p,dr)/45.)+fi)-.5)*2.;
+  float flow=.62+.55*fbm(p/32.+fi)+.16*(vnoise(p/5.+fi)-.5);
+  float bn=fbm(p/13.+fi*4.1)+.22*(fbm(p/1.6+fi)-.5)+.06*(vnoise(p/.3)-.5);
+  float bt=.78-.1*uBloom; float bIn=smoothstep(bt,bt+.025,bn)*uBloom; float bEdge=exp(-pow((bn-bt)/.01,2.))*uBloom;
+  float ph=fbm(pm/.2);
+  float floc=smoothstep(.45,.75,vnoise(pm/.16+fi)*.6+vnoise(pm/.5)*.4);
+  float gran=1.+uGran*((.5-ph)*1.1+.35*(floc-.4));
+  float dryb=1.-uDryB*smoothstep(.6,.78,ph)*smoothstep(.45,.75,vnoise(vec2(dot(p,dr)/16., acr/1.4)+fi));
+  return .8*flow*brush*gran*dryb*(1.-.45*bIn)*(1.+1.4*bEdge*cov)*(1.+1.3*rim*rim+1.6*line+1.*rim*pool); }
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm; vec3 T=vec3(1.);
   for(int i=0;i<6;i++){ if(i>=uNk) break; float fi=float(i)+uSeed*.371;
     vec2 p=mm-uCOff[i];
@@ -257,6 +287,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm; vec3 T=vec3(1.);
     // v23.18: lejos de la zona de este rotulador (campo < 0,003, ≥ 2 mm fuera) ningún trazo puede pintar (eP ≈ −20 mm): no se evalúa
     if(uMed==1 && mkF(i,p)<.003) continue;
     if(uMed==1) D=marker(i,p,fi,smoothstep(.15,.4,othF(i,p))*(1.-min(uSlop,1.)));   // ¿hay OTRO rotulador al otro lado del borde? Con Descuido, los huecos vuelven: son suyos
+    else if(uFull>0.) D=waterF(i,p,mm,fi,cov);                                  // acuarela-borde: Descuido bajo, borde a resolución completa
     else D=water(i,p,mm,fi,cov);
     D*=zone*cov; if(D<=0.) continue;
     T*=pow(max(uMk[i],vec3(1e-3)), vec3(D*uStrength)); }

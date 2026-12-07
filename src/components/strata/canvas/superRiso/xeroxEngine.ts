@@ -30,7 +30,7 @@ export function createXerox(H: XeroxHost) {
 	type Key = keyof typeof SRC;
 	const PR: Partial<Record<Key, Program>> = {};
 	// The lab's need(): what a render of each medium runs besides the four of always. 0 = B/W, 1 = marker, 2 = watercolour.
-	const MED: Key[][] = [[], ['xid', 'xedge', 'xcolorM'], ['xid', 'xcolorW']];
+	const MED: Key[][] = [[], ['xid', 'xedge', 'xcolorM'], ['xid', 'xedge', 'xcolorW']];   // Lab v23.43: the watercolour also uses XEDGE at low «Descuido»
 	let XT: Record<'xa' | 'xb' | 'xc' | 'xq1' | 'xq2' | 'xs', Target> | null = null, xw = 0, xh = 0;
 	// The marker's edge field at full resolution (lab v23.6: the lab's sep / tmp / loc). Created on the first marker render.
 	let XE: Record<'e1' | 'e2' | 'e3', Target> | null = null;
@@ -101,11 +101,12 @@ export function createXerox(H: XeroxHost) {
 			// original at ¼) and is smoothed by the same .8 mm, but at full resolution: no visible edge copies the ¼ grid.
 			// The blur goes in stages: BLUR takes 13 samples at σ/3, and σ > 3 px over an unsmoothed input would skip pixels.
 			let FE: Target | null = null;
-			if (P.hand === 1) {
+			const wFull = P.hand === 2 ? (P.wFull || 0) : 0;   // Lab v23.43: at low «Descuido» the wash also reads the full-resolution field
+			if (P.hand === 1 || wFull > 0) {
 				if (!XE) XE = { e1: H.target(w, h, 2), e2: H.target(w, h, 2), e3: H.target(w, h, 2) };
 				const E = XE;
 				run('XEDGE', R.xedge, E.e1, a => { a.t('uPrep', S.prep.t[0]); a.t('uPS', X.xq1.t[0]); a.t('uLA', X.xq2.t[0]); a.t('uLB', X.xq2.t[1]); a.t('uIdMap', idTex); a.i('uUseMap', useMap); a.i('uNk', nk); a.f('uSrcPaperL', ...srcPaperLin); a.f('uMinL', .32); a.f('uPxMm', pxmm); });
-				const sf = Math.max(1, .8 * pxmm); let src = E.e1, acc = 0, rem = sf * sf, n = 0;   // the same .8 mm of sheet at any resolution (no floor in texels: there is no grid left to hide)
+				const sf = Math.max(1, (P.hand === 1 ? .8 : P.sloppy) * pxmm); let src = E.e1, acc = 0, rem = sf * sf, n = 0;   // the same .8 mm of sheet at any resolution (no floor in texels: there is no grid left to hide)
 				while (rem > 1e-3) {
 					const sg = Math.min(Math.sqrt(rem), acc > 0 ? 3 * acc : 3); const dst = src === E.e3 ? E.e1 : E.e3; n++;
 					bl(`edge${n} H`, src, E.e2, 1, 0, sg); bl(`edge${n} V`, E.e2, dst, 0, 1, sg); src = dst; rem -= sg * sg; acc = Math.sqrt(acc * acc + sg * sg);
@@ -122,7 +123,7 @@ export function createXerox(H: XeroxHost) {
 				a.fv('uCOff', off, 2); a.f('uWobble', P.wobble); a.f('uCover', P.cover); a.f('uStroke', P.stroke); a.f('uAng', P.strokeAng * Math.PI / 180); a.f('uOverlap', P.overlap); a.f('uStrength', P.strength);
 				a.f('uSlop', P.slop); a.f('uDry', P.dry); a.f('uFast', P.fast); a.f('uGapP', ...(P.gapP ?? [.18, .45, .4, .9])); a.f('uGapL', ...(P.gapL ?? [1, 1.25, 1.25, 21]));   // Lab v23.31 «Muy fuerte»
 				if (oriSrc === undefined) { H.texFrom(blankOri(), { filter: gl.NEAREST }, oriTex); oriSrc = null; }
-				a.t('uOri', oriTex); a.i('uOriRows', ((oriSrc as OriMap | null)?.__srOriRows ?? 0) | 0); a.f('uSheetMm', w / pxmm, h / pxmm); a.f('uWobMm', P.wobMm); a.f('uGran', P.gran); a.f('uDryB', P.dryB); a.f('uBloom', P.bloom);
+				a.t('uOri', oriTex); a.i('uOriRows', ((oriSrc as OriMap | null)?.__srOriRows ?? 0) | 0); a.f('uSheetMm', w / pxmm, h / pxmm); a.f('uWobMm', P.wobMm); a.f('uFull', wFull); a.f('uGran', P.gran); a.f('uDryB', P.dryB); a.f('uBloom', P.bloom);
 			});
 		}
 		run('XCOMP', R.xcomp, S.comp, a => {

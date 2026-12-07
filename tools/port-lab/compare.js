@@ -3,6 +3,7 @@
 //
 //   await __portLab({ lab: 'v23.32', W: 960 })   → [{ id, label, meanAbs, pctOver16, max, lab, dio, diff, note }]   (images as data URLs)
 //   await __portLab({ lab: 'v23.40', set: 'grain' })   the cases of the v23.40 port (v3.28.0): Grain mode, «Escaneado», and Line / Screen at their defaults
+//   await __portLab({ lab: 'v23.43', set: 'water' })   the cases of the v23.43 port (v3.28.6): watercolour at «Descuido» 0, 15 and 60 %
 //   await __xgenSame()   → { pass, textMatches, cases }   Line and Screen do not change with the v23.40 FS_XGEN: the new text against the previous one
 //                          (served as SRV/old/shadersXerox.ts ← git show <previous commit>:…/shadersXerox.ts), a NEW engine per render, three per text.
 //                          { tamper: true } changes one constant of the previous text: every case must then come out different (the instrument sees a change).
@@ -80,6 +81,12 @@
 			for (const sc of [0, 1]) await xerox(`linea-escaneado-${Math.round(sc * 100)}`, `Línea · Escaneado ${Math.round(sc * 100)} %`, { ...flyer, scan: sc });
 			await xerox('linea-defecto', 'Línea · «Flyer punk», valores por defecto', flyer);
 			await xerox('trama-defecto', 'Trama · «Modo foto», valores por defecto', photo);
+			dio.destroy();
+			return out;
+		}
+		if (set === 'water') {
+			// Lab v23.43 (acuarela-borde): the wash at «Descuido» 0 and 15 % (full-resolution field, uFull 1 and .57) and 60 % (water(), as always).
+			for (const s of [0, .15, .6]) await xerox(`acuarela-${Math.round(s * 100)}`, `Acuarela · Descuido ${Math.round(s * 100)} %`, { ...water, sloppy: s });
 			dio.destroy();
 			return out;
 		}

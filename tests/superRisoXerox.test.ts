@@ -71,4 +71,13 @@ describe('Fotocopia · parámetros del motor', () => {
 		// el desborde y el vaivén del borde no bajan de su suelo: tapan la máscara a ¼ de la acuarela
 		expect(params({ sloppy: 0 })).toMatchObject({ sloppy: .25, wobMm: .3 });
 	});
+	it('acuarela (Lab v23.43): de 0 a 35 % de «Descuido» la aguada pasa en recta al campo a resolución completa y su vaivén baja a 0; del 35 % arriba, lo de siempre', () => {
+		const water = (sl: number) => params({ hand: 'water', sloppy: sl });
+		expect(water(0)).toMatchObject({ wFull: 1, wobMm: 0, sloppy: .25 });
+		expect(water(.15).wFull).toBeCloseTo(1 - .15 / .35, 10);
+		expect(water(.15).wobMm).toBeCloseTo((.3 + .9 * .15) * (.15 / .35), 10);
+		for (const sl of [.35, .4, .6, 1]) expect(water(sl)).toMatchObject({ wFull: 0, wobMm: .3 + (1.2 - .3) * sl });
+		// el rotulador no cambia
+		expect(params({ hand: 'marker', sloppy: 0 })).toMatchObject({ wFull: 0, wobMm: .3 });
+	});
 });

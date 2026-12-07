@@ -860,6 +860,20 @@ poros de la pared existan a cualquier resolución (`pore = pores(mm,t) * .61`); 
   (b) portarlo entero tras medir en iPad; (c) pedir al Lab una versión más barata (menos muestras cuando el poro ya ocupa más de
   un píxel). Mientras tanto, la pared de Diorame y la del Lab NO coinciden: el Lab enseña poros en la vista y Diorame no.
 
+### La acuarela de Fotocopia por debajo del 35 % de «Descuido» (Lab v23.43) cuesta un 41 % más de GPU en vivo
+
+**Estado:** abierto, sin bloqueo (7 dic 2026, v3.28.6). Portado 1:1: con «Descuido» < 35 % la acuarela pasa también por XEDGE y su
+desenfoque a resolución completa, y `waterF` lee el campo dos veces más por muestra (`mkW` = máscara a ¼ + campo completo).
+
+- **Medido** [VERIFICADO, escritorio]: Cine, escena de ejemplo, «Acuarela sobre copia» con «Descuido» 0 %; v3.28.5 (`:3001`) y el
+  árbol con el port (`:3000`), Chrome headless con perfil desechable, alternados, 6 rondas de 6 s, 1920×1080 a DPR 1,5, RTX 5070 Ti,
+  ANGLE / Direct3D 11. **fps 54,6 de mediana en las dos** (mín. 53,0 / 52,0; frame p50 16,6 ms): sin caída. **GPU del motor por
+  frame: 4,15 → 5,84 ms (mínimo) / 4,16 → 5,90 ms (mediana), +41 %.** Del 35 % arriba (y en la acuarela de fábrica, 40 %) nada
+  cambia: huellas idénticas a v3.28.5.
+- **Por qué se publicó:** el criterio del encargo era el fps en Cine, y no cae. En esta gráfica sobran ~10 ms de frame.
+- **[POR CONFIRMAR]:** iPad. Allí el motor de Fotocopia es lo que llena el frame (CLAUDE.md, filtro 4 de FX); si la acuarela a
+  «Descuido» bajo atasca, la opción natural es que el nivel *preview* use `water()` (sin XEDGE) solo en vivo.
+
 ### Sin medir en iPad real
 
 Ni Fotocopia ni Stencil se han medido en iPad (usan el nivel y el aviso de Riso; sin variantes con pérdida, el

@@ -65,3 +65,11 @@ Evidencia guardada: `docs/media/espera-vs-lab-{light,dark}.png`, la misma zona d
 servido en solo lectura) y de la espera de Diorame, lado a lado (las tintas solo difieren en la fase de la animación). Las
 capturas sueltas de la espera (ES / EN, claro / oscuro y «reducir movimiento»; Cine, Fotocopia en frío, a los 7 s) están en la
 historia de git. El ángulo del modo Foto se comparó contra el Lab con las mismas entradas a 0° y 135°.
+
+## Port del Lab v23.43 (v3.28.6, 7 dic 2026): acuarela sin escalones a «Descuido» bajo
+
+Mismo montaje, con `SRV/v23.43` (y `SRV/v23.42` para el cruce). `await __portLab({ lab: 'v23.43', set: 'water' })`: acuarela a
+«Descuido» 0 / 15 / 60 % → |Δ| medio 0,011 / 0,010 / 0,006, 0,006 / 0 / 0,001 % de píxeles > 16 (máx. 45 / 16 / 80, puntos sueltos):
+el residuo de siempre. Con `lab: 'v23.42'`: 3,96 / 2,11 / 0,006 — el instrumento ve el cambio a 0 y 15 % y nada a 60 %. Los casos de
+siempre (`lab: 'v23.43'` sin `set`) dan los números de v3.28.1, salvo los sprays (0,34: los poros de la pared de `FS_SPRAY`, Lab
+v23.42, no portados; `docs/ux-debt.md`).
