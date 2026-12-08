@@ -24,7 +24,8 @@ interface Props {
  * «Ajustar con tiradores» (v3.29.0): DOM handles over the Formato frame, the frame itself still drawn by the canvas
  * (drawFormatFrame). Corners and sides resize it, the centre disc moves it. The ratio is kept by default; the lock in
  * the bar is the only ratio control. Shift or Alt held during a drag resizes from the centre (v3.29.1; until v3.29.0
- * Shift inverted the lock). Each drag previews with SET_FORMAT and ends with ONE
+ * Shift inverted the lock). The centre toggle in the bar (v3.29.2) makes from-the-centre the default, for touch without
+ * a keyboard; Shift or Alt then invert it for that drag. Each drag previews with SET_FORMAT and ends with ONE
  * COMMIT_FORMAT_EDIT (an undo step). Only the handles take pointer events: drawing, pinch, pan and wheel zoom keep
  * reaching the canvas, which is not touched. Keyboard: Tab to a handle, arrows nudge 1 px (Shift: 10 px; Alt: from
  * the centre); Enter or Esc end the edit.
@@ -33,6 +34,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
 	const [lock, setLock] = useState(true);
+	const [centre, setCentre] = useState(false);
 	const format = state.format;
 	const formatRef = useRef<DrawFormat | null>(format);
 	formatRef.current = format;
@@ -88,7 +90,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
 		const d = drag.current;
 		if (!d || d.id !== e.pointerId) return;
-		apply(d.start, d.handle, e.clientX - d.x, e.clientY - d.y, e.shiftKey || e.altKey);
+		apply(d.start, d.handle, e.clientX - d.x, e.clientY - d.y, centre !== (e.shiftKey || e.altKey));
 	};
 	const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
 		const d = drag.current;
@@ -105,7 +107,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 		e.stopPropagation();
 		if (!keyEdit.current) keyEdit.current = { before: format, timer: 0 };
 		window.clearTimeout(keyEdit.current.timer);
-		apply(format, handle, dx, dy, e.altKey);
+		apply(format, handle, dx, dy, centre !== e.altKey);
 		keyEdit.current.timer = window.setTimeout(commitKeys, KEY_COMMIT_MS);
 	};
 
@@ -174,6 +176,16 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 							iconSize={16}
 							tooltip={t(lock ? 'viewport.format.ratioLocked' : 'viewport.format.ratioFree')}
 							ariaLabel={t(lock ? 'viewport.format.ratioLocked' : 'viewport.format.ratioFree')}
+						/>
+						<DiActionButton
+							name="scale-centre"
+							onClick={() => setCentre(v => !v)}
+							dark={dark}
+							active={centre}
+							iconWeight="secondary"
+							iconSize={16}
+							tooltip={t(centre ? 'viewport.format.fromCentreOn' : 'viewport.format.fromCentreOff')}
+							ariaLabel={t(centre ? 'viewport.format.fromCentreOn' : 'viewport.format.fromCentreOff')}
 						/>
 						<DiVSep dark={dark} />
 						<DiActionButton name="check" label={t('viewport.format.done')} onClick={onDone} dark={dark} iconSize={16} />
