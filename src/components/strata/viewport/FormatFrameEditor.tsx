@@ -22,11 +22,12 @@ interface Props {
 
 /**
  * «Ajustar con tiradores» (v3.29.0): DOM handles over the Formato frame, the frame itself still drawn by the canvas
- * (drawFormatFrame). Corners and sides resize it, the centre disc moves it. The ratio is kept by default (the lock in
- * the bar); Shift held during a drag inverts the lock. Each drag previews with SET_FORMAT and ends with ONE
+ * (drawFormatFrame). Corners and sides resize it, the centre disc moves it. The ratio is kept by default; the lock in
+ * the bar is the only ratio control. Shift or Alt held during a drag resizes from the centre (v3.29.1; until v3.29.0
+ * Shift inverted the lock). Each drag previews with SET_FORMAT and ends with ONE
  * COMMIT_FORMAT_EDIT (an undo step). Only the handles take pointer events: drawing, pinch, pan and wheel zoom keep
- * reaching the canvas, which is not touched. Keyboard: Tab to a handle, arrows nudge 1 px (Shift: 10 px); Enter or
- * Esc end the edit.
+ * reaching the canvas, which is not touched. Keyboard: Tab to a handle, arrows nudge 1 px (Shift: 10 px; Alt: from
+ * the centre); Enter or Esc end the edit.
  */
 export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	const { state, dispatch } = useStrata();
@@ -69,8 +70,8 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	const y0 = cr.top + cr.height / 2 + format.rect.y * scale + pan.y;
 	const sw = format.rect.w * scale, sh = format.rect.h * scale;
 
-	const apply = (start: DrawFormat, handle: FrameHandle, dxScreen: number, dyScreen: number, locked: boolean) => {
-		const next = resizeFormat(start, handle, dxScreen / scale, dyScreen / scale, locked);
+	const apply = (start: DrawFormat, handle: FrameHandle, dxScreen: number, dyScreen: number, fromCenter: boolean) => {
+		const next = resizeFormat(start, handle, dxScreen / scale, dyScreen / scale, lock, fromCenter);
 		if (sameFormat(next, formatRef.current)) return;
 		formatRef.current = next; // the commit reads it, maybe before React re-renders with it
 		dispatch({ type: 'SET_FORMAT', payload: next });
@@ -87,7 +88,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
 		const d = drag.current;
 		if (!d || d.id !== e.pointerId) return;
-		apply(d.start, d.handle, e.clientX - d.x, e.clientY - d.y, e.shiftKey ? !lock : lock);
+		apply(d.start, d.handle, e.clientX - d.x, e.clientY - d.y, e.shiftKey || e.altKey);
 	};
 	const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
 		const d = drag.current;
@@ -104,7 +105,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 		e.stopPropagation();
 		if (!keyEdit.current) keyEdit.current = { before: format, timer: 0 };
 		window.clearTimeout(keyEdit.current.timer);
-		apply(format, handle, dx, dy, lock);
+		apply(format, handle, dx, dy, e.altKey);
 		keyEdit.current.timer = window.setTimeout(commitKeys, KEY_COMMIT_MS);
 	};
 

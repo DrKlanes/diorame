@@ -981,6 +981,7 @@ La v1 es solo DRAW, duraciones fijas 15 / 30 / 60 s + 2,5 s de pausa, 15 o 30 fp
 Mostrar cada trazo creciendo en vez de aparecer entero. Poca visibilidad: a las densidades típicas caen ~1–2 frames por trazo, así que apenas se notaría. Se retoma solo si cambia esa proporción.
 
 ### Tiradores de Formato (v3.29.0): lo que queda
+- **«Desde el centro» (Mayús o Alt, v3.29.1) no existe sin teclado:** en el iPad solo con teclado físico. Si hace falta en táctil, la salida es un interruptor en la barrita, como el candado.
 - **Sin probar en un iPad real** con dedo y Apple Pencil (solo eventos `pointerType: 'touch'` sintéticos en el navegador integrado). [POR CONFIRMAR tras el deploy.]
 - **Un tirador fuera de la pantalla no se alcanza:** si el marco es más grande que la vista, hay que alejar el zoom (pellizco o rueda siguen funcionando durante la edición) o usar «Ajustar a la vista» antes.
 - **Mientras se edita se puede seguir dibujando** fuera de los tiradores: es a propósito (el lienzo no se toca), pero un trazo accidental en ese modo es posible. Si molesta, la salida es bloquear el dibujo durante la edición, que sí tocaría los handlers.

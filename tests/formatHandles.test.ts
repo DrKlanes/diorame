@@ -22,6 +22,10 @@ describe('resizeRect', () => {
 		expect(r.y + r.h).toBeCloseTo(200, 10);
 		expect(r.w).toBeCloseTo(500, 10);
 	});
+	it('a locked corner dragged inward along one axis shrinks the frame (v3.29.1)', () => {
+		const r = resizeRect(R, 'br', -100, 0, true, 2);
+		expect(r).toEqual({ x: 0, y: 0, w: 300, h: 150 });
+	});
 	it('a locked side drag keeps the ratio, centred on the other axis', () => {
 		const r = resizeRect(R, 'r', 100, 0, true, 2);
 		expect(r).toEqual({ x: 0, y: -25, w: 500, h: 250 });
@@ -36,6 +40,15 @@ describe('resizeRect', () => {
 		const l = resizeRect(R, 'br', -1000, -1000, true, 2);
 		expect(l.w / l.h).toBeCloseTo(2, 10);
 		expect(Math.min(l.w, l.h)).toBeCloseTo(MIN_SIDE, 10);
+	});
+	it('from the centre (Shift / Alt, v3.29.1): the centre stays, the size changes twice the drag', () => {
+		expect(resizeRect(R, 'br', 40, 30, false, 2, true)).toEqual({ x: -40, y: -30, w: 480, h: 260 });
+		expect(resizeRect(R, 'l', 50, 0, false, 2, true)).toEqual({ x: 50, y: 0, w: 300, h: 200 });
+		const r = resizeRect(R, 'tr', 100, 0, true, 2, true);
+		expect(r.w / r.h).toBeCloseTo(2, 10);
+		expect(r.x + r.w / 2).toBeCloseTo(200, 10);
+		expect(r.y + r.h / 2).toBeCloseTo(100, 10);
+		expect(r.w).toBeCloseTo(600, 10);
 	});
 	it('move keeps the size', () => {
 		expect(resizeRect(R, 'move', 7, -3, true, 2)).toEqual({ x: 7, y: -3, w: 400, h: 200 });
