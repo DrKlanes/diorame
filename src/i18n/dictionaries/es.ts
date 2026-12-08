@@ -639,6 +639,8 @@ export const es: Dictionary = {
 	'modal.welcome.cta.loadFile': 'Cargar archivo',
 	'modal.welcome.recent.title': 'Recientes',
 	'modal.welcome.recent.viewAll': 'Ver todos',
+	'modal.welcome.about.link': 'Más',
+	'modal.welcome.about.back': 'Volver',
 	'modal.welcome.sounds.toggle': 'Activar sonidos',
 	'modal.welcome.sounds.credits': 'Créditos de sonido',
 	'modal.welcome.sounds.creditPrefix': 'Sonidos por',

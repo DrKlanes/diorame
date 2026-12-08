@@ -664,6 +664,8 @@ export const en: Dictionary = {
 	'modal.welcome.cta.loadFile': 'Load file',
 	'modal.welcome.recent.title': 'Recent',
 	'modal.welcome.recent.viewAll': 'View all',
+	'modal.welcome.about.link': 'More',
+	'modal.welcome.about.back': 'Back',
 	'modal.welcome.sounds.toggle': 'Enable UI sounds',
 	'modal.welcome.sounds.credits': 'Sound credits',
 	'modal.welcome.sounds.creditPrefix': 'Sounds by',

@@ -771,7 +771,8 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `design-system/` (rest) | — | `DiPill`, `DiVSep`, `DiMiniSlider`, `DiActionButton`, `DiBadge`, `DiButton`, `DiDivider`, `DiIconButton`, `DiPanel`, `DiSlider`, `DiToggleSlider` (primitives, table in CLAUDE.md), `Ico.tsx` + `icons.ts` (the icon set as data, `ICONS` / `ICON_SECTIONS`; `kofi` since v3.28.8 is the one icon with its own fixed colours, the official Ko-fi symbol), `tokens.ts` (`T`, `TYPE`, `SPACE`, `RADIUS`, `SHADOW`, `BLUR`, `Z_INDEX`, `dk`, `diTokens`), `useTheme.ts`, `Wordmark.tsx`, `LanguageToggle.tsx`, `index.ts` (the public API) |
 | `modals/DiModal*.tsx`, `DiModalContext.ts` | ~19–170 each | The pieces of the `DiModal` compound component: `DiModal` (shell; `width` takes px or, since v3.27.0, a CSS length), `DiModalBackdrop`, `DiModalHeader`, `DiModalBody`, `DiModalFooter`, `DiModalActions` (`PrimaryAction`, `SecondaryAction`, `TertiaryAction`), `DiModalCloseButton`, `DiModalContext` |
 | `modals/WelcomeRecents.tsx` | ~115 | (v3.27.2) Fila «Recientes» del Welcome: hasta 6 tarjetas con miniatura (`listRecents` + `thumbFromBlob`), abre con `useGalleryActions.openItem` y el cargador único; «Ver todos» abre la galería. Sin recientes no pinta nada. v3.27.10: un reciente sin handle (iPad) muestra su fecha y el icono de Archivos, la cabecera lleva «En iPad se abren desde Archivos» y pulsarlo abre el selector múltiple (`useRecentPicker`) |
-| `modals/PrivacyNotice.tsx` | ~37 | (v3.26.108) Collapsible privacy notice (`modal.privacy.*`): anonymous measurement with GoatCounter, no cookies. In `WelcomeModalV2` and `MobileBlockScreenV2` |
+| `modals/PrivacyNotice.tsx` | ~40 | (v3.26.108) Collapsible privacy notice (`modal.privacy.*`): anonymous measurement with GoatCounter, no cookies. In `WelcomeAbout` and `MobileBlockScreenV2`; v3.28.9: `defaultExpanded` opens it from the start (the welcome's «Privacidad» link) |
+| `modals/WelcomeAbout.tsx` | ~125 | (v3.28.9) The welcome's second page («Más»): Graintouch, bug-report email, keyboard shortcuts (fine pointer only), sound credits and the privacy notice, with «‹ Volver». Also exports `ResourceLink` and `SoundsToggle` (the «Activar sonidos» checkbox, which stays on page 1). Positioned `absolute inset 0` inside the right column, so the video and the modal's height do not change |
 | `modals/useModalBehavior.ts` | ~87 | Behaviour shared by the `DiModal` variants: Escape (`closeOnEsc`), focus trap over the focusable elements, initial focus, and per-variant scroll lock / backdrop rules |
 | `bottombar/_shared.tsx` | — | Tool and layer buttons shared by the bottom-bar zones |
 | `bottombar/Camera{Presets,Sliders,Speed}Zone.tsx` | — | The three zones of the CINEMA `CameraBar`: preset buttons, focal / distance / spacing sliders, speed and handheld |
@@ -1592,7 +1593,20 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.28.8)
+## Appendix C: Changelog Highlights (1.7.3 → 3.28.9)
+
+### 3.28.9 · feat(ui): modal de inicio corto, con el vídeo entero
+
+Petición de Moisés (8 dic 2026): el modal estaba sobrecargado y, al ser tan alto, rompía el vídeo incrustado.
+
+- **Causa:** el vídeo de bienvenida es 4:5 (864×1080) pero vivía en una columna de 250 px tan alta como todo el texto (~590 px): `object-fit: cover` le recortaba casi la mitad del ancho.
+- **Layout** (`modals/WelcomeModalV2.tsx`): 680 px de ancho; vídeo a la izquierda en 4:5 (`flex: 0 0 50%` + `aspect-ratio`), 340×425, sin recorte; el modal baja de ~590 a ~425 px (Recientes cuelga debajo como antes). Columna derecha en una pantalla: logo, versión y tagline; botones; Tour; «por @dumaker» + píldora Ko-fi (siguen a la vista); «Activar sonidos» abajo a la izquierda; «Privacidad» y «Más» abajo a la derecha. **Idioma** arriba a la derecha, en la línea de la X, en las dos páginas.
+- **Botones, en este orden:** «Continuar trabajo anterior» (solo con autosave), «Empezar a dibujar», «Cargar archivo», «Cargar escena de ejemplo». Un solo primario: «Continuar» si hay trabajo previo; si no, «Empezar a dibujar».
+- **Segunda página «Más»** (`modals/WelcomeAbout.tsx`, nueva): Graintouch, aviso de error por email, atajos (solo con puntero fino), créditos de sonido y Privacidad, con «‹ Volver». Mismo contenido y comportamiento que antes. «Privacidad» abre esa página con el texto ya desplegado (`PrivacyNotice` `defaultExpanded`). Siempre se reabre en la página 1.
+- **Claves nuevas:** `modal.welcome.about.link` («Más» / «More») y `modal.welcome.about.back` («Volver» / «Back»), en los dos idiomas.
+- **Hover:** `ResourceLink` filtra por `pointerType` (solo ratón).
+- **Verificado:** typecheck, `npm test` y build en verde. En el navegador integrado: 1024×1366 (iPad Pro 12.9 vertical) el vídeo mide 340×425 = 0,8 exacto; 744 de ancho y 375 de ancho (pantalla de bloqueo móvil con «Privacidad», sin cambios). [POR CONFIRMAR: en un iPad real, tras el deploy.]
+- **Files**: `modals/WelcomeAbout.tsx` (nuevo), `modals/WelcomeModalV2.tsx`, `modals/PrivacyNotice.tsx`, `i18n/dictionaries/{es,en}.ts`, `tests/i18nParity.test.ts` (la excepción de los nombres de Pixabay pasa a `WelcomeAbout.tsx`), `REFERENCE.md`, `version.ts`, `package.json`. **REFERENCE.md §10 sync: updated (añadido `WelcomeAbout.tsx`; fila de `PrivacyNotice.tsx`).**
 
 ### 3.28.8 · feat(ui): tres sitios discretos de Ko-fi (modal de inicio, galería y el toast de la 5.ª y la 25.ª exportación)
 

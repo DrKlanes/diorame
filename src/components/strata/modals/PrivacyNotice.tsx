@@ -6,12 +6,14 @@ import { useTranslation } from '../../../i18n';
 interface PrivacyNoticeProps {
 	/** Color del enlace y del texto (Welcome: muted del tema; pantalla móvil: variable CSS). */
 	color: string;
+	/** Open from the start (the welcome's «Privacy» link goes straight to the text). */
+	defaultExpanded?: boolean;
 }
 
 // Plegable, como «Créditos de sonido». Lo usan el Welcome y la pantalla de bloqueo móvil.
-export function PrivacyNotice({ color }: PrivacyNoticeProps) {
+export function PrivacyNotice({ color, defaultExpanded = false }: PrivacyNoticeProps) {
 	const { t } = useTranslation();
-	const [expanded, setExpanded] = useState(false);
+	const [expanded, setExpanded] = useState(defaultExpanded);
 	const text: React.CSSProperties = {
 		fontFamily: TYPE.numericValue.family,
 		fontWeight: 400,
