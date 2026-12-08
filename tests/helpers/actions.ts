@@ -89,6 +89,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'SET_DRAWING_ZOOM', action: { type: 'SET_DRAWING_ZOOM', payload: { zoom: 2, pan: { x: 10, y: 20 } } } },
 	{ label: 'RESET_DRAWING_VIEW', setup: [{ type: 'SET_DRAWING_ZOOM', payload: { zoom: 2, pan: { x: 10, y: 20 } } }], action: { type: 'RESET_DRAWING_VIEW' } },
 	{ label: 'SET_FORMAT', action: { type: 'SET_FORMAT', payload: { type: '1:1', orientation: 'portrait', rect: { x: -200, y: -200, w: 400, h: 400 } } } },
+	{ label: 'COMMIT_FORMAT_EDIT', action: { type: 'COMMIT_FORMAT_EDIT', payload: { before: null, after: { type: 'custom', orientation: 'landscape', rect: { x: -300, y: -100, w: 600, h: 200 } } } } },
 	{ label: 'SET_VIEWPORT_SIZE', action: { type: 'SET_VIEWPORT_SIZE', payload: { w: 1280, h: 800 } } },
 	{ label: 'COMPLETE_FIT_TO_VIEW', action: { type: 'COMPLETE_FIT_TO_VIEW' } },
 	{ label: 'TOGGLE_GRID', action: { type: 'TOGGLE_GRID' } },

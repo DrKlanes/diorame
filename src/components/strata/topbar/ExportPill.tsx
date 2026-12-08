@@ -12,6 +12,7 @@ import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader, ExportGroupRow, ExportSeparator } from './exportMenuParts';
 import { DrawCaptureSection, readPngBackground, savePngBackground, type DrawFraming, type DrawOutput } from './DrawCaptureSection';
 import { FlatCaptureSection } from './FlatCaptureSection';
+import { TimelapseSection } from './TimelapseSection';
 import { isFlatView } from '../../../utils/flatView';
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -33,7 +34,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 	const handleSuperRiso = useSuperRisoExport();
 
 	const [open, setOpen] = useState(false);
-	const [sub, setSub] = useState<'capture' | 'video' | 'gif' | null>(null);
+	const [sub, setSub] = useState<'capture' | 'timelapse' | 'video' | 'gif' | null>(null);
 	const exportBtnRef = useRef<HTMLDivElement>(null);
 	const [pngBackground, setPngBackground] = useState<ExportBackground>(readPngBackground);
 	// «Encuadre» (v3.25.7): Formato by default whenever the menu opens with a frame on the canvas.
@@ -43,7 +44,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 	const isAnim = state.isAnimationMode;
 
 	const close = () => { setOpen(false); setSub(null); };
-	const toggleSub = (key: 'capture' | 'video' | 'gif') =>
+	const toggleSub = (key: 'capture' | 'timelapse' | 'video' | 'gif') =>
 		setSub(s => s === key ? null : key);
 
 	// «Salida» (v3.25.11, DRAW): one PNG, or «Capas (ZIP)» = one transparent PNG per layer, same framing and size.
@@ -173,11 +174,28 @@ export function ExportPill({ dark }: ExportPillProps) {
 							onSelect={handleSuperRiso}
 						/>
 
+						{/* «Movimiento» (v3.29.0): the timelapse lives here, as a video, with the row pattern of CINEMA's Vídeo and GIF.
+						    Its Encuadre is the one «Captura» uses (shared state, resolved: no Formato without a frame). */}
+						<ExportSeparator dark={dark} />
+						<ExportGroupHeader label={t('topbar.export.group.motion')} dark={dark} />
+						<ExportGroupRow
+							title={t('topbar.export.timelapse')}
+							dark={dark}
+							expanded={sub === 'timelapse'}
+							onToggle={() => toggleSub('timelapse')}
+						/>
+						{sub === 'timelapse' && (
+							<TimelapseSection
+								dark={dark}
+								open={open}
+								framing={framing === 'format' && !state.format ? 'view' : framing}
+								onFraming={setFraming}
+								close={close}
+							/>
+						)}
+
 						{isAnim && (
 							<>
-								<ExportSeparator dark={dark} />
-								<ExportGroupHeader label={t('topbar.export.group.motion')} dark={dark} />
-
 								<ExportGroupRow
 									title={t('topbar.record.video')}
 									dark={dark}

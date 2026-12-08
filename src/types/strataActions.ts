@@ -78,6 +78,7 @@ export type Action =
 	| { type: 'COMMIT_PALETTE_GRADIENT' }
 	| { type: 'RESET_DRAWING_VIEW' }
 	| { type: 'SET_FORMAT'; payload: DrawFormat | null }
+	| { type: 'COMMIT_FORMAT_EDIT'; payload: { before: DrawFormat | null; after: DrawFormat | null } }
 	| { type: 'SET_VIEWPORT_SIZE'; payload: { w: number; h: number } }
 	| { type: 'DELETE_CURRENT_LAYER' }
 	| { type: 'MERGE_LAYER_DOWN' }

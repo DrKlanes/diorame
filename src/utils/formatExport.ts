@@ -1,4 +1,4 @@
-import type { FormatOrientation, FormatType } from '../types/strataTypes';
+import type { DrawFormat, FormatOrientation, PresetFormatType } from '../types/strataTypes';
 import { orientationFor } from './formatFrame';
 
 // DRAW PNG of the format frame (v3.25.7): output sizes per format and the largest raster this device may make.
@@ -20,15 +20,25 @@ const PRINT: readonly [string, number, number, number][] = [
 	['A3', 297, 420, 200],
 	['A3', 297, 420, 300],
 ];
-const SCREEN: Readonly<Record<Exclude<FormatType, 'A'>, readonly [string, number, number][]>> = {
+const SCREEN: Readonly<Record<Exclude<PresetFormatType, 'A'>, readonly [string, number, number][]>> = {
 	'16:9': [['Full HD', 1080, 1920], ['4K', 2160, 3840]],
 	'4:3': [['1600 px', 1200, 1600], ['iPad · 2732 px', 2048, 2732], ['4096 px', 3072, 4096]],
 	'4:5': [['1080 × 1350', 1080, 1350], ['2160 × 2700', 2160, 2700]],
 	'1:1': [['1080', 1080, 1080], ['2048', 2048, 2048], ['4096', 4096, 4096]],
 };
 
+/** The sizes offered for a frame: its type's (presets), or by long side for a «custom» frame (v3.29.0), whose
+ *  short side follows the frame's own aspect, like «Dibujo completo». */
+export function framePresets(format: DrawFormat): FormatPreset[] {
+	if (format.type !== 'custom') return formatPresets(format.type, format.orientation);
+	return DRAWING_LONG_SIDES.map(long => {
+		const { width, height } = sizeForLongSide(format.rect, long);
+		return { id: `long-${long}`, name: `${long} px`, width, height };
+	});
+}
+
 /** The sizes offered for a format, in its orientation (landscape swaps the sides). */
-export function formatPresets(type: FormatType, orientation: FormatOrientation): FormatPreset[] {
+export function formatPresets(type: PresetFormatType, orientation: FormatOrientation): FormatPreset[] {
 	const landscape = orientationFor(type, orientation) === 'landscape';
 	const make = (id: string, name: string, short: number, long: number, ppi?: number): FormatPreset =>
 		({ id, name, ppi, width: landscape ? long : short, height: landscape ? short : long });

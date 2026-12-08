@@ -4,6 +4,8 @@
 // as it was.
 import { fitViewToRect, frameInView } from '../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../utils/flatView';
+import { sameFormat } from '../utils/formatResize';
+import { pushHistory, createSnapshot } from './history';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -32,6 +34,17 @@ export function resetDrawingView(state: AppState): AppState {
 export function setFormat(state: AppState, action: Extract<Action, { type: 'SET_FORMAT' }>): AppState {
 	// View state, outside undo; a user choice that is saved, so it dirties the project.
 	return { ...state, format: action.payload, isDirty: true };
+}
+
+// The end of a Formato handles gesture (v3.29.0): the frame is already `after` (the drag previewed it with SET_FORMAT);
+// this pushes ONE undo step that carries before/after. The step's document fields are the current ones, so undoing it
+// only moves the frame (history.ts). A gesture that changed nothing pushes nothing.
+export function commitFormatEdit(state: AppState, action: Extract<Action, { type: 'COMMIT_FORMAT_EDIT' }>): AppState {
+	const { before, after } = action.payload;
+	if (sameFormat(before, after)) return state;
+	const step = { ...createSnapshot(state), formatChange: { before, after } };
+	const { history, index } = pushHistory(state.history, state.historyIndex, step);
+	return { ...state, format: after, history, historyIndex: index, isDirty: true };
 }
 
 export function setViewportSize(state: AppState, action: Extract<Action, { type: 'SET_VIEWPORT_SIZE' }>): AppState {

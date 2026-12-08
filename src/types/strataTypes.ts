@@ -35,7 +35,9 @@ export type AppMode = 'drawing' | 'cinematic';
 export type ExportBackground = 'paper' | 'solid' | 'transparent';
 // DRAW format guide (v3.25.5): a frame on layer 0's plane (scale 1 there; on the active layer's plane until v3.25.27), in world units.
 // 'A' = ISO 216 (√2). A, 16:9 and 4:3 (v3.25.8) have an orientation; 1:1 ignores it; 4:5 is portrait only.
-export type FormatType = 'A' | '16:9' | '4:3' | '4:5' | '1:1';
+export type PresetFormatType = 'A' | '16:9' | '4:3' | '4:5' | '1:1';
+// 'custom' (v3.29.0): a frame resized freely with the handles; its aspect is its rect's own (h is kept, not derived).
+export type FormatType = PresetFormatType | 'custom';
 export type FormatOrientation = 'portrait' | 'landscape';
 export type DrawFormat = { type: FormatType; orientation: FormatOrientation; rect: { x: number; y: number; w: number; h: number } };
 export type ToolType = 'blob' | 'eraser' | 'text' | 'move' | 'brush';
@@ -265,6 +267,10 @@ export type HistorySnapshot = {
     layerGradParams: Record<number, LayerGradParams>;
     layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>;
     activePaletteId: 'primary' | 'alternative';
+    // Only on a step made by the Formato handles (COMMIT_FORMAT_EDIT, v3.29.0): the frame before and after the
+    // gesture. Undo/redo crossing such a step set state.format; no other step touches the frame (it stays view
+    // state for the menu, which never enters the history).
+    formatChange?: { before: DrawFormat | null; after: DrawFormat | null };
 };
 
 // Identity of a drawing (.dior format v2, v3.21.0). Lives in the state and in the autosave; the file adds

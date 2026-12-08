@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { setNextPNGQuality, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
-import { formatPresets, presetFits, viewSnapshotSize } from '../../../utils/formatExport';
+import { framePresets, presetFits, viewSnapshotSize } from '../../../utils/formatExport';
 import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader } from './exportMenuParts';
 import { ExportHelper, ExportPrimary, ExportSizeList, type SizeItem } from './exportConfigParts';
@@ -54,7 +54,7 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 	type Option = SizeItem & { label: string; size: string; run: () => void };
 	const options: Option[] = [];
 	if (mode === 'format' && format) {
-		for (const p of formatPresets(format.type, format.orientation)) {
+		for (const p of framePresets(format)) {
 			const fits = presetFits(p);
 			const size = `${p.width} × ${p.height} px`;
 			options.push({

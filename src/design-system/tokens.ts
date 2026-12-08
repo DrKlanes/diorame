@@ -125,6 +125,7 @@ export const SHADOW = {
 // ──────────────────────────────────────────────────────────────────
 export const Z_INDEX = {
 	canvasWait:     20,   // the canvas wait's veil: over the canvas (and the playback blocker at 1), under every panel (≥ 50)
+	formatHandles:  55,   // the Formato handles (v3.29.0), only while editing: over the side panels (50), under the bars' overlays (60)
 	onboarding:    800,
 	toast:         900,
 	popover:       950,

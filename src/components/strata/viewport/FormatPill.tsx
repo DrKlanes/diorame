@@ -1,13 +1,14 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
 import { DiActionButton, DiSegmentControl, T, TYPE, dk } from '../../../design-system';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 import { DiSelectorPopover } from '../popovers/DiSelectorPopover';
 import { DiSelectorOption } from '../popovers/DiSelectorOption';
-import { newFormat, reshapeFormat, toFramePlane, visibleWorldRect } from '../../../utils/formatFrame';
+import { fitFormat, newFormat, reshapeFormat, toFramePlane, visibleWorldRect } from '../../../utils/formatFrame';
 import type { FormatOrientation, FormatType } from '../../../types/strataTypes';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
+import { FormatFrameEditor } from './FormatFrameEditor';
 
 type Choice = FormatType | 'free';
 
@@ -16,12 +17,16 @@ type Choice = FormatType | 'free';
  * Libre (no frame) · A · 16:9 · 4:3 · 4:5 · 1:1, orientation, «Ajustar a la vista» (re-places the frame at ~88 % of
  * what is on screen) and «Quitar». A new frame is fitted to the current view; changing type or orientation keeps
  * the centre and is sized for the current view. Every change is a SET_FORMAT (view state, dirties the project, never in undo).
+ * «Ajustar con tiradores» (v3.29.0) opens FormatFrameEditor: handles on the frame, ratio kept or free («Personalizado»),
+ * each drag one undo step (COMMIT_FORMAT_EDIT). The edit ends with «Listo», Enter / Esc, removing the frame or leaving
+ * the mode (the pill unmounts).
  */
 export function FormatPill() {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
+	const [editing, setEditing] = useState(false);
 	const anchorRef = useRef<HTMLDivElement>(null);
 	const format = state.format;
 
@@ -29,15 +34,16 @@ export function FormatPill() {
 	const view = () => toFramePlane(visibleWorldRect(state.drawingZoom, state.drawingPan, state.viewportSize.w, state.viewportSize.h),
 		isFlatView(state) ? flatViewCamera(state).z : state.camera.z, state.isAnimationMode); // flat view: DRAW's camera (v3.26.77)
 	const orientation: FormatOrientation = format?.orientation ?? 'landscape';
+	useEffect(() => { if (!format) setEditing(false); }, [format]);
 
 	const choose = (choice: Choice) => {
 		if (choice === 'free') { if (format) dispatch({ type: 'SET_FORMAT', payload: null }); return; }
-		if (format?.type === choice) return;
+		if (format?.type === choice || choice === 'custom') return;
 		dispatch({ type: 'SET_FORMAT', payload: format ? reshapeFormat(format, choice, orientation, view()) : newFormat(choice, orientation, view()) });
 	};
 
 	const orient = (o: FormatOrientation) => {
-		if (format && format.orientation !== o) dispatch({ type: 'SET_FORMAT', payload: reshapeFormat(format, format.type, o, view()) });
+		if (format && format.type !== 'custom' && format.orientation !== o) dispatch({ type: 'SET_FORMAT', payload: reshapeFormat(format, format.type, o, view()) });
 	};
 
 	const hasOrientation = !!format && (format.type === 'A' || format.type === '16:9' || format.type === '4:3');
@@ -49,7 +55,7 @@ export function FormatPill() {
 					name="format-frame"
 					onClick={() => setOpen(v => !v)}
 					dark={dark}
-					active={!!format || open}
+					active={!!format || open || editing}
 					activeStyle="wash"
 					tooltip={t('viewport.format.tooltip')}
 				/>
@@ -67,6 +73,8 @@ export function FormatPill() {
 							{ value: '4:3', label: '4:3', tooltip: t('viewport.format.fourThreeTooltip') },
 							{ value: '4:5', label: '4:5' },
 							{ value: '1:1', label: '1:1' },
+							// Only while the frame is one: it is made with the free handles, not chosen here.
+							...(format?.type === 'custom' ? [{ value: 'custom' as const, label: t('viewport.format.custom') }] : []),
 						]}
 						value={format?.type ?? 'free'}
 						onChange={choose}
@@ -96,7 +104,12 @@ export function FormatPill() {
 						<DiSelectorOption
 							title={t('viewport.format.fitToView')}
 							description={t('viewport.format.fitToViewDesc')}
-							onSelect={() => dispatch({ type: 'SET_FORMAT', payload: newFormat(format.type, format.orientation, view()) })}
+							onSelect={() => dispatch({ type: 'SET_FORMAT', payload: fitFormat(format, view()) })}
+						/>
+						<DiSelectorOption
+							title={t('viewport.format.handles')}
+							description={t('viewport.format.handlesDesc')}
+							onSelect={() => { setOpen(false); setEditing(true); }}
 						/>
 						<DiSelectorOption
 							title={t('viewport.format.remove')}
@@ -105,6 +118,7 @@ export function FormatPill() {
 					</>
 				)}
 			</DiSelectorPopover>
+			{editing && format && <FormatFrameEditor dark={dark} anchorRef={anchorRef} onDone={() => setEditing(false)} />}
 		</>
 	);
 }

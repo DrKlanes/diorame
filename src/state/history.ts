@@ -107,6 +107,8 @@ export function undo(state: AppState): AppState {
 		historyIndex: newIndex,
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
+		// The Formato handles' steps (v3.29.0): undoing one puts back the frame from before the gesture.
+		...(state.history[state.historyIndex].formatChange ? { format: state.history[state.historyIndex].formatChange!.before } : {}),
 		isDirty: true,
 	};
 }
@@ -154,6 +156,8 @@ export function redo(state: AppState): AppState {
 		historyIndex: newIndex,
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
+		// The Formato handles' steps (v3.29.0): redoing one puts back the frame the gesture left.
+		...(snapshot.formatChange ? { format: snapshot.formatChange.after } : {}),
 		isDirty: true,
 	};
 }

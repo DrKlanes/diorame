@@ -5,7 +5,7 @@ supuestas. Ninguna está planificada. Existen aquí para que, cuando el síntoma
 reaparezca, no se vuelva a diagnosticar desde cero.
 
 > Es el único registro vivo de deuda: desde el 30 nov 2026 recoge también lo que seguía abierto en el antiguo
-> `BACKLOG.md` (sección «Heredado del BACKLOG», al final). Última revisión completa: **v3.26.117**; las entradas de v3.27.x y v3.28.x (Super Riso, carga, exportación) se añadieron al cerrar cada versión, hasta v3.28.6.
+> `BACKLOG.md` (sección «Heredado del BACKLOG», al final). Última revisión completa: **v3.26.117**; las entradas de v3.27.x y v3.28.x (Super Riso, carga, exportación) se añadieron al cerrar cada versión, hasta v3.28.6; v3.29.0 (Formato y timelapse) en su sección.
 
 ---
 
@@ -954,7 +954,7 @@ El gizmo de Move / `getLayerBoundingBox` se queda hasta 10 px corto en trazos un
 
 ## Formato, export y timelapse de DRAW (v3.25.5–3.25.25): pendientes abiertos
 
-Hecho y fuera de esta lista: marco de formato (A, 16:9, 4:3, 4:5, 1:1), PNG de Formato / Vista / Dibujo completo, Capas (ZIP), timelapse en MP4 con caché por capa, no repintar en reposo (`idleGuard.ts`, v3.25.10) y el coste de la rama de *resize* del timelapse (v3.25.18; diagnóstico en el changelog de REFERENCE.md). Lo de abajo está diseñado o medido, no programado.
+Hecho y fuera de esta lista: marco de formato (A, 16:9, 4:3, 4:5, 1:1), PNG de Formato / Vista / Dibujo completo, Capas (ZIP), timelapse en MP4 con caché por capa, no repintar en reposo (`idleGuard.ts`, v3.25.10) el coste de la rama de *resize* del timelapse (v3.25.18; diagnóstico en el changelog de REFERENCE.md), el timelapse en su propia fila bajo «Movimiento» del menú de exportar (v3.29.0; antes era una «Salida» de «Imagen › Captura») y el ajuste del marco con tiradores, proporción fija o libre («Personalizado», v3.29.0). Lo de abajo está diseñado o medido, no programado.
 
 ### SVG «Formato»
 El SVG exporta coordenadas crudas por capa, **sin paralaje**, con el bbox de todas las formas (`svgExport.ts`). Recortar al marco con un `viewBox` solo casaría con la capa activa: hace falta además un `<g transform="scale(k)">` por capa (k = escala DRAW de esa capa frente a la activa) para que coincida con el PNG. La ruta actual debe quedar byte-idéntica: pasar `tools/svg-diff` antes y después. Ojo: `exportAsSVG` recibe `state.shapes` entero y no filtra `hiddenLayers` [leído en el código, no probado].
@@ -979,6 +979,13 @@ La v1 es solo DRAW, duraciones fijas 15 / 30 / 60 s + 2,5 s de pausa, 15 o 30 fp
 
 ### Idea aparcada (no es deuda): timelapse con trazo progresivo
 Mostrar cada trazo creciendo en vez de aparecer entero. Poca visibilidad: a las densidades típicas caen ~1–2 frames por trazo, así que apenas se notaría. Se retoma solo si cambia esa proporción.
+
+### Tiradores de Formato (v3.29.0): lo que queda
+- **Sin probar en un iPad real** con dedo y Apple Pencil (solo eventos `pointerType: 'touch'` sintéticos en el navegador integrado). [POR CONFIRMAR tras el deploy.]
+- **Un tirador fuera de la pantalla no se alcanza:** si el marco es más grande que la vista, hay que alejar el zoom (pellizco o rueda siguen funcionando durante la edición) o usar «Ajustar a la vista» antes.
+- **Mientras se edita se puede seguir dibujando** fuera de los tiradores: es a propósito (el lienzo no se toca), pero un trazo accidental en ese modo es posible. Si molesta, la salida es bloquear el dibujo durante la edición, que sí tocaría los handlers.
+- **Versiones anteriores a 3.29.0 abren un marco «Personalizado» como sin marco** (degradación limpia; `sanitizeFormat` antiguo no conoce `'custom'`).
+- **Elegir un formato del menú (A, 16:9…) no es un paso de deshacer** (como siempre: `SET_FORMAT` es estado de vista); solo lo es cada arrastre de los tiradores. Deshacer un arrastre hecho antes de un cambio de menú devuelve el marco de antes del arrastre.
 
 ### Timelapse en iPad: sin medir
 H.264 en Safari iPadOS, Wake Lock, tiempo y memoria con 60 s a 1920 (antes de la caché por capa una pieza compleja tardaba ~420 s) y memoria de lienzos de los PNG grandes. [POR MEDIR; tras el push y con versión confirmada, ver CLAUDE.md «Caché del service worker en el iPad».]

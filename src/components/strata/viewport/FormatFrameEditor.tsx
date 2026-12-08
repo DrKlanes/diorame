@@ -1,0 +1,185 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useStrata } from '../StrataContext';
+import { DiActionButton, DiPill, DiVSep, Ico, T, Z_INDEX, dk } from '../../../design-system';
+import { useTranslation } from '../../../i18n';
+import { framePlaneScale } from '../../../utils/formatFrame';
+import { FRAME_HANDLES, handleAnchor, resizeFormat, sameFormat, type FrameHandle } from '../../../utils/formatResize';
+import { isFlatView, flatViewCamera } from '../../../utils/flatView';
+import type { DrawFormat } from '../../../types/strataTypes';
+
+const HIT = 44;            // touch target of a handle (px), centred on it
+const KNOB = 12;           // visible square of a corner / side handle
+const MOVE_KNOB = 26;      // visible disc of the centre handle
+const KEY_COMMIT_MS = 600; // keyboard nudges within this pause are ONE undo step
+
+interface Props {
+	dark: boolean;
+	/** The Formato button: the bar sits just above its pill. */
+	anchorRef: React.RefObject<HTMLElement>;
+	onDone: () => void;
+}
+
+/**
+ * «Ajustar con tiradores» (v3.29.0): DOM handles over the Formato frame, the frame itself still drawn by the canvas
+ * (drawFormatFrame). Corners and sides resize it, the centre disc moves it. The ratio is kept by default (the lock in
+ * the bar); Shift held during a drag inverts the lock. Each drag previews with SET_FORMAT and ends with ONE
+ * COMMIT_FORMAT_EDIT (an undo step). Only the handles take pointer events: drawing, pinch, pan and wheel zoom keep
+ * reaching the canvas, which is not touched. Keyboard: Tab to a handle, arrows nudge 1 px (Shift: 10 px); Enter or
+ * Esc end the edit.
+ */
+export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
+	const { state, dispatch } = useStrata();
+	const { t } = useTranslation();
+	const [lock, setLock] = useState(true);
+	const format = state.format;
+	const formatRef = useRef<DrawFormat | null>(format);
+	formatRef.current = format;
+	const drag = useRef<{ id: number; handle: FrameHandle; x: number; y: number; start: DrawFormat } | null>(null);
+	const keyEdit = useRef<{ before: DrawFormat | null; timer: number } | null>(null);
+
+	const commitKeys = () => {
+		const k = keyEdit.current;
+		if (!k) return;
+		window.clearTimeout(k.timer);
+		keyEdit.current = null;
+		dispatch({ type: 'COMMIT_FORMAT_EDIT', payload: { before: k.before, after: formatRef.current } });
+	};
+
+	// Enter / Esc end the edit (not while typing in a field). Pending keyboard nudges are committed on the way out.
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			const el = e.target as HTMLElement | null;
+			if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+			if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); onDone(); }
+		};
+		window.addEventListener('keydown', onKey);
+		return () => { window.removeEventListener('keydown', onKey); commitKeys(); };
+	}, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-drawing-canvas]');
+	if (!format || !canvas) return null;
+
+	// The frame on screen: the same projection as drawFormatFrame (frameInView, then zoom and pan from the canvas centre).
+	const cr = canvas.getBoundingClientRect();
+	const cameraZ = isFlatView(state) ? flatViewCamera(state).z : state.camera.z;
+	const scale = (state.drawingZoom || 1) * framePlaneScale(cameraZ, state.isAnimationMode); // frame plane → screen px
+	const pan = state.drawingPan || { x: 0, y: 0 };
+	const x0 = cr.left + cr.width / 2 + format.rect.x * scale + pan.x;
+	const y0 = cr.top + cr.height / 2 + format.rect.y * scale + pan.y;
+	const sw = format.rect.w * scale, sh = format.rect.h * scale;
+
+	const apply = (start: DrawFormat, handle: FrameHandle, dxScreen: number, dyScreen: number, locked: boolean) => {
+		const next = resizeFormat(start, handle, dxScreen / scale, dyScreen / scale, locked);
+		if (sameFormat(next, formatRef.current)) return;
+		formatRef.current = next; // the commit reads it, maybe before React re-renders with it
+		dispatch({ type: 'SET_FORMAT', payload: next });
+	};
+
+	const onPointerDown = (handle: FrameHandle) => (e: React.PointerEvent<HTMLDivElement>) => {
+		if (drag.current || e.button > 0) return;
+		e.preventDefault();
+		e.stopPropagation();
+		commitKeys();
+		try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone: the drag still follows the handle */ }
+		drag.current = { id: e.pointerId, handle, x: e.clientX, y: e.clientY, start: format };
+	};
+	const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+		const d = drag.current;
+		if (!d || d.id !== e.pointerId) return;
+		apply(d.start, d.handle, e.clientX - d.x, e.clientY - d.y, e.shiftKey ? !lock : lock);
+	};
+	const onPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+		const d = drag.current;
+		if (!d || d.id !== e.pointerId) return;
+		drag.current = null;
+		dispatch({ type: 'COMMIT_FORMAT_EDIT', payload: { before: d.start, after: formatRef.current } });
+	};
+	const onKeyDown = (handle: FrameHandle) => (e: React.KeyboardEvent<HTMLDivElement>) => {
+		const step = e.shiftKey ? 10 : 1;
+		const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+		const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+		if (!dx && !dy) return;
+		e.preventDefault();
+		e.stopPropagation();
+		if (!keyEdit.current) keyEdit.current = { before: format, timer: 0 };
+		window.clearTimeout(keyEdit.current.timer);
+		apply(format, handle, dx, dy, lock);
+		keyEdit.current.timer = window.setTimeout(commitKeys, KEY_COMMIT_MS);
+	};
+
+	const knobColor = T.purple;
+	const knobFill = dk(dark, '#ffffff', '#0e0e0e') as string;
+	const anchor = anchorRef.current?.getBoundingClientRect();
+
+	return createPortal(
+		<>
+			{FRAME_HANDLES.map(h => {
+				const { fx, fy } = handleAnchor(h);
+				const move = h === 'move';
+				const cursor = move ? 'move' : h === 'tl' || h === 'br' ? 'nwse-resize' : h === 'tr' || h === 'bl' ? 'nesw-resize' : h === 't' || h === 'b' ? 'ns-resize' : 'ew-resize';
+				return (
+					<div
+						key={h}
+						role="button"
+						tabIndex={0}
+						aria-label={t(`viewport.format.handle.${h}`)}
+						onPointerDown={onPointerDown(h)}
+						onPointerMove={onPointerMove}
+						onPointerUp={onPointerEnd}
+						onPointerCancel={onPointerEnd}
+						onKeyDown={onKeyDown(h)}
+						style={{
+							position: 'fixed',
+							left: x0 + fx * sw - HIT / 2,
+							top: y0 + fy * sh - HIT / 2,
+							width: HIT, height: HIT,
+							display: 'flex', alignItems: 'center', justifyContent: 'center',
+							zIndex: Z_INDEX.formatHandles,
+							cursor,
+							touchAction: 'none',
+							userSelect: 'none',
+							WebkitUserSelect: 'none',
+							WebkitTouchCallout: 'none',
+							outlineOffset: -8,
+						}}
+					>
+						{move ? (
+							<span aria-hidden style={{
+								width: MOVE_KNOB, height: MOVE_KNOB, borderRadius: '50%', background: knobFill,
+								border: `1.5px solid ${knobColor}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+								boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+							}}>
+								<Ico name="move" size={16} color={knobColor} />
+							</span>
+						) : (
+							<span aria-hidden style={{
+								width: KNOB, height: KNOB, borderRadius: 2, background: knobFill,
+								border: `1.5px solid ${knobColor}`, boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+							}} />
+						)}
+					</div>
+				);
+			})}
+			{anchor && (
+				<div style={{ position: 'fixed', left: anchor.left - 5, bottom: window.innerHeight - anchor.top + 11, zIndex: 60 }}>
+					<DiPill dark={dark} padding="5px" gap={2}>
+						<DiActionButton
+							name={lock ? 'lock' : 'unlock'}
+							onClick={() => setLock(v => !v)}
+							dark={dark}
+							active={lock}
+							iconWeight="secondary"
+							iconSize={16}
+							tooltip={t(lock ? 'viewport.format.ratioLocked' : 'viewport.format.ratioFree')}
+							ariaLabel={t(lock ? 'viewport.format.ratioLocked' : 'viewport.format.ratioFree')}
+						/>
+						<DiVSep dark={dark} />
+						<DiActionButton name="check" label={t('viewport.format.done')} onClick={onDone} dark={dark} iconSize={16} />
+					</DiPill>
+				</div>
+			)}
+		</>,
+		document.body,
+	);
+}

@@ -3,11 +3,10 @@ import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { setNextPNGQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import { drawingBounds } from '../canvas/drawingBounds';
-import { formatPresets, presetFits, sizeForLongSide, viewSnapshotSize, DRAWING_LONG_SIDES, type FormatPreset } from '../../../utils/formatExport';
+import { framePresets, presetFits, sizeForLongSide, viewSnapshotSize, DRAWING_LONG_SIDES, type FormatPreset } from '../../../utils/formatExport';
 import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader } from './exportMenuParts';
-import { TimelapseSection } from './TimelapseSection';
 import { ExportHelper, ExportPrimary, ExportSizeList, type SizeItem } from './exportConfigParts';
 import { exportedLayerCount } from '../canvas/layersZip';
 
@@ -35,7 +34,8 @@ const readSizes = (): Record<string, string> => {
 };
 
 export type DrawFraming = 'format' | 'view' | 'drawing';
-export type DrawOutput = 'png' | 'layers' | 'timelapse';
+// The timelapse is not an output of «Captura» since v3.29.0: it has its own row under «Movimiento» (ExportPill).
+export type DrawOutput = 'png' | 'layers';
 
 interface DrawCaptureSectionProps {
 	dark: boolean;
@@ -63,7 +63,6 @@ export function DrawCaptureSection({
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
 	const layers = output === 'layers';
-	const timelapse = output === 'timelapse';
 	const drawBackground = (): ExportBackground => (layers ? 'transparent' : background);
 
 	// DRAW PNG of the format frame at a preset size
@@ -83,11 +82,10 @@ export function DrawCaptureSection({
 	// «Dibujo completo» (v3.25.9): the box of the visible ink in the live projection, measured only while that
 	// mode is on screen (getLayerBoundingBox paints each layer to measure its ink).
 	const drawingBox = useMemo(
-		() => (open && mode === 'drawing' && !timelapse ? drawingBounds(state) : null),
+		() => (open && mode === 'drawing' ? drawingBounds(state) : null),
 		[open, mode, state.shapes, state.hiddenLayers, state.camera.z, state.currentLayerIndex,
-			state.layerSpacingFactor, state.isAnimationMode, state.locked3DLayers, timelapse],
+			state.layerSpacingFactor, state.isAnimationMode, state.locked3DLayers],
 	);
-	// Hooks stay above the timelapse early return below.
 	const [sizePrefs, setSizePrefs] = useState<Record<string, string>>(readSizes);
 	const layerCount = useMemo(() => (layers && open ? exportedLayerCount(state) : 0), // eslint-disable-line react-hooks/exhaustive-deps
 		[layers, open, state.shapes, state.hiddenLayers, state.isAnimationMode, state.currentLayerIndex, state.locked3DLayers]);
@@ -110,7 +108,6 @@ export function DrawCaptureSection({
 					options={[
 						{ value: 'png', label: t('topbar.snapshot.output.png') },
 						{ value: 'layers', label: t('topbar.snapshot.output.layers'), tooltip: t('topbar.snapshot.layersHint') },
-						{ value: 'timelapse', label: t('topbar.snapshot.output.timelapse'), tooltip: t('topbar.timelapse.hint') },
 					]}
 					value={output}
 					onChange={onOutput}
@@ -120,16 +117,6 @@ export function DrawCaptureSection({
 			</div>
 		</>
 	);
-
-	// «Timelapse (vídeo)» (v3.25.19): its own options and sizes (TimelapseSection); the framing is shared with the PNG.
-	if (timelapse) {
-		return (
-			<>
-				{outputControl}
-				<TimelapseSection dark={dark} open={open} framing={mode} onFraming={onFraming} close={close} />
-			</>
-		);
-	}
 
 	// ── Size: a selectable control (segments up to three options, a radio list beyond), remembered per output/format ──
 	const sizeKey = `${output}:${mode}${mode === 'format' && format ? `:${format.type}` : ''}`;
@@ -142,7 +129,7 @@ export function DrawCaptureSection({
 	type Option = SizeItem & { label: string; size: string | null; run: () => void };
 	const options: Option[] = [];
 	if (mode === 'format' && format) {
-		for (const p of formatPresets(format.type, format.orientation)) {
+		for (const p of framePresets(format)) {
 			const fits = presetFits(p);
 			const size = `${p.width} × ${p.height} px`;
 			options.push({
