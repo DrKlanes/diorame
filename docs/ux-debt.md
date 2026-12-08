@@ -5,7 +5,7 @@ supuestas. Ninguna está planificada. Existen aquí para que, cuando el síntoma
 reaparezca, no se vuelva a diagnosticar desde cero.
 
 > Es el único registro vivo de deuda: desde el 30 nov 2026 recoge también lo que seguía abierto en el antiguo
-> `BACKLOG.md` (sección «Heredado del BACKLOG», al final). Última revisión completa: **v3.26.117**.
+> `BACKLOG.md` (sección «Heredado del BACKLOG», al final). Última revisión completa: **v3.26.117**; las entradas de v3.27.x y v3.28.x (Super Riso, carga, exportación) se añadieron al cerrar cada versión, hasta v3.28.6.
 
 ---
 

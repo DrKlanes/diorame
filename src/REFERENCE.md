@@ -1,7 +1,7 @@
 # Diorame — Project Reference Document
 
-**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.26.117)
-**Last Updated**: Noviembre 2026
+**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.28.6; the changelog, Appendix C, up to v3.28.7)
+**Last Updated**: Diciembre 2026
 **Audience**: Designers, developers, and human collaborators.
 **Purpose**: Product and UX reference for Diorame. Covers feature design, tool behavior, visual philosophy, and architecture rationale.
 For AI collaboration instructions (architecture rules, coding conventions, workflow), see **CLAUDE.md** in the repo root.
