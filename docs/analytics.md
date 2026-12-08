@@ -263,6 +263,7 @@ incrusta nada de terceros** (sin iframes).
 |---|---|---|
 | Super Riso Lab, `super-riso.dumaker.com` (propio) | «Exportar › Super Riso ↗» (pestaña nueva) | Solo preferencias en `localStorage`; sin recursos de terceros. El dibujo viaja por `postMessage` dentro del navegador |
 | Enlaces: YouTube (vídeo de presentación, solo en la pantalla móvil), Instagram, Ko-fi, App Store, Pixabay, diorame.com, `mailto:` | Clic | Navegación fuera de la app |
+| Ko-fi (`constants/kofi.ts`, v3.28.8): píldora del modal de inicio, píldora de la galería y acción «Ko-fi» del toast de la 5.ª y la 25.ª exportación | Clic | Navegación fuera de la app. El contador de exportaciones (`diorame_export_count`) es propio, en `localStorage`, y no sale del navegador |
 
 **Propio (sin consentimiento):** `localStorage` de preferencias y flags de «ya
 visto», `diorame_internal`/`skipgc`, IndexedDB del autoguardado y la caché del
@@ -291,3 +292,4 @@ textos `modal.privacy.*`) y el pie de la landing.
   cambio y al ocultar la página, desde 3.20.5) **no se mide.** Ojo al interpretar `project_saved` bajo: puede que la gente no
   necesite guardar a mano porque el autosave ya le cubre.
 - **`OnboardingOverlayV2`** no está instrumentado.
+- **Los clics a Ko-fi** (v3.28.8) no se miden, en ninguno de sus tres orígenes (modal de inicio, galería, toast de la 5.ª / 25.ª exportación). Si algún día se mide, con el origen en el nombre (`app_kofi/<origen>`), no un evento único.

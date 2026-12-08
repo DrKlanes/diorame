@@ -1,4 +1,5 @@
 import { toast } from 'sonner@2.0.3';
+import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
 import { watchSuperRisoExport } from './superRiso/failure';
@@ -135,7 +136,7 @@ export const exportAsPNG = (
 		if (renderDraw && layersZip) {
 			const stem = projectFileStem(displayName);
 			exportLayersZip(options, renderDraw, stem, `${stem} ${t('topbar.snapshot.layersZipSuffix')}.zip`).then(n => {
-				toast.success(t('toast.export.layersZip.successTitle'), { description: t('toast.export.layersZip.successDesc', { n }), duration: 2500 });
+				exportSuccessToast(t, t('toast.export.layersZip.successTitle'), t('toast.export.layersZip.successDesc', { n }), 2500);
 				playSound('success');
 				analytics.exported('png_layers_zip', options.state.mode, 'transparent');
 			}).catch(e => {
@@ -185,10 +186,7 @@ export const exportAsPNG = (
 				return;
 			}
 			downloadBlob(blob, `${sanitizedName}-${Date.now()}.png`);
-			toast.success(t('toast.export.snapshot.successTitle'), {
-				description: t('toast.export.snapshot.successDesc'),
-				duration: 2000,
-			});
+			exportSuccessToast(t, t('toast.export.snapshot.successTitle'), t('toast.export.snapshot.successDesc'), 2000);
 			playSound('success');
 			analytics.exported(isDraw && drawingLong ? 'png_drawing' : format ? 'png_format' : quality === 'hq' ? 'png_hq' : 'png', options.state.mode, isDraw ? background : undefined);
 			onFinish();
@@ -303,10 +301,7 @@ export const exportAsMP4 = (
 				: projectName;
 			const sanitizedName = getFilenameBase(displayName);
 			downloadBlob(blob, `${sanitizedName}-${Date.now()}.${ext}`);
-			toast.success(t('toast.export.animation.successTitle'), {
-				description: t('toast.export.animation.successDesc'),
-				duration: 2000,
-			});
+			exportSuccessToast(t, t('toast.export.animation.successTitle'), t('toast.export.animation.successDesc'), 2000);
 			playSound('success');
 			analytics.exported(animation ? 'mp4_animation' : 'mp4', mode);
 			onFinish();

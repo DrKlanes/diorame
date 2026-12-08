@@ -1,4 +1,5 @@
 import { toast } from 'sonner@2.0.3';
+import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
 import { analytics } from '../../../analytics/analytics';
@@ -67,7 +68,7 @@ export async function exportAsTimelapse(
 		});
 		const displayName = projectName === UNTITLED_PROJECT_SENTINEL ? t('topbar.file.untitledProject') : projectName;
 		downloadBlob(result.blob, `${projectFileStem(displayName)} timelapse.mp4`);
-		toast.success(t('toast.export.timelapse.successTitle'), { description: t('toast.export.timelapse.successDesc'), duration: 2500 });
+		exportSuccessToast(t, t('toast.export.timelapse.successTitle'), t('toast.export.timelapse.successDesc'), 2500);
 		playSound('success');
 		analytics.exported('timelapse', options.state.mode, request.background);
 	} catch (e) {

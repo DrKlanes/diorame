@@ -1,5 +1,6 @@
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
 import { toast } from 'sonner@2.0.3';
+import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
 import { analytics } from '../../../analytics/analytics';
@@ -122,10 +123,7 @@ export async function exportAsGIF(
 
 		downloadBlob(blob, `${sanitizedName}.gif`);
 
-		toast.success(t('toast.export.gif.successTitle'), {
-			description: t('toast.export.gif.successDesc'),
-			duration: 2000,
-		});
+		exportSuccessToast(t, t('toast.export.gif.successTitle'), t('toast.export.gif.successDesc'), 2000);
 		playSound('success');
 		analytics.exported('gif', options.mode);
 	} catch (e) {

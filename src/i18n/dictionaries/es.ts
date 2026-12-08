@@ -66,6 +66,9 @@ export const es: Dictionary = {
 	'toast.export.timelapse.successTitle': 'Timelapse guardado',
 	'toast.export.timelapse.successDesc': 'Vídeo MP4 descargado',
 	'toast.export.timelapse.canceled': 'Timelapse cancelado',
+	'toast.kofi.milestone5': 'Cinco piezas ya. Si algún día te apetece invitarme a un café, ahí está Ko-fi.',
+	'toast.kofi.milestone25': 'Veinticinco piezas ya, qué ilusión. Si te apetece invitarme a un café, Ko-fi sigue ahí.',
+	'toast.kofi.action': 'Ko-fi',
 	'toast.export.timelapse.errorTitle': 'No se pudo crear el timelapse',
 	'topbar.snapshot.layersHint': 'Un PNG transparente por capa · numerados de abajo arriba',
 	'topbar.snapshot.flatPaperHint': 'Vista plana: con los FX, siempre sobre el papel',
@@ -623,7 +626,7 @@ export const es: Dictionary = {
 	'modal.welcome.tagline': 'Dibuja en 2D. Y mira cómo cobra vida en 3D.',
 	'modal.welcome.tutorial': 'Tour por la interfaz (2 min)',
 	'modal.welcome.dumaker': 'por @dumaker',
-	'modal.welcome.kofi': 'Apóyame en Ko-fi 💜',
+	'modal.welcome.kofi': 'Apóyame en Ko-fi',
 	'drop.openProject': 'Suelta para abrir el proyecto',
 	'modal.welcome.graintouch': 'Inspirado en Graintouch',
 	'modal.welcome.bugReport.link': '¿Encontraste un error? Escríbeme.',
@@ -847,6 +850,7 @@ export const es: Dictionary = {
 	// GALLERY (Abrir, v3.27.0)
 	// ═══════════════════════════════════════════════
 	'gallery.title': 'Abrir',
+	'gallery.kofi': 'Apoya Diorame en Ko-fi',
 	'gallery.select': 'Seleccionar',
 	'gallery.search': 'Buscar por nombre o carpeta',
 	'gallery.pickFile': 'Abrir archivo…',

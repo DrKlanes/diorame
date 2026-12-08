@@ -1,5 +1,6 @@
 import { zipSync } from 'fflate';
 import { toast } from 'sonner@2.0.3';
+import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
 import { analytics } from '../../../analytics/analytics';
@@ -83,10 +84,7 @@ export async function exportAsPNGSequence(
 
 		downloadBlob(blob, `${sanitizedName}_frames.zip`);
 
-		toast.success(t('toast.export.pngSequence.successTitle'), {
-			description: t('toast.export.pngSequence.successDesc'),
-			duration: 2000,
-		});
+		exportSuccessToast(t, t('toast.export.pngSequence.successTitle'), t('toast.export.pngSequence.successDesc'), 2000);
 		playSound('success');
 		analytics.exported('png_sequence', mode);
 	} catch (e) {

@@ -15,6 +15,7 @@ import { INTERFACE_TOUR_SRC } from '../../../constants/videos';
 import { setTourOpen } from '../../../utils/tourFirstRun';
 import { PrivacyNotice } from './PrivacyNotice';
 import { WelcomeRecents } from './WelcomeRecents';
+import { KofiPill } from '../KofiPill';
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
@@ -229,10 +230,9 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 						<div>
 							<ResourceLink href={INTERFACE_TOUR_SRC[language]} onClick={e => { e.preventDefault(); setTourOpen(true); }}>{t('modal.welcome.tutorial')}</ResourceLink>
 						</div>
-						<div>
+						<div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px', marginTop: 4 }}>
 							<ResourceLink href="https://www.instagram.com/dumaker/">{t('modal.welcome.dumaker')}</ResourceLink>
-							<span style={{ color: muted, margin: '0 6px' }}>·</span>
-							<ResourceLink href="https://ko-fi.com/dumaker">{t('modal.welcome.kofi')}</ResourceLink>
+							<KofiPill dark={dark} label={t('modal.welcome.kofi')} />
 						</div>
 					</div>
 

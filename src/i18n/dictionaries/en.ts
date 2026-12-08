@@ -70,6 +70,9 @@ export const en: Dictionary = {
 	'toast.export.timelapse.successTitle': 'Timelapse saved',
 	'toast.export.timelapse.successDesc': 'MP4 video downloaded',
 	'toast.export.timelapse.canceled': 'Timelapse canceled',
+	'toast.kofi.milestone5': "Five pieces already. If you ever feel like buying me a coffee, Ko-fi's right there.",
+	'toast.kofi.milestone25': "Twenty-five pieces already, that makes me so happy. If you feel like buying me a coffee, Ko-fi's still there.",
+	'toast.kofi.action': 'Ko-fi',
 	'toast.export.timelapse.errorTitle': 'Could not create the timelapse',
 	'topbar.snapshot.layersHint': 'One transparent PNG per layer · numbered bottom to top',
 	'topbar.snapshot.flatPaperHint': 'Flat view: with the FX, always on the paper',
@@ -648,7 +651,7 @@ export const en: Dictionary = {
 	'modal.welcome.tagline': 'Draw in 2D. And watch it come alive in 3D.',
 	'modal.welcome.tutorial': 'Interface tour (2 min)',
 	'modal.welcome.dumaker': 'by @dumaker',
-	'modal.welcome.kofi': 'Support on Ko-fi 💜',
+	'modal.welcome.kofi': 'Support me on Ko-fi',
 	'drop.openProject': 'Drop to open project',
 	'modal.welcome.graintouch': 'Inspired by Graintouch',
 	'modal.welcome.bugReport.link': 'Found a bug? Email me.',
@@ -885,6 +888,7 @@ export const en: Dictionary = {
 	// GALLERY (Open, v3.27.0)
 	// ═══════════════════════════════════════════════
 	'gallery.title': 'Open',
+	'gallery.kofi': 'Support Diorame on Ko-fi',
 	'gallery.select': 'Select',
 	'gallery.search': 'Search by name or folder',
 	'gallery.pickFile': 'Open file…',

@@ -1,4 +1,5 @@
 import { toast } from 'sonner@2.0.3';
+import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
 import { analytics } from '../../../analytics/analytics';
@@ -179,10 +180,7 @@ export const exportAsSVG = async (
 		downloadBlob(blob, filename);
 
 		const isCompressed = exportRequest === 'svgz' && typeof CompressionStream !== 'undefined';
-		toast.success(t('toast.export.vector.successTitle'), {
-			description: isCompressed ? t('toast.export.vector.successDescSvgz') : t('toast.export.vector.successDescSvg'),
-			duration: 2000,
-		});
+		exportSuccessToast(t, t('toast.export.vector.successTitle'), isCompressed ? t('toast.export.vector.successDescSvgz') : t('toast.export.vector.successDescSvg'), 2000);
 		if (fallbackChars > 0) {
 			toast.warning(t('toast.export.vector.textFallbackTitle'), {
 				description: t('toast.export.vector.textFallbackDesc', { count: fallbackChars }),

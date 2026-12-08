@@ -322,3 +322,8 @@ html {
 @supports (height: 100dvh) {
   .app-root--browser { --app-h: 100dvh; height: 100dvh; }
 }
+
+/* Ko-fi note inside the 5th / 25th export toast (v3.28.8): the active layer row's tint (LayerRow: T.purple10 light, T.purple20 dark).
+   The toast has no theme prop of its own: Sonner marks the theme on its list. */
+.di-kofi-note { background: rgba(154, 15, 249, 0.10); }
+[data-sonner-theme="dark"] .di-kofi-note { background: rgba(154, 15, 249, 0.22); }

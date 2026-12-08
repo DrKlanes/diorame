@@ -19,6 +19,7 @@ import { useGalleryFolder } from './useGalleryFolder';
 import { useGalleryActions } from './useGalleryActions';
 import { useRecentPicker } from './useRecentPicker';
 import { opensFromFiles } from './recentPick';
+import { KofiPill } from '../KofiPill';
 
 // «Abrir» (v3.27.0): a gallery of .dior over the canvas, the drawing visible behind. Opened by the Open button and
 // Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB, every platform) and
@@ -271,6 +272,12 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 					{body}
 				</div>
 
+				{/* Ko-fi (v3.28.8): bottom-right, out of the way of the selection bar, which replaces it */}
+				{!selecting && (
+					<div style={{ position: 'absolute', right: 20, bottom: 20 }}>
+						<KofiPill dark={dark} label={t('gallery.kofi')} floating />
+					</div>
+				)}
 				{selecting && (
 					<div role="toolbar" style={{
 						position: 'absolute', left: '50%', bottom: 20, transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 4,

@@ -33,6 +33,7 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 		'fx.superRiso.technique.stencil', 'fx.superRiso.xerox.style.munari', 'bottombar.draw.tool.blob',
 		'modal.onboarding.card.blob.title', 'shortcuts.label.blob', 'modal.mobile.alt', 'modal.welcome.sounds.creditSuffix',
 		'text.font.noir', 'text.font.mansion', 'text.font.pharma', 'text.font.comic', 'text.font.dungeon',
+		'toast.kofi.action',
 	] },
 	{ reason: 'term of the trade, used as such in Spanish', keys: [
 		'topbar.anim.playbackPingpong', 'bottombar.view.preset.zoom', 'fx.texture.grunge.label', 'fx.texture.grunge.tooltip',
