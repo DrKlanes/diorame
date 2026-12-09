@@ -784,7 +784,8 @@ hecho (las cifras de G2 y G4 son del 25 nov: no se han vuelto a medir).
   captura por caso:** worker → 33,5 fps, frame p95 36 ms, **0/240 frames de más de 50 ms**; camino de antes (`srmapsync=1`) → 24,2 fps,
   p95 75 ms, 58/240. Mapas: 70 ms en el worker; antes 79–83 ms en el hilo principal. «A simple vista la mejora es notable» (Moisés).]
   **Lo que queda en el iPad:** (1) el hilo principal aún paga 33–39 ms por refresco (≈3/s) solo en leer la copia pequeña
-  (`getImageData`: en Safari espera a la GPU); se podría pasar al worker con `createImageBitmap` [sin probar]; (2) la base va a
+  (`getImageData`: en Safari espera a la GPU) — **pasado al worker en v3.29.5** con `createImageBitmap` (escritorio: 7–8 → 0–1 ms;
+  iPad sin medir: Moisés no tiene tiempo para más pruebas, confirmará a ojo cuando pueda); (2) la base va a
   ~33 fps (frame p50 32 ms), no a 60: sin medir cuánto es Super Riso y cuánto la escena; (3) el efecto se reimprime ≤ 12 veces/s
   en movimiento (nivel ligero, diseño). **Lo que puede quedar en el iPad:**
   el nivel ligero imprime el efecto a 12 fotogramas por segundo como mucho en movimiento (diseño de v3.20.14, «Modo ligero»): eso
