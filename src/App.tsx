@@ -11,6 +11,7 @@ import { ToastProvider } from './components/ui/toast-provider';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave, AUTOSAVE_KEY } from './hooks/useAutoSave';
+import { useMarkerPrewarm } from './hooks/useMarkerPrewarm';
 import { initSoundsFromStorage } from './utils/soundManager';
 import { analytics } from './analytics/analytics';
 import { useIsStandalone } from './hooks/useIsStandalone';
@@ -110,6 +111,7 @@ function AppContent() {
 
   // Mantener el autosave actualizado cada 30s cuando isDirty
   const { suspendAutosave, resumeAutosave } = useAutoSave();
+  useMarkerPrewarm();
 
   const handleLoadExample = async () => {
     handleDismissAutosave();

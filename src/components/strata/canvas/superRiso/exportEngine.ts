@@ -30,6 +30,7 @@ import { flatten, exportFlat, drawBack } from './bridge';
 import { DEBUG } from './runtimeConfig';
 import { reportSuperRisoFailure, getSuperRisoFailure, failureKind } from './failure';
 import { handOf } from './preparing';
+import { prewarmMarker } from './prewarmMarker';
 import type { SuperRisoSettings } from '../../../../types/strataTypes';
 
 let kept: Engine | null = null;      // prepares the programs and answers exportReady(); never renders
@@ -49,7 +50,7 @@ export function prewarmExport(s: SuperRisoSettings, assets: EngineAssets): void 
 	const key = s.technique + handOf(s);
 	if (warmed.has(key) && kept && !kept.gl.isContextLost()) return;
 	warmed.add(key);
-	try { engineFor(assets).ready(s.technique, handOf(s), opts(fullMode())); } catch (e) { console.warn('[SuperRiso] export engine prewarm failed', e); }
+	try { const eng = engineFor(assets); eng.ready(s.technique, handOf(s), opts(fullMode())); prewarmMarker(s, eng.gl); } catch (e) { console.warn('[SuperRiso] export engine prewarm failed', e); }
 }
 
 /**

@@ -31,7 +31,7 @@ const arg = (name, def) => ((process.argv.find(a => a.startsWith(`--${name}=`)) 
 const cold = process.argv.includes('--cold');
 const tech = arg('tech', 'xerox'), delay = +arg('delay', 0), at = +arg('at', 0), cancel = +arg('cancel', 0), shot = arg('shot', '');
 const [shotFile, shotMs] = shot ? [shot.slice(0, shot.lastIndexOf('@')), +shot.slice(shot.lastIndexOf('@') + 1)] : ['', 0];
-const noexport = process.argv.includes('--noexport'), idle = +arg('idle', 4000);
+const noexport = process.argv.includes('--noexport'), idle = +arg('idle', 4000), srwait = +arg('srwait', 5000);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const browser = await puppeteer.launch({ executablePath: (process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe'), headless: !process.argv.includes('--headed'), userDataDir: profile,
@@ -114,7 +114,7 @@ if (tech === 'riso') {
 	if (!(await srOn())) throw new Error('Super Riso button not found');
 } else {
 	if (!(await srOn())) throw new Error('Super Riso button not found');
-	await sleep(5000);
+	await sleep(srwait);
 	const label = tech === 'stencil' ? /^Stencil$/ : /^(Fotocopia|Photocopy)$/;
 	const ok = await page.evaluate(src => { const el = window.__find(new RegExp(src)); if (!el) return false; window.__m.arm = performance.now(); el.click(); return true; }, label.source);
 	if (!ok) throw new Error(`technique ${tech} not found`);
