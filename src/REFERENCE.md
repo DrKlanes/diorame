@@ -1,6 +1,6 @@
 # Diorame — Project Reference Document
 
-**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.28.6; the changelog, Appendix C, up to v3.29.12)
+**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.28.6; the changelog, Appendix C, up to v3.29.13)
 **Last Updated**: Diciembre 2026
 **Audience**: Designers, developers, and human collaborators.
 **Purpose**: Product and UX reference for Diorame. Covers feature design, tool behavior, visual philosophy, and architecture rationale.
@@ -496,8 +496,8 @@ The codebase has been modularized through a multi-phase refactoring (phases 1–
 |---|---|---|
 | `blurCompat.ts` | ~135 | `applyBlurCompat`: Gaussian-approx blur via iterative downscale/upscale `drawImage` — the ctx.filter-free path used by Glow/DoF on WebKit/iPadOS |
 | `cinematicCamera.ts` | ~290 | `computeCinematicTick`: all 12 camera modes (Flat, Forward, Spiral, Yoyo, Pulse, Twist, Arc, Orbit, Crane, Truck, Zoom, Storytelling) + handheld shake, returns new camera state. *Flat* (v3.26.71) is static and skips the handheld: the render projects it through DRAW's camera (`utils/flatView.ts`), not this one |
-| `composeLayer.ts` | ~110 | Layer compositing to offscreen buffer (pixel art + fog/glow/DoF). v3.29.11: with `opts.dofPrint` (DoF over Super Riso, `?dofprint=1`) the layer is composed sharp and its radius goes to `addDofLayer` |
-| `dofOverPrint.ts` | ~85 | DoF over Super Riso (v3.29.11, behind `?dofprint=1`; `docs/dof-over-super-riso-proposal.md` option A): `beginDofOverPrint(w, h, rmax)` per frame (only with Super Riso and DoF on), `addDofLayer` (each layer's silhouette into the mask of its level — 3 levels of the per-layer radius, painter's order, masks at ½ res), `applyDofOverPrint` after the print (each level: the printed frame blurred, through its softened mask). Scratch canvases pooled by size (live and export sizes interleave). Off: nothing runs |
+| `composeLayer.ts` | ~110 | Layer compositing to offscreen buffer (pixel art + fog/glow/DoF). v3.29.11: with `opts.dofPrint` (DoF over Super Riso; default with Super Riso since v3.29.13, `?dofprint=0` off) the layer is composed sharp and its radius goes to `addDofLayer` |
+| `dofOverPrint.ts` | ~85 | DoF over Super Riso (v3.29.11 behind `?dofprint=1`; **the default with Super Riso since v3.29.13**, `?dofprint=0` turns it off; `docs/dof-over-super-riso-proposal.md` option A): `beginDofOverPrint(w, h, rmax)` per frame (only with Super Riso and DoF on), `addDofLayer` (each layer's silhouette into the mask of its level — 3 levels of the per-layer radius, painter's order, masks at ½ res), `applyDofOverPrint` after the print (each level: the printed frame blurred, through its softened mask). Scratch canvases pooled by size (live and export sizes interleave). Off: nothing runs |
 | `drawBackground.ts` | ~50 | Canvas background rendering (paper texture, dark mode). `backgroundBaseColor(isDark, isPixelArt)`: the solid colour under the texture (also Super Riso's flatten base and srcPaper) |
 | `drawGizmo.ts` | ~255 | Move tool gizmo handles + flip overlay buttons (incl. side-bar handles for squash & stretch — on every layer, pure-text ones included since v3.17.58: text stretches with the layer). Return contract since v3.17.7: `null` only when the gate fails (not drawing / not move / no `layerBB`); when the layer is **deselected** (`isLayerSelected === false`) it still COMPUTES and returns the handles but draws nothing and hides the flip buttons — so a non-null `transformHandlesRef` no longer implies the gizmo is visible, and callers must gate handle hit-tests on selection separately. While `isExporting` `renderPipeline.ts` calls it with `isLayerSelected=false` (v3.17.63) — its own compute-don't-draw path — so the MP4 of a DRAW animation does not record the gizmo and hit-testing keeps its handles |
 | `drawPoiMarker.ts` | ~100 | `drawPoiMarker`: the CINEMA framing point drawn as a small ring + four ticks, fading out ~3s after it is set. An INSTRUMENT first — without it there is no way to tell a mis-computed POI from a correct one the camera is orbiting. Projected fresh every frame by `renderPipeline` through the same forward projection the artwork uses, so it drifts with the camera's breathing (that drift is signal, not noise). Flat geometry only: a light halo stroked under a dark core, never `ctx.filter` (no-op on WebKit) |
@@ -1607,7 +1607,16 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.29.12)
+## Appendix C: Changelog Highlights (1.7.3 → 3.29.13)
+
+### 3.29.13 · feat(cinema): el DoF va por encima de Super Riso por defecto
+
+Moisés lo probó en PC con `?dofprint=1` (v3.29.11) y le dio luz verde (9 dic 2026). Desde ahora, con Super Riso y DoF activos, las capas se imprimen nítidas y el desenfoque por profundidad se aplica a la lámina impresa (`canvas/dofOverPrint.ts`, sin cambios de algoritmo), en vivo y en todas las exportaciones. **`?dofprint=0`** devuelve el orden anterior (DoF debajo de la impresión) para comparar.
+
+- **Cambia a propósito** toda imagen y exportación con Super Riso + DoF: sus huellas de `__superRisoHash` cambian si el caso lleva DoF. Sin Super Riso, nada cambia [VERIFICADO: `__cinemaHash` 10/10 idénticos (0 px), `__flatCheck()` `pass: true`; en vivo sin parámetro, la escena de ejemplo con Super Riso y DoF sale con el desenfoque por encima del grano].
+- **Sin medir [POR CONFIRMAR]:** el coste en iPad (hasta 3 desenfoques a pantalla completa más máscaras a ½ por fotograma), WebKit (`applyBlurCompat`), el vídeo y el GIF.
+- **Files**: `canvas/dofOverPrint.ts`, `canvas/renderPipeline.ts` y `canvas/composeLayer.ts` (comentarios), `docs/dof-over-super-riso-proposal.md`, `docs/ux-debt.md`, `REFERENCE.md`, `version.ts`, `package.json`, `package-lock.json`.
+- REFERENCE.md §10 sync: updated (filas de `dofOverPrint.ts` y `composeLayer.ts`).
 
 ### 3.29.12 · revert(cinema): fuera del Formato, negro otra vez
 

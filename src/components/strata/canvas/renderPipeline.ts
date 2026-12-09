@@ -260,7 +260,7 @@ export type PerFrameComputed = {
 	// Shape pattern (snapshot of shapePatternRef.current for this frame)
 	shapePattern: CanvasPattern | null;
 
-	// DoF over Super Riso (v3.29.11, ?dofprint=1): the frame's blur masks, or null (today's per-layer DoF).
+	// DoF over Super Riso (v3.29.13 default, ?dofprint=0 off): the frame's blur masks, or null (the per-layer DoF).
 	dofPrint: DofPrintFrame | null;
 };
 
@@ -569,7 +569,7 @@ export function renderFrame(
 	const fxDistortion = (fxEnabled && currentState.postProcessingEnabled.distortion) ? currentState.postProcessing.distortion : 0;
 	const distortionK = Math.abs(fxDistortion) > 0.01 ? (fxDistortion * -0.8) * (500 / FL) : 0;
 
-	// DoF over Super Riso (v3.29.11, docs/dof-over-super-riso-proposal.md): only with ?dofprint=1, Super Riso and DoF on.
+	// DoF over Super Riso (v3.29.11; default since v3.29.13, ?dofprint=0 turns it off): only with Super Riso and DoF on.
 	const dofRmax = 30 * currentState.postProcessing.dof * S;
 	const dofPrint = dofOverPrintEnabled() && superRisoInput && currentState.postProcessingEnabled.dof && dofRmax > 0.5
 		? beginDofOverPrint(w, h, dofRmax) : null;

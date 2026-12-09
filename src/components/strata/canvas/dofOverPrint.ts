@@ -1,15 +1,16 @@
 import { applyDoFBlur } from './postProcessing';
 
-// DoF over Super Riso (v3.29.11, docs/dof-over-super-riso-proposal.md option A, Moisés's GO). Only behind ?dofprint=1
-// for now, so he can compare it with today's DoF on localhost before it becomes the default.
+// DoF over Super Riso (docs/dof-over-super-riso-proposal.md option A, Moisés's GO). Behind ?dofprint=1 in v3.29.11; the
+// default with Super Riso since v3.29.13 (approved by Moisés on PC). ?dofprint=0 brings back the old order (DoF under
+// the print) to compare them.
 //
-// Today the DoF blurs each layer before Super Riso prints the frame, and the print flattens the blur. Here, with
+// The per-layer DoF blurs each layer before Super Riso prints the frame, and the print flattens the blur. Here, with
 // Super Riso on, the layers are composed SHARP and each one adds its silhouette to the mask of its blur level (three
 // levels of the per-layer radius, painter's order, so every pixel belongs to the layer that is seen there). After
 // the print, every level blurs the printed frame and lays it back through its softened mask: the sheet is
-// photographed out of focus, paper and toner included. Without the flag or without Super Riso nothing here runs.
+// photographed out of focus, paper and toner included. Without Super Riso (or with ?dofprint=0) nothing here runs.
 
-const ENABLED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dofprint') === '1';
+const ENABLED = !(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('dofprint') === '0');
 export const dofOverPrintEnabled = (): boolean => ENABLED;
 
 const LEVELS = 3;

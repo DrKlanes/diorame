@@ -29,7 +29,7 @@ export type ComposeLayerOpts = {
 		glow: boolean;
 		dof: boolean;
 	};
-	// DoF over Super Riso (v3.29.11, ?dofprint=1): the layer is composed sharp and its blur goes to the frame's masks.
+	// DoF over Super Riso (v3.29.13 default with Super Riso): the layer is composed sharp and its blur goes to the frame's masks.
 	dofPrint?: DofPrintFrame | null;
 };
 

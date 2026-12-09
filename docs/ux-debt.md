@@ -993,8 +993,8 @@ El SVG exporta coordenadas crudas por capa, **sin paralaje**, con el bbox de tod
 ### El MP4 de DRAW no recorta al marco
 Graba el canvas vivo (`captureStream`); el marco se oculta mientras se exporta, así que sale la vista entera.
 
-### DoF por encima de Super Riso (v3.29.11): de prueba tras `?dofprint=1`
-Pendiente de que Moisés lo compare con el DoF de siempre en `localhost` y decida si pasa a ser el comportamiento normal (con Super Riso). Sin medir: coste en iPad (hasta 3 desenfoques a pantalla completa más máscaras por fotograma), halos entre capas, vídeo / GIF y WebKit. Propuesta: `docs/dof-over-super-riso-proposal.md`.
+### DoF por encima de Super Riso (v3.29.13, por defecto con Super Riso): lo que queda
+Aprobado por Moisés en PC (9 dic 2026); `?dofprint=0` vuelve al orden anterior. Sin medir: coste en iPad (hasta 3 desenfoques a pantalla completa más máscaras por fotograma; si no da, un nivel menos en vivo y los 3 en la exportación), halos entre capas, vídeo / GIF y WebKit. Propuesta: `docs/dof-over-super-riso-proposal.md`.
 
 ### Idea aparcada (no es deuda): veladura fuera del Formato en CINEMA
 Moisés (9 dic 2026): en vez del negro, la escena de fuera de la ventanilla visible bajo una veladura, como un visor de cámara. Aparcada por coste; se retoma si al usar CINE echa de menos ver lo que queda fuera de cuadro. Diseño pensado: lienzo a pantalla completa con el formato como rectángulo centrado; viñeta, distorsión y aberración normalizadas a ese rectángulo (lo de dentro = lo exportado); Captura, Vídeo y GIF recortan el rectángulo; veladura ~60 % del color del escenario + filete. Coste: Super Riso y FX sobre toda la pantalla (~2/3 más de píxeles en un 4:5 apaisado), a medir en iPad; plan B, la escena de fuera sin FX. Núcleo: GO.
