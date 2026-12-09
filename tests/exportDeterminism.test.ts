@@ -52,7 +52,7 @@ describe('ink texture and grain noise: fixed seeds', () => {
 		expect(spy).toHaveBeenCalledTimes(2); // only the two calls above
 	});
 
-	// v3.29.4 (variant C): organic value noise, not binary pixel noise. It must stay a continuous field (no two-level
+	// v3.29.6 (variant C): organic value noise, not binary pixel noise. It must stay a continuous field (no two-level
 	// «checkerboard»), keep the old mean darkening (0.3 · 15 = 4.5 / 255) and be the same field at any cell.
 	const alphas = (c: unknown) => bytes(c).map(px => px >>> 24);
 	const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;

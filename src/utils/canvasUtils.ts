@@ -21,7 +21,7 @@ export const createNoise = (w: number, h: number, alpha = 100, scale = 2, densit
 // The ink texture (the pattern composeLayer lays on every layer) and the grain noise, each under its own fixed seed
 // (v3.28.5): the same in the live view, in every export and at any size, so two exports of a drawing are the same file.
 // The ink texture uses seed 1, as the Lab's renderDior({ seed: 1 }). Before, both came from Math.random on every resize.
-// v3.29.4 (Moisés, variant C): the ink texture is organic, not binary pixel noise upscaled nearest (the «checkerboard»
+// v3.29.6 (Moisés, variant C): the ink texture is organic, not binary pixel noise upscaled nearest (the «checkerboard»
 // in flat colour at HQ and in the Lab). Periodic value noise in two octaves (lattice 1 and 2.5 logical px) evaluated at
 // every physical px of the 256·cell tile: the same film-density variation at any renderScale, mean darkening as before.
 const INK_SIZE = 256, INK_MAX_ALPHA = 9;
