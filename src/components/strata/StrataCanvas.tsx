@@ -37,12 +37,16 @@ import { getAnimationFrames } from '../../utils/animationFrames';
 import { renderFrame, type RenderContext, type TransformRefState, type DrawnFrameOptics } from './canvas/renderPipeline';
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './canvas/cinematicCamera';
+import { useFormatGate } from '../../hooks/useFormatGate';
+import { T } from '../../design-system';
 
 export const StrataCanvas = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const canvasRectRef = useRef<DOMRect | null>(null);
 	const { state, dispatch } = useStrata();
+	// Formato in CINEMA's 3D presets (v3.29.10): the container is sized to the format gate (utils/formatGate.ts).
+	const formatGateStyle = useFormatGate(containerRef, state);
 	const { t } = useTranslation();
 	// For the listeners of an effect that must not re-run on a language change (it owns the RAF loop).
 	const tRef = useRef(t);
@@ -791,7 +795,9 @@ export const StrataCanvas = () => {
 	};
 
 	return (
-		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={{ touchAction: 'none' }}>
+		<>
+		{formatGateStyle && <div className="absolute inset-0 z-0" style={{ background: T.stage }} />}
+		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
 			{/* Flip buttons overlay - positioned via render loop */}
 			<div
@@ -846,6 +852,7 @@ export const StrataCanvas = () => {
 			</div>
 			<OnboardingOverlay />
 		</div>
+		</>
 	);
 };
 

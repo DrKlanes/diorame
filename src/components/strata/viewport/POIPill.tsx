@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
@@ -37,23 +37,17 @@ export function POIPill() {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
 	const { t } = useTranslation();
-	const [hovered, setHovered] = useState(false);
 	const isPoiSet = state.pointOfInterest !== null;
 	const isStorytelling = state.cinematicType === 'storytelling';
 	// The flat front view (v3.26.77) has no camera to aim: the pill becomes its framing pill — how to frame it, the Formato
 	// frame and «Centrar vista» (DRAW's ViewPills sit where the CINEMA bar is: inside the bar, they never overlap it).
 	const isFlat = state.cinematicType === 'flat';
+	// Formato in every CINEMA preset (v3.29.10): in 3D the frame is the canvas gate. The pill holds a control now, so it stays
+	// opaque; storytelling dims only its hint.
 
 	return (
-		<div
-			style={{
-				opacity: isStorytelling ? 0.4 : (hovered || isFlat ? 1 : 0.7),
-				transition: 'opacity 0.2s ease',
-			}}
-			onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !isStorytelling && !isFlat) setHovered(true); }}
-			onPointerLeave={() => setHovered(false)}
-		>
-			<DiPill dark={dark} height={isFlat ? 40 : 32} padding={isFlat ? '0 4px 0 10px' : '0 10px'} gap={6}>
+		<div>
+			<DiPill dark={dark} height={40} padding="0 4px 0 10px" gap={6}>
 				<span
 					style={{
 						fontFamily: TYPE.controlLabel.family,
@@ -62,17 +56,14 @@ export function POIPill() {
 						color: dk(dark, T.muted, T.textDarkMuted) as string,
 						whiteSpace: 'nowrap',
 						userSelect: 'none',
+						opacity: isStorytelling ? 0.4 : 1,
 					}}
 				>
 					{isStorytelling ? t('viewport.cinema.storytellingHint') : isFlat ? t('viewport.cinema.flatHint') : t('viewport.cinema.doubleTapHint')}
 				</span>
-				{isFlat && (
-					<>
-						<DiVSep dark={dark} />
-						<FormatPill />
-						<ResetViewPill />
-					</>
-				)}
+				<DiVSep dark={dark} />
+				<FormatPill />
+				{isFlat && <ResetViewPill />}
 				{isPoiSet && !isStorytelling && !isFlat && (
 					<>
 						<DiVSep dark={dark} />

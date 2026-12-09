@@ -993,8 +993,8 @@ El SVG exporta coordenadas crudas por capa, **sin paralaje**, con el bbox de tod
 ### El MP4 de DRAW no recorta al marco
 Graba el canvas vivo (`captureStream`); el marco se oculta mientras se exporta, así que sale la vista entera.
 
-### Formato en CINEMA
-El marco es solo de DRAW: en CINEMA se oculta y los exports de CINEMA no lo usan, salvo la vista plana. Propuesta y GO de Moisés (9 dic 2026): pista P2 de `docs/cinema-video-proposal.md`, en curso.
+### ~~Formato en CINEMA~~
+Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la proporción del formato (FX y exportaciones incluidos); Plana sigue con su marco del mundo. Queda: ronda de iPad y calibrar a ojo el fondo de fuera y el tamaño de la ventanilla bajo las barras.
 
 ### Vídeo de CINE offline (v3.29.9): lo que queda
 - **Sin probar [POR CONFIRMAR]:** el modo animación de dibujos en el navegador, la ruta sin H.264 (grabación en tiempo real con duración elegible) y el iPad (memoria a 1920, tiempo de render).
