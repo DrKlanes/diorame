@@ -25,6 +25,15 @@ describe('Fotocopia · saneado', () => {
 		expect(sanitizeXerox({ ...XEROX_DEFAULTS, scan: 7 }).scan).toBe(1);
 		expect(sanitizeXerox({ ...XEROX_DEFAULTS, scan: 'x' }).scan).toBe(XEROX_SCAN_DEFAULT);
 	});
+	it('reparto del color a mano (rv, Lab v23.46): escena nueva o estilo aplicado = veladuras; archivo anterior = el de siempre', () => {
+		expect(XEROX_DEFAULTS.rv).toBe(2);
+		expect(sanitizeXerox({}).rv).toBe(2);
+		const { rv: _rv, ...old } = XEROX_DEFAULTS;
+		expect(sanitizeXerox(old).rv).toBe(1);
+		expect(applyXeroxStyle(sanitizeXerox(old), 'zine').rv).toBe(2);
+		expect(xeroxParams(sanitizeXerox(old), W, RES).xlay).toBe(0);
+		expect(params({}).xlay).toBe(1);
+	});
 	it('«Foto fotocopiada» es un estilo de fábrica que se aplica y se reconoce', () => {
 		expect(XEROX_STYLE_ORDER).toContain('grain');
 		const x = applyXeroxStyle({ ...XEROX_DEFAULTS, scan: .9 }, 'grain');

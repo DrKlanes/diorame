@@ -110,7 +110,7 @@ export const XEROX_SCAN_DEFAULT = .3;
 
 /** The lab's st.x defaults ("Fanzine a rotulador"). */
 export const XEROX_DEFAULTS: Readonly<XeroxSettings> = {
-	style: 'zine', gv: 3, mode: 'line', screenSize: .35, scan: XEROX_SCAN_DEFAULT, photoAng: 45, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
+	style: 'zine', gv: 3, rv: 2, mode: 'line', screenSize: .35, scan: XEROX_SCAN_DEFAULT, photoAng: 45, dark: .5, toner: .75, gens: 2, dirt: .4, hand: 'marker', what: 'auto', pal: 'kit', n: 3, over: {}, box: [], sloppy: .55,
 	paper: 'copy', paperHex: '#f6f6f2', fillCover: .85, fillSeed: 1, fine: {},
 };
 
@@ -143,6 +143,10 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 		// gv (Lab v23.23 / v23.29): which gamut the automatic colours (and the photo screen's curve) come from. A settings object saved
 		// before v3.26.116 has none: 0, the old library, so it prints as it was saved. An empty object (no Fotocopia in the file): 3.
 		gv: s.gv === 3 || !Object.keys(s).length ? 3 : 0,
+		// rv (Lab v23.46, st.x.rv): how hand colour is dealt. 2 = every zone of the drawing takes part and the counter only switches
+		// inks on (a new ink no longer steals zones), lighter washes of the same family run under darker ones, and «white gaps» are
+		// dealt stably. A settings object saved before has none: 1, so it prints as it was saved. An empty object: 2.
+		rv: s.rv === 2 || !Object.keys(s).length ? 2 : 1,
 		mode: oneOf(s.mode, ['line', 'photo', 'grain'] as const, d.mode),
 		screenSize: num(s.screenSize, 0, 1, d.screenSize),
 		scan: num(s.scan, 0, 1, d.scan),
@@ -169,7 +173,7 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 /** Lab applyXStyle: fine cleared, toner back to .75 and «Escaneado» to its default, then the style; everything else stays. */
 export function applyXeroxStyle(current: XeroxSettings, style: XeroxStyle): XeroxSettings {
 	const s = XEROX_STYLES[style];
-	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', gv: 3, photoAng: 45, scan: XEROX_SCAN_DEFAULT, ...s, style });
+	const next = sanitizeXerox({ ...current, fine: {}, toner: .75, over: {}, what: 'auto', gv: 3, rv: 2, photoAng: 45, scan: XEROX_SCAN_DEFAULT, ...s, style });
 	if (next.paper !== 'custom') next.paperHex = XEROX_PAPERS[next.paper].paper;
 	return next;
 }

@@ -121,6 +121,7 @@ export type XeroxFineKey = 'hollow' | 'thr' | 'grain' | 'genSpread' | 'dust' | '
     | 'wobMm' | 'bloom' | 'gran' | 'dryB' | 'scanNoise';
 export type XeroxSettings = {
     style: XeroxStyle | '';
+    rv: 1 | 2;                  // how hand colour is dealt (Lab v23.46): 2 = glazes (inks add up, no zone stealing) and stable white gaps (new scenes, any style applied); 1 = saved before it
     gv: 0 | 3;                  // automatic colours' gamut and photo-screen curve: 3 = Lab v23.29+ (new scenes, any style applied); 0 = saved before v3.26.116
     mode: 'line' | 'photo' | 'grain';  // «Trama» in the print settings: line = toner grain, photo = line screen (labelled «Trama» / «Screen» since v3.28.0), grain = greys from the density of the toner grain (Lab v23.40)
     screenSize: number;         // 0–1: toner grain (line, grain) or screen ruling (photo), coarser = higher

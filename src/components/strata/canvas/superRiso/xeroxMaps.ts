@@ -85,9 +85,9 @@ export const xeroxMapsVersion = (): number => version;
 /** flat: the frame flattened for the engine. motion / scene: live only (what moves the image, the state object). */
 export function xeroxMaps(flat: HTMLCanvasElement, mk: XeroxMarkers, x: XeroxSettings, srcPaper: RGB, isLive: boolean, motion?: readonly number[], scene?: unknown): XeroxMaps {
 	const fill = mk.what === 'fill';
-	const o: MapOpts = { keys: fill ? [] : (mk.keys ?? mk.paint), srcPaper, fill, nk: mk.paint.length, cover: x.fillCover, seed: x.fillSeed };
+	const o: MapOpts = { keys: fill ? [] : (mk.keys ?? mk.paint), srcPaper, fill, nk: mk.paint.length, cover: x.fillCover, seed: x.fillSeed, stable: fill && x.rv >= 2, boxHex: fill ? mk.paint : null };
 	if (!isLive) return regionMaps(flat, o);
-	const key = JSON.stringify([fill, o.keys, o.nk, fill ? o.cover : 0, fill ? o.seed : 0, srcPaper]);
+	const key = JSON.stringify([fill, o.keys, o.nk, fill ? o.cover : 0, fill ? o.seed : 0, srcPaper, o.stable, o.boxHex]);
 	const now = performance.now(), sig: Sig = { motion: motion && [...motion], scene };
 	if (!live || live.key !== key) {
 		live = { key, maps: regionMaps(flat, o), at: now, sig };

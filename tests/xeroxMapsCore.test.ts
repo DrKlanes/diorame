@@ -68,3 +68,48 @@ describe('Fotocopia zone maps (regionCore): fixed fingerprints', () => {
 		expect(mapSize(1000, 3, false)).toEqual([560, 8]);
 	});
 });
+
+// Lab v23.46 (v3.29.14): «white gaps» dealt STABLY (stable: true), the Lab's regionMaps 1:1. The deal is fixed per position; a colour
+// added to the box only changes the gaps it wins (rendezvous); neighbours (gaps on both sides of a line, diagonals included) do
+// not repeat a colour if the box allows; «Huecos coloreados» drops the small gaps first. The old random path (stable absent) is
+// pinned by the fingerprints above.
+describe('Fotocopia white gaps, stable deal (Lab v23.46)', () => {
+	const GW = 160, GH = 120, BOX = ['#ff4860', '#0078bf', '#ffe800', '#00a95c', '#765ba7', '#ff6c2f'];
+	// dense: 8 × 6 cells sharing their lines (every cell has neighbours); sparse: 8 × 6 boxes apart (the open paper between them is
+	// the background, never coloured, so no cell has a neighbour and only the rendezvous decides).
+	const grid = (sparse: boolean) => {
+		const d = new Uint8ClampedArray(GW * GH * 4).fill(255);
+		for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+			const u = x % 20, v = y % 20;
+			const ln = sparse ? (u >= 3 && u <= 16 && v >= 3 && v <= 16 && (u < 5 || u > 14 || v < 5 || v > 14)) : (u < 2 || v < 2 || x === GW - 1 || y === GH - 1);
+			if (ln) { const i = (y * GW + x) * 4; d[i] = d[i + 1] = d[i + 2] = 20; }
+		}
+		return d;
+	};
+	const deal = (sparse: boolean, o: Partial<MapOpts>) => {
+		const nk = o.nk ?? 3, ids = regionCore(grid(sparse), GW, GH, { keys: [], srcPaper: [1, 1, 1], fill: true, nk, cover: 1, seed: 1, stable: true, boxHex: BOX.slice(0, nk), ...o }).ids!;
+		const at = (r: number, c: number) => ids[((r * 20 + 10) * GW + c * 20 + 10) * 4] / 36 - 1;   // the marker index, -1 = white
+		return Array.from({ length: 6 }, (_, r) => Array.from({ length: 8 }, (_, c) => at(r, c)));
+	};
+	it('is deterministic', () => { expect(deal(false, {})).toEqual(deal(false, {})); });
+	it('a colour added to the box only changes the gaps it wins', () => {
+		const a = deal(true, { nk: 3 }).flat(), b = deal(true, { nk: 4 }).flat();
+		const changed = a.filter((v, i) => v !== b[i]).length;
+		expect(a.every(v => v >= 0)).toBe(true);
+		a.forEach((v, i) => { if (v !== b[i]) expect(b[i]).toBe(3); });
+		expect(changed).toBeGreaterThan(0);
+		expect(changed).toBeLessThan(a.length / 2);
+	});
+	it('neighbouring gaps do not repeat a colour when the box allows', () => {
+		const g = deal(false, { nk: 6 }); let clash = 0;
+		for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) {
+			expect(g[r][c]).toBeGreaterThanOrEqual(0);
+			if (c < 7 && g[r][c] === g[r][c + 1]) clash++; if (r < 5 && g[r][c] === g[r + 1][c]) clash++;
+		}
+		expect(clash).toBe(0);
+	});
+	it('a lower cover leaves gaps white', () => {
+		const n = deal(false, { cover: .5 }).flat().filter(v => v < 0).length;
+		expect(n).toBeGreaterThan(15); expect(n).toBeLessThan(33);
+	});
+});

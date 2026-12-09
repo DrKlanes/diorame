@@ -58,7 +58,7 @@ function build(s: SuperRisoSettings, shapes: readonly Shape[], hidden: readonly 
 			used.add(hex!);
 			return { hex: hex!, id: x.pal === 'own' && !ok ? undefined : xeroxMarkerId(hex!), zone, over: ok ?? undefined };
 		});
-		keys = zones.slice();
+		keys = x.rv >= 2 ? pool.slice(0, 6) : zones.slice();   // Lab v23.46: the split uses every zone; the counter only switches inks on
 	}
 	if (!rows.length) { const hex = xeroxAutoList(x)[0][1]; rows = [{ hex, id: xeroxMarkerId(hex) }]; }
 	return { rows, paint: rows.map(r => r.hex), keys, what, zones: pool.length };
@@ -68,7 +68,7 @@ let cache: { shapes: readonly Shape[]; hidden: readonly number[]; key: string; m
 
 export function xeroxMarkers(s: SuperRisoSettings, shapes: readonly Shape[], hidden: readonly number[], srcPaper: RGB, darkBase: string | null): XeroxMarkers {
 	const x = s.xerox;
-	const key = JSON.stringify([x.what, x.pal, x.n, x.over, x.box, x.gv, x.hand, srcPaper, darkBase]);
+	const key = JSON.stringify([x.what, x.pal, x.n, x.over, x.box, x.gv, x.rv, x.hand, srcPaper, darkBase]);
 	if (cache && cache.shapes === shapes && cache.hidden === hidden && cache.key === key) return cache.mk;
 	const mk = build(s, shapes, hidden, srcPaper, darkBase);
 	cache = { shapes, hidden, key, mk };

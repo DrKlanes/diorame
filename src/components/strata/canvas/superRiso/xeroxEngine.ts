@@ -71,6 +71,7 @@ export function createXerox(H: XeroxHost) {
 		for (let i = 0; i < 6; i++) { const a = rnd() * Math.PI * 2, m = P.offset * (.35 + .65 * rnd()); off.push(Math.cos(a) * m, Math.sin(a) * m); }
 		if (P.orientMap && P.orientMap !== oriSrc) { H.texFrom(P.orientMap, { filter: gl.NEAREST }, oriTex); oriSrc = P.orientMap; }
 		if (!P.orientMap && oriSrc !== null) { H.texFrom(blankOri(), { filter: gl.NEAREST }, oriTex); oriSrc = null; }
+		const nKey = P.xlay && nk ? Math.max(nk, ky.length) : nk, lay = P.xlay ? 1 : 0;   // Lab v23.46: uNKey, uLay
 		const useMap = P.regionMap ? 1 : 0, paperLin = lin(hex2rgb(P.paper)), srcPaperLin = lin(P.srcPaper || [1, 1, 1]);
 
 		// renderXerox
@@ -95,7 +96,7 @@ export function createXerox(H: XeroxHost) {
 		const hasColor = nk > 0;
 		if (hasColor) {
 			bl('ps ¼ H', S.prep, S.qtmp, 1, 0, Math.max(.3, .12 * pxmm / 4)); bl('ps ¼ V', S.qtmp, X.xq1, 0, 1, Math.max(.3, .12 * pxmm / 4));
-			run('XID', R.xid, X.xq2, a => { a.t('uPS', X.xq1.t[0]); a.fv('uKey', keyLin, 3); a.t('uIdMap', idTex); a.i('uUseMap', useMap); a.i('uNk', nk); a.f('uSrcPaperL', ...srcPaperLin); a.f('uMinL', .32); a.f('uPxMm', pxmm); a.f('uVoteMm', P.colorSmooth); });
+			run('XID', R.xid, X.xq2, a => { a.t('uPS', X.xq1.t[0]); a.fv('uKey', keyLin, 3); a.t('uIdMap', idTex); a.i('uUseMap', useMap); a.i('uNk', nk); a.i('uLay', lay); a.i('uNKey', nKey); a.f('uSrcPaperL', ...srcPaperLin); a.f('uMinL', .32); a.f('uPxMm', pxmm); a.f('uVoteMm', P.colorSmooth); });
 			// MARKER (lab v23.6): the ¼ mask only gives the IDENTITY (XID's vote, xq2). The edge comes from the original at full
 			// resolution (XEDGE: each pixel takes the label of the neighbouring ¼ texels of its own colour; xq1 still holds the
 			// original at ¼) and is smoothed by the same .8 mm, but at full resolution: no visible edge copies the ¼ grid.

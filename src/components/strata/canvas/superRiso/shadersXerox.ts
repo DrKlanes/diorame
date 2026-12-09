@@ -125,6 +125,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm; float g=uGen+uSe
 // lo casi negro lo pone el tóner y lo casi papel queda sin pintar.
 export const FS_XID = HEADX+OKLAB+MRT+`
 uniform sampler2D uPS, uIdMap; uniform vec3 uKey[6]; uniform int uNk, uUseMap; uniform vec3 uSrcPaperL; uniform float uMinL, uVoteMm;
+uniform int uLay, uNKey;
 int idAt(vec2 uv){
   if(uUseMap==1){ vec2 g=(uv*uRes*4.+uOff)/uImg; ivec2 sz=textureSize(uIdMap,0);           // huecos blancos: zonas decididas en CPU
     ivec2 q=clamp(ivec2(g*vec2(sz)),ivec2(0),sz-1); int v=int(floor(texelFetch(uIdMap,q,0).r*255./36.+.5))-1; return v<uNk?v:-1; }
@@ -134,12 +135,41 @@ int idAt(vec2 uv){
   int bi=-1; float bd=1e9;
   for(int i=0;i<6;i++){ if(i>=uNk) break; vec3 K=oklabL(uKey[i]); vec3 e=K-L; e.x*=.6; float d=dot(e,e); if(d<bd){bd=d;bi=i;} }
   return bd<.045 ? bi : -1; }                                                   // zona = color del original parecido a la clave del rotulador
+// v23.46 · VELADURAS (uLay = 1). (1) El reparto se hace con TODAS las zonas del dibujo (uNKey claves); el contador solo enciende las
+// tintas de las uNk primeras: añadir una tinta pinta su zona y no le quita nada a las demás (hasta v23.45 la nueva le robaba píxeles a
+// las que ya había: la tinta 2 «tapaba» a la 1). (2) La aguada de una zona MÁS CLARA y de la misma familia de color (tono a < 75°,
+// ambas con croma) corre por debajo de la zona más oscura y se multiplican, como una veladura: se pinta de claro a oscuro y cada capa
+// filtra a la anterior. Decidido por zonas (claves), no por píxel: una descomposición por píxel teñía de rojo letras verde oscuro.
+// Sin bucles con break (L-8). uLay = 0: el texto de siempre.
+int idAtL(vec2 uv){
+  if(uUseMap==1){ vec2 g=(uv*uRes*4.+uOff)/uImg; ivec2 sz=textureSize(uIdMap,0);
+    ivec2 q=clamp(ivec2(g*vec2(sz)),ivec2(0),sz-1); int v=int(floor(texelFetch(uIdMap,q,0).r*255./36.+.5))-1; return v<uNk?v:-1; }
+  vec3 c=s2l(clamp(texture(uPS,uv).rgb,0.,1.)); vec3 L=oklabL(c);
+  float dp=length(L-oklabL(uSrcPaperL)); float chroma=length(L.yz);
+  int bi=-1;
+  if(dp>.08 && (L.x>uMinL || chroma>.12)){ float bd=1e9;
+    for(int i=0;i<6;i++){ if(i<uNKey){ vec3 K=oklabL(uKey[i]); vec3 e=K-L; e.x*=.6; float d=dot(e,e); if(d<bd){bd=d;bi=i;} } }
+    if(bd>=.045) bi=-1; }
+  return bi; }
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 st=vec2(uVoteMm*uPxMm*.25)/uRes;   // uPxMm de la rejilla a ¼
+  if(uLay==1){
+    float cnt[6]; for(int i=0;i<6;i++) cnt[i]=0.;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ int id=idAtL(uv+vec2(x,y)*st); for(int i=0;i<6;i++){ if(i==id) cnt[i]+=1.; } }
+    int nz=uUseMap==1?uNk:uNKey;
+    int bi=-1; float bc=4.5; for(int i=0;i<6;i++){ if(i<nz && cnt[i]>bc){ bc=cnt[i]; bi=i; } }
+    vec4 A=vec4(0), B=vec4(0);
+    for(int i=0;i<6;i++){ if(i==bi && i<uNk) put(A,B,i,1.); }                       // la zona, si su tinta está encendida
+    if(bi>=0 && uUseMap==0){ vec3 Lb=oklabL(uKey[0]); for(int i=0;i<6;i++){ if(i==bi) Lb=oklabL(uKey[i]); }
+      for(int i=0;i<6;i++){ if(i<uNk && i!=bi){ vec3 Li=oklabL(uKey[i]);
+        float ca=dot(normalize(Li.yz+1e-5),normalize(Lb.yz+1e-5));
+        if(Li.x>Lb.x+.03 && length(Li.yz)>.04 && length(Lb.yz)>.04 && ca>.2588) put(A,B,i,1.); } } }   // veladura: cos 75°
+    oA=A; oB=B; }
+  else {
   float cnt[6]; for(int i=0;i<6;i++) cnt[i]=0.;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ int id=idAt(uv+vec2(x,y)*st); if(id>=0) cnt[id]+=1.; }
   int bi=-1; float bc=4.5; for(int i=0;i<6;i++){ if(i>=uNk) break; if(cnt[i]>bc){ bc=cnt[i]; bi=i; } }
   vec4 A=vec4(0), B=vec4(0); if(bi>=0) put(A,B,bi,1.);                              // mayoría: el color de la zona, no el del borde
-  oA=A; oB=B; }`;
+  oA=A; oB=B; } }`;
 
 // XEDGE (solo rotulador): la zona de cada rotulador A RESOLUCIÓN COMPLETA. La máscara a ¼ (el voto de XID) ya no dibuja
 // ningún borde: solo decide la IDENTIDAD (qué rotulador pinta por aquí, con la misma regla de siempre). DÓNDE cae el borde lo

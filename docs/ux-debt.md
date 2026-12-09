@@ -177,6 +177,12 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 
 ---
 
+## Fotocopia · color a mano por capas (v3.29.14, Lab v23.46): lo que queda
+
+- **Sin comparar por la UI de la app** [POR CONFIRMAR]: el motor y el shader son 1:1 con el Lab (portsync, tests), pero la comparación visual Lab ↔ Diorame con el mismo dibujo no se hizo en esta sesión. Si se aparta de lo aprobado en el Lab, se para.
+- **Una tinta gastada en una zona que la copia vuelve negra** (visto por Moisés con su esqueleto sobre fondo granate): la zona 1 del pool es el fondo, el tóner lo tapa y la tinta 1 casi no se ve. Propuesta sin decidir: saltar las zonas que la copia vuelve negras y ordenar las zonas por área visible.
+- **Paleta de acuarela:** el kit asigna lemon yellow al verde claro y cadmium orange al rosa claro; sin decidir si añadir verde claro y rosa.
+
 ## Galería «Abrir» (v3.27.0): abierto
 
 **Estado:** publicada el 30 nov 2026; lo de abajo queda pendiente o sin medir.

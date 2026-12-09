@@ -5,7 +5,11 @@
 
 import { oklab, hex2rgb, rng, type RGB } from './inks';
 
-export type MapOpts = { keys: string[]; srcPaper: RGB; fill: boolean; nk: number; cover: number; seed: number };
+/** stable, boxHex (Lab v23.46): «white gaps» dealt stably (rendezvous by position), neighbours differ, small gaps first to go. */
+export type MapOpts = { keys: string[]; srcPaper: RGB; fill: boolean; nk: number; cover: number; seed: number; stable?: boolean; boxHex?: string[] | null };
+
+// the same colour twice in the box is not mistaken for one (Lab BOXdup)
+const boxDup = (b: string[] | null | undefined, j: number) => { if (!b) return 0; const hx = String(b[j]).toLowerCase(); let n = 0; for (let i = 0; i < j; i++) if (String(b[i]).toLowerCase() === hx) n++; return n; };
 /** ids: w × h RGBA (fill mode only); ori: oriW × oriH RGBA, rows = markers (XCOLOR's uOriRows). */
 export type MapsData = { w: number; h: number; ids: Uint8ClampedArray | null; ori: Uint8ClampedArray; oriW: number; oriH: number; rows: number };
 
@@ -14,7 +18,7 @@ export const mapSize = (W0: number, H0: number, fill: boolean): [number, number]
 	return [Math.max(8, Math.round(W0 * sc)), Math.max(8, Math.round(H0 * sc))];
 };
 
-export function regionCore(d: Uint8ClampedArray, w: number, h: number, { keys, srcPaper, fill, nk, cover, seed }: MapOpts): MapsData {
+export function regionCore(d: Uint8ClampedArray, w: number, h: number, { keys, srcPaper, fill, nk, cover, seed, stable = false, boxHex = null }: MapOpts): MapsData {
 	const P = oklab(srcPaper);
 	const id = new Int8Array(w * h).fill(-1), N = w * h;
 	if (!fill) {
@@ -33,7 +37,7 @@ export function regionCore(d: Uint8ClampedArray, w: number, h: number, { keys, s
 			if (px > 0) ln[i - 1] = 1; if (px < w - 1) ln[i + 1] = 1; if (py > 0) ln[i - w] = 1; if (py < h - 1) ln[i + w] = 1;
 		}
 		const comp = new Int32Array(N).fill(-1), stack = new Int32Array(N); const R = rng((seed | 0) * 977 + 13); let nc = 0;
-		const minA = Math.max(6, N * .00012);
+		const minA = Math.max(6, N * .00012); const regs: { c: number; mem: number[]; n: number; cx: number; cy: number }[] = [];
 		for (let s0 = 0; s0 < N; s0++) {
 			if (ln[s0] || comp[s0] >= 0) continue; let sp = 0; stack[sp++] = s0; comp[s0] = nc; const mem: number[] = []; let edge = false;
 			while (sp) {
@@ -41,11 +45,41 @@ export function regionCore(d: Uint8ClampedArray, w: number, h: number, { keys, s
 				if (px > 0 && !ln[p - 1] && comp[p - 1] < 0) { comp[p - 1] = nc; stack[sp++] = p - 1; } if (px < w - 1 && !ln[p + 1] && comp[p + 1] < 0) { comp[p + 1] = nc; stack[sp++] = p + 1; }
 				if (py > 0 && !ln[p - w] && comp[p - w] < 0) { comp[p - w] = nc; stack[sp++] = p - w; } if (py < h - 1 && !ln[p + w] && comp[p + w] < 0) { comp[p + w] = nc; stack[sp++] = p + w; }
 			}
-			nc++; const r1 = R(), r2 = R();
+			nc++;
+			if (stable) {
+				if (mem.length < minA || (edge && mem.length > N * .05)) continue; let sx = 0, sy = 0; for (const p of mem) { sx += p % w; sy += (p / w) | 0; }
+				regs.push({ c: nc - 1, mem, n: mem.length, cx: sx / mem.length / w, cy: sy / mem.length / h }); continue;
+			}
+			const r1 = R(), r2 = R();
 			if (mem.length < minA) continue;                       // crumbs between lines: nobody colours them
 			if (edge && mem.length > N * .05) continue;            // the open background (touching the border) stays white
 			if (r1 > cover) continue;                              // not everything gets coloured: it is chosen
 			const k = Math.min(nk - 1, Math.floor(r2 * nk)); for (const p of mem) id[p] = k;
+		}
+		// Lab v23.46 · STABLE deal: (1) each gap ranks the box colours by a fixed random of its position, the seed and the colour itself
+		// (rendezvous): a new colour only changes the gaps it wins, the rest stay; (2) neighbours (gaps on both sides of a line) do not
+		// repeat a colour if the box allows; (3) «Huecos coloreados» drops the small gaps first (area order). The line is the same as always.
+		if (stable && regs.length) {
+			const adj = new Map<number, Set<number>>(), addA = (a: number, b: number) => { if (a !== b) { let t = adj.get(a); if (!t) adj.set(a, t = new Set()); t.add(b); } };
+			for (let py = 3; py < h - 3; py += 2) for (let px = 3; px < w - 3; px += 2) {
+				const i = py * w + px; if (!ln[i]) continue; const seen: number[] = [];
+				for (let dy = -3; dy <= 3; dy += 3) for (let dx = -3; dx <= 3; dx += 3) { const j = i + dy * w + dx, c = comp[j]; if (c >= 0 && !ln[j] && !seen.includes(c)) seen.push(c); }
+				for (const a of seen) for (const b of seen) addA(a, b);
+			}
+			regs.sort((a, b) => b.n - a.n || a.c - b.c); const keep = Math.round(regs.length * cover);
+			const hsh = (x: number, y: number, str: string) => {
+				let v = Math.imul((x * 4096 | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((y * 4096 | 0) + (seed | 0) * 7919, 0xc2b2ae35);
+				for (let i = 0; i < str.length; i++) v = Math.imul(v ^ str.charCodeAt(i), 0x27d4eb2d); v ^= v >>> 15; return (v >>> 0) / 4294967296;
+			};
+			const BOX = (boxHex && boxHex.length ? boxHex : Array.from({ length: nk }, (_, j) => '#' + j)).slice(0, nk).map((hx, j) => hx.toLowerCase() + '·' + boxDup(boxHex, j)), got = new Map<number, number>();
+			regs.forEach((r, ri) => {
+				if (ri >= keep) return;
+				const cx = Math.round(r.cx * 40) / 40, cy = Math.round(r.cy * 40) / 40;   // the position, to 1/40 of the image: a pixel more or less does not move it
+				const pref = BOX.map((k, j) => [hsh(cx, cy, k), j] as [number, number]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+				const nb = adj.get(r.c), used = new Set<number>(); if (nb) for (const c of nb) { const v = got.get(c); if (v !== undefined) used.add(v); }
+				let k = pref.find(j => !used.has(j)); if (k === undefined) k = pref[0];
+				got.set(r.c, k); for (const p of r.mem) id[p] = k;
+			});
 		}
 		// the colour goes under the line (the toner covers it): no white slits between colour and line
 		for (let it = 0; it < 3; it++) {

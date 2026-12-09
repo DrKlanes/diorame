@@ -22,6 +22,8 @@ export type XeroxEngineParams = {
 	 *  speck replaces the grain cluster (the low stretch of «Tamaño de trama»). */
 	tone: number; body: number; gfine: number;
 	gens: number; genSpread: number; thr: number; grain: number; dust: number; fog: number; streak: number; hollow: number; band: number;
+	/** Lab v23.46 (XID uLay): 1 = glazes and every zone in the split (keys = all zones); 0 = the text of always. */
+	xlay: number;
 	hand: number; colorSmooth: number; sloppy: number; offset: number; wobble: number; cover: number; stroke: number; strokeAng: number; overlap: number; strength: number;
 	paper: string; paperTex: number; fibers: number; scanBlur: number; scanNoise: number; srcPaper: RGB;
 	/** Lab v23.17: «dry toner» (XGEN, XCOMP) only with hand colouring; 0 = the B/N toner of v23.16, unchanged. */
@@ -38,7 +40,7 @@ export type XeroxEngineParams = {
 export const XDEFAULTS: XeroxEngineParams = {
 	tech: 'xerox', printW: 240, pxmm: 11.8, seed: 1, tex: 0, smooth: .12, dark: .5, soft: .05, motion: 0, photo: 0, lpi: 40, photoAng: 45, lid: 0,
 	gens: 2, genSpread: .05, thr: .44, grain: .06, tone: 0, body: 0, gfine: 0, dust: .4, fog: .4, streak: .3, hollow: .35, band: .3,
-	hand: 0, markers: [], keys: null, colorSmooth: .6, sloppy: .5, offset: .8, wobble: .5, cover: 1, stroke: 5, strokeAng: 35, overlap: .34, strength: 1,
+	hand: 0, xlay: 0, markers: [], keys: null, colorSmooth: .6, sloppy: .5, offset: .8, wobble: .5, cover: 1, stroke: 5, strokeAng: 35, overlap: .34, strength: 1,
 	paper: '#f6f6f2', paperTex: .12, fibers: .1, scanBlur: .6, scanNoise: .3, srcPaper: [1, 1, 1],
 	tonerK: .75, tonerDry: 0, fast: .35, hairs: .4, scratch: .3, prints: .15, smear: .2, slop: .5, dry: .5, wobMm: .6, gran: .6, dryB: .3, bloom: .5,
 	regionMap: null, orientMap: null,
@@ -87,7 +89,7 @@ function xBase(x: XeroxSettings) {
 		hairs: gd(v => lerp(.1, 1, v)), scratch: lerp(0, .7, d), prints: lerp(0, .45, d), smear: lerp(0, .5, d),
 		slop: sl, dry: .5, fast: .35, wobMm: lerp(.3, 1.2, sl) * (x.hand === 'water' ? 1 - wf : 1), wFull: wf, gran: .6, dryB: .3, bloom: .5, gens: x.gens, photo: x.mode === 'photo' ? 1 : 0, lpi: xeroxLpi(x), photoAng: x.photoAng, motion: 0, lid: 0,
 		dust: gd(v => lerp(.05, 1, v)), fog: gd(v => lerp(.05, 1, v)), streak: lerp(0, .8, d), band: gd(v => lerp(.1, .8, v)), hollow: gd(v => lerp(.2, .7, v)), grain: gm ? xGrainG(x.screenSize) : xGrainAt(x.screenSize), gfine: gm ? xFineG(x.screenSize) : 0, thr: .44, genSpread: .05,
-		hand: x.hand === 'marker' ? 1 : x.hand === 'water' ? 2 : 0, offset: sd(0, v => lerp(.1, 2.2, v)), sloppy: lerp(.25, 1.2, sl), wobble: lerp(.2, .9, sl), cover: lerp(1, .75, sl),
+		hand: x.hand === 'marker' ? 1 : x.hand === 'water' ? 2 : 0, xlay: x.rv >= 2 ? 1 : 0, offset: sd(0, v => lerp(.1, 2.2, v)), sloppy: lerp(.25, 1.2, sl), wobble: lerp(.2, .9, sl), cover: lerp(1, .75, sl),
 		stroke: 5, strokeAng: 35, overlap: .28, strength: 1, colorSmooth: .25,
 		paper: pap.paper, fibers: pap.fibers, paperTex: pap.paperTex, smooth: .12,
 	};
