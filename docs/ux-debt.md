@@ -5,7 +5,7 @@ supuestas. Ninguna está planificada. Existen aquí para que, cuando el síntoma
 reaparezca, no se vuelva a diagnosticar desde cero.
 
 > Es el único registro vivo de deuda: desde el 30 nov 2026 recoge también lo que seguía abierto en el antiguo
-> `BACKLOG.md` (sección «Heredado del BACKLOG», al final). Última revisión completa: **v3.26.117**; las entradas de v3.27.x y v3.28.x (Super Riso, carga, exportación) se añadieron al cerrar cada versión, hasta v3.28.6; v3.29.0 (Formato y timelapse) en su sección; v3.29.3 (rotulador precalentado) en «Mientras una técnica compila en frío…».
+> `BACKLOG.md` (sección «Heredado del BACKLOG», al final). Última revisión completa: **v3.26.117**; las entradas de v3.27.x y v3.28.x (Super Riso, carga, exportación) se añadieron al cerrar cada versión, hasta v3.28.6; v3.29.0 (Formato y timelapse) en su sección; v3.29.3 (rotulador precalentado) en «Mientras una técnica compila en frío…»; v3.29.4 (mapas de Fotocopia en un worker) en «Fotocopia v2 … Lo que quedó abierto».
 
 ---
 
@@ -777,7 +777,12 @@ hecho (las cifras de G2 y G4 son del 25 nov: no se han vuelto a medir).
   hasta 53 más. En escritorio no se nota (1,3 ms de GPU de motor a 1366×1024). En iPad puede empujar Fotocopia al modo ligero o
   ir a tirones. Si pasa: reducir el aplanado de la textura a 5×5 en el nivel *preview*, o saltarlo en movimiento.
   **Visto por Moisés (9 dic 2026, iPad, v3.29.3):** en una escena compleja, con movimiento de cámara activado, Fotocopia va a golpes,
-  no fluida; ya pasaba antes de v3.29.3. Sin medir qué pasada lo causa (motor en GPU, mapas de CPU cada ~300 ms o nivel ligero).
+  no fluida; ya pasaba antes de v3.29.3. **Causa medida en escritorio y arreglada en v3.29.4:** los mapas de CPU de Fotocopia
+  (`xeroxMaps.ts`) bloqueaban el hilo principal 65–117 ms unas 3 veces por segundo en movimiento (335–349 ms con la CPU ×4); ahora
+  se calculan en un worker, idénticos byte a byte: 0 frames de más de 50 ms en escritorio (antes 11–14). [VERIFICADO escritorio;
+  POR CONFIRMAR iPad con el overlay de `?srdebug=1`, y `&srmapsync=1` para el camino de antes.] **Lo que puede quedar en el iPad:**
+  el nivel ligero imprime el efecto a 12 fotogramas por segundo como mucho en movimiento (diseño de v3.20.14, «Modo ligero»): eso
+  se ve a golpes por definición, aunque no haya bloqueos. Subirlo cambia el coste en GPU y es decisión de Moisés con datos del iPad.
 - **Stencil puede tener el damero de la textura de tinta** [POR CONFIRMAR]. `SCUT` umbraliza el mismo original que Fotocopia. En
   Diorame la celda de la textura mide ~1 px (poco visible); en el Lab, con un `.dior` acercado, varias. Sin mirar.
 - **Guardias G1–G4 en Diorame: sin hacer.** Existen en el Lab (`lab\tools\measure\guards\`). En la app solo corren

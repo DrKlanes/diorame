@@ -2,6 +2,9 @@
 // iPad, with the automatic "Medir" sequence controls. DOM, not canvas, so it never ends up in an
 // export or a recording. Only mounted behind ?srdebug=1.
 
+import { live } from './runtimeConfig';
+import { mapsStats } from './xeroxMaps';
+
 const SIZE = 2400;       // enough for 8 s at 300 fps
 const LIVE_WINDOW = 240; // what the live overlay shows
 
@@ -86,6 +89,13 @@ export function showResult(text: string): void {
 	resultEl.append(ta, row);
 }
 
+/** v3.29.4: Fotocopia's CPU maps (xeroxMaps.ts), last 5 s: ms on the main thread and in the worker, and refreshes per second. */
+function mapsLine(): string {
+	const now = performance.now(), n = mapsStats.at.filter(t => now - t < 5000).length;
+	const st = (a: number[]) => { const r = a.slice(-15); if (!r.length) return '–'; const s = [...r].sort((x, y) => x - y); return `p50 ${f(s[s.length >> 1], 0)} máx ${f(s[s.length - 1], 0)}`; };
+	return `mapas Fotocopia (${mapsStats.mode()}): hilo principal ${st(mapsStats.main)} ms · worker ${st(mapsStats.worker)} ms · ${f(n / 5)}/s`;
+}
+
 export function mountOverlay(onMeasure: () => void): void {
 	if (box || typeof document === 'undefined') return;
 	box = document.createElement('div');
@@ -106,7 +116,11 @@ export function mountOverlay(onMeasure: () => void): void {
 		statsEl.textContent = `${header}\n`
 			+ `fps ${f(s.fps)} · frame p50 ${f(s.frameP50)} p95 ${f(s.frameP95)} ms\n`
 			+ `SR p50 ${f(s.totalP50)} p95 ${f(s.totalP95)} ms (aplanado ${f(s.flatP50)} · subida ${f(s.uploadP50)} · mip ${f(s.mipP50)} · motor ${f(s.renderP50)} · vuelta ${f(s.backP50)})\n`
-			+ `GPU motor p50 ${f(s.gpuP50)} p95 ${f(s.gpuP95)} ms`;
+			+ `GPU motor p50 ${f(s.gpuP50)} p95 ${f(s.gpuP95)} ms
+`
+			+ `nivel ${live.level || '–'}${live.level === 'preview' ? ' (efecto ≤ 12/s en movimiento)' : ''} · ruta ${live.lastPath || '–'} · frames > 50 ms: ${ring.interval.slice(-LIVE_WINDOW).filter(v => v > 50).length}/${Math.min(LIVE_WINDOW, ring.interval.length)}
+`
+			+ mapsLine();
 		if (status && statusEl) statusEl.textContent = status;
 	}, 500);
 }
