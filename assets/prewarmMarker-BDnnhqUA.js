@@ -1,4 +1,4 @@
-import{m as k}from"./index-CX20o7jB.js";const R=17.2,y=`#version 300 es
+import{m as k}from"./index-B0-58pay.js";const R=17.2,y=`#version 300 es
 in vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`,a=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform vec2 uRes; uniform float uPxMm; uniform float uSeed;
@@ -36,7 +36,7 @@ vec3 oklabL(vec3 c){
   return vec3(.2104542553*l+.7936177850*m-.0040720468*s, 1.9779984951*l-2.4285922050*m+.4505937099*s, .0259040371*l+.7827717662*m-.8086757660*s); }`,o=`layout(location=0) out vec4 oA; layout(location=1) out vec4 oB;
 void put(inout vec4 A, inout vec4 B, int i, float v){ if(i<4) A[i]=v; else B[i-4]=v; }`,t=a+`uniform vec2 uOff; uniform vec2 uImg;
 vec2 gpx(){ return gl_FragCoord.xy+uOff; }
-`,N=a+o+`
+`,O=a+o+`
 uniform vec3 uInk[8]; uniform int uN; uniform vec3 uPaper; uniform float uMu;
 void main(){
   ivec2 f=ivec2(gl_FragCoord.xy); int Z=f.x/33, X=f.x-Z*33, Y=f.y;
@@ -73,7 +73,7 @@ void main(){
     acc+=c*ws*wr; wsum+=ws*wr; }
   vec3 cl=s2l(acc/wsum)/s2l(uSrcPaper)*uPaper;
   o=vec4(l2s(min(cl,vec3(1.))),1.);
-}`,O=a+o+`
+}`,N=a+o+`
 uniform sampler2D uPrep, uSetA, uSetB; uniform int uN; uniform float uMinDot;
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes; vec3 c=clamp(texture(uPrep,uv).rgb,0.,1.)*32.;
@@ -467,11 +467,12 @@ float waterF(int i, vec2 p, vec2 pm, float fi, out float cov){
   w+=(vec2(vnoise(p/1.3+fi*3.),vnoise(p/1.3+fi*5.))-.5)*.45+(vec2(vnoise(p/.35+fi),vnoise(p/.35+fi+2.))-.5)*.12;
   vec2 q=p+w*uWobMm;
   float m=mkW(i,q);
+  float px=1./uPxMm; vec2 gm=vec2(mkW(i,q+vec2(px,0.))-mkW(i,q-vec2(px,0.)), mkW(i,q+vec2(0.,px))-mkW(i,q-vec2(0.,px)))*.5;   // cambio del campo por píxel
+  cov=mix(smoothstep(.47,.53,m), clamp(.5+(m-.5)/max(length(gm),1e-3),0.,1.), uFull);   // un píxel de rampa, a cualquier resolución
+  if(cov<=0.) return 0.;   // v23.45: sin cobertura no pinta (D*=cov) y no se leen las 18 muestras del cerco: mismos píxeles, XCOLOR −23 % de GPU
   float avg=0., avgS=0.;
   for(int a=0;a<8;a++){ float an=float(a)*.7853982+fi; vec2 o=vec2(cos(an),sin(an)); avg+=mkW(i,q+o*1.1); avgS+=mkW(i,q+o*.35); }
   avg/=8.; avgS/=8.;
-  float px=1./uPxMm; vec2 gm=vec2(mkW(i,q+vec2(px,0.))-mkW(i,q-vec2(px,0.)), mkW(i,q+vec2(0.,px))-mkW(i,q-vec2(0.,px)))*.5;   // cambio del campo por píxel
-  cov=mix(smoothstep(.47,.53,m), clamp(.5+(m-.5)/max(length(gm),1e-3),0.,1.), uFull);   // un píxel de rampa, a cualquier resolución
   float rim=clamp((m-avg)*2.2,0.,1.)*cov;
   float line=clamp((m-avgS)*5.,0.,1.)*cov;
   float gy=mkW(i,q+vec2(0.,1.))-mkW(i,q-vec2(0.,1.)); float pool=clamp(-gy*1.4,0.,1.);
@@ -707,4 +708,4 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm;
     dT*=1.-uBand*.05*smoothstep(.4,.9,vnoise(vec2(mm.x/9.,.5))); }                     // bandas claras en la dirección de avance
   vec3 toner=vec3(1.,1.,1.08)*mix(.045,.0018,uTonerK)*(1.+.6*vnoise(mat2(.6,.8,-.8,.6)*mm/.028));    // negro del tóner: de gris gastado a negro profundo
   c=uTDry>.5 ? mix(cp, toner*mix(vec3(1.),T,.04), clamp(dT,0.,1.)) : mix(cp, toner*mix(vec3(1.),T,.04), clamp(dT,0.,1.)*.995);   // el tóner tapa; el color encima apenas lo tiñe
-  o=vec4(l2s(min(c,vec3(1.))),1.); }`;let s=!1;const h=typeof navigator<"u"&&(navigator.maxTouchPoints>0||/iPad|iPhone|Android/.test(navigator.userAgent));function b(e){s||h||!e||(s=!0,e.getExtension("KHR_parallel_shader_compile")&&L(y,[w,S,A,B,q,F,M,D,j,P]))}function T(e,r){if(e.technique==="xerox"&&k(e)===1){s=!0;return}b(r)}function E(){if(s||h)return;let e=null;try{e=document.createElement("canvas").getContext("webgl2")}catch{}b(e),e?.getExtension("WEBGL_lose_context")?.loseContext()}const K=Object.freeze(Object.defineProperty({__proto__:null,prewarmMarker:T,prewarmMarkerAtIdle:E},Symbol.toStringTag,{value:"Module"}));export{R as E,X as F,t as H,o as M,x as O,y as V,P as a,j as b,D as c,M as d,F as e,q as f,B as g,H as h,I as i,A as j,W as k,S as l,G as m,w as n,N as o,O as p,_ as q,T as r,U as s,K as t,L as w};
+  o=vec4(l2s(min(c,vec3(1.))),1.); }`;let s=!1;const h=typeof navigator<"u"&&(navigator.maxTouchPoints>0||/iPad|iPhone|Android/.test(navigator.userAgent));function b(e){s||h||!e||(s=!0,e.getExtension("KHR_parallel_shader_compile")&&L(y,[w,S,A,B,q,F,M,D,j,P]))}function T(e,r){if(e.technique==="xerox"&&k(e)===1){s=!0;return}b(r)}function E(){if(s||h)return;let e=null;try{e=document.createElement("canvas").getContext("webgl2")}catch{}b(e),e?.getExtension("WEBGL_lose_context")?.loseContext()}const K=Object.freeze(Object.defineProperty({__proto__:null,prewarmMarker:T,prewarmMarkerAtIdle:E},Symbol.toStringTag,{value:"Module"}));export{R as E,X as F,t as H,o as M,x as O,y as V,P as a,j as b,D as c,M as d,F as e,q as f,B as g,H as h,I as i,A as j,W as k,S as l,G as m,w as n,O as o,N as p,_ as q,T as r,U as s,K as t,L as w};
