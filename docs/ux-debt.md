@@ -783,8 +783,9 @@ hecho (las cifras de G2 y G4 son del 25 nov: no se han vuelto a medir).
   POR CONFIRMAR iPad con el overlay de `?srdebug=1`, y `&srmapsync=1` para el camino de antes.] **Lo que puede quedar en el iPad:**
   el nivel ligero imprime el efecto a 12 fotogramas por segundo como mucho en movimiento (diseño de v3.20.14, «Modo ligero»): eso
   se ve a golpes por definición, aunque no haya bloqueos. Subirlo cambia el coste en GPU y es decisión de Moisés con datos del iPad.
-- **Stencil puede tener el damero de la textura de tinta** [POR CONFIRMAR]. `SCUT` umbraliza el mismo original que Fotocopia. En
-  Diorame la celda de la textura mide ~1 px (poco visible); en el Lab, con un `.dior` acercado, varias. Sin mirar.
+- **Stencil puede tener el damero de la textura de tinta** — causa quitada en v3.29.5. La textura de tinta era ruido binario por
+  píxel ampliado nearest (bloques de S×S px en HQ y en el Lab); ahora es ruido de valor orgánico generado a resolución física.
+  El Lab lo recibe con `dior-render.js` en cuanto se despliega. Stencil y Fotocopia sobre el original nuevo, sin mirar a ojo.
 - **Guardias G1–G4 en Diorame: sin hacer.** Existen en el Lab (`lab\tools\measure\guards\`). En la app solo corren
   `__superRisoHash` y `__markerEdgeCheck`. Falta la hoja sintética como `.dior` o dibujada por puntero.
 - **Las huellas `…-hq2` de `__superRisoHash` no son estables** [VERIFICADO]: `riso/forward-hq2` y `riso-fanzine/forward-hq2`

@@ -5,7 +5,7 @@
 // Not covered here: the pixels of a whole renderFrame (browser check: example scene → Cine → Super Riso → PNG twice).
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { createInkTexture, createGrainNoise } from '../src/utils/canvasUtils';
-import { seededRandom, INK_TEXTURE_SEED, GRAIN_FRAME_SEED } from '../src/utils/seededRandom';
+import { seededRandom, GRAIN_FRAME_SEED } from '../src/utils/seededRandom';
 import { applyGrain, applyGrunge } from '../src/components/strata/canvas/postProcessing';
 import { createParticles } from '../src/components/strata/canvas/renderParticles';
 
@@ -51,14 +51,26 @@ describe('ink texture and grain noise: fixed seeds', () => {
 		expect(spy).toHaveBeenCalledTimes(2); // only the two calls above
 	});
 
-	it('the ink texture is mulberry32 under seed 1, the seed the Lab passes to renderDior', () => {
-		const r = seededRandom(INK_TEXTURE_SEED);
-		const expected = Array.from({ length: 256 * 256 }, () => (r() < 0.3 ? (15 << 24) >>> 0 : 0));
-		expect(bytes(createInkTexture())).toEqual(expected);
+	// v3.29.4 (variant C): organic value noise, not binary pixel noise. It must stay a continuous field (no two-level
+	// «checkerboard»), keep the old mean darkening (0.3 · 15 = 4.5 / 255) and be the same field at any cell.
+	const alphas = (c: unknown) => bytes(c).map(px => px >>> 24);
+	const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+
+	it('the ink texture is a continuous field with the old mean darkening, not two levels', () => {
+		const a = alphas(createInkTexture());
+		expect(a.length).toBe(256 * 256);
+		expect(new Set(a).size).toBeGreaterThan(5);
+		expect(Math.abs(mean(a) - 4.5)).toBeLessThan(0.6);
 	});
 
-	it('an HQ export (cell 2) upscales the same texture', () => {
-		expect(bytes(createInkTexture(2))).toEqual(bytes(createInkTexture(1)));
+	it('an HQ export (cell 2) draws the same field at twice the pixels, never upscaled nearest', () => {
+		const one = alphas(createInkTexture(1)), two = alphas(createInkTexture(2));
+		expect(two.length).toBe(512 * 512);
+		expect(Math.abs(mean(two) - mean(one))).toBeLessThan(0.1);
+		// Nearest upscaling would repeat every value in 2×2 blocks: count rows equal to the row above.
+		let equalRows = 0;
+		for (let y = 1; y < 512; y += 2) if (two.slice(y * 512, y * 512 + 512).join() === two.slice((y - 1) * 512, y * 512).join()) equalRows++;
+		expect(equalRows).toBeLessThan(10);
 	});
 
 	it('the grain noise is the same on every call, without reading Math.random', () => {
