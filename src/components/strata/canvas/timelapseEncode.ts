@@ -40,15 +40,17 @@ export type Mp4Writer = {
 };
 
 /** An MP4 (H.264, fast start) fed from `canvas`, one constant-rate frame per `add`. */
-export async function createMp4Writer(canvas: HTMLCanvasElement, codec: string, fps = TIMELAPSE_FPS): Promise<Mp4Writer> {
+export async function createMp4Writer(canvas: HTMLCanvasElement, codec: string, fps = TIMELAPSE_FPS, bitrate?: number): Promise<Mp4Writer> {
 	// Destructured right on the import(): that is what lets Rollup tree-shake the dynamic chunk to the MP4 muxer.
-	const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, QUALITY_HIGH } = await import('mediabunny');
+	const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, QUALITY_HIGH, Quality } = await import('mediabunny');
 	const target = new BufferTarget();
 	const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
 	const source = new CanvasSource(canvas, {
 		codec: 'avc',
 		fullCodecString: codec,
-		quality: QUALITY_HIGH,
+		// CINEMA video (v3.29.9): an explicit bitrate. Its riso grain changes every frame: quality-driven encoding (measured with
+		// QUALITY_VERY_HIGH, Chrome) wrote 47 MB for 5 s at 1280 × 960 — 30 s of iPad video would not fit in its memory. The timelapse stays as it was.
+		quality: bitrate ? new Quality({ bitrate, bitrateMode: 'variable' }) : QUALITY_HIGH,
 		latencyMode: 'quality',
 	});
 	output.addVideoTrack(source, { frameRate: fps });

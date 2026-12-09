@@ -4,7 +4,9 @@ import type { TimelapseProgressInfo } from './timelapse';
 // useSyncExternalStore — the export runs outside React (timelapseExport.ts), frame by frame.
 // v3.25.20: the fraction and the time left come from the engine's work model (shapes rendered, not frames).
 
-export type TimelapseProgressState = TimelapseProgressInfo & { canceling: boolean };
+// v3.29.9: the CINEMA video (cinemaVideoExport.ts) reports through the same store; `kind` picks the modal's title.
+export type ProgressKind = 'timelapse' | 'video';
+export type TimelapseProgressState = TimelapseProgressInfo & { canceling: boolean; kind: ProgressKind };
 
 let current: TimelapseProgressState | null = null;
 let controller: AbortController | null = null;
@@ -18,9 +20,9 @@ export const timelapseProgress = {
 		return () => { listeners.delete(listener); };
 	},
 	get: (): TimelapseProgressState | null => current,
-	start(c: AbortController): void {
+	start(c: AbortController, kind: ProgressKind): void {
 		controller = c;
-		current = { done: 0, total: 0, fraction: 0, etaMs: null, canceling: false };
+		current = { done: 0, total: 0, fraction: 0, etaMs: null, canceling: false, kind };
 		emit();
 	},
 	/** At most ~10 updates a second (React re-renders the modal on each), and always the last one. */

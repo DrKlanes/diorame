@@ -19,6 +19,8 @@ const EXPORT_CONFIG: Record<ExportType, { icon: string; labelKey: string }> = {
 	'gif':          { icon: 'bounce', labelKey: 'modal.export.gif'         },
 	// Never shown: the timelapse has its own modal with real progress and Cancel (TimelapseProgressV2, App.tsx).
 	'timelapse':    { icon: 'record', labelKey: 'modal.timelapse.title'    },
+	// Shown only while Super Riso compiles before the clip starts; then TimelapseProgressV2 (kind 'video') takes over.
+	'video':        { icon: 'record', labelKey: 'modal.video.title'        },
 };
 
 // ── ExportProgressV2 ──────────────────────────────────────────────────────────

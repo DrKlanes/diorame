@@ -22,6 +22,7 @@ import { generateRisoGrain } from './canvas/postProcessing';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
 import { exportAsPNG, exportAsMP4 } from './canvas/exportHandlers';
 import { exportAsTimelapse } from './canvas/timelapseExport';
+import { exportAsCinemaVideo } from './canvas/cinemaVideoExport';
 import { registerThumbnailSource } from './canvas/projectThumbnail';
 import { exportAsSVG } from './canvas/svgExport';
 import { renderAnimationFrames } from './canvas/animationExportRender';
@@ -500,7 +501,30 @@ export const StrataCanvas = () => {
 				}, onFinish, t)
 			);
 		};
-		const framed = state.exportRequest === 'png' ? png : state.exportRequest === 'png-sequence' ? pngSequence : state.exportRequest === 'gif' ? gif : state.exportRequest === 'mp4' ? mp4 : null;
+		const video = () => {
+			// CINEMA video rendered frame by frame (v3.29.9, canvas/cinemaVideo.ts): the snapshot of the GIF, plus the live
+			// camera's clock and orbit, only read, for a clip that starts where the view is now.
+			exportAsCinemaVideo({
+				state: exportState(),
+				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
+				sortedZs: sortedZsRef.current,
+				camera: { ...cameraRef.current },
+				w: containerRef.current?.clientWidth ?? canvas.width,
+				h: containerRef.current?.clientHeight ?? canvas.height,
+				paperImg: paperImgRef.current,
+				risoGrain: risoGrainRef.current,
+				grungeImg: grungeImgRef.current,
+				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same (v3.28.5)
+				noiseCanvas: noiseCanvasRef.current,
+				shapePattern: shapePatternRef.current,
+				getActiveZ,
+			}, {
+				accumulatedTime: accumulatedTimeRef.current,
+				accumulatedHandheldTime: accumulatedHandheldTimeRef.current,
+				orbit: { ...orbitRef.current },
+			}, state.projectName, onFinish, t, missedSuperRiso);
+		};
+		const framed = state.exportRequest === 'png' ? png : state.exportRequest === 'png-sequence' ? pngSequence : state.exportRequest === 'gif' ? gif : state.exportRequest === 'mp4' ? mp4 : state.exportRequest === 'video' ? video : null;
 		if (framed) return whenSuperRisoExportReady(stateRef.current, framed, onFinish);
 	}, [state.exportRequest, dispatch, state.shapes, state.projectName, t]);
 

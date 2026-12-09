@@ -7,6 +7,7 @@ import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
 import { MobileBlockScreenV2, ExportProgressV2, WelcomeModalV2, TourModalV2 } from './components/strata/modals';
 import { TimelapseProgressV2 } from './components/strata/modals/TimelapseProgressV2';
+import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { PreviewPage } from './preview/PreviewPage';
@@ -27,6 +28,9 @@ import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 function AppContent() {
   const { state, dispatch } = useStrata();
+  // The CINEMA video (v3.29.9) shows the timelapse's progress modal once its frames start (until then, a Super Riso wait
+  // shows in ExportProgressV2).
+  const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
   const loadExampleScene = useLoadExampleScene();
   const isStandalone = useIsStandalone();
   const [autosaveData, setAutosaveData] = useState<any>(null);
@@ -188,11 +192,11 @@ function AppContent() {
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />
       <ExportProgressV2
-        open={state.isExporting && state.exportRequest !== 'timelapse'}
+        open={state.isExporting && state.exportRequest !== 'timelapse' && !(state.exportRequest === 'video' && encoding)}
         exportType={state.exportRequest ?? 'png'}
         dark={state.isDarkMode}
       />
-      <TimelapseProgressV2 open={state.exportRequest === 'timelapse'} dark={state.isDarkMode} />
+      <TimelapseProgressV2 open={state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding)} dark={state.isDarkMode} />
     </div>
   );
 }

@@ -1,0 +1,76 @@
+import { toast } from 'sonner@2.0.3';
+import { exportSuccessToast } from './exportSuccessToast';
+import { playSound } from '../../../utils/soundManager';
+import { downloadBlob } from '../../../utils/downloadBlob';
+import { analytics } from '../../../analytics/analytics';
+import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
+import { projectFileStem } from '../../../utils/projectMeta';
+import { renderCinemaVideo, videoSize, type LiveCameraClock, type VideoStart } from './cinemaVideo';
+import { timelapseProgress } from './timelapseProgress';
+import { keepScreenAwake, type WakeLockLike } from './timelapseExport';
+import type { AnimationExportRenderOptions } from './animationExportRender';
+import type { TranslationParams } from '../../../i18n';
+import type { Waypoint } from '../../../types/strataTypes';
+
+type TFunction = (key: string, params?: TranslationParams) => string;
+
+/** What the menu chose (CinemaVideoSection): set before REQUEST_EXPORT 'video', consumed by the export. */
+export type CinemaVideoRequest = { long: number; fps: number; duration: number; loops: number; start: VideoStart };
+
+let _next: CinemaVideoRequest | null = null;
+
+export function setNextCinemaVideo(request: CinemaVideoRequest): void {
+	_next = request;
+}
+
+/**
+ * «Vídeo» of CINEMA (v3.29.9): the clip rendered frame by frame (cinemaVideo.ts) into an MP4, with the progress modal of the
+ * timelapse (kind 'video') and the screen kept awake. Whatever happens — done, canceled, failed — the lock is released, the
+ * progress closes and onFinish runs. `missedSuperRiso`: Super Riso failed on a frame → no file (SuperRisoHealth says why).
+ */
+export async function exportAsCinemaVideo(
+	options: AnimationExportRenderOptions & { waypoints?: Waypoint[] },
+	live: LiveCameraClock,
+	projectName: string,
+	onFinish: () => void,
+	t: TFunction,
+	missedSuperRiso: () => boolean,
+): Promise<void> {
+	const request = _next;
+	_next = null;
+	const controller = new AbortController();
+	let lock: WakeLockLike | null = null;
+	try {
+		if (!request) throw new Error('video: no request');
+		const size = videoSize(options.w, options.h, request.long);
+		timelapseProgress.start(controller, 'video');
+		lock = await keepScreenAwake();
+		const blob = await renderCinemaVideo(options, {
+			...size,
+			fps: request.fps,
+			duration: request.duration,
+			loops: request.loops,
+			start: request.start,
+			live,
+			signal: controller.signal,
+			onProgress: info => timelapseProgress.update(info),
+		});
+		if (missedSuperRiso()) return;
+		const displayName = projectName === UNTITLED_PROJECT_SENTINEL ? t('topbar.file.untitledProject') : projectName;
+		downloadBlob(blob, `${projectFileStem(displayName)}.mp4`);
+		exportSuccessToast(t, t('toast.export.video.successTitle'), t('toast.export.video.successDesc'), 2500);
+		playSound('success');
+		analytics.exported(options.state.isAnimationMode ? 'video_animation' : 'video', options.state.mode);
+	} catch (e) {
+		if (e instanceof DOMException && e.name === 'AbortError') {
+			toast(t('toast.export.video.canceled'), { duration: 2000 });
+		} else {
+			console.error('Export video failed', e);
+			toast.error(t('toast.export.video.errorTitle'), { description: t('common.pleaseRetry'), duration: 3000 });
+		}
+	} finally {
+		if (lock) await lock.release().catch(() => {});
+		timelapseProgress.end();
+		onFinish();
+	}
+}

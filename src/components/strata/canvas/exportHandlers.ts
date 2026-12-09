@@ -206,6 +206,17 @@ export const exportAsPNG = (
  */
 const STATIC_RECORD_MS = 6000;
 
+// v3.29.9: the length chosen in the menu for the live recording (CinemaVideoSection's fallback where no H.264 encoder
+// exists). Consumed by the next exportAsMP4 of a static scene; null = STATIC_RECORD_MS, as before.
+let _nextRecordingMs: number | null = null;
+
+export function setNextRecordingSeconds(seconds: number): void {
+	_nextRecordingMs = seconds * 1000;
+}
+
+// v3.29.9: an explicit bitrate. Without it the browser chose one too low for the riso grain, which changes every frame.
+const RECORD_BITS_PER_SECOND = 16_000_000;
+
 /**
  * Pre-roll before recorder.start in animation mode. Lets React commit the
  * reset-to-first-frame dispatch and the RAF repaint frame[0] before capture
@@ -262,6 +273,8 @@ export const exportAsMP4 = (
 	watchSuperRiso?: (onFail: () => void) => () => void,
 ): void => {
 	let unwatch: (() => void) | undefined;
+	const recordMs = _nextRecordingMs ?? STATIC_RECORD_MS;
+	_nextRecordingMs = null;
 	try {
 		const stream = canvas.captureStream(60);
 		let mimeType = 'video/webm;codecs=vp9';
@@ -272,7 +285,7 @@ export const exportAsMP4 = (
 			mimeType = 'video/mp4'; ext = 'mp4';
 		}
 
-		const recorder = new MediaRecorder(stream, { mimeType });
+		const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: RECORD_BITS_PER_SECOND });
 		recordedChunksRef.current = [];
 		let failed = false;
 		let timer: ReturnType<typeof setTimeout> | null = null;
@@ -323,7 +336,7 @@ export const exportAsMP4 = (
 			}, ANIMATION_SETTLE_MS);
 		} else {
 			recorder.start();
-			timer = setTimeout(() => { recorder.stop(); }, STATIC_RECORD_MS);
+			timer = setTimeout(() => { recorder.stop(); }, recordMs);
 		}
 	} catch (e) {
 		console.error("Export MP4 failed", e);

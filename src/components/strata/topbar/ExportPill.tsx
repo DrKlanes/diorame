@@ -13,6 +13,7 @@ import { ExportGroupHeader, ExportGroupRow, ExportSeparator } from './exportMenu
 import { DrawCaptureSection, readPngBackground, savePngBackground, type DrawFraming, type DrawOutput } from './DrawCaptureSection';
 import { FlatCaptureSection } from './FlatCaptureSection';
 import { TimelapseSection } from './TimelapseSection';
+import { CinemaVideoSection } from './CinemaVideoSection';
 import { isFlatView } from '../../../utils/flatView';
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -68,13 +69,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 		close();
 	};
 
-	// Video (CINEMA, no anim): direct MP4
-	const handleVideoDirect = () => {
-		dispatch({ type: 'REQUEST_EXPORT', payload: 'mp4' });
-		close();
-	};
-
-	// Video (CINEMA, anim): set loops then MP4
+	// Video (DRAW, anim): set loops then MP4. CINEMA's video has its own section (CinemaVideoSection, v3.29.9).
 	const handleVideoAnim = (loops: number) => {
 		dispatch({ type: 'SET_ANIMATION_EXPORT_LOOPS', payload: loops });
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'mp4' });
@@ -254,26 +249,17 @@ export function ExportPill({ dark }: ExportPillProps) {
 						<ExportSeparator dark={dark} />
 						<ExportGroupHeader label={t('topbar.export.group.motion')} dark={dark} />
 
-						{!isAnim && (
-							<DiSelectorOption title={t('topbar.record.video')} onSelect={handleVideoDirect} />
-						)}
+						{/* v3.29.9: the clip rendered frame by frame, with its settings (length, start, rate, size). */}
+						<ExportGroupRow
+							title={t('topbar.record.video')}
+							dark={dark}
+							expanded={sub === 'video'}
+							onToggle={() => toggleSub('video')}
+						/>
+						{sub === 'video' && <CinemaVideoSection dark={dark} close={close} />}
 
 						{isAnim && (
 							<>
-								<ExportGroupRow
-									title={t('topbar.record.video')}
-									dark={dark}
-									expanded={sub === 'video'}
-									onToggle={() => toggleSub('video')}
-								/>
-								{sub === 'video' && (
-									<>
-										<DiSelectorOption title="×1" description={t('topbar.record.videoLoop1Desc')} onSelect={() => handleVideoAnim(1)} />
-										<DiSelectorOption title="×3" description={t('topbar.record.videoLoop2Desc')} onSelect={() => handleVideoAnim(3)} />
-										<DiSelectorOption title="×6" description={t('topbar.record.videoLoop3Desc')} onSelect={() => handleVideoAnim(6)} />
-									</>
-								)}
-
 								<ExportGroupRow
 									title="GIF"
 									dark={dark}

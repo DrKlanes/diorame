@@ -994,7 +994,14 @@ El SVG exporta coordenadas crudas por capa, **sin paralaje**, con el bbox de tod
 Graba el canvas vivo (`captureStream`); el marco se oculta mientras se exporta, así que sale la vista entera.
 
 ### Formato en CINEMA
-El marco es solo de DRAW: en CINEMA se oculta y los exports de CINEMA no lo usan. Sin diseñar.
+El marco es solo de DRAW: en CINEMA se oculta y los exports de CINEMA no lo usan, salvo la vista plana. Propuesta y GO de Moisés (9 dic 2026): pista P2 de `docs/cinema-video-proposal.md`, en curso.
+
+### Vídeo de CINE offline (v3.29.9): lo que queda
+- **Sin probar [POR CONFIRMAR]:** el modo animación de dibujos en el navegador, la ruta sin H.264 (grabación en tiempo real con duración elegible) y el iPad (memoria a 1920, tiempo de render).
+- **El RAF vivo de CINE sigue renderizando mientras se exporta:** compite por la CPU/GPU con el render del vídeo. Pausarlo es núcleo (GO).
+- **Un vídeo cancelado deja vivo el motor de exportación de Super Riso** hasta la siguiente exportación (se crea en el índice 0 y se destruye tras el último fotograma del contrato `exportFrame`).
+- **Las partículas avanzan por render, no por tiempo:** a 30 fps van a la mitad de velocidad que en vivo a 60.
+- **La landing recomienda grabar la pantalla** (FAQ, en y es): con el vídeo offline deja de ser la recomendación. Se cambia desde la landing, no desde la app.
 
 ### Caché de capas en el bucle vivo (núcleo, GO explícito)
 DRAW repinta todas las formas de todas las capas visibles en cada rAF que no esté en reposo. El coste va con los **puntos** (≈ 80 ns/punto en escritorio antes de 3.25.6; −30–40 % después). Con trazos de pincel sintéticos (~235 puntos) 2 000 trazos no llegan a 50 fps ni en escritorio. Queda una salida: **caché de capas no activas** en bitmap (al dibujar solo se repinta la activa; pan/zoom invalidan). El timelapse ya tiene su caché por capa, pero es del export, no del bucle vivo. Pendiente: números del iPad con `?perf=1` y un dibujo real.

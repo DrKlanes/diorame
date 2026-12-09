@@ -39,7 +39,7 @@ export function TimelapseProgressV2({ open, dark }: TimelapseProgressV2Props) {
 				<div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
 					<Ico name="record" size={16} color={T.purple} style={{ animation: 'ico-pulse 1.5s ease-in-out infinite' }} />
 					<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: labelColor }}>
-						{t('modal.timelapse.title')}
+						{progress?.kind === 'video' ? t('modal.video.title') : t('modal.timelapse.title')}
 					</span>
 					<div style={{ flex: 1 }} />
 					<span style={{ ...numeric, width: 36, textAlign: 'right' as const }}>{pct}%</span>

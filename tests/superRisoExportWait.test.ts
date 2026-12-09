@@ -185,11 +185,11 @@ describe('super riso export wait', () => {
 		expect(fxAtClick(sameFx, atClick)).toBe(sameFx);
 	});
 
-	it('the export effect of the canvas takes the FX of the click for PNG, PNG sequence and GIF', () => {
+	it('the export effect of the canvas takes the FX of the click for PNG, PNG sequence, GIF and the CINEMA video', () => {
 		const src = readFileSync(new URL('../src/components/strata/StrataCanvas.tsx', import.meta.url), 'utf8');
 		const effect = src.slice(src.indexOf('// --- Export Handling ---'), src.indexOf('// Thumbnail of the .dior'));
 		expect(effect).toContain('const exportState = () => fxAtClick(stateRef.current, state);');
-		expect(effect.match(/state: exportState\(\),/g)).toHaveLength(3);
+		expect(effect.match(/state: exportState\(\),/g)).toHaveLength(4);
 		expect(effect.match(/state: stateRef\.current,/g)).toHaveLength(1);   // the timelapse: DRAW, no FX, runs at once
 	});
 

@@ -1,0 +1,125 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { DiSegmentControl } from '../../../design-system';
+import { useStrata } from '../StrataContext';
+import { ExportHelper, ExportPrimary } from './exportConfigParts';
+import { ExportGroupHeader } from './exportMenuParts';
+import { useTranslation } from '../../../i18n';
+import { setNextCinemaVideo } from '../canvas/cinemaVideoExport';
+import { setNextRecordingSeconds } from '../canvas/exportHandlers';
+import { videoFrameCount, videoSize, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoStart } from '../canvas/cinemaVideo';
+import { timelapseCodec } from '../canvas/timelapseEncode';
+import { isTouchDevice } from '../../../utils/formatExport';
+
+// Remembered between exports (per-viewer convenience, like the timelapse's choices).
+const PREFS_KEY = 'diorame-video-prefs';
+type Prefs = { duration: number; loops: number; start: VideoStart; fps: number; long: number };
+// Touch devices: up to 1920 (memory: the MP4 is assembled in RAM, docs/cinema-video-proposal.md §4); 4K on desktop only.
+const longSides = (): readonly number[] => (isTouchDevice() ? VIDEO_LONG_SIDES.filter(l => l <= 1920) : VIDEO_LONG_SIDES);
+const defaults = (): Prefs => ({ duration: VIDEO_DURATIONS[0], loops: VIDEO_LOOPS[0], start: 'start', fps: VIDEO_RATES[0], long: 1920 });
+const readPrefs = (): Prefs => {
+	const d = defaults();
+	try {
+		const p = JSON.parse(window.localStorage.getItem(PREFS_KEY) || '{}');
+		return {
+			duration: VIDEO_DURATIONS.includes(p.duration) ? p.duration : d.duration,
+			loops: VIDEO_LOOPS.includes(p.loops) ? p.loops : d.loops,
+			start: p.start === 'now' ? 'now' : 'start',
+			fps: VIDEO_RATES.includes(p.fps) ? p.fps : d.fps,
+			long: longSides().includes(p.long) ? p.long : d.long,
+		};
+	} catch (_) { return d; }
+};
+const savePrefs = (p: Prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (_) { /* not remembered */ } };
+
+/**
+ * «Vídeo» under «Movimiento» in the CINEMA export menu (v3.29.9): the clip rendered frame by frame (canvas/cinemaVideo.ts).
+ * Length (seconds, or flipbook loops in animation), start, rate and size (long side, the canvas' aspect), and one primary
+ * button with the real size under it. Sizes are probed with VideoEncoder.isConfigSupported (H.264). Where none can be
+ * encoded, the section falls back to recording the live canvas (MediaRecorder) for the chosen length.
+ */
+export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () => void }) {
+	const { state, dispatch } = useStrata();
+	const { t, language } = useTranslation();
+	const [prefs, setPrefs] = useState<Prefs>(readPrefs);
+	const update = (p: Partial<Prefs>) => setPrefs(prev => { const next = { ...prev, ...p }; savePrefs(next); return next; });
+	const isAnim = state.isAnimationMode;
+	const { w, h } = state.viewportSize;
+
+	const sizes = useMemo(() => (w > 0 && h > 0 ? longSides().map(long => ({ long, ...videoSize(w, h, long) })) : []), [w, h]);
+	const [support, setSupport] = useState<Record<string, boolean>>({});
+	const key = (s: { width: number; height: number }, fps: number) => `${s.width}x${s.height}@${fps}`;
+	useEffect(() => {
+		let alive = true;
+		for (const s of sizes) {
+			const k = key(s, prefs.fps);
+			if (support[k] !== undefined) continue;
+			timelapseCodec(s.width, s.height, prefs.fps).then(codec => { if (alive) setSupport(prev => ({ ...prev, [k]: codec !== null })); });
+		}
+		return () => { alive = false; };
+	}, [sizes, prefs.fps]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	const probed = sizes.length > 0 && sizes.every(s => support[key(s, prefs.fps)] !== undefined);
+	const unsupported = typeof VideoEncoder === 'undefined' || (probed && sizes.every(s => !support[key(s, prefs.fps)]));
+
+	const segment = <V extends string | number,>(label: string, options: { value: V; label: string }[], value: V, onChange: (v: V) => void) => (
+		<>
+			<ExportGroupHeader label={label} dark={dark} />
+			<div style={{ padding: '2px 10px 6px' }}>
+				<DiSegmentControl<V> options={options} value={value} onChange={onChange} dark={dark} small />
+			</div>
+		</>
+	);
+	const length = isAnim
+		? segment(t('topbar.video.loops'), VIDEO_LOOPS.map(n => ({ value: n, label: `×${n}` })), prefs.loops, n => update({ loops: n }))
+		: segment(t('topbar.timelapse.duration'), VIDEO_DURATIONS.map(d => ({ value: d, label: t('topbar.timelapse.seconds', { n: d }) })), prefs.duration, d => update({ duration: d }));
+
+	// No H.264 encoder here: the live recording of before, with the chosen length.
+	if (unsupported) {
+		const record = () => {
+			if (isAnim) dispatch({ type: 'SET_ANIMATION_EXPORT_LOOPS', payload: prefs.loops });
+			else setNextRecordingSeconds(prefs.duration);
+			dispatch({ type: 'REQUEST_EXPORT', payload: 'mp4' });
+			close();
+		};
+		return (
+			<>
+				<ExportHelper dark={dark}>{t('topbar.video.liveFallback')}</ExportHelper>
+				{length}
+				<ExportPrimary label={t('topbar.video.record')} summary={t('topbar.video.liveSummary')} dark={dark} onExport={record} />
+			</>
+		);
+	}
+
+	const chosen = sizes.find(s => s.long === prefs.long) ?? sizes[sizes.length - 1];
+	const ok = chosen ? support[key(chosen, prefs.fps)] : false;
+	const seconds = (videoFrameCount(state, prefs.fps, prefs.duration, prefs.loops) / prefs.fps).toLocaleString(language, { maximumFractionDigits: 1 });
+	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
+	const start = () => {
+		if (!chosen) return;
+		setNextCinemaVideo({ long: chosen.long, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start });
+		dispatch({ type: 'REQUEST_EXPORT', payload: 'video' });
+		close();
+	};
+
+	return (
+		<>
+			<ExportHelper dark={dark}>{t('topbar.video.hint')}</ExportHelper>
+			{length}
+			{segment<VideoStart>(t('topbar.video.from'), [
+				{ value: 'start', label: t('topbar.video.fromStart') },
+				{ value: 'now', label: t('topbar.video.fromNow') },
+			], prefs.start, s => update({ start: s }))}
+			{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
+			{segment(t('topbar.timelapse.size'), sizes.map(s => ({ value: s.long, label: `${s.long} px` })), chosen?.long ?? prefs.long, l => update({ long: l }))}
+			<ExportPrimary
+				label={t('topbar.export.video')}
+				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`
+					: ok ? t('topbar.timelapse.rowDesc', { size: sizeText, fps: prefs.fps, secs: seconds })
+					: `${sizeText} · ${t('topbar.timelapse.sizeUnsupported')}`}
+				disabled={!ok}
+				dark={dark}
+				onExport={start}
+			/>
+		</>
+	);
+}

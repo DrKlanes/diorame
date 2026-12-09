@@ -21,10 +21,10 @@ export function setNextTimelapse(request: TimelapseRequest): void {
 	_next = request;
 }
 
-type WakeLockLike = { release: () => Promise<void> };
+export type WakeLockLike = { release: () => Promise<void> };
 
 // The screen must not sleep while encoding (a locked iPad suspends the page). Not available or refused → go on without.
-async function keepScreenAwake(): Promise<WakeLockLike | null> {
+export async function keepScreenAwake(): Promise<WakeLockLike | null> {
 	try {
 		const wakeLock = (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLockLike> } }).wakeLock;
 		return wakeLock ? await wakeLock.request('screen') : null;
@@ -55,7 +55,7 @@ export async function exportAsTimelapse(
 		const rect = timelapseRect(options.state, request.framing, { w: options.w, h: options.h });
 		if (!rect) throw new Error('timelapse: nothing to frame');
 		const size = timelapseSize(rect, request.long);
-		timelapseProgress.start(controller);
+		timelapseProgress.start(controller, 'timelapse');
 		lock = await keepScreenAwake();
 		const result = await renderTimelapse(options, {
 			rect,
