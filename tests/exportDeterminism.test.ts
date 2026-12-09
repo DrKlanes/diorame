@@ -4,6 +4,7 @@
 // Math.random is left free here: a test that seeded it would prove nothing.
 // Not covered here: the pixels of a whole renderFrame (browser check: example scene → Cine → Super Riso → PNG twice).
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 import { createInkTexture, createGrainNoise } from '../src/utils/canvasUtils';
 import { seededRandom, GRAIN_FRAME_SEED } from '../src/utils/seededRandom';
 import { applyGrain, applyGrunge } from '../src/components/strata/canvas/postProcessing';
@@ -71,6 +72,15 @@ describe('ink texture and grain noise: fixed seeds', () => {
 		let equalRows = 0;
 		for (let y = 1; y < 512; y += 2) if (two.slice(y * 512, y * 512 + 512).join() === two.slice((y - 1) * 512, y * 512).join()) equalRows++;
 		expect(equalRows).toBeLessThan(10);
+	});
+
+	// The exact look: any change to the ink texture's pixels (not only its mean or levels) fails here. If the look is
+	// changed ON PURPOSE (Moisés's decision), regenerate these two hashes in the same commit and say so in the changelog.
+	const sha = (c: unknown) => createHash('sha256').update(Buffer.from(new Uint32Array(bytes(c)).buffer)).digest('hex');
+
+	it('the ink texture pixels are pinned by a SHA-256 fingerprint (cell 1 and cell 2)', () => {
+		expect(sha(createInkTexture(1))).toBe('3285381ae15e60db9d1f546d92bda3d6de4c88aeacc8a34008fb4dbade4a46ab');
+		expect(sha(createInkTexture(2))).toBe('914dc6495679b8010740232652de3b6971a096b956f2abcfdbfed1b05db85f63');
 	});
 
 	it('the grain noise is the same on every call, without reading Math.random', () => {
