@@ -796,7 +796,7 @@ export const StrataCanvas = () => {
 
 	return (
 		<>
-		{formatGateStyle && <div className="absolute inset-0 z-0" style={{ background: T.stage }} />}
+		{formatGateStyle && <div className="absolute inset-0 z-0" style={{ background: state.isDarkMode ? T.stageGateDark : T.stageLight }} />}
 		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
 			{/* Flip buttons overlay - positioned via render loop */}

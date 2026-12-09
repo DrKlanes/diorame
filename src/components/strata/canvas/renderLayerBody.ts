@@ -320,6 +320,7 @@ export function renderLayer(
 					glow: currentState.postProcessingEnabled.glow,
 					dof: currentState.postProcessingEnabled.dof,
 				},
+				dofPrint: pfc.dofPrint,
 			},
 		);
 	}

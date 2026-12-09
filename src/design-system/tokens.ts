@@ -36,6 +36,11 @@ export const T = {
 	stage: '#0e0e0e',
 	// The light stage of the Super Riso Lab (its page behind the sheet): the canvas wait's veil in light mode; dark uses `stage`
 	stageLight: '#d9d9d7',
+	// Outside the CINEMA format gate (v3.29.11): a stage grey, never pure black, so the gate's edge reads against it; the
+	// hairline marks the edge itself. Light: the Lab's stage. Provisional values for Moisés to calibrate by eye.
+	stageGateDark: '#3a3a3a',
+	gateEdge: 'rgba(0, 0, 0, 0.28)',
+	gateEdgeDark: 'rgba(255, 255, 255, 0.22)',
 
 	// DiInkLoader (v3.26.116): the Lab's misregistration sheet (#dioLoad) — paper, three riso inks and the sheet's shadows
 	loader: {

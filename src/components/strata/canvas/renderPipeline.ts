@@ -17,6 +17,7 @@ import { drawFormatFrame } from './drawFormatFrame';
 import { frameInView } from '../../../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { quantizePixelArtCamera } from './quantizePixelArtCamera';
+import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled, type DofPrintFrame } from './dofOverPrint';
 import {
 	applyRisoV2,
 	applyChromaticAberration,
@@ -258,6 +259,9 @@ export type PerFrameComputed = {
 
 	// Shape pattern (snapshot of shapePatternRef.current for this frame)
 	shapePattern: CanvasPattern | null;
+
+	// DoF over Super Riso (v3.29.11, ?dofprint=1): the frame's blur masks, or null (today's per-layer DoF).
+	dofPrint: DofPrintFrame | null;
 };
 
 /**
@@ -565,6 +569,11 @@ export function renderFrame(
 	const fxDistortion = (fxEnabled && currentState.postProcessingEnabled.distortion) ? currentState.postProcessing.distortion : 0;
 	const distortionK = Math.abs(fxDistortion) > 0.01 ? (fxDistortion * -0.8) * (500 / FL) : 0;
 
+	// DoF over Super Riso (v3.29.11, docs/dof-over-super-riso-proposal.md): only with ?dofprint=1, Super Riso and DoF on.
+	const dofRmax = 30 * currentState.postProcessing.dof * S;
+	const dofPrint = dofOverPrintEnabled() && superRisoInput && currentState.postProcessingEnabled.dof && dofRmax > 0.5
+		? beginDofOverPrint(w, h, dofRmax) : null;
+
 	// Build PerFrameComputed
 	const pfc: PerFrameComputed = {
 		isCinematic, fxEnabled, isPixelArt, pSize,
@@ -577,6 +586,7 @@ export function renderFrame(
 		activeZ,
 		wiggleFrame: rc.wiggleFrameRef.current,
 		shapePattern: rc.shapePatternRef.current,
+		dofPrint,
 	};
 
 	// Onion skin: render prev/next ghost frames at reduced opacity BEFORE the
@@ -634,6 +644,8 @@ export function renderFrame(
 	if (fxEnabled && currentState.postProcessingEnabled.riso && currentState.postProcessing.riso > 0.01 && rc.risoGrain) {
 		applyRisoV2(offCtx, w, h, currentState.postProcessing.riso, rc.risoGrain, rc.helperCanvasRef.current!.getContext('2d')!, S);
 	}
+	// DoF over the print (v3.29.11): the printed sheet, out of focus by depth.
+	if (dofPrint) applyDofOverPrint(offCtx, rc.offscreenCanvasRef.current!, dofPrint);
 
 	// Chromatic Aberration & Transfer to Main
 	const caInt = currentState.postProcessing.chromaticAberration;

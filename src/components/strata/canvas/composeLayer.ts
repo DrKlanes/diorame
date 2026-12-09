@@ -1,5 +1,6 @@
 import { applyFog, applyGlow, applyDoFBlur } from './postProcessing';
 import { processPixelArt } from './PixelArtProcessor';
+import { addDofLayer, type DofPrintFrame } from './dofOverPrint';
 
 export type ComposeLayerOpts = {
 	w: number;
@@ -28,6 +29,8 @@ export type ComposeLayerOpts = {
 		glow: boolean;
 		dof: boolean;
 	};
+	// DoF over Super Riso (v3.29.11, ?dofprint=1): the layer is composed sharp and its blur goes to the frame's masks.
+	dofPrint?: DofPrintFrame | null;
 };
 
 /**
@@ -92,9 +95,11 @@ export const composeLayer = (
 	// dofBlur is in device px → ·scale once here so HQ keeps the same relative blur.
 	// This single scaled value feeds BOTH applyGlow (added to its radius) and
 	// applyDoFBlur, so the DoF blur is scaled exactly once, never twice. scale=1 → identical.
-	const dofBlur = (opts.fxEnabled && opts.postProcessingEnabled.dof)
+	const layerDofBlur = (opts.fxEnabled && opts.postProcessingEnabled.dof)
 		? Math.min((Math.abs(opts.layerAvgZ - opts.fxFocusDist)/1000)*(opts.FL/400)*4, 30*opts.postProcessing.dof) * opts.scale
 		: 0;
+	if (opts.dofPrint) addDofLayer(opts.dofPrint, helperCanvas, layerDofBlur);
+	const dofBlur = opts.dofPrint ? 0 : layerDofBlur;
 
 	if (opts.fxEnabled && opts.postProcessingEnabled.glow && glowInt > 0.01) {
 		applyGlow(offCtx, helperCanvas, glowInt, dofBlur, opts.isDarkMode, opts.scale);

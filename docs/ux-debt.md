@@ -993,6 +993,9 @@ El SVG exporta coordenadas crudas por capa, **sin paralaje**, con el bbox de tod
 ### El MP4 de DRAW no recorta al marco
 Graba el canvas vivo (`captureStream`); el marco se oculta mientras se exporta, así que sale la vista entera.
 
+### DoF por encima de Super Riso (v3.29.11): de prueba tras `?dofprint=1`
+Pendiente de que Moisés lo compare con el DoF de siempre en `localhost` y decida si pasa a ser el comportamiento normal (con Super Riso). Sin medir: coste en iPad (hasta 3 desenfoques a pantalla completa más máscaras por fotograma), halos entre capas, vídeo / GIF y WebKit. Propuesta: `docs/dof-over-super-riso-proposal.md`.
+
 ### ~~Formato en CINEMA~~
 Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la proporción del formato (FX y exportaciones incluidos); Plana sigue con su marco del mundo. Queda: ronda de iPad y calibrar a ojo el fondo de fuera y el tamaño de la ventanilla bajo las barras.
 

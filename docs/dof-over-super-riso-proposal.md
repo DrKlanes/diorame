@@ -1,6 +1,6 @@
 # DoF por encima de Super Riso: propuesta
 
-Pedido de Moisés (9 dic 2026): que el desenfoque de profundidad (DoF) vaya **después** de Super Riso, «como si se grabase con una cámara de vídeo láminas impresas», y no antes, donde Super Riso lo aplasta. Estado: **propuesta, sin código**. Toca el orden del pipeline y el gancho de Super Riso: núcleo, necesita GO.
+Pedido de Moisés (9 dic 2026): que el desenfoque de profundidad (DoF) vaya **después** de Super Riso, «como si se grabase con una cámara de vídeo láminas impresas», y no antes, donde Super Riso lo aplasta. Estado: **opción A hecha en v3.29.11, de prueba tras `?dofprint=1`** (GO de Moisés, 9 dic 2026), a la espera de su comparación en `localhost`. Toca el orden del pipeline y el gancho de Super Riso: núcleo, necesita GO.
 
 ## 1. Lo que pasa hoy [leído en el código]
 

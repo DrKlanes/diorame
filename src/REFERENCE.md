@@ -1,6 +1,6 @@
 # Diorame — Project Reference Document
 
-**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.28.6; the changelog, Appendix C, up to v3.29.10)
+**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.28.6; the changelog, Appendix C, up to v3.29.11)
 **Last Updated**: Diciembre 2026
 **Audience**: Designers, developers, and human collaborators.
 **Purpose**: Product and UX reference for Diorame. Covers feature design, tool behavior, visual philosophy, and architecture rationale.
@@ -496,7 +496,8 @@ The codebase has been modularized through a multi-phase refactoring (phases 1–
 |---|---|---|
 | `blurCompat.ts` | ~135 | `applyBlurCompat`: Gaussian-approx blur via iterative downscale/upscale `drawImage` — the ctx.filter-free path used by Glow/DoF on WebKit/iPadOS |
 | `cinematicCamera.ts` | ~290 | `computeCinematicTick`: all 12 camera modes (Flat, Forward, Spiral, Yoyo, Pulse, Twist, Arc, Orbit, Crane, Truck, Zoom, Storytelling) + handheld shake, returns new camera state. *Flat* (v3.26.71) is static and skips the handheld: the render projects it through DRAW's camera (`utils/flatView.ts`), not this one |
-| `composeLayer.ts` | ~105 | Layer compositing to offscreen buffer (pixel art + fog/glow/DoF) |
+| `composeLayer.ts` | ~110 | Layer compositing to offscreen buffer (pixel art + fog/glow/DoF). v3.29.11: with `opts.dofPrint` (DoF over Super Riso, `?dofprint=1`) the layer is composed sharp and its radius goes to `addDofLayer` |
+| `dofOverPrint.ts` | ~85 | DoF over Super Riso (v3.29.11, behind `?dofprint=1`; `docs/dof-over-super-riso-proposal.md` option A): `beginDofOverPrint(w, h, rmax)` per frame (only with Super Riso and DoF on), `addDofLayer` (each layer's silhouette into the mask of its level — 3 levels of the per-layer radius, painter's order, masks at ½ res), `applyDofOverPrint` after the print (each level: the printed frame blurred, through its softened mask). Scratch canvases pooled by size (live and export sizes interleave). Off: nothing runs |
 | `drawBackground.ts` | ~50 | Canvas background rendering (paper texture, dark mode). `backgroundBaseColor(isDark, isPixelArt)`: the solid colour under the texture (also Super Riso's flatten base and srcPaper) |
 | `drawGizmo.ts` | ~255 | Move tool gizmo handles + flip overlay buttons (incl. side-bar handles for squash & stretch — on every layer, pure-text ones included since v3.17.58: text stretches with the layer). Return contract since v3.17.7: `null` only when the gate fails (not drawing / not move / no `layerBB`); when the layer is **deselected** (`isLayerSelected === false`) it still COMPUTES and returns the handles but draws nothing and hides the flip buttons — so a non-null `transformHandlesRef` no longer implies the gizmo is visible, and callers must gate handle hit-tests on selection separately. While `isExporting` `renderPipeline.ts` calls it with `isLayerSelected=false` (v3.17.63) — its own compute-don't-draw path — so the MP4 of a DRAW animation does not record the gizmo and hit-testing keeps its handles |
 | `drawPoiMarker.ts` | ~100 | `drawPoiMarker`: the CINEMA framing point drawn as a small ring + four ticks, fading out ~3s after it is set. An INSTRUMENT first — without it there is no way to tell a mis-computed POI from a correct one the camera is orbiting. Projected fresh every frame by `renderPipeline` through the same forward projection the artwork uses, so it drifts with the camera's breathing (that drift is signal, not noise). Flat geometry only: a light halo stroked under a dark core, never `ctx.filter` (no-op on WebKit) |
@@ -1606,7 +1607,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.29.10)
+## Appendix C: Changelog Highlights (1.7.3 → 3.29.11)
+
+### 3.29.11 · feat(cinema): fondo gris fuera del Formato y DoF por encima de Super Riso (de prueba, `?dofprint=1`)
+
+Dos peticiones de Moisés (9 dic 2026).
+
+- **Fondo de fuera del Formato:** el negro puro de v3.29.10 dificultaba ver con precisión dónde acaba la ventanilla. Ahora gris de escenario (`T.stageLight` en claro, el del Lab; `T.stageGateDark` #3a3a3a en oscuro) y un filete de 1 px en el borde (`T.gateEdge` / `T.gateEdgeDark`, `box-shadow` del contenedor). Valores provisionales para calibrar a ojo.
+- **DoF por encima de Super Riso** (opción A de `docs/dof-over-super-riso-proposal.md`, GO de Moisés), **solo con `?dofprint=1`** para compararlo con el DoF de siempre antes de hacerlo el comportamiento normal. Con el parámetro, Super Riso y DoF activos: las capas se componen **nítidas** y cada una añade su silueta a la máscara de su nivel de desenfoque (3 niveles del radio por capa, orden de pintor, máscaras a ½ resolución); tras la impresión (y tras la textura Riso), cada nivel desenfoca el fotograma impreso y lo devuelve por su máscara suavizada (`canvas/dofOverPrint.ts`). Papel, tinta y tóner se desenfocan como una lámina fotografiada. El resplandor deja de sumar el radio del DoF en ese modo. Sin el parámetro o sin Super Riso, nada cambia.
+- **Medido** [VERIFICADO, escritorio, Chrome, localhost, escena de ejemplo]: con el parámetro, en vivo el primer plano enfocado (capa 4) queda nítido y el fondo desenfocado por encima del grano de la impresión; sin él, el DoF de siempre (bordes del tóner duros sobre el desenfoque). PNG Alta calidad con el parámetro: 2048×1536, correcto. `__cinemaHash` sin el parámetro: 10/10 idénticos; `__flatCheck()` `pass: true`.
+- **Sin medir [POR CONFIRMAR]:** el coste (hasta 3 desenfoques a pantalla completa más las máscaras por fotograma; riesgo en iPad), los halos entre capas, el vídeo y el GIF con el parámetro, y WebKit (usa `applyBlurCompat`).
+- **Files**: `canvas/dofOverPrint.ts` (nuevo), `canvas/composeLayer.ts`, `canvas/renderLayerBody.ts`, `canvas/renderPipeline.ts` (`PerFrameComputed.dofPrint` y la pasada tras Super Riso: núcleo, GO de Moisés), `hooks/useFormatGate.ts`, `StrataCanvas.tsx`, `design-system/tokens.ts`, `docs/dof-over-super-riso-proposal.md`, `docs/ux-debt.md`, `REFERENCE.md`, `version.ts`, `package.json`, `package-lock.json`.
+- REFERENCE.md §10 sync: updated (fila nueva de `dofOverPrint.ts`; fila de `composeLayer.ts`).
 
 ### 3.29.10 · feat(cinema): el Formato también en los presets 3D de CINE, en vivo y en todas las exportaciones
 
