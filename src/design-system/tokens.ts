@@ -118,6 +118,7 @@ export const SHADOW = {
 	surface:   '0 2px 16px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.06)',
 	modal:     '0 24px 64px -16px rgba(0,0,0,0.24), 0 8px 24px -8px rgba(0,0,0,0.16)',
 	modalDark: '0 24px 64px -16px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)',
+	knob:      '0 1px 3px rgba(0,0,0,0.25)',   // the Formato handles' knobs (v3.29.7)
 } as const;
 
 // ──────────────────────────────────────────────────────────────────
@@ -126,6 +127,7 @@ export const SHADOW = {
 export const Z_INDEX = {
 	canvasWait:     20,   // the canvas wait's veil: over the canvas (and the playback blocker at 1), under every panel (≥ 50)
 	formatHandles:  55,   // the Formato handles (v3.29.0), only while editing: over the side panels (50), under the bars' overlays (60)
+	formatBar:      60,   // the Formato handles' bar (v3.29.7): the bars' overlays level, over the handles (55)
 	onboarding:    800,
 	toast:         900,
 	popover:       950,

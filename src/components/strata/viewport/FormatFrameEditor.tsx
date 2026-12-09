@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStrata } from '../StrataContext';
-import { DiActionButton, DiPill, DiVSep, Ico, T, Z_INDEX, dk } from '../../../design-system';
+import { DiActionButton, DiPill, DiVSep, Ico, SHADOW, T, Z_INDEX, dk } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { framePlaneScale } from '../../../utils/formatFrame';
 import { FRAME_HANDLES, handleAnchor, resizeFormat, sameFormat, type FrameHandle } from '../../../utils/formatResize';
@@ -112,7 +112,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	};
 
 	const knobColor = T.purple;
-	const knobFill = dk(dark, '#ffffff', '#0e0e0e') as string;
+	const knobFill = dk(dark, T.white, T.stage) as string;
 	const anchor = anchorRef.current?.getBoundingClientRect();
 
 	return createPortal(
@@ -151,21 +151,21 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 							<span aria-hidden style={{
 								width: MOVE_KNOB, height: MOVE_KNOB, borderRadius: '50%', background: knobFill,
 								border: `1.5px solid ${knobColor}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
-								boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+								boxShadow: SHADOW.knob,
 							}}>
 								<Ico name="move" size={16} color={knobColor} />
 							</span>
 						) : (
 							<span aria-hidden style={{
 								width: KNOB, height: KNOB, borderRadius: 2, background: knobFill,
-								border: `1.5px solid ${knobColor}`, boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+								border: `1.5px solid ${knobColor}`, boxShadow: SHADOW.knob,
 							}} />
 						)}
 					</div>
 				);
 			})}
 			{anchor && (
-				<div style={{ position: 'fixed', left: anchor.left - 5, bottom: window.innerHeight - anchor.top + 11, zIndex: 60 }}>
+				<div style={{ position: 'fixed', left: anchor.left - 5, bottom: window.innerHeight - anchor.top + 11, zIndex: Z_INDEX.formatBar }}>
 					<DiPill dark={dark} padding="5px" gap={2}>
 						<DiActionButton
 							name={lock ? 'lock' : 'unlock'}
