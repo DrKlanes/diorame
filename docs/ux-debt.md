@@ -1001,7 +1001,7 @@ Mostrar cada trazo creciendo en vez de aparecer entero. Poca visibilidad: a las 
 
 ### Tiradores de Formato (v3.29.0): lo que queda
 - ~~**«Desde el centro» (Mayús o Alt, v3.29.1) no existe sin teclado.**~~ Cerrada en v3.29.2: interruptor en la barrita, junto al candado; Mayús o Alt lo invierten.
-- **Sin probar en un iPad real** con dedo y Apple Pencil (solo eventos `pointerType: 'touch'` sintéticos en el navegador integrado). [POR CONFIRMAR tras el deploy.]
+- ~~**Sin probar en un iPad real.**~~ Probado por Moisés en producción el 9 dic 2026 (v3.29.2): tiradores e interruptor «Desde el centro» funcionan. [VERIFICADO]
 - **Un tirador fuera de la pantalla no se alcanza:** si el marco es más grande que la vista, hay que alejar el zoom (pellizco o rueda siguen funcionando durante la edición) o usar «Ajustar a la vista» antes.
 - **Mientras se edita se puede seguir dibujando** fuera de los tiradores: es a propósito (el lienzo no se toca), pero un trazo accidental en ese modo es posible. Si molesta, la salida es bloquear el dibujo durante la edición, que sí tocaría los handlers.
 - **Versiones anteriores a 3.29.0 abren un marco «Personalizado» como sin marco** (degradación limpia; `sanitizeFormat` antiguo no conoce `'custom'`).
