@@ -780,7 +780,13 @@ hecho (las cifras de G2 y G4 son del 25 nov: no se han vuelto a medir).
   no fluida; ya pasaba antes de v3.29.3. **Causa medida en escritorio y arreglada en v3.29.4:** los mapas de CPU de Fotocopia
   (`xeroxMaps.ts`) bloqueaban el hilo principal 65–117 ms unas 3 veces por segundo en movimiento (335–349 ms con la CPU ×4); ahora
   se calculan en un worker, idénticos byte a byte: 0 frames de más de 50 ms en escritorio (antes 11–14). [VERIFICADO escritorio;
-  POR CONFIRMAR iPad con el overlay de `?srdebug=1`, y `&srmapsync=1` para el camino de antes.] **Lo que puede quedar en el iPad:**
+  **iPad Pro M2, 9 dic 2026, escena compleja de Moisés en Cine con cámara, 1366×886, nivel preview, overlay de `?srdebug=1`, una
+  captura por caso:** worker → 33,5 fps, frame p95 36 ms, **0/240 frames de más de 50 ms**; camino de antes (`srmapsync=1`) → 24,2 fps,
+  p95 75 ms, 58/240. Mapas: 70 ms en el worker; antes 79–83 ms en el hilo principal. «A simple vista la mejora es notable» (Moisés).]
+  **Lo que queda en el iPad:** (1) el hilo principal aún paga 33–39 ms por refresco (≈3/s) solo en leer la copia pequeña
+  (`getImageData`: en Safari espera a la GPU); se podría pasar al worker con `createImageBitmap` [sin probar]; (2) la base va a
+  ~33 fps (frame p50 32 ms), no a 60: sin medir cuánto es Super Riso y cuánto la escena; (3) el efecto se reimprime ≤ 12 veces/s
+  en movimiento (nivel ligero, diseño). **Lo que puede quedar en el iPad:**
   el nivel ligero imprime el efecto a 12 fotogramas por segundo como mucho en movimiento (diseño de v3.20.14, «Modo ligero»): eso
   se ve a golpes por definición, aunque no haya bloqueos. Subirlo cambia el coste en GPU y es decisión de Moisés con datos del iPad.
 - **Stencil puede tener el damero de la textura de tinta** [POR CONFIRMAR]. `SCUT` umbraliza el mismo original que Fotocopia. En
