@@ -43,11 +43,12 @@ function regionMaps(src: HTMLCanvasElement, o: MapOpts): XeroxMaps {
 }
 
 // ── Worker ─────────────────────────────────────────────────────────────────────────────────────
-type Reply = { id: number; r: MapsData | null; ms: number };
+type Reply = { id: number; r: MapsData | null; ms: number; noOffscreen?: boolean };
+type Pixels = { d: Uint8ClampedArray } | { bmp: ImageBitmap };
 let worker: Worker | null = null, workerOk = typeof Worker !== 'undefined' && !(DEBUG && new URLSearchParams(location.search).get('srmapsync') === '1');
 let nextId = 0;
 const waiting = new Map<number, (r: Reply) => void>();
-function inWorker(d: Uint8ClampedArray, w: number, h: number, o: MapOpts): Promise<Reply> | null {
+function inWorker(px: Pixels, w: number, h: number, o: MapOpts): Promise<Reply> | null {
 	if (!workerOk) return null;
 	try {
 		if (!worker) {
@@ -57,12 +58,16 @@ function inWorker(d: Uint8ClampedArray, w: number, h: number, o: MapOpts): Promi
 			worker.onerror = () => { workerOk = false; worker?.terminate(); worker = null; waiting.forEach(cb => cb({ id: -1, r: null, ms: 0 })); waiting.clear(); };
 		}
 		const id = ++nextId;
-		return new Promise(res => { waiting.set(id, res); worker!.postMessage({ id, d, w, h, o }, [d.buffer]); });
+		return new Promise(res => { waiting.set(id, res); worker!.postMessage({ id, ...px, w, h, o }, ['d' in px ? px.d.buffer : px.bmp]); });
 	} catch { workerOk = false; return null; }
 }
 
 /** srdebug overlay (perfOverlay.ts): main-thread ms of each live refresh, worker ms, and when each one finished. */
-export const mapsStats = { main: [] as number[], worker: [] as number[], at: [] as number[], mode: () => workerOk ? 'worker' : 'hilo principal' };
+export const mapsStats = { main: [] as number[], worker: [] as number[], at: [] as number[], mode: () => workerOk ? (bitmapOk ? 'worker, lectura en el worker' : 'worker') : 'hilo principal' };
+// v3.29.5: the worker also READS the copy (an ImageBitmap of the stage drawn on its OffscreenCanvas): on the iPad (v3.29.4) the main
+// thread still paid 33–39 ms per refresh, mostly getImageData waiting for the GPU. A worker without OffscreenCanvas 2D answers
+// noOffscreen and the next refreshes read on the main thread again (v3.29.4).
+let bitmapOk = typeof createImageBitmap === 'function' && typeof OffscreenCanvas !== 'undefined';
 const note = (arr: number[], v: number) => { arr.push(v); if (arr.length > 60) arr.shift(); };
 
 // ── Live policy ────────────────────────────────────────────────────────────────────────────────
@@ -97,14 +102,24 @@ export function xeroxMaps(flat: HTMLCanvasElement, mk: XeroxMarkers, x: XeroxSet
 		job = true; live.at = now; live.sig = sig;
 		idle(() => {
 			const t0 = performance.now();
-			const px = readPixels(stage, fill);
 			const done = (r: MapsData | null) => {
 				job = false;
 				if (!r || !live || live.key !== key) return;
 				live.maps = toMaps(r); version++; note(mapsStats.at, performance.now());
 			};
-			const p = inWorker(px.d, px.w, px.h, o);
-			if (p) { note(mapsStats.main, performance.now() - t0); void p.then(a => { const t1 = performance.now(); note(mapsStats.worker, a.ms); done(a.r); mapsStats.main[mapsStats.main.length - 1] += performance.now() - t1; }); return; }
+			const after = (p: Promise<Reply>, t: number) => {
+				note(mapsStats.main, t);
+				void p.then(a => { const t1 = performance.now(); if (a.noOffscreen) bitmapOk = false; note(mapsStats.worker, a.ms); done(a.r); mapsStats.main[mapsStats.main.length - 1] += performance.now() - t1; });
+			};
+			if (bitmapOk && workerOk) {
+				const ok = (bmp: ImageBitmap) => { const t1 = performance.now(); const p = inWorker({ bmp }, w, h, o); if (p) after(p, sync + performance.now() - t1); else { bmp.close(); job = false; } };
+				const p0 = createImageBitmap(stage); const sync = performance.now() - t0;
+				void p0.then(ok, () => { bitmapOk = false; job = false; });
+				return;
+			}
+			const px = readPixels(stage, fill);
+			const p = inWorker({ d: px.d }, px.w, px.h, o);
+			if (p) { after(p, performance.now() - t0); return; }
 			done(regionCore(px.d, px.w, px.h, o));
 			note(mapsStats.main, performance.now() - t0);
 		});

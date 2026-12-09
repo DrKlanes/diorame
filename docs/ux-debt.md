@@ -780,10 +780,17 @@ hecho (las cifras de G2 y G4 son del 25 nov: no se han vuelto a medir).
   no fluida; ya pasaba antes de v3.29.3. **Causa medida en escritorio y arreglada en v3.29.4:** los mapas de CPU de Fotocopia
   (`xeroxMaps.ts`) bloqueaban el hilo principal 65–117 ms unas 3 veces por segundo en movimiento (335–349 ms con la CPU ×4); ahora
   se calculan en un worker, idénticos byte a byte: 0 frames de más de 50 ms en escritorio (antes 11–14). [VERIFICADO escritorio;
-  POR CONFIRMAR iPad con el overlay de `?srdebug=1`, y `&srmapsync=1` para el camino de antes.] **Lo que puede quedar en el iPad:**
+  **iPad Pro M2, 9 dic 2026, escena compleja de Moisés en Cine con cámara, 1366×886, nivel preview, overlay de `?srdebug=1`, una
+  captura por caso:** worker → 33,5 fps, frame p95 36 ms, **0/240 frames de más de 50 ms**; camino de antes (`srmapsync=1`) → 24,2 fps,
+  p95 75 ms, 58/240. Mapas: 70 ms en el worker; antes 79–83 ms en el hilo principal. «A simple vista la mejora es notable» (Moisés).]
+  **Lo que queda en el iPad:** (1) el hilo principal aún paga 33–39 ms por refresco (≈3/s) solo en leer la copia pequeña
+  (`getImageData`: en Safari espera a la GPU) — **pasado al worker en v3.29.5** con `createImageBitmap` (escritorio: 7–8 → 0–1 ms;
+  iPad sin medir: Moisés no tiene tiempo para más pruebas, confirmará a ojo cuando pueda); (2) la base va a
+  ~33 fps (frame p50 32 ms), no a 60: sin medir cuánto es Super Riso y cuánto la escena; (3) el efecto se reimprime ≤ 12 veces/s
+  en movimiento (nivel ligero, diseño). **Lo que puede quedar en el iPad:**
   el nivel ligero imprime el efecto a 12 fotogramas por segundo como mucho en movimiento (diseño de v3.20.14, «Modo ligero»): eso
   se ve a golpes por definición, aunque no haya bloqueos. Subirlo cambia el coste en GPU y es decisión de Moisés con datos del iPad.
-- **Stencil puede tener el damero de la textura de tinta** — causa quitada en v3.29.5. La textura de tinta era ruido binario por
+- **Stencil puede tener el damero de la textura de tinta** — causa quitada en v3.29.6. La textura de tinta era ruido binario por
   píxel ampliado nearest (bloques de S×S px en HQ y en el Lab); ahora es ruido de valor orgánico generado a resolución física.
   El Lab lo recibe con `dior-render.js` en cuanto se despliega. Stencil y Fotocopia sobre el original nuevo, sin mirar a ojo.
 - **Guardias G1–G4 en Diorame: sin hacer.** Existen en el Lab (`lab\tools\measure\guards\`). En la app solo corren
@@ -996,7 +1003,7 @@ Mostrar cada trazo creciendo en vez de aparecer entero. Poca visibilidad: a las 
 
 ### Tiradores de Formato (v3.29.0): lo que queda
 - ~~**«Desde el centro» (Mayús o Alt, v3.29.1) no existe sin teclado.**~~ Cerrada en v3.29.2: interruptor en la barrita, junto al candado; Mayús o Alt lo invierten.
-- **Sin probar en un iPad real** con dedo y Apple Pencil (solo eventos `pointerType: 'touch'` sintéticos en el navegador integrado). [POR CONFIRMAR tras el deploy.]
+- ~~**Sin probar en un iPad real.**~~ Probado por Moisés en producción el 9 dic 2026 (v3.29.2): tiradores e interruptor «Desde el centro» funcionan. [VERIFICADO]
 - **Un tirador fuera de la pantalla no se alcanza:** si el marco es más grande que la vista, hay que alejar el zoom (pellizco o rueda siguen funcionando durante la edición) o usar «Ajustar a la vista» antes.
 - **Mientras se edita se puede seguir dibujando** fuera de los tiradores: es a propósito (el lienzo no se toca), pero un trazo accidental en ese modo es posible. Si molesta, la salida es bloquear el dibujo durante la edición, que sí tocaría los handlers.
 - **Versiones anteriores a 3.29.0 abren un marco «Personalizado» como sin marco** (degradación limpia; `sanitizeFormat` antiguo no conoce `'custom'`).
