@@ -1,6 +1,6 @@
 # Diorame — Project Reference Document
 
-**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.28.6; the changelog, Appendix C, up to v3.29.11)
+**Version**: see `src/constants/version.ts` (single source; the Super Riso chapter, §14, is audited up to v3.28.6; the changelog, Appendix C, up to v3.29.12)
 **Last Updated**: Diciembre 2026
 **Audience**: Designers, developers, and human collaborators.
 **Purpose**: Product and UX reference for Diorame. Covers feature design, tool behavior, visual philosophy, and architecture rationale.
@@ -1607,7 +1607,15 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.29.11)
+## Appendix C: Changelog Highlights (1.7.3 → 3.29.12)
+
+### 3.29.12 · revert(cinema): fuera del Formato, negro otra vez
+
+Decisión de Moisés (9 dic 2026), tras probar el gris de v3.29.11: fuera de la ventanilla vuelve el negro de v3.29.10 (`T.stage`), sin filete. Lo que pedía en realidad era una **veladura** sobre la escena de fuera (ver lo que queda fuera de cuadro, como un visor); se aparca por coste (el lienzo volvería a pantalla completa: Super Riso y los FX sobre ~2/3 más de píxeles en un 4:5 apaisado) y queda como idea en `docs/ux-debt.md`.
+
+- Se quitan los tokens `stageGateDark`, `gateEdge` y `gateEdgeDark`; `useFormatGate` vuelve a no leer `isDarkMode`. `StrataCanvas.tsx`, `useFormatGate.ts` y `tokens.ts` quedan idénticos a v3.29.10 [VERIFICADO: `git diff v3.29.10` vacío en los tres].
+- **Files**: `hooks/useFormatGate.ts`, `StrataCanvas.tsx`, `design-system/tokens.ts`, `docs/ux-debt.md`, `REFERENCE.md`, `version.ts`, `package.json`, `package-lock.json`.
+- REFERENCE.md §10 sync: N/A (las filas de `useFormatGate.ts` y `StrataCanvas.tsx` ya describen el negro de v3.29.10).
 
 ### 3.29.11 · feat(cinema): fondo gris fuera del Formato y DoF por encima de Super Riso (de prueba, `?dofprint=1`)
 
