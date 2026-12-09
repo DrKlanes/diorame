@@ -883,7 +883,17 @@ poros de la pared existan a cualquier resolución (`pore = pores(mm,t) * .61`); 
 
 ### La acuarela de Fotocopia por debajo del 35 % de «Descuido» (Lab v23.43) cuesta un 41 % más de GPU en vivo
 
-**Estado:** abierto, sin bloqueo (7 dic 2026, v3.28.6). Portado 1:1: con «Descuido» < 35 % la acuarela pasa también por XEDGE y su
+**Reducido en v3.29.8 (Lab v23.45, 9 dic 2026, GO de Moisés): la misma imagen con +6 % en vez de +22 %.** [VERIFICADO, escritorio,
+RTX 5070 Ti, misma escena y tamaño que abajo, consultas de tiempo por pasada, A/B alternado 6 rondas.] Casi todo el sobrecoste era
+XCOLOR: `waterF` leía el campo 23 veces por tinta y píxel también donde la aguada no cubre. Ahora calcula `cov` primero y devuelve 0
+si vale 0 (ese píxel ya se multiplicaba por `cov`: exacto). Motor 5,84 → 5,08 ms por frame (XCOLOR 3,29 → 2,55 ms); la misma escena
+por `water()` da 4,80 ms en esta medición. Proxy de GPU lenta (D3D11 WARP, por software): XCOLOR −29 %. Identidad píxel a píxel:
+máx. 2/255 en ≤ 0,005 % de los píxeles, igual que la base contra sí misma. **Lo que queda (+0,28 ms) es XEDGE y su desenfoque a
+resolución completa: inherente al efecto (es el borde sin escalones), se acepta.** Leer una sola textura por `mkW` no ayuda
+(−0,03 ms). **[POR CONFIRMAR]:** iPad real; si allí atascara, sigue en pie la salida de abajo (nivel *preview* con `water()`).
+Detalle: REFERENCE.md, changelog 3.29.8.
+
+**Estado anterior:** abierto, sin bloqueo (7 dic 2026, v3.28.6). Portado 1:1: con «Descuido» < 35 % la acuarela pasa también por XEDGE y su
 desenfoque a resolución completa, y `waterF` lee el campo dos veces más por muestra (`mkW` = máscara a ¼ + campo completo).
 
 - **Medido** [VERIFICADO, escritorio]: Cine, escena de ejemplo, «Acuarela sobre copia» con «Descuido» 0 %; v3.28.5 (`:3001`) y el

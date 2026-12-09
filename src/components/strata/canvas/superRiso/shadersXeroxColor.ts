@@ -259,11 +259,12 @@ float waterF(int i, vec2 p, vec2 pm, float fi, out float cov){
   w+=(vec2(vnoise(p/1.3+fi*3.),vnoise(p/1.3+fi*5.))-.5)*.45+(vec2(vnoise(p/.35+fi),vnoise(p/.35+fi+2.))-.5)*.12;
   vec2 q=p+w*uWobMm;
   float m=mkW(i,q);
+  float px=1./uPxMm; vec2 gm=vec2(mkW(i,q+vec2(px,0.))-mkW(i,q-vec2(px,0.)), mkW(i,q+vec2(0.,px))-mkW(i,q-vec2(0.,px)))*.5;   // cambio del campo por píxel
+  cov=mix(smoothstep(.47,.53,m), clamp(.5+(m-.5)/max(length(gm),1e-3),0.,1.), uFull);   // un píxel de rampa, a cualquier resolución
+  if(cov<=0.) return 0.;   // v23.45: sin cobertura no pinta (D*=cov) y no se leen las 18 muestras del cerco: mismos píxeles, XCOLOR −23 % de GPU
   float avg=0., avgS=0.;
   for(int a=0;a<8;a++){ float an=float(a)*.7853982+fi; vec2 o=vec2(cos(an),sin(an)); avg+=mkW(i,q+o*1.1); avgS+=mkW(i,q+o*.35); }
   avg/=8.; avgS/=8.;
-  float px=1./uPxMm; vec2 gm=vec2(mkW(i,q+vec2(px,0.))-mkW(i,q-vec2(px,0.)), mkW(i,q+vec2(0.,px))-mkW(i,q-vec2(0.,px)))*.5;   // cambio del campo por píxel
-  cov=mix(smoothstep(.47,.53,m), clamp(.5+(m-.5)/max(length(gm),1e-3),0.,1.), uFull);   // un píxel de rampa, a cualquier resolución
   float rim=clamp((m-avg)*2.2,0.,1.)*cov;
   float line=clamp((m-avgS)*5.,0.,1.)*cov;
   float gy=mkW(i,q+vec2(0.,1.))-mkW(i,q-vec2(0.,1.)); float pool=clamp(-gy*1.4,0.,1.);
