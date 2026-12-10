@@ -1,4 +1,4 @@
-import{m as k}from"./index-D5V0rpqo.js";const R=17.2,y=`#version 300 es
+import{m as y}from"./index-C0VpIr6L.js";const R=17.2,k=`#version 300 es
 in vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`,a=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform vec2 uRes; uniform float uPxMm; uniform float uSeed;
@@ -36,7 +36,7 @@ vec3 oklabL(vec3 c){
   return vec3(.2104542553*l+.7936177850*m-.0040720468*s, 1.9779984951*l-2.4285922050*m+.4505937099*s, .0259040371*l+.7827717662*m-.8086757660*s); }`,o=`layout(location=0) out vec4 oA; layout(location=1) out vec4 oB;
 void put(inout vec4 A, inout vec4 B, int i, float v){ if(i<4) A[i]=v; else B[i-4]=v; }`,t=a+`uniform vec2 uOff; uniform vec2 uImg;
 vec2 gpx(){ return gl_FragCoord.xy+uOff; }
-`,O=a+o+`
+`,N=a+o+`
 uniform vec3 uInk[8]; uniform int uN; uniform vec3 uPaper; uniform float uMu;
 void main(){
   ivec2 f=ivec2(gl_FragCoord.xy); int Z=f.x/33, X=f.x-Z*33, Y=f.y;
@@ -73,7 +73,7 @@ void main(){
     acc+=c*ws*wr; wsum+=ws*wr; }
   vec3 cl=s2l(acc/wsum)/s2l(uSrcPaper)*uPaper;
   o=vec4(l2s(min(cl,vec3(1.))),1.);
-}`,N=a+o+`
+}`,O=a+o+`
 uniform sampler2D uPrep, uSetA, uSetB; uniform int uN; uniform float uMinDot;
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes; vec3 c=clamp(texture(uPrep,uv).rgb,0.,1.)*32.;
@@ -105,7 +105,7 @@ void main(){
     if(all(greaterThanEqual(uv,vec2(0))) && all(lessThanEqual(uv,vec2(1)))) v=pick(texture(uSA,uv),texture(uSB,uv),i);
     put(A,B,i,v); } }
   oA=A; oB=B;
-}`,S=a+o+`
+}`,A=a+o+`
 uniform sampler2D uTexA, uTexB; uniform vec2 uDir; uniform float uSig;
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec4 a=vec4(0), b=vec4(0); float w=0.;
   for(int i=-6;i<=6;i++){ float k=exp(-float(i*i)/18.); vec2 o2=uDir*float(i)*uSig/3./uRes; a+=texture(uTexA,uv+o2)*k; b+=texture(uTexB,uv+o2)*k; w+=k; }
@@ -195,7 +195,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gl_FragCoord.xy/uPxMm;
     k*=1.-uVoids*.5*smoothstep(.6,.9,fib*uFibers);              // fibras que rechazan tinta
     vec3 T=pow(max(uInk[i],vec3(1e-3)), vec3(max(th,0.)));
     c=mix(c, mix(c*T, uPaper*T, uOp[i]), k); } } }
-  o=vec4(l2s(min(c,vec3(1.))),1.); }`,A=a+`
+  o=vec4(l2s(min(c,vec3(1.))),1.); }`,L=a+`
 out vec4 o;
 uniform sampler2D uComp; uniform float uBlurPx, uNoise; uniform int uNorm; uniform vec3 uPaper;
 void main(){ vec2 fc=vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y); vec2 uv=fc/uRes;
@@ -206,7 +206,7 @@ void main(){ vec2 fc=vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y); vec2 uv=fc/uRe
   vec3 s=l2s(min(c,vec3(1.)));
   float n=(h12(fc*.37+uSeed)-.5)*.02 + (h12(floor(fc*.5)+uSeed*1.3)-.5)*.012;
   s+=(vec3(h12(fc+uSeed), h12(fc+uSeed+3.1), h12(fc+uSeed+7.7))-.5)*uNoise*.025 + n*uNoise;
-  o=vec4(clamp(s,0.,1.),1.); }`,z=`onmessage = e => {
+  o=vec4(clamp(s,0.,1.),1.); }`,S=`onmessage = e => {
 	const { vs, list } = e.data; let gl = null;
 	try { gl = new OffscreenCanvas(1, 1).getContext('webgl2'); } catch (_) {}
 	if (!gl) { postMessage(0); return; }
@@ -221,7 +221,7 @@ void main(){ vec2 fc=vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y); vec2 uv=fc/uRe
 		postMessage(1);
 	};
 	ask();
-};`,f=new Map;let c=typeof Worker<"u"&&typeof OffscreenCanvas<"u";const U=()=>c;function L(e,r){if(!c)return Promise.resolve();const u=r.filter(n=>!f.has(n));if(u.length){const n=new Promise(i=>{try{const m=URL.createObjectURL(new Blob([z],{type:"text/javascript"})),l=new Worker(m),p=d=>{d||(c=!1),l.terminate(),URL.revokeObjectURL(m),i()};l.onmessage=d=>p(d.data===1),l.onerror=()=>p(!1),l.postMessage({vs:e,list:u})}catch{c=!1,i()}});u.forEach(i=>f.set(i,n))}return Promise.all(r.map(n=>f.get(n))).then(()=>{})}const g=`
+};`,f=new Map;let c=typeof Worker<"u"&&typeof OffscreenCanvas<"u";const U=()=>c;function z(e,i){if(!c)return Promise.resolve();const u=i.filter(r=>!f.has(r));if(u.length){const r=new Promise(n=>{try{const m=URL.createObjectURL(new Blob([S],{type:"text/javascript"})),l=new Worker(m),p=d=>{d||(c=!1),l.terminate(),URL.revokeObjectURL(m),n()};l.onmessage=d=>p(d.data===1),l.onerror=()=>p(!1),l.postMessage({vs:e,list:u})}catch{c=!1,n()}});u.forEach(n=>f.set(n,r))}return Promise.all(i.map(r=>f.get(r))).then(()=>{})}const g=`
 out vec4 o;
 uniform sampler2D uMA, uMB, uFA, uFB, uOri; uniform vec2 uSheetMm; uniform vec3 uMk[6]; uniform int uNk, uOriRows; uniform vec2 uCOff[6];
 uniform float uWobble, uCover, uStroke, uAng, uOverlap, uStrength, uSlop, uDry, uWobMm, uGran, uDryB, uBloom, uFast;
@@ -610,6 +610,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm; float g=uGen+uSe
   if(hr<uStreak*.006){ float inten=smoothstep(.35,.7,vnoise(vec2(col*3.1, mm.y/35.))); on=max(on, inten*(.6+.4*h12(vec2(col,mm.y*3.)))*min(1.,.09/pm)); }   // v23.15: la raya mide 0,09 mm; en un píxel más ancho ocupa esa fracción
   o=vec4(on,0.,0.,1.); }`,D=t+x+o+`
 uniform sampler2D uPS, uIdMap; uniform vec3 uKey[6]; uniform int uNk, uUseMap; uniform vec3 uSrcPaperL; uniform float uMinL, uVoteMm;
+uniform int uLay, uNKey;
 int idAt(vec2 uv){
   if(uUseMap==1){ vec2 g=(uv*uRes*4.+uOff)/uImg; ivec2 sz=textureSize(uIdMap,0);           // huecos blancos: zonas decididas en CPU
     ivec2 q=clamp(ivec2(g*vec2(sz)),ivec2(0),sz-1); int v=int(floor(texelFetch(uIdMap,q,0).r*255./36.+.5))-1; return v<uNk?v:-1; }
@@ -619,12 +620,41 @@ int idAt(vec2 uv){
   int bi=-1; float bd=1e9;
   for(int i=0;i<6;i++){ if(i>=uNk) break; vec3 K=oklabL(uKey[i]); vec3 e=K-L; e.x*=.6; float d=dot(e,e); if(d<bd){bd=d;bi=i;} }
   return bd<.045 ? bi : -1; }                                                   // zona = color del original parecido a la clave del rotulador
+// v23.46 · VELADURAS (uLay = 1). (1) El reparto se hace con TODAS las zonas del dibujo (uNKey claves); el contador solo enciende las
+// tintas de las uNk primeras: añadir una tinta pinta su zona y no le quita nada a las demás (hasta v23.45 la nueva le robaba píxeles a
+// las que ya había: la tinta 2 «tapaba» a la 1). (2) La aguada de una zona MÁS CLARA y de la misma familia de color (tono a < 75°,
+// ambas con croma) corre por debajo de la zona más oscura y se multiplican, como una veladura: se pinta de claro a oscuro y cada capa
+// filtra a la anterior. Decidido por zonas (claves), no por píxel: una descomposición por píxel teñía de rojo letras verde oscuro.
+// Sin bucles con break (L-8). uLay = 0: el texto de siempre.
+int idAtL(vec2 uv){
+  if(uUseMap==1){ vec2 g=(uv*uRes*4.+uOff)/uImg; ivec2 sz=textureSize(uIdMap,0);
+    ivec2 q=clamp(ivec2(g*vec2(sz)),ivec2(0),sz-1); int v=int(floor(texelFetch(uIdMap,q,0).r*255./36.+.5))-1; return v<uNk?v:-1; }
+  vec3 c=s2l(clamp(texture(uPS,uv).rgb,0.,1.)); vec3 L=oklabL(c);
+  float dp=length(L-oklabL(uSrcPaperL)); float chroma=length(L.yz);
+  int bi=-1;
+  if(dp>.08 && (L.x>uMinL || chroma>.12)){ float bd=1e9;
+    for(int i=0;i<6;i++){ if(i<uNKey){ vec3 K=oklabL(uKey[i]); vec3 e=K-L; e.x*=.6; float d=dot(e,e); if(d<bd){bd=d;bi=i;} } }
+    if(bd>=.045) bi=-1; }
+  return bi; }
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 st=vec2(uVoteMm*uPxMm*.25)/uRes;   // uPxMm de la rejilla a ¼
+  if(uLay==1){
+    float cnt[6]; for(int i=0;i<6;i++) cnt[i]=0.;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ int id=idAtL(uv+vec2(x,y)*st); for(int i=0;i<6;i++){ if(i==id) cnt[i]+=1.; } }
+    int nz=uUseMap==1?uNk:uNKey;
+    int bi=-1; float bc=4.5; for(int i=0;i<6;i++){ if(i<nz && cnt[i]>bc){ bc=cnt[i]; bi=i; } }
+    vec4 A=vec4(0), B=vec4(0);
+    for(int i=0;i<6;i++){ if(i==bi && i<uNk) put(A,B,i,1.); }                       // la zona, si su tinta está encendida
+    if(bi>=0 && uUseMap==0){ vec3 Lb=oklabL(uKey[0]); for(int i=0;i<6;i++){ if(i==bi) Lb=oklabL(uKey[i]); }
+      for(int i=0;i<6;i++){ if(i<uNk && i!=bi){ vec3 Li=oklabL(uKey[i]);
+        float ca=dot(normalize(Li.yz+1e-5),normalize(Lb.yz+1e-5));
+        if(Li.x>Lb.x+.03 && length(Li.yz)>.04 && length(Lb.yz)>.04 && ca>.2588) put(A,B,i,1.); } } }   // veladura: cos 75°
+    oA=A; oB=B; }
+  else {
   float cnt[6]; for(int i=0;i<6;i++) cnt[i]=0.;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ int id=idAt(uv+vec2(x,y)*st); if(id>=0) cnt[id]+=1.; }
   int bi=-1; float bc=4.5; for(int i=0;i<6;i++){ if(i>=uNk) break; if(cnt[i]>bc){ bc=cnt[i]; bi=i; } }
   vec4 A=vec4(0), B=vec4(0); if(bi>=0) put(A,B,bi,1.);                              // mayoría: el color de la zona, no el del borde
-  oA=A; oB=B; }`,j=t+x+o+`
+  oA=A; oB=B; } }`,j=t+x+o+`
 uniform sampler2D uPrep, uPS, uLA, uLB, uIdMap; uniform int uNk, uUseMap; uniform vec3 uSrcPaperL; uniform float uMinL;
 void main(){ vec2 uv=gl_FragCoord.xy/uRes;
   vec3 L=oklabL(s2l(clamp(texture(uPrep,uv).rgb,0.,1.)));
@@ -708,4 +738,4 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm;
     dT*=1.-uBand*.05*smoothstep(.4,.9,vnoise(vec2(mm.x/9.,.5))); }                     // bandas claras en la dirección de avance
   vec3 toner=vec3(1.,1.,1.08)*mix(.045,.0018,uTonerK)*(1.+.6*vnoise(mat2(.6,.8,-.8,.6)*mm/.028));    // negro del tóner: de gris gastado a negro profundo
   c=uTDry>.5 ? mix(cp, toner*mix(vec3(1.),T,.04), clamp(dT,0.,1.)) : mix(cp, toner*mix(vec3(1.),T,.04), clamp(dT,0.,1.)*.995);   // el tóner tapa; el color encima apenas lo tiñe
-  o=vec4(l2s(min(c,vec3(1.))),1.); }`;let s=!1;const h=typeof navigator<"u"&&(navigator.maxTouchPoints>0||/iPad|iPhone|Android/.test(navigator.userAgent));function b(e){s||h||!e||(s=!0,e.getExtension("KHR_parallel_shader_compile")&&L(y,[w,S,A,B,q,F,M,D,j,P]))}function T(e,r){if(e.technique==="xerox"&&k(e)===1){s=!0;return}b(r)}function E(){if(s||h)return;let e=null;try{e=document.createElement("canvas").getContext("webgl2")}catch{}b(e),e?.getExtension("WEBGL_lose_context")?.loseContext()}const K=Object.freeze(Object.defineProperty({__proto__:null,prewarmMarker:T,prewarmMarkerAtIdle:E},Symbol.toStringTag,{value:"Module"}));export{R as E,X as F,t as H,o as M,x as O,y as V,P as a,j as b,D as c,M as d,F as e,q as f,B as g,H as h,I as i,A as j,W as k,S as l,G as m,w as n,O as o,N as p,_ as q,T as r,U as s,K as t,L as w};
+  o=vec4(l2s(min(c,vec3(1.))),1.); }`;let s=!1;const h=typeof navigator<"u"&&(navigator.maxTouchPoints>0||/iPad|iPhone|Android/.test(navigator.userAgent));function b(e){s||h||!e||(s=!0,e.getExtension("KHR_parallel_shader_compile")&&z(k,[w,A,L,B,q,F,M,D,j,P]))}function T(e,i){if(e.technique==="xerox"&&y(e)===1){s=!0;return}b(i)}function E(){if(s||h)return;let e=null;try{e=document.createElement("canvas").getContext("webgl2")}catch{}b(e),e?.getExtension("WEBGL_lose_context")?.loseContext()}const K=Object.freeze(Object.defineProperty({__proto__:null,prewarmMarker:T,prewarmMarkerAtIdle:E},Symbol.toStringTag,{value:"Module"}));export{R as E,X as F,t as H,o as M,x as O,k as V,P as a,j as b,D as c,M as d,F as e,q as f,B as g,H as h,I as i,L as j,W as k,A as l,G as m,w as n,N as o,O as p,_ as q,T as r,U as s,K as t,z as w};
