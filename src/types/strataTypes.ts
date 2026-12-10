@@ -113,7 +113,7 @@ export type XeroxPaper = 'copy' | 'recycled' | 'fpink' | 'fyellow' | 'fgreen' | 
 export type XeroxMarkerId = 'red' | 'pink' | 'magenta' | 'orange' | 'yellow' | 'lemon' | 'green' | 'lime'
     | 'turquoise' | 'cyan' | 'blue' | 'violet' | 'brown' | 'skin' | 'warmGray' | 'coolGray'
     | 'fluoYellow' | 'fluoPink' | 'fluoOrange' | 'fluoGreen' | 'fluoBlue' | 'fluoLilac' | 'palePink' | 'pastelSky' | 'mintGreen'
-    | 'lemonYellow' | 'cadmiumYellow' | 'cadmiumOrange' | 'cadmiumRed' | 'alizarin' | 'dioxazine' | 'ultramarine' | 'cerulean'
+    | 'lemonYellow' | 'cadmiumYellow' | 'cadmiumOrange' | 'cadmiumRed' | 'quinRose' | 'permGreenLight' | 'alizarin' | 'dioxazine' | 'ultramarine' | 'cerulean'
     | 'sapGreen' | 'viridian' | 'yellowOchre' | 'burntSienna' | 'burntUmber' | 'paynesGray';
 /** Fine-tuning keys of the lab (no sliders in Diorame: only style overrides land here). */
 export type XeroxFineKey = 'hollow' | 'thr' | 'grain' | 'genSpread' | 'dust' | 'hairs' | 'scratch' | 'prints' | 'smear' | 'fog' | 'streak' | 'band'
@@ -122,7 +122,7 @@ export type XeroxFineKey = 'hollow' | 'thr' | 'grain' | 'genSpread' | 'dust' | '
 export type XeroxSettings = {
     style: XeroxStyle | '';
     rv: 1 | 2;                  // how hand colour is dealt (Lab v23.46): 2 = glazes (inks add up, no zone stealing) and stable white gaps (new scenes, any style applied); 1 = saved before it
-    gv: 0 | 3;                  // automatic colours' gamut and photo-screen curve: 3 = Lab v23.29+ (new scenes, any style applied); 0 = saved before v3.26.116
+    gv: 0 | 3 | 4;                // automatic colours' gamut and photo-screen curve: 3 = Lab v23.29+ (new scenes, any style applied); 0 = saved before v3.26.116
     mode: 'line' | 'photo' | 'grain';  // «Trama» in the print settings: line = toner grain, photo = line screen (labelled «Trama» / «Screen» since v3.28.0), grain = greys from the density of the toner grain (Lab v23.40)
     screenSize: number;         // 0–1: toner grain (line, grain) or screen ruling (photo), coarser = higher
     scan: number;               // 0–1 «Escaneado» (Lab v23.40): the scanner's blur and noise; .3 = the copy of always

@@ -181,7 +181,8 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 
 - **Sin comparar por la UI de la app** [POR CONFIRMAR]: el motor y el shader son 1:1 con el Lab (portsync, tests), pero la comparación visual Lab ↔ Diorame con el mismo dibujo no se hizo en esta sesión. Si se aparta de lo aprobado en el Lab, se para.
 - **Una tinta gastada en una zona que la copia vuelve negra** (visto por Moisés con su esqueleto sobre fondo granate): la zona 1 del pool es el fondo, el tóner lo tapa y la tinta 1 casi no se ve. Propuesta sin decidir: saltar las zonas que la copia vuelve negras y ordenar las zonas por área visible.
-- **Paleta de acuarela:** el kit asigna lemon yellow al verde claro y cadmium orange al rosa claro; sin decidir si añadir verde claro y rosa.
+- **Paleta de acuarela:** resuelto en v3.29.15 (Lab v23.47, aprobado por Moisés el 10 dic 2026): Rosa quinacridona y Verde permanente claro (gv 4).
+- **Revisión del 10 dic 2026, aceptado como está:** (a) la veladura también cae sobre una zona cuya tinta está apagada (el contador no la enciende, pero una tinta más clara de su familia sí corre debajo): es lo que Moisés vio y aprobó en el Lab; (b) en el reparto estable, un color nuevo cambia los huecos que gana y, por la regla de vecinos, puede mover también a algún vecino; (c) con líneas de más de ~5 px a la resolución del mapa (1024) los huecos de los dos lados no se ven como vecinos y pueden repetir color; (d) una escena guardada antes de v3.29.14 abre con `rv` 1 (el reparto de siempre) aunque su chip de estilo se vea encendido: hay que volver a aplicar el estilo para tener veladuras, como con `gv`.
 
 ## Galería «Abrir» (v3.27.0): abierto
 

@@ -1,7 +1,7 @@
 // Super Riso · Fotocopia — the panel → engine mapping and the sanitising of what a .dior brings (Lab v23.40: Grain mode,
 // «Escaneado»). Pure data: no WebGL. What the pixels look like is the Lab ↔ Diorame comparison of tools/port-lab.
 import { describe, it, expect } from 'vitest';
-import { XEROX_DEFAULTS, XEROX_SCAN_DEFAULT, XEROX_STYLE_ORDER, sanitizeXerox, applyXeroxStyle, xeroxStyleMatches } from '../src/constants/superRisoXerox';
+import { XEROX_DEFAULTS, XEROX_SCAN_DEFAULT, XEROX_STYLE_ORDER, sanitizeXerox, applyXeroxStyle, xeroxStyleMatches, xeroxAutoList } from '../src/constants/superRisoXerox';
 import { xeroxParams } from '../src/components/strata/canvas/superRiso/xeroxParams';
 import { resolutionParams } from '../src/components/strata/canvas/superRiso/panel';
 import type { XeroxSettings } from '../src/types/strataTypes';
@@ -33,6 +33,18 @@ describe('Fotocopia · saneado', () => {
 		expect(applyXeroxStyle(sanitizeXerox(old), 'zine').rv).toBe(2);
 		expect(xeroxParams(sanitizeXerox(old), W, RES).xlay).toBe(0);
 		expect(params({}).xlay).toBe(1);
+	});
+	it('acuarela con Rosa quinacridona y Verde permanente claro (gv 4, Lab v23.47); lo guardado con gv 3 conserva los 7 + 7', () => {
+		expect(XEROX_DEFAULTS.gv).toBe(4);
+		expect(sanitizeXerox({}).gv).toBe(4);
+		expect(sanitizeXerox({ ...XEROX_DEFAULTS, gv: 3 }).gv).toBe(3);
+		const ids = (gv: 3 | 4, hand: XeroxSettings['hand']) => xeroxAutoList({ gv, hand }).map(m => m[0]);
+		expect(ids(4, 'water')).toEqual(expect.arrayContaining(['quinRose', 'permGreenLight']));
+		expect(ids(4, 'water')).toHaveLength(16);
+		expect(ids(3, 'water')).toHaveLength(14);
+		expect(ids(3, 'water')).not.toContain('quinRose');
+		expect(ids(3, 'marker')).toEqual(ids(4, 'marker'));
+		expect(applyXeroxStyle(sanitizeXerox({ ...XEROX_DEFAULTS, gv: 3 }), 'zine').gv).toBe(4);
 	});
 	it('«Foto fotocopiada» es un estilo de fábrica que se aplica y se reconoce', () => {
 		expect(XEROX_STYLE_ORDER).toContain('grain');

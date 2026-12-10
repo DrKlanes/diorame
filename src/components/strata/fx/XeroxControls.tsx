@@ -137,9 +137,9 @@ export function XeroxControls({ dark, muted, x, set }: XeroxControlsProps) {
 					)}
 					{picking !== null && (
 						<div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-							{/* Lab v23.29: the gamut of the mode, in its rows (markers 6 · 6 · 4, watercolours 7 · 7) */}
+							{/* Lab v23.29: the gamut of the mode, in its rows (markers 6 · 6 · 4, watercolours 8 · 8 since Lab v23.47) */}
 							{xeroxGamut(x.hand).rows.map((row, ri) => (
-								<div key={ri} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 }}>
+								<div key={ri} style={{ display: 'grid', gridTemplateColumns: `repeat(${x.hand === 'water' ? 8 : 7}, 1fr)`, gap: 3 }}>
 									{row.map(([id, hex]) => (
 										<DiChip key={id} dark={dark} swatch={hex} tooltip={t(`fx.superRiso.xerox.marker.${id}`)} ariaLabel={t(`fx.superRiso.xerox.marker.${id}`)}
 											onClick={() => pick(hex)} />

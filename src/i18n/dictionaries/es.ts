@@ -433,6 +433,8 @@ export const es: Dictionary = {
 	'fx.superRiso.xerox.marker.pastelSky': 'Celeste pastel',
 	'fx.superRiso.xerox.marker.mintGreen': 'Verde menta',
 	'fx.superRiso.xerox.marker.lemonYellow': 'Amarillo limón',
+	'fx.superRiso.xerox.marker.quinRose': 'Rosa quinacridona',
+	'fx.superRiso.xerox.marker.permGreenLight': 'Verde permanente claro',
 	'fx.superRiso.xerox.marker.cadmiumYellow': 'Amarillo cadmio',
 	'fx.superRiso.xerox.marker.cadmiumOrange': 'Naranja de cadmio',
 	'fx.superRiso.xerox.marker.cadmiumRed': 'Rojo cadmio',
