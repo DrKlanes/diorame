@@ -46,6 +46,9 @@ export type FrameProjectionParams = {
 	// Flat front view only (v3.26.80): CINEMA's lens distortion applied after DRAW's projection, about this centre and
 	// half-size (utils/flatView.ts, flatDistortFrame). Absent / null everywhere else: DRAW's arithmetic is untouched.
 	flatDistort?: { cx: number; cy: number; hx: number; hy: number; k: number } | null;
+	// 3D Formato gate (v3.29.20): the lens is centred on the frame, this point of the pre-zoom plane (utils/formatGate.ts,
+	// formatDistortOrigin). Absent / null: centred on the camera axis, the arithmetic of always.
+	distortOrigin?: { x: number; y: number } | null;
 };
 
 /**
@@ -145,7 +148,14 @@ export const createProjectInto = (
 	}
 
 	let distFactor = 1;
-	if (frame.distortionK !== 0 && !layer.isLocked3D) {
+	if (frame.distortionK !== 0 && !layer.isLocked3D && frame.distortOrigin) {
+		const o = frame.distortOrigin;
+		const dx = sx - o.x, dy = sy - o.y;
+		const nx = dx / frame.distortCenterX;
+		const ny = dy / frame.distortCenterY;
+		distFactor = 1 + frame.distortionK * (nx*nx + ny*ny);
+		sx = o.x + dx * distFactor; sy = o.y + dy * distFactor;
+	} else if (frame.distortionK !== 0 && !layer.isLocked3D) {
 		const nx = sx / frame.distortCenterX;
 		const ny = sy / frame.distortCenterY;
 		const r2 = nx*nx + ny*ny;

@@ -16,7 +16,7 @@ import { drawCompositionGuide } from './drawCompositionGuide';
 import { drawFormatFrame } from './drawFormatFrame';
 import { frameInView } from '../../../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
-import { formatGateShift } from '../../../utils/formatGate';
+import { formatGateShift, formatDistortOrigin } from '../../../utils/formatGate';
 import { quantizePixelArtCamera } from './quantizePixelArtCamera';
 import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled, type DofPrintFrame } from './dofOverPrint';
 import {
@@ -251,6 +251,8 @@ export type PerFrameComputed = {
 
 	// Distortion
 	distortionK: number;
+	// Its centre with the 3D Formato gate (v3.29.20, formatDistortOrigin): the frame's. Null: the camera axis.
+	distortOrigin: { x: number; y: number } | null;
 
 	// Active layer for live stroke
 	activeZ: number;
@@ -589,6 +591,7 @@ export function renderFrame(
 		camRot, cosR, sinR,
 		poiX, poiY, centerZ, isArcOrOrbit, arcPivotScale,
 		distortionK,
+		distortOrigin: distortionK !== 0 ? formatDistortOrigin(currentState, viewZoom) : null,
 		activeZ,
 		wiggleFrame: rc.wiggleFrameRef.current,
 		shapePattern: rc.shapePatternRef.current,
@@ -727,7 +730,7 @@ export function renderFrame(
 					  layerScale: FL / (FL + poiDz), layerOpacity: 1 },
 					{ isCinematic, camera: currentCamera, viewZoom, viewPan,
 					  centerXScreen, centerYScreen, distortCenterX: logicalCenterX, distortCenterY: logicalCenterY,
-					  camRot, cosR, sinR, poiX, poiY, isArcOrOrbit, arcPivotScale, distortionK,
+					  camRot, cosR, sinR, poiX, poiY, isArcOrOrbit, arcPivotScale, distortionK, distortOrigin: pfc.distortOrigin,
 					  cinematicType: currentState.cinematicType, shake: rc.lastShakeRef.current },
 				);
 				const p = poiProject(poi.x, poi.y);

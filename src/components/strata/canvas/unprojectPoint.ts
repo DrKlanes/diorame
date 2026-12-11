@@ -65,6 +65,8 @@ export type CinematicUnprojectParams = {
 	 */
 	distortCenterX?: number;
 	distortCenterY?: number;
+	/** The lens centre with the 3D Formato gate (v3.29.20): the forward pass's distortOrigin. Default: the camera axis. */
+	distortOrigin?: { x: number; y: number } | null;
 };
 
 /**
@@ -190,13 +192,14 @@ export const unprojectCinematicPoint = (p: CinematicUnprojectParams): { x: numbe
 	//    and the two steps do not commute.
 	const K = p.distortionK ?? 0;
 	if (K !== 0) {
+		const o = p.distortOrigin ?? { x: 0, y: 0 };
 		const undistorted = undistort(
-			sx, sy, K,
+			sx - o.x, sy - o.y, K,
 			p.distortCenterX ?? p.centerXScreen,
 			p.distortCenterY ?? p.centerYScreen,
 		);
 		if (!undistorted) return null;
-		sx = undistorted.x; sy = undistorted.y;
+		sx = undistorted.x + o.x; sy = undistorted.y + o.y;
 	}
 
 	// 3. Undo the camera rotation. Forward rotates by +R

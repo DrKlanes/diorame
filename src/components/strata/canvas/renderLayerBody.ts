@@ -182,6 +182,7 @@ export function renderLayer(
 		isArcOrOrbit,
 		arcPivotScale,
 		distortionK,
+		distortOrigin: pfc.distortOrigin,
 		cinematicType: currentState.cinematicType,
 		shake: rc.lastShakeRef.current,
 		// Flat view (v3.26.80): CINEMA's distortion on DRAW's projection, about the Formato frame or the viewport.

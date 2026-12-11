@@ -42,6 +42,16 @@ export function gateStageFit(state: GateState, stage: { w: number; h: number }):
 	return fitViewToRect(frameInView(state.format, flatViewCamera(state).z, state.isAnimationMode), stage.w, stage.h);
 }
 
+/**
+ * Where CINEMA's lens distortion is centred with the gate (v3.29.20): the frame's centre, in the projection's pre-zoom
+ * plane (the one `transformPoint` distorts). The render shifts the scene by `formatGateShift`, so the frame's centre is
+ * the point that shift brings to the canvas centre. Null without a gate: the camera axis, as always.
+ */
+export function formatDistortOrigin(state: GateState, viewZoom: number): { x: number; y: number } | null {
+	const s = formatGateShift(state);
+	return s && viewZoom ? { x: -s.x / viewZoom, y: -s.y / viewZoom } : null;
+}
+
 /** The stage the gate sits in (the canvas container's parent, useFormatGate's reference), in CSS px of the page, or null. */
 export function gateStage(): DOMRect | null {
 	const stage = document.querySelector('canvas[data-drawing-canvas]')?.parentElement?.parentElement;
