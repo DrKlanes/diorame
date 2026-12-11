@@ -22,7 +22,7 @@ const ENABLED = PARAMS?.get('gatebg') !== '0';
 const BACKDROP_SCALE = num('gatescale', 0.5, 0.125, 1);
 const EVERY = Math.round(num('gateevery', 1, 1, 8));
 /** How much of the stage colour veils the scene outside the gate (1 = the solid stage of v3.29.10; 1 also without backdrop). */
-export const GATE_VEIL = ENABLED ? num('gateveil', 0.6, 0, 1) : 1;
+export const GATE_VEIL = ENABLED ? num('gateveil', 0.8, 0, 1) : 1;
 
 type Snapshot = Pick<RenderContext, 'cameraRef' | 'lastShakeRef' | 'storyFocusRef' | 'orbitRef' | 'accumulatedTimeRef' | 'accumulatedHandheldTimeRef' | 'lastTimeRef' | 'wiggleFrameRef'>;
 
