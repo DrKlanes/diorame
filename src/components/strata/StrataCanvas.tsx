@@ -38,11 +38,17 @@ import { renderFrame, type RenderContext, type TransformRefState, type DrawnFram
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './canvas/cinematicCamera';
 import { useFormatGate } from '../../hooks/useFormatGate';
+import { createGateBackdrop } from './canvas/gateBackdrop';
 import { T } from '../../design-system';
+
+// How much of the stage colour veils the scene outside the 3D Formato gate (v3.29.17; 1 = the solid stage of v3.29.10).
+const GATE_VEIL = 0.6;
 
 export const StrataCanvas = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
+	// Outside the 3D Formato gate: the scene without FX, veiled (v3.29.17, canvas/gateBackdrop.ts).
+	const backdropRef = useRef<HTMLCanvasElement>(null);
 	const canvasRectRef = useRef<DOMRect | null>(null);
 	const { state, dispatch } = useStrata();
 	// Formato in CINEMA's 3D presets (v3.29.10): the container is sized to the format gate (utils/formatGate.ts).
@@ -690,6 +696,7 @@ export const StrataCanvas = () => {
 
 		// Idle-skip (v3.25.10, canvas/idleGuard.ts): DRAW repaints only when something changed in the last ~500 ms.
 		const idle = createIdleGuard();
+		const backdrop = createGateBackdrop();
 
 		const handleContextRestored = () => {
 			idle.markDirty();
@@ -746,7 +753,10 @@ export const StrataCanvas = () => {
 				const rc = buildRenderContext();
 				if (idle.shouldRender(rc)) {
 					renderStats.count++;
+					const snap = backdrop.before(rc);
 					renderFrame(ctx, rc);
+					const stage = containerRef.current?.parentElement;
+					backdrop.after(rc, snap, backdropRef.current, stage?.clientWidth ?? 0, stage?.clientHeight ?? 0);
 				}
 			} catch (e) {
 				console.error('Render loop error', e);
@@ -758,6 +768,7 @@ export const StrataCanvas = () => {
 		return () => {
 			cancelAnimationFrame(animationFrameId);
 			idle.dispose();
+			backdrop.release();
 			canvas.removeEventListener('contextlost', handleContextLost);
 			canvas.removeEventListener('contextrestored', handleContextRestored);
 		};
@@ -796,7 +807,10 @@ export const StrataCanvas = () => {
 
 	return (
 		<>
-		{formatGateStyle && <div className="absolute inset-0 z-0" style={{ background: T.stage }} />}
+		{formatGateStyle && <>
+			<canvas ref={backdropRef} aria-hidden className="absolute inset-0 z-0 w-full h-full pointer-events-none" />
+			<div className="absolute inset-0 z-0 pointer-events-none" style={{ background: T.stage, opacity: GATE_VEIL }} />
+		</>}
 		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
 			{/* Flip buttons overlay - positioned via render loop */}

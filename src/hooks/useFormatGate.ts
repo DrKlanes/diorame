@@ -5,11 +5,11 @@ import type { AppState } from '../types/strataTypes';
 type Size = { w: number; h: number };
 
 /**
- * Formato in CINEMA's 3D presets (v3.29.10): the style that sizes the canvas container to the format gate, or
+ * Formato in CINEMA's 3D presets (v3.29.10; the frame where DRAW draws it since v3.29.17): the style that places the canvas container on the format gate, or
  * undefined (the container keeps `inset-0`, exactly as before). The stage is the container's parent, measured here:
  * the canvas itself cannot be the reference, it is what the gate resizes (ControlsV2's viewportSize follows it).
  */
-export function useFormatGate(containerRef: RefObject<HTMLDivElement>, state: Pick<AppState, 'mode' | 'cinematicType' | 'format'>): CSSProperties | undefined {
+export function useFormatGate(containerRef: RefObject<HTMLDivElement>, state: Parameters<typeof formatGateOf>[0]): CSSProperties | undefined {
 	const [stage, setStage] = useState<Size | null>(null);
 
 	useEffect(() => {

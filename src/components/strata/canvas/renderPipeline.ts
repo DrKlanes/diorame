@@ -16,6 +16,7 @@ import { drawCompositionGuide } from './drawCompositionGuide';
 import { drawFormatFrame } from './drawFormatFrame';
 import { frameInView } from '../../../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
+import { formatGateShift } from '../../../utils/formatGate';
 import { quantizePixelArtCamera } from './quantizePixelArtCamera';
 import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled, type DofPrintFrame } from './dofOverPrint';
 import {
@@ -490,6 +491,11 @@ export function renderFrame(
 		// Reduced amplitude (50 -> 15) and speed (0.3 -> 0.2) to avoid distracting from the focused layer
 		viewPan = { x: Math.sin(rc.accumulatedTimeRef.current * 0.2) * 15, y: 0 };
 	}
+
+	// Formato in the 3D presets (v3.29.17, utils/formatGate.ts): the canvas is the frame wherever it sits on the stage; this
+	// keeps the scene where the full view would put it. null without a frame, in DRAW and in the flat view.
+	const gateShift = formatGateShift(currentState);
+	if (gateShift) viewPan = { x: viewPan.x + gateShift.x, y: viewPan.y + gateShift.y };
 
 	// Quantize View Pan (Screen Space)
 	if (isPixelArt) {

@@ -62,11 +62,11 @@ describe('vista plana · Centrar vista (v3.26.73)', () => {
 		expect(flat.drawingPan).toEqual(draw.drawingPan);
 	});
 
-	it('los demás presets de CINEMA siguen leyendo state.camera, como antes', () => {
-		const forward = at({ mode: 'cinematic', cinematicType: 'forward', camera: { x: 0, y: 0, z: 500, rotation: 0 } });
-		const drawAt500 = at({ mode: 'drawing', camera: { x: 0, y: 0, z: 500, rotation: 0 } });
-		expect(forward.drawingPan).toEqual(drawAt500.drawingPan);
-		expect(forward.drawingZoom).toBe(drawAt500.drawingZoom);
+	it('en los presets 3D con marco no hace nada (v3.29.17: el lienzo es el marco y viewportSize es su tamaño)', () => {
+		const pan = { x: 33, y: -21 };
+		const forward = at({ mode: 'cinematic', cinematicType: 'forward', camera: { x: 0, y: 0, z: 500, rotation: 0 }, drawingZoom: 1.7, drawingPan: pan });
+		expect(forward.drawingPan).toEqual(pan);
+		expect(forward.drawingZoom).toBe(1.7);
 	});
 });
 

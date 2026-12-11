@@ -5,7 +5,8 @@ import { DiActionButton, DiPill, DiVSep, Ico, SHADOW, T, Z_INDEX, dk } from '../
 import { useTranslation } from '../../../i18n';
 import { framePlaneScale } from '../../../utils/formatFrame';
 import { FRAME_HANDLES, handleAnchor, resizeFormat, sameFormat, type FrameHandle } from '../../../utils/formatResize';
-import { isFlatView, flatViewCamera } from '../../../utils/flatView';
+import { flatViewCamera } from '../../../utils/flatView';
+import { formatGateApplies, gateStage } from '../../../utils/formatGate';
 import type { DrawFormat } from '../../../types/strataTypes';
 
 const HIT = 44;            // touch target of a handle (px), centred on it
@@ -64,8 +65,9 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	if (!format || !canvas) return null;
 
 	// The frame on screen: the same projection as drawFormatFrame (frameInView, then zoom and pan from the canvas centre).
-	const cr = canvas.getBoundingClientRect();
-	const cameraZ = isFlatView(state) ? flatViewCamera(state).z : state.camera.z;
+	// In the 3D presets the canvas is the gate itself: the frame is placed from the stage's centre (v3.29.17, formatGate.ts).
+	const cr = (formatGateApplies(state) ? gateStage() : null) ?? canvas.getBoundingClientRect();
+	const cameraZ = state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z;
 	const scale = (state.drawingZoom || 1) * framePlaneScale(cameraZ, state.isAnimationMode); // frame plane → screen px
 	const pan = state.drawingPan || { x: 0, y: 0 };
 	const x0 = cr.left + cr.width / 2 + format.rect.x * scale + pan.x;

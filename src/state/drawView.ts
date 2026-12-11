@@ -2,6 +2,7 @@
 // viewport size, the end of a fit-to-view, and the grid (a preference kept in localStorage, not in the project). Only
 // the format is saved with the project and dirties it. Out of StrataContext.tsx (v3.26.34, refactor phase 3B), moved
 // as it was.
+import { formatGateApplies } from '../utils/formatGate';
 import { fitViewToRect, frameInView } from '../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../utils/flatView';
 import { sameFormat } from '../utils/formatResize';
@@ -21,6 +22,9 @@ export function setDrawingZoom(state: AppState, action: Extract<Action, { type: 
 export function resetDrawingView(state: AppState): AppState {
 	// With a format frame (v3.25.5), "Centrar vista" fits it as seen from the active layer (frameInView, v3.25.28);
 	// without one, zoom 1 at the origin as always.
+	// In CINEMA's 3D presets with a frame the canvas IS the frame (formatGate.ts, v3.29.17): viewportSize is the gate, so a
+	// fit would shrink the frame it measures. The DRAW view has nothing to reset there: the camera frames the picture.
+	if (formatGateApplies(state)) return state;
 	const { w, h } = state.viewportSize;
 	if (state.format && w > 0 && h > 0) {
 		// The flat view (v3.26.73) frames through DRAW's camera: in CINEMA state.camera is the preset's.

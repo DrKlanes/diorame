@@ -7,7 +7,8 @@ import { DiSelectorPopover } from '../popovers/DiSelectorPopover';
 import { DiSelectorOption } from '../popovers/DiSelectorOption';
 import { fitFormat, newFormat, reshapeFormat, toFramePlane, visibleWorldRect } from '../../../utils/formatFrame';
 import type { FormatOrientation, FormatType } from '../../../types/strataTypes';
-import { isFlatView, flatViewCamera } from '../../../utils/flatView';
+import { flatViewCamera } from '../../../utils/flatView';
+import { formatGateApplies, gateStage } from '../../../utils/formatGate';
 import { FormatFrameEditor } from './FormatFrameEditor';
 
 type Choice = FormatType | 'free';
@@ -20,8 +21,8 @@ type Choice = FormatType | 'free';
  * «Ajustar con tiradores» (v3.29.0) opens FormatFrameEditor: handles on the frame, ratio kept or free («Personalizado»),
  * each drag one undo step (COMMIT_FORMAT_EDIT). The edit ends with «Listo», Enter / Esc, removing the frame or leaving
  * the mode (the pill unmounts).
- * In CINEMA's 3D presets (v3.29.10) the frame is the canvas gate (utils/formatGate.ts): only proportion, orientation and
- * «Quitar» — no handles, no «Ajustar a la vista» (the frame's place in the drawing does not change the CINEMA picture).
+ * In CINEMA's 3D presets the frame is the canvas gate (utils/formatGate.ts). v3.29.10 offered only proportion,
+ * orientation and «Quitar»; since v3.29.17 the gate sits where DRAW draws the frame, so the whole menu works as in DRAW.
  */
 export function FormatPill() {
 	const { state, dispatch } = useStrata();
@@ -33,9 +34,14 @@ export function FormatPill() {
 	const format = state.format;
 
 	// The view in the frame's plane (layer 0's, v3.25.28): a new frame fills ~88 % of what is on screen from any layer.
-	const view = () => toFramePlane(visibleWorldRect(state.drawingZoom, state.drawingPan, state.viewportSize.w, state.viewportSize.h),
-		state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z, state.isAnimationMode); // CINEMA: DRAW's camera (flat view v3.26.77, 3D v3.29.10)
-	const is3D = state.mode === 'cinematic' && !isFlatView(state);
+	// In the 3D presets the canvas is the gate, not the screen: the view is the stage it sits in (v3.29.17).
+	const view = () => {
+		const stage = formatGateApplies(state) ? gateStage() : null;
+		const vw = stage ? stage.width : state.viewportSize.w;
+		const vh = stage ? stage.height : state.viewportSize.h;
+		return toFramePlane(visibleWorldRect(state.drawingZoom, state.drawingPan, vw, vh),
+			state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z, state.isAnimationMode); // CINEMA: DRAW's camera (flat view v3.26.77, 3D v3.29.10)
+	};
 	const orientation: FormatOrientation = format?.orientation ?? 'landscape';
 	useEffect(() => { if (!format) setEditing(false); }, [format]);
 
@@ -102,7 +108,7 @@ export function FormatPill() {
 						</div>
 					</>
 				)}
-				{format && !is3D && (
+				{format && (
 					<>
 						<DiSelectorOption
 							title={t('viewport.format.fitToView')}
@@ -125,7 +131,7 @@ export function FormatPill() {
 					</>
 				)}
 			</DiSelectorPopover>
-			{editing && format && !is3D && <FormatFrameEditor dark={dark} anchorRef={anchorRef} onDone={() => setEditing(false)} />}
+			{editing && format && <FormatFrameEditor dark={dark} anchorRef={anchorRef} onDone={() => setEditing(false)} />}
 		</>
 	);
 }

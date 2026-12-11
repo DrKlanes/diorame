@@ -4,6 +4,7 @@ import { DOUBLE_CLICK_DELAY, DOUBLE_CLICK_MAX_DISTANCE } from '../../../constant
 import { isLayerEmpty } from '../../../utils/animationFrames';
 import { unprojectCinematicPoint, referencePlaneZ } from './unprojectPoint';
 import { pickLayerAtPoint } from './pickLayerAtPoint';
+import { formatGateShift } from '../../../utils/formatGate';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import type { DrawnFrameOptics } from './renderPipeline';
 
@@ -110,7 +111,8 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 		layerSpacingFactor: state.layerSpacingFactor,
 		referenceZ,
 		viewZoom: 1,
-		viewPan: { x: 0, y: 0 },
+		// The 3D Formato gate (v3.29.17): the render shifts the scene by this, so the un-projection does too.
+		viewPan: formatGateShift(state) ?? { x: 0, y: 0 },
 		distortionK,
 	});
 
