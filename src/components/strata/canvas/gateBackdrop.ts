@@ -10,15 +10,28 @@ import { formatGateApplies } from '../../../utils/formatGate';
 // it runs, because its camera tick at the end advances them for the next frame; this render gets the copies, so its own
 // tick advances nothing the live loop reads. Without a gate (no frame, DRAW, the flat view) it does nothing.
 
-const BACKDROP_SCALE = 0.5;
+// Knobs for calibrating by eye and measuring on the iPad with one push (v3.29.18): ?gatebg=0 turns the backdrop off (the
+// solid stage of v3.29.10), ?gatescale=0.25|0.5|1 its resolution, ?gateveil=0..1 the veil over it, ?gateevery=N draws it on
+// one live frame in N (its cost is mostly the layers' paths, not pixels: on desktop ~3.5 ms at ½ and ~3 ms at ¼).
+const PARAMS = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+const num = (key: string, fallback: number, min: number, max: number): number => {
+	const v = Number(PARAMS?.get(key));
+	return PARAMS?.has(key) && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+};
+const ENABLED = PARAMS?.get('gatebg') !== '0';
+const BACKDROP_SCALE = num('gatescale', 0.5, 0.125, 1);
+const EVERY = Math.round(num('gateevery', 1, 1, 8));
+/** How much of the stage colour veils the scene outside the gate (1 = the solid stage of v3.29.10; 1 also without backdrop). */
+export const GATE_VEIL = ENABLED ? num('gateveil', 0.6, 0, 1) : 1;
 
 type Snapshot = Pick<RenderContext, 'cameraRef' | 'lastShakeRef' | 'storyFocusRef' | 'orbitRef' | 'accumulatedTimeRef' | 'accumulatedHandheldTimeRef' | 'lastTimeRef' | 'wiggleFrameRef'>;
 
 export type GateBackdrop = {
-	/** Call right before the live renderFrame: the frame's refs as that render will read them, or null without a gate. */
-	before: (rc: RenderContext) => Snapshot | null;
+	/** Call right before the live renderFrame: the frame's refs as that render will read them, null without a gate, or
+	 *  'keep' on a frame that leaves the last backdrop on screen (?gateevery). */
+	before: (rc: RenderContext) => Snapshot | null | 'keep';
 	/** Call right after it: draws the backdrop of that same frame into `canvas`, sized `w`×`h` CSS px. */
-	after: (rc: RenderContext, snap: Snapshot | null, canvas: HTMLCanvasElement | null, w: number, h: number) => void;
+	after: (rc: RenderContext, snap: Snapshot | null | 'keep', canvas: HTMLCanvasElement | null, w: number, h: number) => void;
 	release: () => void;
 };
 
@@ -31,11 +44,12 @@ export function createGateBackdrop(): GateBackdrop {
 	const shapePattern: RenderContext['shapePatternRef'] = { current: null };
 	const noise: RenderContext['noiseCanvasRef'] = { current: null };
 	let cleared: HTMLCanvasElement | null = null;
+	let frame = 0;
 
 	const copy = <T,>(v: T): { current: T } => ({ current: (v && typeof v === 'object' ? { ...v } : v) as T });
 
 	return {
-		before: (rc) => (formatGateApplies(rc.state) ? {
+		before: (rc) => (!(ENABLED && formatGateApplies(rc.state)) ? null : (frame++ % EVERY !== 0) ? 'keep' : {
 			cameraRef: copy(rc.cameraRef.current),
 			lastShakeRef: copy(rc.lastShakeRef.current),
 			storyFocusRef: copy(rc.storyFocusRef.current),
@@ -44,10 +58,10 @@ export function createGateBackdrop(): GateBackdrop {
 			accumulatedHandheldTimeRef: copy(rc.accumulatedHandheldTimeRef.current),
 			lastTimeRef: copy(rc.lastTimeRef.current),
 			wiggleFrameRef: copy(rc.wiggleFrameRef.current),
-		} : null),
+		}),
 
 		after: (rc, snap, canvas, w, h) => {
-			if (!canvas) return;
+			if (!canvas || snap === 'keep') return;
 			if (!snap || !(w > 0) || !(h > 0)) {
 				// Leaving the gate: free the bitmap once.
 				if (cleared !== canvas) { canvas.width = canvas.height = 0; cleared = canvas; }

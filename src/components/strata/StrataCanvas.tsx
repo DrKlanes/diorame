@@ -38,11 +38,8 @@ import { renderFrame, type RenderContext, type TransformRefState, type DrawnFram
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './canvas/cinematicCamera';
 import { useFormatGate } from '../../hooks/useFormatGate';
-import { createGateBackdrop } from './canvas/gateBackdrop';
+import { createGateBackdrop, GATE_VEIL } from './canvas/gateBackdrop';
 import { T } from '../../design-system';
-
-// How much of the stage colour veils the scene outside the 3D Formato gate (v3.29.17; 1 = the solid stage of v3.29.10).
-const GATE_VEIL = 0.6;
 
 export const StrataCanvas = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
