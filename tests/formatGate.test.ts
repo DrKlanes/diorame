@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatGateApplies, formatGateOf, formatGateShift, frameOnStage } from '../src/utils/formatGate';
+import { formatGateApplies, formatGateOf, formatGateShift, frameOnStage, gateStageFit } from '../src/utils/formatGate';
 import type { DrawFormat } from '../src/types/strataTypes';
 
 const f45: DrawFormat = { type: '4:5', orientation: 'portrait', rect: { x: -400, y: -500, w: 800, h: 1000 } };
@@ -30,5 +30,19 @@ describe('Formato in CINEMA 3D presets: the canvas gate is the frame where DRAW 
 		expect(formatGateShift({ ...base, cinematicType: 'flat' })).toBeNull();
 		expect(formatGateShift({ ...base, mode: 'drawing' })).toBeNull();
 		expect(formatGateOf(base, { w: 0, h: 0 })).toBeNull();
+	});
+
+	it('fits the DRAW view only when the frame is not whole on the stage (v3.29.19)', () => {
+		const stage = { w: 1366, h: 1024 };
+		expect(gateStageFit({ ...base, drawingZoom: 0.8 }, stage)).toBeNull();
+		const zoomed = gateStageFit({ ...base, drawingZoom: 3 }, stage);
+		expect(zoomed).not.toBeNull();
+		const after = formatGateOf({ ...base, drawingZoom: zoomed!.zoom, drawingPan: zoomed!.pan }, stage)!;
+		expect(after.x).toBeGreaterThanOrEqual(0);
+		expect(after.y).toBeGreaterThanOrEqual(0);
+		expect(after.x + after.w).toBeLessThanOrEqual(stage.w);
+		expect(after.y + after.h).toBeLessThanOrEqual(stage.h);
+		expect(gateStageFit({ ...base, drawingZoom: 0.5, drawingPan: { x: 2000, y: 0 } }, stage)).not.toBeNull();
+		expect(gateStageFit({ ...base, cinematicType: 'flat', drawingZoom: 3 }, stage)).toBeNull();
 	});
 });

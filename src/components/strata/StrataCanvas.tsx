@@ -49,7 +49,7 @@ export const StrataCanvas = () => {
 	const canvasRectRef = useRef<DOMRect | null>(null);
 	const { state, dispatch } = useStrata();
 	// Formato in CINEMA's 3D presets (v3.29.10): the container is sized to the format gate (utils/formatGate.ts).
-	const formatGateStyle = useFormatGate(containerRef, state);
+	const formatGateStyle = useFormatGate(containerRef, state, dispatch);
 	const { t } = useTranslation();
 	// For the listeners of an effect that must not re-run on a language change (it owns the RAF loop).
 	const tRef = useRef(t);

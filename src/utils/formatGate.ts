@@ -1,4 +1,4 @@
-import { frameInView, type Rect } from './formatFrame';
+import { fitViewToRect, frameInView, type Rect } from './formatFrame';
 import { isFlatView, flatViewCamera } from './flatView';
 import type { AppState } from '../types/strataTypes';
 
@@ -29,6 +29,17 @@ export function frameOnStage(state: GateState): Rect | null {
 export function formatGateShift(state: GateState): { x: number; y: number } | null {
 	const f = formatGateApplies(state) ? frameOnStage(state) : null;
 	return f ? { x: -(f.x + f.w / 2), y: -(f.y + f.h / 2) } : null;
+}
+
+/**
+ * The DRAW view that brings the frame inside the stage (the «Ajustar a la vista» / «Centrar vista» fit), or null when the
+ * gate does not apply or the frame is already whole on the stage. DRAW's zoom and pan are navigation: zoomed in to draw a
+ * detail, the frame can be larger than the screen or off it, and in 3D that would be a huge canvas or no picture at all.
+ */
+export function gateStageFit(state: GateState, stage: { w: number; h: number }): { zoom: number; pan: { x: number; y: number } } | null {
+	const g = formatGateOf(state, stage);
+	if (!g || !state.format || (g.x >= 0 && g.y >= 0 && g.x + g.w <= stage.w && g.y + g.h <= stage.h)) return null;
+	return fitViewToRect(frameInView(state.format, flatViewCamera(state).z, state.isAnimationMode), stage.w, stage.h);
 }
 
 /** The stage the gate sits in (the canvas container's parent, useFormatGate's reference), in CSS px of the page, or null. */
