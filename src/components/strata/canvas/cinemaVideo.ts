@@ -6,6 +6,7 @@ import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
 import type { AppState, Waypoint } from '../../../types/strataTypes';
+import type { Rect } from '../../../utils/formatFrame';
 
 // CINEMA video rendered frame by frame (v3.29.9, docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
 // in its own canvases and refs, on a virtual clock — no dropped frames, Super Riso at export quality, any size — encoded
@@ -32,6 +33,8 @@ export type CinemaVideoOptions = {
 	loops: number;
 	start: VideoStart;
 	live: LiveCameraClock;
+	/** Flat view, «Encuadre: Formato» (v3.29.16): the frame in the active plane (frameInView); width × height has its aspect. */
+	rect?: Rect;
 	signal?: AbortSignal;
 	onProgress?: (p: { done: number; total: number; fraction: number; etaMs: number | null }) => void;
 };
@@ -69,10 +72,16 @@ const yieldToPage = () => new Promise<void>(r => setTimeout(r, 0));
 export async function renderCinemaVideo(options: AnimationExportRenderOptions & { waypoints?: Waypoint[] }, o: CinemaVideoOptions): Promise<Blob> {
 	const codec = await timelapseCodec(o.width, o.height, o.fps);
 	if (!codec) throw new Error(`no H.264 encoder for ${o.width}×${o.height} at ${o.fps} fps here`);
-	const base = options.state;
+	// «Encuadre: Formato» in the flat view: the PNG Formato's recipe (formatSnapshot.ts createRectSession) — the frame's plane
+	// at zoom 1 with the pan that puts its corner at (0, 0), drawn at S = width / rect.w; half a pixel more so the raster,
+	// truncated by the canvas, is exactly width × height. Without a rect, the view, as before.
+	const r = o.rect;
+	const scale = r ? o.width / r.w : o.width / options.w;
+	const vw = r ? (o.width + 0.5) / scale : options.w;
+	const vh = r ? (o.height + 0.5) / scale : options.h;
+	const base: AppState = r ? { ...options.state, drawingZoom: 1, drawingPan: { x: -vw / 2 - r.x, y: -vh / 2 - r.y } } : options.state;
 	const total = videoFrameCount(base, o.fps, o.duration, o.loops);
 	const cycle = base.isAnimationMode ? flipbookCycle(base) : [];
-	const scale = o.width / options.w;
 	const waypoints = options.waypoints ?? [];
 
 	const exportCanvas = document.createElement('canvas');
@@ -103,7 +112,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 		base.camera, base.totalLayers, base.isHandheldEnabled, base.handheldIntensity,
 		poi ? poi.x : 0, poi ? poi.y : 0,
 		poi ? poi.z * CINEMATIC_DEPTH_MULTIPLIER : ((base.totalLayers - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER,
-		orbitRef.current, waypoints, base.focalLength, base.viewZoomOffset, base.layerSpacingFactor, Math.min(options.w, options.h),
+		orbitRef.current, waypoints, base.focalLength, base.viewZoomOffset, base.layerSpacingFactor, Math.min(vw, vh),
 	);
 	const cameraRef = { current: fromNow ? { ...options.camera } : first.newCamera };
 	const storyFocusRef = { current: first.focusLayerIndex };
@@ -163,8 +172,8 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 				grungeImg: options.grungeImg,
 				particles: options.particles,
 				flipButtonsEl: null,
-				w: options.w,
-				h: options.h,
+				w: vw,
+				h: vh,
 				getActiveZ: options.getActiveZ,
 				skipLiveStroke: true,
 				skipCinematicOverlays: true,

@@ -11,11 +11,16 @@ import { keepScreenAwake, type WakeLockLike } from './timelapseExport';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { TranslationParams } from '../../../i18n';
 import type { Waypoint } from '../../../types/strataTypes';
+import { isFlatView, flatViewCamera } from '../../../utils/flatView';
+import { frameInView } from '../../../utils/formatFrame';
 
 type TFunction = (key: string, params?: TranslationParams) => string;
 
 /** What the menu chose (CinemaVideoSection): set before REQUEST_EXPORT 'video', consumed by the export. */
-export type CinemaVideoRequest = { long: number; fps: number; duration: number; loops: number; start: VideoStart };
+export type CinemaVideoRequest = { long: number; fps: number; duration: number; loops: number; start: VideoStart; framing: VideoFraming };
+
+/** Flat view with a frame (v3.29.16): the clip is the Formato frame or the view, like the PNG's «Encuadre». */
+export type VideoFraming = 'format' | 'view';
 
 let _next: CinemaVideoRequest | null = null;
 
@@ -42,7 +47,10 @@ export async function exportAsCinemaVideo(
 	let lock: WakeLockLike | null = null;
 	try {
 		if (!request) throw new Error('video: no request');
-		const size = videoSize(options.w, options.h, request.long);
+		// «Encuadre: Formato» (flat view only: in the 3D presets the canvas already is the format gate, formatGate.ts).
+		const s = options.state;
+		const rect = request.framing === 'format' && isFlatView(s) && s.format ? frameInView(s.format, flatViewCamera(s).z, s.isAnimationMode) : undefined;
+		const size = rect ? videoSize(rect.w, rect.h, request.long) : videoSize(options.w, options.h, request.long);
 		timelapseProgress.start(controller, 'video');
 		lock = await keepScreenAwake();
 		const blob = await renderCinemaVideo(options, {
@@ -52,6 +60,7 @@ export async function exportAsCinemaVideo(
 			loops: request.loops,
 			start: request.start,
 			live,
+			rect,
 			signal: controller.signal,
 			onProgress: info => timelapseProgress.update(info),
 		});

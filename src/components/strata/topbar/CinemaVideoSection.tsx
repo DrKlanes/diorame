@@ -4,7 +4,9 @@ import { useStrata } from '../StrataContext';
 import { ExportHelper, ExportPrimary } from './exportConfigParts';
 import { ExportGroupHeader } from './exportMenuParts';
 import { useTranslation } from '../../../i18n';
-import { setNextCinemaVideo } from '../canvas/cinemaVideoExport';
+import { setNextCinemaVideo, type VideoFraming } from '../canvas/cinemaVideoExport';
+import { isFlatView, flatViewCamera } from '../../../utils/flatView';
+import { frameInView } from '../../../utils/formatFrame';
 import { setNextRecordingSeconds } from '../canvas/exportHandlers';
 import { videoFrameCount, videoSize, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoStart } from '../canvas/cinemaVideo';
 import { timelapseCodec } from '../canvas/timelapseEncode';
@@ -43,7 +45,13 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const [prefs, setPrefs] = useState<Prefs>(readPrefs);
 	const update = (p: Partial<Prefs>) => setPrefs(prev => { const next = { ...prev, ...p }; savePrefs(next); return next; });
 	const isAnim = state.isAnimationMode;
-	const { w, h } = state.viewportSize;
+	// Flat view with a frame (v3.29.16): «Encuadre» Formato / Vista, as in its PNG (FlatCaptureSection); Formato first.
+	const hasFrame = isFlatView(state) && !!state.format;
+	const [framingChoice, setFraming] = useState<VideoFraming>('format');
+	const framing: VideoFraming = hasFrame ? framingChoice : 'view';
+	const frame = framing === 'format' && state.format ? frameInView(state.format, flatViewCamera(state).z, state.isAnimationMode) : null;
+	const w = frame ? frame.w : state.viewportSize.w;
+	const h = frame ? frame.h : state.viewportSize.h;
 
 	const sizes = useMemo(() => (w > 0 && h > 0 ? longSides().map(long => ({ long, ...videoSize(w, h, long) })) : []), [w, h]);
 	const [support, setSupport] = useState<Record<string, boolean>>({});
@@ -96,7 +104,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
 	const start = () => {
 		if (!chosen) return;
-		setNextCinemaVideo({ long: chosen.long, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start });
+		setNextCinemaVideo({ long: chosen.long, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing });
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'video' });
 		close();
 	};
@@ -104,6 +112,10 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	return (
 		<>
 			<ExportHelper dark={dark}>{t('topbar.video.hint')}</ExportHelper>
+			{hasFrame && segment<VideoFraming>(t('topbar.snapshot.framing'), [
+				{ value: 'format', label: t('topbar.snapshot.framing.format') },
+				{ value: 'view', label: t('topbar.snapshot.framing.view') },
+			], framing, setFraming)}
 			{length}
 			{segment<VideoStart>(t('topbar.video.from'), [
 				{ value: 'start', label: t('topbar.video.fromStart') },
