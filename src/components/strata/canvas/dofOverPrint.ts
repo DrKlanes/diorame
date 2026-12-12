@@ -44,19 +44,34 @@ export function beginDofOverPrint(w: number, h: number, rmax: number): DofPrintF
 	return { pool, rmax, used: new Array(LEVELS).fill(false) };
 }
 
-/** 0 = sharp, 1..LEVELS = the nearest blur level of radius `r`. */
-const levelOf = (f: DofPrintFrame, r: number): number => (r < 0.5 || f.rmax <= 0 ? 0 : Math.max(0, Math.min(LEVELS, Math.round(r / f.rmax * LEVELS))));
+/** Where radius `r` falls between the levels: 0 = sharp, LEVELS = rmax, fractional in between. */
+const levelOf = (f: DofPrintFrame, r: number): number => (r < 0.5 || f.rmax <= 0 ? 0 : Math.max(0, Math.min(LEVELS, r / f.rmax * LEVELS)));
 
-/** A layer composed sharp: it hides what is behind it in every mask and adds itself to its level's. */
+/** A layer composed sharp: it hides what is behind it in every mask and adds itself to its levels'. A radius between two
+ *  levels (v3.30.6) goes whole into the lower one and with alpha = the fraction into the upper one: the levels are laid in
+ *  ascending order, so the result is the linear mix of the two blurs. Before, the nearest level took it all, and a focus
+ *  that moves (the DoF «Barrido») jumped from level to level: the sweep went by jolts over Super Riso. */
 export function addDofLayer(f: DofPrintFrame, layer: HTMLCanvasElement, r: number): void {
-	const lv = levelOf(f, r);
+	const x = levelOf(f, r);
+	const lo = Math.floor(x), frac = x - lo;
 	f.pool.masks.forEach((m, i) => {
-		if (!f.used[i] && i !== lv - 1) return;
+		const lv = i + 1;
+		const alpha = lv === lo ? 1 : lv === lo + 1 ? frac : 0;
+		if (!f.used[i] && alpha === 0) return;
 		const ctx = m.getContext('2d')!;
-		ctx.globalCompositeOperation = i === lv - 1 ? 'source-over' : 'destination-out';
-		ctx.drawImage(layer, 0, 0, m.width, m.height);
+		// Its whole level: over what is behind, as before. Any other: cut it out first (the upper level then gets the fraction).
+		if (alpha < 1) {
+			ctx.globalCompositeOperation = 'destination-out';
+			ctx.drawImage(layer, 0, 0, m.width, m.height);
+		}
+		if (alpha > 0) {
+			ctx.globalCompositeOperation = 'source-over';
+			ctx.globalAlpha = alpha;
+			ctx.drawImage(layer, 0, 0, m.width, m.height);
+			ctx.globalAlpha = 1;
+			f.used[i] = true;
+		}
 		ctx.globalCompositeOperation = 'source-over';
-		if (i === lv - 1) f.used[i] = true;
 	});
 }
 
