@@ -168,7 +168,8 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 				);
 			})}
 			{anchor && (
-				<div style={{ position: 'fixed', left: anchor.left - 5, bottom: window.innerHeight - anchor.top + 11, zIndex: Z_INDEX.formatBar }}>
+				// v3.29.25: from a button on the right half of the screen (CINE's frame button), the bar grows to the left; it left the screen on iPad.
+				<div style={{ position: 'fixed', ...(anchor.left + anchor.width / 2 > window.innerWidth / 2 ? { right: window.innerWidth - anchor.right - 5 } : { left: anchor.left - 5 }), bottom: window.innerHeight - anchor.top + 11, zIndex: Z_INDEX.formatBar }}>
 					<DiPill dark={dark} padding="5px" gap={2}>
 						<DiActionButton
 							name={lock ? 'lock' : 'unlock'}
