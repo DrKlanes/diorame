@@ -188,7 +188,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 
 **Estado:** en una rama, pendiente de la revisión de Moisés en local. Detalle técnico: REFERENCE.md §6 «Imported images».
 
-- **La distorsión de lente no curva la imagen** (Cine y Plana): los trazos se doblan punto a punto y la imagen solo sigue sus cuatro esquinas. Arreglo posible: pintarla como malla de triángulos cuando la distorsión esté activa (coste por fotograma; medir en iPad).
+- **La distorsión de lente curva la imagen desde v3.30.1** (malla de triángulos). Queda: medir el coste en iPad con varias imágenes [POR CONFIRMAR] (~10 ms por fotograma por imagen en Chrome sin GPU, que es el caso pesimista), y una línea finísima más oscura donde dos triángulos se solapan sobre píxeles semitransparentes.
 - **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
 - **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
 - **Margen del chunk principal:** +8,8 KB lo dejan a ~2 KB del límite de 1 MB de la guardia de precache (`check-build.mjs`). La siguiente función que crezca el chunk principal tendrá que sacar algo a un chunk bajo demanda.
