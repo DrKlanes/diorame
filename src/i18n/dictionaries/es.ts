@@ -472,9 +472,12 @@ export const es: Dictionary = {
 	'fx.subcontrol.dither': 'Dither',
 	'fx.subcontrol.zPlane': 'Plano Z',
 	'fx.subcontrol.layer': 'Capa',
+	'fx.subcontrol.sweepHold': 'Tiempo por capa',
 
 	'fx.dof.free': 'Libre',
 	'fx.dof.lock': 'Fija',
+	'fx.dof.sweep': 'Barrido',
+	'fx.dof.sweep.tooltip': 'El enfoque se detiene en cada capa y pasa suavemente a la siguiente',
 
 	'fx.depth.1bit': '1-bit',
 	'fx.depth.cga': 'CGA',

@@ -18,6 +18,7 @@ import { frameInView } from '../../../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { formatGateApplies, formatGateShift, formatDistortOrigin } from '../../../utils/formatGate';
 import { quantizePixelArtCamera } from './quantizePixelArtCamera';
+import { dofSweepAt } from './dofSweep';
 import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled, type DofPrintFrame } from './dofOverPrint';
 import {
 	applyRisoV2,
@@ -382,7 +383,32 @@ export function renderFrame(
 	// Dynamic Focus Logic
 	let fxFocusDist = isCinematic ? currentState.postProcessing.focusDist : 800;
 
-	if (isCinematic && currentState.postProcessing.focusTargetLayer !== undefined && currentState.postProcessing.focusTargetLayer !== -1) {
+	// Distance from the camera to a layer's plane (a pinned 3D layer keeps its own distance).
+	const layerFocusDist = (idx: number): number => {
+		const baseZ = idx * -BASE_DEPTH_STEP * currentState.layerSpacingFactor;
+		const isLocked3D = currentState.locked3DLayers.includes(idx);
+		const shapeZ = (!isCinematic || isLocked3D) ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER;
+		return shapeZ - (isLocked3D ? 0 : effectiveCameraZ);
+	};
+	// DoF «Barrido» (canvas/dofSweep.ts): wins over the free plane, the lock and Storytelling's rack focus. Not in the
+	// stop-motion animation, where the layers are frames. Nothing is written to the state; null → the code below as before.
+	const sweepLayers = (isCinematic && currentState.postProcessing.focusSweep === 1 && currentState.postProcessingEnabled.dof && !currentState.isAnimationMode)
+		? rc.sortedZs
+			.filter(z => (rc.shapesByZ.get(z)?.length ?? 0) > 0)
+			.map(z => Math.round(Math.abs(z / BASE_DEPTH_STEP)))
+			.filter(i => i < currentState.totalLayers && !currentState.hiddenLayers.includes(i))
+			.sort((a, b) => a - b)
+		: null;
+	const sweep = sweepLayers ? dofSweepAt(rc.accumulatedHandheldTimeRef.current, sweepLayers, currentState.postProcessing.focusSweepHold) : null;
+
+	if (sweep && sweepLayers) {
+		// A layer the camera has flown past (Adelante, Espiral…) is not drawn (renderLayerBody's NEAR_CLIP): its turn goes
+		// to the nearest layer still in front, so the focus never rests on empty air.
+		const inFront = sweepLayers.map(layerFocusDist).filter(d => FL + d > NEAR_CLIP);
+		const nearest = inFront.length > 0 ? Math.min(...inFront) : null;
+		const sweepDist = (idx: number) => { const d = layerFocusDist(idx); return FL + d > NEAR_CLIP || nearest === null ? d : nearest; };
+		fxFocusDist = sweepDist(sweep.from) + (sweepDist(sweep.to) - sweepDist(sweep.from)) * sweep.k;
+	} else if (isCinematic && currentState.postProcessing.focusTargetLayer !== undefined && currentState.postProcessing.focusTargetLayer !== -1) {
 		// Storytelling rack-focus override: when the tour is active AND DoF is on, the lock
 		// follows the tour's current (fractional) layer instead of the manual choice. Pure
 		// render-time decision — state.focusTargetLayer is NEVER mutated, so the manual lock
@@ -393,13 +419,8 @@ export function renderFrame(
 			: null;
 		const targetIdx = storyFocus !== null ? storyFocus : currentState.postProcessing.focusTargetLayer;
 		if (targetIdx >= 0 && targetIdx < currentState.totalLayers) {
-		   const z = targetIdx * -BASE_DEPTH_STEP;
-		   const baseZ = z * currentState.layerSpacingFactor;
-		   const isLocked3D = currentState.locked3DLayers.includes(targetIdx);
-		   const shapeZ = (!isCinematic || isLocked3D) ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER;
-		   const camZ = isLocked3D ? 0 : effectiveCameraZ;
 		   // Calculate distance from camera to target layer
-		   fxFocusDist = shapeZ - camZ;
+		   fxFocusDist = layerFocusDist(targetIdx);
 		}
 	}
 
@@ -637,7 +658,7 @@ export function renderFrame(
 		const cam = rc.cameraRef.current, sh = rc.lastShakeRef.current, q = (v: number) => Math.round(v * 1e4) / 1e4;
 		superRisoInput.scene = currentState;
 		superRisoInput.motion = [
-			q(cam.x - sh.x), q(cam.y - sh.y), q(cam.z - sh.z), q((cam.rotation || 0) - (sh.r ?? 0)), FL, rc.storyFocusRef.current ?? -1,
+			q(cam.x - sh.x), q(cam.y - sh.y), q(cam.z - sh.z), q((cam.rotation || 0) - (sh.r ?? 0)), FL, sweep ? sweep.from + sweep.k * (sweep.to - sweep.from) : rc.storyFocusRef.current ?? -1,
 			rc.transformState.isActive ? renderTime : 0,
 		];
 		superRisoInput.anim = [

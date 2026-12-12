@@ -184,6 +184,12 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **Paleta de acuarela:** resuelto en v3.29.15 (Lab v23.47, aprobado por Moisés el 10 dic 2026): Rosa quinacridona y Verde permanente claro (gv 4).
 - **Revisión del 10 dic 2026, aceptado como está:** (a) la veladura también cae sobre una zona cuya tinta está apagada (el contador no la enciende, pero una tinta más clara de su familia sí corre debajo): es lo que Moisés vio y aprobó en el Lab; (b) en el reparto estable, un color nuevo cambia los huecos que gana y, por la regla de vecinos, puede mover también a algún vecino; (c) con líneas de más de ~5 px a la resolución del mapa (1024) los huecos de los dos lados no se ven como vecinos y pueden repetir color; (d) una escena guardada antes de v3.29.14 abre con `rv` 1 (el reparto de siempre) aunque su chip de estilo se vea encendido: hay que volver a aplicar el estilo para tener veladuras, como con `gv`.
 
+## DoF «Barrido» ([versión al fusionar], 12 dic 2026): abierto
+
+- **Presets que atraviesan capas (Adelante, Espiral, Pulso, Giro).** Una capa que la cámara ya ha dejado atrás no se dibuja; su turno pasa a la capa más cercana que sigue delante. En el instante en que una capa cruza la cámara, el plano de enfoque salta a la siguiente (no hay tirón suave): es un corte, no un barrido. Con presets que no atraviesan (Arco, Grúa, Travelling, Órbita, Zoom, Yoyo, Narrativa) no pasa. Si molesta: reiniciar el turno al cambiar la lista de capas visibles.
+- **iPad sin medir.** El barrido no añade pasadas (el DoF por capa ya cuesta lo que cuesta; aquí solo se mueve su plano), pero con Super Riso cada tirón cuenta como movimiento y los dispositivos de vista previa bajan a calidad de vista previa mientras dura, como con la cámara en marcha.
+- **Velocidad de Cine.** El reloj del barrido es el de la cámara en mano (segundos reales), no se escala con la velocidad del preset: «Tiempo por capa» es la única perilla. Decisión a revisar si Moisés prefiere que la velocidad también lo acelere.
+
 ## Desenfoque superior de iOS 26 en la PWA del iPad — decidido dejarlo (12 dic 2026)
 
 **Estado:** documentado, sin programar. Decisión de Moisés: no es bloqueante, se deja como está.

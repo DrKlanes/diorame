@@ -152,6 +152,8 @@ export type PostProcessingSettings = {
     dof: number;        // 0 to 1 (Intensity)
     focusDist: number;  // Distance from camera to focus plane
     focusTargetLayer: number; // Layer index to track (-1 for manual)
+    focusSweep: number; // 1 = «Barrido»: rack focus through the layers (canvas/dofSweep.ts), 0 = free / lock
+    focusSweepHold: number; // «Barrido»: seconds on each layer, pull included (1.5–8)
     chromaticAberration: number; // 0 to 1
     fog: number;        // 0 to 1
     particles: number;  // 0 to 1 (Intensity/Amount)

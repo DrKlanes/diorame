@@ -1,9 +1,12 @@
-import React, { ReactNode } from 'react';
+import React from 'react';
 import { useStrata, PostProcessingSettings, PostProcessingEnabled } from '../StrataContext';
 import { Ico, DiMiniSlider, DiSegmentControl } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
+import { stopProp, SubControlBlock } from './fxSubControl';
+// Its own chunk: the main one sits under the 1 MB precache guard (tools/build-guards). Precached, so it opens at once.
+const DofControls = React.lazy(() => import('./DofControls').then(m => ({ default: m.DofControls })));
 
 // ── Pixel Art depth mapping ──────────────────────────────────────────
 // Values are i18n keys, resolved via t() at render time.
@@ -24,19 +27,7 @@ type DiscreteOption = { value: number; labelKey: string };
 type CompositeOption = { value: 'circle' | 'square' | 'stroke'; labelKey: string };
 
 // ── Helpers ─────────────────────────────────────────────────────────
-// Shields a nested control from the outer row <button>'s onClick — otherwise
-// interacting with it would also toggle the row collapsed. Every DiMiniSlider
-// wrapper below ALSO needs onMouseDown={stopProp}, not just onClick/onPointerDown:
-// the outer button's onMouseDown calls preventDefault() (v3.17.21, so the button
-// itself never retains focus), and preventDefault() on a mousedown anywhere in the
-// bubble chain cancels the range input's OWN native drag-to-set-value behavior —
-// with mouse only; pointerdown/touch never fire a mousedown at all, which is why
-// dragging with Pencil or a finger was never affected (v3.17.43 regression fix).
-// DiSegmentControl and the DiActionButton chevrons don't need it: they're
-// immediate-action clicks, not drags, and a cancelled mousedown default doesn't
-// stop the click that follows on mouseup.
-const stopProp = (e: React.MouseEvent | React.PointerEvent) => e.stopPropagation();
-
+// stopProp, SubControlBlock and formatZPlane: fxSubControl.tsx (v3.30, with the DoF block moved to DofControls.tsx).
 const findClosestOption = (value: number, options: DiscreteOption[]): DiscreteOption =>
 	options.reduce((closest, opt) =>
 		Math.abs(opt.value - value) < Math.abs(closest.value - value) ? opt : closest
@@ -47,49 +38,6 @@ const formatBipolar = (v: number) => {
 	if (snapped === 0) return '0.00';
 	return snapped > 0 ? `+${snapped.toFixed(2)}` : snapped.toFixed(2);
 };
-
-const formatZPlane = (v: number): string => {
-	const rounded = Math.round(v);
-	if (Math.abs(rounded) < 25) return '0 px';
-	const sign = rounded > 0 ? '+' : '-';
-	return `${sign}${Math.abs(rounded)} px`;
-};
-
-// ── Sub-control block ────────────────────────────────────────────────
-type SubControlBlockProps = {
-	label: string;
-	value: string;
-	dark: boolean;
-	children: ReactNode;
-	accentColor: string;
-};
-
-function SubControlBlock({ label, value, dark, children, accentColor }: SubControlBlockProps) {
-	return (
-		<div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-			<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-				<span style={{
-					fontFamily: TYPE.numericValue.family,
-					fontWeight: TYPE.numericValue.weight,
-					fontSize: TYPE.numericValue.size,
-					color: dk(dark, T.muted, T.textDarkMuted),
-					letterSpacing: '0.05em',
-				}}>
-					{label}
-				</span>
-				<span style={{
-					fontFamily: TYPE.numericValue.family,
-					fontWeight: TYPE.numericValue.weight,
-					fontSize: TYPE.numericValue.size,
-					color: accentColor,
-				}}>
-					{value}
-				</span>
-			</div>
-			{children}
-		</div>
-	);
-}
 
 // ── Props ────────────────────────────────────────────────────────────
 interface FXRowProps {
@@ -290,66 +238,11 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		);
 	}
 
-	// --- DoF: header + intensity + Free/Lock + conditional Z-Plane or Layer ---
+	// --- DoF: header + intensity + Free/Lock/Sweep and its control (DofControls.tsx, v3.30) ---
 	if (showExpanded && level === 'dof') {
-		const dofIntensity = state.postProcessing.dof;
-		const focusDist = state.postProcessing.focusDist;
-		const focusTargetLayer = state.postProcessing.focusTargetLayer;
-		const isFree = focusTargetLayer === -1;
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
-				<div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', pointerEvents: isMuted ? 'none' : undefined }}>
-					<div style={headerRowStyle}>
-						<Ico name={iconName} size={16} color={accentColor} />
-						<span style={{ flex: 1, fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: accentColor }}>
-							{label}
-						</span>
-						<span style={{ fontFamily: TYPE.numericValue.family, fontWeight: TYPE.numericValue.weight, fontSize: TYPE.numericValue.size, color: accentColor }}>
-							{Math.round(dofIntensity * 100)}
-						</span>					</div>
-					<div onPointerDown={stopProp} onClick={stopProp} onMouseDown={stopProp}>
-						<DiMiniSlider dark={dark} value={dofIntensity} min={0} max={1} step={0.01}
-							onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'dof', value: v } })} />
-					</div>
-					<div style={{ height: 1, width: '100%', backgroundColor: dk(dark, T.border, T.borderDark), margin: '4px 0' }} />
-					<div onPointerDown={stopProp} onClick={stopProp} style={{ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: dk(dark, T.white, T.panelDarkOpaque) }}>
-						<DiSegmentControl<'free' | 'lock'>
-							dark={dark}
-							small
-							options={[
-								{ value: 'free', label: t('fx.dof.free') },
-								{ value: 'lock', label: t('fx.dof.lock') },
-							]}
-							value={isFree ? 'free' : 'lock'}
-							onChange={(v) => {
-								const newValue = v === 'free' ? -1 : state.currentLayerIndex;
-								dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'focusTargetLayer', value: newValue } });
-							}}
-						/>
-					</div>
-					{isFree ? (
-						<SubControlBlock accentColor={accentColor} label={t('fx.subcontrol.zPlane')} value={formatZPlane(focusDist)} dark={dark}>
-							<div onPointerDown={stopProp} onClick={stopProp} onMouseDown={stopProp} style={{ position: 'relative' }}>
-								<DiMiniSlider dark={dark} value={focusDist} min={-5000} max={5000} step={50}
-									onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'focusDist', value: v } })} />
-								<div style={{ position: 'absolute', left: 'calc(50% - 0.5px)', top: 5, height: 4, width: 1, backgroundColor: accentColor, opacity: 0.4, pointerEvents: 'none' }} />
-							</div>
-						</SubControlBlock>
-					) : (
-						<SubControlBlock accentColor={accentColor} label={t('fx.subcontrol.layer')} value="" dark={dark}>
-							<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-								onPointerDown={stopProp} onClick={stopProp}>
-								<DiActionButton name="chevron-left" dark={dark}
-									onClick={() => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'focusTargetLayer', value: Math.max(0, focusTargetLayer - 1) } })} />
-								<span style={{ flex: 1, textAlign: 'center', fontFamily: TYPE.numericValue.family, fontWeight: TYPE.numericValue.weight, fontSize: TYPE.numericValue.size, color: accentColor }}>
-									{t('fx.dof.layerDynamic', { n: focusTargetLayer + 1 })}
-								</span>
-								<DiActionButton name="chevron-right" dark={dark}
-									onClick={() => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'focusTargetLayer', value: Math.min(state.totalLayers - 1, focusTargetLayer + 1) } })} />
-							</div>
-						</SubControlBlock>
-					)}
-				</div>
+				<React.Suspense fallback={null}><DofControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} /></React.Suspense>
 			</button>
 		);
 	}

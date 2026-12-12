@@ -42,6 +42,8 @@ export const initialState: AppState = {
 		dof: 0.5,
 		focusDist: 800, // Default focus distance
 		focusTargetLayer: -1, // Default: -1 (Manual/Free Focus). 0+ = Lock to Layer Index
+		focusSweep: 0,
+		focusSweepHold: 3,
 		chromaticAberration: 0.5,
 		fog: 0.5,
 		particles: 0.5,

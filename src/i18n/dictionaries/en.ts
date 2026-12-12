@@ -485,10 +485,13 @@ export const en: Dictionary = {
 	'fx.subcontrol.dither': 'Dither',
 	'fx.subcontrol.zPlane': 'Z-Plane',
 	'fx.subcontrol.layer': 'Layer',
+	'fx.subcontrol.sweepHold': 'Time per layer',
 
 	// DoF segment options
 	'fx.dof.free': 'Free',
 	'fx.dof.lock': 'Lock',
+	'fx.dof.sweep': 'Sweep',
+	'fx.dof.sweep.tooltip': 'The focus rests on each layer, then pulls smoothly to the next',
 
 	// Depth map (Pixel Art)
 	'fx.depth.1bit': '1-bit',

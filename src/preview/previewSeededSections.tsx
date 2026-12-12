@@ -100,6 +100,8 @@ const FX_SEED_STATE: Partial<AppState> = {
 		dof: 0.6,
 		focusDist: 1500,
 		focusTargetLayer: -1,
+		focusSweep: 0,
+		focusSweepHold: 3,
 		chromaticAberration: 0.5,
 		fog: 0.5,
 		particles: 0.5,
