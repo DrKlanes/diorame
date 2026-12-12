@@ -186,7 +186,8 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 
 ## DoF «Barrido» (v3.30.3, 12 dic 2026): abierto
 
-- **Presets que atraviesan capas (Adelante, Espiral, Pulso, Giro).** Una capa que la cámara ya ha dejado atrás no se dibuja; su turno pasa a la capa más cercana que sigue delante. En el instante en que una capa cruza la cámara, el plano de enfoque salta a la siguiente (no hay tirón suave): es un corte, no un barrido. Con presets que no atraviesan (Arco, Grúa, Travelling, Órbita, Zoom, Yoyo, Narrativa) no pasa. Si molesta: reiniciar el turno al cambiar la lista de capas visibles.
+- **Ocultar o mostrar una capa en marcha** cambia la lista del recorrido y el enfoque salta a otra posición (el arrastre de «Tiempo por capa» ya no salta desde la segunda versión de v3.30.3). Si molesta: la misma compensación de fase al cambiar la lista.
+- **Presets que atraviesan capas (Yoyo, Adelante, Espiral…).** Con la cámara pasada de la capa que toca, el plano se queda en el recorte cercano (todo desenfocado salvo lo más cercano) hasta que el recorrido vuelve delante. Continuo, sin saltos, pero son segundos sin nada nítido.
 - **iPad sin medir.** El barrido no añade pasadas (el DoF por capa ya cuesta lo que cuesta; aquí solo se mueve su plano), pero con Super Riso cada tirón cuenta como movimiento y los dispositivos de vista previa bajan a calidad de vista previa mientras dura, como con la cámara en marcha.
 - **Velocidad de Cine.** El reloj del barrido es el de la cámara en mano (segundos reales), no se escala con la velocidad del preset: «Tiempo por capa» es la única perilla. Decisión a revisar si Moisés prefiere que la velocidad también lo acelere.
 

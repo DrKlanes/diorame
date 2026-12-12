@@ -18,7 +18,7 @@ import { frameInView } from '../../../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { formatGateApplies, formatGateShift, formatDistortOrigin } from '../../../utils/formatGate';
 import { quantizePixelArtCamera } from './quantizePixelArtCamera';
-import { dofSweepAt } from './dofSweep';
+import { dofSweepAt, dofSweepHold, dofSweepLivePhase } from './dofSweep';
 import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled, type DofPrintFrame } from './dofOverPrint';
 import {
 	applyRisoV2,
@@ -399,15 +399,15 @@ export function renderFrame(
 			.filter(i => i < currentState.totalLayers && !currentState.hiddenLayers.includes(i))
 			.sort((a, b) => a - b)
 		: null;
-	const sweep = sweepLayers ? dofSweepAt(rc.accumulatedHandheldTimeRef.current, sweepLayers, currentState.postProcessing.focusSweepHold) : null;
+	const sweepHold = dofSweepHold(currentState.postProcessing.focusSweepHold);
+	const sweep = sweepLayers ? dofSweepAt(rc.exportFrame
+		? rc.accumulatedHandheldTimeRef.current / sweepHold
+		: dofSweepLivePhase(rc.accumulatedHandheldTimeRef.current, sweepHold), sweepLayers) : null;
 
-	if (sweep && sweepLayers) {
-		// A layer the camera has flown past (Adelante, Espiral…) is not drawn (renderLayerBody's NEAR_CLIP): its turn goes
-		// to the nearest layer still in front, so the focus never rests on empty air.
-		const inFront = sweepLayers.map(layerFocusDist).filter(d => FL + d > NEAR_CLIP);
-		const nearest = inFront.length > 0 ? Math.min(...inFront) : null;
-		const sweepDist = (idx: number) => { const d = layerFocusDist(idx); return FL + d > NEAR_CLIP || nearest === null ? d : nearest; };
-		fxFocusDist = sweepDist(sweep.from) + (sweepDist(sweep.to) - sweepDist(sweep.from)) * sweep.k;
+	if (sweep) {
+		// Never behind the lens: a layer the camera has flown past (Yoyo, Adelante…) is not drawn (renderLayerBody's
+		// NEAR_CLIP), so the plane stops at the near clip until the sweep comes back in front. A clamp, so it stays continuous.
+		fxFocusDist = Math.max(NEAR_CLIP - FL, layerFocusDist(sweep.from) + (layerFocusDist(sweep.to) - layerFocusDist(sweep.from)) * sweep.k);
 	} else if (isCinematic && currentState.postProcessing.focusTargetLayer !== undefined && currentState.postProcessing.focusTargetLayer !== -1) {
 		// Storytelling rack-focus override: when the tour is active AND DoF is on, the lock
 		// follows the tour's current (fractional) layer instead of the manual choice. Pure

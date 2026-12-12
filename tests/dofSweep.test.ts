@@ -1,38 +1,45 @@
-// DoF «Barrido» (v3.30, canvas/dofSweep.ts): rest on each layer, eased pull to the next, front → back → front.
+// DoF «Barrido» (v3.30.3, canvas/dofSweep.ts): continuous travel through the layers, slower at each one, front → back → front.
 // Pixels are not covered here: the render only lerps the focus distance between the two layers it returns.
 import { describe, it, expect } from 'vitest';
 import { initialState } from '../src/components/strata/StrataContext';
-import { dofSweepAt } from '../src/components/strata/canvas/dofSweep';
+import { dofSweepAt, dofSweepHold, dofSweepLivePhase, DOF_SWEEP_LINGER } from '../src/components/strata/canvas/dofSweep';
 import { base, diorOf, run } from './helpers/fixtures';
 
 describe('dofSweepAt', () => {
 	it('no layers → null (the render keeps the free plane or the lock); one layer → always that one', () => {
-		expect(dofSweepAt(5, [], 3)).toBeNull();
-		expect(dofSweepAt(123.4, [2], 3)).toEqual({ from: 2, to: 2, k: 0 });
+		expect(dofSweepAt(5 / dofSweepHold(3), [])).toBeNull();
+		expect(dofSweepAt(123.4 / dofSweepHold(3), [2])).toEqual({ from: 2, to: 2, k: 0 });
 	});
 
-	it('rests, then pulls with an ease-in-out that starts and ends still', () => {
+	it('one continuous motion that slows down at each layer without stopping', () => {
 		const L = [0, 2, 5];
-		expect(dofSweepAt(0, L, 3)).toEqual({ from: 0, to: 2, k: 0 });
-		expect(dofSweepAt(1.79, L, 3)!.k).toBe(0);              // pull = min(1.4, 0.4 × 3) = 1.2 s
-		expect(dofSweepAt(2.4, L, 3)!.k).toBeCloseTo(0.5, 6);   // half the pull
-		const a = dofSweepAt(1.81, L, 3)!.k, b = dofSweepAt(2.99, L, 3)!.k;
-		expect(a).toBeGreaterThan(0); expect(a).toBeLessThan(0.001);
-		expect(b).toBeGreaterThan(0.999);
-		expect(dofSweepAt(3, L, 3)).toEqual({ from: 2, to: 5, k: 0 });
+		expect(dofSweepAt(0 / dofSweepHold(3), L)).toEqual({ from: 0, to: 2, k: 0 });
+		expect(dofSweepAt(1.5 / dofSweepHold(3), L)!.k).toBeCloseTo(0.5, 9);        // halfway in time = halfway in depth
+		let prev = -1;
+		for (let i = 0; i < 300; i++) { const k = dofSweepAt(i * 0.01 / dofSweepHold(3), L)!.k; expect(k).toBeGreaterThan(prev); prev = k; }
+		const slope = (t: number) => (dofSweepAt((t + 1e-4) / dofSweepHold(3), L)!.k - dofSweepAt(t / dofSweepHold(3), L)!.k) / 1e-4 * 3;
+		expect(slope(0)).toBeCloseTo(1 - DOF_SWEEP_LINGER, 3);       // slow, never 0, on a layer
+		expect(slope(1.5)).toBeCloseTo(1 + DOF_SWEEP_LINGER, 3);     // fastest between two layers
+		expect(dofSweepAt(3 / dofSweepHold(3), L)).toEqual({ from: 2, to: 5, k: 0 });
 	});
 
 	it('ping-pong: the pull is always between neighbours, and the cycle loops', () => {
 		const L = [0, 2, 5];
-		const legs = [0, 1, 2, 3].map(i => dofSweepAt(i * 3 + 0.1, L, 3)!);
+		const legs = [0, 1, 2, 3].map(i => dofSweepAt((i * 3 + 0.1) / dofSweepHold(3), L)!);
 		expect(legs.map(l => [l.from, l.to])).toEqual([[0, 2], [2, 5], [5, 2], [2, 0]]);
-		expect(dofSweepAt(12.1, L, 3)).toEqual(dofSweepAt(0.1, L, 3));
+		expect(dofSweepAt(12.1 / dofSweepHold(3), L)).toEqual(dofSweepAt(0.1 / dofSweepHold(3), L));
 	});
 
-	it('the time per layer is clamped to 1.5–8 s; a long hold keeps a 1.4 s pull', () => {
-		expect(dofSweepAt(1.5, [0, 1], 0.2)).toEqual({ from: 1, to: 0, k: 0 });
-		expect(dofSweepAt(8 - 1.41, [0, 1], 20)!.k).toBe(0);
-		expect(dofSweepAt(8 - 0.7, [0, 1], 20)!.k).toBeCloseTo(0.5, 6);
+	it('live: changing the time per layer keeps the focus where it is (dragging the slider used to run through every layer)', () => {
+		const a = dofSweepLivePhase(40, 3);
+		expect(dofSweepLivePhase(40, 5)).toBeCloseTo(a, 9);
+		expect(dofSweepLivePhase(40, 2)).toBeCloseTo(a, 9);
+		expect(dofSweepLivePhase(42, 2) - dofSweepLivePhase(40, 2)).toBeCloseTo(1, 9);
+	});
+
+	it('the time per layer is clamped to 1.5–8 s', () => {
+		expect(dofSweepAt(1.5 / dofSweepHold(0.2), [0, 1])).toEqual({ from: 1, to: 0, k: 0 });
+		expect(dofSweepAt(4 / dofSweepHold(20), [0, 1])!.k).toBeCloseTo(0.5, 9);
 	});
 });
 

@@ -1,30 +1,36 @@
-// DoF «Barrido» (rack-focus sweep): the focus rests on each visible layer with content, then pulls to the next one with
-// an ease-in-out, front → back → front (ping-pong, so the pull is always between neighbours, as a focus puller works
-// between two subjects). Pure: renderPipeline reads it with the clock of the handheld shake (seconds of CINEMA, the
-// cinematic speed does not scale it; exports advance it by exactly 1 / fps per frame, so a clip is the same every time).
+// DoF «Barrido» (rack-focus sweep): the focus plane travels through the visible layers with content, front → back → front
+// (ping-pong, so it always moves between neighbours), in one continuous motion that slows down near each layer without
+// stopping: every layer is sharp for a moment that is long enough to read, though it is 1 px thick. renderPipeline
+// reads it with the clock of the handheld shake (seconds of CINEMA, not scaled by the cinematic speed; exports advance it
+// by exactly 1 / fps per frame, so a clip is the same every time).
 
 export const DOF_SWEEP_HOLD_MIN = 1.5;
 export const DOF_SWEEP_HOLD_MAX = 8;
-// The pull takes this share of each layer's time, never more than PULL_MAX seconds: a long hold keeps a brisk pull.
-const PULL_SHARE = 0.4;
-const PULL_MAX = 1.4;
+// Speed at a layer = (1 − LINGER) × the mean speed, peak (1 + LINGER) × halfway: continuous, never a stop.
+export const DOF_SWEEP_LINGER = 0.85;
 
-const easeInOutCubic = (k: number): number => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const linger = (f: number): number => f - DOF_SWEEP_LINGER * Math.sin(2 * Math.PI * f) / (2 * Math.PI);
 
-/** From → to layer indices and the eased progress of the pull between them (0 while resting). null without layers. */
-export function dofSweepAt(seconds: number, layers: readonly number[], holdSeconds: number): { from: number; to: number; k: number } | null {
+export const dofSweepHold = (holdSeconds: number): number => Math.min(DOF_SWEEP_HOLD_MAX, Math.max(DOF_SWEEP_HOLD_MIN, holdSeconds || 0));
+
+// The live view keeps its place when «Tiempo por capa» changes: the phase is seconds / hold, so a new hold at second 40
+// would throw the focus several layers away, and dragging the slider ran it through every layer. The offset absorbs
+// each change. Exports compute seconds / hold alone (a clip from the start begins on the first layer, every time).
+const live = { hold: 0, offset: 0 };
+export function dofSweepLivePhase(seconds: number, hold: number): number {
+	if (live.hold !== 0 && live.hold !== hold) live.offset += seconds / live.hold - seconds / hold;
+	live.hold = hold;
+	return seconds / hold + live.offset;
+}
+
+/** From → to layer indices and the progress between them (0 on `from`), at `phase` (in layers travelled). null without layers. */
+export function dofSweepAt(phase: number, layers: readonly number[]): { from: number; to: number; k: number } | null {
 	const n = layers.length;
 	if (n === 0) return null;
 	if (n === 1) return { from: layers[0], to: layers[0], k: 0 };
-	const step = Math.min(DOF_SWEEP_HOLD_MAX, Math.max(DOF_SWEEP_HOLD_MIN, holdSeconds || 0));
-	const pull = Math.min(PULL_MAX, step * PULL_SHARE);
 	const legs = 2 * (n - 1);
-	const t = ((seconds % (legs * step)) + legs * step) % (legs * step);
-	const leg = Math.floor(t / step);
-	const into = t - leg * step;
+	const p = ((phase % legs) + legs) % legs;
+	const leg = Math.floor(p);
 	const at = (i: number) => layers[i <= n - 1 ? i : legs - i];
-	const from = at(leg);
-	const to = at((leg + 1) % legs);
-	const rest = step - pull;
-	return { from, to, k: into <= rest ? 0 : easeInOutCubic((into - rest) / pull) };
+	return { from: at(leg), to: at((leg + 1) % legs), k: linger(p - leg) };
 }
