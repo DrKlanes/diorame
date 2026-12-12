@@ -62,6 +62,8 @@ export const es: Dictionary = {
 	'topbar.snapshot.tooBigSize': '{size}: demasiado grande para este dispositivo',
 	'topbar.timelapse.checking': 'comprobando el códec…',
 	'topbar.timelapse.sizeUnsupported': 'este navegador no codifica este tamaño',
+	'topbar.video.max': 'Máx.',
+	'topbar.video.max.tooltip': 'El mayor tamaño que este navegador graba con este encuadre: {size} px',
 	'topbar.timelapse.unsupported': 'Este navegador no puede codificar vídeo H.264: el timelapse no está disponible aquí.',
 	// CINEMA video rendered frame by frame (v3.29.9)
 	'topbar.video.hint': 'Fotograma a fotograma: sin tirones y a la calidad de la exportación',

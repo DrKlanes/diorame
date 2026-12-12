@@ -66,6 +66,8 @@ export const en: Dictionary = {
 	'topbar.snapshot.tooBigSize': '{size}: too large for this device',
 	'topbar.timelapse.checking': 'checking the codec…',
 	'topbar.timelapse.sizeUnsupported': 'this browser cannot encode this size',
+	'topbar.video.max': 'Max',
+	'topbar.video.max.tooltip': 'The largest size this browser can record with this framing: {size} px',
 	'topbar.timelapse.unsupported': 'This browser cannot encode H.264 video: the timelapse is not available here.',
 	// CINEMA video rendered frame by frame (v3.29.9)
 	'topbar.video.hint': 'Rendered frame by frame: no dropped frames, at export quality',

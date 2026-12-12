@@ -10,6 +10,7 @@ const LEVELS: readonly [string, number, number][] = [
 	['2a', 8704, 522240],   // 4.2
 	['32', 22080, 589824],  // 5.0 — 1920 × 1920 at 30 fps
 	['33', 36864, 983040],  // 5.1
+	['34', 36864, 2073600], // 5.2 (v3.29.24) — the same frame cap, twice the rate: ~3540 × 2656 at 30 fps, 4K at 60 fps
 ];
 
 /** Codec strings to try, High then Main profile, at the lowest level (≥ 4.0) that holds this size and rate. */

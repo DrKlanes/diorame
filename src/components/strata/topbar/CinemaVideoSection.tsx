@@ -8,7 +8,7 @@ import { setNextCinemaVideo, type VideoFraming } from '../canvas/cinemaVideoExpo
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { frameInView } from '../../../utils/formatFrame';
 import { setNextRecordingSeconds } from '../canvas/exportHandlers';
-import { videoFrameCount, videoSize, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoStart } from '../canvas/cinemaVideo';
+import { largestVideoLong, videoFrameCount, videoSize, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoStart } from '../canvas/cinemaVideo';
 import { timelapseCodec } from '../canvas/timelapseEncode';
 import { isTouchDevice } from '../../../utils/formatExport';
 
@@ -66,10 +66,27 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		return () => { alive = false; };
 	}, [sizes, prefs.fps]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	// v3.29.24: the largest choice that will not encode becomes «Máx.», the largest size this browser encodes with this aspect
+	// (H.264 caps a frame at ~9.4 Mpx: a 4:5 or 3:2 frame does not fit at 3840); any other that will not encode is disabled.
+	const [maxLong, setMaxLong] = useState<Record<string, number | null>>({});
+	const top = sizes[sizes.length - 1];
+	const topKey = top ? key(top, prefs.fps) : '';
+	const topFails = !!top && support[topKey] === false;
+	useEffect(() => {
+		if (!topFails || maxLong[topKey] !== undefined || sizes.length < 2) return;
+		let alive = true;
+		largestVideoLong(w, h, sizes[sizes.length - 2].long, top.long, async (width, height) => (await timelapseCodec(width, height, prefs.fps)) !== null)
+			.then(l => { if (alive) setMaxLong(prev => ({ ...prev, [topKey]: l })); });
+		return () => { alive = false; };
+	}, [topFails, topKey]); // eslint-disable-line react-hooks/exhaustive-deps
+	const topMax = topFails ? maxLong[topKey] : undefined;
+	const choices = sizes.map(s => s === top && topFails && topMax ? { ...s, ...videoSize(w, h, topMax), encodeLong: topMax, isMax: true } : { ...s, encodeLong: s.long, isMax: false });
+	const works = (c: typeof choices[number]) => c.isMax || support[key(c, prefs.fps)];
+
 	const probed = sizes.length > 0 && sizes.every(s => support[key(s, prefs.fps)] !== undefined);
 	const unsupported = typeof VideoEncoder === 'undefined' || (probed && sizes.every(s => !support[key(s, prefs.fps)]));
 
-	const segment = <V extends string | number,>(label: string, options: { value: V; label: string }[], value: V, onChange: (v: V) => void) => (
+	const segment = <V extends string | number,>(label: string, options: { value: V; label: string; tooltip?: string; disabled?: boolean }[], value: V, onChange: (v: V) => void) => (
 		<>
 			<ExportGroupHeader label={label} dark={dark} />
 			<div style={{ padding: '2px 10px 6px' }}>
@@ -98,13 +115,16 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		);
 	}
 
-	const chosen = sizes.find(s => s.long === prefs.long) ?? sizes[sizes.length - 1];
-	const ok = chosen ? support[key(chosen, prefs.fps)] : false;
+	const picked = choices.find(s => s.long === prefs.long);
+	const searching = topFails && topMax === undefined;
+	const isTop = (c?: { long: number }) => !!c && !!top && c.long === top.long;
+	const chosen = picked && (works(picked) || (searching && isTop(picked))) ? picked : [...choices].reverse().find(c => works(c)) ?? picked ?? choices[choices.length - 1];
+	const ok = !chosen ? false : chosen.isMax ? true : searching && isTop(chosen) ? undefined : support[key(chosen, prefs.fps)];
 	const seconds = (videoFrameCount(state, prefs.fps, prefs.duration, prefs.loops) / prefs.fps).toLocaleString(language, { maximumFractionDigits: 1 });
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
 	const start = () => {
 		if (!chosen) return;
-		setNextCinemaVideo({ long: chosen.long, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing });
+		setNextCinemaVideo({ long: chosen.encodeLong, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing });
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'video' });
 		close();
 	};
@@ -122,7 +142,10 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 				{ value: 'now', label: t('topbar.video.fromNow') },
 			], prefs.start, s => update({ start: s }))}
 			{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
-			{segment(t('topbar.timelapse.size'), sizes.map(s => ({ value: s.long, label: `${s.long} px` })), chosen?.long ?? prefs.long, l => update({ long: l }))}
+			{segment(t('topbar.timelapse.size'), choices.map(c => {
+				const off = support[key(c, prefs.fps)] === false && !c.isMax && !(c === choices[choices.length - 1] && topMax === undefined);
+				return { value: c.long, label: c.isMax ? t('topbar.video.max') : `${c.long} px`, disabled: off, tooltip: c.isMax ? t('topbar.video.max.tooltip', { size: `${c.width} × ${c.height}` }) : off ? t('topbar.timelapse.sizeUnsupported') : undefined };
+			}), chosen?.long ?? prefs.long, l => update({ long: l }))}
 			<ExportPrimary
 				label={t('topbar.export.video')}
 				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`

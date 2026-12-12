@@ -47,6 +47,22 @@ export function videoSize(w: number, h: number, long: number): { width: number; 
 	return w >= h ? { width: even(long), height: even(long * h / w) } : { width: even(long * w / h), height: even(long) };
 }
 
+/**
+ * The largest long side in [lo, hi] whose size (this aspect) `encodes` (v3.29.24), or null if none does. H.264 caps a frame
+ * at ~9.4 Mpx (36 864 macroblocks, levels 5.1–5.2): 3840 × 2160 fits, a taller 3840 × 2716 does not. Binary search on even sides.
+ */
+export async function largestVideoLong(w: number, h: number, lo: number, hi: number, encodes: (width: number, height: number) => Promise<boolean>): Promise<number | null> {
+	const fits = (long: number) => { const s = videoSize(w, h, long); return encodes(s.width, s.height); };
+	if (!(await fits(lo))) return null;
+	let a = lo, b = hi;
+	while (b - a > 2) {
+		const m = 2 * Math.floor((a + b) / 4);
+		if (m <= a) break;
+		if (await fits(m)) a = m; else b = m;
+	}
+	return a;
+}
+
 /** The flipbook sequence played once (ping-pong: forth and back without repeating the ends), as layer indices. */
 export function flipbookCycle(state: AppState): number[] {
 	const frames = getAnimationFrames(state);
