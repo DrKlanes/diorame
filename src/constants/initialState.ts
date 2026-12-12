@@ -48,6 +48,7 @@ export const initialState: AppState = {
 		fog: 0.5,
 		particles: 0.5,
 		particleType: 'circle', // Default particle type
+		particleSize: 1, // The original size (L of the four presets)
 		wiggle: 0.5, // Default to Medium (Current behavior)
 		glow: 0.5, // Default glow intensity
 		riso: 0.5, // Default RISO texture intensity

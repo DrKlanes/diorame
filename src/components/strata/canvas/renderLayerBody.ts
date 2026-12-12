@@ -208,6 +208,7 @@ export function renderLayer(
 				z,
 				intensity: currentState.postProcessing.particles,
 				type: currentState.postProcessing.particleType,
+				size: currentState.postProcessing.particleSize ?? 1,
 			},
 		);
 		if (particlesHadContent) hasContent = true;

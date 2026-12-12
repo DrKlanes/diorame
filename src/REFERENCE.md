@@ -556,7 +556,7 @@ The codebase has been modularized through a multi-phase refactoring (phases 1–
 | `shapeWiggle.ts` | ~40 | (v3.25.13) stop-motion wiggle offset of a shape, written into a reused object; amplitude ·S, pixel-art snap. Seed: the id's first two characters; v3.30.2: a picture hashes its whole id (`wholeId`, passed for `type === 'image'`: imported ids start with `image-` and a duplicated layer's copies with the same timestamp digits), so pictures wobble apart |
 | `moveTransformPreview.ts` | ~40 | (v3.25.13) live Move preview of an active-layer shape: the TRANSFORM_LAYER per-axis bake (points) and `bakeTextTransform` (text) |
 | `renderLiveStroke.ts` | ~150 | In-progress live stroke rendering |
-| `renderParticles.ts` | ~130 | Floating cinematic particles rendering. v3.28.5: `createParticles(count)` (moved from StrataCanvas's init effect, same algorithm) under the fixed `PARTICLES_SEED`; GIF / PNG-sequence exports start from a fresh field, so frame i is always the same, and the PNG renders a copy of the live field (the render moves particles) |
+| `renderParticles.ts` | ~130 | Floating cinematic particles rendering. v3.28.5: `createParticles(count)` (moved from StrataCanvas's init effect, same algorithm) under the fixed `PARTICLES_SEED`; GIF / PNG-sequence exports start from a fresh field, so frame i is always the same, and the PNG renders a copy of the live field (the render moves particles). v3.30.7: `opts.size` scales every radius (0.4 / 0.65 / 1 / 1.5; 1 = the original) |
 | `renderPipeline.ts` | ~765 | Frame orchestrator: `renderFrame(ctx, rc: RenderContext)` — accepted oversize (see §12). Flat front view (v3.26.73): `currentCamera = flatViewCamera(state)` (DRAW's, from the state, never `cameraRef`), no pixel-art camera quantization, `drawingZoom/drawingPan` as the view, Formato overlay on and POI marker off; the FX gate is untouched. Super Riso touches it in two places only: the lazy `getSuperRiso()` + `beginSuperRisoFrame()` call BEFORE phase 1, and `applySuperRiso()` in the phase-3 `applyRisoV2` slot (see §14) v3.25.18: the resize branch and `ensureCanvas` compare with the size a canvas can hold (`Math.floor`), so a canvas rendered repeatedly with a fractional `w·S` keeps its buffers and ink texture (it used to reset every render); the grain noise is created only when `applyGrain` will run (`grainUsed`), otherwise `consumeNoiseRandoms` keeps the random stream identical |
 | `renderRegularFillShape.ts` | ~95 | Regular fill shapes (blob / tapered brush) |
 | `renderImageShape.ts` | ~165 | (v3.30.0) An imported picture: one `drawImage` under the affine fitted to its 4 projected corners, with the shape's composite op (normal / inside / behind); v3.30.1: under a bending lens (`mesh` given and `bend` over 0.25 px), a triangle grid through the same projection (`drawMesh`, `tri`); v3.30.2: cells by size and by bend (4–24; 4–12 since v3.30.5), source margin in screen px, halved copies (`mipFor`) when drawn small. `images` = the state's map (starts the decode) or null (only an already decoded picture: gizmo box, ink scan). Used by `renderLayerBody`, `transformUtils`, `diorPalette` |
@@ -1614,7 +1614,7 @@ APP_VERSION                     // → src/constants/version.ts (single source; 
 - **DoF**: Depth of field blur (0-1)
 - **Chromatic Aberration**: RGB channel offset (0-1)
 - **Fog**: Atmospheric depth fog (0-1)
-- **Particles**: Floating particles (circle, square, stroke types)
+- **Particles**: Floating particles (circle, square, stroke types; four sizes since v3.30.7)
 - **Glow**: Soft glow around shapes (0-1)
 - **Riso**: Risograph halftone texture (0-1)
 - **Pixel Art**: Pixelation effect (size 2-12, depth 2-16 colors, dither 0-1)
@@ -1647,7 +1647,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.30.6)
+## Appendix C: Changelog Highlights (1.7.3 → 3.30.7)
+
+### 3.30.7 · feat(fx): tamaño de las Partículas · fix(ui): el toast baja bajo los botones de la barra
+
+Moisés (12 dic 2026), dos ajustes pequeños. (1) **Partículas**: un segundo selector bajo el tipo (círculo / cuadrado / trazo) con cuatro tamaños: Fino 0,4 · Chico 0,65 · **Medio 1** (el tamaño de siempre, por defecto) · Grande 1,5. Es la escala del radio de cada partícula (`PostProcessingSettings.particleSize`, `renderParticles` → `size`); con 1 el píxel es idéntico (`x * 1`). Se guarda con el resto de `postProcessing` en el `.dior` y el autoguardado; un archivo anterior no lo trae y `LOAD_PROJECT` rellena el hueco con el default (1), así que abre igual que antes. Cambia con `SET_FX_INTENSITY` (`fx: 'particleSize'`): sin acción nueva, sin paso de undo, ensucia el proyecto como el resto del panel. (2) **Toast**: en escritorio y tableta salía arriba a la derecha y tapaba Exportar y el modo claro/oscuro hasta desaparecer. `ToastProvider` pasa a `offset={{ top, right: SPACE.edge }}` con `rightPanelInsets(0, isStandalone).top` (la misma franja donde viven los paneles de la derecha, justo bajo las píldoras); el móvil (`mobileOffset`) no cambia.
+- **Files**: `canvas/renderParticles.ts`, `canvas/renderLayerBody.ts`, `fx/FXRow.tsx`, `ui/toast-provider.tsx`, `strataTypes.ts`, `initialState.ts`, `previewSeededSections.tsx`, `en.ts`, `es.ts`, `REFERENCE.md`, `version.ts`, `package.json`, `package-lock.json`.
+- REFERENCE.md §10 sync: updated (`renderParticles.ts`).
 
 ### 3.30.6 · fix(cinema): el DoF sobre Super Riso cambia de forma continua (el Barrido ya no va a golpes)
 

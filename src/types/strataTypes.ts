@@ -164,6 +164,7 @@ export type PostProcessingSettings = {
     fog: number;        // 0 to 1
     particles: number;  // 0 to 1 (Intensity/Amount)
     particleType: 'circle' | 'square' | 'stroke'; // New: Type of particles
+    particleSize: number; // Scale of the particle radius: 0.4 / 0.65 / 1 (the original size) / 1.5; files without it open at 1
     wiggle: number;     // 0 (Light), 0.5 (Medium), 1 (Heavy)
     glow: number;       // 0 to 1 (Glow intensity)
     riso: number;       // 0 to 1 (RISO texture intensity)
