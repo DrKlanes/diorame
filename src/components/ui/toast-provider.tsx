@@ -1,16 +1,22 @@
 import { Toaster } from 'sonner@2.0.3';
 import { useStrata } from '../strata/StrataContext';
-import { T, dk } from '../../design-system/tokens';
+import { T, dk, SPACE } from '../../design-system/tokens';
+import { useIsStandalone } from '../../hooks/useIsStandalone';
+import { rightPanelInsets } from '../../utils/panelLayout';
 
 export function ToastProvider() {
 	const { state } = useStrata();
 	const dark = state.isDarkMode;
+	const isStandalone = useIsStandalone();
+	// Below the TopBar pills (export, theme), same band as the right-hand panels: a toast never covers them (v3.30.8)
+	const top = rightPanelInsets(0, isStandalone).top;
 
 	return (
 		<Toaster
 			position="top-right"
 			theme={dark ? 'dark' : 'light'}
 			closeButton
+			offset={{ top, right: SPACE.edge }}
 			style={{
 				// Prevent the toaster's container <section> from blocking pointer events
 				// to underlying UI (mode switcher, canvas, etc.). Individual toasts

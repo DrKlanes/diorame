@@ -26,6 +26,15 @@ const DEPTH_LABEL_MAP: Record<number, string> = {
 type DiscreteOption = { value: number; labelKey: string };
 type CompositeOption = { value: 'circle' | 'square' | 'stroke'; labelKey: string };
 
+// ── Particle size presets ─────────────────────────────────────────────
+// value = scale of the particle radius. 1 is the size particles always had (v3.30.8 added the smaller ones and one bigger).
+const PARTICLE_SIZES: readonly DiscreteOption[] = [
+	{ value: 0.4,  labelKey: 'fx.particles.size.fine' },
+	{ value: 0.65, labelKey: 'fx.particles.size.small' },
+	{ value: 1,    labelKey: 'fx.particles.size.medium' },
+	{ value: 1.5,  labelKey: 'fx.particles.size.large' },
+];
+
 // ── Helpers ─────────────────────────────────────────────────────────
 // stopProp, SubControlBlock and formatZPlane: fxSubControl.tsx (v3.30, with the DoF block moved to DofControls.tsx).
 const findClosestOption = (value: number, options: DiscreteOption[]): DiscreteOption =>
@@ -185,6 +194,15 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 							options={compositeOptions.map(o => ({ value: o.value, label: t(o.labelKey) }))}
 							value={pType}
 							onChange={(v) => dispatch({ type: 'SET_PARTICLE_TYPE', payload: v })}
+							small
+						/>
+					</div>
+					<div onPointerDown={stopProp} onClick={stopProp} style={{ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: dk(dark, T.white, T.panelDarkOpaque) }}>
+						<DiSegmentControl<number>
+							dark={dark}
+							options={PARTICLE_SIZES.map(o => ({ value: o.value, label: t(o.labelKey) }))}
+							value={state.postProcessing.particleSize}
+							onChange={(v) => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'particleSize', value: v } })}
 							small
 						/>
 					</div>
