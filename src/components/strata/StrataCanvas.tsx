@@ -24,6 +24,7 @@ import { exportAsPNG, exportAsMP4 } from './canvas/exportHandlers';
 import { exportAsTimelapse } from './canvas/timelapseExport';
 import { exportAsCinemaVideo } from './canvas/cinemaVideoExport';
 import { registerThumbnailSource } from './canvas/projectThumbnail';
+import { registerOrbitTakeSource } from './canvas/orbitTake';
 import { exportAsSVG } from './canvas/svgExport';
 import { renderAnimationFrames } from './canvas/animationExportRender';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
@@ -552,6 +553,9 @@ export const StrataCanvas = () => {
 			getActiveZ,
 		};
 	}), []);
+
+	// «Grabar toma» of Órbita (v3.31.0, canvas/orbitTake.ts): reads the live orbit and state each frame, never writes them.
+	useEffect(() => registerOrbitTakeSource(() => ({ orbit: orbitRef.current, state: stateRef.current })), []);
 
 	// --- Event Handlers ---
 	// What the handlers below close over (canvas/handlerEnv.ts): built once per render, right where the

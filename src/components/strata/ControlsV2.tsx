@@ -21,6 +21,7 @@ import { PerfHud, PERF_ENABLED } from './viewport/PerfHud';
 import { SuperRisoPreparing } from './fx/SuperRisoPreparing';
 import { SuperRisoHealth } from './fx/SuperRisoHealth';
 import { CanvasWaitHost } from './viewport/CanvasWaitHost';
+import { OrbitTakePill } from './viewport/OrbitTakePill';
 import { SaveDialogsV2 } from './modals/SaveDialogsV2';
 import { GalleryPanel } from './gallery/GalleryPanel';
 import { useBeforeUnload } from '../../hooks/useBeforeUnload';
@@ -171,6 +172,9 @@ export function ControlsV2() {
 			<CanvasWaitHost />
 			<SuperRisoPreparing />
 			<SuperRisoHealth />
+
+			{/* «Grabar toma» of the Free camera (canvas/orbitTake.ts): stays with the UI hidden, so the take can be stopped */}
+			<OrbitTakePill />
 
 			{/* ?perf=1 only: frame cadence + autosave cost (tools/draw-stress). Stays visible with the UI hidden */}
 			{PERF_ENABLED && <PerfHud />}

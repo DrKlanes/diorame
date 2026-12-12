@@ -11,6 +11,8 @@ import { setNextRecordingSeconds } from '../canvas/exportHandlers';
 import { largestVideoLong, pixelVideoSize, videoFrameCount, videoSize, PIXEL_VIDEO_FACTORS, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoQuality, type VideoStart } from '../canvas/cinemaVideo';
 import { timelapseCodec } from '../canvas/timelapseEncode';
 import { isTouchDevice } from '../../../utils/formatExport';
+import { toast } from 'sonner@2.0.3';
+import { orbitTake, isOrbitView, TAKE_MAX_SECONDS } from '../canvas/orbitTake';
 
 // Remembered between exports (per-viewer convenience, like the timelapse's choices).
 const PREFS_KEY = 'diorame-video-prefs';
@@ -135,9 +137,51 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const searching = topFails && topMax === undefined;
 	const isTop = (c?: { long: number }) => !!c && !!top && c.long === top.long;
 	const chosen = picked && (works(picked) || (searching && isTop(picked))) ? picked : [...choices].reverse().find(c => works(c)) ?? picked ?? choices[choices.length - 1];
+	const sizeSegment = segment(t('topbar.timelapse.size'), choices.map(c => {
+		const off = support[key(c, prefs.fps)] === false && !c.isMax && !(c === choices[choices.length - 1] && topMax === undefined);
+		if (isPixel) return { value: c.long, label: `×${c.long}`, disabled: off, tooltip: off ? t('topbar.timelapse.sizeUnsupported') : t('topbar.video.pixelFactor.tooltip', { size: `${c.width} × ${c.height}` }) };
+		return { value: c.long, label: c.isMax ? t('topbar.video.max') : `${c.long} px`, disabled: off, tooltip: c.isMax ? t('topbar.video.max.tooltip', { size: `${c.width} × ${c.height}` }) : off ? t('topbar.timelapse.sizeUnsupported') : undefined };
+	}), chosen?.long ?? chosenLong, l => update(isPixel ? { factor: l } : { long: l }));
+	const qualitySegment = segment<VideoQuality>(t('topbar.video.quality'), [
+		{ value: 'standard', label: t('topbar.video.quality.standard'), tooltip: t('topbar.video.quality.standard.tooltip') },
+		{ value: 'max', label: t('topbar.video.quality.max'), tooltip: t('topbar.video.quality.max.tooltip') },
+	], prefs.quality, q => update({ quality: q }));
 	const ok = !chosen ? false : chosen.isMax ? true : searching && isTop(chosen) ? undefined : support[key(chosen, prefs.fps)];
 	const seconds = (videoFrameCount(state, prefs.fps, prefs.duration, prefs.loops) / prefs.fps).toLocaleString(language, { maximumFractionDigits: 1 });
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
+	// «Grabar toma» (v3.31.0, canvas/orbitTake.ts): in the Free camera the clip is the artist's take, rendered when it stops.
+	const isTake = isOrbitView(state);
+	const recordTake = () => {
+		if (!chosen) return;
+		const request = { long: chosen.encodeLong, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: 'start' as const, framing: 'view' as const, quality: prefs.quality, pixelFactor: isPixel ? chosen.long : undefined };
+		orbitTake.start((take, reason) => {
+			if (!take) { toast(t('toast.take.tooShort'), { duration: 2500 }); return; }
+			if (reason === 'limit') toast(t('toast.take.limit', { secs: TAKE_MAX_SECONDS }), { duration: 3000 });
+			if (reason === 'left') toast(t('toast.take.left'), { duration: 3000 });
+			setNextCinemaVideo({ ...request, take });
+			dispatch({ type: 'REQUEST_EXPORT', payload: 'video' });
+		});
+		close();
+	};
+	if (isTake) {
+		return (
+			<>
+				<ExportHelper dark={dark}>{t('topbar.video.take.hint')}</ExportHelper>
+				{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
+				{sizeSegment}
+				{qualitySegment}
+				<ExportPrimary
+					label={t('topbar.video.take.record')}
+					summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`
+						: ok ? t('topbar.video.take.summary', { size: sizeText, fps: prefs.fps, secs: TAKE_MAX_SECONDS })
+						: `${sizeText} · ${t('topbar.timelapse.sizeUnsupported')}`}
+					disabled={!ok || !orbitTake.canRecord() || state.exportRequest !== null}
+					dark={dark}
+					onExport={recordTake}
+				/>
+			</>
+		);
+	}
 	const start = () => {
 		if (!chosen) return;
 		setNextCinemaVideo({ long: chosen.encodeLong, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing, quality: prefs.quality, pixelFactor: isPixel ? chosen.long : undefined });
@@ -158,15 +202,8 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 				{ value: 'now', label: t('topbar.video.fromNow') },
 			], prefs.start, s => update({ start: s }))}
 			{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
-			{segment(t('topbar.timelapse.size'), choices.map(c => {
-				const off = support[key(c, prefs.fps)] === false && !c.isMax && !(c === choices[choices.length - 1] && topMax === undefined);
-				if (isPixel) return { value: c.long, label: `×${c.long}`, disabled: off, tooltip: off ? t('topbar.timelapse.sizeUnsupported') : t('topbar.video.pixelFactor.tooltip', { size: `${c.width} × ${c.height}` }) };
-				return { value: c.long, label: c.isMax ? t('topbar.video.max') : `${c.long} px`, disabled: off, tooltip: c.isMax ? t('topbar.video.max.tooltip', { size: `${c.width} × ${c.height}` }) : off ? t('topbar.timelapse.sizeUnsupported') : undefined };
-			}), chosen?.long ?? chosenLong, l => update(isPixel ? { factor: l } : { long: l }))}
-			{segment<VideoQuality>(t('topbar.video.quality'), [
-				{ value: 'standard', label: t('topbar.video.quality.standard'), tooltip: t('topbar.video.quality.standard.tooltip') },
-				{ value: 'max', label: t('topbar.video.quality.max'), tooltip: t('topbar.video.quality.max.tooltip') },
-			], prefs.quality, q => update({ quality: q }))}
+			{sizeSegment}
+			{qualitySegment}
 			<ExportPrimary
 				label={t('topbar.export.video')}
 				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`
