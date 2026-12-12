@@ -184,6 +184,20 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **Paleta de acuarela:** resuelto en v3.29.15 (Lab v23.47, aprobado por Moisés el 10 dic 2026): Rosa quinacridona y Verde permanente claro (gv 4).
 - **Revisión del 10 dic 2026, aceptado como está:** (a) la veladura también cae sobre una zona cuya tinta está apagada (el contador no la enciende, pero una tinta más clara de su familia sí corre debajo): es lo que Moisés vio y aprobó en el Lab; (b) en el reparto estable, un color nuevo cambia los huecos que gana y, por la regla de vecinos, puede mover también a algún vecino; (c) con líneas de más de ~5 px a la resolución del mapa (1024) los huecos de los dos lados no se ven como vecinos y pueden repetir color; (d) una escena guardada antes de v3.29.14 abre con `rv` 1 (el reparto de siempre) aunque su chip de estilo se vea encendido: hay que volver a aplicar el estilo para tener veladuras, como con `gv`.
 
+## Desenfoque superior de iOS 26 en la PWA del iPad — decidido dejarlo (12 dic 2026)
+
+**Estado:** documentado, sin programar. Decisión de Moisés: no es bloqueante, se deja como está.
+
+[VERIFICADO en el código; el efecto, por la documentación de WebKit y sin prueba en iPad.] `index.html` declara `apple-mobile-web-app-status-bar-style = black-translucent`: la app corre bajo la barra de estado y el TopBar compensa con `env(safe-area-inset-top)` (`TopBar.tsx`, `panelLayout.ts`). Con esa etiqueta, iOS 26 pinta el efecto de borde de Liquid Glass sobre los botones superiores; ni CSS ni `theme-color` lo apagan.
+
+**Si se retoma:**
+- Opción recomendada: cambiar la etiqueta a `default`. Se pierde el borde a borde superior, hay que revisar alturas (`100vh` puede incluir la barra: usar `dvh` en `.app-root` y `rightPanelInsets`) y quitar el padding manual del TopBar.
+- La etiqueta se lee al añadir el icono: reinstalar la PWA (guardar antes el `.dior`, la reinstalación puede borrar el autoguardado local).
+- Alternativa: mantener `black-translucent` y una barra fija opaca de ancho completo arriba; toca la capa del lienzo.
+- Fuente: https://github.com/rexdotsh/ios-pwa-top-blur
+
+---
+
 ## Galería «Abrir» (v3.27.0): abierto
 
 **Estado:** publicada el 30 nov 2026; lo de abajo queda pendiente o sin medir.
