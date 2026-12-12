@@ -149,6 +149,11 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const composition = document.createElement('canvas');
 	const pixel = document.createElement('canvas');
 	pixel.width = 1; pixel.height = 1;
+	// Pixel art (v3.30.11): the art-pixel buffer gets its context HERE, without willReadFrequently, so it lives on the GPU
+	// like the layer canvas. processPixelArt asks for willReadFrequently, but a canvas keeps its first context: the
+	// downscale and the upscale stay on the GPU and only the small buffer (1 / (size·k)² of the layer) is read back and
+	// uploaded, instead of the whole layer every layer of every frame. Same sampling, same pixels (checked on the clip).
+	pixel.getContext('2d');
 	// The encoder reads a 1:1 copy, never a canvas the pipeline renders into (timelapse.ts, measured in Chrome).
 	const feed = document.createElement('canvas');
 	feed.width = o.width;
