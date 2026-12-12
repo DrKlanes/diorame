@@ -35,6 +35,7 @@ export type Action =
 	| { type: 'ADD_SHAPE'; payload: Shape }
 	| { type: 'ADD_SHAPES'; payload: Shape[] }
 	| { type: 'ADD_IMAGE'; payload: { asset: ImageAsset; shape: Shape } }
+	| { type: 'ADD_IMAGES'; payload: { items: { asset: ImageAsset; shape: Shape }[] } }
 	| { type: 'REPLACE_IMAGE'; payload: { shapeId: string; id: string; asset: ImageAsset; inks: [string, number][]; points?: Point[] } }
 	| { type: 'ADD_QUICKSHAPE'; payload: { hand: Shape[]; shape: Shape[] } }
 	| { type: 'PERFECT_QUICKSHAPE'; payload: Shape[] }

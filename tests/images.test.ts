@@ -6,6 +6,7 @@ import { sceneInks } from '../src/components/strata/canvas/superRiso/sceneInks';
 import { SUPER_RISO_DEFAULTS } from '../src/constants/superRiso';
 import { base, diorOf, picture, PICTURE, run, stroke, straight, zOf, type Action } from './helpers/fixtures';
 import type { AppState } from '../src/types/strataTypes';
+import { byFileNumber } from '../src/utils/fileOrder';
 
 const add = (id: string, imageId: string): Action => ({ type: 'ADD_IMAGE', payload: { asset: PICTURE, shape: picture(id, imageId) } });
 const load = (payload: unknown): AppState => run(initialState, { type: 'LOAD_PROJECT', payload } as Action);
@@ -44,6 +45,20 @@ describe('imagen importada · reducer', () => {
 		for (let i = 0; i < 10; i++) s = run(s, { type: 'ADD_SHAPE', payload: stroke(`s${i}`, 'tapered', straight(i), 10, i) }, ...(i < 9 ? [{ type: 'ADD_LAYER' } as Action] : []));
 		expect(s.totalLayers).toBe(10);
 		expect(run(s, add('p', 'img-1'))).toBe(s);
+	});
+
+	it('varias a la vez: cada una a su capa, la primera abajo, todo en un paso; las que no caben se quedan fuera (v3.30.7)', () => {
+		const many = (n: number): Action => ({ type: 'ADD_IMAGES', payload: { items: Array.from({ length: n }, (_, i) => ({ asset: PICTURE, shape: picture(`m${i}`, `img-m${i}`) })) } });
+		const s = run(base(), many(3));
+		expect(s.totalLayers).toBe(3);
+		expect(['m0', 'm1', 'm2'].map(id => s.shapes.find(x => x.id === id)!.zIndex)).toEqual([zOf(0), zOf(1), zOf(2)]);
+		expect(s.currentLayerIndex).toBe(2);
+		expect(s.history).toHaveLength(2);
+		expect(run(s, { type: 'UNDO' }).shapes).toHaveLength(0);
+		const full = run(base(), many(12));
+		expect(full.totalLayers).toBe(10);
+		expect(full.shapes).toHaveLength(10);
+		expect(full.history).toHaveLength(2);
 	});
 
 	it('quitar el fondo cambia la imagen en un paso; deshacer devuelve la anterior', () => {
@@ -181,5 +196,12 @@ describe('imagen importada · píxeles', () => {
 		expect(inks.map(i => i[0])).toEqual(['#c81e28', '#143cc8']);
 		expect(inks[0][1]).toBeCloseTo(0.75, 2);
 		expect(measureInks(pixels(4, 4, () => [0, 0, 0, 0]))).toEqual([]);
+	});
+});
+
+describe('importar varias · orden por número (v3.30.7)', () => {
+	it('ordena por el último número del nombre, 1 abajo; sin número, al final', () => {
+		const names = ['capa 10.png', 'fondo.png', 'capa 2.png', 'personaje_1.png', 'v3 capa 3.png'];
+		expect(byFileNumber(names.map(name => ({ name }))).map(f => f.name)).toEqual(['personaje_1.png', 'capa 2.png', 'v3 capa 3.png', 'capa 10.png', 'fondo.png']);
 	});
 });
