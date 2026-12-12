@@ -164,6 +164,7 @@ export type PostProcessingSettings = {
     fog: number;        // 0 to 1
     particles: number;  // 0 to 1 (Intensity/Amount)
     particleType: 'circle' | 'square' | 'stroke'; // New: Type of particles
+    particleSize: number; // Scale of the particle radius: 0.4 / 0.65 / 1 (the original size) / 1.5; files without it open at 1
     wiggle: number;     // 0 (Light), 0.5 (Medium), 1 (Heavy)
     glow: number;       // 0 to 1 (Glow intensity)
     riso: number;       // 0 to 1 (RISO texture intensity)
@@ -280,7 +281,8 @@ export type HistorySnapshot = {
     // Only on a step made by the Formato handles (COMMIT_FORMAT_EDIT, v3.29.0): the frame before and after the
     // gesture. Undo/redo crossing such a step set state.format; no other step touches the frame (it stays view
     // state for the menu, which never enters the history).
-    formatChange?: { before: DrawFormat | null; after: DrawFormat | null };
+    // v3.30.7: `mode` = the mode whose frame it moved (DRAW and CINEMA have a frame each); absent = the mode on screen.
+    formatChange?: { before: DrawFormat | null; after: DrawFormat | null; mode?: AppMode };
 };
 
 // Identity of a drawing (.dior format v2, v3.21.0). Lives in the state and in the autosave; the file adds
@@ -353,7 +355,8 @@ export interface AppState {
   layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // New: Per-layer brush settings
   pointOfInterest: { x: number; y: number; z: number } | null; // New: Point of Interest for camera focus
   images: Record<string, ImageAsset>; // Imported pictures by id (v3.30.0). Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
-  format: DrawFormat | null; // DRAW format guide (v3.25.5). View state: never in HistorySnapshot; saved in .dior and autosave
+  format: DrawFormat | null; // DRAW format guide (v3.25.5). View state: never in HistorySnapshot; saved in .dior and autosave. Since v3.30.7 the frame of the mode ON SCREEN
+  otherFormat: DrawFormat | null; // v3.30.7: the frame of the mode NOT on screen (CINEMA's while drawing, DRAW's in CINEMA); SET_MODE swaps the two. Saved as .dior `format` (DRAW) / `cinemaFormat`
   viewportSize: { w: number; h: number }; // Drawing canvas size in CSS px (ControlsV2's ResizeObserver). Transient, NOT serialized
   cinematicSpeed: number; // New: Speed multiplier for cinematic moves (0.1 to 1.0)
   isDrawBehind: boolean; // New: Draw Behind mode

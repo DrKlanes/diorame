@@ -106,6 +106,7 @@ const FX_SEED_STATE: Partial<AppState> = {
 		fog: 0.5,
 		particles: 0.5,
 		particleType: 'square',
+		particleSize: 1,
 		wiggle: 0.5,
 		glow: 0.5,
 		riso: 0.5,

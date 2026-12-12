@@ -19,10 +19,10 @@ export const VIDEO_RATES: readonly number[] = [30, 60];
 export const VIDEO_LONG_SIDES: readonly number[] = [1280, 1920, 3840];
 export const VIDEO_LOOPS: readonly number[] = [1, 3, 6];
 
-/** «Calidad» (v3.30.8): «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate). */
+/** «Calidad» (v3.30.10): «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate). */
 export type VideoQuality = 'standard' | 'max';
 
-/** Pixel-art sizes (v3.30.8): the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
+/** Pixel-art sizes (v3.30.10): the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
 export const PIXEL_VIDEO_FACTORS: readonly number[] = [1, 2, 3, 4];
 
 /** Where the camera starts: the beginning of its move (the same file every time) or where the live view is now. */
@@ -41,7 +41,7 @@ export type CinemaVideoOptions = {
 	start: VideoStart;
 	live: LiveCameraClock;
 	quality: VideoQuality;
-	/** Pixel art (v3.30.8): the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
+	/** Pixel art (v3.30.10): the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
 	scale?: number;
 	/** Flat view, «Encuadre: Formato» (v3.29.16): the frame in the active plane (frameInView); width × height has its aspect. */
 	rect?: Rect;
@@ -50,7 +50,7 @@ export type CinemaVideoOptions = {
 };
 
 /**
- * The orbit the clip starts from (v3.30.8). Órbita has no move to start from: its pose IS the user's (drag, pan), so both
+ * The orbit the clip starts from (v3.30.10). Órbita has no move to start from: its pose IS the user's (drag, pan), so both
  * «Desde el inicio» and «Desde ahora» take the live one, settled on its target (the live view eases towards it; a still
  * camera would otherwise drift for its first frames). The other presets ignore the orbit. Before, «Desde el inicio» reset
  * Órbita to the default pose (azimuth 0, elevation 0.2, no pan): the video was another camera than the one on screen.

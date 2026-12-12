@@ -505,6 +505,10 @@ export const es: Dictionary = {
 	'fx.particles.circle': 'Círculo',
 	'fx.particles.square': 'Cuadrado',
 	'fx.particles.stroke': 'Trazo',
+	'fx.particles.size.fine': 'Fino',
+	'fx.particles.size.small': 'Chico',
+	'fx.particles.size.medium': 'Medio',
+	'fx.particles.size.large': 'Grande',
 
 	'fx.dof.layerDynamic': 'Capa {n}',
 

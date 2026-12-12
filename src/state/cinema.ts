@@ -11,7 +11,9 @@ import { leaveFlatFrame } from './drawView';
 
 export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MODE' }>): AppState {
 	playSound('modeSwitch');
-	return leaveFlatFrame({ ...state, mode: action.payload });
+	// DRAW and CINEMA have a frame each (v3.30.7): `format` is always the one of the mode on screen.
+	const swap = action.payload !== state.mode ? { format: state.otherFormat, otherFormat: state.format } : {};
+	return leaveFlatFrame({ ...state, ...swap, mode: action.payload });
 }
 
 export function updateCamera(state: AppState, action: Extract<Action, { type: 'UPDATE_CAMERA' }>): AppState {

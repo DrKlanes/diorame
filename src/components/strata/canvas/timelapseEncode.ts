@@ -5,7 +5,7 @@
 export const TIMELAPSE_FPS = 15;
 
 // H.264 levels ≥ 4.0 (byte of the codec string, max macroblocks per frame, max macroblocks per second, max bitrate of the
-// High profile in bit/s: MaxBR × 1.25, spec table A-1 — v3.30.8, «Calidad: Máxima» asks more than level 4.0's 25 Mbit/s).
+// High profile in bit/s: MaxBR × 1.25, spec table A-1 — v3.30.10, «Calidad: Máxima» asks more than level 4.0's 25 Mbit/s).
 const LEVELS: readonly [string, number, number, number][] = [
 	['28', 8192, 245760, 25e6],    // 4.0 — 1920 × 1080 at 30 fps
 	['2a', 8704, 522240, 62.5e6],  // 4.2
@@ -43,7 +43,7 @@ export type Mp4Writer = {
 
 /**
  * Rate control of an explicit-quality writer (CINEMA video). `quantizer` (H.264 QP, lower = better): constant quality where
- * the encoder offers it, with `bitrate` as the fallback; `constant`: the fallback bitrate is held, not undershot (v3.30.8:
+ * the encoder offers it, with `bitrate` as the fallback; `constant`: the fallback bitrate is held, not undershot (v3.30.10:
  * Chrome's variable mode wrote 1.7 Mbit/s for the 12 requested on a pixel-art clip).
  */
 export type Mp4Rate = { bitrate: number; quantizer?: number; constant?: boolean };

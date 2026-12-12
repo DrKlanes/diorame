@@ -27,8 +27,10 @@ export function buildDiorFields(state: AppState, name: string) {
 		// work now that the picking is accurate (v3.17.17-25), and losing it on
 		// reload was real pain, not a theoretical one.
 		pointOfInterest: state.pointOfInterest,
-		// DRAW format guide (v3.25.5): optional, null = no frame. Older apps ignore it.
-		format: state.format,
+		// DRAW format guide (v3.25.5): optional, null = no frame. Older apps ignore it. Since v3.30.7 always DRAW's frame,
+		// and CINEMA's in `cinemaFormat` (older apps ignore it; a file without it gives CINEMA a copy of `format`).
+		format: state.mode === 'drawing' ? state.format : state.otherFormat,
+		cinemaFormat: state.mode === 'drawing' ? state.otherFormat : state.format,
 		// Brush thickness and mode of each layer (v3.26.22): optional. A layer with strokes answers with theirs
 		// anyway; this is what lets an EMPTY layer keep the pair chosen for it. Older apps ignore it.
 		layerBrushSettings: state.layerBrushSettings,

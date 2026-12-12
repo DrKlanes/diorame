@@ -18,7 +18,7 @@ type Prefs = { duration: number; loops: number; start: VideoStart; fps: number; 
 // Touch devices: up to 1920 (memory: the MP4 is assembled in RAM, docs/cinema-video-proposal.md §4); 4K on desktop only.
 const longSides = (): readonly number[] => (isTouchDevice() ? VIDEO_LONG_SIDES.filter(l => l <= 1920) : VIDEO_LONG_SIDES);
 const defaults = (): Prefs => ({ duration: VIDEO_DURATIONS[0], loops: VIDEO_LOOPS[0], start: 'start', fps: VIDEO_RATES[0], long: 1920, quality: 'standard', factor: 2 });
-// Pixel art (v3.30.8): the largest factor offered keeps the long side under the sizes' own cap.
+// Pixel art (v3.30.10): the largest factor offered keeps the long side under the sizes' own cap.
 const maxPixelLong = (): number => longSides()[longSides().length - 1];
 const readPrefs = (): Prefs => {
 	const d = defaults();
@@ -57,7 +57,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const w = frame ? frame.w : state.viewportSize.w;
 	const h = frame ? frame.h : state.viewportSize.h;
 
-	// Pixel art (v3.30.8): sizes are the view × k, k whole (the PNG's ×1 / ×2), keyed by k in `long`; any other scale
+	// Pixel art (v3.30.10): sizes are the view × k, k whole (the PNG's ×1 / ×2), keyed by k in `long`; any other scale
 	// draws art pixels of uneven width. No «Máx.» search: a factor that does not encode is disabled.
 	const isPixel = state.fxMasterEnabled && state.postProcessingEnabled.pixelArt;
 	const sizes = useMemo(() => {

@@ -8,6 +8,13 @@ import { restoreLayerBrushSettings } from '../utils/layerBrush';
 import { remapLayerIndices, remapFocusLayer } from '../utils/remapViewLayers';
 import type { AppState, HistorySnapshot } from '../types/strataTypes';
 
+// A Formato handles step (v3.29.0) puts its frame back in the mode it was made in (v3.30.7): the one on screen, or the
+// other one kept in `otherFormat`. Steps without a mode (made before) are the mode on screen's.
+function formatStep(state: AppState, fc: HistorySnapshot['formatChange'], side: 'before' | 'after'): Partial<AppState> {
+	if (!fc) return {};
+	return (fc.mode ?? state.mode) === state.mode ? { format: fc[side] } : { otherFormat: fc[side] };
+}
+
 export function pushHistory(
 	history: HistorySnapshot[],
 	index: number,
@@ -108,7 +115,7 @@ export function undo(state: AppState): AppState {
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
 		// The Formato handles' steps (v3.29.0): undoing one puts back the frame from before the gesture.
-		...(state.history[state.historyIndex].formatChange ? { format: state.history[state.historyIndex].formatChange!.before } : {}),
+		...formatStep(state, state.history[state.historyIndex].formatChange, 'before'),
 		isDirty: true,
 	};
 }
@@ -157,7 +164,7 @@ export function redo(state: AppState): AppState {
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
 		// The Formato handles' steps (v3.29.0): redoing one puts back the frame the gesture left.
-		...(snapshot.formatChange ? { format: snapshot.formatChange.after } : {}),
+		...formatStep(state, snapshot.formatChange, 'after'),
 		isDirty: true,
 	};
 }
