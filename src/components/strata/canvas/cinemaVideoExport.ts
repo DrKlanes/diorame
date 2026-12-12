@@ -5,7 +5,7 @@ import { downloadBlob } from '../../../utils/downloadBlob';
 import { analytics } from '../../../analytics/analytics';
 import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
 import { projectFileStem } from '../../../utils/projectMeta';
-import { renderCinemaVideo, videoSize, type LiveCameraClock, type VideoStart } from './cinemaVideo';
+import { pixelVideoSize, renderCinemaVideo, videoSize, type LiveCameraClock, type VideoQuality, type VideoStart } from './cinemaVideo';
 import { timelapseProgress } from './timelapseProgress';
 import { keepScreenAwake, type WakeLockLike } from './timelapseExport';
 import type { AnimationExportRenderOptions } from './animationExportRender';
@@ -17,7 +17,11 @@ import { frameInView } from '../../../utils/formatFrame';
 type TFunction = (key: string, params?: TranslationParams) => string;
 
 /** What the menu chose (CinemaVideoSection): set before REQUEST_EXPORT 'video', consumed by the export. */
-export type CinemaVideoRequest = { long: number; fps: number; duration: number; loops: number; start: VideoStart; framing: VideoFraming };
+export type CinemaVideoRequest = {
+	long: number; fps: number; duration: number; loops: number; start: VideoStart; framing: VideoFraming; quality: VideoQuality;
+	/** Pixel art (v3.30.8): the clip is the view (or the frame) × this whole factor, not `long`. */
+	pixelFactor?: number;
+};
 
 /** Flat view with a frame (v3.29.16): the clip is the Formato frame or the view, like the PNG's «Encuadre». */
 export type VideoFraming = 'format' | 'view';
@@ -50,7 +54,9 @@ export async function exportAsCinemaVideo(
 		// «Encuadre: Formato» (flat view only: in the 3D presets the canvas already is the format gate, formatGate.ts).
 		const s = options.state;
 		const rect = request.framing === 'format' && isFlatView(s) && s.format ? frameInView(s.format, flatViewCamera(s).z, s.isAnimationMode) : undefined;
-		const size = rect ? videoSize(rect.w, rect.h, request.long) : videoSize(options.w, options.h, request.long);
+		const k = request.pixelFactor;
+		const size = k ? pixelVideoSize(rect ? rect.w : options.w, rect ? rect.h : options.h, k)
+			: rect ? videoSize(rect.w, rect.h, request.long) : videoSize(options.w, options.h, request.long);
 		timelapseProgress.start(controller, 'video');
 		lock = await keepScreenAwake();
 		const blob = await renderCinemaVideo(options, {
@@ -59,6 +65,8 @@ export async function exportAsCinemaVideo(
 			duration: request.duration,
 			loops: request.loops,
 			start: request.start,
+			quality: request.quality,
+			scale: k,
 			live,
 			rect,
 			signal: controller.signal,

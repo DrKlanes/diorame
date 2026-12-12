@@ -8,16 +8,18 @@ import { setNextCinemaVideo, type VideoFraming } from '../canvas/cinemaVideoExpo
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { frameInView } from '../../../utils/formatFrame';
 import { setNextRecordingSeconds } from '../canvas/exportHandlers';
-import { largestVideoLong, videoFrameCount, videoSize, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoStart } from '../canvas/cinemaVideo';
+import { largestVideoLong, pixelVideoSize, videoFrameCount, videoSize, PIXEL_VIDEO_FACTORS, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoQuality, type VideoStart } from '../canvas/cinemaVideo';
 import { timelapseCodec } from '../canvas/timelapseEncode';
 import { isTouchDevice } from '../../../utils/formatExport';
 
 // Remembered between exports (per-viewer convenience, like the timelapse's choices).
 const PREFS_KEY = 'diorame-video-prefs';
-type Prefs = { duration: number; loops: number; start: VideoStart; fps: number; long: number };
+type Prefs = { duration: number; loops: number; start: VideoStart; fps: number; long: number; quality: VideoQuality; factor: number };
 // Touch devices: up to 1920 (memory: the MP4 is assembled in RAM, docs/cinema-video-proposal.md §4); 4K on desktop only.
 const longSides = (): readonly number[] => (isTouchDevice() ? VIDEO_LONG_SIDES.filter(l => l <= 1920) : VIDEO_LONG_SIDES);
-const defaults = (): Prefs => ({ duration: VIDEO_DURATIONS[0], loops: VIDEO_LOOPS[0], start: 'start', fps: VIDEO_RATES[0], long: 1920 });
+const defaults = (): Prefs => ({ duration: VIDEO_DURATIONS[0], loops: VIDEO_LOOPS[0], start: 'start', fps: VIDEO_RATES[0], long: 1920, quality: 'standard', factor: 2 });
+// Pixel art (v3.30.8): the largest factor offered keeps the long side under the sizes' own cap.
+const maxPixelLong = (): number => longSides()[longSides().length - 1];
 const readPrefs = (): Prefs => {
 	const d = defaults();
 	try {
@@ -28,6 +30,8 @@ const readPrefs = (): Prefs => {
 			start: p.start === 'now' ? 'now' : 'start',
 			fps: VIDEO_RATES.includes(p.fps) ? p.fps : d.fps,
 			long: longSides().includes(p.long) ? p.long : d.long,
+			quality: p.quality === 'max' ? 'max' : 'standard',
+			factor: PIXEL_VIDEO_FACTORS.includes(p.factor) ? p.factor : d.factor,
 		};
 	} catch (_) { return d; }
 };
@@ -53,7 +57,18 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const w = frame ? frame.w : state.viewportSize.w;
 	const h = frame ? frame.h : state.viewportSize.h;
 
-	const sizes = useMemo(() => (w > 0 && h > 0 ? longSides().map(long => ({ long, ...videoSize(w, h, long) })) : []), [w, h]);
+	// Pixel art (v3.30.8): sizes are the view × k, k whole (the PNG's ×1 / ×2), keyed by k in `long`; any other scale
+	// draws art pixels of uneven width. No «Máx.» search: a factor that does not encode is disabled.
+	const isPixel = state.fxMasterEnabled && state.postProcessingEnabled.pixelArt;
+	const sizes = useMemo(() => {
+		if (!(w > 0 && h > 0)) return [];
+		if (isPixel) {
+			const all = PIXEL_VIDEO_FACTORS.map(k => ({ long: k, ...pixelVideoSize(w, h, k) }));
+			const fit = all.filter(s => Math.max(s.width, s.height) <= maxPixelLong());
+			return fit.length > 0 ? fit : all.slice(0, 1);
+		}
+		return longSides().map(long => ({ long, ...videoSize(w, h, long) }));
+	}, [w, h, isPixel]);
 	const [support, setSupport] = useState<Record<string, boolean>>({});
 	const key = (s: { width: number; height: number }, fps: number) => `${s.width}x${s.height}@${fps}`;
 	useEffect(() => {
@@ -71,7 +86,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const [maxLong, setMaxLong] = useState<Record<string, number | null>>({});
 	const top = sizes[sizes.length - 1];
 	const topKey = top ? key(top, prefs.fps) : '';
-	const topFails = !!top && support[topKey] === false;
+	const topFails = !isPixel && !!top && support[topKey] === false;
 	useEffect(() => {
 		if (!topFails || maxLong[topKey] !== undefined || sizes.length < 2) return;
 		let alive = true;
@@ -115,7 +130,8 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		);
 	}
 
-	const picked = choices.find(s => s.long === prefs.long);
+	const chosenLong = isPixel ? prefs.factor : prefs.long;
+	const picked = choices.find(s => s.long === chosenLong);
 	const searching = topFails && topMax === undefined;
 	const isTop = (c?: { long: number }) => !!c && !!top && c.long === top.long;
 	const chosen = picked && (works(picked) || (searching && isTop(picked))) ? picked : [...choices].reverse().find(c => works(c)) ?? picked ?? choices[choices.length - 1];
@@ -124,7 +140,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
 	const start = () => {
 		if (!chosen) return;
-		setNextCinemaVideo({ long: chosen.encodeLong, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing });
+		setNextCinemaVideo({ long: chosen.encodeLong, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing, quality: prefs.quality, pixelFactor: isPixel ? chosen.long : undefined });
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'video' });
 		close();
 	};
@@ -144,8 +160,13 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 			{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
 			{segment(t('topbar.timelapse.size'), choices.map(c => {
 				const off = support[key(c, prefs.fps)] === false && !c.isMax && !(c === choices[choices.length - 1] && topMax === undefined);
+				if (isPixel) return { value: c.long, label: `×${c.long}`, disabled: off, tooltip: off ? t('topbar.timelapse.sizeUnsupported') : t('topbar.video.pixelFactor.tooltip', { size: `${c.width} × ${c.height}` }) };
 				return { value: c.long, label: c.isMax ? t('topbar.video.max') : `${c.long} px`, disabled: off, tooltip: c.isMax ? t('topbar.video.max.tooltip', { size: `${c.width} × ${c.height}` }) : off ? t('topbar.timelapse.sizeUnsupported') : undefined };
-			}), chosen?.long ?? prefs.long, l => update({ long: l }))}
+			}), chosen?.long ?? chosenLong, l => update(isPixel ? { factor: l } : { long: l }))}
+			{segment<VideoQuality>(t('topbar.video.quality'), [
+				{ value: 'standard', label: t('topbar.video.quality.standard'), tooltip: t('topbar.video.quality.standard.tooltip') },
+				{ value: 'max', label: t('topbar.video.quality.max'), tooltip: t('topbar.video.quality.max.tooltip') },
+			], prefs.quality, q => update({ quality: q }))}
 			<ExportPrimary
 				label={t('topbar.export.video')}
 				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`

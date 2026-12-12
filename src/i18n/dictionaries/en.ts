@@ -72,6 +72,12 @@ export const en: Dictionary = {
 	// CINEMA video rendered frame by frame (v3.29.9)
 	'topbar.video.hint': 'Rendered frame by frame: no dropped frames, at export quality',
 	'topbar.video.loops': 'Loops',
+	'topbar.video.quality': 'Quality',
+	'topbar.video.quality.standard': 'Standard',
+	'topbar.video.quality.standard.tooltip': 'Lighter files',
+	'topbar.video.quality.max': 'Maximum',
+	'topbar.video.quality.max.tooltip': 'Almost no compression: sharper pixels and grain, much larger files',
+	'topbar.video.pixelFactor.tooltip': 'Each pixel of the drawing, whole: {size} px',
 	'topbar.video.from': 'From',
 	'topbar.video.fromStart': 'The start',
 	'topbar.video.fromNow': 'Now',

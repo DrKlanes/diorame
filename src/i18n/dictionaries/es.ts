@@ -68,6 +68,12 @@ export const es: Dictionary = {
 	// CINEMA video rendered frame by frame (v3.29.9)
 	'topbar.video.hint': 'Fotograma a fotograma: sin tirones y a la calidad de la exportación',
 	'topbar.video.loops': 'Bucles',
+	'topbar.video.quality': 'Calidad',
+	'topbar.video.quality.standard': 'Estándar',
+	'topbar.video.quality.standard.tooltip': 'Archivos más ligeros',
+	'topbar.video.quality.max': 'Máxima',
+	'topbar.video.quality.max.tooltip': 'Casi sin compresión: píxeles y grano más nítidos, archivos mucho más grandes',
+	'topbar.video.pixelFactor.tooltip': 'Cada píxel del dibujo, entero: {size} px',
 	'topbar.video.from': 'Desde',
 	'topbar.video.fromStart': 'El inicio',
 	'topbar.video.fromNow': 'Ahora',

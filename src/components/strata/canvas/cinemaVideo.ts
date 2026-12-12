@@ -1,12 +1,13 @@
 import { renderFrame, type RenderContext } from './renderPipeline';
 import { computeCinematicTick, CINEMATIC_DEPTH_MULTIPLIER, type OrbitState } from './cinematicCamera';
-import { createMp4Writer, timelapseCodec, type Mp4Writer } from './timelapseEncode';
+import { createMp4Writer, timelapseCodec, type Mp4Rate, type Mp4Writer } from './timelapseEncode';
 import { getAnimationFrames } from '../../../utils/animationFrames';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
 import type { AppState, Waypoint } from '../../../types/strataTypes';
 import type { Rect } from '../../../utils/formatFrame';
+import { isTouchDevice } from '../../../utils/formatExport';
 
 // CINEMA video rendered frame by frame (v3.29.9, docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
 // in its own canvases and refs, on a virtual clock — no dropped frames, Super Riso at export quality, any size — encoded
@@ -17,6 +18,12 @@ export const VIDEO_DURATIONS: readonly number[] = [5, 15, 30];
 export const VIDEO_RATES: readonly number[] = [30, 60];
 export const VIDEO_LONG_SIDES: readonly number[] = [1280, 1920, 3840];
 export const VIDEO_LOOPS: readonly number[] = [1, 3, 6];
+
+/** «Calidad» (v3.30.8): «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate). */
+export type VideoQuality = 'standard' | 'max';
+
+/** Pixel-art sizes (v3.30.8): the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
+export const PIXEL_VIDEO_FACTORS: readonly number[] = [1, 2, 3, 4];
 
 /** Where the camera starts: the beginning of its move (the same file every time) or where the live view is now. */
 export type VideoStart = 'start' | 'now';
@@ -33,6 +40,9 @@ export type CinemaVideoOptions = {
 	loops: number;
 	start: VideoStart;
 	live: LiveCameraClock;
+	quality: VideoQuality;
+	/** Pixel art (v3.30.8): the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
+	scale?: number;
 	/** Flat view, «Encuadre: Formato» (v3.29.16): the frame in the active plane (frameInView); width × height has its aspect. */
 	rect?: Rect;
 	signal?: AbortSignal;
@@ -40,13 +50,19 @@ export type CinemaVideoOptions = {
 };
 
 /**
- * The orbit the clip starts from (v3.30.7). Órbita has no move to start from: its pose IS the user's (drag, pan), so both
+ * The orbit the clip starts from (v3.30.8). Órbita has no move to start from: its pose IS the user's (drag, pan), so both
  * «Desde el inicio» and «Desde ahora» take the live one, settled on its target (the live view eases towards it; a still
  * camera would otherwise drift for its first frames). The other presets ignore the orbit. Before, «Desde el inicio» reset
  * Órbita to the default pose (azimuth 0, elevation 0.2, no pan): the video was another camera than the one on screen.
  */
 export function videoOrbit(live: OrbitState): OrbitState {
 	return { ...live, azimuth: live.targetAzimuth, elevation: live.targetElevation };
+}
+
+/** The view × k (pixel art), each side cut down to even (H.264): at most one video pixel lost on an odd side. */
+export function pixelVideoSize(w: number, h: number, k: number): { width: number; height: number } {
+	const even = (v: number) => Math.max(2, 2 * Math.floor(v / 2));
+	return { width: even(w * k), height: even(h * k) };
 }
 
 /** Even sides with the canvas' aspect and this long side (H.264 needs even sides). */
@@ -89,18 +105,36 @@ export function videoFrameCount(state: AppState, fps: number, duration: number, 
 export const videoBitrate = (width: number, height: number, fps: number): number =>
 	Math.round(Math.min(80e6, Math.max(4e6, width * height * fps * 0.3)));
 
+/**
+ * Rate control of each «Calidad». Estándar: videoBitrate, variable. Máxima: H.264 QP 18 (16 is Mediabunny's «very high»:
+ * ~75 Mbit/s at 1280 × 960, v3.29.9) where the encoder offers constant quality; elsewhere 1.2 bits per pixel and frame held
+ * constant, up to 120 Mbit/s on desktop and 40 on touch devices (the MP4 is assembled in RAM: 30 s ≈ 150 MB on an iPad).
+ */
+export function videoRate(quality: VideoQuality, width: number, height: number, fps: number, touch: boolean): Mp4Rate {
+	if (quality === 'standard') return { bitrate: videoBitrate(width, height, fps) };
+	const bitrate = Math.round(Math.min(touch ? 40e6 : 120e6, Math.max(8e6, width * height * fps * 1.2)));
+	return touch ? { bitrate, constant: true } : { bitrate, quantizer: 18, constant: true };
+}
+
 const aborted = () => new DOMException('canceled', 'AbortError');
 const yieldToPage = () => new Promise<void>(r => setTimeout(r, 0));
 
 /** Renders and encodes the clip; resolves with the MP4. Throws AbortError when `signal` aborts. */
 export async function renderCinemaVideo(options: AnimationExportRenderOptions & { waypoints?: Waypoint[] }, o: CinemaVideoOptions): Promise<Blob> {
-	const codec = await timelapseCodec(o.width, o.height, o.fps);
+	// «Máxima» may need a higher level (its bitrate); where that is not encoded, the size's own level and Estándar's rate
+	// (Estándar probes as before: at 8 Mbit/s, the level of the size and rate).
+	let rate = videoRate(o.quality, o.width, o.height, o.fps, isTouchDevice());
+	let codec = o.quality === 'max' ? await timelapseCodec(o.width, o.height, o.fps, rate.bitrate) : null;
+	if (!codec) {
+		rate = videoRate('standard', o.width, o.height, o.fps, false);
+		codec = await timelapseCodec(o.width, o.height, o.fps);
+	}
 	if (!codec) throw new Error(`no H.264 encoder for ${o.width}×${o.height} at ${o.fps} fps here`);
 	// «Encuadre: Formato» in the flat view: the PNG Formato's recipe (formatSnapshot.ts createRectSession) — the frame's plane
 	// at zoom 1 with the pan that puts its corner at (0, 0), drawn at S = width / rect.w; half a pixel more so the raster,
 	// truncated by the canvas, is exactly width × height. Without a rect, the view, as before.
 	const r = o.rect;
-	const scale = r ? o.width / r.w : o.width / options.w;
+	const scale = o.scale ?? (r ? o.width / r.w : o.width / options.w);
 	const vw = r ? (o.width + 0.5) / scale : options.w;
 	const vh = r ? (o.height + 0.5) / scale : options.h;
 	const base: AppState = r ? { ...options.state, drawingZoom: 1, drawingPan: { x: -vw / 2 - r.x, y: -vh / 2 - r.y } } : options.state;
@@ -213,8 +247,10 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 			} finally {
 				Date.now = realNow;
 			}
-			feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height);
-			writer ??= await createMp4Writer(feed, codec, o.fps, videoBitrate(o.width, o.height, o.fps));
+			// Pixel art: 1:1, cut to the even sides (scaling it would undo the whole factor); otherwise fitted, as before.
+			if (o.scale) feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height, 0, 0, o.width, o.height);
+			else feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height);
+			writer ??= await createMp4Writer(feed, codec, o.fps, rate);
 			await writer.add(i);
 			if (o.onProgress) {
 				const spent = performance.now() - t0;
