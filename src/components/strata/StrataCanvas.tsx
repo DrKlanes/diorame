@@ -264,13 +264,8 @@ export const StrataCanvas = () => {
 	// Extracted to hooks/useCanvasWheelZoom.ts
 	useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN });
 
-	// Reset orbit pan offsets when changing cinematic type
-	useEffect(() => {
-		if (state.cinematicType === 'orbit') {
-			orbitRef.current.panOffsetX = 0;
-			orbitRef.current.panOffsetY = 0;
-		}
-	}, [state.cinematicType]);
+	// v3.30.11: the orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
+	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.
 
 	// Auto-update Gizmo Bounding Box when shapes change (only in move tool)
 	useEffect(() => {
