@@ -155,6 +155,9 @@ export const es: Dictionary = {
 	'topbar.anim.playbackPingpong': 'Ping-pong',
 	'topbar.anim.depthToggle':   'Profundidad (paralaje)',
 	'topbar.anim.onionSkin':     'Papel cebolla',
+	'topbar.anim.newFrame': 'Duplicar fotograma',
+	'topbar.anim.blankFrame': 'Nuevo fotograma en blanco',
+	'topbar.anim.emptyHint': 'Dibuja en otra capa para crear el siguiente fotograma. Cada capa con tinta es un fotograma.',
 
 	// ═══════════════════════════════════════════════
 	// BOTTOMBAR — VIEW
@@ -512,6 +515,13 @@ export const es: Dictionary = {
 	'layers.action.hide': 'Ocultar capa',
 	'layers.action.importImage': 'Importar imagen (PNG, JPG)',
 	'layers.action.adjustImage': 'Quitar fondo y recortar',
+	'layers.row.frame': 'F{n}',
+	'layers.row.frame.hidden': 'No es fotograma: la capa está oculta',
+	'layers.row.frame.pinned': 'No es fotograma: la capa está fijada, así que queda como fondo fijo',
+	'layers.action.pin': 'Fijar capa (ignora la cámara en CINE)',
+	'layers.action.unpin': 'Soltar capa',
+	'layers.action.pin.anim': 'Fijar como fondo (se ve en todos los fotogramas)',
+	'layers.action.unpin.anim': 'Soltar: vuelve a ser un fotograma',
 	'layers.action.duplicate': 'Duplicar capa',
 	'layers.action.mergeDown': 'Acoplar con la capa de abajo',
 	'layers.action.delete': 'Eliminar capa',
@@ -893,6 +903,12 @@ export const es: Dictionary = {
 	'shortcuts.label.previousLayer': 'Capa anterior',
 	'shortcuts.label.nextLayer': 'Capa siguiente',
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
+	'shortcuts.category.animation': 'Animación',
+	'shortcuts.label.animPlay': 'Reproducir / pausar',
+	'shortcuts.label.animStep': 'Fotograma anterior / siguiente',
+	'shortcuts.label.animNewFrame': 'Duplicar fotograma',
+	'shortcuts.label.animBlankFrame': 'Nuevo fotograma en blanco',
+	'shortcuts.label.animOnion': 'Papel cebolla',
 	'shortcuts.label.panCanvas': 'Desplazar lienzo',
 	'shortcuts.label.centerCanvas': 'Centrar lienzo',
 	// Key names as the keyboard prints them (localizeShortcut)

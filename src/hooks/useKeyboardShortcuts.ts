@@ -29,7 +29,8 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 			// in StrataCanvas so the two window listeners cannot drift apart.
 			if (shouldIgnoreGlobalKey(e, {
 				textSessionActive: state.textSession.isActive,
-				animationBlocking: state.isAnimationMode && state.isAnimationPlaying && state.mode === 'drawing',
+				// P stays live while playing: it is the keyboard's pause.
+				animationBlocking: state.isAnimationMode && state.isAnimationPlaying && state.mode === 'drawing' && e.key.toLowerCase() !== 'p',
 			})) return;
 
 			const cmd = e.metaKey || e.ctrlKey;
@@ -75,8 +76,35 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				return;
 			}
 
+			// === ANIMATION (v3.29.26): P play/pause, , . step frames. Space stays the canvas pan. ===
+			if (state.isAnimationMode && !cmd && !shift && !e.altKey) {
+				if (e.key.toLowerCase() === 'p') {
+					dispatch({ type: 'SET_ANIMATION_PLAYING', payload: !state.isAnimationPlaying });
+					return;
+				}
+				if (!state.isAnimationPlaying && (e.key === ',' || e.key === '.')) {
+					dispatch({ type: 'STEP_ANIMATION_FRAME', payload: e.key === '.' ? 1 : -1 });
+					return;
+				}
+			}
+
 			// === DRAWING MODE ONLY (Guard 3) ===
 			if (state.mode !== 'drawing') return;
+
+			if (state.isAnimationMode && !cmd && !e.altKey && !state.isAnimationPlaying) {
+				if (shift && e.key.toLowerCase() === 'n') {
+					dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex } as any);
+					return;
+				}
+				if (!shift && e.key.toLowerCase() === 'n') {
+					dispatch({ type: 'ADD_LAYER' } as any);
+					return;
+				}
+				if (!shift && e.key.toLowerCase() === 'o') {
+					dispatch({ type: 'TOGGLE_ONION_SKIN' });
+					return;
+				}
+			}
 
 			if (!cmd && shift && e.key.toLowerCase() === 'm') {
 				mergeDown();
@@ -101,5 +129,5 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 		window.addEventListener('keydown', handleKeyDown);
 		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, dispatch, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying, state.isExporting]);
+	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, dispatch, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying, state.currentLayerIndex, state.isExporting]);
 }
