@@ -6,17 +6,15 @@ import { IMAGE_ACCEPT } from '../../../constants/imageImport';
 import { openImageAdjust } from '../../../utils/imageAdjust';
 
 // «Importar imagen» of the layers panel (v3.30.0): picks a PNG / JPG / WebP and brings it in as a layer (useImageImport).
-// With a picture on the active layer, «Quitar fondo y recortar» beside it opens its background panel (v3.30.2).
-export function ImportImageButton({ dark, disabled, adjustShapeId }: { dark: boolean; disabled: boolean; adjustShapeId?: string }) {
+// Beside «+» (v3.30.2: in the expanded panel's header, so the bottom row keeps its width).
+export function ImportImageButton({ dark, disabled }: { dark: boolean; disabled: boolean }) {
 	const { t } = useTranslation();
 	const { importPicture } = useImageImport();
 	const inputRef = useRef<HTMLInputElement>(null);
 	return (
 		<>
-			<DiActionButton name="image" onClick={() => inputRef.current?.click()}
+			<DiActionButton name="layer-image" onClick={() => inputRef.current?.click()}
 				dark={dark} tooltip={t('layers.action.importImage')} disabled={disabled} />
-			{adjustShapeId && <DiActionButton name="wand" onClick={() => openImageAdjust(adjustShapeId)}
-				dark={dark} tooltip={t('layers.action.adjustImage')} />}
 			<input ref={inputRef} type="file" accept={IMAGE_ACCEPT} style={{ display: 'none' }}
 				onChange={e => {
 					const file = e.target.files?.[0];
@@ -25,4 +23,11 @@ export function ImportImageButton({ dark, disabled, adjustShapeId }: { dark: boo
 				}} />
 		</>
 	);
+}
+
+// «Quitar fondo y recortar» (v3.30.2): only with a picture on the active layer; opens its background panel.
+export function AdjustImageButton({ dark, shapeId }: { dark: boolean; shapeId?: string }) {
+	const { t } = useTranslation();
+	if (!shapeId) return null;
+	return <DiActionButton name="image-trim" onClick={() => openImageAdjust(shapeId)} dark={dark} tooltip={t('layers.action.adjustImage')} />;
 }

@@ -231,7 +231,7 @@ export function renderLayer(
 		if (shape.points.length === 0) return;
 		let wiggleX = 0, wiggleY = 0;
 		if (wiggleOn) {
-			shapeWiggle(shape.id, wiggleFrame, currentState.postProcessing.wiggle, S, isPixelArt, pSize, wiggle);
+			shapeWiggle(shape.id, wiggleFrame, currentState.postProcessing.wiggle, S, isPixelArt, pSize, wiggle, shape.type === 'image');
 			wiggleX = wiggle.x;
 			wiggleY = wiggle.y;
 		}

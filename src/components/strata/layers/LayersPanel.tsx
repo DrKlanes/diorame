@@ -20,7 +20,7 @@ import { LayersDiscoveryTooltip } from './LayersDiscoveryTooltip';
 import { useLayersDiscoveryTooltip } from '../../../hooks/useLayersDiscoveryTooltip';
 import { useMergeLayerDown } from '../../../hooks/useMergeLayerDown';
 import { canAddImage } from '../../../state/images';
-import { ImportImageButton } from './ImportImageButton';
+import { AdjustImageButton, ImportImageButton } from './ImportImageButton';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
@@ -153,7 +153,8 @@ export function LayersPanel() {
 					<DiActionButton name="plus"
 						onClick={() => { dispatch({ type: 'ADD_LAYER' } as any); analytics.layerAdded(totalLayers + 1); }}
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
-					<ImportImageButton dark={dark} disabled={!canImport} adjustShapeId={activeImage} />
+					<ImportImageButton dark={dark} disabled={!canImport} />
+					<AdjustImageButton dark={dark} shapeId={activeImage} />
 				</DiPill>
 				<LayerDotsRail inline />
 			</div>
@@ -211,6 +212,7 @@ export function LayersPanel() {
 					}}>
 						{totalLayers}/10
 					</span>
+					<ImportImageButton dark={dark} disabled={!canImport} />
 					<DiActionButton name="plus"
 						onClick={() => { dispatch({ type: 'ADD_LAYER' } as any); analytics.layerAdded(totalLayers + 1); }}
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
@@ -298,7 +300,7 @@ export function LayersPanel() {
 					paddingTop: 6,
 					flexShrink: 0,
 				}}>
-					<ImportImageButton dark={dark} disabled={!canImport} adjustShapeId={activeImage} />
+					<AdjustImageButton dark={dark} shapeId={activeImage} />
 					<DiActionButton name="duplicate"
 						onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: currentLayerIndex } as any)}
 						dark={dark} tooltip={t('layers.action.duplicate')} disabled={isPlaybackLocked || !canDuplicate} />

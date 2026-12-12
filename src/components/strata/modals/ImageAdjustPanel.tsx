@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner@2.0.3';
 import { DiModal } from './index';
-import { DiSlider } from '../../../design-system';
+import { DiActionButton, DiSlider } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
 import { useTranslation } from '../../../i18n/useTranslation';
-import { cutSourceOf, finishCut, previewCut, type CutSettings, type CutSource } from '../../../utils/imageImport';
+import { cutSourceOf, finishCut, previewCut, previewCutFull, type CutSettings, type CutSource } from '../../../utils/imageImport';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../../../utils/imagePixels';
 
 const PREVIEW_W = 300, PREVIEW_H = 220;
+const SETTLE_MS = 250;
+// The edges the clearing starts from (top, right, bottom, left), in CutSettings.edges order.
+const EDGES = [
+	{ icon: 'chevron-up', label: 'image.adjust.edgeTop' },
+	{ icon: 'chevron-right', label: 'image.adjust.edgeRight' },
+	{ icon: 'chevron-down', label: 'image.adjust.edgeBottom' },
+	{ icon: 'chevron-left', label: 'image.adjust.edgeLeft' },
+] as const;
 const CHECKER = 'repeating-conic-gradient(rgba(127,127,127,0.18) 0% 25%, transparent 0% 50%) 0 0 / 14px 14px';
 
 /**
  * Background panel of an imported picture (v3.30.2, loaded on demand by ImageAdjustHost): tolerance of the automatic
- * background removal, enclosed gaps, loose specks and trim to the drawing, with a live preview of a small copy. «Apply»
+ * background removal, the edges it starts from, enclosed gaps, loose specks and trim to the drawing, with a live preview of a small copy. «Apply»
  * cuts the full picture from its original pixels (utils/imageImport.ts) in one undo step.
  */
 export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: string; dark: boolean; onClose: () => void }) {
@@ -21,7 +29,7 @@ export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: 
 	const { t } = useTranslation();
 	const [src, setSrc] = useState<CutSource | null>(null);
 	const [busy, setBusy] = useState(false);
-	const [s, setS] = useState<CutSettings>({ tolerance: null, holes: false, crumbs: 0.25, trim: true });
+	const [s, setS] = useState<CutSettings>({ tolerance: null, holes: false, crumbs: 0.25, trim: true, edges: [true, true, true, true] });
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stateRef = useRef(state);
 	stateRef.current = state;
@@ -38,19 +46,23 @@ export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: 
 		return () => { live = false; };
 	}, [shapeId, t, onClose]);
 
-	// The preview follows the sliders one frame later, so a drag never queues cuts.
+	// The preview follows the sliders one frame later on the small copy, so a drag never queues cuts; once the settings
+	// rest for SETTLE_MS, the full picture's cut replaces it (what «Apply» will give).
 	useEffect(() => {
 		if (!src) return;
-		const raf = requestAnimationFrame(() => {
+		const show = (img: ImageData | HTMLCanvasElement) => {
 			const c = canvasRef.current;
 			if (!c) return;
-			const img = previewCut(src, s);
 			c.width = img.width; c.height = img.height;
 			const f = Math.min(PREVIEW_W / img.width, PREVIEW_H / img.height);
 			c.style.width = `${img.width * f}px`; c.style.height = `${img.height * f}px`;
-			c.getContext('2d')!.putImageData(img, 0, 0);
-		});
-		return () => cancelAnimationFrame(raf);
+			const ctx = c.getContext('2d')!;
+			if (img instanceof ImageData) ctx.putImageData(img, 0, 0);
+			else ctx.drawImage(img, 0, 0);
+		};
+		const raf = requestAnimationFrame(() => show(previewCut(src, s)));
+		const settle = setTimeout(() => show(previewCutFull(src, s)), SETTLE_MS);
+		return () => { cancelAnimationFrame(raf); clearTimeout(settle); };
 	}, [src, s]);
 
 	const apply = () => {
@@ -92,6 +104,15 @@ export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: 
 						: <DiSlider label={t('image.adjust.tolerance')} formattedValue={String(Math.round((tol - TOLERANCE_MIN) / (TOLERANCE_MAX - TOLERANCE_MIN) * 100))}
 							value={tol} min={TOLERANCE_MIN} max={TOLERANCE_MAX} step={0.005}
 							onChange={v => setS(p => ({ ...p, tolerance: v }))} />}
+					{src?.bg && (
+						<div style={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: 12 }}>
+							<span style={{ flexGrow: 1 }}>{t('image.adjust.edges')}</span>
+							{EDGES.map((e, i) => (
+								<DiActionButton key={e.icon} name={e.icon} dark={dark} active={s.edges[i]} tooltip={t(e.label)}
+									onClick={() => setS(p => ({ ...p, edges: p.edges.map((on, j) => (j === i ? !on : on)) }))} />
+							))}
+						</div>
+					)}
 					{src?.bg && check(t('image.adjust.holes'), s.holes, () => setS(p => ({ ...p, holes: !p.holes })), t('image.adjust.holesHint'))}
 					<DiSlider label={t('image.adjust.crumbs')} formattedValue={s.crumbs === 0 ? t('image.adjust.off') : String(Math.round(s.crumbs * 100))}
 						value={s.crumbs} min={0} max={1} step={0.01}

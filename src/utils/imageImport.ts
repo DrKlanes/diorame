@@ -95,13 +95,13 @@ export async function cutSourceOf(imageId: string, images: Readonly<Record<strin
 /** Crumb size of the panel's slider (0–1) in pixels of a picture w × h: up to 0.2 % of it, finer at the low end. */
 export const crumbPixels = (amount: number, w: number, h: number) => Math.round(amount * amount * .002 * w * h);
 
-export type CutSettings = { tolerance: number | null; holes: boolean; crumbs: number; trim: boolean };
+export type CutSettings = { tolerance: number | null; holes: boolean; crumbs: number; trim: boolean; edges: readonly boolean[] };
 
 /** The panel's preview: the small copy cut with these settings (and trimmed), as ImageData. */
 export function previewCut(src: CutSource, s: CutSettings): ImageData {
 	const { data, w, h, bg } = src.small;
 	// The small copy's own background colour, at the full picture's tolerance.
-	const out = cutBackground(data, w, h, bg, { tolerance: bg ? s.tolerance : null, holes: s.holes, crumbs: crumbPixels(s.crumbs, w, h) });
+	const out = cutBackground(data, w, h, bg, { tolerance: bg ? s.tolerance : null, holes: s.holes, crumbs: crumbPixels(s.crumbs, w, h), edges: s.edges });
 	const box = s.trim ? visibleBox(out, w, h) : null;
 	if (!box) return new ImageData(out, w, h);
 	const cut = new Uint8ClampedArray(box.w * box.h * 4);
@@ -110,11 +110,30 @@ export function previewCut(src: CutSource, s: CutSettings): ImageData {
 }
 
 /**
+ * The panel's settled preview: the full picture cut (what «Apply» gives: at the small copy's size a thin outline can
+ * close a gap the full picture leaves open), trimmed, drawn down to the preview's size.
+ */
+export function previewCutFull(src: CutSource, s: CutSettings): HTMLCanvasElement {
+	const out = cutBackground(src.data, src.w, src.h, src.bg, { tolerance: src.bg ? s.tolerance : null, holes: s.holes, crumbs: crumbPixels(s.crumbs, src.w, src.h), edges: s.edges });
+	const box = (s.trim ? visibleBox(out, src.w, src.h) : null) ?? { x: 0, y: 0, w: src.w, h: src.h };
+	const full = document.createElement('canvas');
+	full.width = src.w; full.height = src.h;
+	full.getContext('2d')!.putImageData(new ImageData(out, src.w, src.h), 0, 0);
+	const k = Math.min(1, PREVIEW_SIDE / Math.max(box.w, box.h));
+	const c = document.createElement('canvas');
+	c.width = Math.max(1, Math.round(box.w * k)); c.height = Math.max(1, Math.round(box.h * k));
+	const ctx = c.getContext('2d')!;
+	ctx.imageSmoothingQuality = 'high';
+	ctx.drawImage(full, box.x, box.y, box.w, box.h, 0, 0, c.width, c.height);
+	return c;
+}
+
+/**
  * The full-size cut, ready for REPLACE_IMAGE: a new picture (the source stays, so undo brings it back), its colours and,
  * when trimmed or when the shape showed another part of the source, the shape's new corners.
  */
 export function finishCut(src: CutSource, s: CutSettings, corners: readonly Point[]): (ImportedPicture & { id: string; points: Point[] }) | null {
-	const out = cutBackground(src.data, src.w, src.h, src.bg, { tolerance: src.bg ? s.tolerance : null, holes: s.holes, crumbs: crumbPixels(s.crumbs, src.w, src.h) });
+	const out = cutBackground(src.data, src.w, src.h, src.bg, { tolerance: src.bg ? s.tolerance : null, holes: s.holes, crumbs: crumbPixels(s.crumbs, src.w, src.h), edges: s.edges });
 	const full = { x: 0, y: 0, w: src.w, h: src.h };
 	const box = (s.trim ? visibleBox(out, src.w, src.h) : null) ?? full;
 	const canvas = document.createElement('canvas');

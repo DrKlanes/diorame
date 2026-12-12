@@ -153,6 +153,17 @@ describe('imagen importada · píxeles', () => {
 		expect(cropCorners(c, { x: 10, y: 20, w: 30, h: 20 }, { x: 0, y: 0, w: 60, h: 60 })[2]).toEqual({ x: 60, y: 60 });
 	});
 
+	it('bordes: sin el de abajo, una camiseta del color del fondo que toca ese borde se queda (v3.30.2)', () => {
+		// A black U open at the bottom edge, paper inside it (the T-shirt).
+		const u = pixels(W, W, (x, y) => (y >= 30 && ((x >= 15 && x < 20) || (x >= 40 && x < 45))) || (y >= 30 && y < 35 && x >= 15 && x < 45) ? [20, 20, 20, 255] : [245, 240, 232, 255]);
+		const bg = findBackground(u, W, W)!;
+		const all = cutBackground(u, W, W, bg, { tolerance: bg.auto, holes: false, crumbs: 0 });
+		expect(alphaAt(all, W, 30, 50)).toBe(0);
+		const noBottom = cutBackground(u, W, W, bg, { tolerance: bg.auto, holes: false, crumbs: 0, edges: [true, true, false, true] });
+		expect(alphaAt(noBottom, W, 30, 50)).toBe(255);
+		expect(alphaAt(noBottom, W, 5, 50)).toBe(0);
+	});
+
 	it('quitar fondo: un borde sin un color dominante no se toca', () => {
 		const noisy = pixels(W, W, (x, y) => [(x * 37 + y * 91) % 256, (x * 53) % 256, (y * 71) % 256, 255]);
 		expect(removeBackground(noisy, W, W)).toBeNull();

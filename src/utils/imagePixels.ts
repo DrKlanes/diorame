@@ -97,6 +97,9 @@ export type CutOptions = {
 	holes: boolean;
 	/** loose specks smaller than this many pixels are cleared (0: none) */
 	crumbs: number;
+	/** which edges the clearing starts from: top, right, bottom, left (default all). Off: a drawing that touches that
+	 *  edge (a T-shirt cut by the frame) keeps its background-coloured parts (v3.30.2) */
+	edges?: readonly boolean[];
 };
 
 /**
@@ -114,8 +117,9 @@ export function cutBackground(d: Uint8ClampedArray, w: number, h: number, bg: Ba
 		const seen = new Uint8Array(w * h);
 		const stack: number[] = [];
 		const push = (i: number) => { if (!seen[i] && d[i * 4 + 3] > 0 && dist(i) < t2) stack.push(i); seen[i] = 1; };
-		for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
-		for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+		const [top, right, bottom, left] = o.edges ?? [true, true, true, true];
+		for (let x = 0; x < w; x++) { if (top) push(x); if (bottom) push((h - 1) * w + x); }
+		for (let y = 0; y < h; y++) { if (left) push(y * w); if (right) push(y * w + w - 1); }
 		if (o.holes) for (let i = 0; i < w * h; i++) if (!seen[i] && d[i * 4 + 3] > 0 && dist(i) < t1) { seen[i] = 1; stack.push(i); }
 		while (stack.length) {
 			const i = stack.pop()!;
