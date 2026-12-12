@@ -105,6 +105,7 @@ export const initialState: AppState = {
 	layerGradParams: {},
 	layerBrushSettings: {},
 	pointOfInterest: null,
+	images: {},
 	format: null,
 	viewportSize: { w: 0, h: 0 },
 	cinematicSpeed: 1.0, // Default Normal Speed

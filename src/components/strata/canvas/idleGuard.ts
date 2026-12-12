@@ -1,4 +1,5 @@
 import type { RenderContext } from './renderPipeline';
+import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
 
 /**
  * Idle-skip for DRAW (v3.25.10). The rAF loop keeps ticking; this decides whether a tick repaints.
@@ -9,7 +10,7 @@ import type { RenderContext } from './renderPipeline';
  * A tick repaints when, in the last GRACE_MS:
  *   - the state object changed (zoom, pan, layers, undo, palette, theme, frame, load, UI…), or the mode;
  *   - the canvas size or devicePixelRatio changed;
- *   - an async asset arrived (paper, grunge, riso grain) or a web font finished loading;
+ *   - an async asset arrived (paper, grunge, riso grain, an imported picture) or a web font finished loading;
  *   - any input happened (pointer, touch, wheel, key): the live stroke and the Move preview live in refs;
  *   - the live stroke grew, or a drawing gesture is on;
  *   - the page came back (visibilitychange, pageshow) or the 2D context was restored;
@@ -57,6 +58,8 @@ export function createIdleGuard() {
 	window.addEventListener('resize', touch);
 	const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
 	fonts?.addEventListener?.('loadingdone', touch);
+	// An imported picture finished decoding (v3.30.0): it paints nothing until then.
+	window.addEventListener(IMAGE_DECODED_EVENT, touch);
 
 	return {
 		/** Something outside the render context changed (e.g. the 2D context was restored). */
@@ -99,6 +102,7 @@ export function createIdleGuard() {
 			window.removeEventListener('pageshow', touch);
 			window.removeEventListener('resize', touch);
 			fonts?.removeEventListener?.('loadingdone', touch);
+			window.removeEventListener(IMAGE_DECODED_EVENT, touch);
 		},
 	};
 }

@@ -106,6 +106,16 @@
       // dior-render.js (the .dior renderer the Super Riso Lab imports cross-origin) is NOT built here: it is a second,
       // self-contained build (vite.dior-render.config.ts, run by `npm run build`), so the Lab never depends on a hashed
       // chunk that the next deploy deletes (v3.26.91; before, a cached dior-render.js imported a chunk that was gone).
+      // React goes in its own chunk (v3.30.2): the app's chunk had reached the 1 MB precache limit of
+      // tools/build-guards/check-build.mjs. Same files precached, one more request in parallel, and a deploy that only
+      // changes the app leaves React's chunk hash (and its cache) as it was.
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          },
+        },
+      },
     },
     server: {
       port: 3000,

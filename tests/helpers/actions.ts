@@ -2,7 +2,7 @@
 // three layers with content, layer 1 (ink, T=30) active. `setup` runs first when the action needs
 // a precondition. Used by the smoke test (every action runs) and by the isDirty test (every
 // action that changes what a .dior holds must mark the document dirty).
-import { stroke, blob, straight, base, diorOf, type Action } from './fixtures';
+import { stroke, blob, straight, base, diorOf, picture, PICTURE, type Action } from './fixtures';
 
 export type CatalogueEntry = { label: string; setup?: Action[]; action: Action };
 
@@ -18,6 +18,9 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'PERFECT_QUICKSHAPE', setup: [{ type: 'ADD_QUICKSHAPE', payload: { hand: [stroke('qs-hand-2', 'ink', straight(340), 30, 1)], shape: [stroke('qs-shape-2', 'ink', straight(345), 30, 1)] } }], action: { type: 'PERFECT_QUICKSHAPE', payload: [stroke('qs-shape-2', 'ink', straight(350), 30, 1)] } },
 	{ label: 'UNDO', action: { type: 'UNDO' } },
 	{ label: 'REDO', setup: [{ type: 'UNDO' }], action: { type: 'REDO' } },
+	// Imported pictures (v3.30.0)
+	{ label: 'ADD_IMAGE', action: { type: 'ADD_IMAGE', payload: { asset: PICTURE, shape: picture('pic-a', 'img-a') } } },
+	{ label: 'REPLACE_IMAGE', setup: [{ type: 'ADD_IMAGE', payload: { asset: PICTURE, shape: picture('pic-b', 'img-b') } }], action: { type: 'REPLACE_IMAGE', payload: { shapeId: 'pic-b', id: 'img-c', asset: PICTURE, inks: [['#223344', 1]] } } },
 	// Brush thickness and mode
 	{ label: 'SET_BRUSH_THICKNESS', action: { type: 'SET_BRUSH_THICKNESS', payload: 44 } },
 	{ label: 'SET_BRUSH_THICKNESS_PREVIEW', action: { type: 'SET_BRUSH_THICKNESS_PREVIEW', payload: 44 } },

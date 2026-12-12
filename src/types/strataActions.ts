@@ -3,7 +3,7 @@
 import type {
 	Shape, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
 	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
-	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle,
+	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle, ImageAsset, Point,
 } from './strataTypes';
 import type { SuperRisoPatch } from '../constants/superRiso';
 
@@ -34,6 +34,8 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 export type Action =
 	| { type: 'ADD_SHAPE'; payload: Shape }
 	| { type: 'ADD_SHAPES'; payload: Shape[] }
+	| { type: 'ADD_IMAGE'; payload: { asset: ImageAsset; shape: Shape } }
+	| { type: 'REPLACE_IMAGE'; payload: { shapeId: string; id: string; asset: ImageAsset; inks: [string, number][]; points?: Point[] } }
 	| { type: 'ADD_QUICKSHAPE'; payload: { hand: Shape[]; shape: Shape[] } }
 	| { type: 'PERFECT_QUICKSHAPE'; payload: Shape[] }
 	| { type: 'UNDO' }

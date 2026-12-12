@@ -69,10 +69,11 @@ describe('.dior · ida y vuelta', () => {
 		});
 
 		// 29 until v3.26.22, which adds layerBrushSettings (optional: older apps ignore it, files without it open as before).
-		it('las claves que escribe un .dior son estas 30 (añadir o quitar una es cambiar el formato)', () => {
+		// 31 since v3.30.0: images (the imported pictures a shape uses; optional, older apps ignore it).
+		it('las claves que escribe un .dior son estas 31 (añadir o quitar una es cambiar el formato)', () => {
 			expect(Object.keys(diorOf(projectA())).sort()).toEqual([
 				'activePaletteId', 'brushMode', 'cinematicSpeed', 'cinematicType', 'currentBrushThickness', 'focalLength', 'format',
-				'fxMasterEnabled', 'handheldIntensity', 'hiddenLayers', 'isDarkMode', 'isHandheldEnabled', 'layerBrushSettings', 'layerGradParams',
+				'fxMasterEnabled', 'handheldIntensity', 'hiddenLayers', 'images', 'isDarkMode', 'isHandheldEnabled', 'layerBrushSettings', 'layerGradParams',
 				'layerRenderModes', 'layerSpacingFactor', 'locked3DLayers', 'meta', 'palette', 'paletteApplyToAllActive',
 				'paletteApplyToAllSnapshot', 'pointOfInterest', 'postProcessing', 'postProcessingEnabled', 'postProcessingSnapshot',
 				'projectName', 'shapes', 'tool', 'totalLayers', 'viewZoomOffset',

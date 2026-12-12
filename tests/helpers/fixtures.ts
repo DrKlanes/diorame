@@ -120,3 +120,13 @@ export const diorOf = (state: AppState): Record<string, unknown> =>
 /** Top-level keys of the two payloads whose values differ. */
 export const diffKeys = (a: Record<string, unknown>, b: Record<string, unknown>): string[] =>
 	[...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).sort();
+
+// ── Imported pictures (v3.30.0) ──────────────────────────────────────────────────────────────────
+/** A 1×1 PNG, as an imported picture's pixels. */
+export const PICTURE = { src: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', w: 1, h: 1 };
+/** An image shape: 200×100 at the origin, its colours as measured on import. */
+export const picture = (id: string, imageId: string, x = 0, y = 0): Shape => ({
+	id, type: 'image', color: '#aa3355', zIndex: 0,
+	points: [{ x, y }, { x: x + 200, y }, { x: x + 200, y: y + 100 }, { x, y: y + 100 }],
+	image: { id: imageId, inks: [['#aa3355', 0.7], ['#112233', 0.3]] },
+});

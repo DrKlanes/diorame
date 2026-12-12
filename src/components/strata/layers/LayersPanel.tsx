@@ -19,6 +19,8 @@ import { LayerDotsRail } from './LayerDotsRail';
 import { LayersDiscoveryTooltip } from './LayersDiscoveryTooltip';
 import { useLayersDiscoveryTooltip } from '../../../hooks/useLayersDiscoveryTooltip';
 import { useMergeLayerDown } from '../../../hooks/useMergeLayerDown';
+import { canAddImage } from '../../../state/images';
+import { AdjustImageButton, ImportImageButton } from './ImportImageButton';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
@@ -57,6 +59,9 @@ export function LayersPanel() {
 	const canAdd = totalLayers < MAX_LAYERS;
 	const canDelete = totalLayers > 1;
 	const canDuplicate = !activeLayerEmpty && totalLayers < MAX_LAYERS;
+	const canImport = !isPlaybackLocked && canAddImage(state);
+	// The active layer's top picture: the panel's «Remove background and trim» works on it (v3.30.2).
+	const activeImage = isPlaybackLocked ? undefined : state.shapes.filter(s => s.type === 'image' && s.zIndex === currentZIndex).pop()?.id;
 
 	const toggle = (expanded: boolean) => {
 		setIsExpanded(expanded);
@@ -148,6 +153,8 @@ export function LayersPanel() {
 					<DiActionButton name="plus"
 						onClick={() => { dispatch({ type: 'ADD_LAYER' } as any); analytics.layerAdded(totalLayers + 1); }}
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
+					<ImportImageButton dark={dark} disabled={!canImport} />
+					<AdjustImageButton dark={dark} shapeId={activeImage} />
 				</DiPill>
 				<LayerDotsRail inline />
 			</div>
@@ -205,6 +212,7 @@ export function LayersPanel() {
 					}}>
 						{totalLayers}/10
 					</span>
+					<ImportImageButton dark={dark} disabled={!canImport} />
 					<DiActionButton name="plus"
 						onClick={() => { dispatch({ type: 'ADD_LAYER' } as any); analytics.layerAdded(totalLayers + 1); }}
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
@@ -292,6 +300,7 @@ export function LayersPanel() {
 					paddingTop: 6,
 					flexShrink: 0,
 				}}>
+					<AdjustImageButton dark={dark} shapeId={activeImage} />
 					<DiActionButton name="duplicate"
 						onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: currentLayerIndex } as any)}
 						dark={dark} tooltip={t('layers.action.duplicate')} disabled={isPlaybackLocked || !canDuplicate} />

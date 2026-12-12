@@ -1,4 +1,5 @@
 import { cinemaViewForSave } from './cinemaView';
+import { referencedImages } from '../state/images';
 import type { DiorFileMeta } from './projectMeta';
 import type { AppState } from '../types/strataTypes';
 
@@ -31,6 +32,9 @@ export function buildDiorFields(state: AppState, name: string) {
 		// Brush thickness and mode of each layer (v3.26.22): optional. A layer with strokes answers with theirs
 		// anyway; this is what lets an EMPTY layer keep the pair chosen for it. Older apps ignore it.
 		layerBrushSettings: state.layerBrushSettings,
+		// Imported pictures (v3.30.0): optional, only those a shape uses. Older apps ignore it (and draw each picture
+		// as a filled quad of its colour).
+		images: referencedImages(state.shapes, state.images),
 	};
 }
 

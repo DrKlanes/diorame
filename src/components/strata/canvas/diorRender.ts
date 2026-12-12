@@ -8,6 +8,7 @@
 //
 // Nothing here mounts the app or registers a service worker. What it adds to the page: the drawing fonts
 // (document.fonts), which canvas text needs.
+import { decodeImages } from '../../../utils/imageAssets';
 import paperUrl from 'figma:asset/texture-paper.png';
 import interUrl from '@fontsource/inter/files/inter-latin-700-normal.woff2?url';
 import courierUrl from '@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?url';
@@ -159,7 +160,8 @@ const seeded = seededRandom;
 export async function renderDior(project: DiorProject, { width, view, seed }: { width: number; view?: DiorView | null; seed?: number }): Promise<HTMLCanvasElement> {
 	const state = stateOf(project);
 	const f = frame(project);
-	const [paperImg] = await Promise.all([loadPaper(), loadFonts(state.shapes)]);
+	// Imported pictures (v3.30.0) are decoded before the synchronous draw, like the paper and the fonts.
+	const [paperImg] = await Promise.all([loadPaper(), loadFonts(state.shapes), decodeImages(state.images)]);
 	const v = view ?? { x: 0, y: 0, w: f.width, h: f.height };
 	if (!(v.w > 0 && v.h > 0 && width >= 1)) throw new Error('encuadre no válido');
 	const [W, H] = fitCanvas(Math.round(width), Math.max(1, Math.round(width * v.h / v.w)));

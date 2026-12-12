@@ -139,6 +139,11 @@ export function useSaveLoad() {
 			toast.success(t('toast.load.successTitle'), { description: desc, duration: 2000 });
 			// Said on screen too (v3.26.22), and for longer: part of the file did not make it.
 			if (skipped > 0) toast.warning(t('toast.load.skippedTitle'), { description: t(skipped === 1 ? 'toast.load.skippedDescOne' : 'toast.load.skippedDesc', { n: skipped }), duration: 8000 });
+			// Pictures whose pixels the file no longer carries (v3.30.2): an app older than v3.30 opened and saved it, and
+			// dropped the `images` field. LOAD_PROJECT leaves those shapes out; say so instead of losing them in silence.
+			const pics = json.images && typeof json.images === 'object' ? json.images : {};
+			const lost = Array.isArray(json.shapes) ? json.shapes.filter((s: any) => s?.type === 'image' && !pics[s?.image?.id]).length : 0;
+			if (lost > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
 			analytics.projectLoaded();
 			// Gallery «Recientes» (v3.27.0): whatever path the file came by (gallery, picker, drop, OS launch).
 			if (file) void recordRecent({ name: file.name, size: file.size, lastModified: file.lastModified, handle, thumbDataUrl: json.meta?.thumbnail, projectId: meta.projectId, file });

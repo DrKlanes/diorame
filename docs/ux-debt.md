@@ -184,11 +184,23 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **Paleta de acuarela:** resuelto en v3.29.15 (Lab v23.47, aprobado por Moisés el 10 dic 2026): Rosa quinacridona y Verde permanente claro (gv 4).
 - **Revisión del 10 dic 2026, aceptado como está:** (a) la veladura también cae sobre una zona cuya tinta está apagada (el contador no la enciende, pero una tinta más clara de su familia sí corre debajo): es lo que Moisés vio y aprobó en el Lab; (b) en el reparto estable, un color nuevo cambia los huecos que gana y, por la regla de vecinos, puede mover también a algún vecino; (c) con líneas de más de ~5 px a la resolución del mapa (1024) los huecos de los dos lados no se ven como vecinos y pueden repetir color; (d) una escena guardada antes de v3.29.14 abre con `rv` 1 (el reparto de siempre) aunque su chip de estilo se vea encendido: hay que volver a aplicar el estilo para tener veladuras, como con `gv`.
 
-## DoF «Barrido» ([versión al fusionar], 12 dic 2026): abierto
+## DoF «Barrido» (v3.30.3, 12 dic 2026): abierto
 
 - **Presets que atraviesan capas (Adelante, Espiral, Pulso, Giro).** Una capa que la cámara ya ha dejado atrás no se dibuja; su turno pasa a la capa más cercana que sigue delante. En el instante en que una capa cruza la cámara, el plano de enfoque salta a la siguiente (no hay tirón suave): es un corte, no un barrido. Con presets que no atraviesan (Arco, Grúa, Travelling, Órbita, Zoom, Yoyo, Narrativa) no pasa. Si molesta: reiniciar el turno al cambiar la lista de capas visibles.
 - **iPad sin medir.** El barrido no añade pasadas (el DoF por capa ya cuesta lo que cuesta; aquí solo se mueve su plano), pero con Super Riso cada tirón cuenta como movimiento y los dispositivos de vista previa bajan a calidad de vista previa mientras dura, como con la cámara en marcha.
 - **Velocidad de Cine.** El reloj del barrido es el de la cámara en mano (segundos reales), no se escala con la velocidad del preset: «Tiempo por capa» es la única perilla. Decisión a revisar si Moisés prefiere que la velocidad también lo acelere.
+
+## Imágenes importadas (v3.30.0–3.30.2): lo que queda abierto
+
+**Estado:** en una rama, pendiente de la revisión de Moisés en local. Detalle técnico: REFERENCE.md §6 «Imported images».
+
+- **La distorsión de lente curva la imagen desde v3.30.1** (malla de triángulos). Queda: medir el coste en iPad con varias imágenes [POR CONFIRMAR] (~10 ms por fotograma por imagen en Chrome sin GPU, que es el caso pesimista), y una línea finísima más oscura donde dos triángulos se solapan sobre píxeles semitransparentes (en el borde de la imagen se ve como una muesca de 1 px en las juntas de celda). La cuadrícula que se veía con la cámara lejana (imagen reducida ×10) se arregló en v3.30.2.
+- **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
+- **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
+- **Margen del chunk principal:** resuelto en v3.30.2: React va a su propio chunk (`manualChunks`) y el principal queda en ~0,9 MB, con ~135 KB de margen hasta el límite de 1 MB de la guardia.
+- **Quitar fondo y recortar** (panel desde v3.30.2): tolerancia, huecos interiores, migas y recorte. Queda: «Huecos interiores» no distingue el papel de un pendiente del blanco de un ojo (los dos son del color del fondo); la goma sigue siendo la herramienta fina. Tras recargar el dibujo, el panel trabaja sobre la imagen ya recortada (el original no se guarda en el `.dior`, para no duplicar su peso). Sin construir: «tinta sobre papel» (alfa por luminancia frente al papel, para escaneos con sombras). Los bordes de inicio resuelven lo que toca el marco (una camiseta cortada por abajo), no una zona del color del fondo que toque un borde por el que sí entra el fondo: para eso, la goma o una variante «tocar para proteger» (sin construir). La vista previa enseña el corte de la imagen entera al soltar los ajustes (~0,4 s en PC con 2048 px; en iPad sin medir).
+- **Sin probar en iPad** [POR CONFIRMAR]: memoria con 6 imágenes de 2048 px (~100 MB decodificadas) y coste del autoguardado con imágenes grandes.
+- **Apps antiguas** abren un `.dior` con imágenes y pintan cada una como un cuadrilátero de su color (el campo `images` se ignora). Si lo guardan, las imágenes se pierden; desde v3.30.2 la app nueva lo avisa al abrirlo. Afecta solo a una PWA sin actualizar.
 
 ## Desenfoque superior de iOS 26 en la PWA del iPad — decidido dejarlo (12 dic 2026)
 

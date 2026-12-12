@@ -7,7 +7,7 @@ export type TextMatrix = readonly [number, number, number, number];
 
 export interface Shape {
   id: string;
-  type?: 'stroke' | 'text';
+  type?: 'stroke' | 'text' | 'image';
   points: Point[];
   color: string;
   zIndex: number; // For layer depth
@@ -27,8 +27,14 @@ export interface Shape {
   inkMirrored?: boolean; // The stroke was flipped an odd number of times since its seed was set (v3.26.22): its noise is drawn mirrored, so a re-style after a flip keeps the pattern. Absent = not mirrored
   eraserPolygon?: Point[]; // Expanded polygon for SVG mask export
   group?: string[]; // Isolated group chain, outermost first (merged layers, v3.24.0); absent = top level
+  image?: ShapeImage; // type 'image' (v3.30.0): which picture (AppState.images) and its colours; points = its 4 corners TL, TR, BR, BL
   t?: number; // Creation time (Date.now() ms), stamped by the reducer (v3.25.16): WHEN the timelapse shows it, never paint order; absent = older file
 }
+
+// An imported picture (v3.30.0). The shape holds the corners and the colours (Super Riso reads its inks from shapes);
+// the pixels live once in AppState.images, outside the history, so an undo step never copies them.
+export type ShapeImage = { id: string; inks: [hex: string, share: number][] };
+export type ImageAsset = { src: string; w: number; h: number };
 
 export type AppMode = 'drawing' | 'cinematic';
 // Background of a DRAW PNG export: the paper as seen on screen, a plain white/black, or none (alpha).
@@ -346,6 +352,7 @@ export interface AppState {
   } | null; // Transient: snapshot for apply-to-all restore
   layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // New: Per-layer brush settings
   pointOfInterest: { x: number; y: number; z: number } | null; // New: Point of Interest for camera focus
+  images: Record<string, ImageAsset>; // Imported pictures by id (v3.30.0). Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
   format: DrawFormat | null; // DRAW format guide (v3.25.5). View state: never in HistorySnapshot; saved in .dior and autosave
   viewportSize: { w: number; h: number }; // Drawing canvas size in CSS px (ControlsV2's ResizeObserver). Transient, NOT serialized
   cinematicSpeed: number; // New: Speed multiplier for cinematic moves (0.1 to 1.0)
