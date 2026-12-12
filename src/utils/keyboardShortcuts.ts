@@ -129,6 +129,12 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.nextLayer',     shortcut: ']' },
 		{ labelKey: 'shortcuts.label.mergeDown',     shortcut: 'Shift+M' },
 	] },
+	{ categoryKey: 'shortcuts.category.animation', items: [
+		{ labelKey: 'shortcuts.label.animPlay',     shortcut: 'P' },
+		{ labelKey: 'shortcuts.label.animStep',     shortcut: ', / .' },
+		{ labelKey: 'shortcuts.label.animNewFrame', shortcut: 'Shift+N' },
+		{ labelKey: 'shortcuts.label.animOnion',    shortcut: 'O' },
+	] },
 	{ categoryKey: 'shortcuts.category.canvasDraw', items: [
 		// Two rows for one key on purpose: tap-to-centre already existed and was just
 		// as hidden as the new pan. Announcing only the pan would leave it undiscovered.

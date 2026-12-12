@@ -164,6 +164,8 @@ export const en: Dictionary = {
 	'topbar.anim.playbackPingpong': 'Ping-pong',
 	'topbar.anim.depthToggle':   'Depth (parallax)',
 	'topbar.anim.onionSkin':     'Onion skin',
+	'topbar.anim.newFrame': 'New frame (duplicate this one)',
+	'topbar.anim.emptyHint': 'Draw on another layer to create the next frame. Each layer with ink is a frame.',
 
 	// ═══════════════════════════════════════════════
 	// BOTTOMBAR — VIEW
@@ -529,6 +531,13 @@ export const en: Dictionary = {
 	'layers.panel.collapse': 'Collapse',
 	'layers.action.show': 'Show layer',
 	'layers.action.hide': 'Hide layer',
+	'layers.row.frame': 'F{n}',
+	'layers.row.frame.hidden': 'Not a frame: the layer is hidden',
+	'layers.row.frame.pinned': 'Not a frame: the layer is pinned, so it stays as a fixed background',
+	'layers.action.pin': 'Pin layer (ignores the camera in CINEMA)',
+	'layers.action.unpin': 'Unpin layer',
+	'layers.action.pin.anim': 'Pin as fixed background (shown in every frame)',
+	'layers.action.unpin.anim': 'Unpin: make it a frame again',
 	'layers.action.duplicate': 'Duplicate layer',
 	'layers.action.mergeDown': 'Merge down',
 	'layers.action.delete': 'Delete layer',
@@ -903,6 +912,11 @@ export const en: Dictionary = {
 	'shortcuts.label.previousLayer': 'Previous layer',
 	'shortcuts.label.nextLayer': 'Next layer',
 	'shortcuts.label.mergeDown': 'Merge down',
+	'shortcuts.category.animation': 'Animation',
+	'shortcuts.label.animPlay': 'Play / pause',
+	'shortcuts.label.animStep': 'Previous / next frame',
+	'shortcuts.label.animNewFrame': 'New frame (duplicate current)',
+	'shortcuts.label.animOnion': 'Onion skin',
 	'shortcuts.label.panCanvas': 'Pan canvas',
 	'shortcuts.label.centerCanvas': 'Center canvas',
 	// Key names as the keyboard prints them (localizeShortcut)

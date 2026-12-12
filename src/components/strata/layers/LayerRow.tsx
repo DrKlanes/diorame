@@ -6,6 +6,7 @@ import { useStrata, BASE_DEPTH_STEP } from '../StrataContext';
 import { Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
+import { getAnimationFrames } from '../../../utils/animationFrames';
 
 interface LayerRowProps {
 	index: number;
@@ -34,6 +35,12 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 	const isActive = index === state.currentLayerIndex;
 	const isHidden = state.hiddenLayers.includes(index);
 	const isLocked3D = state.locked3DLayers.includes(index); // TODO: replace with anchor/pin icon
+
+	const animFrames = state.isAnimationMode ? getAnimationFrames(state) : null;
+	const framePos = animFrames ? animFrames.indexOf(index) : -1;
+	const notFrameReason = animFrames && !isEmpty && framePos === -1
+		? t(isHidden ? 'layers.row.frame.hidden' : 'layers.row.frame.pinned')
+		: null;
 
 	const renderMode = state.layerRenderModes[index] ?? 'flat';
 	const gradType = state.layerGradParams[index]?.gradType ?? 'solid';
@@ -157,6 +164,18 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 			</span>
 
 			<div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
+				{animFrames && !isEmpty && (
+					<span title={notFrameReason ?? undefined} style={{
+						fontFamily: TYPE.numericValue.family,
+						fontWeight: TYPE.numericValue.weight,
+						fontSize: 10,
+						color: framePos === -1 ? mutedColor : T.purple,
+						opacity: framePos === -1 ? 0.7 : 1,
+						padding: '0 4px',
+					}}>
+						{framePos === -1 ? '–' : t('layers.row.frame', { n: framePos + 1 })}
+					</span>
+				)}
 				<span style={{
 					fontFamily: TYPE.sora,
 					fontWeight: 500,
@@ -171,6 +190,8 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				</span>
 
 				<button
+					title={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
+					aria-label={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
 					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: index } as any); }}
 					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}
@@ -196,6 +217,8 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				</button>
 
 				<button
+					title={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
+					aria-label={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
 					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_3D_LOCK', payload: index } as any); }}
 					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}

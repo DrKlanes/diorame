@@ -3,11 +3,12 @@ import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { DiPill, DiVSep, DiActionButton, DiSegmentControl } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
+import { MAX_LAYERS } from '../../../constants/layers';
 import { getAnimationFrames } from '../../../utils/animationFrames';
 import { isFlatView } from '../../../utils/flatView';
 import { useTranslation } from '../../../i18n';
 
-const FPS_OPTIONS = [4, 6, 8];
+const FPS_OPTIONS = [4, 6, 8, 12];
 
 export function AnimationPlayerUI() {
 	const { state, dispatch } = useStrata();
@@ -35,6 +36,7 @@ export function AnimationPlayerUI() {
 		? '– / 0'
 		: `${currentPos === -1 ? '–' : currentPos + 1} / ${frames.length}`;
 
+	const canNewFrame = frames.includes(state.currentLayerIndex) && state.totalLayers < MAX_LAYERS && !state.isAnimationPlaying;
 	const mutedColor = dk(dark, T.muted, T.textDarkMuted) as string;
 	const isPingpong = state.animationPlaybackMode === 'pingpong';
 
@@ -62,6 +64,8 @@ export function AnimationPlayerUI() {
 						dark={dark}
 						iconSize={16}
 						tooltip={t('topbar.anim.frameBack')}
+						shortcut=","
+						disabled={state.isAnimationPlaying}
 					/>
 
 					{/* Play / Pause — primary action */}
@@ -73,6 +77,8 @@ export function AnimationPlayerUI() {
 						activeStyle="wash"
 						iconSize={16}
 						tooltip={state.isAnimationPlaying ? t('topbar.anim.pause') : t('topbar.anim.play')}
+						shortcut="P"
+						disabled={frames.length < 2}
 					/>
 
 					{/* Frame forward — wraps in animation sequence, no create (diverges from ] shortcut) */}
@@ -82,10 +88,12 @@ export function AnimationPlayerUI() {
 						dark={dark}
 						iconSize={16}
 						tooltip={t('topbar.anim.frameForward')}
+						shortcut="."
+						disabled={state.isAnimationPlaying}
 					/>
 
 					{/* Frame counter */}
-					<span style={{
+					<span title={frames.length < 2 ? t('topbar.anim.emptyHint') : undefined} style={{
 						fontFamily: TYPE.numericValue.family,
 						fontWeight: TYPE.numericValue.weight,
 						fontSize: TYPE.numericValue.size,
@@ -96,6 +104,18 @@ export function AnimationPlayerUI() {
 					}}>
 						{frameLabel}
 					</span>
+
+					{!isCinematic && (
+						<DiActionButton
+							name="duplicate"
+							onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex } as any)}
+							dark={dark}
+							iconSize={16}
+							tooltip={t('topbar.anim.newFrame')}
+							shortcut="Shift+N"
+							disabled={!canNewFrame}
+						/>
+					)}
 
 					<DiVSep dark={dark} />
 
@@ -135,6 +155,7 @@ export function AnimationPlayerUI() {
 								iconWeight="secondary"
 								iconSize={16}
 								tooltip={t('topbar.anim.onionSkin')}
+								shortcut="O"
 							/>
 						</>
 					)}

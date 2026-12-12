@@ -450,7 +450,7 @@ The codebase has been modularized through a multi-phase refactoring (phases 1–
 | `topbar/exportConfigParts.tsx` | ~110 · (v3.25.21) `ExportHelper` (helper line, the DiSelectorOption description tokens), `ExportPrimary` (full-width `DiButton variant="brand"` + summary line under it, `role="option"` for the popover's arrow navigation, Enter/Space do not reach the global shortcuts), `ExportSizeList` (radio-like list for > 3 sizes: dot + purple wash on the selected row, disabled rows keep the «too large» note). |
 | `topbar/ProjectNameButton.tsx` | Inline-editable project name; fixed-width pill to prevent layout shift on edit |
 | `topbar/InfoButton.tsx` | Opens welcome modal (`TOGGLE_WELCOME_MODAL`); shortcut Shift+? |
-| `topbar/AnimationPlayerUI.tsx` | (Flat front view, v3.26.76: the CINEMA depth toggle is disabled — the flat view's animation is always flat.) Collapsible animation pill: bounce toggle + play/pause + frame nav + X/N counter + FPS (4/6/8) + loop/ping-pong + onion skin (DRAW) + zero-Z depth toggle (CINEMA) |
+| `topbar/AnimationPlayerUI.tsx` | (Flat front view, v3.26.76: the CINEMA depth toggle is disabled — the flat view's animation is always flat.) Collapsible animation pill: bounce toggle + play/pause + frame nav + X/N counter + FPS (4/6/8/12) + «new frame» (DRAW, v3.29.26) + loop/ping-pong + onion skin (DRAW) + zero-Z depth toggle (CINEMA) |
 | `topbar/ModeSwitchPill.tsx` | DRAW / Cinema mode toggle and the Hide UI button |
 | `topbar/ThemeTogglePill.tsx` | Light/dark paper toggle |
 | `bottombar/BottomBar.tsx` | Slot router: DrawingToolbar (draw) / CameraBar (view) |
@@ -1239,12 +1239,16 @@ Enabled by `isOnionSkinEnabled`. Implemented in `renderPipeline.ts` as an additi
 - **Never in an exported video (v3.17.65):** the pre-pass is gated on `!isExporting` (`REQUEST_EXPORT` → `FINISH_EXPORT`), because `exportAsMP4` records `canvas.captureStream()` of the LIVE canvas. The re-render exports (GIF, PNG-sequence, HQ PNG) already force `isOnionSkinEnabled: false` in `animationExportRender.ts`. On screen the ghosts disappear while recording and come back on the next frame after `FINISH_EXPORT`.
 - `renderLayerBody.ts` and `composeLayer.ts`: unmodified.
 
+### Animation shortcuts (v3.29.26)
+
+`P` play / pause (the only key live while playing), `,` / `.` step frames (CINEMA too), `Shift+N` new frame, `O` onion skin (DRAW). Space is deliberately left to the canvas pan. The layers panel marks each frame `F1, F2…` (or «–» with the reason: hidden / pinned).
+
 ### Animation Player UI
 
 `AnimationPlayerUI.tsx` (`topbar/`) — collapsible pill docked to the right of the mode switch in `TopBar`.
 
 - **Collapsed**: bounce icon only (primary toggle: expand/collapse + animation on/off).
-- **Expanded**: bounce · frame-back · play/pause · frame-fwd · X/N counter · FPS selector (4/6/8) · loop/ping-pong toggle · onion skin toggle (DRAW only) · zero-Z depth toggle (CINEMA only).
+- **Expanded**: bounce · frame-back · play/pause · frame-fwd · X/N counter · new frame (DRAW only, `DUPLICATE_LAYER`) · FPS selector (4/6/8/12) · loop/ping-pong toggle · onion skin toggle (DRAW only) · zero-Z depth toggle (CINEMA only).
 - Secondary toggles (loop/ping-pong, onion, depth) use `iconWeight="secondary"` for visual hierarchy. All icons at `iconSize=16`.
 
 ### Export Infrastructure
@@ -1610,7 +1614,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.29.25)
+## Appendix C: Changelog Highlights (1.7.3 → 3.29.26)
+
+### 3.29.26 · feat(animación): paquete de usabilidad (atajos, etiquetas de fotograma, nuevo fotograma, 12 fps)
+
+Auditoría de la animación por capas (12 dic 2026): los fotogramas son capas y la interfaz no lo decía. Cambios baratos, sin tocar render, reducer ni export: **atajos** `P` reproducir / pausar (vivo también durante la reproducción, que bloquea el resto), `,` `.` fotograma anterior / siguiente, `Shift+N` nuevo fotograma (= `DUPLICATE_LAYER` de la capa actual, que ya pasa a la copia) y `O` papel cebolla; Espacio sigue siendo el pan del lienzo. **Panel de capas**: en modo animación cada capa con tinta muestra `F1, F2…` (su posición en `getAnimationFrames`) o «–» con motivo (oculta / fijada); el ojo y el pin llevan `title` y `aria-label` (antes ninguno), y el del pin dice «fondo fijo» en animación. **Píldora**: botón «Nuevo fotograma» (solo DRAW), `fps` 4 / 6 / 8 / 12, play desactivado con menos de 2 fotogramas, pista sobre el contador, atajos en los tooltips; los atajos entran en el modal de atajos.
+- **Files**: `hooks/useKeyboardShortcuts.ts`, `topbar/AnimationPlayerUI.tsx`, `layers/LayerRow.tsx`, `utils/keyboardShortcuts.ts`, `i18n/dictionaries/{en,es}.ts`, `tests/i18nParity.test.ts` (`layers.row.frame`, «F{n}», a la lista de iguales en ambos idiomas), `REFERENCE.md`, `version.ts`, `package.json`, `package-lock.json`.
+- REFERENCE.md §10 sync: updated (`AnimationPlayerUI.tsx`, §13).
 
 ### 3.29.25 · fix(cinema): la barra de «Ajustar con tiradores» ya no se sale por la derecha
 

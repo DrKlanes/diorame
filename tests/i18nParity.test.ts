@@ -25,7 +25,7 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 		'topbar.file.svg', 'topbar.snapshot.output.png',
 		'toast.save.successDesc', 'fx.depth.1bit', 'fx.depth.cga', 'fx.depth.8color',
 		'fx.superRiso.inks.cmyk', 'fx.panel.header', 'fx.superRiso.xerox.lpi', 'fx.superRiso.xerox.angleDeg',
-		'gallery.card.meta',
+		'gallery.card.meta', 'layers.row.frame',
 	] },
 	{ reason: 'product, technique, tool and font names', keys: [
 		'topbar.export.superRiso', 'fx.group.superRiso', 'fx.superRiso.label', 'fx.superRiso.tooltip',
