@@ -4,7 +4,7 @@
 import { mergeLayerDown } from '../utils/mergeLayers';
 import { pushHistory, createSnapshot, undo, redo } from './history';
 import { loadProject } from './loadProject';
-import { addImage, replaceImage } from './images';
+import { addImage, addImages, replaceImage } from './images';
 import { setBrushThickness, setBrushThicknessPreview, commitBrushThickness, setBrushMode, scaleLayerThicknessPreview, setBrushScaleProportional } from './brush';
 import { moveLayer, transformLayer, flipLayer } from './layerTransform';
 import { nextLayer, prevLayer, addLayer, setLayerSelected, setCurrentLayer, deleteCurrentLayer, toggleLayerVisibility, toggle3dLock } from './layerNav';
@@ -66,6 +66,7 @@ export function appReducer(state: AppState, action: Action): AppState {
 		case 'PREV_LAYER': return prevLayer(state); // Moved to state/layerNav.ts
 		case 'ADD_LAYER': return addLayer(state); // Moved to state/layerNav.ts
 		case 'ADD_IMAGE': return addImage(state, action);
+		case 'ADD_IMAGES': return addImages(state, action);
 		case 'REPLACE_IMAGE': return replaceImage(state, action);
 		case 'SET_LAYER_SELECTED': return setLayerSelected(state, action); // Moved to state/layerNav.ts
 		case 'SET_CURRENT_LAYER': return setCurrentLayer(state, action); // Moved to state/layerNav.ts

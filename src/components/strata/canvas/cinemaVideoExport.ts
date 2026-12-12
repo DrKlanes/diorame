@@ -19,7 +19,7 @@ type TFunction = (key: string, params?: TranslationParams) => string;
 /** What the menu chose (CinemaVideoSection): set before REQUEST_EXPORT 'video', consumed by the export. */
 export type CinemaVideoRequest = {
 	long: number; fps: number; duration: number; loops: number; start: VideoStart; framing: VideoFraming; quality: VideoQuality;
-	/** Pixel art (v3.30.10): the clip is the view (or the frame) × this whole factor, not `long`. */
+	/** Pixel art (v3.30.11): the clip is the view (or the frame) × this whole factor, not `long`. */
 	pixelFactor?: number;
 };
 

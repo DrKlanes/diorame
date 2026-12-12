@@ -38,7 +38,7 @@ describe('videoOrbit', () => {
 	});
 });
 
-// v3.30.10: pixel art is the view × k, whole; «Calidad: Máxima» asks for constant quality and a level that holds its bitrate.
+// v3.30.11: pixel art is the view × k, whole; «Calidad: Máxima» asks for constant quality and a level that holds its bitrate.
 describe('pixel-art sizes and «Calidad»', () => {
 	it('the view × k, each side cut to even', () => {
 		expect(pixelVideoSize(851, 1065, 2)).toEqual({ width: 1702, height: 2130 });
