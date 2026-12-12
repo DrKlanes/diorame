@@ -33,9 +33,11 @@ export function addImage(state: AppState, action: Extract<Action, { type: 'ADD_I
 }
 
 export function replaceImage(state: AppState, action: Extract<Action, { type: 'REPLACE_IMAGE' }>): AppState {
-	const { shapeId, id, asset, inks } = action.payload;
+	const { shapeId, id, asset, inks, points } = action.payload;
 	if (!state.shapes.some(s => s.id === shapeId && s.type === 'image')) return state;
-	const shapes = state.shapes.map(s => (s.id === shapeId ? { ...s, color: inks[0]?.[0] ?? s.color, image: { id, inks } } : s));
+	// `points`: a cut that also trimmed the picture to its visible box moves its corners in (v3.30.2).
+	const corners = points && points.length === 4 ? points : null;
+	const shapes = state.shapes.map(s => (s.id === shapeId ? { ...s, color: inks[0]?.[0] ?? s.color, image: { id, inks }, ...(corners ? { points: corners } : {}) } : s));
 	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot({ ...state, shapes }));
 	return { ...state, shapes, images: { ...state.images, [id]: asset }, history, historyIndex: index, isDirty: true };
 }

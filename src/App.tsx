@@ -23,6 +23,7 @@ import { useFileDrop } from './hooks/useFileDrop';
 import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
 import { isPictureFile } from './constants/imageImport';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
+import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
@@ -203,6 +204,7 @@ function AppContent() {
       />
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />
+      <ImageAdjustHost dark={state.isDarkMode} />
       <ExportProgressV2
         open={state.isExporting && state.exportRequest !== 'timelapse' && !(state.exportRequest === 'video' && encoding)}
         exportType={state.exportRequest ?? 'png'}

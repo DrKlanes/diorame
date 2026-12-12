@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner@2.0.3';
+import { DiModal } from './index';
+import { DiSlider } from '../../../design-system';
+import { T, dk } from '../../../design-system/tokens';
+import { useStrata } from '../StrataContext';
+import { useTranslation } from '../../../i18n/useTranslation';
+import { cutSourceOf, finishCut, previewCut, type CutSettings, type CutSource } from '../../../utils/imageImport';
+import { TOLERANCE_MAX, TOLERANCE_MIN } from '../../../utils/imagePixels';
+
+const PREVIEW_W = 300, PREVIEW_H = 220;
+const CHECKER = 'repeating-conic-gradient(rgba(127,127,127,0.18) 0% 25%, transparent 0% 50%) 0 0 / 14px 14px';
+
+/**
+ * Background panel of an imported picture (v3.30.2, loaded on demand by ImageAdjustHost): tolerance of the automatic
+ * background removal, enclosed gaps, loose specks and trim to the drawing, with a live preview of a small copy. «Apply»
+ * cuts the full picture from its original pixels (utils/imageImport.ts) in one undo step.
+ */
+export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: string; dark: boolean; onClose: () => void }) {
+	const { state, dispatch } = useStrata();
+	const { t } = useTranslation();
+	const [src, setSrc] = useState<CutSource | null>(null);
+	const [busy, setBusy] = useState(false);
+	const [s, setS] = useState<CutSettings>({ tolerance: null, holes: false, crumbs: 0.25, trim: true });
+	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const stateRef = useRef(state);
+	stateRef.current = state;
+
+	useEffect(() => {
+		let live = true;
+		const id = stateRef.current.shapes.find(x => x.id === shapeId)?.image?.id;
+		(id ? cutSourceOf(id, stateRef.current.images) : Promise.resolve(null)).catch(() => null).then(found => {
+			if (!live) return;
+			if (!found) { toast.error(t('toast.image.unreadableTitle')); onClose(); return; }
+			setSrc(found);
+			setS(prev => found.settings ?? { ...prev, tolerance: found.bg ? found.bg.auto : null });
+		});
+		return () => { live = false; };
+	}, [shapeId, t, onClose]);
+
+	// The preview follows the sliders one frame later, so a drag never queues cuts.
+	useEffect(() => {
+		if (!src) return;
+		const raf = requestAnimationFrame(() => {
+			const c = canvasRef.current;
+			if (!c) return;
+			const img = previewCut(src, s);
+			c.width = img.width; c.height = img.height;
+			const f = Math.min(PREVIEW_W / img.width, PREVIEW_H / img.height);
+			c.style.width = `${img.width * f}px`; c.style.height = `${img.height * f}px`;
+			c.getContext('2d')!.putImageData(img, 0, 0);
+		});
+		return () => cancelAnimationFrame(raf);
+	}, [src, s]);
+
+	const apply = () => {
+		const shape = stateRef.current.shapes.find(x => x.id === shapeId);
+		if (!src || !shape) { onClose(); return; }
+		setBusy(true);
+		// One frame for the busy state to show: the full-size cut is synchronous.
+		setTimeout(() => {
+			const pic = finishCut(src, s, shape.points);
+			if (pic) {
+				dispatch({ type: 'REPLACE_IMAGE', payload: { shapeId, id: pic.id, asset: pic.asset, inks: pic.inks, points: pic.points } });
+				toast.success(t('toast.image.adjustedTitle'), { description: t('toast.image.adjustedDesc'), duration: 5000 });
+			}
+			onClose();
+		}, 30);
+	};
+
+	const muted = dk(dark, T.muted, T.textDarkMuted) as string;
+	const tol = s.tolerance ?? TOLERANCE_MIN;
+	const check = (label: string, on: boolean, flip: () => void, hint?: string) => (
+		<label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer', fontSize: 12 }}>
+			<input type="checkbox" checked={on} onChange={flip} style={{ marginTop: 2, accentColor: T.purple }} />
+			<span>{label}{hint && <span style={{ display: 'block', fontSize: 11, color: muted }}>{hint}</span>}</span>
+		</label>
+	);
+
+	return (
+		<DiModal open onClose={busy ? () => {} : onClose} size="sm" dark={dark}>
+			<DiModal.Header title={t('image.adjust.title')} />
+			<DiModal.Body>
+				<div style={{ height: PREVIEW_H, borderRadius: 10, background: CHECKER, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 14 }}>
+					{src
+						? <canvas ref={canvasRef} />
+						: <span style={{ fontSize: 12, color: muted }}>{t('image.adjust.loading')}</span>}
+				</div>
+				<div style={{ display: 'flex', flexDirection: 'column', gap: 12, opacity: src ? 1 : 0.5, pointerEvents: src && !busy ? 'auto' : 'none' }}>
+					{src && !src.bg
+						? <span style={{ fontSize: 12 }}>{t('image.adjust.noBackground')}</span>
+						: <DiSlider label={t('image.adjust.tolerance')} formattedValue={String(Math.round((tol - TOLERANCE_MIN) / (TOLERANCE_MAX - TOLERANCE_MIN) * 100))}
+							value={tol} min={TOLERANCE_MIN} max={TOLERANCE_MAX} step={0.005}
+							onChange={v => setS(p => ({ ...p, tolerance: v }))} />}
+					{src?.bg && check(t('image.adjust.holes'), s.holes, () => setS(p => ({ ...p, holes: !p.holes })), t('image.adjust.holesHint'))}
+					<DiSlider label={t('image.adjust.crumbs')} formattedValue={s.crumbs === 0 ? t('image.adjust.off') : String(Math.round(s.crumbs * 100))}
+						value={s.crumbs} min={0} max={1} step={0.01}
+						onChange={v => setS(p => ({ ...p, crumbs: v }))} />
+					{check(t('image.adjust.trim'), s.trim, () => setS(p => ({ ...p, trim: !p.trim })), t('image.adjust.trimHint'))}
+				</div>
+			</DiModal.Body>
+			<DiModal.Footer>
+				<DiModal.SecondaryAction onClick={onClose} disabled={busy}>{t('image.adjust.cancel')}</DiModal.SecondaryAction>
+				<DiModal.PrimaryAction onClick={apply} disabled={!src || busy}>{t(busy ? 'image.adjust.applying' : 'image.adjust.apply')}</DiModal.PrimaryAction>
+			</DiModal.Footer>
+		</DiModal>
+	);
+}

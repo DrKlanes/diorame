@@ -60,6 +60,8 @@ export function LayersPanel() {
 	const canDelete = totalLayers > 1;
 	const canDuplicate = !activeLayerEmpty && totalLayers < MAX_LAYERS;
 	const canImport = !isPlaybackLocked && canAddImage(state);
+	// The active layer's top picture: the panel's «Remove background and trim» works on it (v3.30.2).
+	const activeImage = isPlaybackLocked ? undefined : state.shapes.filter(s => s.type === 'image' && s.zIndex === currentZIndex).pop()?.id;
 
 	const toggle = (expanded: boolean) => {
 		setIsExpanded(expanded);
@@ -151,7 +153,7 @@ export function LayersPanel() {
 					<DiActionButton name="plus"
 						onClick={() => { dispatch({ type: 'ADD_LAYER' } as any); analytics.layerAdded(totalLayers + 1); }}
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
-					<ImportImageButton dark={dark} disabled={!canImport} />
+					<ImportImageButton dark={dark} disabled={!canImport} adjustShapeId={activeImage} />
 				</DiPill>
 				<LayerDotsRail inline />
 			</div>
@@ -296,7 +298,7 @@ export function LayersPanel() {
 					paddingTop: 6,
 					flexShrink: 0,
 				}}>
-					<ImportImageButton dark={dark} disabled={!canImport} />
+					<ImportImageButton dark={dark} disabled={!canImport} adjustShapeId={activeImage} />
 					<DiActionButton name="duplicate"
 						onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: currentLayerIndex } as any)}
 						dark={dark} tooltip={t('layers.action.duplicate')} disabled={isPlaybackLocked || !canDuplicate} />

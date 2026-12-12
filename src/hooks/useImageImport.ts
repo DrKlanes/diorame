@@ -5,6 +5,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import { canAddImage, referencedImages } from '../state/images';
 import { MAX_IMAGES } from '../constants/imageImport';
 import { pruneDecodedImages } from '../utils/imageAssets';
+import { openImageAdjust } from '../utils/imageAdjust';
 import type { Shape } from '../types/strataTypes';
 
 /** Long side of a new picture on screen, as a share of the window's shorter side. */
@@ -14,24 +15,13 @@ const FIT = 0.6;
  * Importing a picture as a layer (v3.30.0), from a drop on the window or the layers panel's button. The picture goes
  * onto the active layer if it is empty, else onto a new layer above it (one undo step), centred in the view, and the
  * Move tool is picked so it can be placed at once. A picture with no transparency gets a toast offering to remove its
- * background (utils/imagePixels.ts: automatic, no AI; one more undo step).
+ * background: it opens the background panel (modals/ImageAdjustPanel.tsx, v3.30.2; automatic, no AI; one undo step).
  */
 export function useImageImport() {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
 	const stateRef = useRef(state);
 	stateRef.current = state;
-
-	const removeBackgroundOf = useCallback(async (shapeId: string) => {
-		const s = stateRef.current;
-		const id = s.shapes.find(x => x.id === shapeId)?.image?.id;
-		const asset = id ? s.images[id] : undefined;
-		if (!asset) return;
-		const pic = await import('../utils/imageImport').then(m => m.pictureWithoutBackground(asset)).catch(() => null);
-		if (!pic) { toast.error(t('toast.image.noBackgroundTitle'), { description: t('toast.image.noBackgroundDesc') }); return; }
-		dispatch({ type: 'REPLACE_IMAGE', payload: { shapeId, id: pic.id, asset: pic.asset, inks: pic.inks } });
-		toast.success(t('toast.image.backgroundRemovedTitle'), { description: t('toast.image.backgroundRemovedDesc'), duration: 5000 });
-	}, [dispatch, t]);
 
 	const importPicture = useCallback(async (file: File) => {
 		const s0 = stateRef.current;
@@ -68,10 +58,10 @@ export function useImageImport() {
 			toast(t('toast.image.hasBackgroundTitle'), {
 				description: t('toast.image.hasBackgroundDesc'),
 				duration: 12000,
-				action: { label: t('toast.image.removeBackground'), onClick: () => { void removeBackgroundOf(shapeId); } },
+				action: { label: t('toast.image.removeBackground'), onClick: () => openImageAdjust(shapeId) },
 			});
 		}
-	}, [dispatch, t, removeBackgroundOf]);
+	}, [dispatch, t]);
 
 	return { importPicture };
 }

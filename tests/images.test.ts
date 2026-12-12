@@ -1,7 +1,7 @@
 // Imported pictures (v3.30.0): the image shape through the real reducer, the .dior, and the pure pixel work.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { initialState } from '../src/components/strata/StrataContext';
-import { measureInks, isOpaque, removeBackground } from '../src/utils/imagePixels';
+import { measureInks, isOpaque, removeBackground, findBackground, cutBackground, visibleBox, cropCorners } from '../src/utils/imagePixels';
 import { sceneInks } from '../src/components/strata/canvas/superRiso/sceneInks';
 import { SUPER_RISO_DEFAULTS } from '../src/constants/superRiso';
 import { base, diorOf, picture, PICTURE, run, stroke, straight, zOf, type Action } from './helpers/fixtures';
@@ -51,6 +51,14 @@ describe('imagen importada · reducer', () => {
 		expect(s.shapes[0].image).toEqual({ id: 'img-2', inks: [['#010203', 1]] });
 		expect(s.shapes[0].color).toBe('#010203');
 		expect(run(s, { type: 'UNDO' }).shapes[0].image!.id).toBe('img-1');
+	});
+
+	it('recortar mueve las esquinas en el mismo paso; deshacer las devuelve (v3.30.2)', () => {
+		const s0 = run(base(), add('p', 'img-1'));
+		const pts = [{ x: 1, y: 2 }, { x: 3, y: 2 }, { x: 3, y: 4 }, { x: 1, y: 4 }];
+		const s = run(s0, { type: 'REPLACE_IMAGE', payload: { shapeId: 'p', id: 'img-2', asset: PICTURE, inks: [['#010203', 1]], points: pts } });
+		expect(s.shapes[0].points).toEqual(pts);
+		expect(run(s, { type: 'UNDO' }).shapes[0].points).toEqual(s0.shapes[0].points);
 	});
 
 	it('mover, escalar y voltear la capa mueven las cuatro esquinas como cualquier punto', () => {
@@ -115,6 +123,34 @@ describe('imagen importada · píxeles', () => {
 		expect(alphaAt(out, W, 58, 30)).toBe(0);
 		expect(alphaAt(out, W, 30, 16)).toBe(255);
 		expect(alphaAt(out, W, 30, 30)).toBe(255);
+	});
+
+	it('huecos interiores: con la opción, también el papel encerrado se va; la tinta se queda (v3.30.2)', () => {
+		const bg = findBackground(scan, W, W)!;
+		const out = cutBackground(scan, W, W, bg, { tolerance: bg.auto, holes: true, crumbs: 0 });
+		expect(alphaAt(out, W, 30, 30)).toBe(0);
+		expect(alphaAt(out, W, 30, 16)).toBe(255);
+	});
+
+	it('migas: una mota suelta por debajo del tamaño se borra, el anillo no (v3.30.2)', () => {
+		const specked = pixels(W, W, (x, y) => ring(x, y) || (x >= 3 && x < 5 && y >= 50 && y < 52) ? [20, 20, 20, 255] : [245, 240, 232, 255]);
+		const bg = findBackground(specked, W, W)!;
+		const keep = cutBackground(specked, W, W, bg, { tolerance: bg.auto, holes: false, crumbs: 0 });
+		expect(alphaAt(keep, W, 3, 50)).toBe(255);
+		const out = cutBackground(specked, W, W, bg, { tolerance: bg.auto, holes: false, crumbs: 10 });
+		expect(alphaAt(out, W, 3, 50)).toBe(0);
+		expect(alphaAt(out, W, 30, 16)).toBe(255);
+	});
+
+	it('recortar: la caja de lo visible y las esquinas de esa parte (v3.30.2)', () => {
+		const out = removeBackground(scan, W, W)!;
+		const box = visibleBox(out, W, W)!;
+		expect(box.x).toBeGreaterThanOrEqual(11);
+		expect(box.x + box.w).toBeLessThanOrEqual(49);
+		const c = cropCorners([{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 60 }, { x: 0, y: 60 }], { x: 0, y: 0, w: 60, h: 60 }, { x: 10, y: 20, w: 30, h: 20 });
+		expect(c).toEqual([{ x: 10, y: 20 }, { x: 40, y: 20 }, { x: 40, y: 40 }, { x: 10, y: 40 }]);
+		// From a part back to the whole: the map reaches outside the part it starts from.
+		expect(cropCorners(c, { x: 10, y: 20, w: 30, h: 20 }, { x: 0, y: 0, w: 60, h: 60 })[2]).toEqual({ x: 60, y: 60 });
 	});
 
 	it('quitar fondo: un borde sin un color dominante no se toca', () => {
