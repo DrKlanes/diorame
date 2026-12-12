@@ -850,6 +850,7 @@ export const es: Dictionary = {
 	'toast.psd.noRoomDesc': 'Este dibujo tiene sitio para {free}. Impórtalo en un dibujo nuevo o borra capas.',
 	'toast.psd.tooBigTitle': 'El PSD es demasiado grande',
 	'toast.psd.tooBigDesc': 'Diorame lee PSD de hasta 300 MB y 30 000 px de lado. Reduce el documento o exporta las capas como PNG.',
+	'toast.psd.tooBigManyDesc': 'Además tiene {count} capas arriba del todo y Diorame admite {max}: agrupa o funde capas antes.',
 	'toast.psd.emptyTitle': 'El PSD no tiene nada visible',
 	'toast.psd.emptyDesc': 'Sus capas están ocultas o vacías.',
 	'toast.psd.unreadableTitle': 'No se pudo leer el PSD',

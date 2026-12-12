@@ -82,7 +82,10 @@ export function useImageImport() {
 		if (out.kind !== 'ok') {
 			wait.end({ atOnce: true });
 			if (out.kind === 'tooMany') toast.error(t('toast.psd.tooManyTitle', { count: out.count }), { description: t('toast.psd.tooManyDesc', { max: MAX_LAYERS }), duration: 12000 });
-			else if (out.kind === 'tooBig') toast.error(t('toast.psd.tooBigTitle'), { description: t('toast.psd.tooBigDesc') });
+			else if (out.kind === 'tooBig') {
+				const many = (out.count ?? 0) > MAX_LAYERS ? ' ' + t('toast.psd.tooBigManyDesc', { count: out.count ?? 0, max: MAX_LAYERS }) : '';
+				toast.error(t('toast.psd.tooBigTitle'), { description: t('toast.psd.tooBigDesc') + many, duration: many ? 12000 : undefined });
+			}
 			else if (out.kind === 'empty') toast.error(t('toast.psd.emptyTitle'), { description: t('toast.psd.emptyDesc') });
 			else toast.error(t('toast.psd.unreadableTitle'), { description: t('toast.psd.unreadableDesc') });
 			return;

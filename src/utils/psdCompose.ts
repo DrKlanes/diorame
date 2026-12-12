@@ -14,7 +14,8 @@ export type PsdLost = { effects: boolean; adjustments: boolean; blend: boolean }
 export type PsdOutcome =
 	| { kind: 'ok'; width: number; height: number; parts: PsdPart[]; lost: PsdLost }
 	| { kind: 'tooMany'; count: number }
-	| { kind: 'tooBig' }
+	/** `count`: its top-level layers, when the structure could be read (so the warning can also say «more than 10»). */
+	| { kind: 'tooBig'; count?: number }
 	| { kind: 'empty' }
 	| { kind: 'read' };
 
@@ -161,16 +162,21 @@ function trimmed(c: Canvas): { canvas: Canvas; x: number; y: number } | null {
 	return { canvas: out, x: x0, y: y0 };
 }
 
-export async function composePsd(buffer: ArrayBuffer): Promise<PsdOutcome> {
+/**
+ * `structureOnly`: a file over the import limit is still read without its pixels, only to count its layers: the
+ * warning says it is too big AND, if so, that it has more than 10 (Moisés, 12 dic 2026).
+ */
+export async function composePsd(buffer: ArrayBuffer, structureOnly = false): Promise<PsdOutcome> {
 	// In a worker there is no document: ag-psd makes its bitmaps on OffscreenCanvas.
 	initializeCanvas((w, h) => new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement);
 	let psd;
 	try {
-		psd = readPsd(buffer, { useRawData: true, skipCompositeImageData: true, skipThumbnail: true, skipLinkedFilesData: true, useImageData: true });
+		psd = readPsd(buffer, { useRawData: true, skipLayerImageData: structureOnly, skipCompositeImageData: true, skipThumbnail: true, skipLinkedFilesData: true, useImageData: true });
 	} catch { return { kind: 'read' }; }
-	if (psd.width > MAX_SIDE || psd.height > MAX_SIDE) return { kind: 'tooBig' };
 	const top = clusters(psd.children ?? []);
-	if (top.length > MAX_LAYERS) return { kind: 'tooMany', count: top.length };
+	const count = top.length;
+	if (structureOnly || psd.width > MAX_SIDE || psd.height > MAX_SIDE) return { kind: 'tooBig', count };
+	if (count > MAX_LAYERS) return { kind: 'tooMany', count };
 	const scale = Math.min(1, IMAGE_MAX_SIDE / Math.max(psd.width, psd.height));
 	const ctx: Ctx = { scale, w: Math.round(psd.width * scale), h: Math.round(psd.height * scale), lost: { effects: false, adjustments: false, blend: false } };
 	const parts: PsdPart[] = [];
@@ -190,7 +196,7 @@ export async function composePsd(buffer: ArrayBuffer): Promise<PsdOutcome> {
 			parts.push({ name: base.name || '', png, x: t.x, y: t.y, w: t.canvas.width, h: t.canvas.height });
 		}
 	} catch (e) {
-		return e instanceof TooBig ? { kind: 'tooBig' } : { kind: 'read' };
+		return e instanceof TooBig ? { kind: 'tooBig', count } : { kind: 'read' };
 	}
 	if (!parts.length) return { kind: 'empty' };
 	return { kind: 'ok', width: ctx.w, height: ctx.h, parts, lost: ctx.lost };

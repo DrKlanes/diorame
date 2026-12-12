@@ -886,6 +886,7 @@ export const en: Dictionary = {
 	'toast.psd.noRoomDesc': 'This drawing has room for {free}. Import it into a new drawing or delete layers.',
 	'toast.psd.tooBigTitle': 'The PSD is too large',
 	'toast.psd.tooBigDesc': 'Diorame reads PSDs up to 300 MB and 30,000 px per side. Shrink the document or export the layers as PNG.',
+	'toast.psd.tooBigManyDesc': 'It also has {count} top-level layers and Diorame holds {max}: group or merge layers first.',
 	'toast.psd.emptyTitle': 'Nothing in the PSD is visible',
 	'toast.psd.emptyDesc': 'Its layers are hidden or empty.',
 	'toast.psd.unreadableTitle': 'The PSD could not be read',

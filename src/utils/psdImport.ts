@@ -6,10 +6,12 @@ import type { PsdOutcome } from './psdCompose';
 
 /** Largest PSD read: the file and its decoded layers must fit in an iPad tab's memory. */
 export const PSD_MAX_BYTES = 300 * 1024 * 1024;
+/** Up to this size a larger PSD is still read without pixels, to count its layers for the warning. */
+const PSD_COUNT_MAX_BYTES = 1024 * 1024 * 1024;
 
 export const isPsdFile = (f: File) => /\.psd$/i.test(f.name) || f.type === 'image/vnd.adobe.photoshop';
 
-function inWorker(file: File): Promise<PsdOutcome> {
+function inWorker(file: File, structureOnly: boolean): Promise<PsdOutcome> {
 	return new Promise((resolve, reject) => {
 		let worker: Worker;
 		try {
@@ -17,16 +19,18 @@ function inWorker(file: File): Promise<PsdOutcome> {
 		} catch (e) { reject(e); return; }
 		worker.onmessage = (e: MessageEvent<PsdOutcome>) => { worker.terminate(); resolve(e.data); };
 		worker.onerror = e => { worker.terminate(); reject(e); };
-		worker.postMessage({ file });
+		worker.postMessage({ file, structureOnly });
 	});
 }
 
 export async function readPsdFile(file: File): Promise<PsdOutcome> {
-	if (file.size > PSD_MAX_BYTES) return { kind: 'tooBig' };
+	const structureOnly = file.size > PSD_MAX_BYTES;
+	if (file.size > PSD_COUNT_MAX_BYTES) return { kind: 'tooBig' };
 	if (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined') {
-		const out = await inWorker(file).catch(() => null);
+		const out = await inWorker(file, structureOnly).catch(() => null);
 		if (out) return out;
 	}
+	if (structureOnly) return { kind: 'tooBig' };
 	if (typeof OffscreenCanvas === 'undefined') return { kind: 'read' };
 	const { composePsd } = await import('./psdCompose');
 	return composePsd(await file.arrayBuffer());
