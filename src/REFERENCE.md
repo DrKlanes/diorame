@@ -1241,14 +1241,14 @@ Enabled by `isOnionSkinEnabled`. Implemented in `renderPipeline.ts` as an additi
 
 ### Animation shortcuts (v3.29.26)
 
-`P` play / pause (the only key live while playing), `,` / `.` step frames (CINEMA too), `Shift+N` new frame, `O` onion skin (DRAW). Space is deliberately left to the canvas pan. The layers panel marks each frame `F1, F2…` (or «–» with the reason: hidden / pinned).
+`P` play / pause (the only key live while playing), `,` / `.` step frames (CINEMA too), `N` new blank frame, `Shift+N` duplicate frame, `O` onion skin (DRAW). Space is deliberately left to the canvas pan. The layers panel marks each frame `F1, F2…` (or «–» with the reason: hidden / pinned).
 
 ### Animation Player UI
 
 `AnimationPlayerUI.tsx` (`topbar/`) — collapsible pill docked to the right of the mode switch in `TopBar`.
 
 - **Collapsed**: bounce icon only (primary toggle: expand/collapse + animation on/off).
-- **Expanded**: bounce · frame-back · play/pause · frame-fwd · X/N counter · new frame (DRAW only, `DUPLICATE_LAYER`) · FPS selector (4/6/8/12) · loop/ping-pong toggle · onion skin toggle (DRAW only) · zero-Z depth toggle (CINEMA only).
+- **Expanded**: bounce · frame-back · play/pause · frame-fwd · X/N counter · blank + duplicate frame (DRAW only, `ADD_LAYER` / `DUPLICATE_LAYER`) · FPS selector (4/6/8/12) · loop/ping-pong toggle · onion skin toggle (DRAW only) · zero-Z depth toggle (CINEMA only).
 - Secondary toggles (loop/ping-pong, onion, depth) use `iconWeight="secondary"` for visual hierarchy. All icons at `iconSize=16`.
 
 ### Export Infrastructure
@@ -1618,7 +1618,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ### 3.29.26 · feat(animación): paquete de usabilidad (atajos, etiquetas de fotograma, nuevo fotograma, 12 fps)
 
-Auditoría de la animación por capas (12 dic 2026): los fotogramas son capas y la interfaz no lo decía. Cambios baratos, sin tocar render, reducer ni export: **atajos** `P` reproducir / pausar (vivo también durante la reproducción, que bloquea el resto), `,` `.` fotograma anterior / siguiente, `Shift+N` nuevo fotograma (= `DUPLICATE_LAYER` de la capa actual, que ya pasa a la copia) y `O` papel cebolla; Espacio sigue siendo el pan del lienzo. **Panel de capas**: en modo animación cada capa con tinta muestra `F1, F2…` (su posición en `getAnimationFrames`) o «–» con motivo (oculta / fijada); el ojo y el pin llevan `title` y `aria-label` (antes ninguno), y el del pin dice «fondo fijo» en animación. **Píldora**: botón «Nuevo fotograma» (solo DRAW), `fps` 4 / 6 / 8 / 12, play desactivado con menos de 2 fotogramas, pista sobre el contador, atajos en los tooltips; los atajos entran en el modal de atajos.
+Auditoría de la animación por capas (12 dic 2026): los fotogramas son capas y la interfaz no lo decía. Cambios baratos, sin tocar render, reducer ni export: **atajos** `P` reproducir / pausar (vivo también durante la reproducción, que bloquea el resto), `,` `.` fotograma anterior / siguiente, `N` fotograma nuevo en blanco (`ADD_LAYER`) y `Shift+N` duplicar fotograma (`DUPLICATE_LAYER`, que ya pasa a la copia) y `O` papel cebolla; Espacio sigue siendo el pan del lienzo. **Panel de capas**: en modo animación cada capa con tinta muestra `F1, F2…` (su posición en `getAnimationFrames`) o «–» con motivo (oculta / fijada); el ojo y el pin llevan `title` y `aria-label` (antes ninguno), y el del pin dice «fondo fijo» en animación. **Píldora**: botones «Nuevo fotograma en blanco» y «Duplicar fotograma» (solo DRAW), `fps` 4 / 6 / 8 / 12, play desactivado con menos de 2 fotogramas, pista sobre el contador, atajos en los tooltips; los atajos entran en el modal de atajos.
 - **Files**: `hooks/useKeyboardShortcuts.ts`, `topbar/AnimationPlayerUI.tsx`, `layers/LayerRow.tsx`, `utils/keyboardShortcuts.ts`, `i18n/dictionaries/{en,es}.ts`, `tests/i18nParity.test.ts` (`layers.row.frame`, «F{n}», a la lista de iguales en ambos idiomas), `REFERENCE.md`, `version.ts`, `package.json`, `package-lock.json`.
 - REFERENCE.md §10 sync: updated (`AnimationPlayerUI.tsx`, §13).
 

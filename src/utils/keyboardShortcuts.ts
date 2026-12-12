@@ -132,6 +132,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 	{ categoryKey: 'shortcuts.category.animation', items: [
 		{ labelKey: 'shortcuts.label.animPlay',     shortcut: 'P' },
 		{ labelKey: 'shortcuts.label.animStep',     shortcut: ', / .' },
+		{ labelKey: 'shortcuts.label.animBlankFrame', shortcut: 'N' },
 		{ labelKey: 'shortcuts.label.animNewFrame', shortcut: 'Shift+N' },
 		{ labelKey: 'shortcuts.label.animOnion',    shortcut: 'O' },
 	] },

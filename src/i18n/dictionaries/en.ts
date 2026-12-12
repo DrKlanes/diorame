@@ -164,7 +164,8 @@ export const en: Dictionary = {
 	'topbar.anim.playbackPingpong': 'Ping-pong',
 	'topbar.anim.depthToggle':   'Depth (parallax)',
 	'topbar.anim.onionSkin':     'Onion skin',
-	'topbar.anim.newFrame': 'New frame (duplicate this one)',
+	'topbar.anim.newFrame': 'Duplicate frame',
+	'topbar.anim.blankFrame': 'New blank frame',
 	'topbar.anim.emptyHint': 'Draw on another layer to create the next frame. Each layer with ink is a frame.',
 
 	// ═══════════════════════════════════════════════
@@ -915,7 +916,8 @@ export const en: Dictionary = {
 	'shortcuts.category.animation': 'Animation',
 	'shortcuts.label.animPlay': 'Play / pause',
 	'shortcuts.label.animStep': 'Previous / next frame',
-	'shortcuts.label.animNewFrame': 'New frame (duplicate current)',
+	'shortcuts.label.animNewFrame': 'Duplicate frame',
+	'shortcuts.label.animBlankFrame': 'New blank frame',
 	'shortcuts.label.animOnion': 'Onion skin',
 	'shortcuts.label.panCanvas': 'Pan canvas',
 	'shortcuts.label.centerCanvas': 'Center canvas',

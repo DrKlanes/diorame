@@ -155,7 +155,8 @@ export const es: Dictionary = {
 	'topbar.anim.playbackPingpong': 'Ping-pong',
 	'topbar.anim.depthToggle':   'Profundidad (paralaje)',
 	'topbar.anim.onionSkin':     'Papel cebolla',
-	'topbar.anim.newFrame': 'Nuevo fotograma (duplica este)',
+	'topbar.anim.newFrame': 'Duplicar fotograma',
+	'topbar.anim.blankFrame': 'Nuevo fotograma en blanco',
 	'topbar.anim.emptyHint': 'Dibuja en otra capa para crear el siguiente fotograma. Cada capa con tinta es un fotograma.',
 
 	// ═══════════════════════════════════════════════
@@ -877,7 +878,8 @@ export const es: Dictionary = {
 	'shortcuts.category.animation': 'Animación',
 	'shortcuts.label.animPlay': 'Reproducir / pausar',
 	'shortcuts.label.animStep': 'Fotograma anterior / siguiente',
-	'shortcuts.label.animNewFrame': 'Nuevo fotograma (duplica el actual)',
+	'shortcuts.label.animNewFrame': 'Duplicar fotograma',
+	'shortcuts.label.animBlankFrame': 'Nuevo fotograma en blanco',
 	'shortcuts.label.animOnion': 'Papel cebolla',
 	'shortcuts.label.panCanvas': 'Desplazar lienzo',
 	'shortcuts.label.centerCanvas': 'Centrar lienzo',

@@ -36,7 +36,8 @@ export function AnimationPlayerUI() {
 		? '– / 0'
 		: `${currentPos === -1 ? '–' : currentPos + 1} / ${frames.length}`;
 
-	const canNewFrame = frames.includes(state.currentLayerIndex) && state.totalLayers < MAX_LAYERS && !state.isAnimationPlaying;
+	const canAddFrame = state.totalLayers < MAX_LAYERS && !state.isAnimationPlaying;
+	const canDuplicateFrame = frames.includes(state.currentLayerIndex) && canAddFrame;
 	const mutedColor = dk(dark, T.muted, T.textDarkMuted) as string;
 	const isPingpong = state.animationPlaybackMode === 'pingpong';
 
@@ -106,6 +107,16 @@ export function AnimationPlayerUI() {
 					</span>
 
 					{!isCinematic && (
+						<>
+						<DiActionButton
+							name="plus"
+							onClick={() => dispatch({ type: 'ADD_LAYER' } as any)}
+							dark={dark}
+							iconSize={16}
+							tooltip={t('topbar.anim.blankFrame')}
+							shortcut="N"
+							disabled={!canAddFrame}
+						/>
 						<DiActionButton
 							name="duplicate"
 							onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex } as any)}
@@ -113,8 +124,9 @@ export function AnimationPlayerUI() {
 							iconSize={16}
 							tooltip={t('topbar.anim.newFrame')}
 							shortcut="Shift+N"
-							disabled={!canNewFrame}
+							disabled={!canDuplicateFrame}
 						/>
+						</>
 					)}
 
 					<DiVSep dark={dark} />

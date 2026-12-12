@@ -96,6 +96,10 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 					dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex } as any);
 					return;
 				}
+				if (!shift && e.key.toLowerCase() === 'n') {
+					dispatch({ type: 'ADD_LAYER' } as any);
+					return;
+				}
 				if (!shift && e.key.toLowerCase() === 'o') {
 					dispatch({ type: 'TOGGLE_ONION_SKIN' });
 					return;
