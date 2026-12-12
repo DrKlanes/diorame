@@ -20,6 +20,7 @@ import { setSavePrompt, type SaveIntent } from './useSavePrompt';
 import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave, askBeforeOpening } from './useOpenPrompt';
 import type { ProjectMeta } from '../types/strataTypes';
 import { recordRecent } from '../utils/galleryRecents';
+import { GALLERY_MAX_BYTES } from '../utils/diorThumbCore';
 
 export function useSaveLoad() {
 	const { state, dispatch } = useStrata();
@@ -161,7 +162,7 @@ export function useSaveLoad() {
 	// Read, parsed and validated off the main thread (v3.27.4, utils/diorLoader.ts), with the canvas wait up meanwhile.
 	// Another load started before this one lands drops it: nothing is asked, nothing is opened, no toast.
 	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean) => {
-		if (file.size > 50 * 1024 * 1024) {
+		if (file.size > GALLERY_MAX_BYTES) {
 			toast.error(t('toast.load.errorDescFile'), { description: t('toast.load.errorDescSize') });
 			if (fileInputRef.current) fileInputRef.current.value = '';
 			return;

@@ -12,24 +12,35 @@ import type { Action } from '../types/strataActions';
 export const canAddImage = (state: AppState): boolean =>
 	!state.shapes.some(s => s.zIndex === state.currentLayerIndex * -BASE_DEPTH_STEP) || state.totalLayers < MAX_LAYERS;
 
-export function addImage(state: AppState, action: Extract<Action, { type: 'ADD_IMAGE' }>): AppState {
-	const { asset, shape } = action.payload;
+/** One picture onto the drawing, without a history step: the active layer if empty, else a new layer on top. */
+function placeImage(state: AppState, asset: ImageAsset, shape: Shape): AppState {
 	if (!shape.image || !canAddImage(state)) return state;
 	// An empty active layer takes it; otherwise a new layer on top of the stack (as ADD_LAYER makes one above the top
 	// layer), in the same step: a new picture is seen at once, and the panel's arrows send it back.
 	const activeEmpty = !state.shapes.some(s => s.zIndex === state.currentLayerIndex * -BASE_DEPTH_STEP);
 	const base = activeEmpty ? state : addLayer({ ...state, currentLayerIndex: state.totalLayers - 1 });
 	const shapes = [...base.shapes, { ...shape, zIndex: base.currentLayerIndex * -BASE_DEPTH_STEP || 0, t: Date.now() }];
-	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot({ ...base, shapes }));
-	return {
-		...base,
-		shapes,
-		images: { ...base.images, [shape.image.id]: asset },
-		history,
-		historyIndex: index,
-		isLayerSelected: true,
-		isDirty: true,
-	};
+	return { ...base, shapes, images: { ...base.images, [shape.image.id]: asset } };
+}
+
+function commitImages(state: AppState, next: AppState): AppState {
+	if (next === state) return state;
+	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot(next));
+	return { ...next, history, historyIndex: index, isLayerSelected: true, isDirty: true };
+}
+
+export function addImage(state: AppState, action: Extract<Action, { type: 'ADD_IMAGE' }>): AppState {
+	return commitImages(state, placeImage(state, action.payload.asset, action.payload.shape));
+}
+
+/**
+ * Several pictures at once (v3.30.9), in the order given (bottom first): each one on its own layer, the first on the
+ * active layer if it is empty; those that no longer find a free layer are left out. One undo step for all.
+ */
+export function addImages(state: AppState, action: Extract<Action, { type: 'ADD_IMAGES' }>): AppState {
+	let next = state;
+	for (const { asset, shape } of action.payload.items) next = placeImage(next, asset, shape);
+	return commitImages(state, next);
 }
 
 export function replaceImage(state: AppState, action: Extract<Action, { type: 'REPLACE_IMAGE' }>): AppState {
