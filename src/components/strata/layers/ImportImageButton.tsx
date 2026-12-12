@@ -29,5 +29,5 @@ export function ImportImageButton({ dark, disabled }: { dark: boolean; disabled:
 export function AdjustImageButton({ dark, shapeId }: { dark: boolean; shapeId?: string }) {
 	const { t } = useTranslation();
 	if (!shapeId) return null;
-	return <DiActionButton name="image-trim" onClick={() => openImageAdjust(shapeId)} dark={dark} tooltip={t('layers.action.adjustImage')} />;
+	return <DiActionButton name="image-wand" onClick={() => openImageAdjust(shapeId)} dark={dark} tooltip={t('layers.action.adjustImage')} />;
 }
