@@ -108,7 +108,7 @@ function AppContent() {
   useImageAssetsPrune();
   const fileDragging = useFileDrop(
     files => {
-      // Pictures (v3.30.0; several at once and PSD since v3.30.7) come in as layers of the open drawing; anything else is
+      // Pictures (v3.30.0; several at once and PSD since v3.30.8) come in as layers of the open drawing; anything else is
       // opened as a project (the first file).
       const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f));
       if (pictures.length) {

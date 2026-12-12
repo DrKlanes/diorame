@@ -34,7 +34,7 @@ describe('reducer · humo', () => {
 	beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-15T12:00:00.000Z')); });
 	afterEach(() => { vi.useRealTimers(); });
 
-	it('el catálogo cubre exactamente las acciones del reducer (101 desde v3.30.7: ADD_IMAGES)', () => {
+	it('el catálogo cubre exactamente las acciones del reducer (101 desde v3.30.8: ADD_IMAGES)', () => {
 		const cases = reducerCases();
 		const covered = [...new Set(CATALOGUE.map(e => e.action.type))].sort();
 		expect(covered).toEqual(cases);

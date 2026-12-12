@@ -107,6 +107,7 @@ export const initialState: AppState = {
 	pointOfInterest: null,
 	images: {},
 	format: null,
+	otherFormat: null,
 	viewportSize: { w: 0, h: 0 },
 	cinematicSpeed: 1.0, // Default Normal Speed
 	isDrawBehind: false,

@@ -1,6 +1,6 @@
 import type { PsdOutcome } from './psdCompose';
 
-// Reading a PSD (v3.30.7): in its own worker, which carries ag-psd (~370 KB, loaded only when a PSD is opened and kept out
+// Reading a PSD (v3.30.8): in its own worker, which carries ag-psd (~370 KB, loaded only when a PSD is opened and kept out
 // of the offline precache). A worker that cannot start (no module workers, no OffscreenCanvas in workers) runs the same
 // code on the main thread.
 

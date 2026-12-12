@@ -1,4 +1,4 @@
-// PSD as layers (v3.30.7): each visible top-level layer or group of the PSD becomes one picture, in register with the
+// PSD as layers (v3.30.8): each visible top-level layer or group of the PSD becomes one picture, in register with the
 // others (same document, same scale). Runs in workers/psdRead.worker.ts (on the main thread only if the worker cannot
 // start). ag-psd reads the structure first and decodes one layer's pixels at a time (its README, «Use in production»):
 // every size is checked before decoding, so a hostile or huge file is refused instead of exhausting memory.

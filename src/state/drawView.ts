@@ -65,7 +65,7 @@ export function setFormat(state: AppState, action: Extract<Action, { type: 'SET_
 export function commitFormatEdit(state: AppState, action: Extract<Action, { type: 'COMMIT_FORMAT_EDIT' }>): AppState {
 	const { before, after } = action.payload;
 	if (sameFormat(before, after)) return state;
-	const step = { ...createSnapshot(state), formatChange: { before, after } };
+	const step = { ...createSnapshot(state), formatChange: { before, after, mode: state.mode } };
 	const { history, index } = pushHistory(state.history, state.historyIndex, step);
 	return { ...state, format: after, history, historyIndex: index, isDirty: true };
 }

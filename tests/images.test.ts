@@ -47,7 +47,7 @@ describe('imagen importada · reducer', () => {
 		expect(run(s, add('p', 'img-1'))).toBe(s);
 	});
 
-	it('varias a la vez: cada una a su capa, la primera abajo, todo en un paso; las que no caben se quedan fuera (v3.30.7)', () => {
+	it('varias a la vez: cada una a su capa, la primera abajo, todo en un paso; las que no caben se quedan fuera (v3.30.8)', () => {
 		const many = (n: number): Action => ({ type: 'ADD_IMAGES', payload: { items: Array.from({ length: n }, (_, i) => ({ asset: PICTURE, shape: picture(`m${i}`, `img-m${i}`) })) } });
 		const s = run(base(), many(3));
 		expect(s.totalLayers).toBe(3);
@@ -199,7 +199,7 @@ describe('imagen importada · píxeles', () => {
 	});
 });
 
-describe('importar varias · orden por número (v3.30.7)', () => {
+describe('importar varias · orden por número (v3.30.8)', () => {
 	it('ordena por el último número del nombre, 1 abajo; sin número, al final', () => {
 		const names = ['capa 10.png', 'fondo.png', 'capa 2.png', 'personaje_1.png', 'v3 capa 3.png'];
 		expect(byFileNumber(names.map(name => ({ name }))).map(f => f.name)).toEqual(['personaje_1.png', 'capa 2.png', 'v3 capa 3.png', 'capa 10.png', 'fondo.png']);
