@@ -113,6 +113,10 @@ export function XeroxControls({ dark, muted, x, set }: XeroxControlsProps) {
 								<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: TYPE.numericValue.size, lineHeight: 1.35, color: dk(dark, T.muted, T.textDarkMuted) }}>{t('fx.superRiso.xerox.noZones')}</span>
 							) : (
 								<>
+									{/* Lab v23.21: the count sits above the list, so adding or removing a colour does not move it */}
+									<Field label={t('fx.superRiso.xerox.n')} value={t('fx.superRiso.xerox.nOf', { n: rows.length, m: Math.min(6, zones) })} dark={dark} muted={muted}>
+										<DiMiniSlider dark={dark} value={Math.min(x.n, Math.min(6, zones))} min={1} max={Math.max(2, Math.min(6, zones))} step={1} disabled={zones <= 1} onChange={v => setX({ n: v })} />
+									</Field>
 									<div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
 										{rows.map(r => (
 											<div key={r.zone} style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
@@ -128,9 +132,6 @@ export function XeroxControls({ dark, muted, x, set }: XeroxControlsProps) {
 											</div>
 										))}
 									</div>
-									<Field label={t('fx.superRiso.xerox.n')} value={t('fx.superRiso.xerox.nOf', { n: rows.length, m: Math.min(6, zones) })} dark={dark} muted={muted}>
-										<DiMiniSlider dark={dark} value={Math.min(x.n, Math.min(6, zones))} min={1} max={Math.max(2, Math.min(6, zones))} step={1} disabled={zones <= 1} onChange={v => setX({ n: v })} />
-									</Field>
 								</>
 							)}
 						</>
