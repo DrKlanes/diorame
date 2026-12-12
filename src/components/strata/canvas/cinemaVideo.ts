@@ -39,7 +39,15 @@ export type CinemaVideoOptions = {
 	onProgress?: (p: { done: number; total: number; fraction: number; etaMs: number | null }) => void;
 };
 
-const IDLE_ORBIT: OrbitState = { azimuth: 0, elevation: 0.2, targetAzimuth: 0, targetElevation: 0.2, panOffsetX: 0, panOffsetY: 0 };
+/**
+ * The orbit the clip starts from (v3.30.7). Órbita has no move to start from: its pose IS the user's (drag, pan), so both
+ * «Desde el inicio» and «Desde ahora» take the live one, settled on its target (the live view eases towards it; a still
+ * camera would otherwise drift for its first frames). The other presets ignore the orbit. Before, «Desde el inicio» reset
+ * Órbita to the default pose (azimuth 0, elevation 0.2, no pan): the video was another camera than the one on screen.
+ */
+export function videoOrbit(live: OrbitState): OrbitState {
+	return { ...live, azimuth: live.targetAzimuth, elevation: live.targetElevation };
+}
 
 /** Even sides with the canvas' aspect and this long side (H.264 needs even sides). */
 export function videoSize(w: number, h: number, long: number): { width: number; height: number } {
@@ -117,7 +125,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const fromNow = o.start === 'now';
 	const accumulatedTimeRef = { current: fromNow ? o.live.accumulatedTime : 0 };
 	const accumulatedHandheldTimeRef = { current: fromNow ? o.live.accumulatedHandheldTime : 0 };
-	const orbitRef = { current: { ...(fromNow ? o.live.orbit : IDLE_ORBIT) } };
+	const orbitRef = { current: videoOrbit(o.live.orbit) };
 	const step = 1000 / o.fps;
 	let clock = 0;
 
