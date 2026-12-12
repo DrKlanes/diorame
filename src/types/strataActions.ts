@@ -77,6 +77,7 @@ export type Action =
 	| { type: 'SET_PALETTE_GRADIENT_TYPE'; payload: 'solid' | 'fade' }
 	| { type: 'COMMIT_PALETTE_GRADIENT' }
 	| { type: 'RESET_DRAWING_VIEW' }
+	| { type: 'SET_FLAT_FRAME_VIEW'; payload: { view: { zoom: number; pan: { x: number; y: number } } | null; zoom: number; pan: { x: number; y: number } } }
 	| { type: 'SET_FORMAT'; payload: DrawFormat | null }
 	| { type: 'COMMIT_FORMAT_EDIT'; payload: { before: DrawFormat | null; after: DrawFormat | null } }
 	| { type: 'SET_VIEWPORT_SIZE'; payload: { w: number; h: number } }

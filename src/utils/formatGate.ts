@@ -1,4 +1,4 @@
-import { fitViewToRect, frameInView, type Rect } from './formatFrame';
+import { fitViewToRect, frameInView, toFramePlane, type Rect } from './formatFrame';
 import { isFlatView, flatViewCamera } from './flatView';
 import type { AppState } from '../types/strataTypes';
 
@@ -8,27 +8,69 @@ import type { AppState } from '../types/strataTypes';
 // stays registered to the whole stage: the projection is centre + world·scale + viewPan, and renderFrame adds the shift
 // below to viewPan, so a gate off centre crops that part of the full view instead of re-centring it. Live view, FX and
 // every CINEMA export render the same picture by construction, and the FX only run on the frame's pixels. DRAW never
-// gets a gate; the flat view keeps its world frame (drawn by the pipeline).
+// gets a gate.
+//
+// Plana (v3.29.22, Moisés: the frame «anclado», as in the presets): the same gate, placed with DRAW's view kept in
+// `flatFrameView`, while drawingZoom / drawingPan become Plana's own camera — relative to the gate's centre, so the
+// navigation handlers work unchanged on the gate canvas and renderFrame adds no shift. Zoom and drag move the picture
+// inside a fixed frame; leaving Plana gives DRAW its view back (state/drawView.ts). The exports read what the camera
+// shows in the frame as a frame of the drawing (`flatExportState`), so every Plana export path works as before.
 
-type GateState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'>;
+type View = { zoom: number; pan: { x: number; y: number } };
+type GateState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'>
+	& { flatFrameView?: AppState['flatFrameView'] };
 
-/** The gate applies in CINEMA with a frame, except in the flat view. */
-export const formatGateApplies = (state: Pick<AppState, 'mode' | 'cinematicType' | 'format'>): boolean =>
-	state.mode === 'cinematic' && !isFlatView(state) && !!state.format;
+/** The gate applies in CINEMA with a frame: the 3D presets always, Plana once it holds DRAW's view. */
+export const formatGateApplies = (state: Pick<AppState, 'mode' | 'cinematicType' | 'format'> & { flatFrameView?: AppState['flatFrameView'] }): boolean =>
+	state.mode === 'cinematic' && !!state.format && (!isFlatView(state) || !!state.flatFrameView);
 
-/** The frame on screen relative to the stage centre, in logical px: exactly where drawFormatFrame puts it in DRAW / Plana. */
+/** The DRAW view that places the frame on screen: DRAW's own, kept in Plana; drawingZoom / drawingPan elsewhere. */
+export function frameViewOf(state: GateState): View {
+	if (isFlatView(state) && state.flatFrameView) return state.flatFrameView;
+	return { zoom: state.drawingZoom || 1, pan: state.drawingPan || { x: 0, y: 0 } };
+}
+
+/** The frame on screen relative to the stage centre, in logical px: exactly where drawFormatFrame puts it in DRAW. */
 export function frameOnStage(state: GateState): Rect | null {
 	if (!state.format) return null;
 	const r = frameInView(state.format, flatViewCamera(state).z, state.isAnimationMode);
-	const z = state.drawingZoom || 1;
-	const pan = state.drawingPan || { x: 0, y: 0 };
+	const { zoom: z, pan } = frameViewOf(state);
 	return { x: r.x * z + pan.x, y: r.y * z + pan.y, w: r.w * z, h: r.h * z };
 }
 
-/** What renderFrame adds to viewPan so the gate shows its part of the full view (the stage centre minus the frame's), or null. */
+/** What renderFrame adds to viewPan so the gate shows its part of the full view (the stage centre minus the frame's), or
+ *  null. 3D presets only: Plana's camera is already relative to the gate. */
 export function formatGateShift(state: GateState): { x: number; y: number } | null {
-	const f = formatGateApplies(state) ? frameOnStage(state) : null;
+	const f = formatGateApplies(state) && !isFlatView(state) ? frameOnStage(state) : null;
 	return f ? { x: -(f.x + f.w / 2), y: -(f.y + f.h / 2) } : null;
+}
+
+/** Plana's camera that shows in the gate exactly what DRAW's `view` shows in the frame (entering Plana, «Centrar vista»). */
+export function flatGateCamera(state: GateState, view: View): View {
+	const f = frameOnStage({ ...state, flatFrameView: view })!;
+	return { zoom: view.zoom, pan: { x: view.pan.x - (f.x + f.w / 2), y: view.pan.y - (f.y + f.h / 2) } };
+}
+
+/** `view`, or the fit that brings the frame whole inside the stage when it is not (gateStageFit). */
+export function stageFitView(state: GateState, view: View, stage: { w: number; h: number }): View {
+	const f = frameOnStage({ ...state, flatFrameView: view });
+	if (!f || !state.format) return view;
+	const x = stage.w / 2 + f.x, y = stage.h / 2 + f.y;
+	if (x >= 0 && y >= 0 && x + f.w <= stage.w && y + f.h <= stage.h) return view;
+	return fitViewToRect(frameInView(state.format, flatViewCamera(state).z, state.isAnimationMode), stage.w, stage.h);
+}
+
+/**
+ * The state every Plana export reads (v3.29.22): what the camera shows inside the frame becomes the frame (in the drawing's
+ * plane), and the gate is off, so the PNG and the video frame it exactly as before. Any other state comes back as it is.
+ */
+export function flatExportState<S extends GateState>(state: S): S {
+	if (!isFlatView(state) || !state.flatFrameView || !state.format) return state;
+	const f = frameOnStage(state)!;
+	const z = state.drawingZoom || 1;
+	const p = state.drawingPan || { x: 0, y: 0 };
+	const seen = { x: (-f.w / 2 - p.x) / z, y: (-f.h / 2 - p.y) / z, w: f.w / z, h: f.h / z };
+	return { ...state, flatFrameView: null, format: { ...state.format, rect: toFramePlane(seen, flatViewCamera(state).z, state.isAnimationMode) } };
 }
 
 /**

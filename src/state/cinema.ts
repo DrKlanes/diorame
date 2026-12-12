@@ -6,11 +6,12 @@
 import { playSound } from '../utils/soundManager';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
+import { leaveFlatFrame } from './drawView';
 
 
 export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MODE' }>): AppState {
 	playSound('modeSwitch');
-	return { ...state, mode: action.payload };
+	return leaveFlatFrame({ ...state, mode: action.payload });
 }
 
 export function updateCamera(state: AppState, action: Extract<Action, { type: 'UPDATE_CAMERA' }>): AppState {
@@ -19,7 +20,7 @@ export function updateCamera(state: AppState, action: Extract<Action, { type: 'U
 
 export function setCinematicType(state: AppState, action: Extract<Action, { type: 'SET_CINEMATIC_TYPE' }>): AppState {
 	playSound('click');
-	return { ...state, cinematicType: action.payload, isDirty: state.isDirty || action.payload !== state.cinematicType };
+	return leaveFlatFrame({ ...state, cinematicType: action.payload, isDirty: state.isDirty || action.payload !== state.cinematicType });
 }
 
 export function setCinematicSpeed(state: AppState, action: Extract<Action, { type: 'SET_CINEMATIC_SPEED' }>): AppState {

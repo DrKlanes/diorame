@@ -39,6 +39,7 @@ import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './canvas/cinematicCamera';
 import { useFormatGate } from '../../hooks/useFormatGate';
 import { createGateBackdrop, GATE_VEIL } from './canvas/gateBackdrop';
+import { flatExportState } from '../../utils/formatGate';
 import { T } from '../../design-system';
 
 export const StrataCanvas = () => {
@@ -400,7 +401,8 @@ export const StrataCanvas = () => {
 		// Super Riso failed while rendering the frames (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
 		const missedSuperRiso = watchSuperRisoExport();
 		// The frames render with the FX of this click, not with those of after the wait below (v3.28.4, exportWait.ts).
-		const exportState = () => fxAtClick(stateRef.current, state);
+		// Plana with its own camera (v3.29.22): every export sees what the camera shows in the frame as the frame itself.
+		const exportState = () => flatExportState(fxAtClick(stateRef.current, state));
 
 		// The three exports that render frames, and the video of the live canvas (v3.27.8), wait for Super Riso when it is
 		// still compiling, without blocking (superRiso/exportWait.ts, v3.27.4); otherwise they run here and now, as before.

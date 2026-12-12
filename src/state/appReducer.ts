@@ -14,7 +14,7 @@ import { toggleAnimationMode, setAnimationPlaying, setAnimationFramerate, setAni
 import { startTextSession, updateTextSession, commitTextSession, cancelTextSession } from './textSession';
 import { addShape, addShapes, addQuickShape, perfectQuickShapeShapes } from './shapes';
 import { setMode, updateCamera, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
-import { setDrawingZoom, resetDrawingView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
+import { setDrawingZoom, resetDrawingView, setFlatFrameView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
 import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
 import { markClean, projectSaved, setProjectName, duplicateProject, clearCanvas } from './project';
@@ -46,6 +46,7 @@ export function appReducer(state: AppState, action: Action): AppState {
 		case 'SET_PALETTE_GRADIENT_TYPE': return setPaletteGradientType(state, action); // Moved to state/palette.ts
 		case 'COMMIT_PALETTE_GRADIENT': return commitPaletteGradient(state); // Moved to state/palette.ts
 		case 'RESET_DRAWING_VIEW': return resetDrawingView(state); // Moved to state/drawView.ts
+		case 'SET_FLAT_FRAME_VIEW': return setFlatFrameView(state, action);
 		case 'SET_FORMAT': return setFormat(state, action); // Moved to state/drawView.ts
 		case 'COMMIT_FORMAT_EDIT': return commitFormatEdit(state, action); // state/drawView.ts (v3.29.0)
 		case 'SET_VIEWPORT_SIZE': return setViewportSize(state, action); // Moved to state/drawView.ts

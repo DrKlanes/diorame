@@ -1,5 +1,6 @@
 import { renderFrame, type RenderContext } from './renderPipeline';
-import { formatGateApplies } from '../../../utils/formatGate';
+import { formatGateApplies, formatGateOf } from '../../../utils/formatGate';
+import { isFlatView } from '../../../utils/flatView';
 
 // What lies outside the Formato frame in CINEMA's 3D presets (v3.29.17, Moisés' idea: «lo que quede fuera del marco no se
 // le aplique FX»). The frame is the canvas gate (utils/formatGate.ts) and carries every FX; behind it, on the whole stage,
@@ -72,11 +73,15 @@ export function createGateBackdrop(): GateBackdrop {
 			for (const r of [offscreen, helper, composition]) if (!r.current) r.current = document.createElement('canvas');
 			const ctx = canvas.getContext('2d', { alpha: false });
 			if (!ctx) return;
+			// Plana (v3.29.22): its camera pan is relative to the gate's centre; on the stage it is that centre's offset more.
+			const g = isFlatView(rc.state) ? formatGateOf(rc.state, { w, h }) : null;
+			const pan = rc.state.drawingPan || { x: 0, y: 0 };
+			const drawingPan = g ? { x: pan.x + g.x + g.w / 2 - w / 2, y: pan.y + g.y + g.h / 2 - h / 2 } : rc.state.drawingPan;
 			renderFrame(ctx, {
 				...rc,
 				...snap,
 				// No FX, and no frame: the full view, centred as without Formato (the gate shift is the frame's alone).
-				state: { ...rc.state, fxMasterEnabled: false, format: null },
+				state: { ...rc.state, fxMasterEnabled: false, format: null, flatFrameView: null, drawingPan },
 				isDrawing: false,
 				currentPoints: [],
 				transformHandlesRef: { current: null },

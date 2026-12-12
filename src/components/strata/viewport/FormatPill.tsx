@@ -8,7 +8,7 @@ import { DiSelectorOption } from '../popovers/DiSelectorOption';
 import { fitFormat, newFormat, reshapeFormat, toFramePlane, visibleWorldRect } from '../../../utils/formatFrame';
 import type { FormatOrientation, FormatType } from '../../../types/strataTypes';
 import { flatViewCamera } from '../../../utils/flatView';
-import { formatGateApplies, gateStage } from '../../../utils/formatGate';
+import { formatGateApplies, frameViewOf, gateStage } from '../../../utils/formatGate';
 import { FormatFrameEditor } from './FormatFrameEditor';
 
 type Choice = FormatType | 'free';
@@ -39,7 +39,8 @@ export function FormatPill() {
 		const stage = formatGateApplies(state) ? gateStage() : null;
 		const vw = stage ? stage.width : state.viewportSize.w;
 		const vh = stage ? stage.height : state.viewportSize.h;
-		return toFramePlane(visibleWorldRect(state.drawingZoom, state.drawingPan, vw, vh),
+		const fv = frameViewOf(state); // in Plana, DRAW's view it keeps (v3.29.22)
+		return toFramePlane(visibleWorldRect(fv.zoom, fv.pan, vw, vh),
 			state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z, state.isAnimationMode); // CINEMA: DRAW's camera (flat view v3.26.77, 3D v3.29.10)
 	};
 	const orientation: FormatOrientation = format?.orientation ?? 'landscape';

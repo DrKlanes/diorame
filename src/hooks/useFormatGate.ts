@@ -1,20 +1,29 @@
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type RefObject } from 'react';
-import { formatGateApplies, formatGateOf, gateStageFit } from '../utils/formatGate';
+import { flatGateCamera, formatGateApplies, formatGateOf, frameOnStage, gateStageFit, stageFitView } from '../utils/formatGate';
+import { isFlatView } from '../utils/flatView';
 import type { Action } from '../types/strataActions';
+import type { AppState } from '../types/strataTypes';
 
 type Size = { w: number; h: number };
 
 /**
- * Formato in CINEMA's 3D presets (v3.29.10; the frame where DRAW draws it since v3.29.17): the style that places the canvas container on the format gate, or
- * undefined (the container keeps `inset-0`, exactly as before). The stage is the container's parent, measured here:
- * the canvas itself cannot be the reference, it is what the gate resizes (ControlsV2's viewportSize follows it).
- * v3.29.19: each time the gate starts to apply (entering a 3D preset, a frame added or loaded) with the frame not whole on
- * the stage — DRAW zoomed in on a detail, or panned away — the DRAW view is fitted to it first (`gateStageFit`).
+ * Formato in CINEMA's 3D presets (v3.29.10; the frame where DRAW draws it since v3.29.17): the style that places the canvas
+ * container on the format gate, or undefined (the container keeps `inset-0`, exactly as before). The stage is the
+ * container's parent, measured here: the canvas itself cannot be the reference, it is what the gate resizes (ControlsV2's
+ * viewportSize follows it).
+ * v3.29.19: each time the gate starts to apply in a 3D preset with the frame not whole on the stage — DRAW zoomed in on a
+ * detail, or panned away — the DRAW view is fitted to it first (`gateStageFit`).
+ * v3.29.22, Plana: entering it with a frame keeps DRAW's view (fitted the same way) and starts Plana's own camera on the
+ * same picture; the frame then stays put while the camera moves. If the frame itself moves or changes size there, the
+ * camera follows so the drawing stays where it is on screen. Without a frame, DRAW's view comes back. Plana's camera is
+ * remembered for the session: going to DRAW and back finds the same framing.
  */
-export function useFormatGate(containerRef: RefObject<HTMLDivElement>, state: Parameters<typeof formatGateOf>[0], dispatch: Dispatch<Action>): CSSProperties | undefined {
+export function useFormatGate(containerRef: RefObject<HTMLDivElement>, state: Parameters<typeof formatGateOf>[0] & { flatCamera: AppState['flatCamera'] }, dispatch: Dispatch<Action>): CSSProperties | undefined {
 	const [stage, setStage] = useState<Size | null>(null);
 	const applies = formatGateApplies(state);
 	const wasApplying = useRef(false);
+	const flat = isFlatView(state);
+	const lastCentre = useRef<{ x: number; y: number } | null>(null);
 
 	useEffect(() => {
 		const parent = containerRef.current?.parentElement;
@@ -28,12 +37,38 @@ export function useFormatGate(containerRef: RefObject<HTMLDivElement>, state: Pa
 
 	useEffect(() => {
 		if (!stage) return;
-		if (applies && !wasApplying.current) {
+		if (applies && !wasApplying.current && !flat) {
 			const fit = gateStageFit(state, stage);
 			if (fit) dispatch({ type: 'SET_DRAWING_ZOOM', payload: fit });
 		}
 		wasApplying.current = applies;
 	}, [applies, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	// Plana: take DRAW's view on entering with a frame; give it back when the frame goes.
+	const view = state.flatFrameView;
+	useEffect(() => {
+		if (!stage || !flat) return;
+		if (state.format && !view) {
+			const v = stageFitView(state, { zoom: state.drawingZoom || 1, pan: state.drawingPan || { x: 0, y: 0 } }, stage);
+			const cam = state.flatCamera ?? flatGateCamera(state, v);
+			lastCentre.current = null;
+			dispatch({ type: 'SET_FLAT_FRAME_VIEW', payload: { view: v, zoom: cam.zoom, pan: cam.pan } });
+		} else if (!state.format && view) {
+			dispatch({ type: 'SET_FLAT_FRAME_VIEW', payload: { view: null, zoom: view.zoom, pan: view.pan } });
+		}
+	}, [flat, !!state.format, !!view, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	// Plana: the frame moved or resized (handles, «Ajustar a la vista», another proportion) — the camera follows its centre.
+	const f = flat && view ? frameOnStage(state) : null;
+	const cx = f ? f.x + f.w / 2 : NaN, cy = f ? f.y + f.h / 2 : NaN;
+	useEffect(() => {
+		if (!f) { lastCentre.current = null; return; }
+		const last = lastCentre.current;
+		lastCentre.current = { x: cx, y: cy };
+		if (!last || (last.x === cx && last.y === cy)) return;
+		const pan = state.drawingPan || { x: 0, y: 0 };
+		dispatch({ type: 'SET_DRAWING_ZOOM', payload: { zoom: state.drawingZoom || 1, pan: { x: pan.x - (cx - last.x), y: pan.y - (cy - last.y) } } });
+	}, [cx, cy]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const gate = stage ? formatGateOf(state, stage) : null;
 	return gate ? { inset: 'auto', left: gate.x, top: gate.y, width: gate.w, height: gate.h } : undefined;

@@ -213,6 +213,8 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		isLayerSelected: true,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
+		flatFrameView: null,
+		flatCamera: null,
 		layerRenderModes: loadedLayerRenderModes,
 		layerGradParams: loadedLayerGradParams,
 		layerBrushSettings: loadedLayerBrushSettings,

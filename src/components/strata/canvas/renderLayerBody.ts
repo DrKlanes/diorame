@@ -12,6 +12,7 @@ import { composeLayer } from './composeLayer';
 import { paintShapeRun } from './renderShapeRun';
 import type { RenderContext, PerFrameComputed } from './renderPipeline';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
+import { formatGateApplies } from '../../../utils/formatGate';
 
 /**
  * ensureCanvas — lazy create + resize. Mirrored from the local helper in
@@ -187,7 +188,10 @@ export function renderLayer(
 		shake: rc.lastShakeRef.current,
 		// Flat view (v3.26.80): CINEMA's distortion on DRAW's projection, about the Formato frame or the viewport.
 		flatDistort: flatDistortionApplies(isFlat, distortionK, flatLocked)
-			? { ...flatDistortFrame(currentState.format, currentCamera.z, currentState.isAnimationMode, viewZoom, viewPan, centerXScreen, centerYScreen), k: distortionK }
+			? { ...(formatGateApplies(currentState)
+				// Plana with its own camera (v3.29.22): the canvas is the frame, so the lens is centred and sized on it.
+				? { cx: centerXScreen, cy: centerYScreen, hx: centerXScreen, hy: centerYScreen }
+				: flatDistortFrame(currentState.format, currentCamera.z, currentState.isAnimationMode, viewZoom, viewPan, centerXScreen, centerYScreen)), k: distortionK }
 			: null,
 	};
 	const transformPoint = createTransformPoint(layerProjection, frameProjection);

@@ -301,6 +301,10 @@ export interface AppState {
   viewZoomOffset: number; // New: Manual zoom offset for View mode
   drawingZoom: number;    // New: 2D Canvas Zoom for Drawing
   drawingPan: { x: number, y: number }; // New: 2D Canvas Pan for Drawing
+  // Plana with a Formato frame (v3.29.22): DRAW's view, kept while drawingZoom / drawingPan are Plana's own camera inside
+  // the fixed frame (utils/formatGate.ts). Null otherwise. Never saved, never dirty: leaving Plana puts it back.
+  flatFrameView: { zoom: number; pan: { x: number; y: number } } | null;
+  flatCamera: { zoom: number; pan: { x: number; y: number } } | null; // Plana's camera left on leaving it, found again on return (session only)
   isDarkMode: boolean;    // New: Dark paper mode
   layerSpacingFactor: number; // New: Z-spacing multiplier for layers in VIEW mode (0.5 to 2.0, default 1.0)
   postProcessing: PostProcessingSettings;

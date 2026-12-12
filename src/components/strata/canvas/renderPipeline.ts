@@ -16,7 +16,7 @@ import { drawCompositionGuide } from './drawCompositionGuide';
 import { drawFormatFrame } from './drawFormatFrame';
 import { frameInView } from '../../../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
-import { formatGateShift, formatDistortOrigin } from '../../../utils/formatGate';
+import { formatGateApplies, formatGateShift, formatDistortOrigin } from '../../../utils/formatGate';
 import { quantizePixelArtCamera } from './quantizePixelArtCamera';
 import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled, type DofPrintFrame } from './dofOverPrint';
 import {
@@ -754,7 +754,8 @@ export function renderFrame(
 		}
 
 		// --- Format frame (DRAW and the flat view, v3.25.5 / v3.26.73) --- same gates as the guide: never in an export or the MP4 recording.
-		if ((currentState.mode === 'drawing' || isFlat) && currentState.format && !currentState.isUIHidden && !currentState.isExporting) {
+		// Plana with its own camera (v3.29.22) has none: the canvas is the frame (formatGate.ts).
+		if ((currentState.mode === 'drawing' || isFlat) && currentState.format && !currentState.isUIHidden && !currentState.isExporting && !formatGateApplies(currentState)) {
 			drawFormatFrame(ctx, w, h, currentState.drawingZoom || 1, currentState.drawingPan || { x: 0, y: 0 },
 				frameInView(currentState.format, currentCamera.z, currentState.isAnimationMode), currentState.isDarkMode);
 		}
