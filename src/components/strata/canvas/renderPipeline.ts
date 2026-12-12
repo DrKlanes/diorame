@@ -390,13 +390,14 @@ export function renderFrame(
 		const shapeZ = (!isCinematic || isLocked3D) ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER;
 		return shapeZ - (isLocked3D ? 0 : effectiveCameraZ);
 	};
-	// DoF «Barrido» (canvas/dofSweep.ts): wins over the free plane, the lock and Storytelling's rack focus. Not in the
+	// DoF «Barrido» (canvas/dofSweep.ts): pinned layers stay out — they are not in the depth stack (their plane does not move
+	// with the camera), so a pull to one crossed the other layers' depths and read as a bounce. Wins over the free plane, the lock and Storytelling's rack focus. Not in the
 	// stop-motion animation, where the layers are frames. Nothing is written to the state; null → the code below as before.
 	const sweepLayers = (isCinematic && currentState.postProcessing.focusSweep === 1 && currentState.postProcessingEnabled.dof && !currentState.isAnimationMode)
 		? rc.sortedZs
 			.filter(z => (rc.shapesByZ.get(z)?.length ?? 0) > 0)
 			.map(z => Math.round(Math.abs(z / BASE_DEPTH_STEP)))
-			.filter(i => i < currentState.totalLayers && !currentState.hiddenLayers.includes(i))
+			.filter(i => i < currentState.totalLayers && !currentState.hiddenLayers.includes(i) && !currentState.locked3DLayers.includes(i))
 			.sort((a, b) => a - b)
 		: null;
 	const sweepHold = dofSweepHold(currentState.postProcessing.focusSweepHold);
