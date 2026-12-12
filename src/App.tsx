@@ -20,6 +20,8 @@ import { useSaveLoad } from './hooks/useSaveLoad';
 import { launchHub } from './utils/launchConsumer';
 import { dropPendingOpen } from './hooks/useOpenPrompt';
 import { useFileDrop } from './hooks/useFileDrop';
+import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
+import { isPictureFile } from './constants/imageImport';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
@@ -99,8 +101,18 @@ function AppContent() {
   // galería (v3.27.0, que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).
   const dropRef = useRef({ exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen });
   dropRef.current = { exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen };
+  const { importPicture } = useImageImport();
+  useImageAssetsPrune();
   const fileDragging = useFileDrop(
     file => {
+      // A picture (v3.30.0) comes in as a layer of the open drawing; anything else is opened as a project.
+      if (isPictureFile(file)) {
+        openFromOutside(() => {
+          if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
+          void importPicture(file);
+        });
+        return;
+      }
       openFromOutside(() => launchRef.current.handleLoadProject(file, null, () => {
         if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
       }));

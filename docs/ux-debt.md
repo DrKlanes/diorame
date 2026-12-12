@@ -184,6 +184,18 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **Paleta de acuarela:** resuelto en v3.29.15 (Lab v23.47, aprobado por Moisés el 10 dic 2026): Rosa quinacridona y Verde permanente claro (gv 4).
 - **Revisión del 10 dic 2026, aceptado como está:** (a) la veladura también cae sobre una zona cuya tinta está apagada (el contador no la enciende, pero una tinta más clara de su familia sí corre debajo): es lo que Moisés vio y aprobó en el Lab; (b) en el reparto estable, un color nuevo cambia los huecos que gana y, por la regla de vecinos, puede mover también a algún vecino; (c) con líneas de más de ~5 px a la resolución del mapa (1024) los huecos de los dos lados no se ven como vecinos y pueden repetir color; (d) una escena guardada antes de v3.29.14 abre con `rv` 1 (el reparto de siempre) aunque su chip de estilo se vea encendido: hay que volver a aplicar el estilo para tener veladuras, como con `gv`.
 
+## Imágenes importadas (v3.30.0): lo que queda abierto
+
+**Estado:** en una rama, pendiente de la revisión de Moisés en local. Detalle técnico: REFERENCE.md §6 «Imported images».
+
+- **La distorsión de lente no curva la imagen** (Cine y Plana): los trazos se doblan punto a punto y la imagen solo sigue sus cuatro esquinas. Arreglo posible: pintarla como malla de triángulos cuando la distorsión esté activa (coste por fotograma; medir en iPad).
+- **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
+- **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
+- **Margen del chunk principal:** +8,8 KB lo dejan a ~2 KB del límite de 1 MB de la guardia de precache (`check-build.mjs`). La siguiente función que crezca el chunk principal tendrá que sacar algo a un chunk bajo demanda.
+- **Quitar fondo** no quita el fondo encerrado por el dibujo (por diseño: el blanco de un ojo se queda). Variantes no construidas: «tinta sobre papel» (alfa por luminancia frente al papel, que también limpia el papel encerrado y los escaneos con sombras) y un deslizador de tolerancia. Decidir con escaneos reales de Moisés.
+- **Sin probar en iPad** [POR CONFIRMAR]: memoria con 6 imágenes de 2048 px (~100 MB decodificadas) y coste del autoguardado con imágenes grandes.
+- **Apps antiguas** abren un `.dior` con imágenes y pintan cada una como un cuadrilátero de su color (el campo `images` se ignora). Afecta solo a una PWA sin actualizar.
+
 ## Desenfoque superior de iOS 26 en la PWA del iPad — decidido dejarlo (12 dic 2026)
 
 **Estado:** documentado, sin programar. Decisión de Moisés: no es bloqueante, se deja como está.

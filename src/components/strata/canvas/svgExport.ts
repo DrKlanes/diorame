@@ -62,7 +62,9 @@ export const exportAsSVG = async (
 ): Promise<void> => {
 	try {
 		// All shapes including erasers (subtracted as geometry in svgGeometry.ts)
-		const visibleShapes = shapes;
+		// Imported pictures stay out (v3.30.0): an SVG of Diorame is vector geometry only, and the user is told below.
+		const visibleShapes = shapes.filter(s => s.type !== 'image');
+		const imagesLeftOut = shapes.length - visibleShapes.length;
 
 		if (visibleShapes.length === 0) {
 			console.warn("No visible shapes to export");
@@ -191,6 +193,12 @@ export const exportAsSVG = async (
 		if (failures > 0) {
 			toast.warning(t('toast.export.vector.geometryFallbackTitle'), {
 				description: t('toast.export.vector.geometryFallbackDesc', { count: failures }),
+				duration: 6000,
+			});
+		}
+		if (imagesLeftOut > 0) {
+			toast.warning(t('toast.export.vector.imagesLeftOutTitle'), {
+				description: t('toast.export.vector.imagesLeftOutDesc', { count: imagesLeftOut }),
 				duration: 6000,
 			});
 		}

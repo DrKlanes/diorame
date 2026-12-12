@@ -14,6 +14,8 @@ import { getVibrantVariant } from '../../../utils/colorUtils';
 import { createProjectInto, createTransformPoint } from './transformPoint';
 import { renderPathShape, type PathShapeParams } from './renderPathShape';
 import { renderTextShape } from './renderTextShape';
+import { renderImageShape } from './renderImageShape';
+import { decodeImages } from '../../../utils/imageAssets';
 import { paintShapeRun } from './renderShapeRun';
 import { drawBackground } from './drawBackground';
 import { byZ, frame, loadPaper, stateOf, type DiorProject, type DiorView } from './diorRender';
@@ -71,7 +73,10 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 		!state.hiddenLayers.includes(Math.round(Math.abs(z / BASE_DEPTH_STEP)))
 		&& (!state.isAnimationMode || z === frameZ || pinned.has(z)));
 
+	await decodeImages(state.images);
 	const colours: string[] = [];
+	const imageInks = new Map<number, [string, number][]>();
+	let silhouette: CanvasRenderingContext2D | null = null;
 	const indexOf = new Map<string, number>();
 	const idCssOf = (c: string) => {
 		const hex = toHex(c);
@@ -107,6 +112,26 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 		const isGrad = state.layerRenderModes[li] === 'grad';
 		paintShapeRun(layerCtx, shapesByZ.get(z)!, (ctx, shape) => {
 			if (shape.points.length === 0) return;
+			// An imported picture (v3.30.0): its silhouette under an ID of its own, split later among its colours.
+			if (shape.type === 'image' && shape.image) {
+				const i = colours.length;
+				colours.push('');
+				imageInks.set(i, shape.image.inks);
+				(colourLayers[i] ??= new Set()).add(li);
+				const sil = (silhouette ??= document.createElement('canvas').getContext('2d')!);
+				if (sil.canvas.width !== W || sil.canvas.height !== H) { sil.canvas.width = W; sil.canvas.height = H; } else sil.clearRect(0, 0, W, H);
+				const flat = { ...shape, isDrawInside: false, isDrawBehind: false };
+				if (!renderImageShape(sil, flat, shape.points.map(p => transformPoint(p.x, p.y)), state.images)) return;
+				sil.globalCompositeOperation = 'source-in';
+				sil.fillStyle = idCss(idOf(i));
+				sil.fillRect(0, 0, W, H);
+				sil.globalCompositeOperation = 'source-over';
+				ctx.save();
+				ctx.globalCompositeOperation = shape.isDrawBehind ? 'destination-over' : shape.isDrawInside ? 'source-atop' : 'source-over';
+				ctx.drawImage(sil.canvas, 0, 0);
+				ctx.restore();
+				return;
+			}
 			const painted: Shape = shape.isEraser ? shape : { ...shape, color: idCssOf(shape.color) };
 			if (!shape.isEraser) {
 				const i = indexOf.get(toHex(shape.color))!;
@@ -136,6 +161,21 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 		if (i !== undefined) counts[i]++;
 	}
 	out.width = out.height = layer.width = layer.height = 0;
+	const silCanvas = (silhouette as CanvasRenderingContext2D | null)?.canvas;
+	if (silCanvas) silCanvas.width = silCanvas.height = 0;
+	// Each picture's pixels go to its colours by their share; a colour a stroke also uses adds up with it.
+	const px: number[] = Array.from(counts);
+	for (const [i, inks] of imageInks) {
+		const c = px[i];
+		px[i] = 0;
+		for (const [hex, share] of inks) {
+			idCssOf(hex);
+			const j = indexOf.get(toHex(hex))!;
+			px[j] = (px[j] ?? 0) + c * share;
+			const ls = (colourLayers[j] ??= new Set());
+			colourLayers[i]?.forEach(l => ls.add(l));
+		}
+	}
 
 	// The paper as renderDior draws it (base colour + texture, dark mode included), averaged over the frame's aspect.
 	const paperImg = await loadPaper();
@@ -150,12 +190,12 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 	const n = pd.length / 4;
 	const paperHex = '#' + sum.map(s => Math.round(s / n).toString(16).padStart(2, '0')).join('');
 
-	const total = paperPx + counts.reduce((a, b) => a + b, 0);
+	const total = paperPx + px.reduce((a, b) => a + (b ?? 0), 0);
 	if (total === 0) throw new Error('vacío');
 	const entries: PaletteEntry[] = [];
 	colours.forEach((hex, i) => {
-		if (counts[i] === 0) return;
-		const e: PaletteEntry = { hex, area: counts[i] / total, role: 'ink', layers: [...colourLayers[i]].sort((a, b) => a - b) };
+		if (!px[i]) return;
+		const e: PaletteEntry = { hex, area: px[i] / total, role: 'ink', layers: [...colourLayers[i]].sort((a, b) => a - b) };
 		const gl = gradLayerOf[i];
 		if (gl !== undefined) {
 			const g = state.layerGradParams[gl] ?? GRADIENT_DEFAULTS;

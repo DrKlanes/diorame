@@ -35,6 +35,12 @@ function groups(shapes: readonly Shape[], hidden: readonly number[], srcPaper: R
 	const hiddenZ = new Set(hidden.map(i => i * -BASE_DEPTH_STEP));
 	for (const s of shapes) {
 		if (s.isEraser || !s.color || s.points.length === 0 || hiddenZ.has(s.zIndex)) continue;
+		// An imported picture (v3.30.0) brings its own colours, measured on import, each with its share of the picture.
+		if (s.type === 'image' && s.image) {
+			const w = weightOf(s);
+			for (const [h, share] of s.image.inks) byHex.set(h.toLowerCase(), (byHex.get(h.toLowerCase()) ?? 0) + w * share);
+			continue;
+		}
 		const hex = s.color.toLowerCase();
 		byHex.set(hex, (byHex.get(hex) ?? 0) + weightOf(s));
 	}

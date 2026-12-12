@@ -13,6 +13,7 @@ import { createProjectMeta, readProjectMeta } from '../utils/projectMeta';
 import { resolveLayerBrush } from '../utils/layerBrush';
 import { sanitizeFormat } from '../utils/formatFrame';
 import { readableShapes, isPointList } from '../utils/readableShapes';
+import { readImages } from './images';
 import type {
 	AppState, Shape, ToolType, CinematicType, HandheldIntensity, HistorySnapshot, LayerGradParams, PostProcessingEnabled,
 } from '../types/strataTypes';
@@ -73,7 +74,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	// Per-shape migration: map legacy lineMode/lineThickness → brushMode/brushThickness
 	// A shape that cannot be drawn is left out and the rest of the drawing opens (v3.26.20); see readableShapes.
 	const rawShapes = readableShapes(action.payload.shapes);
-	const safeShapes: Shape[] = rawShapes.map((shape: any) => {
+	const mappedShapes: Shape[] = rawShapes.map((shape: any) => {
 		const brushMode = shape.brushMode ?? shape.lineMode;
 		const brushThickness = shape.brushThickness ?? shape.lineThickness;
 		const { lineMode: _lm, lineThickness: _lt, ...rest } = shape;
@@ -95,6 +96,8 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		if (result.eraserPolygon != null && !isPointList(result.eraserPolygon)) delete result.eraserPolygon;
 		return result as Shape;
 	});
+	// Imported pictures (v3.30.0): a picture shape without a readable picture is left out; the map keeps what shapes use.
+	const { shapes: safeShapes, images: loadedImages } = readImages(mappedShapes, (action.payload as any).images);
 	const safeTotalLayers = (typeof action.payload.totalLayers === 'number' && action.payload.totalLayers > 0)
 		? Math.min(action.payload.totalLayers, MAX_LAYERS) : 1;
 	// Hidden and pinned layers: positions of layers that exist, each once (v3.26.20).
@@ -236,6 +239,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		pointOfInterest: safePointOfInterest,
 		// Absent or malformed → no frame; never the previous project's.
 		format: sanitizeFormat((action.payload as any).format),
+		images: loadedImages,
 		isDirty: false,
 		projectWasLoaded: true,
 		// The file's view stands; its gaps were filled above with the defaults, never with the previous project's.

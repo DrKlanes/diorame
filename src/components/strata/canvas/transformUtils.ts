@@ -3,6 +3,7 @@ import { layoutText } from '../../../utils/textLayout';
 import { measureTextBlock, boxCorners } from '../../../utils/textMetrics';
 import { textMatrix } from '../../../utils/textTransform';
 import { paintShapeRun } from './renderShapeRun';
+import { renderImageShape } from './renderImageShape';
 
 // Bounds of the non-eraser geometry plus padding for line thickness and effects; null when there is none.
 const roughInkBounds = (shapes: Shape[]) => {
@@ -59,6 +60,9 @@ const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: numbe
 			tempCtx.fillText(line.text, 0, line.y);
 		});
 		tempCtx.restore();
+	} else if (s.type === 'image' && renderImageShape(tempCtx, s, localPoints, null)) {
+		// An imported picture paints its real pixels (its transparent margins do not count as ink); until it is decoded,
+		// its quad below stands in for it.
 	} else if (localPoints.length > 0) {
 		// Stroke rendering
 		if (s.isEraser) {
