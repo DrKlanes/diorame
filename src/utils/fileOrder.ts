@@ -1,4 +1,4 @@
-// Order of several pictures imported at once (v3.30.8): by the last number in the file name, bottom layer first
+// Order of several pictures imported at once (v3.30.9): by the last number in the file name, bottom layer first
 // («capa 1», «capa 2», «capa 10»). Names without a number go after the numbered ones, in natural order.
 const numberOf = (name: string): number | null => {
 	const runs = name.replace(/\.[^.]*$/, '').match(/\d+/g);

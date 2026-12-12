@@ -1,6 +1,6 @@
 import { composePsd } from '../utils/psdCompose';
 
-// PSD worker (v3.30.8): reads a PSD and answers with its layers as trimmed PNGs, off the main thread (ag-psd decodes
+// PSD worker (v3.30.9): reads a PSD and answers with its layers as trimmed PNGs, off the main thread (ag-psd decodes
 // synchronously). Started by utils/psdImport.ts with new Worker(new URL(...), { type: 'module' }).
 const scope = self as unknown as {
 	onmessage: ((e: MessageEvent<{ file: File }>) => void) | null;

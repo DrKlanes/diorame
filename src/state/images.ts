@@ -34,7 +34,7 @@ export function addImage(state: AppState, action: Extract<Action, { type: 'ADD_I
 }
 
 /**
- * Several pictures at once (v3.30.8), in the order given (bottom first): each one on its own layer, the first on the
+ * Several pictures at once (v3.30.9), in the order given (bottom first): each one on its own layer, the first on the
  * active layer if it is empty; those that no longer find a free layer are left out. One undo step for all.
  */
 export function addImages(state: AppState, action: Extract<Action, { type: 'ADD_IMAGES' }>): AppState {

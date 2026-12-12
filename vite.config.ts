@@ -20,7 +20,7 @@
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js'],  // ag-psd (v3.30.8): only for whoever opens a PSD
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js'],  // ag-psd (v3.30.9): only for whoever opens a PSD
           navigateFallback: '/index.html',   // SPA offline
           navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//],  // los .mp4 NUNCA caen al fallback HTML
           cleanupOutdatedCaches: true,       // purga precaches viejos al activar

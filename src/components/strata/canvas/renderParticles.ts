@@ -61,6 +61,8 @@ export type RenderParticlesOpts = {
 	z: number;
 	intensity: number;
 	type: 'circle' | 'square' | 'stroke';
+	/** Scale of every particle's radius; 1 = the original size (exact: x * 1 leaves the pixels as they were). */
+	size: number;
 };
 
 /**
@@ -91,6 +93,7 @@ export const renderParticles = (
 	let hasContent = false;
 	const pIntensity = opts.intensity;
 	const pType = opts.type;
+	const pSize = opts.size;
 	particles.forEach(p => {
 		p.x += p.vx; p.y += p.vy; p.rotation += p.rotationSpeed;
 		if (p.x > 1500) p.x = -1500; else if (p.x < -1500) p.x = 1500;
@@ -106,17 +109,17 @@ export const renderParticles = (
 
 				if (pType === 'circle') {
 					layerCtx.beginPath();
-					layerCtx.arc(proj.x, proj.y, p.r * proj.scale, 0, Math.PI * 2);
+					layerCtx.arc(proj.x, proj.y, p.r * pSize * proj.scale, 0, Math.PI * 2);
 					layerCtx.fill();
 				} else {
 					layerCtx.save();
 					layerCtx.translate(proj.x, proj.y);
 					layerCtx.rotate(p.rotation);
 					if (pType === 'square') {
-						const s = p.r * proj.scale * 2;
+						const s = p.r * pSize * proj.scale * 2;
 						layerCtx.fillRect(-s/2, -s/2, s, s);
 					} else {
-						const s = p.r * proj.scale;
+						const s = p.r * pSize * proj.scale;
 						layerCtx.beginPath();
 						if (p.strokeShape.length) {
 							layerCtx.moveTo(p.strokeShape[0].x * s, p.strokeShape[0].y * s);

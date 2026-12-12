@@ -517,6 +517,10 @@ export const en: Dictionary = {
 	'fx.particles.circle': 'Circle',
 	'fx.particles.square': 'Square',
 	'fx.particles.stroke': 'Stroke',
+	'fx.particles.size.fine': 'Fine',
+	'fx.particles.size.small': 'Small',
+	'fx.particles.size.medium': 'Medium',
+	'fx.particles.size.large': 'Large',
 
 	// Dynamic labels
 	'fx.dof.layerDynamic': 'Layer {n}',

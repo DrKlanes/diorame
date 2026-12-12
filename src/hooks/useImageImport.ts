@@ -34,7 +34,7 @@ function roomFor(s: AppState): { images: number; layers: number } {
  * the active layer if it is empty, else onto a new layer on top (one undo step), centred in the view, and the Move tool
  * is picked so it can be placed at once. A picture with no transparency gets a toast offering to remove its background
  * (modals/ImageAdjustPanel.tsx, v3.30.2; automatic, no AI; one undo step).
- * v3.30.8: several pictures at once (ADD_IMAGES: one layer each, ordered by the number in the name, one undo step), and
+ * v3.30.9: several pictures at once (ADD_IMAGES: one layer each, ordered by the number in the name, one undo step), and
  * a PSD, whose top-level layers and groups come in as pictures in register (utils/psdCompose.ts); more than 10 → warning.
  */
 export function useImageImport() {
@@ -123,7 +123,7 @@ export function useImageImport() {
 		// A PSD comes in alone: its layers are the import.
 		const psd = files.find(isPsdFile);
 		if (psd) { await importPsd(psd); return; }
-		// Several at once (v3.30.8): by the number in the name, 1 at the bottom; those that do not fit are left out.
+		// Several at once (v3.30.9): by the number in the name, 1 at the bottom; those that do not fit are left out.
 		const ordered = byFileNumber(files);
 		const fit = Math.min(room.images, room.layers);
 		const taken = ordered.slice(0, fit), left = ordered.slice(fit);
