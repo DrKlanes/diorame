@@ -1,5 +1,5 @@
-// The lens mesh of an imported picture (v3.30.7): every screen pixel under the picture is painted by exactly ONE
-// triangle. Until v3.30.6 each triangle's clip grew 0.6 px so neighbours overlapped; where the picture is
+// The lens mesh of an imported picture (v3.30.10): every screen pixel under the picture is painted by exactly ONE
+// triangle. Until v3.30.9 each triangle's clip grew 0.6 px so neighbours overlapped; where the picture is
 // semi-transparent the overlap was painted twice and the grid showed (dark background + glow, soft alpha).
 //
 // No canvas in Node: a fake context records each triangle's clip path and the test counts, for every pixel centre,
@@ -74,7 +74,7 @@ function coverage(k: number, scale: number) {
 	return { triangles: clips.length, inside, twice, missed };
 }
 
-describe('lens mesh of an imported picture (v3.30.7)', () => {
+describe('lens mesh of an imported picture (v3.30.10)', () => {
 	it.each([[-0.5, 1], [0.3, 1], [-0.4, 1.5], [0.15, 2]])('k %s, DPR %s: one triangle per pixel, no gaps', (k, scale) => {
 		const r = coverage(k, scale);
 		expect(r.triangles).toBeGreaterThanOrEqual(32);

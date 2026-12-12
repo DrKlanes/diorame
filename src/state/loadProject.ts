@@ -239,6 +239,9 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		pointOfInterest: safePointOfInterest,
 		// Absent or malformed → no frame; never the previous project's.
 		format: sanitizeFormat((action.payload as any).format),
+		// CINEMA's frame (v3.30.7; a project opens in DRAW). A file from before (no `cinemaFormat`) had one frame for both
+		// modes: CINEMA starts with a copy of it, as it looked when saved, and from then on each mode keeps its own.
+		otherFormat: sanitizeFormat('cinemaFormat' in (action.payload as any) ? (action.payload as any).cinemaFormat : (action.payload as any).format),
 		images: loadedImages,
 		isDirty: false,
 		projectWasLoaded: true,

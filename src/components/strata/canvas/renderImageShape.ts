@@ -20,7 +20,7 @@ const RING = 4;
  * Paints an imported picture (v3.30.0) from its four projected corners (TL, TR, BR, BL). A layer's projection is affine
  * (scale, rotation, offset), so the picture is one drawImage under the matrix fitted to the corners: their mean edges,
  * exact for a parallelogram. When the projection bends (lens distortion in CINEMA and Plana: each point pushed by its
- * distance to the lens centre) and `mesh` is given, the picture is drawn as a grid of triangles (4–12 cells a side since v3.30.5, by its size on screen and how much it bends; v3.30.2: halved copies when it is drawn small; v3.30.7: each screen pixel painted by exactly one triangle) whose
+ * distance to the lens centre) and `mesh` is given, the picture is drawn as a grid of triangles (4–12 cells a side since v3.30.5, by its size on screen and how much it bends; v3.30.2: halved copies when it is drawn small; v3.30.10: each screen pixel painted by exactly one triangle) whose
  * vertices go through the same projection as the strokes, so it curves with them (v3.30.1). Erasers, draw inside /
  * behind and the ink texture act on it through the layer canvas, like on any shape.
  *
@@ -176,7 +176,7 @@ function edgeX(p: number, q: number, yc: number): number {
 
 // Adds to the path the pixels whose centres fall in the triangle (device pixels, half-open on every side), as one
 // outline along pixel edges. Neighbours tile the plane with no pixel shared and none missed, and an outline on pixel
-// edges has no antialiasing: each pixel is painted once, at full coverage, by one triangle (v3.30.7).
+// edges has no antialiasing: each pixel is painted once, at full coverage, by one triangle (v3.30.10).
 function stairs(ctx: CanvasRenderingContext2D, a: number, b: number, c: number, rows: number, cols: number): boolean {
 	if (Math.max(gx[a], gx[b], gx[c]) < 0 || Math.min(gx[a], gx[b], gx[c]) > cols) return false;
 	// Sort by height: t on top, m in the middle, d at the bottom.
