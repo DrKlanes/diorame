@@ -3,7 +3,7 @@ import { supportsCanvasFilter } from '../../../utils/browserCapabilities';
 import { applyBlurCompat, isBlurCompatForced } from './blurCompat';
 
 // WebKit/iPadOS silently ignores ctx.filter → blur via downscale/upscale instead.
-const useNativeBlur = (): boolean => supportsCanvasFilter() && !isBlurCompatForced();
+export const useNativeBlur = (): boolean => supportsCanvasFilter() && !isBlurCompatForced();
 
 // ─── Riso+ PNG texture singleton ─────────────────────────────────────
 // Lazy-loaded grayscale texture for organic paper wear.
@@ -123,25 +123,7 @@ export const applyGlow = (
 	offCtx.restore();
 };
 
-/**
- * Composites the helper canvas onto the offscreen canvas with optional DoF blur.
- * Always called — dofBlur=0 means a plain draw with no blur.
- */
-export const applyDoFBlur = (
-	offCtx: CanvasRenderingContext2D,
-	helperCanvas: HTMLCanvasElement,
-	dofBlur: number
-): void => {
-	offCtx.save();
-	if (dofBlur > 0.5 && !useNativeBlur()) {
-		applyBlurCompat(offCtx, helperCanvas, dofBlur, helperCanvas.width, helperCanvas.height);
-	} else {
-		if (dofBlur > 0.5) offCtx.filter = `blur(${dofBlur}px)`;
-		offCtx.drawImage(helperCanvas, 0, 0);
-	}
-	offCtx.restore();
-	offCtx.filter = 'none';
-};
+// applyDoFBlur: canvas/dofBlur.ts since v3.30.4 (with the edges clamped).
 
 // ─── Final composition effects (called after the layer loop) ─────────────────
 

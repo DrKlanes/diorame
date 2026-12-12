@@ -1,4 +1,5 @@
-import { applyFog, applyGlow, applyDoFBlur } from './postProcessing';
+import { applyFog, applyGlow } from './postProcessing';
+import { applyDoFBlur } from './dofBlur';
 import { processPixelArt } from './PixelArtProcessor';
 import { addDofLayer, type DofPrintFrame } from './dofOverPrint';
 

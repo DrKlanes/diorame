@@ -203,6 +203,11 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **Sin probar en iPad** [POR CONFIRMAR]: memoria con 6 imágenes de 2048 px (~100 MB decodificadas) y coste del autoguardado con imágenes grandes.
 - **Apps antiguas** abren un `.dior` con imágenes y pintan cada una como un cuadrilátero de su color (el campo `images` se ignora). Si lo guardan, las imágenes se pierden; desde v3.30.2 la app nueva lo avisa al abrirlo. Afecta solo a una PWA sin actualizar.
 
+## DoF con los bordes prolongados (v3.30.4): abierto
+
+- **Coste en iPad sin medir.** El arreglo del marco claro copia cada capa desenfocada en un lienzo algo mayor antes de desenfocarla: una pasada de copia más por capa y un desenfoque sobre un área ~15–30 % mayor (según el radio). En CPU sin GPU, +15–20 % del frame con DoF en todas las capas. Si el iPad se atasca más con DoF, medir con `?srdebug=1` antes y después y, si hace falta, limitar el margen a las exportaciones.
+- **El resplandor (Glow) no se ha tocado:** su desenfoque también se desvanece en los bordes, pero es luz añadida (se ve como menos brillo en el borde, no como un marco claro). Mirarlo si Moisés lo nota.
+
 ## Desenfoque superior de iOS 26 en la PWA del iPad — decidido dejarlo (12 dic 2026)
 
 **Estado:** documentado, sin programar. Decisión de Moisés: no es bloqueante, se deja como está.

@@ -1,4 +1,4 @@
-import { applyDoFBlur } from './postProcessing';
+import { applyDoFBlur } from './dofBlur';
 
 // DoF over Super Riso (docs/dof-over-super-riso-proposal.md option A, Moisés's GO). Behind ?dofprint=1 in v3.29.11; the
 // default with Super Riso since v3.29.13 (approved by Moisés on PC). ?dofprint=0 brings back the old order (DoF under

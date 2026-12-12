@@ -11,7 +11,7 @@
 // derivative): effective sigma ≈ 0.68 · totalDownscale. Inverting it makes
 // `radius` mean the same thing on both paths, so a scene looks the same on
 // desktop and iPad. Re-measure before changing the resampling structure.
-const BLUR_COMPAT_K = 0.68;
+export const BLUR_COMPAT_K = 0.68;
 
 // Mips below this get too coarse to reconstruct cleanly.
 const MIN_MIP = 2;
