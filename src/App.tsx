@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
-import { get, del } from 'idb-keyval';
+import { del } from 'idb-keyval';
+import { readAutosave } from './utils/autosaveImages';
 import { StrataProvider, useStrata } from './components/strata/StrataContext';
 import { StrataCanvas } from './components/strata/StrataCanvas';
 import { ControlsV2 } from './components/strata/ControlsV2';
@@ -44,7 +45,7 @@ function AppContent() {
 
   // Leer autosave al montar (si existe)
   useEffect(() => {
-    get(AUTOSAVE_KEY)
+    readAutosave(AUTOSAVE_KEY)
       .then(data => { if (data) setAutosaveData(data); })
       .catch(() => {});
   }, []);

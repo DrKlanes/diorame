@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { set } from 'idb-keyval';
 import { useStrata } from '../components/strata/StrataContext';
 import { buildAutosaveData } from '../utils/diorPayload';
+import { writeAutosave } from '../utils/autosaveImages';
 
 export const AUTOSAVE_KEY = 'diorame-autosave-v1';
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
@@ -85,7 +85,8 @@ export function useAutoSave() {
 		try {
 			// Re-check suspended después del await por si cambió mientras esperaba
 			if (suspendedRef.current) return;
-			await set(AUTOSAVE_KEY, data);
+			// Pictures under their own keys, each written once (utils/autosaveImages.ts, v3.30.5).
+			await writeAutosave(AUTOSAVE_KEY, data);
 			lastWrittenRef.current = currentState;
 		} catch (err) {
 			console.warn('[autosave] set failed:', err);

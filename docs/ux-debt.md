@@ -191,7 +191,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **iPad sin medir.** El barrido no añade pasadas (el DoF por capa ya cuesta lo que cuesta; aquí solo se mueve su plano), pero con Super Riso cada tirón cuenta como movimiento y los dispositivos de vista previa bajan a calidad de vista previa mientras dura, como con la cámara en marcha.
 - **Velocidad de Cine.** El reloj del barrido es el de la cámara en mano (segundos reales), no se escala con la velocidad del preset: «Tiempo por capa» es la única perilla. Decisión a revisar si Moisés prefiere que la velocidad también lo acelere.
 
-## Imágenes importadas (v3.30.0–3.30.2): lo que queda abierto
+## Imágenes importadas (v3.30.0–3.30.5): lo que queda abierto
 
 **Estado:** en una rama, pendiente de la revisión de Moisés en local. Detalle técnico: REFERENCE.md §6 «Imported images».
 
@@ -200,7 +200,9 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
 - **Margen del chunk principal:** resuelto en v3.30.2: React va a su propio chunk (`manualChunks`) y el principal queda en ~0,9 MB, con ~135 KB de margen hasta el límite de 1 MB de la guardia.
 - **Quitar fondo y recortar** (panel desde v3.30.2): tolerancia, huecos interiores, migas y recorte. Queda: «Huecos interiores» no distingue el papel de un pendiente del blanco de un ojo (los dos son del color del fondo); la goma sigue siendo la herramienta fina. Tras recargar el dibujo, el panel trabaja sobre la imagen ya recortada (el original no se guarda en el `.dior`, para no duplicar su peso). Sin construir: «tinta sobre papel» (alfa por luminancia frente al papel, para escaneos con sombras). Los bordes de inicio resuelven lo que toca el marco (una camiseta cortada por abajo), no una zona del color del fondo que toque un borde por el que sí entra el fondo: para eso, la goma o una variante «tocar para proteger» (sin construir). La vista previa enseña el corte de la imagen entera al soltar los ajustes (~0,4 s en PC con 2048 px; en iPad sin medir).
-- **Sin probar en iPad** [POR CONFIRMAR]: memoria con 6 imágenes de 2048 px (~100 MB decodificadas) y coste del autoguardado con imágenes grandes.
+- **Sin probar en iPad** [POR CONFIRMAR]: memoria con 6 imágenes de 2048 px (~100 MB decodificadas) y coste de la malla con la lente.
+- **Coste con la lente (v3.30.5):** seis imágenes de 2048 px con la lente al máximo, 73 ms por fotograma en Chrome sin GPU (tope de malla 12; con 24 eran 142). Con GPU sin medir: si en el PC de Moisés pasa de ~16 ms, siguientes pasos baratos: saltarse los triángulos fuera de pantalla, o bajar la malla mientras la cámara se mueve.
+- **Autoguardado con imágenes (v3.30.5):** cada imagen va con su propia clave y se escribe una vez; el registro clona como sin imágenes. Si se descarta el autoguardado (o se guarda el archivo), las claves de las imágenes quedan en IndexedDB hasta la siguiente escritura, que borra las que nadie usa.
 - **Apps antiguas** abren un `.dior` con imágenes y pintan cada una como un cuadrilátero de su color (el campo `images` se ignora). Si lo guardan, las imágenes se pierden; desde v3.30.2 la app nueva lo avisa al abrirlo. Afecta solo a una PWA sin actualizar.
 
 ## DoF con los bordes prolongados (v3.30.4): abierto
