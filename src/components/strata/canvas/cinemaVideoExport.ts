@@ -13,6 +13,7 @@ import type { TranslationParams } from '../../../i18n';
 import type { Waypoint } from '../../../types/strataTypes';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { frameInView } from '../../../utils/formatFrame';
+import type { OrbitTake } from './orbitTake';
 
 type TFunction = (key: string, params?: TranslationParams) => string;
 
@@ -21,6 +22,8 @@ export type CinemaVideoRequest = {
 	long: number; fps: number; duration: number; loops: number; start: VideoStart; framing: VideoFraming; quality: VideoQuality;
 	/** Pixel art (v3.30.11): the clip is the view (or the frame) × this whole factor, not `long`. */
 	pixelFactor?: number;
+	/** «Grabar toma» (v3.31.0, orbitTake.ts): the artist's take; the clip lasts the take. */
+	take?: OrbitTake;
 };
 
 /** Flat view with a frame (v3.29.16): the clip is the Formato frame or the view, like the PNG's «Encuadre». */
@@ -69,6 +72,7 @@ export async function exportAsCinemaVideo(
 			scale: k,
 			live,
 			rect,
+			take: request.take,
 			signal: controller.signal,
 			onProgress: info => timelapseProgress.update(info),
 		});
@@ -77,7 +81,7 @@ export async function exportAsCinemaVideo(
 		downloadBlob(blob, `${projectFileStem(displayName)}.mp4`);
 		exportSuccessToast(t, t('toast.export.video.successTitle'), t('toast.export.video.successDesc'), 2500);
 		playSound('success');
-		analytics.exported(options.state.isAnimationMode ? 'video_animation' : 'video', options.state.mode);
+		analytics.exported(request.take ? 'video_take' : options.state.isAnimationMode ? 'video_animation' : 'video', options.state.mode);
 	} catch (e) {
 		if (e instanceof DOMException && e.name === 'AbortError') {
 			toast(t('toast.export.video.canceled'), { duration: 2000 });

@@ -8,6 +8,7 @@ import type { GizmoHandles } from './drawGizmo';
 import type { AppState, Waypoint } from '../../../types/strataTypes';
 import type { Rect } from '../../../utils/formatFrame';
 import { isTouchDevice } from '../../../utils/formatExport';
+import { takeAt, type OrbitTake } from './orbitTake';
 
 // CINEMA video rendered frame by frame (v3.29.9, docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
 // in its own canvases and refs, on a virtual clock — no dropped frames, Super Riso at export quality, any size — encoded
@@ -45,6 +46,9 @@ export type CinemaVideoOptions = {
 	scale?: number;
 	/** Flat view, «Encuadre: Formato» (v3.29.16): the frame in the active plane (frameInView); width × height has its aspect. */
 	rect?: Rect;
+	/** «Grabar toma» (v3.31.0, orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
+	 * and `loops` are ignored, the clip lasts the take. */
+	take?: OrbitTake;
 	signal?: AbortSignal;
 	onProgress?: (p: { done: number; total: number; fraction: number; etaMs: number | null }) => void;
 };
@@ -137,9 +141,11 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const scale = o.scale ?? (r ? o.width / r.w : o.width / options.w);
 	const vw = r ? (o.width + 0.5) / scale : options.w;
 	const vh = r ? (o.height + 0.5) / scale : options.h;
-	const base: AppState = r ? { ...options.state, drawingZoom: 1, drawingPan: { x: -vw / 2 - r.x, y: -vh / 2 - r.y } } : options.state;
-	const total = videoFrameCount(base, o.fps, o.duration, o.loops);
-	const cycle = base.isAnimationMode ? flipbookCycle(base) : [];
+	const take = o.take;
+	const base: AppState = take ? takeAt(take, 0).state : r ? { ...options.state, drawingZoom: 1, drawingPan: { x: -vw / 2 - r.x, y: -vh / 2 - r.y } } : options.state;
+	const total = take ? Math.max(1, Math.round(take.durationMs / 1000 * o.fps)) : videoFrameCount(base, o.fps, o.duration, o.loops);
+	// A take keeps the flipbook frame the artist saw in each live frame.
+	const cycle = base.isAnimationMode && !take ? flipbookCycle(base) : [];
 	const waypoints = options.waypoints ?? [];
 
 	const exportCanvas = document.createElement('canvas');
@@ -149,11 +155,10 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const composition = document.createElement('canvas');
 	const pixel = document.createElement('canvas');
 	pixel.width = 1; pixel.height = 1;
-	// Pixel art (v3.30.11): the art-pixel buffer gets its context HERE, without willReadFrequently, so it lives on the GPU
-	// like the layer canvas. processPixelArt asks for willReadFrequently, but a canvas keeps its first context: the
-	// downscale and the upscale stay on the GPU and only the small buffer (1 / (size·k)² of the layer) is read back and
-	// uploaded, instead of the whole layer every layer of every frame. Same sampling, same pixels (checked on the clip).
-	pixel.getContext('2d');
+	// Pixel art: the art-pixel buffer gets NO context here. processPixelArt asks for willReadFrequently, as in the live
+	// view, and that must be its first context: read through a GPU context (v3.30.11 did), Chrome ends up creating every
+	// later 2D canvas of the page on the CPU until reload (the next export took 4× as long) and the bytes read differ
+	// from the live view's. Measured: docs/ux-debt.md, «Velocidad del vídeo de CINE».
 	// The encoder reads a 1:1 copy, never a canvas the pipeline renders into (timelapse.ts, measured in Chrome).
 	const feed = document.createElement('canvas');
 	feed.width = o.width;
@@ -161,10 +166,10 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const feedCtx = feed.getContext('2d', { alpha: false })!;
 
 	// Persistent across frames, as in the live loop.
-	const fromNow = o.start === 'now';
+	const fromNow = o.start === 'now' && !take;
 	const accumulatedTimeRef = { current: fromNow ? o.live.accumulatedTime : 0 };
 	const accumulatedHandheldTimeRef = { current: fromNow ? o.live.accumulatedHandheldTime : 0 };
-	const orbitRef = { current: videoOrbit(o.live.orbit) };
+	const orbitRef = { current: take ? takeAt(take, 0).orbit : videoOrbit(o.live.orbit) };
 	const step = 1000 / o.fps;
 	let clock = 0;
 
@@ -194,7 +199,12 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 		for (let i = 0; i < total; i++) {
 			if (o.signal?.aborted) throw aborted();
 			const seconds = i / o.fps;
-			const frameState: AppState = cycle.length > 0
+			// The camera drawn in frame i is the one the previous render's tick computed: the orbit is set one frame ahead.
+			const at = take ? takeAt(take, seconds * 1000) : null;
+			if (take) orbitRef.current = takeAt(take, (i + 1) / o.fps * 1000).orbit;
+			const frameState: AppState = at
+				? (at.state.isAnimationMode ? { ...at.state, isAnimationPlaying: false, isOnionSkinEnabled: false } : at.state)
+				: cycle.length > 0
 				? { ...base, currentLayerIndex: cycle[Math.floor(seconds * base.animationFramerate) % cycle.length], isAnimationPlaying: false, isOnionSkinEnabled: false }
 				: base;
 			// The wiggle ticks at 4 Hz in the live view (as animationExportRender does for GIF frames).

@@ -25,23 +25,28 @@ interface ExportPrimaryProps {
 	disabled?: boolean;
 	dark: boolean;
 	onExport: () => void;
+	/** A second action under the main one (v3.31.0, «Grabar toma»): outlined instead of filled. */
+	secondary?: boolean;
 }
 
 /**
  * The single action of a Captura section: DiButton «brand» (the design system's purple fill) at full width, with the
  * summary of what will be written under it. role="option" so the popover's arrow/Tab navigation reaches it.
  */
-export function ExportPrimary({ label, summary, disabled = false, dark, onExport }: ExportPrimaryProps) {
+const PRIMARY_CLASS = "w-full h-9 scale-100 hover:scale-100 rounded-full text-[13px] font-semibold";
+const SECONDARY_CLASS = "w-full h-9 rounded-full text-[13px] font-semibold border-[#9a0ff9] text-[#9a0ff9] bg-transparent hover:bg-[#9a0ff9]/10";
+
+export function ExportPrimary({ label, summary, disabled = false, dark, onExport, secondary = false }: ExportPrimaryProps) {
 	return (
 		<div style={{ padding: '6px 10px 4px' }}>
 			<DiButton
-				variant="brand"
+				variant={secondary ? 'outline' : 'brand'}
 				role="option"
 				aria-disabled={disabled}
 				disabled={disabled}
 				onClick={onExport}
 				onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}
-				className="w-full h-9 scale-100 hover:scale-100 rounded-full text-[13px] font-semibold"
+				className={secondary ? SECONDARY_CLASS : PRIMARY_CLASS}
 			>
 				{label}
 			</DiButton>
