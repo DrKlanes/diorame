@@ -29,7 +29,7 @@ const GRACE_MS = 500;
 // A PNG being encoded (exportHandlers.ts). canvas.toBlob encodes in the browser's idle time, and in CINEMA the view
 // repaints every tick and leaves none: Chrome then waits a full second before encoding, or starts and crawls for up
 // to 7 (measured 13 Dec 2026: ~1.15 s per PNG, 70 ms of it encoding). Nothing repaints while one is pending; the
-// view resumes by itself. ?pngpause=0 keeps it painting, as before.
+// view resumes by itself. ?pngpause=0 keeps it painting, as before. GO Moisés, 13 Dec 2026.
 const PNG_PAUSE = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pngpause') !== '0';
 let pngEncodes = 0;
 /** Call right before canvas.toBlob; call what it returns as soon as the blob (or the failure) is back. */
