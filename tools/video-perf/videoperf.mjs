@@ -7,6 +7,8 @@
 // --fx: the example scene loaded as a .dior with these FX switched on (one run of each kind per variant); base = as it
 // comes. Super Riso goes with its default settings (Riso).
 // FREE_X: x of the Free camera in the CameraBar (388 with the example; a project whose bar differs, e.g. 361).
+// --viewport WxH: page size (default 1366x1024). --repeat N: clip exported N times in a row in the same page, with the
+// progress curve [s, frames done, JS heap MB] of each, to catch a slowdown between runs.
 // --dior <path>: a real .dior instead (copied, never written; fx «file», its own FX and, for clip, its own camera).
 //
 // take        «Grabar toma» in the Free camera: a drag of --secs seconds, then Stop.
@@ -30,6 +32,8 @@ const runs = arg('--runs', 'take,take-paused,clip,clip-paused').split(',');
 const long = +arg('--long', 1920), fps = +arg('--fps', 30), secs = +arg('--secs', 5);
 const quality = arg('--quality', 'standard'), factor = +arg('--factor', 1);
 const userDior = arg('--dior', null);   // a real .dior (read only, copied to the throwaway profile), FX as saved in it
+const [VW, VH] = arg('--viewport', '1366x1024').split('x').map(Number);   // the page size (the video size with pixel art follows it)
+const repeat = +arg('--repeat', 1);   // clip: export N times in a row in the SAME page (a slowdown between runs shows up here)
 const fxList = arg('--fx', userDior ? 'file' : 'base').split(',');
 const FX = {
 	base: {}, glow: { glow: true }, dof: { dof: true }, riso: { riso: true }, superriso: { superRiso: true }, pixel: { pixelArt: true },
@@ -54,7 +58,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function run(kind, fx) {
 	const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dio-videoperf-'));
 	const browser = await puppeteer.launch({ executablePath: CHROME, headless: process.env.VIDEOPERF_HEADLESS === '1', userDataDir: profile,
-		args: ['--no-first-run', '--window-size=1400,1120', '--lang=en-US'].concat((process.env.VIDEOPERF_ARGS || '').split(' ').filter(Boolean)), defaultViewport: { width: 1366, height: 1024, deviceScaleFactor: 1 } });
+		args: ['--no-first-run', `--window-size=${VW + 34},${VH + 96}`, '--lang=en-US'].concat((process.env.VIDEOPERF_ARGS || '').split(' ').filter(Boolean)), defaultViewport: { width: VW, height: VH, deviceScaleFactor: 1 } });
 	try {
 		await (await browser.target().createCDPSession()).send('Browser.setDownloadBehavior', { behavior: 'deny' });
 		const page = await browser.newPage();
@@ -100,12 +104,23 @@ async function run(kind, fx) {
 			if (paused) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
 			return await finish(page, cdp, t0, kind + ':' + fx, gpu);
 		}
-		const cdp = await page.createCDPSession(); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start');
-		await page.evaluate(() => { Object.keys(window.__reads).forEach(k => { window.__reads[k] = 0; }); });
-		t0 = await page.evaluate(() => performance.now());
-		await clickText('Export video');
-		if (paused) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
-		return await finish(page, cdp, t0, kind + ':' + fx, gpu);
+		const out = [];
+		for (let rep = 0; rep < repeat; rep++) {
+			if (rep > 0) {   // the menu closed with the export: open it again by its shortcut, as a person would
+				await sleep(3000);
+				await page.keyboard.down('Control'); await page.keyboard.press('KeyE'); await page.keyboard.up('Control'); await sleep(800);
+				await clickText('Video'); await sleep(1200);
+			}
+			const cdp = await page.createCDPSession(); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start');
+			await page.evaluate(() => { Object.keys(window.__reads).forEach(k => { window.__reads[k] = 0; }); window.__done = null; });
+			t0 = await page.evaluate(() => performance.now());
+			await clickText('Export video');
+			if (paused) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+			const res = await finish(page, cdp, t0, kind + ':' + fx + (repeat > 1 ? ' #' + (rep + 1) : ''), gpu);
+			if (repeat === 1) return res;
+			console.log(JSON.stringify(res, null, 1)); out.push({ run: rep + 1, msPerFrame: res.msPerFrame, curve: res.curve });
+		}
+		return { kind: kind + ':' + fx, repeats: out };
 	} finally {
 		await browser.close().catch(() => {});
 		try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) {}
@@ -113,12 +128,13 @@ async function run(kind, fx) {
 }
 
 async function finish(page, cdp, t0, kind, gpu) {
-	let frames = null;
+	let frames = null; const curve = []; let lastAt = 0;
 	const deadline = Date.now() + 15 * 60000;
 	while (true) {
 		if (Date.now() > deadline) throw new Error('render did not finish in 15 min (last total seen: ' + frames + ')');
-		const st = await page.evaluate(() => ({ done: !!window.__done, f: (document.body.innerText.match(/(\d+) \/ (\d+) (frames|fotogramas)/) || [])[2] || null }));
+		const st = await page.evaluate(() => { const m = document.body.innerText.match(/(\d+) \/ (\d+) (frames|fotogramas)/) || []; return { done: !!window.__done, n: m[1] ? +m[1] : null, f: m[2] || null, now: performance.now(), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null }; });
 		if (st.f) frames = +st.f;
+		if (st.n != null && st.now - lastAt > 2000) { lastAt = st.now; curve.push([Math.round((st.now - t0) / 1000), st.n, st.heap]); }   // [s, frames done, JS heap MB]
 		if (st.done) break;
 		await sleep(150);
 	}
@@ -136,7 +152,7 @@ async function finish(page, cdp, t0, kind, gpu) {
 	});
 	const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${Math.round(v)} ${k}`);
 	return { kind, gpu, renderMs: Math.round(ms), bytes: done.bytes, frames, msPerFrame: frames ? Math.round(ms / frames) : null,
-		reads: Object.fromEntries(Object.entries(reads).map(([k, v]) => [k, Math.round(v)])), profiledMs: Math.round(total), self: top(self, 20), inclusive: top(incl, 30) };
+		curve, reads: Object.fromEntries(Object.entries(reads).map(([k, v]) => [k, Math.round(v)])), profiledMs: Math.round(total), self: top(self, 20), inclusive: top(incl, 30) };
 }
 
 for (const fx of fxList) for (const kind of runs) {
