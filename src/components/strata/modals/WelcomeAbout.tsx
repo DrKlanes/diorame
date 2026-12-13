@@ -75,6 +75,7 @@ export function WelcomeAbout({ dark, onBack, privacyOpen }: { dark: boolean; onB
 			</button>
 
 			<div style={{ ...text, display: 'flex', flexDirection: 'column', gap: 6 }}>
+				<div>{t('modal.welcome.noAi')}</div>
 				<div><ResourceLink href="https://apps.apple.com/pa/app/graintouch/id6740813845" mutedColor={muted}>{t('modal.welcome.graintouch')}</ResourceLink></div>
 				<div>
 					<button onClick={handleBugReport} style={{ ...toggle, textDecoration: 'underline' }}>{t('modal.welcome.bugReport.link')}</button>

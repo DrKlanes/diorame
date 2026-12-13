@@ -1661,7 +1661,11 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.3)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.4)
+
+### 3.31.4 · texto: «Sin IA generativa» (13 dic 2026)
+
+Una línea en la página «Más» de la bienvenida (`modal.welcome.noAi`, ES/EN, `WelcomeAbout.tsx`). Ni Diorame ni el Super Riso Lab usan IA generativa: ningún modelo, dependencia ni llamada a servicios de IA (verificado en `package.json`, `src/` y el Lab). La IA se usó para programar y así se dice en la FAQ de la landing. Sin cambio de píxeles. Misma declaración en la landing (FAQ + pie) y en el Lab (v23.48: «Acerca de» + pie de Salida).
 
 ### 3.31.3 · fix: tanda de la revisión independiente de v3.30.5–v3.31.2 (aprobada por Moisés, 13 dic 2026)
 

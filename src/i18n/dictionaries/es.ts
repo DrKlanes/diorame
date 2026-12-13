@@ -701,6 +701,7 @@ export const es: Dictionary = {
 	'modal.welcome.dumaker': 'por @dumaker',
 	'modal.welcome.kofi': 'Apóyame en Ko-fi',
 	'drop.openProject': 'Suelta un .dior para abrirlo, o una imagen para añadirla como capa',
+	'modal.welcome.noAi': 'Sin IA generativa en ningún punto de Diorame: ningún trazo, textura ni efecto sale de un modelo de IA. La IA me ayudó a programar la app; lo que ves en pantalla no lo genera ella.',
 	'modal.welcome.graintouch': 'Inspirado en Graintouch',
 	'modal.welcome.bugReport.link': '¿Encontraste un error? Escríbeme.',
 	'modal.welcome.shortcuts': 'Atajos de teclado',
