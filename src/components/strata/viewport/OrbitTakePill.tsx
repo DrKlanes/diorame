@@ -1,7 +1,9 @@
 import React, { useSyncExternalStore } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
-import { DiPill, DiVSep, DiActionButton, Ico, T, TYPE, dk } from '../../../design-system';
+import { DiPill, DiVSep, DiActionButton, Ico, T, TYPE, Z_INDEX, dk } from '../../../design-system';
+import { rightPanelInsets } from '../../../utils/panelLayout';
+import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { orbitTake, TAKE_MAX_SECONDS } from '../canvas/orbitTake';
 
 const clock = (ms: number) => {
@@ -18,6 +20,7 @@ export function OrbitTakePill() {
 	const status = useSyncExternalStore(orbitTake.subscribe, orbitTake.getStatus);
 	const { dark } = useTheme();
 	const { t } = useTranslation();
+	const isStandalone = useIsStandalone();
 	if (!status.recording) return null;
 	const numeric: React.CSSProperties = {
 		fontFamily: TYPE.numericValue.family, fontWeight: TYPE.numericValue.weight, fontSize: 11,
@@ -25,7 +28,7 @@ export function OrbitTakePill() {
 	};
 	return (
 		<div role="status" aria-label={t('take.recording')} style={{
-			position: 'fixed', top: 'calc(env(safe-area-inset-top, 0px) + 64px)', left: '50%', transform: 'translateX(-50%)', zIndex: 110,
+			position: 'fixed', top: rightPanelInsets(0, isStandalone).top, left: '50%', transform: 'translateX(-50%)', zIndex: Z_INDEX.takePill,
 		}}>
 			<DiPill dark={dark} padding="0 4px 0 12px" gap={6}>
 				<Ico name="record" size={14} color={T.purple} style={{ animation: 'ico-pulse 1.5s ease-in-out infinite' }} />

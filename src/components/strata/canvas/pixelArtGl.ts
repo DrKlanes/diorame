@@ -47,13 +47,19 @@ const paletteFor = (depth: number): readonly number[][] | null => {
 	return null;
 };
 
-type Engine = { canvas: HTMLCanvasElement; gl: WebGL2RenderingContext; u: Record<string, WebGLUniformLocation | null>; palette: readonly number[][] | null; flat: Float32Array };
+type Engine = { canvas: HTMLCanvasElement; gl: WebGL2RenderingContext; u: Record<string, WebGLUniformLocation | null>; palette: readonly number[][] | null; flat: Float32Array; maxSize: number };
+// undefined = not tried yet (or dropped after a context loss); null = could not be created, tried again after RETRY_MS.
 let engine: Engine | null | undefined;
+let retryAt = 0;
+const RETRY_MS = 2000;
 
 function createEngine(): Engine | null {
 	const canvas = document.createElement('canvas');
 	const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
 	if (!gl) return null;
+	// A lost context (GPU reset, memory pressure on iPad) drops the engine: the next layer builds a new one instead of
+	// staying on the canvas path until the page is reloaded (v3.31.3). preventDefault lets the browser restore it.
+	canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (engine && engine.canvas === canvas) engine = undefined; });
 	const shader = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
 	const program = gl.createProgram()!;
 	gl.attachShader(program, shader(gl.VERTEX_SHADER, VS));
@@ -66,7 +72,9 @@ function createEngine(): Engine | null {
 	for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
 	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);   // the layer as the canvas holds it: premultiplied, untouched
 	const u = Object.fromEntries(['uSrc', 'uSrcSize', 'uDstSize', 'uPal', 'uPalN', 'uDScale'].map(n => [n, gl.getUniformLocation(program, n)]));
-	return { canvas, gl, u, palette: null, flat: new Float32Array(MAX_COLOURS * 3) };
+	const dims = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
+	const maxSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) as number, dims[0], dims[1]);
+	return { canvas, gl, u, palette: null, flat: new Float32Array(MAX_COLOURS * 3), maxSize };
 }
 
 /** Whether the frame's pixel art goes through the shader: the switch is on and this depth is one of the fixed palettes. */
@@ -74,14 +82,21 @@ export const pixelArtGlFor = (depth: number): boolean => ON && paletteFor(depth)
 
 /**
  * The layer's pixel art, in place, on the GPU. `sw` × `sh`: the art-pixel grid (the size of the buffer the canvas path
- * uses). False when it could not run (no WebGL2, context lost): the caller takes the canvas path.
+ * uses). False when it could not run (no WebGL2, context lost, a layer larger than the GPU's texture limit): the caller
+ * takes the canvas path for that layer.
  */
 export function processPixelArtGl(targetCtx: CanvasRenderingContext2D, w: number, h: number, sw: number, sh: number, depth: number, dither: number): boolean {
 	const palette = paletteFor(depth);
 	if (!ON || !palette) return false;
-	if (engine === undefined) engine = createEngine();
+	if (engine === undefined || (engine === null && performance.now() >= retryAt)) {
+		engine = createEngine();
+		if (!engine) retryAt = performance.now() + RETRY_MS;
+	}
 	if (!engine || engine.gl.isContextLost()) return false;
-	const { canvas, gl, u } = engine;
+	const { canvas, gl, u, maxSize } = engine;
+	// v3.31.3: a layer the GPU cannot take as a texture (an HQ export of a huge view) would upload nothing and the shader
+	// would sample the previous layer's texture: that layer goes through the canvas path instead.
+	if (targetCtx.canvas.width > maxSize || targetCtx.canvas.height > maxSize || sw > maxSize || sh > maxSize) return false;
 	if (canvas.width !== sw || canvas.height !== sh) { canvas.width = sw; canvas.height = sh; }
 	gl.viewport(0, 0, sw, sh);
 	gl.uniform1i(u.uSrc, 0);

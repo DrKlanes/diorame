@@ -34,7 +34,9 @@ interface ExportPrimaryProps {
  * summary of what will be written under it. role="option" so the popover's arrow/Tab navigation reaches it.
  */
 const PRIMARY_CLASS = "w-full h-9 scale-100 hover:scale-100 rounded-full text-[13px] font-semibold";
-const SECONDARY_CLASS = "w-full h-9 rounded-full text-[13px] font-semibold border-[#9a0ff9] text-[#9a0ff9] bg-transparent hover:bg-[#9a0ff9]/10";
+// The colour comes from T.purple (style); the hover wash stays a static class (Tailwind JIT needs literals, as in DiButton).
+const SECONDARY_CLASS = "w-full h-9 rounded-full text-[13px] font-semibold bg-transparent hover:bg-[#9a0ff9]/10";
+const SECONDARY_STYLE = { borderColor: T.purple, color: T.purple };
 
 export function ExportPrimary({ label, summary, disabled = false, dark, onExport, secondary = false }: ExportPrimaryProps) {
 	return (
@@ -47,6 +49,7 @@ export function ExportPrimary({ label, summary, disabled = false, dark, onExport
 				onClick={onExport}
 				onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); }}
 				className={secondary ? SECONDARY_CLASS : PRIMARY_CLASS}
+				style={secondary ? SECONDARY_STYLE : undefined}
 			>
 				{label}
 			</DiButton>
