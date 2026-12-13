@@ -2,7 +2,7 @@
 // profile with the machine's GPU (headful: headless Chrome may fall back to a software GPU).
 //
 //   node videoperf.mjs <appUrl> [--runs take,take-paused,clip,clip-paused] [--long 1920] [--fps 30] [--secs 5]
-//                      [--quality standard|max] [--factor 1] [--fx base,glow,dof,riso,superriso,pixel,all]
+//                      [--quality standard|max] [--factor 1] [--fx base,glow,dof,riso,superriso,xerox,stencil,pixel,all]
 //
 // --fx: the example scene loaded as a .dior with these FX switched on (one run of each kind per variant); base = as it
 // comes. Super Riso goes with its default settings (Riso).
@@ -31,11 +31,14 @@ const fxList = arg('--fx', 'base').split(',');
 const FX = {
 	base: {}, glow: { glow: true }, dof: { dof: true }, riso: { riso: true }, superriso: { superRiso: true }, pixel: { pixelArt: true },
 	all: { glow: true, dof: true, superRiso: true },
+	xerox: { superRiso: true }, stencil: { superRiso: true },
 };
+const TECHNIQUE = { xerox: 'xerox', stencil: 'stencil' };
 async function diorFor(fx, dir) {
 	if (fx === 'base') return null;
 	const d = await (await fetch(new URL('examples/diorame_onboarding.dior', appUrl))).json();
 	d.postProcessingEnabled = { ...d.postProcessingEnabled, ...FX[fx] };
+	if (TECHNIQUE[fx]) d.postProcessing = { ...d.postProcessing, superRiso: { ...(d.postProcessing.superRiso || {}), technique: TECHNIQUE[fx] } };
 	if (FX[fx].dof) d.postProcessing = { ...d.postProcessing, dof: Math.max(d.postProcessing.dof, 0.5) };
 	const f = path.join(dir, `perf-${fx}.dior`);
 	fs.writeFileSync(f, JSON.stringify(d));
