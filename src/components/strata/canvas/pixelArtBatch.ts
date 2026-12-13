@@ -12,7 +12,13 @@ import { downscaleForPixelArt, finishPixelArt, quantizePixelArt, upscalePixelArt
 //    picks: identical at 3, 4, 5 and 8 px, scattered art pixels of one layer off in 24 of 150 frames at 2 px (measured,
 //    RTX 5070 Ti, Chrome 158). Not to be made the default without proving it identical.
 // ?pixelbatch=0 turns the batch off (layer by layer, as until v3.31.0).
+// v3.31.2: off by default in WebKit (Safari, every iPad / iPhone browser). It keeps one art buffer per visible layer alive
+// until the end of the frame, and on Moisés' iPad Pro a CINEMA video through this path came out black (10 picture layers,
+// pixel art, ×2) — the canvas-memory exhaustion suspected for the earlier black video (docs/ux-debt.md). There the layer
+// by layer path of v3.31.0 is the fallback when the shader (pixelArtGl.ts) cannot run. ?pixelbatch=1 forces it on.
 const MODE = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('pixelbatch') : null;
+const isWebKit = () => typeof navigator !== 'undefined' && (/^Apple/.test(navigator.vendor) || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const ENABLED = MODE === '1' || MODE === 'atlas' || (MODE !== '0' && !isWebKit());
 
 type Settings = { depth: number; dither: number; palette: string[] };
 type Pending = { ctx: CanvasRenderingContext2D; w: number; h: number; buffer: HTMLCanvasElement | null; alpha: number; s: Settings; then: () => void };
@@ -70,7 +76,7 @@ const copyTile = (a: Atlas, data: Uint8ClampedArray, i: number, out: Uint8Clampe
 	for (let y = 0; y < sh; y++) { const o = (y0 + y) * stride + x0; out.set(data.subarray(o, o + sw * 4), y * sw * 4); }
 };
 
-export const pixelArtBatchEnabled = (): boolean => MODE !== '0';
+export const pixelArtBatchEnabled = (): boolean => ENABLED;
 
 export function createPixelArtBatch(): PixelArtBatch {
 	const pending: Pending[] = [];

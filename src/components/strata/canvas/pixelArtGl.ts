@@ -5,14 +5,10 @@ import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HAN
 // (depths 4, 6, 8, 12 and 14); any other depth, a browser without WebGL2 or a lost context take the canvas path
 // (processPixelArt). The dither can differ slightly from the canvas path (the alpha is un-premultiplied in the shader,
 // in floats): Moisés compared them and accepted it, and opened WebGL for this FX (13 Dec 2026, v3.31.1; CLAUDE.md, FX rule 5).
-// ON by default except in WebKit (Safari and every iPad / iPhone browser): there texImage2D from a 2D canvas waits for
-// the GPU (REFERENCE.md §14, the Super Riso lesson) and it is untested. ?pixelgl=0 turns it off, ?pixelgl=1 forces it
-// on (for testing on an iPad).
-const isWebKit = () => typeof navigator !== 'undefined' && (/^Apple/.test(navigator.vendor) || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-const ON = typeof window !== 'undefined' && (() => {
-	const p = new URLSearchParams(window.location.search).get('pixelgl');
-	return p === '1' || (p !== '0' && !isWebKit());
-})();
+// ON by default everywhere since v3.31.2 (v3.31.1 left WebKit out; on Moisés' iPad Pro it is the path that exports a real
+// video: without it the clip came out black). In WebKit texImage2D from a 2D canvas waits for the GPU (REFERENCE.md §14,
+// the Super Riso lesson), so there it costs a wait per layer, but no full-size read-back. ?pixelgl=0 turns it off.
+const ON = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pixelgl') !== '0';
 
 const MAX_COLOURS = 32;
 const VS = `#version 300 es
