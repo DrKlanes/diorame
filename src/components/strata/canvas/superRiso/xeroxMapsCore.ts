@@ -18,20 +18,34 @@ export const mapSize = (W0: number, H0: number, fill: boolean): [number, number]
 	return [Math.max(8, Math.round(W0 * sc)), Math.max(8, Math.round(H0 * sc))];
 };
 
+/** oklab of the byte colour (r, g, b), memoised for one map (v3.31.0): a drawing has few colours and the CINEMA video computes
+ *  the map on every frame. The same function on the same bytes: the same doubles. */
+const oklabMemo = () => {
+	const cache = new Map<number, RGB>(); let lastKey = -1, last: RGB = [0, 0, 0];
+	return (r: number, g: number, b: number): RGB => {
+		const key = (r << 16) | (g << 8) | b;
+		if (key === lastKey) return last;
+		let L = cache.get(key);
+		if (!L) { L = oklab([r / 255, g / 255, b / 255]); cache.set(key, L); }
+		lastKey = key; last = L;
+		return L;
+	};
+};
+
 export function regionCore(d: Uint8ClampedArray, w: number, h: number, { keys, srcPaper, fill, nk, cover, seed, stable = false, boxHex = null }: MapOpts): MapsData {
-	const P = oklab(srcPaper);
+	const P = oklab(srcPaper), okb = oklabMemo();
 	const id = new Int8Array(w * h).fill(-1), N = w * h;
 	if (!fill) {
 		const MK = keys.map(hx => oklab(hex2rgb(hx)));
 		for (let i = 0; i < N; i++) {
-			const L = oklab([d[i * 4] / 255, d[i * 4 + 1] / 255, d[i * 4 + 2] / 255]); const dp = Math.hypot(L[0] - P[0], L[1] - P[1], L[2] - P[2]), ch = Math.hypot(L[1], L[2]);
+			const L = okb(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); const dp = Math.hypot(L[0] - P[0], L[1] - P[1], L[2] - P[2]), ch = Math.hypot(L[1], L[2]);
 			if (!(dp > .08 && (L[0] > .32 || ch > .12))) continue; let bi = -1, bd = 1e9;
 			for (let k = 0; k < MK.length; k++) { const e0 = (MK[k][0] - L[0]) * .6, e1 = MK[k][1] - L[1], e2 = MK[k][2] - L[2]; const dd = e0 * e0 + e1 * e1 + e2 * e2; if (dd < bd) { bd = dd; bi = k; } }
 			if (bd < .045) id[i] = bi;
 		}
 	} else {
 		// line = everything clearly darker than the paper; grown 1 px to close small gaps in the stroke
-		const line = new Uint8Array(N); for (let i = 0; i < N; i++) { const L = oklab([d[i * 4] / 255, d[i * 4 + 1] / 255, d[i * 4 + 2] / 255]); line[i] = (P[0] - L[0]) > .14 ? 1 : 0; }
+		const line = new Uint8Array(N); for (let i = 0; i < N; i++) { const L = okb(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); line[i] = (P[0] - L[0]) > .14 ? 1 : 0; }
 		const ln = new Uint8Array(line); for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
 			if (!line[py * w + px]) continue; const i = py * w + px;
 			if (px > 0) ln[i - 1] = 1; if (px < w - 1) ln[i + 1] = 1; if (py > 0) ln[i - w] = 1; if (py < h - 1) ln[i + w] = 1;

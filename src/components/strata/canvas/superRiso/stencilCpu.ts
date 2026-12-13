@@ -6,6 +6,19 @@ import { oklab, hex2rgb, lin, rng, type RGB } from './inks';
 
 const s2l = (v: number) => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
 const l2s = (x: number) => x <= .0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - .055;
+// The Lab colour of a pixel seen on its source paper, memoised by colour (v3.31.0): the CINEMA video computes the maps on
+// every frame and a drawing has few distinct colours. Same expression, same result to the bit (tests/xeroxMapsMemo.test.ts).
+export const inkLabMemo = (sp: readonly number[]) => {
+	const cache = new Map<number, RGB>(); let lastKey = -1, last: RGB = [0, 0, 0];
+	return (r: number, g: number, b: number): RGB => {
+		const key = (r << 16) | (g << 8) | b;
+		if (key === lastKey) return last;
+		let L = cache.get(key);
+		if (!L) { const D = [r, g, b]; L = oklab([0, 1, 2].map(j => l2s(Math.min(1, s2l(D[j] / 255) / sp[j]))) as RGB); cache.set(key, L); }
+		lastKey = key; last = L;
+		return L;
+	};
+};
 
 /** One stencil layer, in painting order. kind: 0 tone, 1 colour zone, 2 black, 3 accent. ch: drip/bridge channel (≤ 3). */
 export type StencilLayer = { kind: number; thr?: number; key?: string; hex: string; op?: number; ch?: number };
@@ -75,9 +88,9 @@ function inkSample(src: HTMLCanvasElement, srcPaper: RGB) {
 const BG_DIST = .04;
 export function stencilTones(src: HTMLCanvasElement, srcPaper: RGB, n: number, bg: RGB | null = null): number[] {
 	const { D, w, h, sp } = inkSample(src, srcPaper), H = new Float64Array(256), Hall = new Float64Array(256);
-	const BG = bg ? oklab(bg) : null; let kept = 0;
+	const BG = bg ? oklab(bg) : null, ink = inkLabMemo(sp); let kept = 0;
 	for (let i = 0; i < w * h; i++) {
-		const L = oklab([0, 1, 2].map(j => l2s(Math.min(1, s2l(D[i * 4 + j] / 255) / sp[j]))) as RGB); const d = Math.max(0, Math.min(1, 1 - L[0] + .3 * Math.hypot(L[1], L[2])));
+		const L = ink(D[i * 4], D[i * 4 + 1], D[i * 4 + 2]); const d = Math.max(0, Math.min(1, 1 - L[0] + .3 * Math.hypot(L[1], L[2])));
 		const b = Math.min(255, (d * 256) | 0); Hall[b]++;
 		if (BG) { const R = oklab([D[i * 4] / 255, D[i * 4 + 1] / 255, D[i * 4 + 2] / 255]); if (Math.hypot(R[0] - BG[0], R[1] - BG[1], R[2] - BG[2]) < BG_DIST) continue; }
 		H[b]++; kept++;
@@ -113,7 +126,7 @@ export function stencilMaps(src: HTMLCanvasElement, o: StencilMapOpts): StencilM
 	const mmPx = printW / w;
 	const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true })!; cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0, w, h);
 	const D = cx.getImageData(0, 0, w, h).data; const sp = lin(o.srcPaper || [1, 1, 1]).map(v => Math.max(v, .02));
-	const Lab = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const c = [0, 1, 2].map(j => l2s(Math.min(1, s2l(D[i * 4 + j] / 255) / sp[j]))) as RGB; const L = oklab(c); Lab[i * 3] = L[0]; Lab[i * 3 + 1] = L[1]; Lab[i * 3 + 2] = L[2]; }
+	const Lab = new Float32Array(N * 3), ink = inkLabMemo(sp); for (let i = 0; i < N; i++) { const L = ink(D[i * 4], D[i * 4 + 1], D[i * 4 + 2]); Lab[i * 3] = L[0]; Lab[i * 3 + 1] = L[1]; Lab[i * 3 + 2] = L[2]; }
 	const kd = (i: number, K: RGB) => { const e0 = (K[0] - Lab[i * 3]) * .6, e1 = K[1] - Lab[i * 3 + 1], e2 = K[2] - Lab[i * 3 + 2]; return e0 * e0 + e1 * e1 + e2 * e2; };
 	const sig = Math.max(.3, (o.cut || 1) * .5 / mmPx);
 	const dark = new Float32Array(N); for (let i = 0; i < N; i++) dark[i] = Math.max(0, Math.min(1, 1 - Lab[i * 3] + .3 * Math.hypot(Lab[i * 3 + 1], Lab[i * 3 + 2])));
