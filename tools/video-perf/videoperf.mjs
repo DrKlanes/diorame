@@ -6,6 +6,7 @@
 //
 // --fx: the example scene loaded as a .dior with these FX switched on (one run of each kind per variant); base = as it
 // comes. Super Riso goes with its default settings (Riso).
+// --dior <path>: a real .dior instead (copied, never written; fx «file», its own FX and, for clip, its own camera).
 //
 // take        «Grabar toma» in the Free camera: a drag of --secs seconds, then Stop.
 // clip        «Exportar vídeo» of the same camera, --secs long.
@@ -27,7 +28,8 @@ const appUrl = process.argv[2] || 'http://localhost:3000/';
 const runs = arg('--runs', 'take,take-paused,clip,clip-paused').split(',');
 const long = +arg('--long', 1920), fps = +arg('--fps', 30), secs = +arg('--secs', 5);
 const quality = arg('--quality', 'standard'), factor = +arg('--factor', 1);
-const fxList = arg('--fx', 'base').split(',');
+const userDior = arg('--dior', null);   // a real .dior (read only, copied to the throwaway profile), FX as saved in it
+const fxList = arg('--fx', userDior ? 'file' : 'base').split(',');
 const FX = {
 	base: {}, glow: { glow: true }, dof: { dof: true }, riso: { riso: true }, superriso: { superRiso: true }, pixel: { pixelArt: true },
 	all: { glow: true, dof: true, superRiso: true },
@@ -36,6 +38,7 @@ const FX = {
 const TECHNIQUE = { xerox: 'xerox', stencil: 'stencil' };
 async function diorFor(fx, dir) {
 	if (fx === 'base') return null;
+	if (fx === 'file') { const f = path.join(dir, path.basename(userDior)); fs.copyFileSync(userDior, f); return f; }
 	const d = await (await fetch(new URL('examples/diorame_onboarding.dior', appUrl))).json();
 	d.postProcessingEnabled = { ...d.postProcessingEnabled, ...FX[fx] };
 	if (TECHNIQUE[fx]) d.postProcessing = { ...d.postProcessing, superRiso: { ...(d.postProcessing.superRiso || {}), technique: TECHNIQUE[fx] } };
@@ -75,10 +78,10 @@ async function run(kind, fx) {
 			await clickText('Load file'); await sleep(1500);                   // opens the gallery, which holds the .dior input
 			const input = await page.$('input[type=file][accept*="dior"]:not([multiple])');
 			if (!input) throw new Error('no .dior input');
-			await input.uploadFile(dior); await sleep(3500);
+			await input.uploadFile(dior); await sleep(fx === 'file' ? 10000 : 3500);
 		} else { await clickText('Load example scene'); await sleep(3000); }
 		await clickText('Cinema'); await sleep(1500);
-		await page.mouse.click(388, 992); await sleep(800);          // the Free camera (orbit) in the CameraBar
+		if (!(fx === 'file' && !kind.startsWith('take'))) { await page.mouse.click(388, 992); await sleep(800); }   // the Free camera (orbit); a real .dior's clip keeps its own camera
 		await page.mouse.click(1247, 32); await sleep(600);          // Export
 		await clickText('Video'); await sleep(1500);
 		const paused = kind.endsWith('-paused');
