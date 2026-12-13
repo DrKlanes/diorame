@@ -25,6 +25,20 @@ import { timelapseProgress } from './timelapseProgress';
  * Kill switch without a deploy: ?idle=0 turns it off (persisted in localStorage), ?idle=1 back on.
  */
 const GRACE_MS = 500;
+
+// A PNG being encoded (exportHandlers.ts). canvas.toBlob encodes in the browser's idle time, and in CINEMA the view
+// repaints every tick and leaves none: Chrome then waits a full second before encoding, or starts and crawls for up
+// to 7 (measured 13 Dec 2026: ~1.15 s per PNG, 70 ms of it encoding). Nothing repaints while one is pending; the
+// view resumes by itself. ?pngpause=0 keeps it painting, as before.
+const PNG_PAUSE = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pngpause') !== '0';
+let pngEncodes = 0;
+/** Call right before canvas.toBlob; call what it returns as soon as the blob (or the failure) is back. */
+export function pauseLiveViewForEncode(): () => void {
+	if (!PNG_PAUSE) return () => {};
+	pngEncodes++;
+	let done = false;
+	return () => { if (!done) { done = true; pngEncodes--; } };
+}
 const FLAG_KEY = 'diorame_idle_off';
 
 function readEnabled(): boolean {
@@ -90,6 +104,7 @@ export function createIdleGuard() {
 			// (one repaint on REQUEST_EXPORT and one on FINISH_EXPORT, both state changes).
 			// The CINEMA video (v3.31.0, GO Moisés): same reason as the timelapse, and the live view stays frozen even in CINEMA.
 			if (timelapseProgress.get()?.kind === 'video') { renderStats.reason = 'video'; return false; }
+			if (pngEncodes > 0) { renderStats.reason = 'png'; return false; }
 			const exporting = (s.isExporting || s.exportRequest) && s.exportRequest !== 'timelapse';
 			if (!IDLE_SKIP_ENABLED || s.mode !== 'drawing' || exporting || (s.isAnimationMode && s.isAnimationPlaying)) {
 				renderStats.reason = 'always';
