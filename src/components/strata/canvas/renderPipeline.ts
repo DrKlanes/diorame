@@ -28,6 +28,8 @@ import {
 	applyGrunge,
 } from './postProcessing';
 import { renderLayer } from './renderLayerBody';
+import { createPixelArtBatch, pixelArtBatchEnabled } from './pixelArtBatch';
+import { pixelArtGlFor } from './pixelArtGl';
 import { getOnionGhostZs } from '../../../utils/animationFrames';
 import { getSuperRiso } from './superRiso/flag';
 import { isSuperRisoSessionOff } from './superRiso/failure';
@@ -643,9 +645,12 @@ export function renderFrame(
 		}
 	}
 
+	// Pixel art: the layers are drawn first and their pixel art read afterwards, all at once (pixelArtBatch.ts).
+	const pixelBatch = isPixelArt && pixelArtBatchEnabled() && !pixelArtGlFor(currentState.postProcessing.pixelArtDepth ?? 4) ? createPixelArtBatch() : null;
 	renderZs.forEach(z => {
-		renderLayer(z, rc, offCtx, pfc);
+		renderLayer(z, rc, offCtx, pfc, pixelBatch);
 	});
+	pixelBatch?.flush();
 
 	// --- 3. Final Composition ---
 

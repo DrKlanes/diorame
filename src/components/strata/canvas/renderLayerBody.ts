@@ -9,7 +9,8 @@ import { renderPathShape, type PathShapeParams } from './renderPathShape';
 import { shapeWiggle } from './shapeWiggle';
 import { moveTransformPreview } from './moveTransformPreview';
 import { renderLiveStroke } from './renderLiveStroke';
-import { composeLayer } from './composeLayer';
+import { composeLayer, composeLayerStart, composeLayerEnd, type ComposeLayerOpts } from './composeLayer';
+import type { PixelArtBatch } from './pixelArtBatch';
 import { paintShapeRun } from './renderShapeRun';
 import type { RenderContext, PerFrameComputed } from './renderPipeline';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
@@ -61,6 +62,7 @@ export function renderLayer(
 	rc: RenderContext,
 	offCtx: CanvasRenderingContext2D,
 	pfc: PerFrameComputed,
+	pixelBatch?: PixelArtBatch | null,
 ): void {
 	const currentState = rc.state;
 	// renderScale (HQ export). 1 = live. The pixel-art snap grid (pSize) is in device
@@ -304,38 +306,42 @@ export function renderLayer(
 			? ensureCanvas(rc.pixelCanvasRef, Math.ceil(w / pSizeForCompose), Math.ceil(h / pSizeForCompose))
 			: null;
 
-		composeLayer(
-			layerCtx,
-			offCtx,
-			rc.helperCanvasRef.current!,
-			pixelCanvas,
-			{
-				w,
-				h,
-				scale: S,
-				shapePattern,
-				isPixelArt,
-				fxEnabled,
-				FL,
-				layerAvgZ,
-				fxFocusDist,
-				isDarkMode: currentState.isDarkMode,
-				palette: currentState.palette,
-				postProcessing: {
-					fog: currentState.postProcessing.fog,
-					pixelArtSize: currentState.postProcessing.pixelArtSize,
-					pixelArtDepth: currentState.postProcessing.pixelArtDepth,
-					pixelArtDither: currentState.postProcessing.pixelArtDither,
-					glow: currentState.postProcessing.glow,
-					dof: currentState.postProcessing.dof,
-				},
-				postProcessingEnabled: {
-					fog: currentState.postProcessingEnabled.fog,
-					glow: currentState.postProcessingEnabled.glow,
-					dof: currentState.postProcessingEnabled.dof,
-				},
-				dofPrint: pfc.dofPrint,
+		const opts: ComposeLayerOpts = {
+			w,
+			h,
+			scale: S,
+			shapePattern,
+			isPixelArt,
+			fxEnabled,
+			FL,
+			layerAvgZ,
+			fxFocusDist,
+			isDarkMode: currentState.isDarkMode,
+			palette: currentState.palette,
+			postProcessing: {
+				fog: currentState.postProcessing.fog,
+				pixelArtSize: currentState.postProcessing.pixelArtSize,
+				pixelArtDepth: currentState.postProcessing.pixelArtDepth,
+				pixelArtDither: currentState.postProcessing.pixelArtDither,
+				glow: currentState.postProcessing.glow,
+				dof: currentState.postProcessing.dof,
 			},
-		);
+			postProcessingEnabled: {
+				fog: currentState.postProcessingEnabled.fog,
+				glow: currentState.postProcessingEnabled.glow,
+				dof: currentState.postProcessingEnabled.dof,
+			},
+			dofPrint: pfc.dofPrint,
+		};
+		const helperCanvas = rc.helperCanvasRef.current!;
+		if (pixelBatch && pixelCanvas) {
+			// Pixel art of the whole frame read at once (pixelArtBatch.ts): the layer is queued, and finished after the last one.
+			composeLayerStart(layerCtx, opts);
+			pixelBatch.add(layerCtx, w, h, pixelCanvas,
+				{ depth: opts.postProcessing.pixelArtDepth ?? 4, dither: opts.postProcessing.pixelArtDither ?? 0, palette: opts.palette },
+				() => composeLayerEnd(offCtx, helperCanvas, opts));
+		} else {
+			composeLayer(layerCtx, offCtx, helperCanvas, pixelCanvas, opts);
+		}
 	}
 }

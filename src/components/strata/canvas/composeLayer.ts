@@ -1,6 +1,7 @@
 import { applyFog, applyGlow } from './postProcessing';
 import { applyDoFBlur } from './dofBlur';
 import { processPixelArt } from './PixelArtProcessor';
+import { processPixelArtGl } from './pixelArtGl';
 import { addDofLayer, type DofPrintFrame } from './dofOverPrint';
 
 export type ComposeLayerOpts = {
@@ -68,6 +69,24 @@ export const composeLayer = (
 	pixelCanvas: HTMLCanvasElement | null,
 	opts: ComposeLayerOpts,
 ): void => {
+	composeLayerStart(layerCtx, opts);
+
+	// Composition to Offscreen
+	// Apply Pixel Art per-layer to support smooth DoF on top
+	if (opts.isPixelArt && pixelCanvas) {
+		const depth = opts.postProcessing.pixelArtDepth ?? 4, dither = opts.postProcessing.pixelArtDither ?? 0;
+		// On the GPU when it can (pixelArtGl.ts, default since v3.31.1 except WebKit); otherwise the canvas path.
+		if (!processPixelArtGl(layerCtx, opts.w, opts.h, pixelCanvas.width, pixelCanvas.height, depth, dither)) {
+			processPixelArt(layerCtx, opts.w, opts.h, pixelCanvas, depth, dither, opts.palette);
+		}
+	}
+
+	composeLayerEnd(offCtx, helperCanvas, opts);
+};
+
+// The two halves of composeLayer around the pixel art, for a frame that reads all its layers' pixel art at once
+// (pixelArtBatch.ts): steps 1–2 when the layer is drawn, steps 4–6 once its pixel art is back.
+export const composeLayerStart = (layerCtx: CanvasRenderingContext2D, opts: ComposeLayerOpts): void => {
 	// Pattern Overlay (Optimized)
 	if (opts.shapePattern && !opts.isPixelArt) {
 		layerCtx.globalCompositeOperation = 'source-atop';
@@ -80,18 +99,9 @@ export const composeLayer = (
 	if (opts.fxEnabled && opts.postProcessingEnabled.fog) {
 		applyFog(layerCtx, opts.w, opts.h, opts.postProcessing.fog, opts.isDarkMode, opts.FL + opts.layerAvgZ);
 	}
+};
 
-	// Composition to Offscreen
-	// Apply Pixel Art per-layer to support smooth DoF on top
-	if (opts.isPixelArt && pixelCanvas) {
-		processPixelArt(
-			layerCtx, opts.w, opts.h, pixelCanvas,
-			opts.postProcessing.pixelArtDepth ?? 4,
-			opts.postProcessing.pixelArtDither ?? 0,
-			opts.palette
-		);
-	}
-
+export const composeLayerEnd = (offCtx: CanvasRenderingContext2D, helperCanvas: HTMLCanvasElement, opts: ComposeLayerOpts): void => {
 	const glowInt = opts.postProcessing.glow;
 	// dofBlur is in device px → ·scale once here so HQ keeps the same relative blur.
 	// This single scaled value feeds BOTH applyGlow (added to its radius) and

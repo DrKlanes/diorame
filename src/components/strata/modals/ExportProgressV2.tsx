@@ -61,12 +61,13 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 			<DiModal.Body>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
 
-					{/* Pulsing icon */}
+					{/* Blinking icon. Steps, not a fade: a continuous animation makes Chrome present every screen refresh, and each
+					    GPU read of the export (one per frame in GIF and PNG sequence) then waits for one (TimelapseProgressV2). */}
 					<Ico
 						name={icon}
 						size={16}
 						color={T.purple}
-						style={{ animation: 'ico-pulse 1.5s ease-in-out infinite' }}
+						style={{ animation: 'ico-pulse 1.5s steps(1, end) infinite' }}
 					/>
 
 					{/* Label */}
@@ -97,7 +98,7 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 							width:      waiting ? '100%' : `${pct}%`,
 							background: T.purple,
 							transition: 'width 100ms ease-out',
-							animation:  waiting ? 'ico-pulse 1.5s ease-in-out infinite' : undefined,
+							animation:  waiting ? 'ico-pulse 1.5s steps(1, end) infinite' : undefined,
 						}} />
 					</div>
 

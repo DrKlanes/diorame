@@ -13,6 +13,7 @@ import { renderFormatSnapshot, renderRectSnapshot } from './formatSnapshot';
 import { drawingBounds } from './drawingBounds';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { canvasFits, sizeForLongSide, viewScale, MAX_DIMENSION } from '../../../utils/formatExport';
+import { pauseLiveViewForEncode } from './idleGuard';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { AppMode, ExportBackground } from '../../../types/strataTypes';
 
@@ -110,6 +111,7 @@ export const exportAsPNG = (
 	const framed = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => (isFlat ? { ...o, camera: flatViewCamera(o.state) } : o);
 	// Super Riso failed while rendering (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
 	const missedSuperRiso = watchSuperRisoExport();
+	let resumeLiveView = () => {};
 	try {
 		let src: HTMLCanvasElement;
 		// DRAW: the framing resolved once into a render function — the single PNG calls it once; «Capas (ZIP)»
@@ -175,7 +177,10 @@ export const exportAsPNG = (
 		const sanitizedName = getFilenameBase(displayName);
 		// toBlob (async) instead of toDataURL: iPadOS WebKit silently drops
 		// downloads of large data: URLs. Toasts and onFinish resolve in the callback.
+		// The live view stops painting until the blob is back (idleGuard.ts): the encoder runs in idle time.
+		resumeLiveView = pauseLiveViewForEncode();
 		src.toBlob((blob) => {
+			resumeLiveView();
 			if (!blob) {
 				console.error("Export PNG failed: toBlob returned null");
 				toast.error(t('toast.export.snapshot.errorTitle'), {
@@ -192,6 +197,7 @@ export const exportAsPNG = (
 			onFinish();
 		}, 'image/png');
 	} catch (e) {
+		resumeLiveView();
 		console.error("Export PNG failed", e);
 		toast.error(t('toast.export.snapshot.errorTitle'), {
 			description: t('common.pleaseRetry'),

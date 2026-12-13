@@ -196,28 +196,49 @@ export const processPixelArt = (
 	pixelArtDither: number,
 	palette: string[]
 ): void => {
-	const sw = pixelCanvas.width;
-	const sh = pixelCanvas.height;
+	downscaleForPixelArt(targetCtx.canvas, w, h, pixelCanvas);
+	finishPixelArt(targetCtx, w, h, pixelCanvas, pixelArtDepth, pixelArtDither, palette);
+};
 
-	// willReadFrequently, and it must stay the FIRST context this canvas is asked for: the buffer is read every layer of
-	// every frame. Read through a GPU context instead (v3.30.11 did, in the video), Chrome ends up creating every later
-	// 2D canvas of the page on the CPU until reload — the second video export took 4× the first — and the bytes read are
-	// not the live view's (docs/ux-debt.md, «Velocidad del vídeo de CINE»).
-	const pCtx = pixelCanvas.getContext('2d', { willReadFrequently: true })!;
+// The three steps of processPixelArt, apart: a frame with several layers queues every reduction first and reads them
+// all afterwards, so it waits for the GPU once and not once per layer (pixelArtBatch.ts).
 
+// willReadFrequently, and it must stay the FIRST context this canvas is asked for: the buffer is read every layer of
+// every frame. Read through a GPU context instead (v3.30.11 did, in the video), Chrome ends up creating every later
+// 2D canvas of the page on the CPU until reload — the second video export took 4× the first — and the bytes read are
+// not the live view's (docs/ux-debt.md, «Velocidad del vídeo de CINE»).
+const bufferCtx = (pixelCanvas: HTMLCanvasElement) => pixelCanvas.getContext('2d', { willReadFrequently: true })!;
+
+/** The layer, reduced to its art pixels (nearest) in the buffer. */
+export const downscaleForPixelArt = (source: HTMLCanvasElement, w: number, h: number, pixelCanvas: HTMLCanvasElement): void => {
+	const pCtx = bufferCtx(pixelCanvas);
 	pCtx.imageSmoothingEnabled = false;
-	// Draw target canvas to pixel buffer (Downscale)
-	pCtx.clearRect(0, 0, sw, sh);
-	pCtx.drawImage(targetCtx.canvas, 0, 0, w, h, 0, 0, sw, sh);
+	pCtx.clearRect(0, 0, pixelCanvas.width, pixelCanvas.height);
+	pCtx.drawImage(source, 0, 0, w, h, 0, 0, pixelCanvas.width, pixelCanvas.height);
+};
 
-	const iData = pCtx.getImageData(0, 0, sw, sh);
-	quantizePixelArt(iData.data, sw, sh, pixelArtDepth, pixelArtDither, palette);
-	pCtx.putImageData(iData, 0, 0);
-
-	// Draw back (Upscale)
+/** The buffer, enlarged back over the whole layer. */
+export const upscalePixelArt = (targetCtx: CanvasRenderingContext2D, w: number, h: number, pixelCanvas: HTMLCanvasElement): void => {
 	targetCtx.save();
 	targetCtx.globalCompositeOperation = 'copy';
 	targetCtx.imageSmoothingEnabled = false;
-	targetCtx.drawImage(pixelCanvas, 0, 0, sw, sh, 0, 0, w, h);
+	targetCtx.drawImage(pixelCanvas, 0, 0, pixelCanvas.width, pixelCanvas.height, 0, 0, w, h);
 	targetCtx.restore();
+};
+
+/** Reads the buffer, gives it its colours and draws it back over the layer. */
+export const finishPixelArt = (
+	targetCtx: CanvasRenderingContext2D,
+	w: number,
+	h: number,
+	pixelCanvas: HTMLCanvasElement,
+	pixelArtDepth: number,
+	pixelArtDither: number,
+	palette: string[]
+): void => {
+	const pCtx = bufferCtx(pixelCanvas);
+	const iData = pCtx.getImageData(0, 0, pixelCanvas.width, pixelCanvas.height);
+	quantizePixelArt(iData.data, pixelCanvas.width, pixelCanvas.height, pixelArtDepth, pixelArtDither, palette);
+	pCtx.putImageData(iData, 0, 0);
+	upscalePixelArt(targetCtx, w, h, pixelCanvas);
 };
