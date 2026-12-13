@@ -37,7 +37,9 @@ export function TimelapseProgressV2({ open, dark }: TimelapseProgressV2Props) {
 		<DiModal open={open} onClose={() => {}} variant="alert" size="sm" dark={dark}>
 			<DiModal.Body>
 				<div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-					<Ico name="record" size={16} color={T.purple} style={{ animation: 'ico-pulse 1.5s ease-in-out infinite' }} />
+					{/* steps, not a fade: a continuous animation makes Chrome present every screen refresh, and each GPU read of
+					    the render then waits for one (video: 85 → 170–335 ms per frame, docs/ux-debt.md). */}
+					<Ico name="record" size={16} color={T.purple} style={{ animation: 'ico-pulse 1.5s steps(1, end) infinite' }} />
 					<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: labelColor }}>
 						{progress?.kind === 'video' ? t('modal.video.title') : t('modal.timelapse.title')}
 					</span>

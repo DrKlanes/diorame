@@ -1,37 +1,25 @@
 import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HANDHELD, PALETTE_STYLIZED } from '../pixelArtPalettes';
 
+// Bayer cell (y % 4) * 4 + (x % 4), flat.
+const BAYER_FLAT: readonly number[] = BAYER_MATRIX_4X4.flat();
+
+// Fixed-palette fast path (v3.31.0): the answer for a colour under one Bayer cell never changes while depth and dither
+// stay, so it is remembered in a direct-mapped table (key: cell << 24 | r << 16 | g << 8 | b, value: palette index).
+// A miss runs the very same search as before; the table only skips repeating it.
+const MEMO_BITS = 18;
+const memoKeys = new Int32Array(1 << MEMO_BITS).fill(-1);
+const memoVals = new Uint8Array(1 << MEMO_BITS);
+let memoFor = '';
+
 /**
- * Applies pixel art quantization and dithering to a canvas layer.
- * @param targetCtx  The layer canvas context to read from and write back to.
- * @param w          Full canvas width in CSS pixels.
- * @param h          Full canvas height in CSS pixels.
- * @param pixelCanvas Buffer canvas pre-sized to (ceil(w/pSize) × ceil(h/pSize)) by the caller.
- * @param pixelArtDepth  Depth setting (controls palette selection).
- * @param pixelArtDither Dither intensity (0 = none).
- * @param palette    Current user palette (hex strings) used for 'original' mode dithering.
+ * Quantises the art pixels in place (RGBA, straight alpha, `sw` × `sh`): ordered dither, palette / levels by depth, and
+ * the alpha made binary by the same Bayer matrix. Pure: no canvas. v3.31.0: one pass instead of two, pixels that end
+ * transparent are not mapped (their colour never reaches the canvas, which stores premultiplied alpha) and the
+ * fixed-palette search is remembered per colour; every opaque pixel gets the bytes it got before
+ * (tests/pixelArtQuantize.test.ts keeps the old loop as the reference).
  */
-export const processPixelArt = (
-	targetCtx: CanvasRenderingContext2D,
-	w: number,
-	h: number,
-	pixelCanvas: HTMLCanvasElement,
-	pixelArtDepth: number,
-	pixelArtDither: number,
-	palette: string[]
-): void => {
+export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, pixelArtDepth: number, pixelArtDither: number, palette: string[]): void {
 	const bayerMatrix4x4 = BAYER_MATRIX_4X4;
-	const sw = pixelCanvas.width;
-	const sh = pixelCanvas.height;
-
-	const pCtx = pixelCanvas.getContext('2d', { willReadFrequently: true })!;
-
-	pCtx.imageSmoothingEnabled = false;
-	// Draw target canvas to pixel buffer (Downscale)
-	pCtx.clearRect(0, 0, sw, sh);
-	pCtx.drawImage(targetCtx.canvas, 0, 0, w, h, 0, 0, sw, sh);
-
-	const iData = pCtx.getImageData(0, 0, sw, sh);
-	const d = iData.data;
 
 	// Palette Selection based on Depth (palettes imported from pixelArtPalettes.ts)
 	const depthVal = pixelArtDepth || 4;
@@ -88,13 +76,53 @@ export const processPixelArt = (
 		})
 		: null;
 
+	// Fixed palette: the table is good for this palette and this dither only.
+	const fast = mode === 'palette' && activePalette ? activePalette : null;
+	if (fast) {
+		const key = `${depthVal}|${ditherAmount}`;
+		if (key !== memoFor) { memoKeys.fill(-1); memoFor = key; }
+	}
+
 	for (let y = 0; y < sh; y++) {
 		const row = ditherAmount > 0 ? bayerMatrix4x4[y % 4] : null;
+		const alphaRow = bayerMatrix4x4[y % 4];
+		const cellRow = (y % 4) * 4;
 		for (let x = 0; x < sw; x++) {
 			const i = (y * sw + x) * 4;
 
+			// 0. Alpha for fade gradient compatibility: smooth alpha becomes ordered-dithered binary alpha. A pixel that
+			// ends transparent needs no colour.
+			const a = d[i + 3];
+			if (a === 0) continue;
+			if (a < 255) {
+				const bayerVal = alphaRow[x % 4] / 64;
+				if ((a / 255) > bayerVal) d[i + 3] = 255;
+				else { d[i + 3] = 0; continue; }
+			}
+
 			// 1. Get Original Color
 			let r = d[i], g = d[i + 1], b = d[i + 2];
+
+			if (fast) {
+				const key = ((row ? cellRow + (x % 4) : 0) << 24) | (r << 16) | (g << 8) | b;
+				const slot = Math.imul(key, 0x9E3779B1) >>> (32 - MEMO_BITS);
+				let c: number[];
+				if (memoKeys[slot] === key) c = fast[memoVals[slot]];
+				else {
+					if (row) {
+						const dScale = (32 * 0.4) * ditherAmount;
+						const noise = (row[x % 4] - 31.5) / 32 * dScale;
+						r = Math.max(0, Math.min(255, r + noise));
+						g = Math.max(0, Math.min(255, g + noise));
+						b = Math.max(0, Math.min(255, b + noise));
+					}
+					c = getClosest(r, g, b, fast);
+					memoKeys[slot] = key;
+					memoVals[slot] = fast.indexOf(c);
+				}
+				d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
+				continue;
+			}
 
 			// 2. Apply Dithering (Noise before mapping)
 			if (row) {
@@ -140,9 +168,6 @@ export const processPixelArt = (
 				const lum = 0.299 * r + 0.587 * g + 0.114 * b;
 				const val = lum > 128 ? 255 : 0;
 				d[i] = val; d[i + 1] = val; d[i + 2] = val;
-			} else if (mode === 'palette' && activePalette) {
-				const c = getClosest(r, g, b, activePalette);
-				d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2];
 			} else if (mode === 'quantize') {
 				d[i] = Math.floor(r / qStep + 0.5) * qStep;
 				d[i + 1] = Math.floor(g / qStep + 0.5) * qStep;
@@ -150,18 +175,43 @@ export const processPixelArt = (
 			}
 		}
 	}
-	pCtx.putImageData(iData, 0, 0);
+}
 
-	// 4. Quantize alpha for fade gradient compatibility
-	// Converts smooth alpha into ordered-dithered binary alpha
-	for (let j = 3; j < d.length; j += 4) {
-		if (d[j] > 0 && d[j] < 255) {
-			const pi = (j - 3) / 4;
-			const px = pi % sw, py = Math.floor(pi / sw);
-			const bayerVal = bayerMatrix4x4[py % 4][px % 4] / 64;
-			d[j] = (d[j] / 255) > bayerVal ? 255 : 0;
-		}
-	}
+/**
+ * Applies pixel art quantization and dithering to a canvas layer.
+ * @param targetCtx  The layer canvas context to read from and write back to.
+ * @param w          Full canvas width in CSS pixels.
+ * @param h          Full canvas height in CSS pixels.
+ * @param pixelCanvas Buffer canvas pre-sized to (ceil(w/pSize) × ceil(h/pSize)) by the caller.
+ * @param pixelArtDepth  Depth setting (controls palette selection).
+ * @param pixelArtDither Dither intensity (0 = none).
+ * @param palette    Current user palette (hex strings) used for 'original' mode dithering.
+ */
+export const processPixelArt = (
+	targetCtx: CanvasRenderingContext2D,
+	w: number,
+	h: number,
+	pixelCanvas: HTMLCanvasElement,
+	pixelArtDepth: number,
+	pixelArtDither: number,
+	palette: string[]
+): void => {
+	const sw = pixelCanvas.width;
+	const sh = pixelCanvas.height;
+
+	// willReadFrequently, and it must stay the FIRST context this canvas is asked for: the buffer is read every layer of
+	// every frame. Read through a GPU context instead (v3.30.11 did, in the video), Chrome ends up creating every later
+	// 2D canvas of the page on the CPU until reload — the second video export took 4× the first — and the bytes read are
+	// not the live view's (docs/ux-debt.md, «Velocidad del vídeo de CINE»).
+	const pCtx = pixelCanvas.getContext('2d', { willReadFrequently: true })!;
+
+	pCtx.imageSmoothingEnabled = false;
+	// Draw target canvas to pixel buffer (Downscale)
+	pCtx.clearRect(0, 0, sw, sh);
+	pCtx.drawImage(targetCtx.canvas, 0, 0, w, h, 0, 0, sw, sh);
+
+	const iData = pCtx.getImageData(0, 0, sw, sh);
+	quantizePixelArt(iData.data, sw, sh, pixelArtDepth, pixelArtDither, palette);
 	pCtx.putImageData(iData, 0, 0);
 
 	// Draw back (Upscale)
