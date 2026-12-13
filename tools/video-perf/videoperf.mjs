@@ -2,6 +2,10 @@
 // profile with the machine's GPU (headful: headless Chrome may fall back to a software GPU).
 //
 //   node videoperf.mjs <appUrl> [--runs take,take-paused,clip,clip-paused] [--long 1920] [--fps 30] [--secs 5]
+//                      [--quality standard|max] [--factor 1] [--fx base,glow,dof,riso,superriso,pixel,all]
+//
+// --fx: the example scene loaded as a .dior with these FX switched on (one run of each kind per variant); base = as it
+// comes. Super Riso goes with its default settings (Riso).
 //
 // take        «Grabar toma» in the Free camera: a drag of --secs seconds, then Stop.
 // clip        «Exportar vídeo» of the same camera, --secs long.
@@ -22,9 +26,25 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const appUrl = process.argv[2] || 'http://localhost:3000/';
 const runs = arg('--runs', 'take,take-paused,clip,clip-paused').split(',');
 const long = +arg('--long', 1920), fps = +arg('--fps', 30), secs = +arg('--secs', 5);
+const quality = arg('--quality', 'standard'), factor = +arg('--factor', 1);
+const fxList = arg('--fx', 'base').split(',');
+const FX = {
+	base: {}, glow: { glow: true }, dof: { dof: true }, riso: { riso: true }, superriso: { superRiso: true }, pixel: { pixelArt: true },
+	all: { glow: true, dof: true, superRiso: true },
+};
+async function diorFor(fx, dir) {
+	if (fx === 'base') return null;
+	const d = await (await fetch(new URL('examples/diorame_onboarding.dior', appUrl))).json();
+	d.postProcessingEnabled = { ...d.postProcessingEnabled, ...FX[fx] };
+	if (FX[fx].dof) d.postProcessing = { ...d.postProcessing, dof: Math.max(d.postProcessing.dof, 0.5) };
+	const f = path.join(dir, `perf-${fx}.dior`);
+	fs.writeFileSync(f, JSON.stringify(d));
+	return f;
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function run(kind) {
+async function run(kind, fx) {
 	const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dio-videoperf-'));
 	const browser = await puppeteer.launch({ executablePath: CHROME, headless: process.env.VIDEOPERF_HEADLESS === '1', userDataDir: profile,
 		args: ['--no-first-run', '--window-size=1400,1120', '--lang=en-US'].concat((process.env.VIDEOPERF_ARGS || '').split(' ').filter(Boolean)), defaultViewport: { width: 1366, height: 1024, deviceScaleFactor: 1 } });
@@ -42,12 +62,18 @@ async function run(kind) {
 			wrap(CanvasRenderingContext2D.prototype, 'getImageData');
 			wrap(WebGL2RenderingContext.prototype, 'readPixels');
 			wrap(WebGL2RenderingContext.prototype, 'texImage2D');
-		}, { duration: secs, loops: 1, start: 'start', fps, long, quality: 'standard', factor: 1 });
+		}, { duration: secs, loops: 1, start: 'start', fps, long, quality, factor });
 		await page.goto(appUrl, { waitUntil: 'load', timeout: 90000 });
 		await sleep(2500);
 		const gpu = await page.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); const e = gl && gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
 		const clickText = async (txt) => { const ok = await page.evaluate(t => { const el = [...document.querySelectorAll('button, [role=option], div, span')].find(e => e.children.length === 0 && (e.textContent || '').trim() === t) || [...document.querySelectorAll('button')].find(e => (e.textContent || '').trim() === t); if (!el) return false; (el.closest('button,[role=option]') || el).click(); return true; }, txt); if (!ok) throw new Error('not found: ' + txt); };
-		await clickText('Load example scene'); await sleep(3000);
+		const dior = await diorFor(fx, profile);
+		if (dior) {
+			await clickText('Load file'); await sleep(1500);                   // opens the gallery, which holds the .dior input
+			const input = await page.$('input[type=file][accept*="dior"]:not([multiple])');
+			if (!input) throw new Error('no .dior input');
+			await input.uploadFile(dior); await sleep(3500);
+		} else { await clickText('Load example scene'); await sleep(3000); }
 		await clickText('Cinema'); await sleep(1500);
 		await page.mouse.click(388, 992); await sleep(800);          // the Free camera (orbit) in the CameraBar
 		await page.mouse.click(1247, 32); await sleep(600);          // Export
@@ -65,14 +91,14 @@ async function run(kind) {
 			t0 = await page.evaluate(() => performance.now());
 			await clickText('Stop');
 			if (paused) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
-			return await finish(page, cdp, t0, kind, gpu);
+			return await finish(page, cdp, t0, kind + ':' + fx, gpu);
 		}
 		const cdp = await page.createCDPSession(); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start');
 		await page.evaluate(() => { Object.keys(window.__reads).forEach(k => { window.__reads[k] = 0; }); });
 		t0 = await page.evaluate(() => performance.now());
 		await clickText('Export video');
 		if (paused) await page.evaluate(() => { window.requestAnimationFrame = () => 0; });
-		return await finish(page, cdp, t0, kind, gpu);
+		return await finish(page, cdp, t0, kind + ':' + fx, gpu);
 	} finally {
 		await browser.close().catch(() => {});
 		try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_) {}
@@ -80,8 +106,16 @@ async function run(kind) {
 }
 
 async function finish(page, cdp, t0, kind, gpu) {
-	await page.waitForFunction(() => window.__done, { timeout: 900000, polling: 200 });
-	const { done, reads, frames } = await page.evaluate(() => ({ done: window.__done, reads: window.__reads, frames: (document.body.innerText.match(/(\d+) \/ (\d+) frames/) || [])[2] || null }));
+	let frames = null;
+	const deadline = Date.now() + 15 * 60000;
+	while (true) {
+		if (Date.now() > deadline) throw new Error('render did not finish in 15 min (last total seen: ' + frames + ')');
+		const st = await page.evaluate(() => ({ done: !!window.__done, f: (document.body.innerText.match(/(\d+) \/ (\d+) (frames|fotogramas)/) || [])[2] || null }));
+		if (st.f) frames = +st.f;
+		if (st.done) break;
+		await sleep(150);
+	}
+	const { done, reads } = await page.evaluate(() => ({ done: window.__done, reads: window.__reads }));
 	const { profile } = await cdp.send('Profiler.stop');
 	const ms = done.at - t0;
 	const nodes = new Map(profile.nodes.map(n => [n.id, n]));
@@ -94,8 +128,11 @@ async function finish(page, cdp, t0, kind, gpu) {
 		const seen = new Set(); for (let x = s; x != null; x = parent.get(x)) { const k = name(x); if (!seen.has(k)) { seen.add(k); incl.set(k, (incl.get(k) || 0) + d); } }
 	});
 	const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${Math.round(v)} ${k}`);
-	return { kind, gpu, renderMs: Math.round(ms), bytes: done.bytes, frames: frames ? +frames : null, msPerFrame: frames ? Math.round(ms / +frames) : null,
+	return { kind, gpu, renderMs: Math.round(ms), bytes: done.bytes, frames, msPerFrame: frames ? Math.round(ms / frames) : null,
 		reads: Object.fromEntries(Object.entries(reads).map(([k, v]) => [k, Math.round(v)])), profiledMs: Math.round(total), self: top(self, 20), inclusive: top(incl, 30) };
 }
 
-for (const kind of runs) console.log(JSON.stringify(await run(kind), null, 1));
+for (const fx of fxList) for (const kind of runs) {
+	try { console.log(JSON.stringify(await run(kind, fx), null, 1)); }
+	catch (e) { console.log(JSON.stringify({ kind: kind + ':' + fx, error: String(e).slice(0, 300) })); }
+}

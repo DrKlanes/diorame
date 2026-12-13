@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { ExportHelper, ExportPrimary } from './exportConfigParts';
-import { ExportGroupHeader } from './exportMenuParts';
+import { ExportGroupHeader, ExportSeparator } from './exportMenuParts';
 import { useTranslation } from '../../../i18n';
 import { setNextCinemaVideo, type VideoFraming } from '../canvas/cinemaVideoExport';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
@@ -163,25 +163,21 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		});
 		close();
 	};
-	if (isTake) {
-		return (
-			<>
-				<ExportHelper dark={dark}>{t('topbar.video.take.hint')}</ExportHelper>
-				{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
-				{sizeSegment}
-				{qualitySegment}
-				<ExportPrimary
-					label={t('topbar.video.take.record')}
-					summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`
-						: ok ? t('topbar.video.take.summary', { size: sizeText, fps: prefs.fps, secs: TAKE_MAX_SECONDS })
-						: `${sizeText} · ${t('topbar.timelapse.sizeUnsupported')}`}
-					disabled={!ok || !orbitTake.canRecord() || state.exportRequest !== null}
-					dark={dark}
-					onExport={recordTake}
-				/>
-			</>
-		);
-	}
+	const takeBlock = isTake && (
+		<>
+			<ExportSeparator dark={dark} />
+			<ExportGroupHeader label={t('topbar.video.take.group')} dark={dark} />
+			<ExportHelper dark={dark}>{t('topbar.video.take.hint')}</ExportHelper>
+			<ExportPrimary
+				secondary
+				label={t('topbar.video.take.record')}
+				summary={ok ? t('topbar.video.take.summary', { size: sizeText, fps: prefs.fps, secs: TAKE_MAX_SECONDS }) : sizeText}
+				disabled={!ok || !orbitTake.canRecord() || state.exportRequest !== null}
+				dark={dark}
+				onExport={recordTake}
+			/>
+		</>
+	);
 	const start = () => {
 		if (!chosen) return;
 		setNextCinemaVideo({ long: chosen.encodeLong, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing, quality: prefs.quality, pixelFactor: isPixel ? chosen.long : undefined });
@@ -213,6 +209,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 				dark={dark}
 				onExport={start}
 			/>
+			{takeBlock}
 		</>
 	);
 }
