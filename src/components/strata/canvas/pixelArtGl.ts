@@ -1,12 +1,18 @@
 import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HANDHELD, PALETTE_STYLIZED } from '../pixelArtPalettes';
 
-// EXPERIMENT, off unless the page is opened with ?pixelgl=1 (docs/ux-debt.md, «Velocidad del vídeo de CINE»): the pixel
-// art of a layer in a WebGL2 shader instead of reading the layer back to the CPU. Nothing is read from the GPU, so the
-// main thread never waits for it. Only the fixed palettes (depths 4, 6, 8, 12 and 14); any other depth, a browser
-// without WebGL2 or a lost context take the canvas path (processPixelArt). Not the default: the pixels are not
-// guaranteed to be the canvas path's (the alpha is un-premultiplied in the shader, in floats), and opening WebGL for an
-// FX is Moisés' decision (CLAUDE.md, FX rule 5).
-const ON = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pixelgl') === '1';
+// The pixel art of a layer in a WebGL2 shader instead of reading the layer back to the CPU (docs/ux-debt.md, «Velocidad
+// del vídeo de CINE»). Nothing is read from the GPU, so the main thread never waits for it. Only the fixed palettes
+// (depths 4, 6, 8, 12 and 14); any other depth, a browser without WebGL2 or a lost context take the canvas path
+// (processPixelArt). The dither can differ slightly from the canvas path (the alpha is un-premultiplied in the shader,
+// in floats): Moisés compared them and accepted it, and opened WebGL for this FX (13 Dec 2026, v3.31.1; CLAUDE.md, FX rule 5).
+// ON by default except in WebKit (Safari and every iPad / iPhone browser): there texImage2D from a 2D canvas waits for
+// the GPU (REFERENCE.md §14, the Super Riso lesson) and it is untested. ?pixelgl=0 turns it off, ?pixelgl=1 forces it
+// on (for testing on an iPad).
+const isWebKit = () => typeof navigator !== 'undefined' && (/^Apple/.test(navigator.vendor) || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const ON = typeof window !== 'undefined' && (() => {
+	const p = new URLSearchParams(window.location.search).get('pixelgl');
+	return p === '1' || (p !== '0' && !isWebKit());
+})();
 
 const MAX_COLOURS = 32;
 const VS = `#version 300 es
@@ -28,10 +34,8 @@ void main() {
 	vec3 rgb = floor(clamp(c.rgb * (1.0 / c.a), 0.0, 1.0) * 255.0 + 0.5);
 	if (uDScale > 0.0) rgb = clamp(rgb + (bayer - 31.5) / 32.0 * uDScale, 0.0, 255.0);
 	float best = 1e20; vec3 pick = uPal[0];
-	for (int i = 0; i < ${MAX_COLOURS}; i++) {
-		if (i >= uPalN) break;
-		vec3 d = rgb - uPal[i]; float dist = dot(d, d);
-		if (dist < best) { best = dist; pick = uPal[i]; }
+	for (int i = 0; i < ${MAX_COLOURS}; i++) {   // no break in loops (ANGLE / D3D, REFERENCE.md §14): a guard instead
+		if (i < uPalN) { vec3 d = rgb - uPal[i]; float dist = dot(d, d); if (dist < best) { best = dist; pick = uPal[i]; } }
 	}
 	o = vec4(pick / 255.0, 1.0);
 }`;
@@ -47,7 +51,7 @@ const paletteFor = (depth: number): readonly number[][] | null => {
 	return null;
 };
 
-type Engine = { canvas: HTMLCanvasElement; gl: WebGL2RenderingContext; u: Record<string, WebGLUniformLocation | null>; palette: readonly number[][] | null };
+type Engine = { canvas: HTMLCanvasElement; gl: WebGL2RenderingContext; u: Record<string, WebGLUniformLocation | null>; palette: readonly number[][] | null; flat: Float32Array };
 let engine: Engine | null | undefined;
 
 function createEngine(): Engine | null {
@@ -65,8 +69,8 @@ function createEngine(): Engine | null {
 	for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
 	for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
 	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);   // the layer as the canvas holds it: premultiplied, untouched
-	const u = Object.fromEntries(['uSrcSize', 'uDstSize', 'uPal', 'uPalN', 'uDScale'].map(n => [n, gl.getUniformLocation(program, n)]));
-	return { canvas, gl, u, palette: null };
+	const u = Object.fromEntries(['uSrc', 'uSrcSize', 'uDstSize', 'uPal', 'uPalN', 'uDScale'].map(n => [n, gl.getUniformLocation(program, n)]));
+	return { canvas, gl, u, palette: null, flat: new Float32Array(MAX_COLOURS * 3) };
 }
 
 /** Whether the frame's pixel art goes through the shader: the switch is on and this depth is one of the fixed palettes. */
@@ -84,14 +88,12 @@ export function processPixelArtGl(targetCtx: CanvasRenderingContext2D, w: number
 	const { canvas, gl, u } = engine;
 	if (canvas.width !== sw || canvas.height !== sh) { canvas.width = sw; canvas.height = sh; }
 	gl.viewport(0, 0, sw, sh);
+	gl.uniform1i(u.uSrc, 0);
 	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, targetCtx.canvas);
-	if (engine.palette !== palette) {
-		const flat = new Float32Array(MAX_COLOURS * 3);
-		palette.forEach((c, i) => flat.set(c, i * 3));
-		gl.uniform3fv(u.uPal, flat);
-		gl.uniform1i(u.uPalN, palette.length);
-		engine.palette = palette;
-	}
+	// Every uniform is set on every pass (REFERENCE.md §14); the palette array is built once per palette.
+	if (engine.palette !== palette) { engine.flat = new Float32Array(MAX_COLOURS * 3); palette.forEach((c, i) => engine!.flat.set(c, i * 3)); engine.palette = palette; }
+	gl.uniform3fv(u.uPal, engine.flat);
+	gl.uniform1i(u.uPalN, palette.length);
 	gl.uniform2f(u.uSrcSize, w, h);
 	gl.uniform2f(u.uDstSize, sw, sh);
 	gl.uniform1f(u.uDScale, dither > 0 ? (32 * 0.4) * dither : 0);

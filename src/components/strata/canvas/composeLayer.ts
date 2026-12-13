@@ -75,7 +75,7 @@ export const composeLayer = (
 	// Apply Pixel Art per-layer to support smooth DoF on top
 	if (opts.isPixelArt && pixelCanvas) {
 		const depth = opts.postProcessing.pixelArtDepth ?? 4, dither = opts.postProcessing.pixelArtDither ?? 0;
-		// Experiment behind ?pixelgl=1 (pixelArtGl.ts): on the GPU when it can; otherwise, and always by default, the canvas path.
+		// On the GPU when it can (pixelArtGl.ts, default since v3.31.1 except WebKit); otherwise the canvas path.
 		if (!processPixelArtGl(layerCtx, opts.w, opts.h, pixelCanvas.width, pixelCanvas.height, depth, dither)) {
 			processPixelArt(layerCtx, opts.w, opts.h, pixelCanvas, depth, dither, opts.palette);
 		}
