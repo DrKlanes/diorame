@@ -1,5 +1,6 @@
 import type { RenderContext } from './renderPipeline';
 import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
+import { timelapseProgress } from './timelapseProgress';
 
 /**
  * Idle-skip for DRAW (v3.25.10). The rAF loop keeps ticking; this decides whether a tick repaints.
@@ -15,6 +16,9 @@ import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
  *   - the live stroke grew, or a drawing gesture is on;
  *   - the page came back (visibilitychange, pageshow) or the 2D context was restored;
  * and always while exporting (except the timelapse, v3.25.19), while the flipbook plays, and in CINEMA.
+ * v3.31.0 (GO Moisés): while the CINEMA video renders (progress kind `video`, set once the export has begun its
+ * frames) nothing repaints, in CINEMA too: the video renders off the loop into its own canvases and the live view
+ * only competed with it. The view resumes on its own when the progress ends.
  * The grace keeps painting ~500 ms past the last change, so nothing is cut mid-transition, and a change newer
  * than the last painted tick always paints at least once (frames slower than the grace included).
  *
@@ -84,6 +88,8 @@ export function createIdleGuard() {
 			// Exporting repaints every tick (the MP4 of DRAW records this live canvas) — except the timelapse (v3.25.19,
 			// GO Moisés): it renders off the loop into its own canvases, so the live canvas stays idle while it encodes
 			// (one repaint on REQUEST_EXPORT and one on FINISH_EXPORT, both state changes).
+			// The CINEMA video (v3.31.0, GO Moisés): same reason as the timelapse, and the live view stays frozen even in CINEMA.
+			if (timelapseProgress.get()?.kind === 'video') { renderStats.reason = 'video'; return false; }
 			const exporting = (s.isExporting || s.exportRequest) && s.exportRequest !== 'timelapse';
 			if (!IDLE_SKIP_ENABLED || s.mode !== 'drawing' || exporting || (s.isAnimationMode && s.isAnimationPlaying)) {
 				renderStats.reason = 'always';
