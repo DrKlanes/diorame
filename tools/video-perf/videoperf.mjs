@@ -6,6 +6,7 @@
 //
 // --fx: the example scene loaded as a .dior with these FX switched on (one run of each kind per variant); base = as it
 // comes. Super Riso goes with its default settings (Riso).
+// FREE_X: x of the Free camera in the CameraBar (388 with the example; a project whose bar differs, e.g. 361).
 // --dior <path>: a real .dior instead (copied, never written; fx «file», its own FX and, for clip, its own camera).
 //
 // take        «Grabar toma» in the Free camera: a drag of --secs seconds, then Stop.
@@ -81,7 +82,7 @@ async function run(kind, fx) {
 			await input.uploadFile(dior); await sleep(fx === 'file' ? 10000 : 3500);
 		} else { await clickText('Load example scene'); await sleep(3000); }
 		await clickText('Cinema'); await sleep(1500);
-		if (!(fx === 'file' && !kind.startsWith('take'))) { await page.mouse.click(388, 992); await sleep(800); }   // the Free camera (orbit); a real .dior's clip keeps its own camera
+		if (!(fx === 'file' && !kind.startsWith('take'))) { await page.mouse.click(+(process.env.FREE_X || 388), 992); await sleep(800); }   // the Free camera (orbit); a real .dior's clip keeps its own camera
 		await page.mouse.click(1247, 32); await sleep(600);          // Export
 		await clickText('Video'); await sleep(1500);
 		const paused = kind.endsWith('-paused');
