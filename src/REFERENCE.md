@@ -1661,7 +1661,9 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.4)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.5)
+
+### 3.31.5 · texto: la línea de «Más» queda solo en «Sin IA generativa…» (se quita la mención a programar con IA; sigue en la FAQ de la landing) (14 dic 2026)
 
 ### 3.31.4 · texto: «Sin IA generativa» (13 dic 2026)
 
