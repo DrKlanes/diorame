@@ -21,7 +21,7 @@ function readKnobs() {
 		return Number.isFinite(v) ? v : fallback;
 	};
 	return {
-		p: num('p', 0.12), conv: num('conv', 0.35), ang: num('ang', 14), rng: Math.max(1, num('rng', 2)),
+		p: num('p', 0.16), conv: num('conv', 0.7), ang: num('ang', 14), rng: Math.max(1, num('rng', 2)),
 		lock: num('lock', 1) === 1,
 		mc: num('mc', 1), beta: num('beta', 0.02), ret: num('ret', 6),
 		dpr: num('dpr', 2), shadow: num('shadow', 0) === 1, fog: num('fog', 0),
@@ -123,7 +123,8 @@ export default function TiltSpike() {
 					`permiso: ${STATUS_TEXT[r.status]}   sensor ${r.hz.toFixed(0)} Hz`,
 					`alpha ${f1(r.alpha)}  beta ${f1(r.beta)}  gamma ${f1(r.gamma)}`,
 					`crudo ${f1(r.rawX)}° ${f1(r.rawY)}°   ojo ${f2(ex)} ${f2(ey)}`,
-					`pantalla ${r.screenAngle}°   GIROS ${turns}   REHORNEADOS ${bakes - 1}   RECENTRADOS ${r.recentres}`,
+					`pantalla ${r.screenAngle}° ${window.screen.orientation?.type ?? '—'}   win ${(window as Window & { orientation?: number }).orientation ?? '—'}   ejes +${tilt.config.screenTurn}°`,
+					`GIROS ${turns}   REHORNEADOS ${bakes - 1}   RECENTRADOS ${r.recentres}`,
 					`p ${knobs.p} conv ${knobs.conv} ang ${knobs.ang} rng ${knobs.rng}   ${document.fullscreenElement ? 'pantalla completa' : 'ventana'}`,
 					`mc ${knobs.mc} beta ${knobs.beta} ret ${knobs.ret}`,
 				].join('\n');
@@ -170,11 +171,14 @@ export default function TiltSpike() {
 		void tilt.request().then(setStatus);
 		// Tilting far makes Android turn the screen, which re-lays the scene mid-gesture. Chrome only locks the
 		// orientation in full screen; where either is missing (iPhone) the page stays as it is.
-		if (knobs.lock && !document.fullscreenElement) {
-			const type = window.screen.orientation?.type;
-			const lockTo = (window.screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock;
+		// Not on iPhone / iPad: Safari cannot lock the orientation, and going full screen there hid the permission
+		// dialog (the request stayed pending until leaving full screen; Moisés' iPad, v3.31.8).
+		const type = window.screen.orientation?.type;
+		const lockTo = (window.screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock;
+		const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+		if (knobs.lock && !apple && type && typeof lockTo === 'function' && !document.fullscreenElement) {
 			document.documentElement.requestFullscreen?.()
-				.then(() => { if (type && lockTo) return lockTo.call(window.screen.orientation, type); })
+				.then(() => lockTo.call(window.screen.orientation, type))
 				.catch(() => undefined);
 		}
 	};
@@ -188,9 +192,12 @@ export default function TiltSpike() {
 			tilt.onSample = null;
 			setRecording(false);
 			const k = knobs;
-			setReport(tiltReport(samples, `diorame tilt v${APP_VERSION} · p ${k.p} conv ${k.conv} ang ${k.ang} rng ${k.rng} mc ${k.mc} beta ${k.beta} ret ${k.ret} · recentres ${r.recentres} · ${window.innerWidth}x${window.innerHeight} · ${document.fullscreenElement ? 'fullscreen' : 'window'}`));
+			setReport(tiltReport(samples, `diorame tilt v${APP_VERSION} · p ${k.p} conv ${k.conv} ang ${k.ang} rng ${k.rng} mc ${k.mc} beta ${k.beta} ret ${k.ret} · turn ${tilt.config.screenTurn} · recentres ${r.recentres} · ${window.innerWidth}x${window.innerHeight} · ${document.fullscreenElement ? 'fullscreen' : 'window'}`));
 		}, RECORD_SECONDS * 1000);
 	};
+	const recalibrate = () => { drag.current.x = drag.current.y = 0; tilt.recentre(); };
+	const [, setTurnShown] = useState(0);
+	const turnAxes = () => { tilt.config.screenTurn = (tilt.config.screenTurn + 90) % 360; tilt.recentre(); setTurnShown(tilt.config.screenTurn); };
 	const copyReport = () => { if (report) void navigator.clipboard?.writeText(report).catch(() => undefined); };
 	const shareReport = () => { if (report) void navigator.share?.({ text: report }).catch(() => undefined); };
 
@@ -218,9 +225,15 @@ export default function TiltSpike() {
 				</div>
 			)}
 			{sensorOn && !report && (
-				<button type="button" onClick={record} disabled={recording} style={{ ...pill, position: 'absolute', right: 'max(8px, env(safe-area-inset-right))', bottom: 'max(16px, env(safe-area-inset-bottom))', opacity: recording ? 0.6 : 1, background: recording ? '#ff5a4d' : '#fff' }}>
-					{recording ? 'Grabando… mueve el teléfono' : `Grabar ${RECORD_SECONDS} s`}
-				</button>
+				<div style={{ position: 'absolute', left: 0, right: 0, bottom: 'max(16px, env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', padding: '0 8px' }}>
+					<button type="button" onClick={recalibrate} style={pill}>Recalibrar</button>
+					{knobs.hud && <button type="button" onClick={turnAxes} style={{ ...pill, opacity: 0.8 }}>{`Ejes +90° (${tilt.config.screenTurn}°)`}</button>}
+					{knobs.hud && (
+						<button type="button" onClick={record} disabled={recording} style={{ ...pill, opacity: recording ? 0.6 : 0.8, background: recording ? '#ff5a4d' : '#fff' }}>
+							{recording ? 'Grabando… mueve' : `Grabar ${RECORD_SECONDS} s`}
+						</button>
+					)}
+				</div>
 			)}
 			{report && (
 				<div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: 'max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))', background: 'rgba(0,0,0,0.85)' }}>

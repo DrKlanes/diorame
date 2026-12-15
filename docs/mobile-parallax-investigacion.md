@@ -390,6 +390,8 @@ Un «paquete de visor» exportado desde el editor: las capas ya rasterizadas (We
 
 ## 11. Decisiones que necesito de ti
 
+> **Veredicto de Moisés tras la 3.ª ronda (Pixel 8a, v3.31.8, 15 dic 2026):** «gran mejora», buena base. La variante que mejor se siente: amplitud 0.16 con convergencia 0.7 (el frente casi quieto, el fondo es lo que se mueve). **Bruma y sombras: no le gustan** — fuera de los valores de partida; no proponerlas para el MVP. **Pide un botón de recalibrar también en la versión final.**
+
 > **Decidido por Moisés (15 dic 2026): el visor es para móvil Y tablet**, con el giroscopio de cada uno; en tablet se espera aún más efecto. No es «modo móvil»: es un visor de diorama para cualquier dispositivo con sensor (y arrastre donde no lo haya). Consecuencias: la guía del editor necesita formatos de tablet además de los de teléfono; el horneado en tablet pide más memoria (lienzo de hasta ~2732 × 2048 a DPR 2 por capa, frente al tope de ~384 MB de lienzos de iOS: medir en iPad antes de fijar el DPR); y el visor no depende del bloqueo de móvil (decisión 1, ya hecha en v3.31.6: bloquea el EDITOR en teléfonos, no el visor). [POR CONFIRMAR en iPad: permiso, signo de ejes, memoria y fps.]
 
 1. **Bloqueo móvil.** Hoy: ancho < 768 px. Propuesta: «teléfono» = lado corto de la pantalla < 600 px (no cambia al girar). Efecto secundario: un teléfono grande en apaisado dejaría de entrar al editor (hoy entra, probablemente sin querer). ¿De acuerdo?

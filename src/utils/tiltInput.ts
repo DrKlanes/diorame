@@ -85,6 +85,8 @@ export function createTiltInput(config: TiltConfig) {
 
 	const api = {
 		reading,
+		/** Live: the spike turns the axes by hand through `screenTurn`. */
+		config,
 		recentre,
 		/** Called after every sensor event (the spike's recorder). */
 		onSample: null as ((timeSeconds: number) => void) | null,

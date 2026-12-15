@@ -1670,7 +1670,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.8)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.9)
+
+### 3.31.9 · spike `?tilt=1`, 4.ª ronda: Recalibrar, permiso en iPad, giro de ejes en vivo (15 dic 2026)
+
+Moisés, v3.31.8. **Pixel 8a: «gran mejora»** — el choque y el paso a vertical desaparecen [VERIFICADO en su teléfono]; la variante que mejor se siente es `p` 0.16 / `conv` 0.7; bruma y sombras no le gustan; pide un botón de recalibrar, también para la versión final. **iPad:** los ejes parecen cambiados, y «Activar movimiento» se quedaba en «pidiendo…» hasta salir de pantalla completa.
+
+- **Valores de partida:** `p` 0.16, `conv` 0.7. Bruma y sombras siguen como mandos (`fog`, `shadow`), apagados.
+- **«Recalibrar»** (visible con el sensor activo, también con `hud=0`): la pose de ahora pasa a ser el centro. El doble toque sigue haciéndolo.
+- **Permiso en iPad [POR CONFIRMAR en su iPad]:** la pantalla completa tapaba el diálogo de permiso de Safari. En iPhone / iPad ya no se pide pantalla completa (allí tampoco se puede bloquear la orientación); en el resto solo si el bloqueo existe.
+- **Ejes en iPad: causa sin determinar.** No se ha tocado el cálculo a ciegas. Botón **«Ejes +90°»** que gira los ejes en vivo (0 → 90 → 180 → 270) y línea nueva del HUD con lo que el navegador dice de la orientación (`pantalla N° <tipo>   win N   ejes +N°`): el valor que lo arregle, con esa línea, dice qué corregir.
+- **Files**: `viewer/TiltSpike.tsx`, `utils/tiltInput.ts`, `docs/mobile-parallax-investigacion.md` (veredicto en §11).
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos ni cambio de papel).
 
 ### 3.31.8 · spike `?tilt=1`, 3.ª ronda: el «choque invisible» era el cálculo de la inclinación (15 dic 2026)
 
