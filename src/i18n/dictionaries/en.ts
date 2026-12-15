@@ -832,6 +832,7 @@ export const en: Dictionary = {
 	'viewer.motion.denied': 'No motion permission. Drag to look around.',
 	'viewer.motion.nodata': 'This device gives no motion data. Drag to look around.',
 	'viewer.loading': 'Preparing the diorama…',
+	'viewer.error.failed': 'The diorama viewer could not open. Your drawing is still here.',
 	'viewer.error.open': 'The drawing could not be opened. Tap to dismiss.',
 	'viewer.error.tooBig': 'The file is over 50 MB. Tap to dismiss.',
 

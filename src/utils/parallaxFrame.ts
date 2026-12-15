@@ -1,5 +1,5 @@
 // The «window» parallax of the phone viewer (docs/mobile-parallax-investigacion.md §3): CINEMA's own layer scale, a plane
-// that stays still, and an eye that slides sideways. One source for the viewer and, later, for the editor's guide.
+// that stays still, and an eye that slides sideways. One source for the viewer and its tests.
 // Pure: numbers in, numbers out.
 import { CINEMATIC_DEPTH_MULTIPLIER } from '../components/strata/canvas/cinematicCamera';
 import { BASE_DEPTH_STEP } from '../constants/layers';

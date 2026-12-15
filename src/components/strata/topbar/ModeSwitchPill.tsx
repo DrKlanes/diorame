@@ -7,6 +7,7 @@ import { buildAutosaveData } from '../../../utils/diorPayload';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { setViewerOpen } from '../../../utils/viewerOpen';
 import { viewerLens } from '../../../utils/viewerLens';
+import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 
 export function ModeSwitchPill({ dark }: { dark: boolean }) {
@@ -51,7 +52,8 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 					label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
 					tooltip={t('topbar.mode.dioramaTooltip')}
 					ariaLabel={t('topbar.mode.diorama')}
-					disabled={isPlaybackLocked || state.shapes.length === 0}
+					// Nothing to show: no ink on a visible layer. Not in the flipbook either: its layers are frames, not depth.
+					disabled={state.isAnimationMode || !state.shapes.some(s => !state.hiddenLayers.includes(Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP))))}
 				/>
 			)}
 			<DiVSep dark={dark} />

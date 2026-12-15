@@ -77,6 +77,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			const common = {
 				width: w, height: h, amplitude: settings.amplitude, convergence: settings.convergence, reach: settings.reach,
 				cover: settings.cover, shadow: settings.shadow, fog: settings.fog, dark, focalLength: focal,
+				isCurrent: () => !disposed && id === bakeId,
 			};
 			const next = await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, centre: first ? opening : null, whole: false, budget: SHARP_BUDGET });
 			if (disposed || id !== bakeId) { releaseScene(next); return; }

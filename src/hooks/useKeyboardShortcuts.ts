@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isViewerOpen } from '../utils/viewerOpen';
 import { useStrata } from '../components/strata/StrataContext';
 import { shouldIgnoreGlobalKey, historyShortcut } from '../utils/keyboardShortcuts';
 import { canOverwriteFiles } from '../utils/projectFile';
@@ -17,6 +18,8 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
+			// The diorama viewer covers the editor and its canvas is paused (v3.31.28): no shortcut acts on a drawing nobody sees.
+			if (isViewerOpen()) return;
 			// Open = the gallery panel (v3.27.0), in DRAW and CINEMA. BEFORE the focus guard: in a text field (the project
 			// name, the gallery's search) the browser's own Open dialog would come up instead. A text session keeps the key,
 			// but the browser's dialog is still kept away.

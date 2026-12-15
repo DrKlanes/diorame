@@ -50,6 +50,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const engineRef = useRef<ViewerEngine | null>(null);
+	const loads = useRef(0);   // the last thing asked for wins: a slow example must not land over a file opened meanwhile
 	const [tilt] = useState(() => createTiltInput({ ...TILT }));
 	const [wake] = useState(createWakeKeeper);
 	const [status, setStatus] = useState<TiltStatus>('idle');
@@ -80,11 +81,11 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
 			.then(parseDior)
 			.then(project => {
-				if (disposed) return;
+				if (disposed || loads.current !== 0) return;
 				const opens = EXAMPLE_OPENS[window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'];
 				engine.load(project, mmToFl(opens.focalMm), null, opens);
 			})
-			.catch(() => { if (!disposed) { setReady(true); setError('viewer.error.open'); } });
+			.catch(() => { if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.
 		const poll = window.setInterval(() => setStatus(tilt.reading.status), 300);
 		const onHide = () => { if (document.visibilityState !== 'visible') wake.release(); };
@@ -105,13 +106,16 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		e.target.value = '';
 		if (!file) return;
 		if (file.size > MAX_BYTES) { setError('viewer.error.tooBig'); return; }
+		const mine = ++loads.current;
 		setError(null);
 		setReady(false);
 		try {
 			const project = await parseDior(await file.arrayBuffer());
+			if (mine !== loads.current) return;
 			setFocalMm(null);
 			engineRef.current?.load(project, lensOf(project), null);
 		} catch {
+			if (mine !== loads.current) return;
 			setReady(true);
 			setError('viewer.error.open');
 		}
@@ -124,7 +128,15 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		setFocalMm(mm);
 		engineRef.current?.setFocal(mmToFl(mm));
 	};
-	const toggleDark = () => { setDark(!dark); setReady(false); engineRef.current?.setDark(!dark); };
+	// With nothing loaded (the open failed) there is no bake to wait for: «preparing» would never go away.
+	const toggleDark = () => { setDark(!dark); if (focalMm !== null) setReady(false); engineRef.current?.setDark(!dark); };
+
+	useEffect(() => {
+		if (!onClose) return;
+		const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+		window.addEventListener('keydown', onKey);
+		return () => window.removeEventListener('keydown', onKey);
+	}, [onClose]);
 
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';

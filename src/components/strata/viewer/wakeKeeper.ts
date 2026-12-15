@@ -7,8 +7,9 @@ type WakeLockApi = { request(type: 'screen'): Promise<Sentinel> };
 const IDLE_MS = 60_000, POKE_EVERY_MS = 5_000;
 
 export function createWakeKeeper() {
-	let lock: Sentinel | null = null, asking = false, timer = 0, pokedAt = -Infinity;
+	let lock: Sentinel | null = null, asking = false, timer = 0, pokedAt = -Infinity, wanted = 0;
 	const release = () => {
+		wanted++;
 		window.clearTimeout(timer);
 		pokedAt = -Infinity;
 		void lock?.release().catch(() => undefined);
@@ -25,8 +26,10 @@ export function createWakeKeeper() {
 			const api = (navigator as Navigator & { wakeLock?: WakeLockApi }).wakeLock;
 			if (lock || asking || !api || document.visibilityState !== 'visible') return;
 			asking = true;
+			const mine = wanted;
 			api.request('screen')
-				.then(s => { lock = s; s.addEventListener('release', () => { if (lock === s) lock = null; }); })
+				// Released while the request was still out: the lock that arrives is let go at once, or nobody would.
+				.then(s => { if (mine !== wanted) { void s.release().catch(() => undefined); return; } lock = s; s.addEventListener('release', () => { if (lock === s) lock = null; }); })
 				.catch(() => undefined)
 				.then(() => { asking = false; });
 		},

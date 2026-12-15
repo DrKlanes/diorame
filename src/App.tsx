@@ -27,8 +27,11 @@ import { isPsdFile } from './utils/psdImport';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
-import { setViewerOpen, useViewerFocalLength, useViewerOpen, useViewerProject } from './utils/viewerOpen';
+import { isViewerOpen, setViewerOpen, useViewerFocalLength, useViewerOpen, useViewerProject } from './utils/viewerOpen';
 import { pauseLiveViewWhileCovered } from './components/strata/canvas/idleGuard';
+import { ViewerBoundary } from './components/strata/viewer/ViewerBoundary';
+import { toast } from 'sonner@2.0.3';
+import { useTranslation } from './i18n';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
@@ -42,6 +45,7 @@ function AppContent() {
   const isStandalone = useIsStandalone();
   const [autosaveData, setAutosaveData] = useState<any>(null);
   const tourOpen = useTourOpen();
+  const { t } = useTranslation();
   const viewerOpen = useViewerOpen();
   const viewerProject = useViewerProject();
   const viewerFocalLength = useViewerFocalLength();
@@ -132,7 +136,7 @@ function AppContent() {
     },
     () => dropAllowed({
       exporting: dropRef.current.exporting,
-      openModals: document.querySelectorAll('[aria-modal="true"]').length,
+      openModals: document.querySelectorAll('[aria-modal="true"]').length + (isViewerOpen() ? 1 : 0),
       welcomeOpen: dropRef.current.welcomeOpen,
       galleryOpen: isGalleryOpen(),
     }),
@@ -216,7 +220,7 @@ function AppContent() {
       />
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       {/* The diorama viewer over the editor (v3.31.16, from the welcome): it reads no state; closing it brings the welcome back. */}
-      {viewerOpen && <React.Suspense fallback={null}><DioramaViewer project={viewerProject} focalLength={viewerFocalLength} onClose={() => setViewerOpen(false)} /></React.Suspense>}
+      {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer project={viewerProject} focalLength={viewerFocalLength} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />
       <ImageAdjustHost dark={state.isDarkMode} />
       <ExportProgressV2

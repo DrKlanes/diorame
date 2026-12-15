@@ -52,6 +52,8 @@ export type BakeOptions = {
 	dark: boolean | null;            // null = the project's own theme
 	focalLength: number | null;      // null = the project's own lens
 	whole: boolean;                  // every layer entire, not just what this framing shows: what is drawn while the framing moves
+	/** Asked between layers: false = a newer bake replaced this one, so it stops and frees what it made (v3.31.28). */
+	isCurrent?: () => boolean;
 	budget: number;                  // bytes for all the bitmaps; past it they are baked smaller and drawn scaled
 };
 
@@ -173,6 +175,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 
 	const baked: BakedLayer[] = [];
 	let bytes = 0;
+	try {
 	for (const { l, x0, y0, x1, y1, ppu: full } of plans) {
 		const z = l.index * -BASE_DEPTH_STEP;
 		const ppu = full * shrink;
@@ -215,6 +218,12 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 		baked.push({ layer: l, canvas, shadow, x: x0, y: y0, ppu });
 		// Let the page breathe between layers: a long scene must not freeze the phone for seconds in one task.
 		await new Promise<void>(r => setTimeout(r, 0));
+		if (o.isCurrent && !o.isCurrent()) throw new Error('superseded');
+	}
+	} catch (e) {
+		// A bake that stops half way (replaced by a newer one, or a layer that failed) keeps none of its bitmaps.
+		for (const b of baked) { b.canvas.width = b.canvas.height = 0; if (b.shadow) b.shadow.width = b.shadow.height = 0; }
+		throw e;
 	}
 	baked.sort((a, b) => a.layer.index - b.layer.index);
 	return { layers: baked, parallax, cx, cy, viewX, viewY, fit, inkW, inkH, coverFit, focalLength, frame, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };

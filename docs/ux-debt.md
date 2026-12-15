@@ -11,13 +11,15 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## Visor de diorama (v3.31.15, fase 1): lo que queda
 
-Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15; nada de lo que sigue está hecho.
+Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15. Cada punto dice qué está hecho y qué queda.
 
 - **Ver el dibujo propio desde el editor: hecho en v3.31.25** (botón «Diorama» junto a Dibujar y Cine, solo táctil). Queda: sin probar en dispositivo; en ordenadores sin pantalla táctil no hay entrada (solo `?ver=1` con el ejemplo).
 - **Lente de apertura del visor (v3.31.27).** Regla de Moisés: Dibujar y «Plana» abren con la lente de Dibujar (600 mm en el visor), Órbita con la del proyecto, el resto de presets con 240 mm. Queda: los 240 mm de «el resto» son un valor por defecto sin calibrar a ojo; sin probar en dispositivo.
 - **La barra superior en tablet vertical: arreglado en v3.31.26** (`useTopBarRoom`: nombre de proyecto a 64 px hasta 960 px de ancho; Dibujar / Cine en icono hasta 800 px). Queda: sin medir a 744 px (iPad mini) ni en dispositivo; un nombre de proyecto largo se ve cortado a 64 px.
-- **Encuadre de reposo.** Solo la escena de ejemplo abre encuadrada (valores de Moisés en el código, v3.31.18: uno apaisado y uno vertical, elegido al cargar; girar el dispositivo con el visor abierto no cambia de uno a otro). Para un `.dior` cualquiera el visor centra la tinta y cubre la pantalla; no usa el marco de Formato de Cine (`cinemaFormat`) aunque el dibujo lo tenga. Tampoco se guarda el encuadre que el espectador elige.
+- **Encuadre de reposo.** Solo la escena de ejemplo abre encuadrada (valores de Moisés en el código, v3.31.18: uno apaisado y uno vertical, elegido al cargar; girar el dispositivo con el visor abierto no cambia de uno a otro). Un `.dior` sin marco de Formato abre centrado en la tinta y cubre la pantalla; con marco, abre en él (punto siguiente). No usa el marco de Formato de Cine (`cinemaFormat`) aunque el dibujo lo tenga. Tampoco se guarda el encuadre que el espectador elige.
 - **Marco de Formato (v3.31.21; guía retirada en v3.31.23).** El visor abre en el marco de Formato del `.dior`, sobre el plano de convergencia. La «Guía del visor» se quitó: Moisés no la entendía; la referencia es el marco. Decidido por Moisés (15 dic 2026): el visor llena siempre la pantalla y recorta el marco por el centro si la forma no coincide. Queda: un archivo con marcos distintos en Dibujar y Cine usa el de Dibujar; sin probar en dispositivo.
+- **Giro del dispositivo con el visor abierto (revisión de v3.31.28).** El encuadre se queda en los píxeles de la orientación anterior: no se recoloca, no se vuelve a acotar y no aparece «Encuadre inicial» (el doble toque sí lo restablece). Sin corregir.
+- **Foco y avisos bajo el visor (revisión de v3.31.28).** El visor no atrapa el foco: Tab llega a los controles del editor de debajo; y va por encima de los avisos (toasts, «nueva versión»), que pueden quedar tapados. Atajos y archivos soltados sí están cortados desde v3.31.28.
 - **Horneados largos.** Solo hay un rótulo «Preparando el diorama…». Sin medir en un `.dior` grande en teléfono; el `.dior` se abre en el hilo principal (`parseDior`), no en el worker del editor.
 - **`prefers-reduced-motion`.** El sensor ya empieza apagado para todos (hay que tocar «Activar movimiento»); no hay ningún trato aparte.
 - **Sin datos de sensor.** El botón desaparece y el texto cambia; no hay icono de reintento discreto ni activación automática en Android.

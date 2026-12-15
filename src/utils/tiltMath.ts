@@ -19,19 +19,6 @@ export function orientationMatrix(alpha: number, beta: number, gamma: number): M
 }
 
 /**
- * The screen normal of pose `now` in the axes of pose `ref`: (0, 0, 1) when they match. x grows towards the device's
- * right edge, y towards its top edge.
- */
-export function relativeNormal(ref: Mat3, now: Mat3): { x: number; y: number; z: number } {
-	const vx = now[2], vy = now[5], vz = now[8];
-	return {
-		x: ref[0] * vx + ref[3] * vy + ref[6] * vz,
-		y: ref[1] * vx + ref[4] * vy + ref[7] * vz,
-		z: ref[2] * vx + ref[5] * vy + ref[8] * vz,
-	};
-}
-
-/**
  * Tilt in radians about the two screen axes of the DEVICE (not yet turned to the screen's orientation), and the whole
  * angle between the two poses.
  *

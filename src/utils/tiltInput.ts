@@ -40,7 +40,7 @@ export function screenAngleFrom(legacy: unknown, angle: unknown): number {
 	return typeof angle === 'number' ? angle : 0;
 }
 
-export function screenAngleNow(): number {
+function screenAngleNow(): number {
 	return screenAngleFrom((window as Window & { orientation?: number }).orientation, window.screen?.orientation?.angle);
 }
 
@@ -91,6 +91,7 @@ export function createTiltInput(config: TiltConfig) {
 		window.setTimeout(() => { if (reading.status === 'asking') reading.status = 'nodata'; }, NO_DATA_MS);
 	};
 
+	let asks = 0;
 	const api = {
 		reading,
 		/** Live: the spike turns the axes by hand through `screenTurn`. */
@@ -104,13 +105,17 @@ export function createTiltInput(config: TiltConfig) {
 			const api = DeviceOrientationEvent as unknown as PermissionApi;
 			const asked: Promise<string> = typeof api.requestPermission === 'function' ? api.requestPermission() : Promise.resolve('granted');
 			reading.status = 'asking';
+			const mine = ++asks;
 			return asked.then(answer => {
+				// Stopped while the dialog was up: no listener is attached after the fact.
+				if (mine !== asks) return reading.status;
 				if (answer !== 'granted') { reading.status = 'denied'; return reading.status; }
 				listen();
 				return reading.status;
 			}, () => { reading.status = 'denied'; return reading.status; });
 		},
 		stop() {
+			asks++;
 			window.removeEventListener('deviceorientation', onOrientation);
 			listening = false;
 			if (reading.status === 'granted' || reading.status === 'asking') reading.status = 'idle';

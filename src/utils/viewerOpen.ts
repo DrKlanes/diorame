@@ -11,6 +11,8 @@ export function setViewerOpen(open: boolean, project: DiorProject | null = null,
 	viewer = { open, project: open ? project : null, focalLength: open ? focalLength : null };
 	listeners.forEach(l => l());
 }
+/** For code outside React: the editor's keyboard shortcuts and file drops stand down while the viewer covers it. */
+export const isViewerOpen = (): boolean => viewer.open;
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export function useViewerOpen(): boolean {
 	return useSyncExternalStore(subscribe, () => viewer.open);
