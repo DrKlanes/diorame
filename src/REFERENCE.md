@@ -830,7 +830,7 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `modals/DiModal*.tsx`, `DiModalContext.ts` | ~19–170 each | The pieces of the `DiModal` compound component: `DiModal` (shell; `width` takes px or, since v3.27.0, a CSS length), `DiModalBackdrop`, `DiModalHeader`, `DiModalBody`, `DiModalFooter`, `DiModalActions` (`PrimaryAction`, `SecondaryAction`, `TertiaryAction`), `DiModalCloseButton`, `DiModalContext` |
 | `modals/WelcomeRecents.tsx` | ~115 | (v3.27.2) Fila «Recientes» del Welcome: hasta 6 tarjetas con miniatura (`listRecents` + `thumbFromBlob`), abre con `useGalleryActions.openItem` y el cargador único; «Ver todos» abre la galería. Sin recientes no pinta nada. v3.27.10: un reciente sin handle (iPad) muestra su fecha y el icono de Archivos, la cabecera lleva «En iPad se abren desde Archivos» y pulsarlo abre el selector múltiple (`useRecentPicker`) |
 | `viewer/TiltSpike.tsx` | ~195 | (v3.31.6) **Spike, not product:** the page behind `?tilt=1` (lazy chunk from `App.tsx`, outside `StrataProvider`). Loads the example scene, bakes it, moves it with the tilt sensor or a drag; knobs from the URL, HUD with what to report. Literal text on purpose (exempt in `i18nParity.test.ts`) |
-| `viewer/bakeLayers.ts` | ~170 | (v3.31.6) `bakeScene(project, options)`: each visible layer rendered once through `createDrawSnapshotSession` (transparent, other layers hidden) at its on-screen size, cropped to what the eye can reach; optional haze and soft shadow bitmaps. `releaseScene` |
+| `viewer/bakeLayers.ts` | ~200 | (v3.31.6) `bakeScene(project, options)`: each visible layer rendered once through `createDrawSnapshotSession` (transparent, other layers hidden) at its on-screen size, cropped to what the eye can reach; optional haze and soft shadow bitmaps. `refocus(scene, focalLength)` (v3.31.10) lays the same bitmaps out for another lens — a dolly zoom about the convergence plane. `releaseScene` |
 | `viewer/tiltRecorder.ts` | ~45 | (v3.31.8) `tiltReport(samples, header)`: the spike's sensor recording as text — a row every 40 ms plus the rows around each jump, marked |
 | `viewer/drawViewerFrame.ts` | ~45 | (v3.31.6) One viewer frame: baked layers offset by the eye onto a transparent buffer, transferred with the pipeline's blend (`multiply` light / `source-over` dark) |
 | `modals/ImageAdjustHost.tsx` | ~25 | (v3.30.2) Mounted once (`App.tsx`): listens for `openImageAdjust` and lazy-loads the background panel (outside the main chunk) |
@@ -1670,7 +1670,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.9)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.10)
+
+### 3.31.10 · spike `?tilt=1`: distancia focal en vivo (15 dic 2026)
+
+Petición de Moisés: además de zoom y paneo, el visor necesita la focal — en Diorame es la forma de acercar visualmente las capas (tele) o separarlas (gran angular). v3.31.9 confirmada por él: en el Pixel «funciona genial»; en el iPad el movimiento es correcto con «Ejes +90°» (la corrección automática espera a saber qué orientación comunica Safari: línea `pantalla` del HUD).
+
+- **Deslizador «focal» 24–300 mm** (el rango y la conversión de Cine, `utils/cinematic.ts`), siempre visible; `fl=<mm>` en la URL. Parte de la focal del proyecto (la escena de ejemplo: 240 mm).
+- **Qué hace** (`viewer/bakeLayers.ts`, `layoutFor`): un *dolly zoom* desde el encuadre de partida. El plano de convergencia conserva su tamaño y su sitio en pantalla y el ojo conserva su recorrido; una focal larga junta las escalas de las capas (y su paralaje con ellas), una corta las separa. No es el deslizador de Cine tal cual: allí la focal también agranda o encoge toda la escena.
+- **En vivo:** al mover el deslizador las capas ya horneadas se recolocan y se dibujan escaladas al momento (`refocus`); 350 ms después de soltar se hornean de nuevo a su tamaño. [VERIFICADO en escritorio a 40, 240 y 300 mm, sin errores.]
+- **Límite conocido:** con focales cortas las capas del fondo encogen y dejan ver el papel a su alrededor si el dibujo no las cubre — lo mismo que en Cine. Es lo que la guía del editor (fase 2) tendrá que enseñar.
+- **Files**: `viewer/{bakeLayers.ts,TiltSpike.tsx}`, `docs/mobile-parallax-investigacion.md` (§11).
+- REFERENCE.md §10 sync: updated (`viewer/bakeLayers.ts`: `layoutFor` / `refocus`).
 
 ### 3.31.9 · spike `?tilt=1`, 4.ª ronda: Recalibrar, permiso en iPad, giro de ejes en vivo (15 dic 2026)
 

@@ -4,7 +4,8 @@
 // motion sensor, or with a drag where there is none. Every knob comes from the URL; the HUD shows what to report back.
 import { useEffect, useRef, useState } from 'react';
 import { parseDior } from '../canvas/diorRender';
-import { bakeScene, releaseScene, type BakedScene } from './bakeLayers';
+import { bakeScene, refocus, releaseScene, type BakedScene } from './bakeLayers';
+import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { drawViewerFrame } from './drawViewerFrame';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { tiltReport, type TiltSample } from './tiltRecorder';
@@ -29,6 +30,7 @@ function readKnobs() {
 		dark: q.get('dark') === null ? null : q.get('dark') === '1',
 		ix: num('ix', 0) === 1, iy: num('iy', 0) === 1, turn: num('turn', 0),
 		hud: num('hud', 1) === 1,
+		fl: num('fl', 0),
 	};
 }
 
@@ -53,6 +55,8 @@ export default function TiltSpike() {
 	const [recording, setRecording] = useState(false);
 	const [report, setReport] = useState<string | null>(null);
 	const dotRef = useRef<HTMLDivElement>(null);
+	const [focalMm, setFocalMm] = useState<number | null>(null);
+	const focalRef = useRef<(mm: number) => void>(() => undefined);
 	const drag = useRef({ x: 0, y: 0, active: false, startX: 0, startY: 0, baseX: 0, baseY: 0, lastTap: 0 });
 
 	useEffect(() => {
@@ -64,6 +68,7 @@ export default function TiltSpike() {
 		let bakeId = 0, raf = 0, disposed = false, resizeTimer = 0;
 		let dirty = true, lastX = 9, lastY = 9, drawMs = 0, drawMsMax = 0, draws = 0;
 		let bakes = 0, turns = 0, seenAngle = -1;
+		let focal: number | null = knobs.fl > 0 ? mmToFl(knobs.fl) : null;
 		let frames = 0, fps = 0, fpsSince = performance.now(), worstGap = 0, lastFrame = performance.now(), hudAt = 0;
 
 		const bake = async () => {
@@ -78,12 +83,13 @@ export default function TiltSpike() {
 				}
 				const next = await bakeScene(project, {
 					width: w, height: h, amplitude: knobs.p, convergence: knobs.conv, reach: knobs.rng,
-					cover: knobs.cover, zoom: knobs.zoom, shadow: knobs.shadow, fog: knobs.fog, dark: knobs.dark,
+					cover: knobs.cover, zoom: knobs.zoom, shadow: knobs.shadow, fog: knobs.fog, dark: knobs.dark, focalLength: focal,
 				});
 				if (disposed || id !== bakeId) { releaseScene(next); return; }
 				releaseScene(scene);
 				scene = next;
 				bakes++;
+				setFocalMm(mm => mm ?? flToMm(next.focalLength));
 				canvas.width = w; canvas.height = h;
 				dirty = true;
 			} catch (e) {
@@ -132,6 +138,13 @@ export default function TiltSpike() {
 			}
 		};
 
+		// The lens moves at once with the bitmaps there are (drawn scaled), and they are baked again when it rests.
+		focalRef.current = mm => {
+			focal = mmToFl(mm);
+			if (scene) { scene = refocus(scene, focal); dirty = true; }
+			window.clearTimeout(resizeTimer);
+			resizeTimer = window.setTimeout(bake, 350);
+		};
 		const onResize = () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(bake, 250); };
 		window.addEventListener('resize', onResize);
 		void bake();
@@ -195,6 +208,7 @@ export default function TiltSpike() {
 			setReport(tiltReport(samples, `diorame tilt v${APP_VERSION} · p ${k.p} conv ${k.conv} ang ${k.ang} rng ${k.rng} mc ${k.mc} beta ${k.beta} ret ${k.ret} · turn ${tilt.config.screenTurn} · recentres ${r.recentres} · ${window.innerWidth}x${window.innerHeight} · ${document.fullscreenElement ? 'fullscreen' : 'window'}`));
 		}, RECORD_SECONDS * 1000);
 	};
+	const onFocal = (e: React.ChangeEvent<HTMLInputElement>) => { const mm = Number(e.target.value); setFocalMm(mm); focalRef.current(mm); };
 	const recalibrate = () => { drag.current.x = drag.current.y = 0; tilt.recentre(); };
 	const [, setTurnShown] = useState(0);
 	const turnAxes = () => { tilt.config.screenTurn = (tilt.config.screenTurn + 90) % 360; tilt.recentre(); setTurnShown(tilt.config.screenTurn); };
@@ -244,6 +258,12 @@ export default function TiltSpike() {
 					</div>
 					<textarea readOnly value={report} style={{ flex: 1, font: '10px/1.3 ui-monospace, Menlo, Consolas, monospace', color: '#fff', background: '#111', border: 0, borderRadius: 6, padding: 8, userSelect: 'text', WebkitUserSelect: 'text' }} />
 				</div>
+			)}
+			{focalMm !== null && !report && (
+				<label style={{ position: 'absolute', left: 16, right: 16, bottom: 'calc(max(16px, env(safe-area-inset-bottom)) + 64px)', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', borderRadius: 999, background: 'rgba(0,0,0,0.62)', color: '#fff', font: '12px ui-monospace, Menlo, Consolas, monospace' }}>
+					<span style={{ minWidth: 92 }}>{`focal ${focalMm}mm`}</span>
+					<input type="range" min={24} max={300} step={1} value={focalMm} onChange={onFocal} style={{ flex: 1, touchAction: 'pan-x' }} />
+				</label>
 			)}
 			{error && (
 				<div style={{ position: 'absolute', left: 12, right: 12, top: '45%', padding: 12, color: '#fff', background: '#a00', borderRadius: 8, font: '14px system-ui, sans-serif' }}>
