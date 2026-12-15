@@ -13,6 +13,9 @@ import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine
 import { createWakeKeeper } from './wakeKeeper';
 
 const EXAMPLE = '/examples/diorame_onboarding.dior';
+// How the example opens (Moisés, 15 Dec 2026): close on the wizard, with a long lens. Values to tune: the «abre:» line of ?tilt=1.
+const EXAMPLE_OPENS = { zoom: 2, x: 0.6, y: 0.69 } as const;
+const EXAMPLE_FOCAL_MM = 300;
 const MAX_BYTES = 50 * 1024 * 1024;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
 
@@ -59,7 +62,7 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 		fetch(EXAMPLE)
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
 			.then(parseDior)
-			.then(project => { if (!disposed) engine.load(project); })
+			.then(project => { if (!disposed) engine.load(project, mmToFl(EXAMPLE_FOCAL_MM), null, EXAMPLE_OPENS); })
 			.catch(() => { if (!disposed) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.
 		const poll = window.setInterval(() => setStatus(tilt.reading.status), 300);

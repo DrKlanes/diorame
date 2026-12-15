@@ -29,6 +29,7 @@ function readKnobs() {
 		dark: q.get('dark') === null ? null : q.get('dark') === '1',
 		ix: num('ix', 0) === 1, iy: num('iy', 0) === 1, turn: num('turn', 0),
 		hud: num('hud', 1) === 1,
+		z: num('z', 0), cx: num('cx', 0.5), cy: num('cy', 0.5),
 		fl: num('fl', 0), flmin: Math.max(24, Math.min(300, num('flmin', 100))), flmax: Math.max(300, Math.min(2000, num('flmax', 600))),
 	};
 }
@@ -75,7 +76,7 @@ export default function TiltSpike() {
 		fetch(EXAMPLE)
 			.then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.arrayBuffer(); })
 			.then(parseDior)
-			.then(project => { if (!disposed) engine.load(project, knobs.fl > 0 ? mmToFl(knobs.fl) : null); })
+			.then(project => { if (!disposed) engine.load(project, knobs.fl > 0 ? mmToFl(knobs.fl) : null, knobs.dark, knobs.z > 0 ? { zoom: knobs.z, x: knobs.cx, y: knobs.cy } : null); })
 			.catch(e => { if (!disposed) setError(e instanceof Error ? e.message : String(e)); });
 
 		const tick = (now: number) => {
@@ -97,6 +98,7 @@ export default function TiltSpike() {
 				`GIROS ${st.turns}   REHORNEADOS ${Math.max(0, st.bakes - 1)}   RECENTRADOS ${r.recentres}`,
 				`p ${knobs.p} conv ${knobs.conv} ang ${knobs.ang} rng ${knobs.rng}   ${document.fullscreenElement ? 'pantalla completa' : 'ventana'}`,
 				`mc ${knobs.mc} beta ${knobs.beta} ret ${knobs.ret}   zoom ${v.zoom.toFixed(2)} pan ${v.x.toFixed(0)},${v.y.toFixed(0)}`,
+				(o => `abre: z=${o.zoom.toFixed(2)}&cx=${o.x.toFixed(3)}&cy=${o.y.toFixed(3)}`)(engine.framing),
 			].join('\n');
 			st.worstGap = 0;
 		};

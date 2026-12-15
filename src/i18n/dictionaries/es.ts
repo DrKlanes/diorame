@@ -785,6 +785,7 @@ export const es: Dictionary = {
 	'modal.mobile.video': 'Ver cómo funciona (2 min)',
 	'modal.mobile.about': 'Conocer Diorame',
 	'modal.mobile.view': 'Ver un diorama',
+	'modal.welcome.viewer': 'Ver un diorama (inclina el dispositivo)',
 	'viewer.close': 'Cerrar',
 	'viewer.open': 'Abrir un .dior',
 	'viewer.theme.dark': 'Ver en oscuro',

@@ -33,6 +33,10 @@ export type ViewerEvents = {
 	onDoubleTap?(): void;
 };
 
+/** How a scene opens: a zoom, and the point of its ink (0–1 across its box) in the middle of the screen. */
+export type ViewerOpening = { zoom: number; x: number; y: number };
+const WHOLE_SCENE: ViewerOpening = { zoom: 1, x: 0.5, y: 0.5 };
+
 const SHARP_BUDGET = 160 * 1048576, WHOLE_BUDGET = 64 * 1048576;
 const REST: ViewerFraming = { zoom: 1, x: 0, y: 0 };
 
@@ -47,14 +51,22 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	let whole: BakedScene | null = null, wholeKey = '';
 	let dark: boolean | null = null, focal: number | null = null;
 	let view: ViewerFraming = REST, bakedView: ViewerFraming = REST;
+	let opening = WHOLE_SCENE, opened = false;
 	let bakeId = 0, raf = 0, disposed = false, timer = 0, dirty = true, lastX = 9, lastY = 9, seenAngle = -1;
 	let frames = 0, fpsSince = performance.now(), lastFrame = performance.now();
 	const drag = { x: 0, y: 0 };
 	const stats = { fps: 0, worstGap: 0, drawMs: 0, drawMsMax: 0, draws: 0, bakes: 0, turns: 0, eyeX: 0, eyeY: 0 };
 
+	// The opening framing in this canvas's pixels.
+	const home = (s: BakedScene): ViewerFraming => {
+		const f = s.coverFit * settings.zoom * opening.zoom;
+		return { zoom: opening.zoom, x: (0.5 - opening.x) * s.inkW * f, y: (0.5 - opening.y) * s.inkH * f };
+	};
+	const atHome = () => !scene || (h => Math.abs(view.zoom - h.zoom) < 1e-3 && Math.abs(view.x - h.x) < 1 && Math.abs(view.y - h.y) < 1)(home(scene));
+
 	const bake = async () => {
 		const id = ++bakeId;
-		const p = project, v = view;
+		const p = project, first = !opened, v = first ? { ...REST, zoom: opening.zoom } : view;
 		if (!p) return;
 		const dpr = Math.min(window.devicePixelRatio || 1, settings.maxDpr);
 		const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -63,11 +75,11 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 				width: w, height: h, amplitude: settings.amplitude, convergence: settings.convergence, reach: settings.reach,
 				cover: settings.cover, shadow: settings.shadow, fog: settings.fog, dark, focalLength: focal,
 			};
-			const next = await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, whole: false, budget: SHARP_BUDGET });
+			const next = await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, centre: first ? opening : null, whole: false, budget: SHARP_BUDGET });
 			if (disposed || id !== bakeId) { releaseScene(next); return; }
 			releaseScene(scene);
 			scene = next;
-			bakedView = v;
+			if (first) { opened = true; view = bakedView = home(next); } else bakedView = v;
 			stats.bakes++;
 			canvas.width = w; canvas.height = h;
 			dirty = true;
@@ -123,11 +135,11 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	};
 	// Drawn scaled while the fingers move; baked at its size when they rest.
 	const settle = () => {
-		events.onFramed?.(view.zoom !== 1 || view.x !== 0 || view.y !== 0);
+		events.onFramed?.(!atHome());
 		bakeSoon(350);
 	};
 	const recalibrate = () => { drag.x = drag.y = 0; tilt.recentre(); };
-	const resetFraming = () => { setView(1, 0, 0); settle(); };
+	const resetFraming = () => { if (scene) { const h = home(scene); setView(h.zoom, h.x, h.y); } settle(); };
 
 	const detach = attachViewerGestures(canvas, {
 		view: () => view, setView, settle, drag, reach: settings.reach, maxZoom: settings.maxZoom,
@@ -143,11 +155,19 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		get scene() { return scene; },
 		get whole() { return whole; },
 		get view() { return view; },
-		/** A project to look at, from its opening framing. `focalLength`: null = the project's own lens; `theme`: null = its own. */
-		load(next: DiorProject, focalLength: number | null = null, theme: boolean | null = dark) {
+		/** The framing as an opening: what to write down to make a scene open like this. */
+		get framing(): ViewerOpening {
+			if (!scene) return opening;
+			const f = scene.coverFit * settings.zoom * view.zoom;
+			return { zoom: view.zoom, x: 0.5 - view.x / (scene.inkW * f), y: 0.5 - view.y / (scene.inkH * f) };
+		},
+		/** A project to look at. `focalLength`: null = its own lens; `theme`: null = its own; `opens`: null = the whole scene. */
+		load(next: DiorProject, focalLength: number | null = null, theme: boolean | null = dark, opens: ViewerOpening | null = null) {
 			project = next;
 			focal = focalLength;
 			dark = theme;
+			opening = opens ?? WHOLE_SCENE;
+			opened = false;
 			releaseScene(scene); releaseScene(whole);
 			scene = whole = null; wholeKey = '';
 			view = bakedView = REST;

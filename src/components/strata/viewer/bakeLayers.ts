@@ -46,6 +46,8 @@ export type BakeOptions = {
 	reach: number;                   // the eye's furthest position, in units of the amplitude
 	cover: boolean; zoom: number;
 	panX: number; panY: number;      // the framing's shift on screen, device pixels at this zoom
+	/** Instead of the shift: the point of the ink at rest (0–1 across its box) that goes in the middle of the screen. */
+	centre?: { x: number; y: number } | null;
 	shadow: boolean; fog: number;
 	dark: boolean | null;            // null = the project's own theme
 	focalLength: number | null;      // null = the project's own lens
@@ -92,7 +94,7 @@ function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: nu
 	const inkW = maxX - minX, inkH = maxY - minY;
 	const coverFit = o.cover ? Math.max(o.width / inkW, o.height / inkH) : Math.min(o.width / inkW, o.height / inkH);
 	const fit = coverFit * o.zoom;
-	const viewX = (minX + maxX) / 2 - o.panX / fit, viewY = (minY + maxY) / 2 - o.panY / fit;
+	const viewX = o.centre ? minX + inkW * o.centre.x : (minX + maxX) / 2 - o.panX / fit, viewY = o.centre ? minY + inkH * o.centre.y : (minY + maxY) / 2 - o.panY / fit;
 	const short = Math.min(o.width, o.height);
 	const ink = { inkW, inkH, coverFit };
 	// The eye's travel belongs to the scene, not to the zoom: zooming in magnifies the parallax like everything else.

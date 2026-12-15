@@ -13,8 +13,8 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15; nada de lo que sigue está hecho.
 
-- **Entrada en tablet y escritorio.** Hoy solo `?ver=1`. Falta decidir dónde vive dentro del editor (bienvenida, Cine, menú) y si abre el dibujo que se tiene delante. Decide Moisés.
-- **Encuadre de reposo.** El visor centra la tinta y cubre la pantalla; no usa el marco de Formato de Cine (`cinemaFormat`) aunque el dibujo lo tenga. Tampoco se guarda el encuadre que el espectador elige.
+- **Ver el dibujo propio desde el editor.** La entrada de tablet y escritorio es el enlace de la bienvenida (v3.31.16) y enseña la escena de ejemplo; el dibujo en curso solo se ve guardándolo y abriéndolo con «Abrir un .dior». Falta una entrada desde Cine que abra lo que se tiene delante.
+- **Encuadre de reposo.** Solo la escena de ejemplo abre encuadrada (v3.31.16, valores en el código). Para un `.dior` cualquiera el visor centra la tinta y cubre la pantalla; no usa el marco de Formato de Cine (`cinemaFormat`) aunque el dibujo lo tenga. Tampoco se guarda el encuadre que el espectador elige.
 - **Horneados largos.** Solo hay un rótulo «Preparando el diorama…». Sin medir en un `.dior` grande en teléfono; el `.dior` se abre en el hilo principal (`parseDior`), no en el worker del editor.
 - **`prefers-reduced-motion`.** El sensor ya empieza apagado para todos (hay que tocar «Activar movimiento»); no hay ningún trato aparte.
 - **Sin datos de sensor.** El botón desaparece y el texto cambia; no hay icono de reintento discreto ni activación automática en Android.

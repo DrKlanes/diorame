@@ -10,6 +10,7 @@ import { LanguageToggle } from '../../../design-system/LanguageToggle';
 import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { INTERFACE_TOUR_SRC } from '../../../constants/videos';
 import { setTourOpen } from '../../../utils/tourFirstRun';
+import { setViewerOpen } from '../../../utils/viewerOpen';
 import { WelcomeRecents } from './WelcomeRecents';
 import { WelcomeAbout, ResourceLink, SoundsToggle } from './WelcomeAbout';
 import { KofiPill } from '../KofiPill';
@@ -134,6 +135,10 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 							<div style={{ marginTop: 'auto', paddingTop: 16, fontFamily: TYPE.numericValue.family, fontWeight: 500, fontSize: TYPE.numericValue.size, lineHeight: 1.5 }}>
 								<div>
 									<ResourceLink href={INTERFACE_TOUR_SRC[language]} onClick={e => { e.preventDefault(); setTourOpen(true); }}>{t('modal.welcome.tutorial')}</ResourceLink>
+								</div>
+								{/* The diorama viewer (v3.31.16): the example scene, moved by tilting the device */}
+								<div>
+									<ResourceLink href="/?ver=1" onClick={e => { e.preventDefault(); setViewerOpen(true); }}>{t('modal.welcome.viewer')}</ResourceLink>
 								</div>
 								<div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px', marginTop: 4 }}>
 									<ResourceLink href="https://www.instagram.com/dumaker/">{t('modal.welcome.dumaker')}</ResourceLink>
