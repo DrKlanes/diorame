@@ -8,7 +8,7 @@ import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { createDrawSnapshotSession } from '../canvas/drawSnapshot';
 import { backgroundBaseColor } from '../canvas/drawBackground';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
-import { buildParallax, restCameraZ, type Parallax, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
+import { buildParallax, frameOnProjection, restCameraZ, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
 export type BakedLayer = {
@@ -56,7 +56,7 @@ export type BakeOptions = {
 };
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
-type Frame = { inputs: ParallaxLayerIn[]; boxes: Map<number, Box>; optics: ParallaxOptics; cx: number; cy: number; o: BakeOptions };
+type Frame = { inputs: ParallaxLayerIn[]; boxes: Map<number, Box>; optics: ParallaxOptics; cx: number; cy: number; o: BakeOptions; rest: ParallaxBox | null };
 
 const INK_PAD = 48;                  // drawing units around a layer's box: stroke width and ink texture
 const MAX_SIDE = 4096;
@@ -81,7 +81,7 @@ function softShadow(src: HTMLCanvasElement): HTMLCanvasElement {
  * long lens brings the layers together (and their parallax with them) and a short one pulls them apart.
  */
 function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: number; viewX: number; viewY: number; inkW: number; inkH: number; coverFit: number } {
-	const { inputs, boxes, optics, cx, cy, o } = f;
+	const { inputs, boxes, optics, cx, cy, o, rest: framed } = f;
 	const rest = buildParallax(inputs, optics, 1, 0, 0);
 	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 	for (const l of rest.layers) {
@@ -90,7 +90,13 @@ function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: nu
 		minY = Math.min(minY, (bb.minY - ay) * l.scale); maxY = Math.max(maxY, (bb.maxY - ay) * l.scale);
 	}
 	if (minX === Infinity) throw new Error('empty scene');
-	// The middle of the screen is the middle of the ink at rest (a .dior keeps no framing for a phone yet).
+	// A drawing with a Formato frame opens on it (v3.31.21): the frame, on the plane that stays still, takes the place of
+	// the ink's box in all that follows.
+	// Without one, the middle of the screen is the middle of the ink at rest.
+	if (framed) {
+		const b = frameOnProjection(framed, { x: cx, y: cy }, buildParallax(inputs, optics, 1, 0, o.convergence).s0);
+		minX = b.x; minY = b.y; maxX = b.x + b.w; maxY = b.y + b.h;
+	}
 	const inkW = maxX - minX, inkH = maxY - minY;
 	const coverFit = o.cover ? Math.max(o.width / inkW, o.height / inkH) : Math.min(o.width / inkW, o.height / inkH);
 	const fit = coverFit * o.zoom;
@@ -142,7 +148,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	const inputs = [...boxes.keys()].map(z => ({ index: layerIndexOf(z), locked: state.locked3DLayers.includes(layerIndexOf(z)) }));
 
 	const centreOf = (l: ParallaxLayer) => l.locked ? { x: 0, y: 0 } : { x: cx, y: cy };
-	const frame: Frame = { inputs, boxes, optics, cx, cy, o };
+	const frame: Frame = { inputs, boxes, optics, cx, cy, o, rest: state.format ? state.format.rect : null };
 	const focalLength = o.focalLength ?? optics.focalLength;
 	const { parallax, fit, viewX, viewY, inkW, inkH, coverFit } = layoutFor(frame, focalLength);
 	const scales = parallax.layers.filter(l => !l.locked).map(l => l.scale);

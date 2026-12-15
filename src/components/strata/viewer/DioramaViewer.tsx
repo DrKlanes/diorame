@@ -144,8 +144,8 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>
 							<Ico name={dark ? 'sun' : 'moon'} size={20} />
 						</button>
-						<button type="button" aria-label={t('viewer.open')} onClick={() => fileRef.current?.click()} style={{ ...ROUND, pointerEvents: 'auto' }}>
-							<Ico name="open" size={20} />
+						<button type="button" onClick={() => fileRef.current?.click()} style={{ ...CHIP, pointerEvents: 'auto' }}>
+							<Ico name="open" size={18} />{t('viewer.open')}
 						</button>
 					</div>
 					<div style={{ position: 'absolute', left: edge('left', 12), right: edge('right', 12), bottom: edge('bottom', 16), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>

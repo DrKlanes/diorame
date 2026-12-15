@@ -59,3 +59,36 @@ export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: Para
 		margin: layer => layer.locked ? 0 : eMax * Math.abs(s0 / layer.scale - 1),
 	};
 }
+
+export type ParallaxBox = { x: number; y: number; w: number; h: number };
+
+/** The largest rectangle of `aspect` (width / height) centred in `box`: what a screen of that shape shows of a box that fills it. */
+export function coverWindow(box: ParallaxBox, aspect: number): ParallaxBox {
+	const w = Math.min(box.w, box.h * aspect), h = w / aspect;
+	return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+
+/**
+ * The Formato frame on the viewer's projection plane (v3.31.21): the frame is the window, so it sits on the plane that
+ * stays still (scale `s0`). What lies behind shows more than the frame and moves; what lies in front shows less. The
+ * viewer projects every layer about `centre` (the point of interest, or the origin).
+ */
+export const frameOnProjection = (rect: ParallaxBox, centre: { x: number; y: number }, s0: number): ParallaxBox =>
+	({ x: (rect.x - centre.x) * s0, y: (rect.y - centre.y) * s0, w: rect.w * s0, h: rect.h * s0 });
+
+/**
+ * The editor's guide for ONE layer and one screen shape: what the viewer shows of that layer at rest when it opens on the
+ * frame (`window`, in the layer's own drawing units), and how much more the layer must cover on each side for a full
+ * tilt (`margin`, same units). `layers` are the ones the viewer will draw; the same functions lay the viewer out.
+ */
+export function viewerGuide(
+	rect: ParallaxBox, centre: { x: number; y: number }, optics: ParallaxOptics, layers: readonly ParallaxLayerIn[], layerIndex: number,
+	aspect: number, amplitude: number, convergence: number,
+): { window: ParallaxBox; margin: number } | null {
+	const win = coverWindow(frameOnProjection(rect, centre, buildParallax(layers, optics, 1, 0, convergence).s0), aspect);
+	const parallax = buildParallax(layers, optics, Math.min(win.w, win.h), amplitude, convergence);
+	const l = parallax.layers.find(p => p.index === layerIndex);
+	if (!l) return null;
+	const cx = l.locked ? 0 : centre.x, cy = l.locked ? 0 : centre.y;
+	return { window: { x: cx + win.x / l.scale, y: cy + win.y / l.scale, w: win.w / l.scale, h: win.h / l.scale }, margin: parallax.margin(l) };
+}

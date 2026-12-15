@@ -6,6 +6,7 @@ import type { createTiltInput } from '../../../utils/tiltInput';
 import { bakeScene, refocus, releaseScene, type BakedScene } from './bakeLayers';
 import { drawViewerFrame } from './drawViewerFrame';
 import { attachViewerGestures, type ViewerFraming } from './viewerGestures';
+import { VIEWER_PARALLAX } from '../../../constants/viewerParallax';
 
 export type ViewerSettings = {
 	amplitude: number; convergence: number;
@@ -16,7 +17,7 @@ export type ViewerSettings = {
 };
 // Chosen by Moisés on a Pixel 8a and an iPad (v3.31.8–3.31.14): the front nearly still, the back moves; no haze, no shadows.
 export const VIEWER_DEFAULTS: Readonly<ViewerSettings> = {
-	amplitude: 0.16, convergence: 0.7, reach: 2, cover: true, zoom: 1, shadow: false, fog: 0, maxDpr: 2, maxZoom: 4,
+	...VIEWER_PARALLAX, cover: true, zoom: 1, shadow: false, fog: 0, maxDpr: 2, maxZoom: 4,
 };
 /** The viewer's lens, mm: below 100 the layers come apart, 600 with zoom is a pleasure (Moisés, 15 Dec 2026). */
 export const VIEWER_FOCAL_MM = { min: 100, max: 600 } as const;

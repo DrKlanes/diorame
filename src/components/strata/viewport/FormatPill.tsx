@@ -10,6 +10,8 @@ import type { FormatOrientation, FormatType } from '../../../types/strataTypes';
 import { flatViewCamera } from '../../../utils/flatView';
 import { formatGateApplies, frameViewOf, gateStage } from '../../../utils/formatGate';
 import { FormatFrameEditor } from './FormatFrameEditor';
+import { ViewerGuideOverlay } from './ViewerGuideOverlay';
+import { setViewerGuide, useViewerGuide } from '../../../utils/viewerGuidePref';
 
 type Choice = FormatType | 'free';
 
@@ -30,6 +32,7 @@ export function FormatPill() {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const [editing, setEditing] = useState(false);
+	const guide = useViewerGuide();
 	const anchorRef = useRef<HTMLDivElement>(null);
 	const format = state.format;
 
@@ -72,7 +75,7 @@ export function FormatPill() {
 			</div>
 			{/* key: the rows change with the frame, and the popover measures its height only when it opens —
 			    remounting re-measures it, so it never grows below the screen edge. */}
-			<DiSelectorPopover key={`${!!format}-${hasOrientation}`} anchorRef={anchorRef} open={open} onClose={() => setOpen(false)} dark={dark} placement="top" align="start">
+			<DiSelectorPopover key={`${!!format}-${hasOrientation}-${state.mode}`} anchorRef={anchorRef} open={open} onClose={() => setOpen(false)} dark={dark} placement="top" align="start">
 				<Header label={t('viewport.format.header')} dark={dark} />
 				<div style={{ padding: '2px 10px 6px' }}>
 					<DiSegmentControl<Choice>
@@ -121,6 +124,14 @@ export function FormatPill() {
 							description={t('viewport.format.handlesDesc')}
 							onSelect={() => { setOpen(false); setEditing(true); }}
 						/>
+						{/* «Guía del visor» (v3.31.21): DRAW only, where the layers are drawn */}
+						{state.mode === 'drawing' && (
+							<DiSelectorOption
+								title={t(guide ? 'viewport.format.viewerGuideHide' : 'viewport.format.viewerGuide')}
+								description={t('viewport.format.viewerGuideDesc')}
+								onSelect={() => setViewerGuide(!guide)}
+							/>
+						)}
 					</>
 				)}
 				{format && (
@@ -132,6 +143,7 @@ export function FormatPill() {
 					</>
 				)}
 			</DiSelectorPopover>
+			{guide && format && <ViewerGuideOverlay dark={dark} />}
 			{editing && format && <FormatFrameEditor dark={dark} anchorRef={anchorRef} onDone={() => setEditing(false)} />}
 		</>
 	);
