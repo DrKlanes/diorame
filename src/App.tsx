@@ -239,10 +239,15 @@ function AppContentWithMobileGate() {
 
 // Phone viewer spike (v3.31.6): only with ?tilt=1, in its own chunk, outside the editor and its provider.
 const TiltSpike = React.lazy(() => import('./components/strata/viewer/TiltSpike'));
+// The diorama viewer on any device (v3.31.15): ?ver=1. Phones also reach it from the mobile gate.
+const DioramaViewer = React.lazy(() => import('./components/strata/viewer/DioramaViewer'));
 
 export default function App() {
   if (new URLSearchParams(window.location.search).get('tilt') === '1') {
     return <React.Suspense fallback={null}><TiltSpike /></React.Suspense>;
+  }
+  if (new URLSearchParams(window.location.search).has('ver')) {
+    return <React.Suspense fallback={null}><DioramaViewer /></React.Suspense>;
   }
 
   // Preview mode: dev only, activated via ?preview=true

@@ -9,6 +9,20 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Visor de diorama (v3.31.15, fase 1): lo que queda
+
+Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15; nada de lo que sigue está hecho.
+
+- **Entrada en tablet y escritorio.** Hoy solo `?ver=1`. Falta decidir dónde vive dentro del editor (bienvenida, Cine, menú) y si abre el dibujo que se tiene delante. Decide Moisés.
+- **Encuadre de reposo.** El visor centra la tinta y cubre la pantalla; no usa el marco de Formato de Cine (`cinemaFormat`) aunque el dibujo lo tenga. Tampoco se guarda el encuadre que el espectador elige.
+- **Horneados largos.** Solo hay un rótulo «Preparando el diorama…». Sin medir en un `.dior` grande en teléfono; el `.dior` se abre en el hilo principal (`parseDior`), no en el worker del editor.
+- **`prefers-reduced-motion`.** El sensor ya empieza apagado para todos (hay que tocar «Activar movimiento»); no hay ningún trato aparte.
+- **Sin datos de sensor.** El botón desaparece y el texto cambia; no hay icono de reintento discreto ni activación automática en Android.
+- **El arrastre con un dedo no vuelve al centro** al soltar (la spec lo pedía; nadie lo ha echado en falta aún).
+- **Los controles no se ocultan solos:** un toque los quita y otro los pone.
+- **Analítica:** no se mide cuánta gente abre el visor.
+- **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
+
 ## Riesgos abiertos de Super Riso y de carga (v3.26.116–3.26.117)
 
 **Estado:** documentados, sin programar.

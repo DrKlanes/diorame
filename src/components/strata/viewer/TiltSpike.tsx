@@ -4,18 +4,14 @@
 // motion sensor, or with a drag where there is none. Every knob comes from the URL; the HUD shows what to report back.
 import { useEffect, useRef, useState } from 'react';
 import { parseDior } from '../canvas/diorRender';
-import { bakeScene, refocus, releaseScene, type BakedScene } from './bakeLayers';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
-import { drawViewerFrame } from './drawViewerFrame';
+import { createViewerEngine, VIEWER_DEFAULTS, type ViewerEngine } from './viewerEngine';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { tiltReport, type TiltSample } from './tiltRecorder';
 import { APP_VERSION } from '../../../constants/version';
 
 const EXAMPLE = '/examples/diorame_onboarding.dior';
 const RECORD_SECONDS = 8;
-const MAX_ZOOM = 4;
-const SHARP_BUDGET = 160 * 1048576, WHOLE_BUDGET = 64 * 1048576;
-const clampZoom = (z: number) => Math.max(1, Math.min(MAX_ZOOM, z));
 
 function readKnobs() {
 	const q = new URLSearchParams(window.location.search);
@@ -59,206 +55,64 @@ export default function TiltSpike() {
 	const [report, setReport] = useState<string | null>(null);
 	const dotRef = useRef<HTMLDivElement>(null);
 	const [focalMm, setFocalMm] = useState<number | null>(null);
-	const focalRef = useRef<(mm: number) => void>(() => undefined);
-	// The framing: zoom about the middle of the screen and a shift in device pixels. One finger looks, two frame.
-	const view = useRef({ zoom: 1, x: 0, y: 0 });
-	const viewApi = useRef({ set: (_zoom: number, _x: number, _y: number): void => undefined, settle: (): void => undefined });
+	const engineRef = useRef<ViewerEngine | null>(null);
 	const [framed, setFramed] = useState(false);
-	const pointers = useRef(new Map<number, { x: number; y: number }>());
-	const pinch = useRef<{ dist: number; zoom: number; qx: number; qy: number } | null>(null);
-	const drag = useRef({ x: 0, y: 0, active: false, startX: 0, startY: 0, baseX: 0, baseY: 0, lastTap: 0 });
 
 	useEffect(() => {
 		const canvas = canvasRef.current!;
-		const ctx = canvas.getContext('2d', { alpha: false })!;
-		const buffer = document.createElement('canvas');
-		let scene: BakedScene | null = null;
-		// Every layer entire, smaller: what is drawn while the framing moves, before the bake at the new framing lands.
-		let whole: BakedScene | null = null, wholeSize = '';
-		let project: Awaited<ReturnType<typeof parseDior>> | null = null;
-		let bakeId = 0, raf = 0, disposed = false, resizeTimer = 0;
-		let dirty = true, lastX = 9, lastY = 9, drawMs = 0, drawMsMax = 0, draws = 0;
-		let bakes = 0, turns = 0, seenAngle = -1;
-		let focal: number | null = knobs.fl > 0 ? mmToFl(knobs.fl) : null;
-		let bakedView = { zoom: 1, x: 0, y: 0 };
-		let frames = 0, fps = 0, fpsSince = performance.now(), worstGap = 0, lastFrame = performance.now(), hudAt = 0;
-
-		const bake = async () => {
-			const id = ++bakeId;
-			const v = { ...view.current };
-			const dpr = Math.min(window.devicePixelRatio || 1, knobs.dpr);
-			const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
-			try {
-				if (!project) {
-					const res = await fetch(EXAMPLE);
-					if (!res.ok) throw new Error(`HTTP ${res.status}`);
-					project = await parseDior(await res.arrayBuffer());
-				}
-				const common = {
-					width: w, height: h, amplitude: knobs.p, convergence: knobs.conv, reach: knobs.rng,
-					cover: knobs.cover, shadow: knobs.shadow, fog: knobs.fog, dark: knobs.dark, focalLength: focal,
-				};
-				const next = await bakeScene(project, { ...common, zoom: knobs.zoom * v.zoom, panX: v.x, panY: v.y, whole: false, budget: SHARP_BUDGET });
-				if (disposed || id !== bakeId) { releaseScene(next); return; }
-				releaseScene(scene);
-				scene = next;
-				bakedView = v;
-				bakes++;
-				setFocalMm(mm => mm ?? flToMm(next.focalLength));
-				canvas.width = w; canvas.height = h;
-				dirty = true;
-				if (wholeSize !== `${w}x${h}`) {
-					const all = await bakeScene(project, { ...common, zoom: knobs.zoom, panX: 0, panY: 0, whole: true, budget: WHOLE_BUDGET });
-					if (disposed || id !== bakeId) { releaseScene(all); return; }
-					releaseScene(whole);
-					whole = all; wholeSize = `${w}x${h}`;
-				}
-			} catch (e) {
-				if (!disposed) setError(e instanceof Error ? e.message : String(e));
-			}
-		};
+		let disposed = false, hudAt = 0, raf = 0;
+		const engine = createViewerEngine(canvas, tilt, {
+			amplitude: knobs.p, convergence: knobs.conv, reach: knobs.rng, cover: knobs.cover, zoom: knobs.zoom,
+			shadow: knobs.shadow, fog: knobs.fog, maxDpr: knobs.dpr, maxZoom: VIEWER_DEFAULTS.maxZoom,
+		}, {
+			onBaked: scene => setFocalMm(mm => mm ?? flToMm(scene.focalLength)),
+			onError: setError,
+			onFramed: setFramed,
+			onDoubleTap: () => engine.recalibrate(),
+		});
+		engineRef.current = engine;
+		engine.setDark(knobs.dark);
+		fetch(EXAMPLE)
+			.then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.arrayBuffer(); })
+			.then(parseDior)
+			.then(project => { if (!disposed) engine.load(project, knobs.fl > 0 ? mmToFl(knobs.fl) : null); })
+			.catch(e => { if (!disposed) setError(e instanceof Error ? e.message : String(e)); });
 
 		const tick = (now: number) => {
 			raf = requestAnimationFrame(tick);
-			frames++;
-			worstGap = Math.max(worstGap, now - lastFrame);
-			lastFrame = now;
-			if (now - fpsSince >= 1000) { fps = frames * 1000 / (now - fpsSince); frames = 0; fpsSince = now; }
-
-			const r = tilt.reading, d = drag.current;
-			const R = knobs.rng;
-			const ex = Math.max(-R, Math.min(R, r.eyeX + d.x)), ey = Math.max(-R, Math.min(R, r.eyeY + d.y));
-			if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) turns++; seenAngle = r.screenAngle; }
-			if (dotRef.current) dotRef.current.style.transform = `translate(${(ex / R * 24).toFixed(1)}px, ${(ey / R * 24).toFixed(1)}px)`;
-			if (scene && (dirty || Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4)) {
-				const t0 = performance.now();
-				const v = view.current, live = v.zoom / bakedView.zoom, reach = Math.min(canvas.width, canvas.height) * 0.012;
-				const moved = v.zoom !== bakedView.zoom || v.x !== bakedView.x || v.y !== bakedView.y;
-				if (moved && whole) drawViewerFrame(ctx, buffer, whole, { x: ex, y: ey }, reach, v);
-				else drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, reach, { zoom: live, x: v.x - bakedView.x * live, y: v.y - bakedView.y * live });
-				drawMs = performance.now() - t0;
-				drawMsMax = Math.max(drawMsMax, drawMs);
-				draws++;
-				lastX = ex; lastY = ey; dirty = false;
-			}
-
-			if (hudRef.current && now - hudAt > 250) {
-				hudAt = now;
-				if (r.status !== status) setStatus(r.status);
-				hudRef.current.textContent = [
-					`v${APP_VERSION}   fps ${fps.toFixed(0)}   peor hueco ${worstGap.toFixed(0)} ms`,
-					`dibujo ${drawMs.toFixed(1)} ms (máx ${drawMsMax.toFixed(1)})   dibujados ${draws}`,
-					scene ? `horneado ${scene.seconds.toFixed(2)} s   capas ${scene.layers.length}   ${(scene.bytes / 1048576).toFixed(0)} + ${((whole?.bytes ?? 0) / 1048576).toFixed(0)} MB` : 'horneando…',
-					`lienzo ${canvas.width}×${canvas.height}   dpr ${(canvas.width / Math.max(1, canvas.clientWidth)).toFixed(2)}`,
-					`permiso: ${STATUS_TEXT[r.status]}   sensor ${r.hz.toFixed(0)} Hz`,
-					`alpha ${f1(r.alpha)}  beta ${f1(r.beta)}  gamma ${f1(r.gamma)}`,
-					`crudo ${f1(r.rawX)}° ${f1(r.rawY)}°   ojo ${f2(ex)} ${f2(ey)}`,
-					`pantalla ${r.screenAngle}° ${window.screen.orientation?.type ?? '—'}   win ${(window as Window & { orientation?: number }).orientation ?? '—'}   ejes +${tilt.config.screenTurn}°`,
-					`GIROS ${turns}   REHORNEADOS ${bakes - 1}   RECENTRADOS ${r.recentres}`,
-					`p ${knobs.p} conv ${knobs.conv} ang ${knobs.ang} rng ${knobs.rng}   ${document.fullscreenElement ? 'pantalla completa' : 'ventana'}`,
-					`mc ${knobs.mc} beta ${knobs.beta} ret ${knobs.ret}   zoom ${view.current.zoom.toFixed(2)} pan ${view.current.x.toFixed(0)},${view.current.y.toFixed(0)}`,
-				].join('\n');
-				worstGap = 0;
-			}
+			const r = tilt.reading, st = engine.stats, R = knobs.rng, scene = engine.scene, v = engine.view;
+			if (dotRef.current) dotRef.current.style.transform = `translate(${(st.eyeX / R * 24).toFixed(1)}px, ${(st.eyeY / R * 24).toFixed(1)}px)`;
+			if (!hudRef.current || now - hudAt <= 250) return;
+			hudAt = now;
+			setStatus(r.status);
+			hudRef.current.textContent = [
+				`v${APP_VERSION}   fps ${st.fps.toFixed(0)}   peor hueco ${st.worstGap.toFixed(0)} ms`,
+				`dibujo ${st.drawMs.toFixed(1)} ms (máx ${st.drawMsMax.toFixed(1)})   dibujados ${st.draws}`,
+				scene ? `horneado ${scene.seconds.toFixed(2)} s   capas ${scene.layers.length}   ${(scene.bytes / 1048576).toFixed(0)} + ${((engine.whole?.bytes ?? 0) / 1048576).toFixed(0)} MB` : 'horneando…',
+				`lienzo ${canvas.width}×${canvas.height}   dpr ${(canvas.width / Math.max(1, canvas.clientWidth)).toFixed(2)}`,
+				`permiso: ${STATUS_TEXT[r.status]}   sensor ${r.hz.toFixed(0)} Hz`,
+				`alpha ${f1(r.alpha)}  beta ${f1(r.beta)}  gamma ${f1(r.gamma)}`,
+				`crudo ${f1(r.rawX)}° ${f1(r.rawY)}°   ojo ${f2(st.eyeX)} ${f2(st.eyeY)}`,
+				`pantalla ${r.screenAngle}° ${window.screen.orientation?.type ?? '—'}   win ${(window as Window & { orientation?: number }).orientation ?? '—'}   ejes +${tilt.config.screenTurn}°`,
+				`GIROS ${st.turns}   REHORNEADOS ${Math.max(0, st.bakes - 1)}   RECENTRADOS ${r.recentres}`,
+				`p ${knobs.p} conv ${knobs.conv} ang ${knobs.ang} rng ${knobs.rng}   ${document.fullscreenElement ? 'pantalla completa' : 'ventana'}`,
+				`mc ${knobs.mc} beta ${knobs.beta} ret ${knobs.ret}   zoom ${v.zoom.toFixed(2)} pan ${v.x.toFixed(0)},${v.y.toFixed(0)}`,
+			].join('\n');
+			st.worstGap = 0;
 		};
-
-		// The lens moves at once with the bitmaps there are (drawn scaled), and they are baked again when it rests.
-		focalRef.current = mm => {
-			focal = mmToFl(mm);
-			if (scene) { scene = refocus(scene, focal); dirty = true; }
-			if (whole) whole = refocus(whole, focal);
-			window.clearTimeout(resizeTimer);
-			resizeTimer = window.setTimeout(bake, 350);
-		};
-		viewApi.current = {
-			// The picture may leave the screen by what it has beyond it, plus a little: enough to nudge, never to lose it.
-			set(zoom, x, y) {
-				const z = clampZoom(zoom);
-				if (scene) {
-					const f = scene.coverFit * knobs.zoom * z, slack = Math.min(canvas.width, canvas.height) * 0.08;
-					const lx = Math.max(0, scene.inkW * f / 2 - canvas.width / 2) + slack, ly = Math.max(0, scene.inkH * f / 2 - canvas.height / 2) + slack;
-					x = Math.max(-lx, Math.min(lx, x)); y = Math.max(-ly, Math.min(ly, y));
-				}
-				view.current = { zoom: z, x, y };
-				dirty = true;
-			},
-			// Drawn scaled while the fingers move; baked at its size when they rest.
-			settle() {
-				const v = view.current;
-				setFramed(v.zoom !== 1 || v.x !== 0 || v.y !== 0);
-				window.clearTimeout(resizeTimer);
-				resizeTimer = window.setTimeout(bake, 350);
-			},
-		};
-		const onResize = () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(bake, 250); };
-		window.addEventListener('resize', onResize);
-		void bake();
 		raf = requestAnimationFrame(tick);
 		return () => {
 			disposed = true;
 			cancelAnimationFrame(raf);
-			window.clearTimeout(resizeTimer);
-			window.removeEventListener('resize', onResize);
 			tilt.stop();
-			releaseScene(scene);
-			releaseScene(whole);
-			buffer.width = buffer.height = 0;
+			engine.dispose();
+			engineRef.current = null;
 		};
 		// The page lives as long as the tab: knobs and the sensor never change.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	// A point of the screen in device pixels from the middle of the canvas.
-	const fromCentre = (el: HTMLCanvasElement, clientX: number, clientY: number) => {
-		const r = el.getBoundingClientRect(), k = el.width / Math.max(1, r.width);
-		return { x: (clientX - r.left - r.width / 2) * k, y: (clientY - r.top - r.height / 2) * k };
-	};
-	const twoFingers = (el: HTMLCanvasElement) => {
-		const [a, b] = [...pointers.current.values()];
-		return { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mid: fromCentre(el, (a.x + b.x) / 2, (a.y + b.y) / 2) };
-	};
-	const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-		const d = drag.current, now = performance.now();
-		pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-		try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
-		if (pointers.current.size === 2) {
-			const { dist, mid } = twoFingers(e.currentTarget), v = view.current;
-			// What is under the fingers stays under them.
-			pinch.current = { dist, zoom: v.zoom, qx: (mid.x - v.x) / v.zoom, qy: (mid.y - v.y) / v.zoom };
-			d.active = false; d.lastTap = 0;
-			return;
-		}
-		if (pointers.current.size > 2) return;
-		if (now - d.lastTap < 320) { d.x = d.y = 0; d.active = false; d.lastTap = 0; tilt.recentre(); return; }
-		d.lastTap = now;
-		d.active = true; d.startX = e.clientX; d.startY = e.clientY; d.baseX = d.x; d.baseY = d.y;
-	};
-	const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-		const d = drag.current;
-		if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-		const p = pinch.current;
-		if (p && pointers.current.size >= 2) {
-			const { dist, mid } = twoFingers(e.currentTarget), z = clampZoom(p.zoom * dist / p.dist);
-			viewApi.current.set(z, mid.x - p.qx * z, mid.y - p.qy * z);
-			return;
-		}
-		if (!d.active) return;
-		// The near layers follow the finger: the eye goes the other way.
-		const reach = Math.min(e.currentTarget.clientWidth, e.currentTarget.clientHeight) * 0.4;
-		d.x = Math.max(-knobs.rng, Math.min(knobs.rng, d.baseX - (e.clientX - d.startX) / reach));
-		d.y = Math.max(-knobs.rng, Math.min(knobs.rng, d.baseY - (e.clientY - d.startY) / reach));
-	};
-	const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-		pointers.current.delete(e.pointerId);
-		if (pinch.current && pointers.current.size < 2) { pinch.current = null; viewApi.current.settle(); }
-		drag.current.active = false;
-	};
-	const onWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-		const v = view.current, at = fromCentre(e.currentTarget, e.clientX, e.clientY), z = clampZoom(v.zoom * Math.exp(-e.deltaY * 0.0015));
-		viewApi.current.set(z, at.x - (at.x - v.x) / v.zoom * z, at.y - (at.y - v.y) / v.zoom * z);
-		viewApi.current.settle();
-	};
-	const resetFraming = () => { viewApi.current.set(1, 0, 0); viewApi.current.settle(); };
+	const resetFraming = () => engineRef.current?.resetFraming();
 
 	const activate = () => {
 		// First statement of the tap: iOS only shows its dialog from here.
@@ -289,8 +143,8 @@ export default function TiltSpike() {
 			setReport(tiltReport(samples, `diorame tilt v${APP_VERSION} · p ${k.p} conv ${k.conv} ang ${k.ang} rng ${k.rng} mc ${k.mc} beta ${k.beta} ret ${k.ret} · turn ${tilt.config.screenTurn} · recentres ${r.recentres} · ${window.innerWidth}x${window.innerHeight} · ${document.fullscreenElement ? 'fullscreen' : 'window'}`));
 		}, RECORD_SECONDS * 1000);
 	};
-	const onFocal = (e: React.ChangeEvent<HTMLInputElement>) => { const mm = Number(e.target.value); setFocalMm(mm); focalRef.current(mm); };
-	const recalibrate = () => { drag.current.x = drag.current.y = 0; tilt.recentre(); };
+	const onFocal = (e: React.ChangeEvent<HTMLInputElement>) => { const mm = Number(e.target.value); setFocalMm(mm); engineRef.current?.setFocal(mmToFl(mm)); };
+	const recalibrate = () => engineRef.current?.recalibrate();
 	const [, setTurnShown] = useState(0);
 	const turnAxes = () => { tilt.config.screenTurn = (tilt.config.screenTurn + 90) % 360; tilt.recentre(); setTurnShown(tilt.config.screenTurn); };
 	const copyReport = () => { if (report) void navigator.clipboard?.writeText(report).catch(() => undefined); };
@@ -303,7 +157,6 @@ export default function TiltSpike() {
 			<canvas
 				ref={canvasRef}
 				style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none' }}
-				onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel}
 			/>
 			{knobs.hud && (
 				<pre ref={hudRef} style={{

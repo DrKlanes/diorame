@@ -11,6 +11,9 @@ import { analytics } from '../../../analytics/analytics';
 import { PRESENTATION_URL } from '../../../constants/videos';
 import { PrivacyNotice } from './PrivacyNotice';
 
+// The diorama viewer (v3.31.15): what a phone CAN do with a .dior. Its own chunk, fetched on the tap.
+const DioramaViewer = React.lazy(() => import('../viewer/DioramaViewer'));
+
 // Same pill geometry as the DiModal *ActionLg buttons (Welcome): RADIUS.pill, 44px, 18px padding, 13/600.
 // DiButton wraps shadcn's Button, whose base class is rounded-md, so the radius is set inline.
 const CTA_STYLE: React.CSSProperties = {
@@ -77,6 +80,7 @@ const THEME_CSS = `
 
 export function MobileBlockScreenV2() {
 	const { t, language } = useTranslation();
+	const [viewing, setViewing] = React.useState(false);
 
 	React.useEffect(() => { analytics.mobileGateShown(language); }, [language]);
 
@@ -107,6 +111,10 @@ export function MobileBlockScreenV2() {
 		analytics.mobileVideoOpened(language);
 		window.open(PRESENTATION_URL[language], '_blank', 'noopener,noreferrer');
 	};
+
+	if (viewing) {
+		return <React.Suspense fallback={null}><DioramaViewer onClose={() => setViewing(false)} /></React.Suspense>;
+	}
 
 	return (
 		<>
@@ -185,7 +193,16 @@ export function MobileBlockScreenV2() {
 
 					{/* Actions */}
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 320, marginTop: 28 }}>
-						<DiButton variant="brand" className="w-full h-11 px-[18px] has-[>svg]:px-[18px] scale-100 hover:scale-100 hover:bg-[#9a0ff9] hover:opacity-90" style={CTA_STYLE} onClick={sendLink}>
+						<DiButton variant="brand" className="w-full h-11 px-[18px] has-[>svg]:px-[18px] scale-100 hover:scale-100 hover:bg-[#9a0ff9] hover:opacity-90" style={CTA_STYLE} onClick={() => setViewing(true)}>
+							<Ico name="view-mode" size={18} />
+							{t('modal.mobile.view')}
+						</DiButton>
+						<DiButton
+							variant="ghost"
+							className="w-full h-11 px-[18px] has-[>svg]:px-[18px] border hover:bg-[var(--mbs-hover)]"
+							style={{ ...CTA_STYLE, color: 'var(--mbs-text)', borderColor: 'var(--mbs-line)' }}
+							onClick={sendLink}
+						>
 							<Ico name="export" size={18} />
 							{t('modal.mobile.send')}
 						</DiButton>
