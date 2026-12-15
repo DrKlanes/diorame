@@ -31,6 +31,9 @@ const CHIP: React.CSSProperties = {
 };
 const ROUND: React.CSSProperties = { ...CHIP, width: 44, padding: 0 };
 const SOLID: React.CSSProperties = { ...CHIP, color: '#111', background: '#fff' };
+// The outer frame (v3.31.22, Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
+// window in a dark surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture.
+const FRAME = { width: 10, radius: 24, colour: '#0c0c0c' } as const;
 
 export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 	const { t } = useTranslation();
@@ -114,10 +117,13 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
-	const edge = (side: 'top' | 'bottom' | 'left' | 'right', px: number) => `max(${px}px, env(safe-area-inset-${side}))`;
+	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
 	return (
-		<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: '#111', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+		<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: FRAME.colour, overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), borderRadius: FRAME.radius, overflow: 'hidden', background: '#111' }}>
 			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none' }} />
+			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
+			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14)', pointerEvents: 'none' }} />
 			<input ref={fileRef} type="file" accept={diorAccept()} style={{ display: 'none' }} onChange={openFile} />
 			{!ready && (
 				<div style={{ position: 'absolute', left: 0, right: 0, top: '46%', textAlign: 'center', pointerEvents: 'none' }}>
@@ -131,7 +137,7 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 			)}
 			{controls && (
 				<>
-					<div style={{ position: 'absolute', top: edge('top', 12), left: edge('left', 12), right: edge('right', 12), display: 'flex', gap: 8, pointerEvents: 'none' }}>
+					<div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
 						{onClose && (
 							<button type="button" aria-label={t('viewer.close')} onClick={onClose} style={{ ...ROUND, pointerEvents: 'auto' }}><Ico name="x" size={20} /></button>
 						)}
@@ -148,7 +154,7 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 							<Ico name="open" size={18} />{t('viewer.open')}
 						</button>
 					</div>
-					<div style={{ position: 'absolute', left: edge('left', 12), right: edge('right', 12), bottom: edge('bottom', 16), display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
+					<div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
 						{!sensorOn && (
 							<span style={{ font: "500 13px 'Manrope', system-ui, sans-serif", color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center' }}>
 								{t(status === 'denied' ? 'viewer.motion.denied' : refused ? 'viewer.motion.nodata' : 'viewer.motion.hint')}
@@ -176,6 +182,7 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 					</div>
 				</>
 			)}
+		</div>
 		</div>
 	);
 }

@@ -835,7 +835,7 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `modals/WelcomeRecents.tsx` | ~115 | (v3.27.2) Fila «Recientes» del Welcome: hasta 6 tarjetas con miniatura (`listRecents` + `thumbFromBlob`), abre con `useGalleryActions.openItem` y el cargador único; «Ver todos» abre la galería. Sin recientes no pinta nada. v3.27.10: un reciente sin handle (iPad) muestra su fecha y el icono de Archivos, la cabecera lleva «En iPad se abren desde Archivos» y pulsarlo abre el selector múltiple (`useRecentPicker`) |
 | `viewer/TiltSpike.tsx` | ~225 | (v3.31.6; on `viewerEngine.ts` since v3.31.15: it keeps the HUD, the recorder and the URL knobs; v3.31.16: `z`, `cx`, `cy` knobs and the HUD's «abre:» line, to tune an opening framing by eye) **Spike, not product:** the page behind `?tilt=1` (lazy chunk from `App.tsx`, outside `StrataProvider`). Loads the example scene, bakes it, moves it with the tilt sensor or a drag; knobs from the URL, HUD with what to report. Literal text on purpose (exempt in `i18nParity.test.ts`) |
 | `viewer/bakeLayers.ts` | ~220 | (v3.31.6) `bakeScene(project, options)`: each visible layer rendered once through `createDrawSnapshotSession` (transparent, other layers hidden) at its on-screen size, cropped to what the eye can reach; optional haze and soft shadow bitmaps. `refocus(scene, focalLength)` (v3.31.10) lays the same bitmaps out for another lens — a dolly zoom about the convergence plane. Framing (v3.31.13): `zoom` / `panX` / `panY`, `whole` (every layer entire, for drawing while the framing moves) and a byte `budget`. `releaseScene` (v3.31.21) With a Formato frame in the project, the frame replaces the ink box as the window at rest. |
-| `viewer/DioramaViewer.tsx` | ~175 | (v3.31.16: also from the welcome, over the editor; the example opens on the wizard at 300 mm, `EXAMPLE_OPENS`) (v3.31.15) **The diorama viewer, product screen** (lazy chunk; from the mobile gate's «Ver un diorama» and from `?ver=1`, outside the editor: it reads and writes no state). Example scene or a `.dior` picked by the user (`parseDior`, ≤ 50 MB). Controls: close, starting framing, light / dark, open, lens slider, motion on / recalibrate / off. Tap shows or hides them. Texts: `viewer.*`. |
+| `viewer/DioramaViewer.tsx` | ~175 | (v3.31.16: also from the welcome, over the editor; the example opens on the wizard at 300 mm, `EXAMPLE_OPENS`) (v3.31.15) **The diorama viewer, product screen** (lazy chunk; from the mobile gate's «Ver un diorama» and from `?ver=1`, outside the editor: it reads and writes no state). Example scene or a `.dior` picked by the user (`parseDior`, ≤ 50 MB). Controls: close, starting framing, light / dark, open, lens slider, motion on / recalibrate / off. Tap shows or hides them. Texts: `viewer.*`. (v3.31.22) The canvas and controls sit in a rounded window inside a thin dark outer frame (`FRAME`). |
 | `viewer/viewerEngine.ts` | ~200 | (v3.31.16) `load(project, focal, theme, opens)`: `opens = { zoom, x, y }` is how a scene opens (zoom + the point of its ink, 0–1, in the middle of the screen); «starting framing» goes back to it; `engine.framing` gives the current framing in that form. (v3.31.15) `createViewerEngine(canvas, tilt, settings, events)`, no React: bakes (sharp at the framing + whole, smaller), draws on change (eye = sensor + drag), framing limits, lens, theme, stats for the spike's HUD. `VIEWER_DEFAULTS` and `VIEWER_FOCAL_MM` are the product's values, chosen by Moisés on device. Shared by `DioramaViewer` and `TiltSpike`. |
 | `viewer/viewerGestures.ts` | ~100 | (v3.31.15) `attachViewerGestures(canvas, host)`: one finger moves the eye, pinch zooms about the fingers, two fingers pan, wheel zooms, tap / double tap (a lone tap waits 320 ms to see it is not the first of two). Native pointer events. |
 | `viewer/wakeKeeper.ts` | ~35 | (v3.31.15) `createWakeKeeper()`: Wake Lock while someone looks by tilting, released a minute after the last movement. No-op without the API. |
@@ -1678,7 +1678,16 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.21)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.22)
+
+### 3.31.22 · Visor de diorama: marco exterior redondeado (15 dic 2026)
+
+Idea de Moisés: que el visor diga «no estás en Diorame como tal, sino en algo especial». A pantalla completa se confundía con Cine.
+
+- **El diorama es una ventana redondeada dentro de un marco oscuro** (`viewer/DioramaViewer.tsx`, `FRAME`): 10 px de marco (o el área segura del dispositivo si es mayor), radio 24 px, y un filo de 1 px para que una escena oscura no se funda con él. Los controles viven dentro de la ventana. El motor no cambia: ya medía su lienzo, así que el encuadre, los gestos y el horneado se ajustan solos.
+- **Comprobado en local** a 375 × 812 y 1180 × 820 (`?ver=1`): ventana, controles y encuadre de apertura en su sitio. **Sin verificar en dispositivo:** grosor y radio a ojo de Moisés; el área segura inferior del iPhone hace el marco más ancho abajo.
+- **Files**: `viewer/DioramaViewer.tsx`.
+- REFERENCE.md §10 sync: updated (`viewer/DioramaViewer.tsx`).
 
 ### 3.31.21 · Visor de diorama: abre en el marco de Formato, y «Guía del visor» en Dibujar (15 dic 2026)
 
