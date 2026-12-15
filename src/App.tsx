@@ -27,7 +27,8 @@ import { isPsdFile } from './utils/psdImport';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
-import { setViewerOpen, useViewerOpen, useViewerProject } from './utils/viewerOpen';
+import { setViewerOpen, useViewerFocalLength, useViewerOpen, useViewerProject } from './utils/viewerOpen';
+import { pauseLiveViewWhileCovered } from './components/strata/canvas/idleGuard';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
@@ -43,6 +44,9 @@ function AppContent() {
   const tourOpen = useTourOpen();
   const viewerOpen = useViewerOpen();
   const viewerProject = useViewerProject();
+  const viewerFocalLength = useViewerFocalLength();
+  // The viewer covers the editor: the live view underneath stops repainting until it closes (idleGuard.ts, v3.31.27).
+  useEffect(() => (viewerOpen ? pauseLiveViewWhileCovered() : undefined), [viewerOpen]);
   const galleryOpen = useGalleryOpen();
   // A .dior that takes more than a second to open (v3.27.4): the welcome steps aside for the canvas wait.
   const openingSlow = useSyncExternalStore(subscribeDiorLoadSlow, isDiorLoadSlow);
@@ -212,7 +216,7 @@ function AppContent() {
       />
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       {/* The diorama viewer over the editor (v3.31.16, from the welcome): it reads no state; closing it brings the welcome back. */}
-      {viewerOpen && <React.Suspense fallback={null}><DioramaViewer project={viewerProject} onClose={() => setViewerOpen(false)} /></React.Suspense>}
+      {viewerOpen && <React.Suspense fallback={null}><DioramaViewer project={viewerProject} focalLength={viewerFocalLength} onClose={() => setViewerOpen(false)} /></React.Suspense>}
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />
       <ImageAdjustHost dark={state.isDarkMode} />
       <ExportProgressV2

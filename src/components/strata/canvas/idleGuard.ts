@@ -39,6 +39,16 @@ export function pauseLiveViewForEncode(): () => void {
 	let done = false;
 	return () => { if (!done) { done = true; pngEncodes--; } };
 }
+// The diorama viewer over the editor (v3.31.27, Moisés: the viewer «parece estar afectada por la carga de cinema»). The
+// viewer covers the whole screen with its own canvas; underneath, CINEMA kept repainting every tick, FX and all, and
+// the two fought for the GPU. Nothing repaints while it is open; the view resumes by itself when it closes.
+let covers = 0;
+/** Call when a full-screen layer hides the editor; call what it returns when it goes. */
+export function pauseLiveViewWhileCovered(): () => void {
+	covers++;
+	let done = false;
+	return () => { if (!done) { done = true; covers--; } };
+}
 const FLAG_KEY = 'diorame_idle_off';
 
 function readEnabled(): boolean {
@@ -105,6 +115,7 @@ export function createIdleGuard() {
 			// The CINEMA video (v3.31.0, GO Moisés): same reason as the timelapse, and the live view stays frozen even in CINEMA.
 			if (timelapseProgress.get()?.kind === 'video') { renderStats.reason = 'video'; return false; }
 			if (pngEncodes > 0) { renderStats.reason = 'png'; return false; }
+			if (covers > 0) { renderStats.reason = 'covered'; return false; }
 			const exporting = (s.isExporting || s.exportRequest) && s.exportRequest !== 'timelapse';
 			if (!IDLE_SKIP_ENABLED || s.mode !== 'drawing' || exporting || (s.isAnimationMode && s.isAnimationPlaying)) {
 				renderStats.reason = 'always';

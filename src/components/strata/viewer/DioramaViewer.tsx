@@ -3,10 +3,11 @@
 // the screen that tells them the editor is not for them; any device opens it with ?ver=1. Its own lazy chunk, outside
 // the editor: it reads no state and writes none (docs/mobile-parallax-investigacion.md, phase 1).
 import { useEffect, useRef, useState } from 'react';
-import { parseDior, type DiorProject } from '../canvas/diorRender';
+import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
+import { viewerLens } from '../../../utils/viewerLens';
 import { diorAccept } from '../../../utils/appleTouch';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
@@ -15,6 +16,13 @@ import { createWakeKeeper } from './wakeKeeper';
 const EXAMPLE = '/examples/diorame_onboarding.dior';
 // How the example opens: close on the wizard, with a long lens. Framed by Moisés on device (15 Dec 2026), iPad landscape
 // and Pixel 8a portrait, from the «abre:» line of ?tilt=1. The screen's shape at load picks one.
+const clampMm = (mm: number) => Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FOCAL_MM.max, mm));
+// The lens a drawing opens with (utils/viewerLens.ts), always inside the viewer's range: the slider used to show 100 mm
+// for a 24 mm project while the scene was drawn at 24 (v3.31.27).
+const lensOf = (project: DiorProject): number => {
+	const s = stateOf(project);
+	return mmToFl(clampMm(flToMm(viewerLens({ drawing: false, cinematicType: s.cinematicType, focalLength: s.focalLength }))));
+};
 const EXAMPLE_OPENS = {
 	landscape: { zoom: 3.24, x: 0.613, y: 0.702, focalMm: 600 },
 	portrait:  { zoom: 2.19, x: 0.624, y: 0.651, focalMm: 382 },
@@ -37,7 +45,7 @@ const SOLID: React.CSSProperties = { ...CHIP, color: '#111', background: '#fff' 
 const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
 
 /** `project`: the drawing to show (the editor's own, v3.31.25); without one, the example scene. Read once, on opening. */
-export default function DioramaViewer({ onClose, project = null }: { onClose?: () => void; project?: DiorProject | null }) {
+export default function DioramaViewer({ onClose, project = null, focalLength = null }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null }) {
 	const { t } = useTranslation();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
@@ -58,7 +66,7 @@ export default function DioramaViewer({ onClose, project = null }: { onClose?: (
 			onBaked: scene => {
 				setReady(true);
 				setDark(scene.dark);
-				setFocalMm(mm => mm ?? Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FOCAL_MM.max, flToMm(scene.focalLength))));
+				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
 			onError: () => { setReady(true); setError('viewer.error.open'); },
 			onFramed: setFramed,
@@ -67,7 +75,7 @@ export default function DioramaViewer({ onClose, project = null }: { onClose?: (
 			onDoubleTap: () => { engine.recalibrate(); engine.resetFraming(); },
 		});
 		engineRef.current = engine;
-		if (project) engine.load(project, null, null);
+		if (project) engine.load(project, focalLength === null ? lensOf(project) : mmToFl(clampMm(flToMm(focalLength))), null);
 		else fetch(EXAMPLE)
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
 			.then(parseDior)
@@ -102,7 +110,7 @@ export default function DioramaViewer({ onClose, project = null }: { onClose?: (
 		try {
 			const project = await parseDior(await file.arrayBuffer());
 			setFocalMm(null);
-			engineRef.current?.load(project, null, null);
+			engineRef.current?.load(project, lensOf(project), null);
 		} catch {
 			setReady(true);
 			setError('viewer.error.open');

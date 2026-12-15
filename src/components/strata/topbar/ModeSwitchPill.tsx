@@ -6,6 +6,7 @@ import { useTranslation } from '../../../i18n';
 import { buildAutosaveData } from '../../../utils/diorPayload';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { setViewerOpen } from '../../../utils/viewerOpen';
+import { viewerLens } from '../../../utils/viewerLens';
 import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 
 export function ModeSwitchPill({ dark }: { dark: boolean }) {
@@ -45,7 +46,7 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 			{isTouchDevice() && (
 				<DiActionButton
 					name="tablet"
-					onClick={() => setViewerOpen(true, buildAutosaveData(state))}
+					onClick={() => setViewerOpen(true, buildAutosaveData(state), viewerLens({ drawing: state.mode === 'drawing', cinematicType: state.cinematicType, focalLength: state.focalLength }))}
 					dark={dark}
 					label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
 					tooltip={t('topbar.mode.dioramaTooltip')}
