@@ -32,8 +32,9 @@ const CHIP: React.CSSProperties = {
 const ROUND: React.CSSProperties = { ...CHIP, width: 44, padding: 0 };
 const SOLID: React.CSSProperties = { ...CHIP, color: '#111', background: '#fff' };
 // The outer frame (v3.31.22, Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
-// window in a dark surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture.
-const FRAME = { width: 10, radius: 24, colour: '#0c0c0c' } as const;
+// window in a surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture. The surround takes
+// the scene's theme (v3.31.24): the editor's white bars in light, its dark ones in dark.
+const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
 
 export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 	const { t } = useTranslation();
@@ -119,11 +120,11 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
 	return (
-		<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: FRAME.colour, overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+		<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), borderRadius: FRAME.radius, overflow: 'hidden', background: '#111' }}>
 			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none' }} />
 			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
-			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.14)', pointerEvents: 'none' }} />
+			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />
 			<input ref={fileRef} type="file" accept={diorAccept()} style={{ display: 'none' }} onChange={openFile} />
 			{!ready && (
 				<div style={{ position: 'absolute', left: 0, right: 0, top: '46%', textAlign: 'center', pointerEvents: 'none' }}>

@@ -1676,7 +1676,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.23)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.24)
+
+### 3.31.24 · Visor de diorama: el marco toma el tono del tema y engorda (15 dic 2026)
+
+Ajuste de Moisés sobre v3.31.22 («por lo demás, perfecto»).
+
+- **Tono por tema** (`viewer/DioramaViewer.tsx`, `FRAME`): blanco con la escena en claro, gris muy oscuro (`#161616`) en oscuro; cambia con el botón de sol / luna del visor. El filo de la ventana se invierte con él.
+- **Grosor** 10 → 14 px (radio 24 → 26).
+- **Decidido por Moisés:** el visor llena siempre la pantalla, tenga el dibujo el marco de Formato que tenga; el marco de Formato solo centra y da escala. La variante «ventana con la forma del marco» se descartó sin publicarse.
+- **Comprobado en local** el claro (375 × 812). **Sin comprobar:** el oscuro en pantalla y ambos en dispositivo.
+- **Files**: `viewer/DioramaViewer.tsx`, `docs/ux-debt.md`.
+- REFERENCE.md §10 sync: N/A (sin cambios de papel de archivos).
 
 ### 3.31.23 · Se retira la «Guía del visor» (15 dic 2026)
 
