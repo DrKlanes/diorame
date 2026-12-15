@@ -3,7 +3,7 @@
 // the screen that tells them the editor is not for them; any device opens it with ?ver=1. Its own lazy chunk, outside
 // the editor: it reads no state and writes none (docs/mobile-parallax-investigacion.md, phase 1).
 import { useEffect, useRef, useState } from 'react';
-import { parseDior } from '../canvas/diorRender';
+import { parseDior, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
@@ -36,7 +36,8 @@ const SOLID: React.CSSProperties = { ...CHIP, color: '#111', background: '#fff' 
 // the scene's theme (v3.31.24): the editor's white bars in light, its dark ones in dark.
 const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
 
-export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
+/** `project`: the drawing to show (the editor's own, v3.31.25); without one, the example scene. Read once, on opening. */
+export default function DioramaViewer({ onClose, project = null }: { onClose?: () => void; project?: DiorProject | null }) {
 	const { t } = useTranslation();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
@@ -66,7 +67,8 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 			onDoubleTap: () => { engine.recalibrate(); engine.resetFraming(); },
 		});
 		engineRef.current = engine;
-		fetch(EXAMPLE)
+		if (project) engine.load(project, null, null);
+		else fetch(EXAMPLE)
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
 			.then(parseDior)
 			.then(project => {
@@ -88,7 +90,7 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 			engine.dispose();
 			engineRef.current = null;
 		};
-	}, [tilt, wake]);
+	}, [tilt, wake]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const openFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];

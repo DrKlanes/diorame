@@ -20,6 +20,7 @@ const NAMESPACES: ReadonlySet<string> = new Set(Object.keys(en).map(k => k.split
 
 // ── Same value in both languages ─────────────────────────────────────────────
 const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
+	{ reason: 'the same word in both languages', keys: ['topbar.mode.diorama'] },
 	{ reason: 'only parameters, units and format names', keys: [
 		'topbar.timelapse.seconds', 'topbar.timelapse.rowDesc', 'topbar.timelapse.fps', 'topbar.snapshot.summaryPng',
 		'topbar.file.svg', 'topbar.snapshot.output.png',

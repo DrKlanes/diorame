@@ -28,6 +28,8 @@ export const en: Dictionary = {
 	'topbar.mode.drawTooltip': 'Draw mode',
 	'topbar.mode.view': 'Cinema',
 	'topbar.mode.viewTooltip': 'Cinema mode',
+	'topbar.mode.diorama': 'Diorama',
+	'topbar.mode.dioramaTooltip': 'See this drawing as a diorama: tilt the device',
 	'topbar.mode.hideUi': 'Hide UI',
 
 	// Theme toggle

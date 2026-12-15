@@ -26,6 +26,8 @@ export const es: Dictionary = {
 	'topbar.mode.drawTooltip': 'Modo dibujo',
 	'topbar.mode.view': 'Cine',
 	'topbar.mode.viewTooltip': 'Modo cine',
+	'topbar.mode.diorama': 'Diorama',
+	'topbar.mode.dioramaTooltip': 'Mira este dibujo como un diorama: inclina el dispositivo',
 	'topbar.mode.hideUi': 'Ocultar interfaz',
 
 	'topbar.theme.light': 'Modo claro',

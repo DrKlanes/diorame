@@ -470,7 +470,7 @@ The codebase has been modularized through a multi-phase refactoring (phases 1–
 | `topbar/ProjectNameButton.tsx` | Inline-editable project name; fixed-width pill to prevent layout shift on edit |
 | `topbar/InfoButton.tsx` | Opens welcome modal (`TOGGLE_WELCOME_MODAL`); shortcut Shift+? |
 | `topbar/AnimationPlayerUI.tsx` | (Flat front view, v3.26.76: the CINEMA depth toggle is disabled — the flat view's animation is always flat.) Collapsible animation pill: bounce toggle + play/pause + frame nav + X/N counter + FPS (4/6/8/12) + «new frame» (DRAW, v3.29.26) + loop/ping-pong + onion skin (DRAW) + zero-Z depth toggle (CINEMA) |
-| `topbar/ModeSwitchPill.tsx` | DRAW / Cinema mode toggle and the Hide UI button |
+| `topbar/ModeSwitchPill.tsx` | DRAW / Cinema mode toggle and the Hide UI button. (v3.31.25) On touch devices, a «Diorama» button that opens the diorama viewer with the drawing as it is (`setViewerOpen(true, buildAutosaveData(state))`); icon only under 1100 px |
 | `topbar/ThemeTogglePill.tsx` | Light/dark paper toggle |
 | `bottombar/BottomBar.tsx` | Slot router: DrawingToolbar (draw) / CameraBar (view) |
 | `bottombar/DrawingToolbar.tsx` | 5-tool selector + modifiers + LineModeButton (line tool). Since v3.26.110 Brush and Blob also show the «Formas al mantener» switch (`TOGGLE_QUICKSHAPE`), and since v3.26.111 «Forma perfecta» (`TOGGLE_QUICKSHAPE_PERFECT`, dimmed while «Formas al mantener» is off); the modifier zone is 222 px wide (7 buttons, Blob), so the pill keeps one width for every tool |
@@ -693,7 +693,7 @@ The logic of the reducer, by subject (refactor phase 3, v3.26.15–3.26.38). The
 | `textMetrics.ts` | ~55 | `measureTextBlock(shape)`: measures a text shape with Canvas over the SAME `layoutText` the renderer paints with → `block` (widest advance × total height) and `ink` (union of every line's `actualBoundingBox*`, no leading or side bearings), anchor-local, before the text's matrix. `boxCorners(box, anchor, matrix)`. Shared measuring context. Needs the fonts loaded, like painting. Used by the Move gizmo (`transformUtils.ts`) CINEMA picking (`pickLayerAtPoint.ts`) and the SVG frame (`svgText.ts` `textCorners`) |
 | `textTransform.ts` | ~65 | A text's geometry beyond its layout: `textMatrix(shape)` (2×2, canvas order, local frame → world around the anchor; falls back to `R(rotation)` for every text without one — all files before v3.17.56 — so they render byte-identical). **Single reader**: render, gizmo, picking and SVG export never read `rotation`. `bakeTextTransform` (TRANSFORM_LAYER + live preview: a uniform transform of a matrix-less text keeps the legacy fontSize × scale / rotation + delta bake; a stretch composes S·R·M — a stretch of rotated text is a shear, which only a full 2×2 holds), `flipTextProps` (true reflection F·M, alignment untouched; old flipped texts are just data and open unchanged). Writes `rotation = atan2(b, a)` next to the matrix as a hint for a cached older app, never read |
 | `animationFrames.ts` | ~80 | `getAnimationFrames`, `isLayerEmpty`, `getOnionGhostZs` — animation frame logic shared by the render pipeline, playback, onion skin, and exports |
-| `viewerOpen.ts` | ~15 | (v3.31.16) `setViewerOpen` / `useViewerOpen`: the diorama viewer opened over the editor (from the welcome). Outside the reducer, like the tour. |
+| `viewerOpen.ts` | ~15 | (v3.31.16) `setViewerOpen` / `useViewerOpen`: the diorama viewer opened over the editor (from the welcome). Outside the reducer, like the tour. (v3.31.25) Carries an optional project (`useViewerProject`): the editor's own drawing, from the «Diorama» button. |
 | `tourFirstRun.ts` | ~45 | v3.25.0: `claimTourFirstRun(hasAutosave)` (flag `diorame-tour-seen`, marked on open; previous-visit signs read once at module load), `setTourOpen` / `useTourOpen` (open state outside the reducer, so `OnboardingOverlayConnected` waits for the tour) |
 | `exportMilestone.ts` | ~30 | (v3.28.8) `countExport(storage?)`: +1 to `diorame_export_count` in `localStorage` per export that ended well, and returns 5 or 25 only when the count reaches them (`KOFI_MILESTONES`); blocked or throwing storage → never a milestone. Device preference: not in the `.dior`, the autosave or `isDirty` |
 | `remapViewLayers.ts` | ~55 | v3.24.1: `remapLayerIndices` (UNDO/REDO: hidden/pinned layers follow their content by shape id), `remapFocusLayer`, `shiftFocusLayer` (ADD/DUPLICATE/DELETE shift the pinned DoF layer like they shift hidden/locked) |
@@ -1676,7 +1676,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.24)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.25)
+
+### 3.31.25 · Botón «Diorama»: tu dibujo en curso en el visor (15 dic 2026)
+
+Primera pieza de la fase 3 (`docs/mobile-parallax-investigacion.md` §10.2). Hasta ahora el visor solo enseñaba la escena de ejemplo; lo propio había que guardarlo y abrirlo desde dentro.
+
+- **Botón «Diorama» junto a Dibujar y Cine** (`topbar/ModeSwitchPill.tsx`; decisión de Moisés: ahí, no dentro de Cine). Abre el visor con el dibujo tal como está, sin guardar: el mismo paquete que el autoguardado (`buildAutosaveData`) pasa al visor por `utils/viewerOpen.ts` (`setViewerOpen(true, project)`, `useViewerProject`). Abre en el marco de Formato de Dibujar si lo hay, si no en la tinta. Cerrar devuelve al editor; el visor no toca estado, historial ni autoguardado.
+- **Solo con pantalla táctil** (`isTouchDevice()`), como el botón de la bienvenida. Desactivado con el lienzo vacío y durante la reproducción de una animación. Por debajo de 1100 px de ancho va sin palabra (icono, con su nombre en el tooltip y en `aria-label`).
+- **Comprobado en local** (táctil simulado, 820 × 1180): abre con la escena cargada en el editor, cierra y vuelve. **Sin verificar en dispositivo.**
+- **Hallazgo, no arreglado:** la barra superior ya se salía por la derecha en tablet vertical en Dibujar (820 px: llega a 855 px; el selector de tema queda cortado). El botón nuevo añade 36 px ahí; en Cine cabe (811 px). Apuntado en `docs/ux-debt.md`.
+- **Files**: `topbar/ModeSwitchPill.tsx`, `utils/viewerOpen.ts`, `viewer/DioramaViewer.tsx`, `App.tsx`, `i18n/dictionaries/{en,es}.ts`, `tests/i18nParity.test.ts`, `docs/ux-debt.md`.
+- REFERENCE.md §10 sync: updated (`viewerOpen.ts`, `topbar/ModeSwitchPill.tsx`).
 
 ### 3.31.24 · Visor de diorama: el marco toma el tono del tema y engorda (15 dic 2026)
 
