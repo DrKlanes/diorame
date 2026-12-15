@@ -1,0 +1,61 @@
+// The «window» parallax of the phone viewer (docs/mobile-parallax-investigacion.md §3): CINEMA's own layer scale, a plane
+// that stays still, and an eye that slides sideways. One source for the viewer and, later, for the editor's guide.
+// Pure: numbers in, numbers out.
+import { CINEMATIC_DEPTH_MULTIPLIER } from '../components/strata/canvas/cinematicCamera';
+import { BASE_DEPTH_STEP } from '../constants/layers';
+import { NEAR_CLIP } from '../constants/renderConstants';
+
+export type ParallaxOptics = { focalLength: number; viewZoomOffset: number; layerSpacingFactor: number; cameraZ: number };
+export type ParallaxLayerIn = { index: number; locked: boolean };
+export type ParallaxLayer = { index: number; locked: boolean; scale: number; opacity: number };
+
+/** CINEMA's camera Z when it looks at the scene head-on (the centre of Arc, Zoom, Crane and Truck). */
+export function restCameraZ(totalLayers: number, poiZ: number | null): number {
+	const centerZ = poiZ !== null ? poiZ * CINEMATIC_DEPTH_MULTIPLIER : ((totalLayers - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
+	return centerZ + 1200;
+}
+
+/** layerScale and layerOpacity as renderLayerBody.ts computes them in CINEMA (no animation); null behind the near clip. */
+export function layerScaleOf(layer: ParallaxLayerIn, o: ParallaxOptics): { scale: number; opacity: number } | null {
+	const baseZ = layer.index * -BASE_DEPTH_STEP * o.layerSpacingFactor;
+	const shapeZ = layer.locked ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER;
+	const camZ = layer.locked ? 0 : o.cameraZ + o.viewZoomOffset;
+	const d = o.focalLength + shapeZ - camZ;
+	if (d <= NEAR_CLIP) return null;
+	const opacity = d < 250 ? Math.max(0, (d - NEAR_CLIP) / 200) : 1;
+	return opacity > 0 ? { scale: o.focalLength / d, opacity } : null;
+}
+
+export type Parallax = {
+	layers: ParallaxLayer[];
+	/** Scale of the plane that does not move. */
+	s0: number;
+	/** How far the eye travels at full tilt, in the units of the projection (world units at scale 1). */
+	eMax: number;
+	/** Shift of a layer on the projection plane for an eye at (ex, ey), each in −1…1. Pinned layers stay. */
+	offset(layer: ParallaxLayer, ex: number, ey: number): { x: number; y: number };
+	/** What a layer must cover beyond the window at rest, each side, in its own drawing units. */
+	margin(layer: ParallaxLayer): number;
+};
+
+/**
+ * `amplitude`: the travel on screen of the layer that moves most, as a fraction of `shortSide` (the window's short side
+ * in projection units). `convergence`: 0 = the back layer stays still … 1 = the front one.
+ */
+export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: ParallaxOptics, shortSide: number, amplitude: number, convergence: number): Parallax {
+	const layers: ParallaxLayer[] = [];
+	for (const l of layersIn) {
+		const s = layerScaleOf(l, optics);
+		if (s) layers.push({ index: l.index, locked: l.locked, scale: s.scale, opacity: s.opacity });
+	}
+	const moving = layers.filter(l => !l.locked).map(l => l.scale);
+	const sMin = moving.length ? Math.min(...moving) : 1, sMax = moving.length ? Math.max(...moving) : 1;
+	const s0 = sMin + Math.min(1, Math.max(0, convergence)) * (sMax - sMin);
+	const spread = Math.max(s0 - sMin, sMax - s0);
+	const eMax = spread > 1e-9 ? amplitude * shortSide / spread : 0;
+	return {
+		layers, s0, eMax,
+		offset: (layer, ex, ey) => layer.locked ? { x: 0, y: 0 } : { x: ex * eMax * (s0 - layer.scale), y: ey * eMax * (s0 - layer.scale) },
+		margin: layer => layer.locked ? 0 : eMax * Math.abs(s0 / layer.scale - 1),
+	};
+}

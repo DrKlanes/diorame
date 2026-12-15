@@ -1,0 +1,194 @@
+// Phone viewer spike (v3.31.6): the page behind ?tilt=1. Not a product screen: an instrument to answer, on a real phone,
+// whether tilting it feels like looking into a box (docs/mobile-parallax-investigacion.md §12, phase 0). It mounts
+// outside the editor (no StrataProvider: it never touches the autosave), bakes the example scene and moves it with the
+// motion sensor, or with a drag where there is none. Every knob comes from the URL; the HUD shows what to report back.
+import { useEffect, useRef, useState } from 'react';
+import { parseDior } from '../canvas/diorRender';
+import { bakeScene, releaseScene, type BakedScene } from './bakeLayers';
+import { drawViewerFrame } from './drawViewerFrame';
+import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
+
+const EXAMPLE = '/examples/diorame_onboarding.dior';
+
+function readKnobs() {
+	const q = new URLSearchParams(window.location.search);
+	const num = (name: string, fallback: number) => {
+		const raw = q.get(name);
+		const v = raw === null || raw === '' ? NaN : Number(raw);
+		return Number.isFinite(v) ? v : fallback;
+	};
+	return {
+		p: num('p', 0.05), conv: num('conv', 0.35), ang: num('ang', 12),
+		mc: num('mc', 1), beta: num('beta', 0.02), ret: num('ret', 6),
+		dpr: num('dpr', 2), shadow: num('shadow', 0) === 1, fog: num('fog', 0),
+		cover: num('cover', 1) === 1, zoom: num('zoom', 1),
+		dark: q.get('dark') === null ? null : q.get('dark') === '1',
+		ix: num('ix', 0) === 1, iy: num('iy', 0) === 1, turn: num('turn', 0),
+		hud: num('hud', 1) === 1,
+	};
+}
+
+const STATUS_TEXT: Readonly<Record<TiltStatus, string>> = {
+	idle: 'sin pedir', asking: 'pidiendo…', granted: 'concedido', denied: 'DENEGADO',
+	nodata: 'sin datos (¿sin sensor?)', unsupported: 'no existe en este navegador',
+};
+
+const f1 = (v: number | null) => v === null ? '—' : v.toFixed(1);
+const f2 = (v: number) => v.toFixed(2);
+
+export default function TiltSpike() {
+	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const hudRef = useRef<HTMLPreElement>(null);
+	const [knobs] = useState(readKnobs);
+	const [tilt] = useState(() => createTiltInput({
+		maxAngle: knobs.ang, minCutoff: knobs.mc, beta: knobs.beta, returnSeconds: knobs.ret,
+		invertX: knobs.ix, invertY: knobs.iy, screenTurn: knobs.turn,
+	}));
+	const [status, setStatus] = useState<TiltStatus>('idle');
+	const [error, setError] = useState<string | null>(null);
+	const drag = useRef({ x: 0, y: 0, active: false, startX: 0, startY: 0, baseX: 0, baseY: 0, lastTap: 0 });
+
+	useEffect(() => {
+		const canvas = canvasRef.current!;
+		const ctx = canvas.getContext('2d', { alpha: false })!;
+		const buffer = document.createElement('canvas');
+		let scene: BakedScene | null = null;
+		let project: Awaited<ReturnType<typeof parseDior>> | null = null;
+		let bakeId = 0, raf = 0, disposed = false, resizeTimer = 0;
+		let dirty = true, lastX = 9, lastY = 9, drawMs = 0, drawMsMax = 0, draws = 0;
+		let frames = 0, fps = 0, fpsSince = performance.now(), worstGap = 0, lastFrame = performance.now(), hudAt = 0;
+
+		const bake = async () => {
+			const id = ++bakeId;
+			const dpr = Math.min(window.devicePixelRatio || 1, knobs.dpr);
+			const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+			try {
+				if (!project) {
+					const res = await fetch(EXAMPLE);
+					if (!res.ok) throw new Error(`HTTP ${res.status}`);
+					project = await parseDior(await res.arrayBuffer());
+				}
+				const next = await bakeScene(project, {
+					width: w, height: h, amplitude: knobs.p, convergence: knobs.conv,
+					cover: knobs.cover, zoom: knobs.zoom, shadow: knobs.shadow, fog: knobs.fog, dark: knobs.dark,
+				});
+				if (disposed || id !== bakeId) { releaseScene(next); return; }
+				releaseScene(scene);
+				scene = next;
+				canvas.width = w; canvas.height = h;
+				dirty = true;
+			} catch (e) {
+				if (!disposed) setError(e instanceof Error ? e.message : String(e));
+			}
+		};
+
+		const tick = (now: number) => {
+			raf = requestAnimationFrame(tick);
+			frames++;
+			worstGap = Math.max(worstGap, now - lastFrame);
+			lastFrame = now;
+			if (now - fpsSince >= 1000) { fps = frames * 1000 / (now - fpsSince); frames = 0; fpsSince = now; }
+
+			const r = tilt.reading, d = drag.current;
+			const ex = Math.max(-1, Math.min(1, r.eyeX + d.x)), ey = Math.max(-1, Math.min(1, r.eyeY + d.y));
+			if (scene && (dirty || Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4)) {
+				const t0 = performance.now();
+				drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, Math.min(canvas.width, canvas.height) * 0.012);
+				drawMs = performance.now() - t0;
+				drawMsMax = Math.max(drawMsMax, drawMs);
+				draws++;
+				lastX = ex; lastY = ey; dirty = false;
+			}
+
+			if (hudRef.current && now - hudAt > 250) {
+				hudAt = now;
+				if (r.status !== status) setStatus(r.status);
+				hudRef.current.textContent = [
+					`fps ${fps.toFixed(0)}   peor hueco ${worstGap.toFixed(0)} ms`,
+					`dibujo ${drawMs.toFixed(1)} ms (máx ${drawMsMax.toFixed(1)})   dibujados ${draws}`,
+					scene ? `horneado ${scene.seconds.toFixed(2)} s   capas ${scene.layers.length}   ${(scene.bytes / 1048576).toFixed(0)} MB` : 'horneando…',
+					`lienzo ${canvas.width}×${canvas.height}   dpr ${(canvas.width / Math.max(1, canvas.clientWidth)).toFixed(2)}`,
+					`permiso: ${STATUS_TEXT[r.status]}   sensor ${r.hz.toFixed(0)} Hz`,
+					`alpha ${f1(r.alpha)}  beta ${f1(r.beta)}  gamma ${f1(r.gamma)}`,
+					`crudo ${f1(r.rawX)}° ${f1(r.rawY)}°   ojo ${f2(ex)} ${f2(ey)}`,
+					`pantalla ${r.screenAngle}°   p ${knobs.p} conv ${knobs.conv} ang ${knobs.ang}`,
+					`mc ${knobs.mc} beta ${knobs.beta} ret ${knobs.ret}`,
+				].join('\n');
+				worstGap = 0;
+			}
+		};
+
+		const onResize = () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(bake, 250); };
+		window.addEventListener('resize', onResize);
+		void bake();
+		raf = requestAnimationFrame(tick);
+		return () => {
+			disposed = true;
+			cancelAnimationFrame(raf);
+			window.clearTimeout(resizeTimer);
+			window.removeEventListener('resize', onResize);
+			tilt.stop();
+			releaseScene(scene);
+			buffer.width = buffer.height = 0;
+		};
+		// The page lives as long as the tab: knobs and the sensor never change.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+		const d = drag.current, now = performance.now();
+		if (now - d.lastTap < 320) { d.x = d.y = 0; d.active = false; d.lastTap = 0; tilt.recentre(); return; }
+		d.lastTap = now;
+		d.active = true; d.startX = e.clientX; d.startY = e.clientY; d.baseX = d.x; d.baseY = d.y;
+		e.currentTarget.setPointerCapture(e.pointerId);
+	};
+	const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+		const d = drag.current;
+		if (!d.active) return;
+		// The near layers follow the finger: the eye goes the other way.
+		const reach = Math.min(e.currentTarget.clientWidth, e.currentTarget.clientHeight) * 0.4;
+		d.x = Math.max(-1, Math.min(1, d.baseX - (e.clientX - d.startX) / reach));
+		d.y = Math.max(-1, Math.min(1, d.baseY - (e.clientY - d.startY) / reach));
+	};
+	const onPointerUp = () => { drag.current.active = false; };
+
+	const activate = () => {
+		// First statement of the tap: iOS only shows its dialog from here.
+		void tilt.request().then(setStatus);
+	};
+
+	const sensorOn = status === 'granted';
+	return (
+		<div style={{ position: 'fixed', inset: 0, background: '#111', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+			<canvas
+				ref={canvasRef}
+				style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none' }}
+				onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+			/>
+			{knobs.hud && (
+				<pre ref={hudRef} style={{
+					position: 'absolute', left: 'max(8px, env(safe-area-inset-left))', top: 'max(8px, env(safe-area-inset-top))', margin: 0,
+					padding: '6px 8px', font: '11px/1.35 ui-monospace, Menlo, Consolas, monospace', color: '#fff',
+					background: 'rgba(0,0,0,0.62)', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'pre',
+				}} />
+			)}
+			{error && (
+				<div style={{ position: 'absolute', left: 12, right: 12, top: '45%', padding: 12, color: '#fff', background: '#a00', borderRadius: 8, font: '14px system-ui, sans-serif' }}>
+					{error}
+				</div>
+			)}
+			{!sensorOn && (
+				<button
+					type="button" onClick={activate}
+					style={{
+						position: 'absolute', left: '50%', bottom: 'max(24px, env(safe-area-inset-bottom))', transform: 'translateX(-50%)',
+						padding: '14px 22px', border: 0, borderRadius: 999, font: '600 16px system-ui, sans-serif',
+						color: '#111', background: '#fff', boxShadow: '0 4px 18px rgba(0,0,0,0.35)',
+					}}
+				>
+					{status === 'idle' ? 'Activar movimiento' : `Movimiento: ${STATUS_TEXT[status]} · reintentar`}
+				</button>
+			)}
+		</div>
+	);
+}

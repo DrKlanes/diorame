@@ -1,0 +1,169 @@
+// Phone viewer spike (v3.31.6, ?tilt=1): each visible layer painted ONCE by the app's renderer into its own bitmap, so
+// a frame of the viewer is only a handful of drawImage calls. The render is the DRAW PNG's (drawSnapshot.ts, transparent
+// background) with every other layer hidden — «Capas (ZIP)»'s route — at the size the layer has on the phone's screen.
+import { BASE_DEPTH_STEP } from '../../../constants/layers';
+import { DRAW_FOCAL_LENGTH } from '../../../constants/renderConstants';
+import { decodeImages } from '../../../utils/imageAssets';
+import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
+import { createDrawSnapshotSession } from '../canvas/drawSnapshot';
+import { backgroundBaseColor } from '../canvas/drawBackground';
+import { getLayerBoundingBox } from '../canvas/transformUtils';
+import { buildParallax, restCameraZ, type Parallax, type ParallaxLayer } from '../../../utils/parallaxFrame';
+import type { AppState, Shape } from '../../../types/strataTypes';
+
+export type BakedLayer = {
+	layer: ParallaxLayer;
+	canvas: HTMLCanvasElement;
+	/** The layer's outline, small and soft: its shadow on what lies behind. null when shadows are off. */
+	shadow: HTMLCanvasElement | null;
+	/** Drawing coordinates of the bitmap's top-left corner, and bitmap pixels per drawing unit. */
+	x: number; y: number; ppu: number;
+};
+
+export type BakedScene = {
+	layers: BakedLayer[];            // back to front
+	parallax: Parallax;
+	/** Where CINEMA's camera looks (the point of interest, or the origin). */
+	cx: number; cy: number;
+	/** The point of the projection plane shown in the middle of the screen. */
+	viewX: number; viewY: number;
+	/** Screen pixels per projection unit. */
+	fit: number;
+	dark: boolean;
+	background: string;
+	bytes: number;
+	seconds: number;
+};
+
+export type BakeOptions = {
+	width: number; height: number;   // the canvas, in device pixels
+	amplitude: number; convergence: number;
+	cover: boolean; zoom: number;
+	shadow: boolean; fog: number;
+	dark: boolean | null;            // null = the project's own theme
+};
+
+const INK_PAD = 48;                  // drawing units around a layer's box: stroke width and ink texture
+const MAX_SIDE = 4096;
+
+const layerIndexOf = (z: number) => Math.round(Math.abs(z / BASE_DEPTH_STEP));
+
+function softShadow(src: HTMLCanvasElement): HTMLCanvasElement {
+	const c = document.createElement('canvas');
+	c.width = Math.max(1, Math.round(src.width / 8)); c.height = Math.max(1, Math.round(src.height / 8));
+	const x = c.getContext('2d')!;
+	x.imageSmoothingQuality = 'high';
+	x.drawImage(src, 0, 0, c.width, c.height);
+	x.globalCompositeOperation = 'source-in';
+	x.fillStyle = '#000000';
+	x.fillRect(0, 0, c.width, c.height);
+	return c;
+}
+
+export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<BakedScene> {
+	const t0 = performance.now();
+	const loaded = stateOf(project);
+	const dark = o.dark ?? loaded.isDarkMode;
+	const state: AppState = { ...loaded, isDarkMode: dark, isOnionSkinEnabled: false, isAnimationMode: false };
+	await decodeImages(state.images);
+
+	const shapesByZ = byZ(state.shapes);
+	const sortedZs = [...shapesByZ.keys()].sort((a, b) => b - a);
+	const visible = sortedZs.filter(z => shapesByZ.get(z)!.length > 0 && !state.hiddenLayers.includes(layerIndexOf(z)));
+	const boxes = new Map<number, { minX: number; minY: number; maxX: number; maxY: number }>();
+	for (const z of visible) {
+		const bb = getLayerBoundingBox(shapesByZ.get(z) as Shape[]);
+		if (bb) boxes.set(z, bb);
+	}
+
+	const poi = state.pointOfInterest;
+	const optics = {
+		focalLength: state.focalLength, viewZoomOffset: state.viewZoomOffset, layerSpacingFactor: state.layerSpacingFactor,
+		cameraZ: restCameraZ(state.totalLayers, poi ? poi.z : null),
+	};
+	const cx = poi ? poi.x : 0, cy = poi ? poi.y : 0;
+	const inputs = [...boxes.keys()].map(z => ({ index: layerIndexOf(z), locked: state.locked3DLayers.includes(layerIndexOf(z)) }));
+
+	// The scene at rest on the projection plane: every layer's ink at its scale, around the camera's axis.
+	const rest = buildParallax(inputs, optics, 1, 0, 0);
+	const centreOf = (l: ParallaxLayer) => l.locked ? { x: 0, y: 0 } : { x: cx, y: cy };
+	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+	for (const l of rest.layers) {
+		const bb = boxes.get(l.index * -BASE_DEPTH_STEP)!, c = centreOf(l);
+		minX = Math.min(minX, (bb.minX - c.x) * l.scale); maxX = Math.max(maxX, (bb.maxX - c.x) * l.scale);
+		minY = Math.min(minY, (bb.minY - c.y) * l.scale); maxY = Math.max(maxY, (bb.maxY - c.y) * l.scale);
+	}
+	if (minX === Infinity) throw new Error('empty scene');
+	// The middle of the screen is the middle of the ink at rest (a .dior keeps no framing for a phone yet).
+	const viewX = (minX + maxX) / 2, viewY = (minY + maxY) / 2;
+	const fx = o.width / (maxX - minX), fy = o.height / (maxY - minY);
+	const fit = (o.cover ? Math.max(fx, fy) : Math.min(fx, fy)) * o.zoom;
+
+	const parallax = buildParallax(inputs, optics, Math.min(o.width, o.height) / fit, o.amplitude, o.convergence);
+	const scales = parallax.layers.filter(l => !l.locked).map(l => l.scale);
+	const sMin = Math.min(...scales), sMax = Math.max(...scales);
+	const background = backgroundBaseColor(dark, false);
+
+	const baked: BakedLayer[] = [];
+	let bytes = 0;
+	for (const l of parallax.layers) {
+		const z = l.index * -BASE_DEPTH_STEP;
+		const bb = boxes.get(z)!, c = centreOf(l);
+		// What the screen can ever show of this layer, in its own units: the window at rest plus the eye's travel.
+		const hw = o.width / (2 * l.scale * fit) + parallax.margin(l), hh = o.height / (2 * l.scale * fit) + parallax.margin(l);
+		const mx = c.x + viewX / l.scale, my = c.y + viewY / l.scale;
+		const x0 = Math.max(bb.minX - INK_PAD, mx - hw), x1 = Math.min(bb.maxX + INK_PAD, mx + hw);
+		const y0 = Math.max(bb.minY - INK_PAD, my - hh), y1 = Math.min(bb.maxY + INK_PAD, my + hh);
+		if (x1 - x0 < 1 || y1 - y0 < 1) continue;
+		const ppu = Math.min(l.scale * fit, MAX_SIDE / (x1 - x0), MAX_SIDE / (y1 - y0));
+		const W = Math.max(1, Math.round((x1 - x0) * ppu)), H = Math.max(1, Math.round((y1 - y0) * ppu));
+
+		// DRAW's projection with the camera at 0 shrinks this layer by k (transformPoint.ts): the region is given in those
+		// coordinates, and renderScale S brings it to W pixels — the same arithmetic as renderDior.
+		const k = DRAW_FOCAL_LENGTH / (DRAW_FOCAL_LENGTH + z);
+		const S = W / ((x1 - x0) * k);
+		const w = (W + 0.5) / S, h = (H + 0.5) / S;
+		const session = createDrawSnapshotSession({
+			state: {
+				...state,
+				hiddenLayers: [...new Set([...state.hiddenLayers, ...visible.map(layerIndexOf).filter(i => i !== l.index)])],
+				drawingPan: { x: -w / 2 - x0 * k, y: -h / 2 - y0 * k },
+			},
+			shapesByZ, sortedZs,
+			camera: { x: 0, y: 0, z: 0, rotation: 0 },
+			w, h,
+			paperImg: null, risoGrain: null, grungeImg: null, particles: [], noiseCanvas: null, shapePattern: null,
+			getActiveZ: (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP,
+		}, S, 'transparent');
+		const canvas = document.createElement('canvas');
+		canvas.width = W; canvas.height = H;
+		const ctx = canvas.getContext('2d')!;
+		ctx.drawImage(session.render(), 0, 0);
+		session.release();
+
+		// Spike's own haze, not CINEMA's fog: far layers lean towards the paper.
+		if (o.fog > 0 && !l.locked && sMax > sMin) {
+			ctx.globalCompositeOperation = 'source-atop';
+			ctx.globalAlpha = Math.min(1, o.fog * (sMax - l.scale) / (sMax - sMin));
+			ctx.fillStyle = background;
+			ctx.fillRect(0, 0, W, H);
+			ctx.globalAlpha = 1;
+			ctx.globalCompositeOperation = 'source-over';
+		}
+		const shadow = o.shadow ? softShadow(canvas) : null;
+		bytes += W * H * 4 + (shadow ? shadow.width * shadow.height * 4 : 0);
+		baked.push({ layer: l, canvas, shadow, x: x0, y: y0, ppu });
+		// Let the page breathe between layers: a long scene must not freeze the phone for seconds in one task.
+		await new Promise<void>(r => setTimeout(r, 0));
+	}
+	baked.sort((a, b) => a.layer.index - b.layer.index);
+	return { layers: baked, parallax, cx, cy, viewX, viewY, fit, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };
+}
+
+export function releaseScene(scene: BakedScene | null): void {
+	if (!scene) return;
+	for (const l of scene.layers) {
+		l.canvas.width = l.canvas.height = 0;
+		if (l.shadow) l.shadow.width = l.shadow.height = 0;
+	}
+}

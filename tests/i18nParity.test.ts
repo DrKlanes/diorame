@@ -55,6 +55,7 @@ const SKIPPED_FILES: readonly { path: RegExp; reason: string }[] = [
 	{ path: /^preview\//, reason: 'design-system page, only in dev (App.tsx: import.meta.env.DEV && ?preview=true)' },
 	{ path: /^components\/strata\/viewport\/PerfHud\.tsx$/, reason: 'developer HUD, only with ?perf=1' },
 	{ path: /^components\/strata\/canvas\/superRiso\/(perfOverlay|measure)\.ts$/, reason: 'developer instrument, only with ?srdebug=1' },
+	{ path: /^components\/strata\/viewer\/TiltSpike\.tsx$/, reason: 'phone viewer spike, a measuring page only with ?tilt=1' },
 	{ path: /^components\/strata\/canvas\/superRiso\/inks\.ts$/, reason: 'the official names of the Riso inks: engine data' },
 ];
 

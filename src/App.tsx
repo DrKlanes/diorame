@@ -237,7 +237,14 @@ function AppContentWithMobileGate() {
   return <AppContent />;
 }
 
+// Phone viewer spike (v3.31.6): only with ?tilt=1, in its own chunk, outside the editor and its provider.
+const TiltSpike = React.lazy(() => import('./components/strata/viewer/TiltSpike'));
+
 export default function App() {
+  if (new URLSearchParams(window.location.search).get('tilt') === '1') {
+    return <React.Suspense fallback={null}><TiltSpike /></React.Suspense>;
+  }
+
   // Preview mode: dev only, activated via ?preview=true
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'true') {
     return <PreviewPage />;
