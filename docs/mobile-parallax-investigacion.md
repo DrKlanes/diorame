@@ -388,6 +388,8 @@ Un «paquete de visor» exportado desde el editor: las capas ya rasterizadas (We
 
 ## 11. Decisiones que necesito de ti
 
+> **Decidido por Moisés (15 dic 2026): el visor es para móvil Y tablet**, con el giroscopio de cada uno; en tablet se espera aún más efecto. No es «modo móvil»: es un visor de diorama para cualquier dispositivo con sensor (y arrastre donde no lo haya). Consecuencias: la guía del editor necesita formatos de tablet además de los de teléfono; el horneado en tablet pide más memoria (lienzo de hasta ~2732 × 2048 a DPR 2 por capa, frente al tope de ~384 MB de lienzos de iOS: medir en iPad antes de fijar el DPR); y el visor no depende del bloqueo de móvil (decisión 1, ya hecha en v3.31.6: bloquea el EDITOR en teléfonos, no el visor). [POR CONFIRMAR en iPad: permiso, signo de ejes, memoria y fps.]
+
 1. **Bloqueo móvil.** Hoy: ancho < 768 px. Propuesta: «teléfono» = lado corto de la pantalla < 600 px (no cambia al girar). Efecto secundario: un teléfono grande en apaisado dejaría de entrar al editor (hoy entra, probablemente sin querer). ¿De acuerdo?
 2. **Convergencia y amplitud.** Se deciden en tu teléfono con los mandos del spike. Yo solo pongo valores de partida.
 3. **La guía, ¿se guarda en el `.dior`?** Propongo que no (estado de vista).
