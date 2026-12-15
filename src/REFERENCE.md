@@ -1669,7 +1669,17 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.6)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.7)
+
+### 3.31.7 · spike `?tilt=1`, 2.ª ronda: orientación bloqueada, más recorrido y contadores en el HUD (15 dic 2026)
+
+Tras la primera ronda de Moisés en un Pixel 8a (60 fps, horneado 0,73–0,78 s, «buena base», mejor la variante exagerada; al inclinar mucho «hace un pequeño corte y se recolocan las capas», falta recorrido y falta «wow»).
+
+- **Hipótesis del corte [POR CONFIRMAR]: el giro automático de pantalla.** Inclinar mucho un teléfono hace que Android gire la pantalla: la página se redimensiona, se rehornea y los ejes cambian a mitad de gesto. «Activar movimiento» pide ahora pantalla completa y bloquea la orientación en la que esté (`screen.orientation.lock`, que Chrome solo permite en pantalla completa; en iPhone no existe y no hace nada). `lock=0` lo apaga. El HUD cuenta **GIROS**, **REHORNEADOS** y **RECENTRADOS**: si el corte vuelve, el contador que suba dice la causa.
+- **Lo que NO se ha descartado:** el recentrado por pose lejana (umbral bajado de ~70° a ~78° de la pose de referencia; cuenta en RECENTRADOS) y el retorno lento al centro (`ret`, 6 s: no es un corte, pero «recoloca» si se mantiene la inclinación; `ret=0` lo apaga).
+- **Recorrido:** `rng` (1.5): el ojo puede llegar a `rng` veces la amplitud, con la misma sensibilidad cerca del centro (`rng · tanh(x / (ang · rng))`); el horneado cubre ese margen. **Valores de partida** movidos hacia la variante que gustó: `p` 0.10, `ang` 10.
+- **Files**: `utils/tiltInput.ts`, `viewer/{TiltSpike.tsx,bakeLayers.ts}`.
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos ni cambio de papel).
 
 ### 3.31.6 · spike: visor de diorama en el móvil tras `?tilt=1` (Fase 0) + el bloqueo de móvil también en apaisado (15 dic 2026)
 

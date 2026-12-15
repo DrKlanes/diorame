@@ -7,7 +7,8 @@ import { orientationMatrix, softClamp, tiltAngles, toScreenAxes, type Mat3 } fro
 export type TiltStatus = 'idle' | 'asking' | 'granted' | 'denied' | 'nodata' | 'unsupported';
 
 export type TiltConfig = {
-	maxAngle: number;      // degrees of tilt for the full travel
+	maxAngle: number;      // degrees of tilt that move the eye one unit, near the centre
+	range: number;         // how far the eye may go, in units (1 = the amplitude asked for)
 	minCutoff: number; beta: number;
 	returnSeconds: number; // the centre follows the hand this slowly; 0 = never
 	invertX: boolean; invertY: boolean;
@@ -21,6 +22,7 @@ export type TiltReading = {
 	eyeX: number; eyeY: number;    // −1…1, filtered
 	screenAngle: number;
 	hz: number;
+	recentres: number;     // times the pose went too far and the centre jumped to it
 };
 
 type PermissionApi = { requestPermission?: () => Promise<string> };
@@ -36,7 +38,7 @@ export function screenAngleNow(): number {
 
 export function createTiltInput(config: TiltConfig) {
 	const fx = createOneEuro(config.minCutoff, config.beta), fy = createOneEuro(config.minCutoff, config.beta);
-	const reading: TiltReading = { status: 'idle', alpha: null, beta: null, gamma: null, rawX: 0, rawY: 0, eyeX: 0, eyeY: 0, screenAngle: 0, hz: 0 };
+	const reading: TiltReading = { status: 'idle', alpha: null, beta: null, gamma: null, rawX: 0, rawY: 0, eyeX: 0, eyeY: 0, screenAngle: 0, hz: 0, recentres: 0 };
 	let ref: Mat3 | null = null;
 	let centreX = 0, centreY = 0, lastT = 0, events = 0, hzSince = 0, listening = false;
 
@@ -53,7 +55,7 @@ export function createTiltInput(config: TiltConfig) {
 		if (!ref) { ref = now; lastT = t; }
 		let tilt = tiltAngles(ref, now);
 		// Far from the centre pose the two angles stop meaning anything: take the pose of now as the new centre.
-		if (tilt.facing < 0.35) { recentre(); ref = now; tilt = { x: 0, y: 0, facing: 1 }; }
+		if (tilt.facing < 0.2) { recentre(); reading.recentres++; ref = now; tilt = { x: 0, y: 0, facing: 1 }; }
 		reading.screenAngle = screenAngleNow();
 		const s = toScreenAxes(tilt.x, tilt.y, reading.screenAngle + config.screenTurn);
 		let x = s.x * DEG, y = s.y * DEG;
@@ -66,8 +68,8 @@ export function createTiltInput(config: TiltConfig) {
 		}
 		reading.rawX = x; reading.rawY = y;
 		// The eye is on the side the normal leans away from. Screen y grows downwards.
-		const ex = softClamp(-x / config.maxAngle) * (config.invertX ? -1 : 1);
-		const ey = softClamp(y / config.maxAngle) * (config.invertY ? -1 : 1);
+		const ex = config.range * softClamp(-x / (config.maxAngle * config.range)) * (config.invertX ? -1 : 1);
+		const ey = config.range * softClamp(y / (config.maxAngle * config.range)) * (config.invertY ? -1 : 1);
 		reading.eyeX = fx.filter(ex, t); reading.eyeY = fy.filter(ey, t);
 	};
 

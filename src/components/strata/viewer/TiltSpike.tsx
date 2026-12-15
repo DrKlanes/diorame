@@ -18,7 +18,8 @@ function readKnobs() {
 		return Number.isFinite(v) ? v : fallback;
 	};
 	return {
-		p: num('p', 0.05), conv: num('conv', 0.35), ang: num('ang', 12),
+		p: num('p', 0.1), conv: num('conv', 0.35), ang: num('ang', 10), rng: Math.max(1, num('rng', 1.5)),
+		lock: num('lock', 1) === 1,
 		mc: num('mc', 1), beta: num('beta', 0.02), ret: num('ret', 6),
 		dpr: num('dpr', 2), shadow: num('shadow', 0) === 1, fog: num('fog', 0),
 		cover: num('cover', 1) === 1, zoom: num('zoom', 1),
@@ -41,7 +42,7 @@ export default function TiltSpike() {
 	const hudRef = useRef<HTMLPreElement>(null);
 	const [knobs] = useState(readKnobs);
 	const [tilt] = useState(() => createTiltInput({
-		maxAngle: knobs.ang, minCutoff: knobs.mc, beta: knobs.beta, returnSeconds: knobs.ret,
+		maxAngle: knobs.ang, range: knobs.rng, minCutoff: knobs.mc, beta: knobs.beta, returnSeconds: knobs.ret,
 		invertX: knobs.ix, invertY: knobs.iy, screenTurn: knobs.turn,
 	}));
 	const [status, setStatus] = useState<TiltStatus>('idle');
@@ -56,6 +57,7 @@ export default function TiltSpike() {
 		let project: Awaited<ReturnType<typeof parseDior>> | null = null;
 		let bakeId = 0, raf = 0, disposed = false, resizeTimer = 0;
 		let dirty = true, lastX = 9, lastY = 9, drawMs = 0, drawMsMax = 0, draws = 0;
+		let bakes = 0, turns = 0, seenAngle = -1;
 		let frames = 0, fps = 0, fpsSince = performance.now(), worstGap = 0, lastFrame = performance.now(), hudAt = 0;
 
 		const bake = async () => {
@@ -69,12 +71,13 @@ export default function TiltSpike() {
 					project = await parseDior(await res.arrayBuffer());
 				}
 				const next = await bakeScene(project, {
-					width: w, height: h, amplitude: knobs.p, convergence: knobs.conv,
+					width: w, height: h, amplitude: knobs.p, convergence: knobs.conv, reach: knobs.rng,
 					cover: knobs.cover, zoom: knobs.zoom, shadow: knobs.shadow, fog: knobs.fog, dark: knobs.dark,
 				});
 				if (disposed || id !== bakeId) { releaseScene(next); return; }
 				releaseScene(scene);
 				scene = next;
+				bakes++;
 				canvas.width = w; canvas.height = h;
 				dirty = true;
 			} catch (e) {
@@ -90,7 +93,9 @@ export default function TiltSpike() {
 			if (now - fpsSince >= 1000) { fps = frames * 1000 / (now - fpsSince); frames = 0; fpsSince = now; }
 
 			const r = tilt.reading, d = drag.current;
-			const ex = Math.max(-1, Math.min(1, r.eyeX + d.x)), ey = Math.max(-1, Math.min(1, r.eyeY + d.y));
+			const R = knobs.rng;
+			const ex = Math.max(-R, Math.min(R, r.eyeX + d.x)), ey = Math.max(-R, Math.min(R, r.eyeY + d.y));
+			if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) turns++; seenAngle = r.screenAngle; }
 			if (scene && (dirty || Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4)) {
 				const t0 = performance.now();
 				drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, Math.min(canvas.width, canvas.height) * 0.012);
@@ -111,7 +116,8 @@ export default function TiltSpike() {
 					`permiso: ${STATUS_TEXT[r.status]}   sensor ${r.hz.toFixed(0)} Hz`,
 					`alpha ${f1(r.alpha)}  beta ${f1(r.beta)}  gamma ${f1(r.gamma)}`,
 					`crudo ${f1(r.rawX)}° ${f1(r.rawY)}°   ojo ${f2(ex)} ${f2(ey)}`,
-					`pantalla ${r.screenAngle}°   p ${knobs.p} conv ${knobs.conv} ang ${knobs.ang}`,
+					`pantalla ${r.screenAngle}°   GIROS ${turns}   REHORNEADOS ${bakes - 1}   RECENTRADOS ${r.recentres}`,
+					`p ${knobs.p} conv ${knobs.conv} ang ${knobs.ang} rng ${knobs.rng}   ${document.fullscreenElement ? 'pantalla completa' : 'ventana'}`,
 					`mc ${knobs.mc} beta ${knobs.beta} ret ${knobs.ret}`,
 				].join('\n');
 				worstGap = 0;
@@ -147,14 +153,23 @@ export default function TiltSpike() {
 		if (!d.active) return;
 		// The near layers follow the finger: the eye goes the other way.
 		const reach = Math.min(e.currentTarget.clientWidth, e.currentTarget.clientHeight) * 0.4;
-		d.x = Math.max(-1, Math.min(1, d.baseX - (e.clientX - d.startX) / reach));
-		d.y = Math.max(-1, Math.min(1, d.baseY - (e.clientY - d.startY) / reach));
+		d.x = Math.max(-knobs.rng, Math.min(knobs.rng, d.baseX - (e.clientX - d.startX) / reach));
+		d.y = Math.max(-knobs.rng, Math.min(knobs.rng, d.baseY - (e.clientY - d.startY) / reach));
 	};
 	const onPointerUp = () => { drag.current.active = false; };
 
 	const activate = () => {
 		// First statement of the tap: iOS only shows its dialog from here.
 		void tilt.request().then(setStatus);
+		// Tilting far makes Android turn the screen, which re-lays the scene mid-gesture. Chrome only locks the
+		// orientation in full screen; where either is missing (iPhone) the page stays as it is.
+		if (knobs.lock && !document.fullscreenElement) {
+			const type = window.screen.orientation?.type;
+			const lockTo = (window.screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock;
+			document.documentElement.requestFullscreen?.()
+				.then(() => { if (type && lockTo) return lockTo.call(window.screen.orientation, type); })
+				.catch(() => undefined);
+		}
 	};
 
 	const sensorOn = status === 'granted';
