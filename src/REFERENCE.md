@@ -1670,7 +1670,11 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.13)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.14)
+
+### 3.31.14 · spike `?tilt=1`: la focal del visor llega a 600 mm (15 dic 2026)
+
+Moisés, v3.31.13: zoom y paneo «funcionan genial» en el Pixel y en el iPad [VERIFICADO por él]; con zoom, la focal larga «es una delicia» y pide subir el máximo de 300 mm. El deslizador va ahora de 100 a 600 mm; `flmax=<mm>` en la URL (300–2000) para buscar el tope definitivo [600 elegido por Claude, POR CONFIRMAR con él]. Cine no cambia (24–300). **Files**: `viewer/TiltSpike.tsx`. REFERENCE.md §10 sync: N/A.
 
 ### 3.31.13 · spike `?tilt=1`: encuadre táctil — zoom con pellizco y paneo con dos dedos (15 dic 2026)
 
