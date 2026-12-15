@@ -13,9 +13,12 @@ import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine
 import { createWakeKeeper } from './wakeKeeper';
 
 const EXAMPLE = '/examples/diorame_onboarding.dior';
-// How the example opens (Moisés, 15 Dec 2026): close on the wizard, with a long lens. Values to tune: the «abre:» line of ?tilt=1.
-const EXAMPLE_OPENS = { zoom: 2, x: 0.6, y: 0.69 } as const;
-const EXAMPLE_FOCAL_MM = 300;
+// How the example opens: close on the wizard, with a long lens. Framed by Moisés on device (15 Dec 2026), iPad landscape
+// and Pixel 8a portrait, from the «abre:» line of ?tilt=1. The screen's shape at load picks one.
+const EXAMPLE_OPENS = {
+	landscape: { zoom: 3.24, x: 0.613, y: 0.702, focalMm: 600 },
+	portrait:  { zoom: 2.19, x: 0.624, y: 0.651, focalMm: 382 },
+} as const;
 const MAX_BYTES = 50 * 1024 * 1024;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
 
@@ -62,7 +65,11 @@ export default function DioramaViewer({ onClose }: { onClose?: () => void }) {
 		fetch(EXAMPLE)
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
 			.then(parseDior)
-			.then(project => { if (!disposed) engine.load(project, mmToFl(EXAMPLE_FOCAL_MM), null, EXAMPLE_OPENS); })
+			.then(project => {
+				if (disposed) return;
+				const opens = EXAMPLE_OPENS[window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'];
+				engine.load(project, mmToFl(opens.focalMm), null, opens);
+			})
 			.catch(() => { if (!disposed) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.
 		const poll = window.setInterval(() => setStatus(tilt.reading.status), 300);

@@ -1675,7 +1675,17 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.17)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.18)
+
+### 3.31.18 · Visor de diorama: el encuadre del ejemplo, fijado por Moisés en dispositivo (15 dic 2026)
+
+Sustituye los valores a ojo de v3.31.16 por los que Moisés encuadró en el iPad y en el Pixel 8a con la línea `abre:` de `?tilt=1`.
+
+- **Dos aperturas, según la forma de la pantalla al cargar** (`EXAMPLE_OPENS` en `DioramaViewer.tsx`): **apaisada** zoom 3,24 · centro 0,613 / 0,702 · 600 mm (iPad horizontal); **vertical** zoom 2,19 · centro 0,624 / 0,651 · 382 mm (teléfono). [VERIFICADO por Moisés en esos dos dispositivos; las demás combinaciones — iPad vertical, teléfono apaisado, escritorio — heredan la de su orientación, sin veredicto propio.]
+- **La apertura se elige al cargar y no cambia al girar el dispositivo** con el visor abierto: se conserva el encuadre que se tenía. Apuntado en `docs/ux-debt.md`.
+- **Verificado en escritorio** (1180×820 y 412×915): cada orientación abre con su encuadre y su focal. Typecheck, `npm test` y build con guardia en verde.
+- **Files**: `viewer/DioramaViewer.tsx`, `docs/ux-debt.md`.
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos ni cambio de papel).
 
 ### 3.31.17 · Bienvenida: «Ver un diorama» pasa de enlace a botón (15 dic 2026)
 
