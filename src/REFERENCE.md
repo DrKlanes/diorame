@@ -1670,7 +1670,14 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.10)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.11)
+
+### 3.31.11 · spike `?tilt=1`: ejes correctos en iPad apaisado sin botón (15 dic 2026)
+
+- **Dato de Moisés (iPad apaisado, v3.31.9):** el HUD decía `pantalla 0° landscape-primary   win 90`, y el movimiento era correcto con «Ejes +90°». Safari en iPad da `screen.orientation.angle` 0 estando apaisado; `window.orientation` sí dice 90.
+- **Arreglo** (`utils/tiltInput.ts`, `screenAngleFrom`): se lee primero `window.orientation` y, si no existe, `screen.orientation.angle`. Donde los dos funcionan (Chrome en Android) coinciden. Fijado en `tests/tiltParallax.test.ts`. [POR CONFIRMAR en su iPad, en las dos orientaciones apaisadas y en vertical; el botón «Ejes +90°» se queda por si acaso.]
+- **Files**: `utils/tiltInput.ts`, `tests/tiltParallax.test.ts`, `docs/mobile-parallax-investigacion.md`.
+- REFERENCE.md §10 sync: N/A.
 
 ### 3.31.10 · spike `?tilt=1`: distancia focal en vivo (15 dic 2026)
 

@@ -5,6 +5,7 @@ import { orientationMatrix, tiltAngles, toScreenAxes, softClamp } from '../src/u
 import { createOneEuro } from '../src/utils/oneEuroFilter';
 import { buildParallax, layerScaleOf, restCameraZ } from '../src/utils/parallaxFrame';
 import { isPhoneScreen } from '../src/hooks/useIsMobile';
+import { screenAngleFrom } from '../src/utils/tiltInput';
 import { tiltReport, type TiltSample } from '../src/components/strata/viewer/tiltRecorder';
 
 const DEG = 180 / Math.PI;
@@ -82,6 +83,17 @@ describe('tiltMath', () => {
 	it('softClamp is linear near the centre and never reaches ±1', () => {
 		expect(softClamp(0.05)).toBeCloseTo(0.05, 3);
 		expect(softClamp(5)).toBeLessThan(1); expect(softClamp(-5)).toBeGreaterThan(-1);
+	});
+});
+
+describe('screen angle', () => {
+	it('window.orientation wins: an iPad on its side says angle 0 but window.orientation 90', () => {
+		expect(screenAngleFrom(90, 0)).toBe(90);       // Moisés' iPad, landscape
+		expect(screenAngleFrom(-90, 0)).toBe(270);     // the other landscape
+		expect(screenAngleFrom(0, 0)).toBe(0);
+		expect(screenAngleFrom(180, 0)).toBe(180);
+		expect(screenAngleFrom(undefined, 270)).toBe(270); // no window.orientation: the standard one
+		expect(screenAngleFrom(undefined, undefined)).toBe(0);
 	});
 });
 

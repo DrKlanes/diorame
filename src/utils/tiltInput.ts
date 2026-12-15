@@ -29,11 +29,19 @@ type PermissionApi = { requestPermission?: () => Promise<string> };
 const NO_DATA_MS = 800;
 const DEG = 180 / Math.PI;
 
+/**
+ * How far the picture is turned from the device's own «up», in degrees. window.orientation first: Safari on an iPad
+ * held sideways reports screen.orientation.angle 0 with type landscape-primary while window.orientation says 90
+ * (Moisés' iPad, v3.31.9: the axes were right only after turning them 90° by hand). Where both exist and work
+ * (Chrome on Android) they agree.
+ */
+export function screenAngleFrom(legacy: unknown, angle: unknown): number {
+	if (typeof legacy === 'number') return ((legacy % 360) + 360) % 360;
+	return typeof angle === 'number' ? angle : 0;
+}
+
 export function screenAngleNow(): number {
-	const a = window.screen?.orientation?.angle;
-	if (typeof a === 'number') return a;
-	const legacy = (window as Window & { orientation?: number }).orientation;
-	return typeof legacy === 'number' ? (legacy + 360) % 360 : 0;
+	return screenAngleFrom((window as Window & { orientation?: number }).orientation, window.screen?.orientation?.angle);
 }
 
 export function createTiltInput(config: TiltConfig) {
