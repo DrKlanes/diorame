@@ -29,6 +29,8 @@ export type BakedScene = {
 	viewX: number; viewY: number;
 	/** Screen pixels per projection unit. */
 	fit: number;
+	/** The ink at rest (projection units, project's lens) and the fit that fills the screen with it at zoom 1. */
+	inkW: number; inkH: number; coverFit: number;
 	/** The lens this layout is for, and what `refocus` needs to lay the same bitmaps out for another. */
 	focalLength: number;
 	frame: Frame;
@@ -43,9 +45,12 @@ export type BakeOptions = {
 	amplitude: number; convergence: number;
 	reach: number;                   // the eye's furthest position, in units of the amplitude
 	cover: boolean; zoom: number;
+	panX: number; panY: number;      // the framing's shift on screen, device pixels at this zoom
 	shadow: boolean; fog: number;
 	dark: boolean | null;            // null = the project's own theme
 	focalLength: number | null;      // null = the project's own lens
+	whole: boolean;                  // every layer entire, not just what this framing shows: what is drawn while the framing moves
+	budget: number;                  // bytes for all the bitmaps; past it they are baked smaller and drawn scaled
 };
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
@@ -73,7 +78,7 @@ function softShadow(src: HTMLCanvasElement): HTMLCanvasElement {
  * dolly zoom from there: the convergence plane keeps its size and place on screen and the eye keeps its travel, so a
  * long lens brings the layers together (and their parallax with them) and a short one pulls them apart.
  */
-function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: number; viewX: number; viewY: number } {
+function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: number; viewX: number; viewY: number; inkW: number; inkH: number; coverFit: number } {
 	const { inputs, boxes, optics, cx, cy, o } = f;
 	const rest = buildParallax(inputs, optics, 1, 0, 0);
 	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -84,18 +89,21 @@ function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: nu
 	}
 	if (minX === Infinity) throw new Error('empty scene');
 	// The middle of the screen is the middle of the ink at rest (a .dior keeps no framing for a phone yet).
-	const viewX = (minX + maxX) / 2, viewY = (minY + maxY) / 2;
-	const fx = o.width / (maxX - minX), fy = o.height / (maxY - minY);
-	const fit = (o.cover ? Math.max(fx, fy) : Math.min(fx, fy)) * o.zoom;
+	const inkW = maxX - minX, inkH = maxY - minY;
+	const coverFit = o.cover ? Math.max(o.width / inkW, o.height / inkH) : Math.min(o.width / inkW, o.height / inkH);
+	const fit = coverFit * o.zoom;
+	const viewX = (minX + maxX) / 2 - o.panX / fit, viewY = (minY + maxY) / 2 - o.panY / fit;
 	const short = Math.min(o.width, o.height);
-	const base = buildParallax(inputs, optics, short / fit, o.amplitude, o.convergence);
-	if (focalLength === optics.focalLength) return { parallax: base, fit, viewX, viewY };
+	const ink = { inkW, inkH, coverFit };
+	// The eye's travel belongs to the scene, not to the zoom: zooming in magnifies the parallax like everything else.
+	const base = buildParallax(inputs, optics, short / coverFit, o.amplitude, o.convergence);
+	if (focalLength === optics.focalLength) return { parallax: base, fit, viewX, viewY, ...ink };
 
 	const lens = { ...optics, focalLength };
 	const unit = buildParallax(inputs, lens, 1, 1, o.convergence);
 	const k = base.s0 / unit.s0;
-	const amplitude = unit.eMax > 0 ? base.eMax / (unit.eMax * short / (fit * k)) : 0;
-	return { parallax: buildParallax(inputs, lens, short / (fit * k), amplitude, o.convergence), fit: fit * k, viewX: viewX / k, viewY: viewY / k };
+	const amplitude = unit.eMax > 0 ? base.eMax / (unit.eMax * short / (coverFit * k)) : 0;
+	return { parallax: buildParallax(inputs, lens, short / (coverFit * k), amplitude, o.convergence), fit: fit * k, viewX: viewX / k, viewY: viewY / k, ...ink };
 }
 
 /** The same bitmaps laid out for another lens, at once (they are drawn scaled until the next bake). */
@@ -134,23 +142,32 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	const centreOf = (l: ParallaxLayer) => l.locked ? { x: 0, y: 0 } : { x: cx, y: cy };
 	const frame: Frame = { inputs, boxes, optics, cx, cy, o };
 	const focalLength = o.focalLength ?? optics.focalLength;
-	const { parallax, fit, viewX, viewY } = layoutFor(frame, focalLength);
+	const { parallax, fit, viewX, viewY, inkW, inkH, coverFit } = layoutFor(frame, focalLength);
 	const scales = parallax.layers.filter(l => !l.locked).map(l => l.scale);
 	const sMin = Math.min(...scales), sMax = Math.max(...scales);
 	const background = backgroundBaseColor(dark, false);
 
-	const baked: BakedLayer[] = [];
-	let bytes = 0;
+	const plans: { l: ParallaxLayer; x0: number; y0: number; x1: number; y1: number; ppu: number }[] = [];
+	let wanted = 0;
 	for (const l of parallax.layers) {
-		const z = l.index * -BASE_DEPTH_STEP;
-		const bb = boxes.get(z)!, c = centreOf(l);
+		const bb = boxes.get(l.index * -BASE_DEPTH_STEP)!, c = centreOf(l);
 		// What the screen can ever show of this layer, in its own units: the window at rest plus the eye's travel.
-		const hw = o.width / (2 * l.scale * fit) + parallax.margin(l) * o.reach, hh = o.height / (2 * l.scale * fit) + parallax.margin(l) * o.reach;
+		const hw = o.whole ? Infinity : o.width / (2 * l.scale * fit) + parallax.margin(l) * o.reach, hh = o.whole ? Infinity : o.height / (2 * l.scale * fit) + parallax.margin(l) * o.reach;
 		const mx = c.x + viewX / l.scale, my = c.y + viewY / l.scale;
 		const x0 = Math.max(bb.minX - INK_PAD, mx - hw), x1 = Math.min(bb.maxX + INK_PAD, mx + hw);
 		const y0 = Math.max(bb.minY - INK_PAD, my - hh), y1 = Math.min(bb.maxY + INK_PAD, my + hh);
 		if (x1 - x0 < 1 || y1 - y0 < 1) continue;
 		const ppu = Math.min(l.scale * fit, MAX_SIDE / (x1 - x0), MAX_SIDE / (y1 - y0));
+		plans.push({ l, x0, y0, x1, y1, ppu });
+		wanted += (x1 - x0) * ppu * (y1 - y0) * ppu * 4;
+	}
+	const shrink = wanted > o.budget ? Math.sqrt(o.budget / wanted) : 1;
+
+	const baked: BakedLayer[] = [];
+	let bytes = 0;
+	for (const { l, x0, y0, x1, y1, ppu: full } of plans) {
+		const z = l.index * -BASE_DEPTH_STEP;
+		const ppu = full * shrink;
 		const W = Math.max(1, Math.round((x1 - x0) * ppu)), H = Math.max(1, Math.round((y1 - y0) * ppu));
 
 		// DRAW's projection with the camera at 0 shrinks this layer by k (transformPoint.ts): the region is given in those
@@ -192,7 +209,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 		await new Promise<void>(r => setTimeout(r, 0));
 	}
 	baked.sort((a, b) => a.layer.index - b.layer.index);
-	return { layers: baked, parallax, cx, cy, viewX, viewY, fit, focalLength, frame, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };
+	return { layers: baked, parallax, cx, cy, viewX, viewY, fit, inkW, inkH, coverFit, focalLength, frame, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };
 }
 
 export function releaseScene(scene: BakedScene | null): void {

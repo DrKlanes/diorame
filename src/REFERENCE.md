@@ -829,10 +829,10 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `design-system/` (rest) | — | `DiPill`, `DiVSep`, `DiMiniSlider`, `DiActionButton`, `DiBadge`, `DiButton`, `DiDivider`, `DiIconButton`, `DiPanel`, `DiSlider`, `DiToggleSlider` (primitives, table in CLAUDE.md), `Ico.tsx` + `icons.ts` (the icon set as data, `ICONS` / `ICON_SECTIONS`; `kofi` since v3.28.8 is the one icon with its own fixed colours, the official Ko-fi symbol), `tokens.ts` (`T`, `TYPE`, `SPACE`, `RADIUS`, `SHADOW`, `BLUR`, `Z_INDEX`, `dk`, `diTokens`), `useTheme.ts`, `Wordmark.tsx`, `LanguageToggle.tsx`, `index.ts` (the public API) |
 | `modals/DiModal*.tsx`, `DiModalContext.ts` | ~19–170 each | The pieces of the `DiModal` compound component: `DiModal` (shell; `width` takes px or, since v3.27.0, a CSS length), `DiModalBackdrop`, `DiModalHeader`, `DiModalBody`, `DiModalFooter`, `DiModalActions` (`PrimaryAction`, `SecondaryAction`, `TertiaryAction`), `DiModalCloseButton`, `DiModalContext` |
 | `modals/WelcomeRecents.tsx` | ~115 | (v3.27.2) Fila «Recientes» del Welcome: hasta 6 tarjetas con miniatura (`listRecents` + `thumbFromBlob`), abre con `useGalleryActions.openItem` y el cargador único; «Ver todos» abre la galería. Sin recientes no pinta nada. v3.27.10: un reciente sin handle (iPad) muestra su fecha y el icono de Archivos, la cabecera lleva «En iPad se abren desde Archivos» y pulsarlo abre el selector múltiple (`useRecentPicker`) |
-| `viewer/TiltSpike.tsx` | ~195 | (v3.31.6) **Spike, not product:** the page behind `?tilt=1` (lazy chunk from `App.tsx`, outside `StrataProvider`). Loads the example scene, bakes it, moves it with the tilt sensor or a drag; knobs from the URL, HUD with what to report. Literal text on purpose (exempt in `i18nParity.test.ts`) |
-| `viewer/bakeLayers.ts` | ~200 | (v3.31.6) `bakeScene(project, options)`: each visible layer rendered once through `createDrawSnapshotSession` (transparent, other layers hidden) at its on-screen size, cropped to what the eye can reach; optional haze and soft shadow bitmaps. `refocus(scene, focalLength)` (v3.31.10) lays the same bitmaps out for another lens — a dolly zoom about the convergence plane. `releaseScene` |
+| `viewer/TiltSpike.tsx` | ~375 | (v3.31.6; framing gestures v3.31.13: one finger looks, pinch zooms, two fingers pan) **Spike, not product:** the page behind `?tilt=1` (lazy chunk from `App.tsx`, outside `StrataProvider`). Loads the example scene, bakes it, moves it with the tilt sensor or a drag; knobs from the URL, HUD with what to report. Literal text on purpose (exempt in `i18nParity.test.ts`) |
+| `viewer/bakeLayers.ts` | ~220 | (v3.31.6) `bakeScene(project, options)`: each visible layer rendered once through `createDrawSnapshotSession` (transparent, other layers hidden) at its on-screen size, cropped to what the eye can reach; optional haze and soft shadow bitmaps. `refocus(scene, focalLength)` (v3.31.10) lays the same bitmaps out for another lens — a dolly zoom about the convergence plane. Framing (v3.31.13): `zoom` / `panX` / `panY`, `whole` (every layer entire, for drawing while the framing moves) and a byte `budget`. `releaseScene` |
 | `viewer/tiltRecorder.ts` | ~45 | (v3.31.8) `tiltReport(samples, header)`: the spike's sensor recording as text — a row every 40 ms plus the rows around each jump, marked |
-| `viewer/drawViewerFrame.ts` | ~45 | (v3.31.6) One viewer frame: baked layers offset by the eye onto a transparent buffer, transferred with the pipeline's blend (`multiply` light / `source-over` dark) |
+| `viewer/drawViewerFrame.ts` | ~50 | (v3.31.6) One viewer frame, at a live zoom and shift since the bake (`ViewerView`): baked layers offset by the eye onto a transparent buffer, transferred with the pipeline's blend (`multiply` light / `source-over` dark) |
 | `modals/ImageAdjustHost.tsx` | ~25 | (v3.30.2) Mounted once (`App.tsx`): listens for `openImageAdjust` and lazy-loads the background panel (outside the main chunk) |
 | `modals/ImageAdjustPanel.tsx` | ~130 | (v3.30.2) «Quitar fondo y recortar»: preview on a checkerboard, of a ≤ 420 px copy one frame after each change and of the full picture's cut once the settings rest 250 ms (a thin outline can close at the small size a gap the full picture leaves open); tolerance, edges the clearing starts from, enclosed gaps, clean specks, trim to the drawing; «Aplicar» = `finishCut` + `REPLACE_IMAGE` with the new corners, one undo step |
 | `modals/PrivacyNotice.tsx` | ~40 | (v3.26.108) Collapsible privacy notice (`modal.privacy.*`): anonymous measurement with GoatCounter, no cookies. In `WelcomeAbout` and `MobileBlockScreenV2`; v3.28.9: `defaultExpanded` opens it from the start (the welcome's «Privacidad» link) |
@@ -1670,7 +1670,19 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.12)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.13)
+
+### 3.31.13 · spike `?tilt=1`: encuadre táctil — zoom con pellizco y paneo con dos dedos (15 dic 2026)
+
+Moisés confirma v3.31.12: en el iPad los ejes salen bien en cualquier posición sin botón. Pide el zoom táctil, el paneo y el ajuste de posición.
+
+- **Un dedo mira, dos encuadran.** Pellizco = zoom (1× a 4×, lo que hay bajo los dedos se queda bajo ellos); dos dedos arrastrando = paneo; rueda del ratón = zoom en escritorio. El paneo llega hasta donde hay dibujo más un 8 % del lado corto. Botón **«Encuadre 1:1»** (aparece al mover el encuadre) lo devuelve al de partida. El HUD añade `zoom` y `pan`.
+- **El zoom amplía también el paralaje** (el recorrido del ojo pertenece a la escena, no a la pantalla): acercarse es mirar más de cerca la misma maqueta.
+- **Nítido al soltar, entero al mover** (`viewer/bakeLayers.ts`, opciones `whole` y `budget`): 350 ms después de soltar se hornea el encuadre nuevo a su resolución (tope 160 MB entre todas las capas; por encima se hornean más pequeñas). Mientras los dedos se mueven se dibuja un segundo horneado con cada capa entera y más pequeña (tope 64 MB), para que el paneo nunca enseñe un borde sin dibujar. El HUD da los dos tamaños (`11 + 22 MB`).
+- [VERIFICADO en escritorio con punteros simulados, 375×812: pellizco a 2× y 3×, paneo, límite, un dedo sigue moviendo el ojo, vuelta a 1:1.] [POR CONFIRMAR en Pixel e iPad: tacto del gesto, memoria en el iPad a 4×.]
+- **Sin hacer:** el encuadre no se guarda (ni en la URL ni en el `.dior`); es la decisión de la fase 2.
+- **Files**: `viewer/{TiltSpike.tsx,bakeLayers.ts,drawViewerFrame.ts}`, `docs/mobile-parallax-investigacion.md`.
+- REFERENCE.md §10 sync: updated (`viewer/bakeLayers.ts`, `viewer/drawViewerFrame.ts`, `viewer/TiltSpike.tsx`).
 
 ### 3.31.12 · spike `?tilt=1`: la focal del visor empieza en 100 mm (15 dic 2026)
 
