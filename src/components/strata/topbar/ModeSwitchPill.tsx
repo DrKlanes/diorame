@@ -6,10 +6,12 @@ import { useTranslation } from '../../../i18n';
 import { buildAutosaveData } from '../../../utils/diorPayload';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { setViewerOpen } from '../../../utils/viewerOpen';
+import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 
 export function ModeSwitchPill({ dark }: { dark: boolean }) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
+	const room = useTopBarRoom();   // upright tablets: fewer words, so the bar fits (v3.31.26)
 	const isDrawing    = state.mode === 'drawing';
 	const isCinematic  = state.mode === 'cinematic';
 	const uiHidden     = state.isUIHidden;
@@ -23,7 +25,8 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 				dark={dark}
 				active={isDrawing}
 				activeStyle="solid"
-				label={t('topbar.mode.draw')}
+				label={room === 'tight' ? undefined : t('topbar.mode.draw')}
+				ariaLabel={t('topbar.mode.draw')}
 				tooltip={t('topbar.mode.drawTooltip')}
 				disabled={isPlaybackLocked}
 			/>
@@ -33,7 +36,8 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 				dark={dark}
 				active={isCinematic}
 				activeStyle="solid"
-				label={t('topbar.mode.view')}
+				label={room === 'tight' ? undefined : t('topbar.mode.view')}
+				ariaLabel={t('topbar.mode.view')}
 				tooltip={t('topbar.mode.viewTooltip')}
 				disabled={isPlaybackLocked}
 			/>
@@ -43,8 +47,7 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 					name="tablet"
 					onClick={() => setViewerOpen(true, buildAutosaveData(state))}
 					dark={dark}
-					// Upright tablets have no room for a third word: the icon alone, the name in the tooltip and for readers.
-					label={state.viewportSize.w >= 1100 ? t('topbar.mode.diorama') : undefined}
+					label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
 					tooltip={t('topbar.mode.dioramaTooltip')}
 					ariaLabel={t('topbar.mode.diorama')}
 					disabled={isPlaybackLocked || state.shapes.length === 0}

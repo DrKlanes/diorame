@@ -3,10 +3,12 @@ import { TYPE, dk, T } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
 import { useTranslation } from '../../../i18n';
 import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
+import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 
 interface ProjectNameButtonProps { dark: boolean; }
 
 const NAME_WIDTH = 150;
+const NAME_WIDTH_NARROW = 64;   // upright tablets (hooks/useTopBarRoom.ts): the bar did not fit the screen
 
 export function ProjectNameButton({ dark }: ProjectNameButtonProps) {
 	const { state, dispatch } = useStrata();
@@ -15,6 +17,7 @@ export function ProjectNameButton({ dark }: ProjectNameButtonProps) {
 	const displayedName = filename === UNTITLED_PROJECT_SENTINEL
 		? t('topbar.file.untitledProject')
 		: filename;
+	const nameWidth = useTopBarRoom() === 'wide' ? NAME_WIDTH : NAME_WIDTH_NARROW;
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(filename);
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -76,7 +79,7 @@ export function ProjectNameButton({ dark }: ProjectNameButtonProps) {
 	// Wrapper constrains both display and edit modes to the same fixed width,
 	// preventing the pill from growing when switching to edit mode.
 	return (
-		<div style={{ width: NAME_WIDTH, flexShrink: 0, overflow: 'hidden' }}>
+		<div style={{ width: nameWidth, flexShrink: 0, overflow: 'hidden' }}>
 			{editing ? (
 				<input
 					ref={inputRef}

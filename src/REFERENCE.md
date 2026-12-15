@@ -470,7 +470,7 @@ The codebase has been modularized through a multi-phase refactoring (phases 1–
 | `topbar/ProjectNameButton.tsx` | Inline-editable project name; fixed-width pill to prevent layout shift on edit |
 | `topbar/InfoButton.tsx` | Opens welcome modal (`TOGGLE_WELCOME_MODAL`); shortcut Shift+? |
 | `topbar/AnimationPlayerUI.tsx` | (Flat front view, v3.26.76: the CINEMA depth toggle is disabled — the flat view's animation is always flat.) Collapsible animation pill: bounce toggle + play/pause + frame nav + X/N counter + FPS (4/6/8/12) + «new frame» (DRAW, v3.29.26) + loop/ping-pong + onion skin (DRAW) + zero-Z depth toggle (CINEMA) |
-| `topbar/ModeSwitchPill.tsx` | DRAW / Cinema mode toggle and the Hide UI button. (v3.31.25) On touch devices, a «Diorama» button that opens the diorama viewer with the drawing as it is (`setViewerOpen(true, buildAutosaveData(state))`); icon only under 1100 px |
+| `topbar/ModeSwitchPill.tsx` | DRAW / Cinema mode toggle and the Hide UI button. (v3.31.25) On touch devices, a «Diorama» button that opens the diorama viewer with the drawing as it is (`setViewerOpen(true, buildAutosaveData(state))`); labels drop with `useTopBarRoom` (v3.31.26) |
 | `topbar/ThemeTogglePill.tsx` | Light/dark paper toggle |
 | `bottombar/BottomBar.tsx` | Slot router: DrawingToolbar (draw) / CameraBar (view) |
 | `bottombar/DrawingToolbar.tsx` | 5-tool selector + modifiers + LineModeButton (line tool). Since v3.26.110 Brush and Blob also show the «Formas al mantener» switch (`TOGGLE_QUICKSHAPE`), and since v3.26.111 «Forma perfecta» (`TOGGLE_QUICKSHAPE_PERFECT`, dimmed while «Formas al mantener» is off); the modifier zone is 222 px wide (7 buttons, Blob), so the pill keeps one width for every tool |
@@ -790,6 +790,7 @@ Primitives are documented in CLAUDE.md («Design System»); only the ones with n
 | `useExportFlow.ts` | SVG/SVGZ complexity gate: checks visible shape count against 800-shape threshold before dispatching `REQUEST_EXPORT`; shows `ComplexSceneModalV2` on overflow |
 | `useIsMobile.ts` | The mobile gate: viewport narrower than 768 px, or (v3.31.6) a phone in any orientation — `isPhoneScreen`: touch-first device whose screen's short side is under 600 CSS px (no tablet is) |
 | `useIsCameraBarCompact.ts` | `(max-width: 1300px)` via `matchMedia`: true when the CINEMA camera bar stacks in two rows. Read by `CameraBar` and by the panels that size themselves above it **1300 px since v3.26.77** (was 1100): with the 12th preset the one-row bar is 1034 px + the framing pill (≤ 240) = 1284 px; at 1100 it overflowed both edges at 1180×820 with any preset. 1180×820 is now two rows. |
+| `useTopBarRoom.ts` | ~20 | (v3.31.26) `useTopBarRoom()`: `wide` / `narrow` (≤ 960 px) / `tight` (≤ 800 px). The top bar's project name and mode labels shrink with it so the bar fits upright tablets. |
 | `useSuperRisoSessionOff.ts` | (v3.27.6) `useSyncExternalStore` over `isSuperRisoSessionOff()` of `canvas/superRiso/failure.ts`: Super Riso switched off for the session after an engine failure (not part of `AppState` or the `.dior`). Read by `FXPanel` and `fx/SuperRisoPreparing.tsx`; `renderPipeline` and `exportUsesSuperRiso` ask the store directly |
 | `useIsStandalone.ts` | Reactive PWA standalone detection: combines `matchMedia('(display-mode: standalone)')` + legacy `navigator.standalone`; used by `TopBar` for iOS safe-area paddingTop |
 | `useKeyboardShortcuts.ts` | All global and drawing-mode keyboard shortcuts, except Space — that moved to `StrataCanvas` in v3.17.15 (hold to pan / tap to reset needs the pan refs and a keyup). Since v3.27.0 Ctrl/Cmd+O opens the gallery panel |
@@ -1676,7 +1677,16 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.25)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.26)
+
+### 3.31.26 · La barra superior cabe en tablet vertical (15 dic 2026)
+
+La barra superior se salía por la derecha en tablet vertical, en Dibujar, desde antes de v3.31.25 (820 px: llegaba a 855 px, el selector de tema cortado), y el botón «Diorama» añadía 36 px.
+
+- **Dos niveles de estrechez** (`hooks/useTopBarRoom.ts`, nuevo): hasta 960 px de ancho, el nombre del proyecto pasa de 150 a 64 px (`ProjectNameButton.tsx`) y «Diorama» va en icono; hasta 800 px, Dibujar y Cine también van en icono (`ModeSwitchPill.tsx`), con su nombre en el tooltip y en `aria-label`. Por encima de 960 px, todo como antes.
+- **Medido en local** (Dibujar, táctil simulado, lo más ancho de la barra): 768 px → 749; 820 px → 805; 1180 px → 1161, con las tres palabras. 744 px (iPad mini) sin medir: la emulación lo trata como teléfono. **Sin verificar en dispositivo.**
+- **Files**: `hooks/useTopBarRoom.ts` (nuevo), `topbar/{ModeSwitchPill.tsx,ProjectNameButton.tsx}`, `docs/ux-debt.md`.
+- REFERENCE.md §10 sync: updated (fila nueva de `useTopBarRoom.ts`; `ModeSwitchPill.tsx`).
 
 ### 3.31.25 · Botón «Diorama»: tu dibujo en curso en el visor (15 dic 2026)
 
