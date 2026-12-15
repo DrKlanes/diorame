@@ -1675,7 +1675,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.19)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.20)
+
+### 3.31.20 · Visor de diorama: alejar la escena (15 dic 2026)
+
+Petición de Moisés tras probar varias escenas: había zoom para acercar (hasta 4×) pero el mínimo era la escena llenando la pantalla, sin margen para alejarla.
+
+- **El pellizco y la rueda alejan ahora más allá de «llenar la pantalla»**, hasta ver la escena entera con aire alrededor: en su mínimo ocupa el 80 % del lado justo de la pantalla (`ZOOM_OUT_AIR` en `viewerEngine.ts`). El mínimo depende de la forma de la escena y de la pantalla (en la de ejemplo: 0,28× en un teléfono vertical); nunca es mayor que 1.
+- **Alejada, la escena se ve como un objeto sobre el papel:** asoman los bordes reales de cada capa, que el encuadre lleno tapaba. Es lo que hay en el dibujo, no un fallo del visor.
+- El paralaje, el horneado nítido al soltar y «Encuadre inicial» funcionan igual a cualquier zoom. Los valores de `abre:` del spike aceptan ya zooms menores que 1.
+- **Verificado en escritorio** (375×812 y 1180×820, rueda): aleja hasta el mínimo, rehornea y vuelve con «Encuadre inicial». Typecheck, `npm test` y build con guardia en verde. **[POR CONFIRMAR en Pixel e iPad]:** el pellizco real y si el 80 % es el tope que Moisés quiere.
+- **Files**: `viewer/{viewerEngine.ts,viewerGestures.ts}`.
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos ni cambio de papel).
 
 ### 3.31.19 · Visor de diorama: «Asómate a un diorama», botón de dos líneas, solo donde hay algo que inclinar (15 dic 2026)
 

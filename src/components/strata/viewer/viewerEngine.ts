@@ -38,6 +38,8 @@ export type ViewerOpening = { zoom: number; x: number; y: number };
 const WHOLE_SCENE: ViewerOpening = { zoom: 1, x: 0.5, y: 0.5 };
 
 const SHARP_BUDGET = 160 * 1048576, WHOLE_BUDGET = 64 * 1048576;
+/** Zoomed all the way out, the whole scene takes this share of the screen's tight side. */
+const ZOOM_OUT_AIR = 0.8;
 const REST: ViewerFraming = { zoom: 1, x: 0, y: 0 };
 
 export type ViewerEngine = ReturnType<typeof createViewerEngine>;
@@ -122,9 +124,15 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		lastX = ex; lastY = ey; dirty = false;
 	};
 
+	// Zooming out (v3.31.20): past the scene that fills the screen, down to the whole scene with air around it.
+	const minZoom = () => {
+		if (!scene) return 1;
+		const contain = Math.min(canvas.width / scene.inkW, canvas.height / scene.inkH);
+		return Math.min(1, contain * ZOOM_OUT_AIR / scene.coverFit);
+	};
 	// The picture may leave the screen by what it has beyond it, plus a little: enough to nudge, never to lose it.
 	const setView = (zoom: number, x: number, y: number) => {
-		const z = Math.max(1, Math.min(settings.maxZoom, zoom));
+		const z = Math.max(minZoom(), Math.min(settings.maxZoom, zoom));
 		if (scene) {
 			const f = scene.coverFit * settings.zoom * z, slack = Math.min(canvas.width, canvas.height) * 0.08;
 			const lx = Math.max(0, scene.inkW * f / 2 - canvas.width / 2) + slack, ly = Math.max(0, scene.inkH * f / 2 - canvas.height / 2) + slack;
@@ -142,7 +150,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	const resetFraming = () => { if (scene) { const h = home(scene); setView(h.zoom, h.x, h.y); } settle(); };
 
 	const detach = attachViewerGestures(canvas, {
-		view: () => view, setView, settle, drag, reach: settings.reach, maxZoom: settings.maxZoom,
+		view: () => view, setView, settle, drag, reach: settings.reach, maxZoom: settings.maxZoom, minZoom,
 		onTap: () => events.onTap?.(), onDoubleTap: () => events.onDoubleTap?.(),
 	});
 	const onResize = () => bakeSoon(250);

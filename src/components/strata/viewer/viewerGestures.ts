@@ -12,6 +12,8 @@ export type GestureHost = {
 	drag: { x: number; y: number };
 	reach: number;
 	maxZoom: number;
+	/** How far out the framing goes (1 = the scene fills the screen). */
+	minZoom(): number;
 	onTap?: () => void;
 	onDoubleTap?: () => void;
 };
@@ -23,7 +25,7 @@ export function attachViewerGestures(canvas: HTMLCanvasElement, host: GestureHos
 	let pinch: { dist: number; zoom: number; qx: number; qy: number } | null = null;
 	let dragging: { startX: number; startY: number; baseX: number; baseY: number; at: number; far: boolean } | null = null;
 	let lastTap = 0, tapTimer = 0;
-	const clampZoom = (z: number) => Math.max(1, Math.min(host.maxZoom, z));
+	const clampZoom = (z: number) => Math.max(host.minZoom(), Math.min(host.maxZoom, z));
 
 	// A point of the screen in device pixels from the middle of the canvas.
 	const fromCentre = (clientX: number, clientY: number) => {
