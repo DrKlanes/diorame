@@ -5,6 +5,7 @@ import { orientationMatrix, tiltAngles, toScreenAxes, softClamp } from '../src/u
 import { createOneEuro } from '../src/utils/oneEuroFilter';
 import { buildParallax, layerScaleOf, restCameraZ } from '../src/utils/parallaxFrame';
 import { isPhoneScreen } from '../src/hooks/useIsMobile';
+import { tiltReport, type TiltSample } from '../src/components/strata/viewer/tiltRecorder';
 
 const DEG = 180 / Math.PI;
 
@@ -13,7 +14,7 @@ describe('tiltMath', () => {
 		for (const [a, b, g] of [[0, 0, 0], [120, 85, -30], [300, -40, 70]]) {
 			const m = orientationMatrix(a, b, g);
 			const t = tiltAngles(m, m);
-			expect(t.x).toBeCloseTo(0, 9); expect(t.y).toBeCloseTo(0, 9); expect(t.facing).toBeCloseTo(1, 9);
+			expect(t.x).toBeCloseTo(0, 6); expect(t.y).toBeCloseTo(0, 6); expect(t.angle).toBeCloseTo(0, 6);
 		}
 	});
 
@@ -46,6 +47,26 @@ describe('tiltMath', () => {
 		const b = tiltAngles(ref, orientationMatrix(0, 90.1, 5));
 		expect(Math.abs(a.x - b.x) * DEG).toBeLessThan(0.05);
 		expect(Math.abs(a.y - b.y) * DEG).toBeLessThan(0.3);
+	});
+
+	it('leaning back and turned left-right (Moisés\' gesture, Pixel 8a): sideways tilt only, all the way', () => {
+		for (const beta of [30, 45, 60, 75]) {
+			const ref = orientationMatrix(0, beta, 0);
+			let prev = 0;
+			for (let turn = 5; turn <= 80; turn += 5) {
+				const t = tiltAngles(ref, orientationMatrix(360 - turn, beta, 0));
+				expect(Math.abs(t.y) * DEG).toBeLessThan(1e-6);      // no up-down tilt appears
+				expect(Math.abs(t.x) * DEG).toBeGreaterThan(prev);    // and the sideways one keeps growing
+				prev = Math.abs(t.x) * DEG;
+			}
+			expect(prev).toBeCloseTo(80 * Math.sin(beta / DEG), 6);
+		}
+	});
+
+	it('a steering-wheel twist about the screen normal is no tilt', () => {
+		// flat on a table, alpha turns the phone about its own normal
+		const t = tiltAngles(orientationMatrix(0, 0, 0), orientationMatrix(50, 0, 0));
+		expect(t.x).toBeCloseTo(0, 9); expect(t.y).toBeCloseTo(0, 9); expect(t.angle * DEG).toBeCloseTo(50, 6);
 	});
 
 	it('screen axes: at 90° the screen right is the device −y and the screen up is the device +x', () => {
@@ -168,5 +189,23 @@ describe('mobile gate: a phone on its side is still a phone, a tablet never is',
 		expect(isPhoneScreen(true, 960, 600)).toBe(false);   // 8" Android tablet
 		expect(isPhoneScreen(true, 1366, 1024)).toBe(false); // iPad Pro
 		expect(isPhoneScreen(false, 800, 500)).toBe(false);  // a small desktop screen with a mouse
+	});
+});
+
+describe('tiltRecorder', () => {
+	it('keeps one row every 40 ms and, in full, the rows around a jump', () => {
+		const samples: TiltSample[] = [];
+		for (let i = 0; i < 120; i++) samples.push([10 + i / 120, 0, 45, i * 0.1, i * 0.1, 0, i * 0.005, i >= 60 ? 0.5 : 0, 0]);
+		const text = tiltReport(samples, 'head');
+		const lines = text.split('\n');
+		expect(lines[0]).toBe('head');
+		expect(lines[1]).toContain('samples 120');
+		expect(lines[1]).toContain('jumps 1');
+		expect(lines.filter(l => l.endsWith('<<EYE'))).toHaveLength(1);
+		expect(lines.find(l => l.endsWith('<<EYE'))!.startsWith('0.500')).toBe(true);
+		// 1 s at 25 rows per second, plus the six neighbours of the jump
+		expect(lines.length - 3).toBeGreaterThanOrEqual(25);
+		expect(lines.length - 3).toBeLessThanOrEqual(34);
+		expect(tiltReport([], 'head')).toContain('no samples');
 	});
 });

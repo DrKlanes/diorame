@@ -54,8 +54,8 @@ export function createTiltInput(config: TiltConfig) {
 		const now = orientationMatrix(e.alpha ?? 0, e.beta, e.gamma);
 		if (!ref) { ref = now; lastT = t; }
 		let tilt = tiltAngles(ref, now);
-		// Far from the centre pose the two angles stop meaning anything: take the pose of now as the new centre.
-		if (tilt.facing < 0.2) { recentre(); reading.recentres++; ref = now; tilt = { x: 0, y: 0, facing: 1 }; }
+		// Near half a turn from the centre pose the axis of the turn is undefined: take the pose of now as the new centre.
+		if (tilt.angle > 2.4) { recentre(); reading.recentres++; ref = now; tilt = { x: 0, y: 0, angle: 0 }; }
 		reading.screenAngle = screenAngleNow();
 		const s = toScreenAxes(tilt.x, tilt.y, reading.screenAngle + config.screenTurn);
 		let x = s.x * DEG, y = s.y * DEG;
@@ -68,9 +68,12 @@ export function createTiltInput(config: TiltConfig) {
 		}
 		reading.rawX = x; reading.rawY = y;
 		// The eye is on the side the normal leans away from. Screen y grows downwards.
-		const ex = config.range * softClamp(-x / (config.maxAngle * config.range)) * (config.invertX ? -1 : 1);
-		const ey = config.range * softClamp(y / (config.maxAngle * config.range)) * (config.invertY ? -1 : 1);
-		reading.eyeX = fx.filter(ex, t); reading.eyeY = fy.filter(ey, t);
+		// Saturated along the tilt's own direction, not per axis: a box would stop one axis and let the other run on.
+		const vx = -x / config.maxAngle * (config.invertX ? -1 : 1), vy = y / config.maxAngle * (config.invertY ? -1 : 1);
+		const m = Math.hypot(vx, vy);
+		const k = m > 1e-6 ? config.range * softClamp(m / config.range) / m : 1;
+		reading.eyeX = fx.filter(vx * k, t); reading.eyeY = fy.filter(vy * k, t);
+		api.onSample?.(t);
 	};
 
 	const listen = () => {
@@ -80,9 +83,11 @@ export function createTiltInput(config: TiltConfig) {
 		window.setTimeout(() => { if (reading.status === 'asking') reading.status = 'nodata'; }, NO_DATA_MS);
 	};
 
-	return {
+	const api = {
 		reading,
 		recentre,
+		/** Called after every sensor event (the spike's recorder). */
+		onSample: null as ((timeSeconds: number) => void) | null,
 		/** Call from a tap handler, as its first statement. */
 		request(): Promise<TiltStatus> {
 			if (typeof DeviceOrientationEvent === 'undefined') { reading.status = 'unsupported'; return Promise.resolve(reading.status); }
@@ -101,4 +106,5 @@ export function createTiltInput(config: TiltConfig) {
 			if (reading.status === 'granted' || reading.status === 'asking') reading.status = 'idle';
 		},
 	};
+	return api;
 }

@@ -734,7 +734,7 @@ The logic of the reducer, by subject (refactor phase 3, v3.26.15–3.26.38). The
 | `projectFile.ts` | ~85 | File System Access API (v3.21.0, Chromium desktop): `canOverwriteFiles`, the linked file per `projectId` + the project name it was linked with (`get/setProjectFileLink`), `pickSaveFile(name, startIn?)` / `pickOpenFile`, `hasWritePermission`, `writeProjectFile`, `isDiorFile`, `isAbortError` |
 | `launchConsumer.ts` | ~80 | (v3.27.1) `launchHub`: the one `launchQueue` consumer of the app's life; `subscribe({ one, many })`, last launch wins (`isCurrent`), the last launch waits while nobody is subscribed. `createLaunchHub(getQueue)` is what the tests use |
 | `seededRandom.ts` | ~20 | (v3.28.5) `seededRandom(seed)` — mulberry32, the one copy (it was in `layersZip.ts`, `diorRender.ts` and `timelapseSources.ts`); the render's fixed seeds `INK_TEXTURE_SEED` = 1, `GRAIN_NOISE_SEED`, `PARTICLES_SEED`, `GRAIN_FRAME_SEED` (+ exported frame index) |
-| `tiltMath.ts` | ~50 | (v3.31.6, spike `?tilt=1`) Phone tilt as two angles without the gamma flip of an upright phone: `orientationMatrix` (W3C Z-X'-Y''), `tiltAngles(ref, now)` (the screen normal seen from the reference pose), `toScreenAxes`, `softClamp`. Pure |
+| `tiltMath.ts` | ~50 | (v3.31.6, spike `?tilt=1`) Phone tilt as two angles without the gamma flip of an upright phone: `orientationMatrix` (W3C Z-X'-Y''), `tiltAngles(ref, now)` (since v3.31.8 the rotation vector of ref → now split by device axis; following the screen normal coupled the axes), `toScreenAxes`, `softClamp`. Pure |
 | `oneEuroFilter.ts` | ~25 | (v3.31.6) `createOneEuro(minCutoff, beta)` — the 1 € filter (Casiez 2012): calm when still, no lag when moving |
 | `parallaxFrame.ts` | ~60 | (v3.31.6) The phone viewer's window parallax: `restCameraZ`, `layerScaleOf` (CINEMA's `layerScale` / near-clip fade of `renderLayerBody.ts`, pinned layers included) and `buildParallax` (convergence plane, eye travel, per-layer `offset` and `margin`). Pure; meant to feed the editor's guide later |
 | `tiltInput.ts` | ~100 | (v3.31.6) `createTiltInput(config)`: `deviceorientation` listener, `requestPermission()` (call it first in a tap), slow return to centre, 1 € filter; `reading` carries the eye (−1…1) and the HUD's raw values |
@@ -831,6 +831,7 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `modals/WelcomeRecents.tsx` | ~115 | (v3.27.2) Fila «Recientes» del Welcome: hasta 6 tarjetas con miniatura (`listRecents` + `thumbFromBlob`), abre con `useGalleryActions.openItem` y el cargador único; «Ver todos» abre la galería. Sin recientes no pinta nada. v3.27.10: un reciente sin handle (iPad) muestra su fecha y el icono de Archivos, la cabecera lleva «En iPad se abren desde Archivos» y pulsarlo abre el selector múltiple (`useRecentPicker`) |
 | `viewer/TiltSpike.tsx` | ~195 | (v3.31.6) **Spike, not product:** the page behind `?tilt=1` (lazy chunk from `App.tsx`, outside `StrataProvider`). Loads the example scene, bakes it, moves it with the tilt sensor or a drag; knobs from the URL, HUD with what to report. Literal text on purpose (exempt in `i18nParity.test.ts`) |
 | `viewer/bakeLayers.ts` | ~170 | (v3.31.6) `bakeScene(project, options)`: each visible layer rendered once through `createDrawSnapshotSession` (transparent, other layers hidden) at its on-screen size, cropped to what the eye can reach; optional haze and soft shadow bitmaps. `releaseScene` |
+| `viewer/tiltRecorder.ts` | ~45 | (v3.31.8) `tiltReport(samples, header)`: the spike's sensor recording as text — a row every 40 ms plus the rows around each jump, marked |
 | `viewer/drawViewerFrame.ts` | ~45 | (v3.31.6) One viewer frame: baked layers offset by the eye onto a transparent buffer, transferred with the pipeline's blend (`multiply` light / `source-over` dark) |
 | `modals/ImageAdjustHost.tsx` | ~25 | (v3.30.2) Mounted once (`App.tsx`): listens for `openImageAdjust` and lazy-loads the background panel (outside the main chunk) |
 | `modals/ImageAdjustPanel.tsx` | ~130 | (v3.30.2) «Quitar fondo y recortar»: preview on a checkerboard, of a ≤ 420 px copy one frame after each change and of the full picture's cut once the settings rest 250 ms (a thin outline can close at the small size a gap the full picture leaves open); tolerance, edges the clearing starts from, enclosed gaps, clean specks, trim to the drawing; «Aplicar» = `finishCut` + `REPLACE_IMAGE` with the new corners, one undo step |
@@ -1669,7 +1670,20 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.7)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.8)
+
+### 3.31.8 · spike `?tilt=1`, 3.ª ronda: el «choque invisible» era el cálculo de la inclinación (15 dic 2026)
+
+Moisés (Pixel 8a, v3.31.7, 113 fps): el salto seguía, y «las abejas transitan horizontalmente… llegado a cierto punto es como si chocasen con algo invisible y el movimiento pasa a ser vertical».
+
+- **Causa [VERIFICADO: reproducida en local con eventos `deviceorientation` simulados, y fijada en test].** La inclinación se sacaba de hacia dónde apunta la normal de la pantalla. Con el teléfono inclinado hacia atrás (beta 60°) y girado a izquierda-derecha, la normal dibuja un cono: a 40° de giro el ojo horizontal ya estaba saturado (1,44 de 1,5) y de ahí a 80° bajaba a 1,27 mientras el vertical subía de 0,28 a 0,80. Mismo barrido tras el arreglo: horizontal 0,57 → 1,97 sin retroceso, vertical 0,00 en todo el recorrido.
+- **Arreglo** (`utils/tiltMath.ts`, `tiltAngles`): el giro entre la pose de referencia y la actual como vector de rotación, repartido por ejes del dispositivo; el giro sobre la normal (de volante) no cuenta. Sin acoplamiento entre ejes y sin singularidad hasta ~137° (ahí recentra; antes, a ~78° de la normal).
+- **Lo que NO era la causa** (hipótesis de v3.31.7): el giro automático de pantalla y el recentrado por pose lejana. El bloqueo de orientación se queda: es correcto por sí mismo.
+- **Saturación** a lo largo de la dirección del gesto, no por eje (una caja para un eje y deja correr el otro). **Valores de partida:** `p` 0.12, `ang` 14, `rng` 2 (casi lineal hasta ~30°, se agota hacia ~60°).
+- **Instrumentos:** el HUD muestra la versión (la caché de la PWA sirvió la anterior en la 2.ª ronda) y un indicador del ojo; **«Grabar 8 s»** (`viewer/tiltRecorder.ts`) escribe lo que mandó el sensor — una fila cada 40 ms y, enteras, las filas alrededor de cada salto (`<<EYE`, `<<RAW`, `<<GAP`, `<<TURN`) — con Copiar / Compartir, para leer el dato en vez de suponerlo.
+- **Método:** dos rondas gastadas en hipótesis sin dato. El camino del sensor no se había ejecutado nunca antes de publicar (solo el arrastre); se prueba en local despachando `DeviceOrientationEvent` (y sustituyendo `requestPermission`, que el navegador de pruebas deniega). [POR CONFIRMAR en el teléfono de Moisés.]
+- **Files**: `utils/{tiltMath,tiltInput}.ts`, `viewer/{TiltSpike.tsx,tiltRecorder.ts (nuevo)}`, `tests/tiltParallax.test.ts`, `docs/mobile-parallax-investigacion.md` (corrección en §2).
+- REFERENCE.md §10 sync: updated (añadido `viewer/tiltRecorder.ts`; cambiado `tiltMath.ts`).
 
 ### 3.31.7 · spike `?tilt=1`, 2.ª ronda: orientación bloqueada, más recorrido y contadores en el HUD (15 dic 2026)
 

@@ -56,6 +56,8 @@
 
 ## 2. Calidad del movimiento
 
+> **CORRECCIÓN (v3.31.8, 15 dic 2026) [VERIFICADO con eventos simulados y test]:** la receta de §2.1 de abajo (seguir la normal de la pantalla, `n = R_refᵀ·R·(0,0,1)` y `atan2`) **está mal para el gesto más común** y no debe reimplementarse. Con el teléfono inclinado hacia atrás (beta ~60°) y girado a izquierda-derecha, la normal dibuja un cono: el eje horizontal se satura y aparece un movimiento vertical que nadie hizo (lo que Moisés vio en el Pixel 8a como «choca con algo invisible y pasa a moverse en vertical»). Lo correcto: el giro de la pose de referencia a la actual como **vector de rotación** (`refᵀ·now` → eje × ángulo), repartido por ejes del dispositivo; la parte sobre la normal (giro de volante) se descarta. `utils/tiltMath.ts`, `tiltAngles`.
+
 ### 2.1 De ángulos a inclinación útil
 
 `deviceorientation` da tres ángulos de Euler: `alpha` (0–360, eje z), `beta` (−180…180, eje x, adelante/atrás), `gamma` (−90…90, eje y, izquierda/derecha) — [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Device_orientation_events/Detecting_device_orientation) **[VERIFICADO]**.

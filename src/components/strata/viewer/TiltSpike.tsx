@@ -7,8 +7,11 @@ import { parseDior } from '../canvas/diorRender';
 import { bakeScene, releaseScene, type BakedScene } from './bakeLayers';
 import { drawViewerFrame } from './drawViewerFrame';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
+import { tiltReport, type TiltSample } from './tiltRecorder';
+import { APP_VERSION } from '../../../constants/version';
 
 const EXAMPLE = '/examples/diorame_onboarding.dior';
+const RECORD_SECONDS = 8;
 
 function readKnobs() {
 	const q = new URLSearchParams(window.location.search);
@@ -18,7 +21,7 @@ function readKnobs() {
 		return Number.isFinite(v) ? v : fallback;
 	};
 	return {
-		p: num('p', 0.1), conv: num('conv', 0.35), ang: num('ang', 10), rng: Math.max(1, num('rng', 1.5)),
+		p: num('p', 0.12), conv: num('conv', 0.35), ang: num('ang', 14), rng: Math.max(1, num('rng', 2)),
 		lock: num('lock', 1) === 1,
 		mc: num('mc', 1), beta: num('beta', 0.02), ret: num('ret', 6),
 		dpr: num('dpr', 2), shadow: num('shadow', 0) === 1, fog: num('fog', 0),
@@ -47,6 +50,9 @@ export default function TiltSpike() {
 	}));
 	const [status, setStatus] = useState<TiltStatus>('idle');
 	const [error, setError] = useState<string | null>(null);
+	const [recording, setRecording] = useState(false);
+	const [report, setReport] = useState<string | null>(null);
+	const dotRef = useRef<HTMLDivElement>(null);
 	const drag = useRef({ x: 0, y: 0, active: false, startX: 0, startY: 0, baseX: 0, baseY: 0, lastTap: 0 });
 
 	useEffect(() => {
@@ -96,6 +102,7 @@ export default function TiltSpike() {
 			const R = knobs.rng;
 			const ex = Math.max(-R, Math.min(R, r.eyeX + d.x)), ey = Math.max(-R, Math.min(R, r.eyeY + d.y));
 			if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) turns++; seenAngle = r.screenAngle; }
+			if (dotRef.current) dotRef.current.style.transform = `translate(${(ex / R * 24).toFixed(1)}px, ${(ey / R * 24).toFixed(1)}px)`;
 			if (scene && (dirty || Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4)) {
 				const t0 = performance.now();
 				drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, Math.min(canvas.width, canvas.height) * 0.012);
@@ -109,7 +116,7 @@ export default function TiltSpike() {
 				hudAt = now;
 				if (r.status !== status) setStatus(r.status);
 				hudRef.current.textContent = [
-					`fps ${fps.toFixed(0)}   peor hueco ${worstGap.toFixed(0)} ms`,
+					`v${APP_VERSION}   fps ${fps.toFixed(0)}   peor hueco ${worstGap.toFixed(0)} ms`,
 					`dibujo ${drawMs.toFixed(1)} ms (máx ${drawMsMax.toFixed(1)})   dibujados ${draws}`,
 					scene ? `horneado ${scene.seconds.toFixed(2)} s   capas ${scene.layers.length}   ${(scene.bytes / 1048576).toFixed(0)} MB` : 'horneando…',
 					`lienzo ${canvas.width}×${canvas.height}   dpr ${(canvas.width / Math.max(1, canvas.clientWidth)).toFixed(2)}`,
@@ -172,7 +179,23 @@ export default function TiltSpike() {
 		}
 	};
 
+	const record = () => {
+		const samples: TiltSample[] = [];
+		const r = tilt.reading;
+		tilt.onSample = t => { samples.push([t, r.alpha ?? 0, r.beta ?? 0, r.gamma ?? 0, r.rawX, r.rawY, r.eyeX, r.eyeY, r.screenAngle]); };
+		setRecording(true);
+		window.setTimeout(() => {
+			tilt.onSample = null;
+			setRecording(false);
+			const k = knobs;
+			setReport(tiltReport(samples, `diorame tilt v${APP_VERSION} · p ${k.p} conv ${k.conv} ang ${k.ang} rng ${k.rng} mc ${k.mc} beta ${k.beta} ret ${k.ret} · recentres ${r.recentres} · ${window.innerWidth}x${window.innerHeight} · ${document.fullscreenElement ? 'fullscreen' : 'window'}`));
+		}, RECORD_SECONDS * 1000);
+	};
+	const copyReport = () => { if (report) void navigator.clipboard?.writeText(report).catch(() => undefined); };
+	const shareReport = () => { if (report) void navigator.share?.({ text: report }).catch(() => undefined); };
+
 	const sensorOn = status === 'granted';
+	const pill = { padding: '10px 16px', border: 0, borderRadius: 999, font: '600 14px system-ui, sans-serif', color: '#111', background: '#fff' } as const;
 	return (
 		<div style={{ position: 'fixed', inset: 0, background: '#111', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 			<canvas
@@ -186,6 +209,28 @@ export default function TiltSpike() {
 					padding: '6px 8px', font: '11px/1.35 ui-monospace, Menlo, Consolas, monospace', color: '#fff',
 					background: 'rgba(0,0,0,0.62)', borderRadius: 6, pointerEvents: 'none', whiteSpace: 'pre',
 				}} />
+			)}
+			{knobs.hud && (
+				<div style={{ position: 'absolute', right: 'max(8px, env(safe-area-inset-right))', top: 'max(8px, env(safe-area-inset-top))', width: 56, height: 56, borderRadius: 6, background: 'rgba(0,0,0,0.62)', pointerEvents: 'none' }}>
+					<div style={{ position: 'absolute', left: 27, top: 0, width: 1, height: 56, background: 'rgba(255,255,255,0.3)' }} />
+					<div style={{ position: 'absolute', top: 27, left: 0, height: 1, width: 56, background: 'rgba(255,255,255,0.3)' }} />
+					<div ref={dotRef} style={{ position: 'absolute', left: 24, top: 24, width: 8, height: 8, borderRadius: 4, background: '#fff' }} />
+				</div>
+			)}
+			{sensorOn && !report && (
+				<button type="button" onClick={record} disabled={recording} style={{ ...pill, position: 'absolute', right: 'max(8px, env(safe-area-inset-right))', bottom: 'max(16px, env(safe-area-inset-bottom))', opacity: recording ? 0.6 : 1, background: recording ? '#ff5a4d' : '#fff' }}>
+					{recording ? 'Grabando… mueve el teléfono' : `Grabar ${RECORD_SECONDS} s`}
+				</button>
+			)}
+			{report && (
+				<div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 8, padding: 'max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))', background: 'rgba(0,0,0,0.85)' }}>
+					<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+						<button type="button" onClick={copyReport} style={pill}>Copiar</button>
+						{typeof navigator.share === 'function' && <button type="button" onClick={shareReport} style={pill}>Compartir</button>}
+						<button type="button" onClick={() => setReport(null)} style={pill}>Cerrar</button>
+					</div>
+					<textarea readOnly value={report} style={{ flex: 1, font: '10px/1.3 ui-monospace, Menlo, Consolas, monospace', color: '#fff', background: '#111', border: 0, borderRadius: 6, padding: 8, userSelect: 'text', WebkitUserSelect: 'text' }} />
+				</div>
 			)}
 			{error && (
 				<div style={{ position: 'absolute', left: 12, right: 12, top: '45%', padding: 12, color: '#fff', background: '#a00', borderRadius: 8, font: '14px system-ui, sans-serif' }}>
