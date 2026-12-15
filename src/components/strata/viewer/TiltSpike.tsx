@@ -30,7 +30,7 @@ function readKnobs() {
 		dark: q.get('dark') === null ? null : q.get('dark') === '1',
 		ix: num('ix', 0) === 1, iy: num('iy', 0) === 1, turn: num('turn', 0),
 		hud: num('hud', 1) === 1,
-		fl: num('fl', 0),
+		fl: num('fl', 0), flmin: Math.max(24, Math.min(300, num('flmin', 100))),
 	};
 }
 
@@ -262,7 +262,7 @@ export default function TiltSpike() {
 			{focalMm !== null && !report && (
 				<label style={{ position: 'absolute', left: 16, right: 16, bottom: 'calc(max(16px, env(safe-area-inset-bottom)) + 64px)', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', borderRadius: 999, background: 'rgba(0,0,0,0.62)', color: '#fff', font: '12px ui-monospace, Menlo, Consolas, monospace' }}>
 					<span style={{ minWidth: 92 }}>{`focal ${focalMm}mm`}</span>
-					<input type="range" min={24} max={300} step={1} value={focalMm} onChange={onFocal} style={{ flex: 1, touchAction: 'pan-x' }} />
+					<input type="range" min={Math.min(knobs.flmin, focalMm)} max={300} step={1} value={focalMm} onChange={onFocal} style={{ flex: 1, touchAction: 'pan-x' }} />
 				</label>
 			)}
 			{error && (

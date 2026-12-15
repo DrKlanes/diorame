@@ -1670,7 +1670,11 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.11)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.12)
+
+### 3.31.12 · spike `?tilt=1`: la focal del visor empieza en 100 mm (15 dic 2026)
+
+Moisés: 24 mm es demasiado extremo en el visor — separa tanto las capas que la escena pierde sentido. El deslizador va ahora de 100 a 300 mm; `flmin=<mm>` en la URL mueve el mínimo para encontrar el definitivo [valor de partida elegido por Claude, POR CONFIRMAR con él]. Un proyecto guardado con una focal menor conserva la suya como mínimo. Cine no cambia. **Files**: `viewer/TiltSpike.tsx`. REFERENCE.md §10 sync: N/A.
 
 ### 3.31.11 · spike `?tilt=1`: ejes correctos en iPad apaisado sin botón (15 dic 2026)
 
