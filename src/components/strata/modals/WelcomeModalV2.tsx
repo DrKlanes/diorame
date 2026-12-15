@@ -50,6 +50,8 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 		finally { setIsLoadingExample(false); }
 	};
 
+	// Five actions (work to continue + the viewer, v3.31.17) do not fit the video's height: that case alone goes tighter.
+	const tight = !!onRestoreAutosave && !isMidSession;
 	const muted = dk(dark, T.muted, T.textDarkMuted) as string;
 	const media: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
 	const moreLink: React.CSSProperties = {
@@ -92,7 +94,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 					</div>
 
 					{page === 'main' ? (
-						<div style={{ height: '100%', boxSizing: 'border-box', padding: '28px 24px 20px', display: 'flex', flexDirection: 'column' }}>
+						<div style={{ height: '100%', boxSizing: 'border-box', padding: tight ? '20px 24px 12px' : '28px 24px 20px', display: 'flex', flexDirection: 'column' }}>
 							<div>
 								<img src={logoImg} alt={t('modal.welcome.logoAlt')} style={{ height: 28, width: 'auto', marginBottom: 8, display: 'block' }} />
 								<div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -109,7 +111,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 							</div>
 
 							{/* Actions: one primary. With work to continue it is «Continue»; otherwise «Start drawing». */}
-							<div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 20 }}>
+							<div style={{ display: 'flex', flexDirection: 'column', gap: tight ? 5 : 8, marginTop: tight ? 14 : 20 }}>
 								{isMidSession ? (
 									<DiModal.PrimaryActionLg onClick={onClose}>{t('modal.welcome.cta.backToDrawing')}</DiModal.PrimaryActionLg>
 								) : (
@@ -129,16 +131,14 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 										</DiModal.SecondaryAction>
 									</>
 								)}
+								{/* The diorama viewer (v3.31.16; a button since v3.31.17): the example scene, moved by tilting the device */}
+								<DiModal.SecondaryAction onClick={() => setViewerOpen(true)}>{t('modal.welcome.viewer')}</DiModal.SecondaryAction>
 							</div>
 
 							{/* Stays in sight: tour (purple), author, Ko-fi */}
-							<div style={{ marginTop: 'auto', paddingTop: 16, fontFamily: TYPE.numericValue.family, fontWeight: 500, fontSize: TYPE.numericValue.size, lineHeight: 1.5 }}>
+							<div style={{ marginTop: 'auto', paddingTop: tight ? 10 : 16, fontFamily: TYPE.numericValue.family, fontWeight: 500, fontSize: TYPE.numericValue.size, lineHeight: 1.5 }}>
 								<div>
 									<ResourceLink href={INTERFACE_TOUR_SRC[language]} onClick={e => { e.preventDefault(); setTourOpen(true); }}>{t('modal.welcome.tutorial')}</ResourceLink>
-								</div>
-								{/* The diorama viewer (v3.31.16): the example scene, moved by tilting the device */}
-								<div>
-									<ResourceLink href="/?ver=1" onClick={e => { e.preventDefault(); setViewerOpen(true); }}>{t('modal.welcome.viewer')}</ResourceLink>
 								</div>
 								<div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px', marginTop: 4 }}>
 									<ResourceLink href="https://www.instagram.com/dumaker/">{t('modal.welcome.dumaker')}</ResourceLink>
@@ -146,7 +146,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 								</div>
 							</div>
 
-							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 14 }}>
+							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: tight ? 10 : 14 }}>
 								<SoundsToggle color={muted} />
 								<span style={{ display: 'inline-flex', gap: 12 }}>
 									<button type="button" onClick={() => setPage('privacy')} style={moreLink}>{t('modal.privacy.title')}</button>

@@ -1675,7 +1675,17 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.16)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.17)
+
+### 3.31.17 · Bienvenida: «Ver un diorama» pasa de enlace a botón (15 dic 2026)
+
+Veredicto de Moisés sobre v3.31.16: como enlace bajo el tour «no tiene mucho impacto».
+
+- **«Ver un diorama» es ahora un botón secundario**, el último de la lista, bajo «Cargar escena de ejemplo». También se ve al volver a la bienvenida con un dibujo en curso, bajo «Volver al dibujo». El texto pierde el paréntesis («inclina el dispositivo»): la invitación ya la da el visor.
+- **Con trabajo anterior son cinco botones** y no cabían en el alto del vídeo (lo estiraba 9 px y lo recortaba). Solo en ese caso la columna va más apretada (`tight` en `WelcomeModalV2.tsx`: márgenes y separación entre botones); con cuatro botones la bienvenida queda como estaba.
+- **Verificado en escritorio** (1366×1024, con y sin autoguardado de prueba en local): el vídeo conserva su 4:5 exacto en los dos casos y el botón abre el visor. Typecheck, `npm test` y build con guardia en verde.
+- **Files**: `modals/WelcomeModalV2.tsx`, `i18n/dictionaries/{en,es}.ts`.
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos ni cambio de papel).
 
 ### 3.31.16 · Visor de diorama: entrada en la bienvenida y escena de ejemplo ya encuadrada (15 dic 2026)
 
