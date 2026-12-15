@@ -1,4 +1,4 @@
-import{L as y}from"./index-CcQkHnGA.js";const R=17.2,k=`#version 300 es
+import{O as y}from"./index-ngRNCcuD.js";const R=17.2,k=`#version 300 es
 in vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`,a=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform vec2 uRes; uniform float uPxMm; uniform float uSeed;
@@ -59,7 +59,7 @@ void main(){
     float YP=dot(P,vec3(.2126,.7152,.0722));
     for(int i=0;i<8;i++){ if(i<uN){ float Yi=clamp(dot(uInk[i],vec3(.2126,.7152,.0722))/YP,.001,.999); H[i]=clamp((1.-pow(Yi,D[i]))/(1.-Yi),0.,1.); } }
   vec4 A=vec4(0),B=vec4(0); for(int i=0;i<8;i++){ if(i<uN) put(A,B,i,H[i]); }
-  oA=A; oB=B; }`,L=a+`
+  oA=A; oB=B; }`,w=a+`
 out vec4 o;
 uniform sampler2D uSrc; uniform vec2 uSrcRes; uniform float uSmoothPx; uniform vec3 uSrcPaper; uniform vec3 uPaper;
 void main(){
@@ -105,7 +105,7 @@ void main(){
     if(all(greaterThanEqual(uv,vec2(0))) && all(lessThanEqual(uv,vec2(1)))) v=pick(texture(uSA,uv),texture(uSB,uv),i);
     put(A,B,i,v); } }
   oA=A; oB=B;
-}`,w=a+o+`
+}`,A=a+o+`
 uniform sampler2D uTexA, uTexB; uniform vec2 uDir; uniform float uSig;
 void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec4 a=vec4(0), b=vec4(0); float w=0.;
   for(int i=-6;i<=6;i++){ float k=exp(-float(i*i)/18.); vec2 o2=uDir*float(i)*uSig/3./uRes; a+=texture(uTexA,uv+o2)*k; b+=texture(uTexB,uv+o2)*k; w+=k; }
@@ -195,7 +195,7 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gl_FragCoord.xy/uPxMm;
     k*=1.-uVoids*.5*smoothstep(.6,.9,fib*uFibers);              // fibras que rechazan tinta
     vec3 T=pow(max(uInk[i],vec3(1e-3)), vec3(max(th,0.)));
     c=mix(c, mix(c*T, uPaper*T, uOp[i]), k); } } }
-  o=vec4(l2s(min(c,vec3(1.))),1.); }`,A=a+`
+  o=vec4(l2s(min(c,vec3(1.))),1.); }`,L=a+`
 out vec4 o;
 uniform sampler2D uComp; uniform float uBlurPx, uNoise; uniform int uNorm; uniform vec3 uPaper;
 void main(){ vec2 fc=vec2(gl_FragCoord.x, uRes.y-gl_FragCoord.y); vec2 uv=fc/uRes;
@@ -738,4 +738,4 @@ void main(){ vec2 uv=gl_FragCoord.xy/uRes; vec2 mm=gpx()/uPxMm;
     dT*=1.-uBand*.05*smoothstep(.4,.9,vnoise(vec2(mm.x/9.,.5))); }                     // bandas claras en la dirección de avance
   vec3 toner=vec3(1.,1.,1.08)*mix(.045,.0018,uTonerK)*(1.+.6*vnoise(mat2(.6,.8,-.8,.6)*mm/.028));    // negro del tóner: de gris gastado a negro profundo
   c=uTDry>.5 ? mix(cp, toner*mix(vec3(1.),T,.04), clamp(dT,0.,1.)) : mix(cp, toner*mix(vec3(1.),T,.04), clamp(dT,0.,1.)*.995);   // el tóner tapa; el color encima apenas lo tiñe
-  o=vec4(l2s(min(c,vec3(1.))),1.); }`;let s=!1;const h=typeof navigator<"u"&&(navigator.maxTouchPoints>0||/iPad|iPhone|Android/.test(navigator.userAgent));function b(e){s||h||!e||(s=!0,e.getExtension("KHR_parallel_shader_compile")&&z(k,[L,w,A,B,q,F,M,D,j,P]))}function T(e,i){if(e.technique==="xerox"&&y(e)===1){s=!0;return}b(i)}function E(){if(s||h)return;let e=null;try{e=document.createElement("canvas").getContext("webgl2")}catch{}b(e),e?.getExtension("WEBGL_lose_context")?.loseContext()}const K=Object.freeze(Object.defineProperty({__proto__:null,prewarmMarker:T,prewarmMarkerAtIdle:E},Symbol.toStringTag,{value:"Module"}));export{R as E,X as F,t as H,o as M,x as O,k as V,P as a,j as b,D as c,M as d,F as e,q as f,B as g,H as h,I as i,A as j,W as k,w as l,G as m,L as n,N as o,O as p,_ as q,T as r,U as s,K as t,z as w};
+  o=vec4(l2s(min(c,vec3(1.))),1.); }`;let s=!1;const h=typeof navigator<"u"&&(navigator.maxTouchPoints>0||/iPad|iPhone|Android/.test(navigator.userAgent));function b(e){s||h||!e||(s=!0,e.getExtension("KHR_parallel_shader_compile")&&z(k,[w,A,L,B,q,F,M,D,j,P]))}function T(e,i){if(e.technique==="xerox"&&y(e)===1){s=!0;return}b(i)}function E(){if(s||h)return;let e=null;try{e=document.createElement("canvas").getContext("webgl2")}catch{}b(e),e?.getExtension("WEBGL_lose_context")?.loseContext()}const K=Object.freeze(Object.defineProperty({__proto__:null,prewarmMarker:T,prewarmMarkerAtIdle:E},Symbol.toStringTag,{value:"Module"}));export{R as E,X as F,t as H,o as M,x as O,k as V,P as a,j as b,D as c,M as d,F as e,q as f,B as g,H as h,I as i,L as j,W as k,A as l,G as m,w as n,N as o,O as p,_ as q,T as r,U as s,K as t,z as w};
