@@ -11,6 +11,8 @@ import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { INTERFACE_TOUR_SRC } from '../../../constants/videos';
 import { setTourOpen } from '../../../utils/tourFirstRun';
 import { setViewerOpen } from '../../../utils/viewerOpen';
+import { isTouchDevice } from '../../../utils/formatExport';
+import { RADIUS } from '../../../design-system/tokens';
 import { WelcomeRecents } from './WelcomeRecents';
 import { WelcomeAbout, ResourceLink, SoundsToggle } from './WelcomeAbout';
 import { KofiPill } from '../KofiPill';
@@ -50,8 +52,11 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 		finally { setIsLoadingExample(false); }
 	};
 
-	// Five actions (work to continue + the viewer, v3.31.17) do not fit the video's height: that case alone goes tighter.
-	const tight = !!onRestoreAutosave && !isMidSession;
+	// The viewer's button (two lines, v3.31.19) only where there is a device to tilt: a computer has Cine for this.
+	const showViewer = isTouchDevice();
+	// With it the actions do not fit the video's height: those cases alone go tighter (more so with work to continue).
+	const tight = showViewer && !isMidSession;
+	const tighter = tight && !!onRestoreAutosave;
 	const muted = dk(dark, T.muted, T.textDarkMuted) as string;
 	const media: React.CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
 	const moreLink: React.CSSProperties = {
@@ -94,7 +99,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 					</div>
 
 					{page === 'main' ? (
-						<div style={{ height: '100%', boxSizing: 'border-box', padding: tight ? '20px 24px 12px' : '28px 24px 20px', display: 'flex', flexDirection: 'column' }}>
+						<div style={{ height: '100%', boxSizing: 'border-box', padding: tighter ? '16px 24px 10px' : tight ? '24px 24px 18px' : '28px 24px 20px', display: 'flex', flexDirection: 'column' }}>
 							<div>
 								<img src={logoImg} alt={t('modal.welcome.logoAlt')} style={{ height: 28, width: 'auto', marginBottom: 8, display: 'block' }} />
 								<div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -111,7 +116,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 							</div>
 
 							{/* Actions: one primary. With work to continue it is «Continue»; otherwise «Start drawing». */}
-							<div style={{ display: 'flex', flexDirection: 'column', gap: tight ? 5 : 8, marginTop: tight ? 14 : 20 }}>
+							<div style={{ display: 'flex', flexDirection: 'column', gap: tighter ? 4 : tight ? 7 : 8, marginTop: tighter ? 14 : tight ? 18 : 20 }}>
 								{isMidSession ? (
 									<DiModal.PrimaryActionLg onClick={onClose}>{t('modal.welcome.cta.backToDrawing')}</DiModal.PrimaryActionLg>
 								) : (
@@ -131,12 +136,25 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 										</DiModal.SecondaryAction>
 									</>
 								)}
-								{/* The diorama viewer (v3.31.16; a button since v3.31.17): the example scene, moved by tilting the device */}
-								<DiModal.SecondaryAction onClick={() => setViewerOpen(true)}>{t('modal.welcome.viewer')}</DiModal.SecondaryAction>
+								{/* The diorama viewer (v3.31.16; a button since v3.31.17, two lines since v3.31.19): the example scene, moved by tilting the device */}
+								{showViewer && (
+									<button
+										type="button"
+										onClick={() => setViewerOpen(true)}
+										style={{
+											display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 44, padding: '0 16px',
+											borderRadius: RADIUS.pill, border: `1px solid ${T.purple}`, background: 'transparent', cursor: 'pointer',
+											fontFamily: TYPE.controlLabel.family, lineHeight: 1.25,
+										}}
+									>
+										<span style={{ fontWeight: 600, fontSize: 13, color: T.purple }}>{t('viewer.cta.title')}</span>
+										<span style={{ fontWeight: 400, fontSize: 11, color: muted }}>{t('viewer.cta.hint')}</span>
+									</button>
+								)}
 							</div>
 
 							{/* Stays in sight: tour (purple), author, Ko-fi */}
-							<div style={{ marginTop: 'auto', paddingTop: tight ? 10 : 16, fontFamily: TYPE.numericValue.family, fontWeight: 500, fontSize: TYPE.numericValue.size, lineHeight: 1.5 }}>
+							<div style={{ marginTop: 'auto', paddingTop: tighter ? 10 : tight ? 14 : 16, fontFamily: TYPE.numericValue.family, fontWeight: 500, fontSize: TYPE.numericValue.size, lineHeight: 1.5 }}>
 								<div>
 									<ResourceLink href={INTERFACE_TOUR_SRC[language]} onClick={e => { e.preventDefault(); setTourOpen(true); }}>{t('modal.welcome.tutorial')}</ResourceLink>
 								</div>
@@ -146,7 +164,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 								</div>
 							</div>
 
-							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: tight ? 10 : 14 }}>
+							<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: tighter ? 10 : tight ? 12 : 14 }}>
 								<SoundsToggle color={muted} />
 								<span style={{ display: 'inline-flex', gap: 12 }}>
 									<button type="button" onClick={() => setPage('privacy')} style={moreLink}>{t('modal.privacy.title')}</button>

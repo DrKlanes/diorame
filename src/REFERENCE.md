@@ -1675,7 +1675,19 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.18)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.19)
+
+### 3.31.19 · Visor de diorama: «Asómate a un diorama», botón de dos líneas, solo donde hay algo que inclinar (15 dic 2026)
+
+«Ver un diorama» le quedaba corto a Moisés para lo que hay detrás. Texto elegido por él entre varias propuestas.
+
+- **Botón de dos líneas** en la bienvenida y en la pantalla del teléfono: **«Asómate a un diorama»** / «Inclina tu móvil o tablet y mira dentro» (EN: «Step inside a diorama» / «Tilt your phone or tablet to look around»). Claves `viewer.cta.title` y `viewer.cta.hint`; salen `modal.mobile.view` y `modal.welcome.viewer`.
+- **En la bienvenida, con borde y título morados**, para que se distinga de los botones de cargar.
+- **Oculto en la bienvenida de un ordenador sin pantalla táctil** (`isTouchDevice()`, `maxTouchPoints > 0`): ahí no hay nada que inclinar y Cine ya da la profundidad. El visor sigue abriéndose con `?ver=1`. Un portátil con pantalla táctil sí lo ve.
+- **Espaciado de la columna en tres niveles** (`tight` / `tighter` en `WelcomeModalV2.tsx`): sin el botón, como siempre; con él, algo más junto; con él y «Continuar trabajo anterior» (cinco acciones), más. En los tres el vídeo conserva su 4:5.
+- **Verificado en escritorio** (1366×1024, pantalla táctil simulada, con y sin autoguardado de prueba; 375×812 para el teléfono): vídeo a 1,250 exacto en los dos casos con botón, botón ausente sin pantalla táctil, pantalla del teléfono con las dos líneas. Typecheck, `npm test` y build con guardia en verde. **[POR CONFIRMAR en iPad]:** el aspecto real del botón y del apretado.
+- **Files**: `modals/{WelcomeModalV2,MobileBlockScreenV2}.tsx`, `i18n/dictionaries/{en,es}.ts`, `docs/ux-debt.md`.
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos ni cambio de papel).
 
 ### 3.31.18 · Visor de diorama: el encuadre del ejemplo, fijado por Moisés en dispositivo (15 dic 2026)
 
