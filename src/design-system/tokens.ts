@@ -125,7 +125,6 @@ export const SHADOW = {
 // Layer 6: Z-index scale
 // ──────────────────────────────────────────────────────────────────
 export const Z_INDEX = {
-	viewerGuide:    10,   // «Guía del visor» lines (v3.31.21): over the canvas, under the canvas wait and every panel
 	canvasWait:     20,   // the canvas wait's veil: over the canvas (and the playback blocker at 1), under every panel (≥ 50)
 	formatHandles:  55,   // the Formato handles (v3.29.0), only while editing: over the side panels (50), under the bars' overlays (60)
 	formatBar:      60,   // the Formato handles' bar (v3.29.7): the bars' overlays level, over the handles (55)

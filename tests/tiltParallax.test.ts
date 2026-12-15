@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { orientationMatrix, tiltAngles, toScreenAxes, softClamp } from '../src/utils/tiltMath';
 import { createOneEuro } from '../src/utils/oneEuroFilter';
-import { buildParallax, coverWindow, frameOnProjection, layerScaleOf, restCameraZ, viewerGuide } from '../src/utils/parallaxFrame';
+import { buildParallax, frameOnProjection, layerScaleOf, restCameraZ } from '../src/utils/parallaxFrame';
 import { isPhoneScreen } from '../src/hooks/useIsMobile';
 import { screenAngleFrom } from '../src/utils/tiltInput';
 import { tiltReport, type TiltSample } from '../src/components/strata/viewer/tiltRecorder';
@@ -222,59 +222,15 @@ describe('tiltRecorder', () => {
 	});
 });
 
-describe('viewer guide: the editor draws what the viewer shows', () => {
-	const optics = { focalLength: 1500, viewZoomOffset: 0, layerSpacingFactor: 1, cameraZ: restCameraZ(5, null) };
-	const layers = [0, 1, 2, 3, 4].map(index => ({ index, locked: false }));
-	const rect = { x: -700, y: -350, w: 1600, h: 900 };
-	const centre = { x: 40, y: -25 };
-
-	it('coverWindow is the largest rectangle of the screen\'s shape centred in the box', () => {
-		const tall = coverWindow({ x: 10, y: 20, w: 1600, h: 900 }, 9 / 19.5);
-		expect(tall.h).toBeCloseTo(900, 9);
-		expect(tall.w / tall.h).toBeCloseTo(9 / 19.5, 9);
-		expect(tall.x + tall.w / 2).toBeCloseTo(810, 9);
-		const wide = coverWindow({ x: 0, y: 0, w: 900, h: 1600 }, 4 / 3);
-		expect(wide.w).toBeCloseTo(900, 9);
-		expect(wide.y + wide.h / 2).toBeCloseTo(800, 9);
-	});
-
-	// The viewer's own arithmetic (bakeLayers.layoutFor + drawViewerFrame), written out: a screen W × H filled by the frame.
-	for (const [W, H] of [[1080, 2340], [2048, 1536]] as const) {
-		it(`matches the viewer's window and travel on a ${W} × ${H} screen, layer by layer`, () => {
-			const box = frameOnProjection(rect, centre, buildParallax(layers, optics, 1, 0, 0.7).s0);
-			const coverFit = Math.max(W / box.w, H / box.h);
-			const viewX = box.x + box.w / 2, viewY = box.y + box.h / 2;
-			const parallax = buildParallax(layers, optics, Math.min(W, H) / coverFit, 0.16, 0.7);
-			for (const l of parallax.layers) {
-				const g = viewerGuide(rect, centre, optics, layers, l.index, W / H, 0.16, 0.7)!;
-				// A layer's point on screen: W/2 + ((world − centre) · scale − view) · fit. Its edges at 0 and W:
-				const left = centre.x + (viewX - W / (2 * coverFit)) / l.scale, top = centre.y + (viewY - H / (2 * coverFit)) / l.scale;
-				expect(g.window.x).toBeCloseTo(left, 6);
-				expect(g.window.y).toBeCloseTo(top, 6);
-				expect(g.window.w).toBeCloseTo(W / (coverFit * l.scale), 6);
-				expect(g.window.h).toBeCloseTo(H / (coverFit * l.scale), 6);
-				expect(g.margin).toBeCloseTo(parallax.margin(l), 9);
-			}
-		});
-	}
-
-	it('the plane that stays still sees the frame itself, cut to the screen\'s shape', () => {
-		const seen = layers.filter(l => layerScaleOf(l, optics));
-		const g = viewerGuide(rect, centre, optics, layers, seen[seen.length - 1].index, 16 / 9, 0.16, 1)!;
-		expect(g.margin).toBeCloseTo(0, 9);
-		expect(g.window.x).toBeCloseTo(rect.x, 6);
-		expect(g.window.y).toBeCloseTo(rect.y, 6);
-		expect(g.window.w).toBeCloseTo(rect.w, 6);
-		expect(g.window.h).toBeCloseTo(rect.h, 6);
-	});
-
-	it('nearer layers show less of themselves, and the plane that stays still needs no margin', () => {
-		// Only the layers in front of the near clip: the viewer draws no other.
-		const seen = layers.filter(l => layerScaleOf(l, optics));
-		const gs = seen.map(l => viewerGuide(rect, centre, optics, layers, l.index, 4 / 3, 0.16, 1)!);
-		expect(gs.length).toBeGreaterThan(2);
-		for (let i = 1; i < gs.length; i++) expect(gs[i].window.w).toBeLessThan(gs[i - 1].window.w);
-		expect(gs[gs.length - 1].margin).toBeCloseTo(0, 9);
-		expect(gs[0].margin).toBeGreaterThan(0);
+describe('the Formato frame in the viewer', () => {
+	it('sits on the plane that stays still, about the point the viewer projects from', () => {
+		const optics = { focalLength: 1500, viewZoomOffset: 0, layerSpacingFactor: 1, cameraZ: restCameraZ(5, null) };
+		const layers = [0, 1, 2, 3, 4].map(index => ({ index, locked: false }));
+		const s0 = buildParallax(layers, optics, 1, 0, 0.7).s0;
+		const box = frameOnProjection({ x: -700, y: -350, w: 1600, h: 900 }, { x: 40, y: -25 }, s0);
+		expect(box.x).toBeCloseTo(-740 * s0, 9);
+		expect(box.y).toBeCloseTo(-325 * s0, 9);
+		expect(box.w / box.h).toBeCloseTo(16 / 9, 9);
+		expect(box.w).toBeCloseTo(1600 * s0, 9);
 	});
 });
