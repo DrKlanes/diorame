@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
+import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { viewerLens } from '../../../utils/viewerLens';
@@ -29,6 +30,19 @@ const EXAMPLE_OPENS = {
 } as const;
 const MAX_BYTES = 50 * 1024 * 1024;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
+
+// Upright phone: the top buttons lose their words (v3.31.29). Tablets, even upright, keep them.
+const PHONE_UPRIGHT = '(max-width: 600px) and (orientation: portrait)';
+const usePhoneUpright = () => {
+	const [on, setOn] = useState(() => window.matchMedia(PHONE_UPRIGHT).matches);
+	useEffect(() => {
+		const mq = window.matchMedia(PHONE_UPRIGHT);
+		const update = () => setOn(mq.matches);
+		mq.addEventListener('change', update);
+		return () => mq.removeEventListener('change', update);
+	}, []);
+	return on;
+};
 
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig';
 
@@ -60,6 +74,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [framed, setFramed] = useState(false);
 	const [focalMm, setFocalMm] = useState<number | null>(null);
 	const [dark, setDark] = useState(false);
+	const iconsOnly = usePhoneUpright();
 
 	useEffect(() => {
 		let disposed = false;
@@ -160,23 +175,26 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			)}
 			{controls && (
 				<>
+					{/* Same order and side as the editor's top bar: file on the left (open), the theme last on the right */}
 					<div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
 						{onClose && (
-							<button type="button" aria-label={t('viewer.close')} onClick={onClose} style={{ ...ROUND, pointerEvents: 'auto' }}><Ico name="x" size={20} /></button>
+							<button type="button" aria-label={t('viewer.close')} title={t('viewer.close')} onClick={onClose} style={{ ...ROUND, pointerEvents: 'auto' }}><Ico name="x" size={20} /></button>
 						)}
+						<button type="button" aria-label={t('viewer.open')} title={t('viewer.open')} onClick={() => fileRef.current?.click()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
+							<Ico name="open" size={18} />{!iconsOnly && t('viewer.open')}
+						</button>
 						<span style={{ flex: 1 }} />
 						{framed && (
-							<button type="button" onClick={() => engineRef.current?.resetFraming()} style={{ ...CHIP, pointerEvents: 'auto' }}>
-								<Ico name="maximize" size={18} />{t('viewer.resetFraming')}
+							<button type="button" aria-label={t('viewer.resetFraming')} title={t('viewer.resetFraming')} onClick={() => engineRef.current?.resetFraming()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
+								<Ico name="maximize" size={18} />{!iconsOnly && t('viewer.resetFraming')}
 							</button>
 						)}
-						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>
+						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} title={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>
 							<Ico name={dark ? 'sun' : 'moon'} size={20} />
 						</button>
-						<button type="button" onClick={() => fileRef.current?.click()} style={{ ...CHIP, pointerEvents: 'auto' }}>
-							<Ico name="open" size={18} />{t('viewer.open')}
-						</button>
 					</div>
+					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap) */}
+					<img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)', height: 28, opacity: 0.85, pointerEvents: 'none' }} />
 					<div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
 						{!sensorOn && (
 							<span style={{ font: "500 13px 'Manrope', system-ui, sans-serif", color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center' }}>
