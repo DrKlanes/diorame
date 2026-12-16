@@ -24,7 +24,10 @@
           // «Compartir → Diorame» (v3.31.45): the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
-          navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//],  // los .mp4 NUNCA caen al fallback HTML
+          // ?conexion (v3.31.47): its chunk is out of the precache (globIgnores), so its page must not open on the precached
+          // shell either. An installed version that has not updated yet would ask the network for a chunk the last deploy
+          // deleted («Algo ha fallado», and reloading brought the same shell back). From the network the page is always whole.
+          navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//, /[?&]conexion(=|&|$)/],  // los .mp4 NUNCA caen al fallback HTML
           cleanupOutdatedCaches: true,       // purga precaches viejos al activar
           // maximumFileSizeToCacheInBytes: default 2 MiB → texturas grandes fuera del PRECACHE
           // (siguen fuera; se cachean por RUNTIME abajo, no por precache).

@@ -8,6 +8,8 @@
 //     install of a new version competes with the first load for them).
 //  3. the manifest declares a share target and the service worker does not carry its handler (v3.31.45): Android would
 //     offer «Compartir → Diorame» and the share would end in the host's error page (it refuses a POST).
+//  4. a page whose chunk is kept out of the precache still opens on the precached shell (v3.31.47): a version that has
+//     not updated yet would ask the network for a chunk the last deploy deleted, and reloading would not get it out.
 // Usage: node tools/build-guards/check-build.mjs [buildDir]   (exit code 1 on failure)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -62,6 +64,20 @@ export function checkShareTarget(manifest, swText, exists = () => true) {
 	return problems;
 }
 
+/** Pages with their own chunk, and the word in their address: a chunk left out of the precache needs its page left out of
+ *  the precached shell (workbox navigateFallbackDenylist), or an old shell asks for a chunk that is gone. */
+export const OFF_SHELL_PAGES = [{ chunk: /(^|\/)ConnectionTest-[^/]+\.js$/, address: 'conexion' }];
+export function checkOffShellPages(files, urls, swText) {
+	const problems = [];
+	for (const page of OFF_SHELL_PAGES) {
+		if (!files.some(f => page.chunk.test(f)) || urls.some(u => page.chunk.test(u))) continue;   // no such page, or precached with the shell
+		// Workbox writes `new NavigationRoute(handler,{denylist:[/…/,/…/]})`: the list runs to the end of that object.
+		const from = swText.indexOf('denylist:'), denied = from < 0 ? '' : swText.slice(from, swText.indexOf('}', from));
+		if (!denied.includes(page.address)) problems.push(`?${page.address} has its chunk out of the precache and still opens on the precached shell: add it to navigateFallbackDenylist`);
+	}
+	return problems;
+}
+
 /** The precache URLs written by Workbox in sw.js; null when sw.js is not a Workbox precache (the kill-switch). */
 export function precacheUrls(swText) {
 	if (!/precacheAndRoute\(/.test(swText)) return null;
@@ -83,6 +99,8 @@ function main(dir) {
 		else {
 			const entries = urls.map(url => { const f = path.join(dir, url.split('?')[0]); return { url, bytes: fs.existsSync(f) ? fs.statSync(f).size : 0 }; });
 			problems.push(...checkPrecache(entries));
+			const assets = path.join(dir, 'assets');
+			problems.push(...checkOffShellPages(fs.existsSync(assets) ? fs.readdirSync(assets).map(f => 'assets/' + f) : [], urls, fs.readFileSync(sw, 'utf8')));
 			summary = `precache ${entries.length} files, ${(entries.reduce((a, e) => a + e.bytes, 0) / 1048576).toFixed(2)} MB`;
 		}
 	}

@@ -2,7 +2,7 @@
 // they catch the failures they exist for, with what production actually served up to v3.26.87.
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error — plain .mjs tool without type declarations
-import { checkDiorRender, checkPrecache, checkShareTarget, precacheUrls } from '../tools/build-guards/check-build.mjs';
+import { checkDiorRender, checkOffShellPages, checkPrecache, checkShareTarget, precacheUrls } from '../tools/build-guards/check-build.mjs';
 
 // https://diorame.dumaker.com/dior-render.js as served by v3.26.87: it only re-exported hashed chunks, which the next
 // deploy deleted, so a copy cached by the browser or the CDN imported files that no longer existed.
@@ -78,5 +78,28 @@ describe('build guard · share target', () => {
 	});
 	it('asks nothing of a manifest without a share target', () => {
 		expect(checkShareTarget({ name: 'Diorame' }, 'x', () => false)).toEqual([]);
+	});
+});
+
+// ?conexion (v3.31.47): its chunk is out of the precache, so the page must not open on the precached shell. With
+// v3.31.44–46 an installed version that had not updated asked the network for the chunk of its own version, which the
+// next deploy had deleted: «Algo ha fallado», and «Recargar» brought the same shell back.
+describe('build guard · pages out of the precached shell', () => {
+	const FILES = ['assets/index-C2R7YQJY.js', 'assets/ConnectionTest-D_isruF6.js'];
+	const sw = (denylist: string) => `e.precacheAndRoute([{url:"assets/index-C2R7YQJY.js",revision:null}],{}),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("/index.html"),{denylist:[${denylist}]})),e.registerRoute(/x/,new e.CacheFirst({cacheName:"conexion"}),"GET")`;
+	// As Workbox wrote them: v3.31.46, and v3.31.47.
+	const DENY_3_31_46 = String.raw`/\/welcome-videos\//,/\/tour\/video\//`;
+	const DENY = DENY_3_31_46 + ',/[?&]conexion(=|&|$)/';
+	it('fails on what v3.31.46 served: the chunk out of the precache, the page on the shell', () => {
+		const problems: string[] = checkOffShellPages(FILES, precacheUrls(sw(DENY_3_31_46)), sw(DENY_3_31_46));
+		expect(problems).toHaveLength(1);
+		expect(problems[0]).toContain('navigateFallbackDenylist');
+	});
+	it('passes when the page is kept off the shell', () => {
+		expect(checkOffShellPages(FILES, precacheUrls(sw(DENY)), sw(DENY))).toEqual([]);
+	});
+	it('passes when the chunk is precached with the shell, or the build has no such page', () => {
+		expect(checkOffShellPages(FILES, ['assets/index-C2R7YQJY.js', 'assets/ConnectionTest-D_isruF6.js'], sw(DENY_3_31_46))).toEqual([]);
+		expect(checkOffShellPages(['assets/index-C2R7YQJY.js'], ['assets/index-C2R7YQJY.js'], sw(DENY_3_31_46))).toEqual([]);
 	});
 });
