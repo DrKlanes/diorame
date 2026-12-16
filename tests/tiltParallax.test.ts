@@ -155,13 +155,16 @@ describe('parallaxFrame', () => {
 		expect(fading.opacity).toBeCloseTo(0.5, 9);
 	});
 
-	it('the layer that moves most travels exactly amplitude × short side at full tilt, and the convergence plane does not move', () => {
-		for (const conv of [0, 0.35, 0.5, 1]) {
+	it('the layer that moves most travels exactly amplitude × short side at full tilt, and the still plane lies halfway between two layers (v3.31.34)', () => {
+		// 7 layers, 6 gaps: 0.35 falls in the third gap, 0.5 in the fourth; 0 and 1 are the back and the front layer.
+		const plane = (p: ReturnType<typeof buildParallax>, a: number, b: number) => (p.layers[a].scale + p.layers[b].scale) / 2;
+		for (const [conv, a, b] of [[0, 0, 0], [0.35, 2, 3], [0.5, 3, 4], [0.7, 4, 5], [1, 6, 6]] as const) {
 			const p = buildParallax(layers, optics, 1000, 0.05, conv);
 			const travel = p.layers.map(l => Math.abs(p.offset(l, 1, 0).x));
 			expect(Math.max(...travel)).toBeCloseTo(50, 9);
-			const sMin = p.layers[0].scale, sMax = p.layers[6].scale;
-			expect(p.s0).toBeCloseTo(sMin + conv * (sMax - sMin), 12);
+			expect(p.s0).toBeCloseTo(plane(p, a, b), 12);
+			// No layer sits on the plane, except the one asked for at 0 and 1.
+			if (a !== b) for (const l of p.layers) expect(Math.abs(p.offset(l, 1, 0).x)).toBeGreaterThan(1);
 		}
 		const back = buildParallax(layers, optics, 1000, 0.05, 0);
 		expect(back.offset(back.layers[0], 1, 1)).toEqual({ x: 0, y: 0 });

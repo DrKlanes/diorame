@@ -40,7 +40,8 @@ export type Parallax = {
 
 /**
  * `amplitude`: the travel on screen of the layer that moves most, as a fraction of `shortSide` (the window's short side
- * in projection units). `convergence`: 0 = the back layer stays still … 1 = the front one.
+ * in projection units). `convergence`: 0 = the back layer stays still … 1 = the front one; in between, halfway between
+ * two neighbouring layers (`stillPlaneScale`).
  */
 export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: ParallaxOptics, shortSide: number, amplitude: number, convergence: number): Parallax {
 	const layers: ParallaxLayer[] = [];
@@ -50,7 +51,7 @@ export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: Para
 	}
 	const moving = layers.filter(l => !l.locked).map(l => l.scale);
 	const sMin = moving.length ? Math.min(...moving) : 1, sMax = moving.length ? Math.max(...moving) : 1;
-	const s0 = sMin + Math.min(1, Math.max(0, convergence)) * (sMax - sMin);
+	const s0 = stillPlaneScale(convergence, moving);
 	const spread = Math.max(s0 - sMin, sMax - s0);
 	const eMax = spread > 1e-9 ? amplitude * shortSide / spread : 0;
 	return {
@@ -58,6 +59,23 @@ export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: Para
 		offset: (layer, ex, ey) => layer.locked ? { x: 0, y: 0 } : { x: ex * eMax * (s0 - layer.scale), y: ey * eMax * (s0 - layer.scale) },
 		margin: layer => layer.locked ? 0 : eMax * Math.abs(s0 / layer.scale - 1),
 	};
+}
+
+/**
+ * The scale of the plane that stays still (v3.31.34): never on a layer, always halfway between two neighbours. A layer
+ * on the plane, or close to it, does not move at all between a back that recedes and a front that comes forward, and
+ * reads as stuck (Moisés, the bee of the example scene: at 70 % of the range of scales it sat 1.5 % from the plane).
+ * `convergence` picks the gap by the layers' order, not by their scale, so the plane keeps its two neighbours whatever
+ * the lens. 0 and 1 are still the back and the front layer themselves.
+ */
+export function stillPlaneScale(convergence: number, scales: readonly number[]): number {
+	const sorted = [...new Set(scales)].sort((a, b) => a - b), last = sorted.length - 1;
+	if (last < 0) return 1;
+	const c = Math.min(1, Math.max(0, convergence));
+	if (last === 0 || c === 0) return sorted[0];
+	if (c === 1) return sorted[last];
+	const gap = Math.min(last - 1, Math.floor(c * last));
+	return (sorted[gap] + sorted[gap + 1]) / 2;
 }
 
 export type ParallaxBox = { x: number; y: number; w: number; h: number };

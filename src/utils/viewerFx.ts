@@ -17,19 +17,35 @@ export type ViewerFx = {
 
 export const NO_VIEWER_FX: ViewerFx = { grunge: null, particles: null, wiggle: null };
 
-export function viewerFxOf(state: Pick<AppState, 'fxMasterEnabled' | 'postProcessing' | 'postProcessingEnabled'>): ViewerFx {
-	if (!state.fxMasterEnabled) return NO_VIEWER_FX;
+/** Which of the three play. The viewer starts with the drawing's own and lets whoever looks change them (v3.31.34). */
+export type ViewerFxPick = { grunge: boolean; particles: boolean; wiggle: boolean };
+export const NO_FX_PICK: ViewerFxPick = { grunge: false, particles: false, wiggle: false };
+type FxSource = Pick<AppState, 'fxMasterEnabled' | 'postProcessing' | 'postProcessingEnabled'>;
+
+/** The drawing's own choice: what its FX panel has on (master switch included). */
+export function viewerFxPickOf(state: FxSource): ViewerFxPick {
+	if (!state.fxMasterEnabled) return NO_FX_PICK;
 	const on = state.postProcessingEnabled, p = state.postProcessing;
+	// Particles at intensity 0: the editor draws none either.
+	return { grunge: on.grunge === true, particles: on.particles === true && Number.isFinite(p.particles) && p.particles > 0.01, wiggle: on.wiggle === true };
+}
+
+/** The FX of a choice, with the drawing's values where it has usable ones. */
+export function viewerFxWith(state: FxSource, pick: ViewerFxPick): ViewerFx {
+	const p = state.postProcessing;
 	return {
-		grunge: on.grunge === true ? p.grungeIntensity ?? 0.5 : null,
+		grunge: pick.grunge ? p.grungeIntensity ?? 0.5 : null,
 		// Values from a file: a negative size makes arc() throw on every frame, and the picture would stay blank.
-		particles: on.particles === true && Number.isFinite(p.particles) && p.particles > 0.01 ? {
-			intensity: Math.min(1, p.particles),
+		particles: pick.particles ? {
+			intensity: Number.isFinite(p.particles) && p.particles > 0.01 ? Math.min(1, p.particles) : 0.5,
 			type: p.particleType === 'circle' || p.particleType === 'square' ? p.particleType : 'stroke',
 			size: typeof p.particleSize === 'number' && Number.isFinite(p.particleSize) && p.particleSize > 0 ? Math.min(10, p.particleSize) : 1,
 		} : null,
-		wiggle: on.wiggle === true ? p.wiggle : null,
+		wiggle: pick.wiggle ? p.wiggle : null,
 	};
 }
+
+/** What the drawing itself plays. */
+export const viewerFxOf = (state: FxSource): ViewerFx => viewerFxWith(state, viewerFxPickOf(state));
 
 export const hasViewerFx = (fx: ViewerFx): boolean => fx.grunge !== null || fx.particles !== null || fx.wiggle !== null;

@@ -9,7 +9,7 @@ import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { viewerLens } from '../../../utils/viewerLens';
-import { hasViewerFx } from '../../../utils/viewerFx';
+import { NO_FX_PICK, type ViewerFxPick } from '../../../utils/viewerFx';
 import { viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
 import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
@@ -39,6 +39,12 @@ const usePhoneUpright = () => {
 	}, []);
 	return on;
 };
+
+const FX_CHOICES = [
+	{ key: 'grunge', icon: 'fx-grunge', label: 'fx.texture.grunge.label' },
+	{ key: 'particles', icon: 'fx-particles', label: 'fx.atmosphere.particles.label' },
+	{ key: 'wiggle', icon: 'fx-wiggle', label: 'fx.atmosphere.stopMotion.label' },
+] as const;
 
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig';
 
@@ -72,8 +78,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [focalMm, setFocalMm] = useState<number | null>(null);
 	const [dark, setDark] = useState(false);
 	// The drawing's own FX (utils/viewerFx.ts): on, unless the system asks for less motion. One switch, no panel.
-	const [hasFx, setHasFx] = useState(false);
-	const [fxOn, setFxOn] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+	const [fx, setFx] = useState<ViewerFxPick>(NO_FX_PICK);
+	const [fxOpen, setFxOpen] = useState(false);
+	const seenLoad = useRef(0);
 	const iconsOnly = usePhoneUpright();
 
 	useEffect(() => {
@@ -85,17 +92,23 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			onBaked: scene => {
 				setReady(true);
 				setDark(scene.dark);
-				setHasFx(hasViewerFx(engine.fx));
+				// A new drawing starts with its own FX (none for whoever asks the system for less motion); a bake at a new
+				// framing keeps what was chosen.
+				if (engine.loadCount !== seenLoad.current) {
+					seenLoad.current = engine.loadCount;
+					const own = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? NO_FX_PICK : engine.fxPick ?? NO_FX_PICK;
+					setFx(own);
+					engine.setFxPick(own);
+				}
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
-			onError: () => { setReady(true); setHasFx(false); setError('viewer.error.open'); },
+			onError: () => { setReady(true); setError('viewer.error.open'); },
 			onFramed: setFramed,
 			onMove: () => { if (tilt.reading.status === 'granted') wake.poke(); },
 			onTap: () => setControls(c => !c),
 			onDoubleTap: () => { engine.recalibrate(); engine.resetFraming(); },
 		});
 		engineRef.current = engine;
-		engine.setFxOn(fxOn);
 		if (project) engine.load(project, focalLength === null ? lensOf(project) : mmToFl(clampMm(flToMm(focalLength))), null);
 		else fetch(shared.url)
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
@@ -165,7 +178,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		return () => window.removeEventListener('keydown', onKey);
 	}, [onClose]);
 
-	const toggleFx = () => { setFxOn(!fxOn); engineRef.current?.setFxOn(!fxOn); };
+	const toggleFx = (key: keyof ViewerFxPick) => { const next = { ...fx, [key]: !fx[key] }; setFx(next); engineRef.current?.setFxPick(next); };
+	const anyFx = fx.grunge || fx.particles || fx.wiggle;
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
@@ -202,15 +216,23 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 								<Ico name="maximize" size={18} />{!iconsOnly && t('viewer.resetFraming')}
 							</button>
 						)}
-						{hasFx && (
-							<button type="button" aria-label={t(fxOn ? 'viewer.fx.off' : 'viewer.fx.on')} title={t(fxOn ? 'viewer.fx.off' : 'viewer.fx.on')} onClick={toggleFx} style={{ ...ROUND, pointerEvents: 'auto', opacity: fxOn ? 1 : 0.55 }}>
-								<Ico name="sparkles" size={20} />
-							</button>
-						)}
+						<button type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={{ ...ROUND, pointerEvents: 'auto', opacity: anyFx || fxOpen ? 1 : 0.55 }}>
+							<Ico name="sparkles" size={20} />
+						</button>
 						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} title={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>
 							<Ico name={dark ? 'sun' : 'moon'} size={20} />
 						</button>
 					</div>
+					{/* The FX whoever looks can turn on and off: they start as the drawing has them */}
+					{fxOpen && (
+						<div style={{ position: 'absolute', top: 64, right: 12, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+							{FX_CHOICES.map(c => (
+								<button key={c.key} type="button" aria-pressed={fx[c.key]} onClick={() => toggleFx(c.key)} style={{ ...(fx[c.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
+									<Ico name={c.icon} size={18} />{t(c.label)}
+								</button>
+							))}
+						</div>
+					)}
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap) */}
 					<img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)', height: 28, opacity: 0.85, pointerEvents: 'none' }} />
 					<div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>

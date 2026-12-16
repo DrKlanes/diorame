@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasViewerFx, viewerFxOf } from '../src/utils/viewerFx';
+import { hasViewerFx, NO_FX_PICK, viewerFxOf, viewerFxPickOf, viewerFxWith } from '../src/utils/viewerFx';
 import { initialState } from '../src/constants/initialState';
 
 // Which of a drawing's FX the diorama viewer plays (v3.31.30).
@@ -33,6 +33,15 @@ describe('the FX the diorama viewer plays', () => {
 		expect(odd({ particleType: 'star' })!.type).toBe('stroke');
 		expect(odd({ particles: 7 })!.intensity).toBe(1);
 		expect(odd({ particles: 'many' })).toBeNull();
+	});
+
+	it('whoever looks can turn on an FX the drawing has off, with the drawing\'s values or a usable default (v3.31.34)', () => {
+		const state = { fxMasterEnabled: false, postProcessing: { ...initialState.postProcessing, particles: 0, particleType: 'circle' as const, grungeIntensity: 0.8 }, postProcessingEnabled: initialState.postProcessingEnabled };
+		expect(viewerFxPickOf(state)).toEqual(NO_FX_PICK);
+		const fx = viewerFxWith(state, { grunge: true, particles: true, wiggle: false });
+		expect(fx.grunge).toBe(0.8);
+		expect(fx.particles).toEqual({ intensity: 0.5, type: 'circle', size: initialState.postProcessing.particleSize ?? 1 });
+		expect(fx.wiggle).toBeNull();
 	});
 
 	it('the master switch turns them all off', () => {

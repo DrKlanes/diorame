@@ -10,7 +10,7 @@ import { VIEWER_PARALLAX } from '../../../constants/viewerParallax';
 import { stateOf } from '../canvas/diorRender';
 import { initialState } from '../../../constants/initialState';
 import type { AppState } from '../../../types/strataTypes';
-import { NO_VIEWER_FX, viewerFxOf, type ViewerFx } from '../../../utils/viewerFx';
+import { NO_VIEWER_FX, viewerFxPickOf, viewerFxWith, type ViewerFx, type ViewerFxPick } from '../../../utils/viewerFx';
 import { createViewerFxRuntime } from './viewerFxDraw';
 
 export type ViewerSettings = {
@@ -59,7 +59,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	let whole: BakedScene | null = null, wholeKey = '';
 	let dark: boolean | null = null, focal: number | null = null;
 	// The drawing's own FX that the viewer can play (utils/viewerFx.ts), and whether the person wants them.
-	let fx: ViewerFx = NO_VIEWER_FX, fxOn = false;
+	let fxSource: Parameters<typeof viewerFxWith>[0] | null = null, fxPick: ViewerFxPick | null = null, playing: ViewerFx = NO_VIEWER_FX, loadCount = 0;
 	const fxRuntime = createViewerFxRuntime(() => { dirty = true; });
 	let view: ViewerFraming = REST, bakedView: ViewerFraming = REST;
 	let opening = WHOLE_SCENE, opened = false;
@@ -121,7 +121,6 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		stats.eyeX = ex; stats.eyeY = ey;
 		if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) stats.turns++; seenAngle = r.screenAngle; }
 		const eyeMoved = Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4;
-		const playing = fxOn ? fx : NO_VIEWER_FX;
 		const fxDue = fxRuntime.due(playing, now);
 		if (!scene || !(dirty || eyeMoved || fxDue)) return;
 		const t0 = performance.now();
@@ -189,7 +188,9 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			// stateOf() switches every FX off (it draws as DRAW does): the switches come from the file, the values from the loaded state.
 			const saved = next.postProcessingEnabled && typeof next.postProcessingEnabled === 'object' ? next.postProcessingEnabled as Partial<AppState['postProcessingEnabled']> & { grungeOverlay?: boolean } : {};
 			// `grungeOverlay`: the switch's name in old files (LOAD_PROJECT migrates it the same way).
-			fx = viewerFxOf({ ...stateOf(next), postProcessingEnabled: { ...initialState.postProcessingEnabled, ...saved, grunge: saved.grunge ?? saved.grungeOverlay ?? false } });
+			fxSource = { ...stateOf(next), postProcessingEnabled: { ...initialState.postProcessingEnabled, ...saved, grunge: saved.grunge ?? saved.grungeOverlay ?? false } };
+			playing = fxPick ? viewerFxWith(fxSource, fxPick) : NO_VIEWER_FX;
+			loadCount++;
 			focal = focalLength;
 			dark = theme;
 			opening = opens ?? WHOLE_SCENE;
@@ -208,10 +209,12 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			if (whole) whole = refocus(whole, focal);
 			bakeSoon(350);
 		},
-		/** The FX of the project on screen that the viewer can play. */
-		get fx(): ViewerFx { return fx; },
-		/** Off until asked: the viewer turns them on, the measuring page (?tilt=1) keeps its baseline. */
-		setFxOn(on: boolean) { fxOn = on; dirty = true; },
+		/** What the project on screen has on in its own FX panel, of the FX the viewer plays (null: no project yet). */
+		get fxPick(): ViewerFxPick | null { return fxSource && viewerFxPickOf(fxSource); },
+		/** Goes up with every load(): tells a first bake of a project from a bake at a new framing. */
+		get loadCount() { return loadCount; },
+		/** Which FX play (utils/viewerFx.ts). None until asked: the measuring page (?tilt=1) keeps its baseline. */
+		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; },
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
 		recalibrate,

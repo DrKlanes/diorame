@@ -495,6 +495,8 @@ Decisión vigente de Moisés: **ni bruma ni sombras en el visor; solo FX baratos
 - **Medido en local** (Chrome de escritorio, lienzo de 694 × 1568, escena de ejemplo): ≤ 0,6 ms de CPU por fotograma con los tres a la vez; sin FX, 0 fotogramas en reposo, como antes. **[POR CONFIRMAR] el coste de GPU en el Pixel 8a y el iPad** (la pasada de grunge y los 30 fotogramas/s de las partículas) y, sobre todo, el aspecto: lo juzga Moisés en dispositivo.
 - Fuera por criterio: niebla (vetada), glow / DoF / cromática (una pasada a pantalla completa por capa), Super Riso y pixel art (motor propio). Viñeta sería el siguiente candidato barato (una pasada); no se pidió.
 
+**Actualización v3.31.34 [POR CONFIRMAR en dispositivo]:** la activación ya no es «los FX del dibujo con un botón para quitarlos». El botón abre un interruptor por efecto; arrancan como los trae el dibujo y quien mira enciende o apaga cualquiera. Y el plano quieto va siempre a medio camino entre dos capas vecinas (`stillPlaneScale`): una capa sobre el plano se leía como atascada (la abeja del ejemplo, a un 1,5 % del plano).
+
 ## 15. «Enviar al móvil» desde el escritorio: estudio de viabilidad (16 dic 2026)
 
 Sin implementar. Diorame no tiene backend ni cuentas.
