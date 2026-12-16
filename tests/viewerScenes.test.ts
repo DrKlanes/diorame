@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { EXAMPLE_SCENE, VIEWER_SCENES, viewerSceneOf } from '../src/constants/viewerScenes';
+import { EXAMPLE_SCENE, VIEWER_SCENES, viewerSceneNameOf, viewerSceneOf } from '../src/constants/viewerScenes';
 
 // The scenes the diorama viewer opens by name, ?ver=<name> (v3.31.30).
 describe('the scene a viewer address asks for', () => {
@@ -11,6 +11,11 @@ describe('the scene a viewer address asks for', () => {
 	it('a name opens its scene, whatever its case', () => {
 		expect(viewerSceneOf('?ver=diorama-3d')).toBe(VIEWER_SCENES['diorama-3d']);
 		expect(viewerSceneOf('?ver=Diorama-3D')).toBe(VIEWER_SCENES['diorama-3d']);
+	});
+
+	it('the name that is counted is a known scene or nothing: never what the address says', () => {
+		expect(viewerSceneNameOf('?ver=Diorama-3D')).toBe('diorama-3d');
+		for (const search of ['?ver=1', '?ver=someones-file-name', '?ver=__proto__', '']) expect(viewerSceneNameOf(search)).toBeNull();
 	});
 
 	it('every scene has its file in public/', () => {

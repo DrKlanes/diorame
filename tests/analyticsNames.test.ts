@@ -16,6 +16,12 @@ describe('goatEventName', () => {
 		expect(goatEventName('project_saved', {})).toBe('app_project_saved');
 	});
 
+	it('visor de diorama: con qué se abrió y qué pasó con el sensor', () => {
+		expect(goatEventName('viewer_opened', { scene: 'diorama-3d' })).toBe('app_viewer_opened/diorama-3d');
+		expect(goatEventName('viewer_opened', { scene: 'editor' })).toBe('app_viewer_opened/editor');
+		expect(goatEventName('viewer_motion', { status: 'denied' })).toBe('app_viewer_motion/denied');
+	});
+
 	it('no envía el evento duplicado', () => {
 		expect(goatEventName('mobile_gate_shown', { lang: 'es' })).toBeNull();
 	});

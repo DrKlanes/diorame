@@ -65,6 +65,15 @@ export const analytics = {
 		track('mobile_link_copied', { lang });
 	},
 
+	/** El visor de diorama se abrió: 'editor', 'example' o el nombre de una escena por enlace. */
+	viewerOpened(scene: string): void {
+		track('viewer_opened', { scene });
+	},
+
+	viewerMotion(status: DioramEventMap['viewer_motion']['status']): void {
+		track('viewer_motion', { status });
+	},
+
 	mobileVideoOpened(lang: string): void {
 		track('mobile_video_opened', { lang });
 	},

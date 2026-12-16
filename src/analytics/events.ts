@@ -50,6 +50,15 @@ export type DioramEventMap = {
 	mobile_video_opened: { lang: string };
 	mobile_landing_opened: { lang: string };
 
+	/**
+	 * Visor de diorama (v3.31.32). opened: se abrió, y con qué. `scene` es un enumerado de la app, nunca el
+	 * nombre de un archivo: 'editor' (el dibujo en curso, botón «Diorama»), 'example' (la escena de ejemplo:
+	 * ?ver=1, pantalla de móvil, bienvenida) o el nombre de una escena de constants/viewerScenes.ts (?ver=<nombre>).
+	 * motion: qué pasó al pulsar «Activar movimiento» (permiso del sensor).
+	 */
+	viewer_opened: { scene: string };
+	viewer_motion: { status: 'granted' | 'denied' | 'nodata' | 'unsupported' };
+
 	/** Primer trazo de la sesión. EVENTO CLAVE: mide activación real. */
 	first_stroke: { tool: string; seconds_to_first_stroke: number };
 

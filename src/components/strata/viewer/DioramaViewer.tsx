@@ -10,7 +10,8 @@ import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { viewerLens } from '../../../utils/viewerLens';
 import { hasViewerFx } from '../../../utils/viewerFx';
-import { viewerSceneOf } from '../../../constants/viewerScenes';
+import { viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
+import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
@@ -78,6 +79,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		let disposed = false;
 		// Without a drawing of the editor's: the scene the address names (?ver=<name>), or the example.
 		const shared = viewerSceneOf(window.location.search);
+		analytics.viewerOpened(project ? 'editor' : viewerSceneNameOf(window.location.search) ?? 'example');
 		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS }, {
 			onBaked: scene => {
 				setReady(true);
@@ -139,7 +141,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		}
 	};
 	// First statement of the tap: iOS only shows its dialog from here.
-	const motionOn = () => { void tilt.request().then(setStatus); };
+	const motionOn = () => { void tilt.request().then(s => { setStatus(s); if (s !== 'idle' && s !== 'asking') analytics.viewerMotion(s); }); };
 	const motionOff = () => { tilt.stop(); tilt.recentre(); wake.release(); setStatus(tilt.reading.status); };
 	const onFocal = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const mm = Number(e.target.value);

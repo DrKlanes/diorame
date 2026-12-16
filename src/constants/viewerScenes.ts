@@ -22,8 +22,14 @@ export const VIEWER_SCENES: Readonly<Record<string, ViewerSceneEntry>> = {
 	'diorama-3d': { url: '/viewer/diorama-3d.json' },
 };
 
-/** The scene a page address asks for (its `?ver=` value). */
-export function viewerSceneOf(search: string): ViewerSceneEntry {
+/** The name of the scene a page address asks for (its `?ver=` value), or null: the example. */
+export function viewerSceneNameOf(search: string): string | null {
 	const name = (new URLSearchParams(search).get('ver') ?? '').toLowerCase();
-	return Object.prototype.hasOwnProperty.call(VIEWER_SCENES, name) ? VIEWER_SCENES[name] : EXAMPLE_SCENE;
+	return Object.prototype.hasOwnProperty.call(VIEWER_SCENES, name) ? name : null;
+}
+
+/** The scene a page address asks for. */
+export function viewerSceneOf(search: string): ViewerSceneEntry {
+	const name = viewerSceneNameOf(search);
+	return name === null ? EXAMPLE_SCENE : VIEWER_SCENES[name];
 }

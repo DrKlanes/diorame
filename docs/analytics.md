@@ -43,6 +43,8 @@ GoatCounter no admite parámetros: un evento es solo un nombre,
 | `app_layers_tooltip_shown` | — | `shapes_at_trigger`, `seconds_at_trigger` |
 | `app_layers_tooltip_dismissed/<method>` | `layer_added`, `timeout`, `close_button`, `click_outside` | — |
 | `app_mobile_link_shared` · `app_mobile_link_copied` · `app_mobile_video_opened` · `app_mobile_landing_opened` | — | `lang` (GoatCounter ya guarda el idioma) |
+| `app_viewer_opened/<scene>` | `editor` (botón «Diorama»), `example` (ejemplo: `?ver=1`, pantalla de móvil, bienvenida) o el nombre de una escena por enlace (`diorama-3d`…) | — |
+| `app_viewer_motion/<status>` | `granted`, `denied`, `nodata`, `unsupported` | — |
 | `app_exception/<fatal o error>/<clase>` | gravedad y clase (`TypeError`…, u `other`) | `description`, versión, modo, herramienta, dispositivo, PWA |
 | `app_session_depth/<reached>` | `bounced`, `drew`, `exported` | `strokes`, `layers`, `exported`, `seconds` |
 
@@ -86,6 +88,8 @@ Los nombres de esta sección son los internos (`DioramEventMap`) y sus parámetr
 | `mobile_gate_shown` | `MobileBlockScreenV2.tsx` (efecto de montaje) | Propio (`mobileGateShownSent`) | Pantalla de bloqueo móvil mostrada (v3.26.0). Param `lang`. `mobile_blocked` sigue siendo el paso 1 del embudo |
 | `mobile_link_shared` | `MobileBlockScreenV2.tsx` | No | «Envíame el enlace» con panel nativo de compartir completado (AbortError no cuenta) |
 | `mobile_link_copied` | `MobileBlockScreenV2.tsx` | No | Sin Web Share, o falló: el enlace acabó en el portapapeles |
+| `viewer_opened` | `viewer/DioramaViewer.tsx` (efecto de montaje) | No | El visor de diorama se abrió (v3.31.32). `scene` solo puede ser `editor`, `example` o un nombre de `constants/viewerScenes.ts`: un `.dior` abierto por el usuario dentro del visor no se cuenta ni se nombra |
+| `viewer_motion` | `viewer/DioramaViewer.tsx` («Activar movimiento») | No | Resultado de pedir el sensor: cuánta gente llega a inclinar. `nodata` puede llegar después y no se cuenta |
 | `mobile_video_opened` | `MobileBlockScreenV2.tsx` | No | Pulsó «Ver cómo funciona» (vídeo de presentación en su idioma) |
 | `mobile_landing_opened` | `MobileBlockScreenV2.tsx` | No | Pulsó «Conocer Diorame» (diorame.com/es|en) |
 | `layers_tooltip_shown` | `hooks/useLayersDiscoveryTooltip.ts` | Propio | Se mostró el tooltip de descubrimiento de capas (primera sesión real, dibujando sin haber añadido capa). Params `shapes_at_trigger`, `seconds_at_trigger`. Cruzar con `layer_added` de la misma sesión |

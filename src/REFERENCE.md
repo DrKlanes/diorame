@@ -776,7 +776,7 @@ Primitives are documented in CLAUDE.md («Design System»); only the ones with n
 | `project.ts` | ~30 | `UNTITLED_PROJECT_SENTINEL` (`'__UNTITLED__'`) + `getFilenameBase()` — NFD-normalized filename sanitizer for exports (the `.dior` uses `projectFileStem`, `utils/projectMeta.ts`, since v3.21.0) |
 | `cinemaView.ts` | ~15 | `CINEMA_VIEW_DEFAULTS` (v3.20.11): the first-view CINEMA framing (focal 3840, zoom −2500, spacing 1.0, preset *forward*). Single source for `INIT_CINEMA_VIEW` (`ControlsV2`), the gaps `LOAD_PROJECT` fills and the save payload |
 | `viewerParallax.ts` | ~8 | (v3.31.21) `VIEWER_PARALLAX` (amplitude 0.16, convergence 0.7, reach 2: Moisés's choice on device), read by `viewer/viewerEngine.ts`. |
-| `viewerScenes.ts` | ~30 | (v3.31.30) The scenes the viewer opens by name, `?ver=<name>`: `VIEWER_SCENES`, `EXAMPLE_SCENE` (with how it opens per orientation), `viewerSceneOf(search)`. Files in `public/viewer/`. |
+| `viewerScenes.ts` | ~30 | (v3.31.30) The scenes the viewer opens by name, `?ver=<name>`: `VIEWER_SCENES`, `EXAMPLE_SCENE` (with how it opens per orientation), `viewerSceneOf(search)`, `viewerSceneNameOf(search)` (v3.31.32: a known name or null, what analytics counts). Files in `public/viewer/`. |
 | `brush.ts` | ~40 | `BRUSH_THICKNESS_MIN/MAX/STEP` (1/70/1, v3.17.40) — world-space pixel range for the brush/eraser thickness slider; values dispatched downstream are never abstract slider positions |
 | `layersDiscoveryTooltip.ts` | ~12 | `TOOLTIP_TRIGGER_SHAPES`/`TOOLTIP_TRIGGER_SECONDS` thresholds, `TOOLTIP_VISIBLE_SECONDS` auto-fade delay (v3.17.33), + the two localStorage key names for the layers-discovery tooltip (v3.17.32) |
 
@@ -1686,7 +1686,16 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.31)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.32)
+
+### 3.31.32 · Visor de diorama: se cuenta cuánta gente lo abre y con qué (16 dic 2026)
+
+- **Dos eventos nuevos en GoatCounter** (sin cookies, como el resto): `app_viewer_opened/<scene>`, con `editor` (botón «Diorama»), `example` (el ejemplo) o el nombre de la escena del enlace (`diorama-3d`); y `app_viewer_motion/<status>`, el resultado de pulsar «Activar movimiento» (`granted`, `denied`, `unsupported`). Sirve para saber si un enlace compartido se abre y cuánta gente llega a inclinar el dispositivo.
+- **Privacidad:** al nombre solo llegan valores fijos de la app. Lo que diga la dirección no viaja (`viewerSceneNameOf` devuelve un nombre conocido o nada), y un `.dior` que alguien abre dentro del visor ni se cuenta ni se nombra.
+- **Verificado en local** (modo consola, nada sale a la red fuera de producción): los dos eventos salen con su nombre. Sin verificar en el panel de GoatCounter.
+- **Tests**: `tests/analyticsNames.test.ts`, `tests/viewerScenes.test.ts`.
+- **Files**: `analytics/{events.ts,eventNames.ts,analytics.ts}`, `constants/viewerScenes.ts`, `viewer/DioramaViewer.tsx`, `docs/{analytics.md,ux-debt.md}`.
+- REFERENCE.md §10 sync: updated (`viewerScenes.ts`).
 
 ### 3.31.31 · Visor de diorama: el grunge, al nivel más suave de Cine (16 dic 2026)
 

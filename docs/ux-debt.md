@@ -29,7 +29,7 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Sin datos de sensor.** El botón desaparece y el texto cambia; no hay icono de reintento discreto ni activación automática en Android.
 - **El arrastre con un dedo no vuelve al centro** al soltar (la spec lo pedía; nadie lo ha echado en falta aún).
 - **Los controles no se ocultan solos:** un toque los quita y otro los pone.
-- **Analítica:** no se mide cuánta gente abre el visor.
+- **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan; no se mide cuánto tiempo se mira ni si se usan los FX.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
 
 ## Riesgos abiertos de Super Riso y de carga (v3.26.116–3.26.117)
