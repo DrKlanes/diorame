@@ -57,6 +57,7 @@ const SKIPPED_FILES: readonly { path: RegExp; reason: string }[] = [
 	{ path: /^components\/strata\/viewport\/PerfHud\.tsx$/, reason: 'developer HUD, only with ?perf=1' },
 	{ path: /^components\/strata\/canvas\/superRiso\/(perfOverlay|measure)\.ts$/, reason: 'developer instrument, only with ?srdebug=1' },
 	{ path: /^components\/strata\/viewer\/TiltSpike\.tsx$/, reason: 'phone viewer spike, a measuring page only with ?tilt=1' },
+	{ path: /^(components\/strata\/send\/ConnectionTest\.tsx|utils\/sendLink\.ts)$/, reason: 'connection test of «Enviar al móvil», a measuring page only with ?conexion=1, and the report it writes' },
 	{ path: /^components\/strata\/canvas\/superRiso\/inks\.ts$/, reason: 'the official names of the Riso inks: engine data' },
 ];
 
