@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
+import { T } from '../../../design-system/tokens';
 import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
@@ -256,8 +257,12 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 									<button type="button" onClick={motionOff} style={CHIP}><Ico name="pause" size={18} />{t('viewer.motion.off')}</button>
 								</>
 							) : status !== 'nodata' && status !== 'unsupported' && (
-								<button type="button" onClick={motionOn} style={SOLID}>
+								<button type="button" onClick={motionOn} style={{ ...SOLID, position: 'relative' }}>
 									<Ico name="play" size={18} />{t(status === 'denied' ? 'viewer.motion.retry' : 'viewer.motion.enable')}
+									{/* «Here I am» (v3.31.37): a stroke in the brand's purple runs round the button twice when it appears, then goes (globals.css). */}
+									<svg aria-hidden="true" className="viewer-motion-trace" style={{ position: 'absolute', inset: -3, width: 'calc(100% + 6px)', height: 'calc(100% + 6px)', overflow: 'visible', pointerEvents: 'none' }}>
+										<rect x="1" y="1" width="100%" height="100%" rx="23" pathLength={1} fill="none" stroke={T.purple} strokeWidth={2} strokeLinecap="round" style={{ width: 'calc(100% - 2px)', height: 'calc(100% - 2px)' }} />
+									</svg>
 								</button>
 							)}
 						</div>
