@@ -3,7 +3,7 @@
 import type {
 	Shape, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
 	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
-	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle, ImageAsset, Point,
+	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle, ImageAsset, Point, OrbitView,
 } from './strataTypes';
 import type { SuperRisoPatch } from '../constants/superRiso';
 
@@ -91,6 +91,7 @@ export type Action =
 	| { type: 'COMMIT_TEXT_SESSION' }
 	| { type: 'CANCEL_TEXT_SESSION' }
 	| { type: 'SET_POINT_OF_INTEREST'; payload: { x: number; y: number; z: number } }
+	| { type: 'SET_ORBIT_VIEW'; payload: OrbitView }
 	| { type: 'CLEAR_POINT_OF_INTEREST' }
 	| { type: 'SET_CINEMATIC_SPEED'; payload: number }
 	| { type: 'INIT_CINEMA_VIEW'; payload: { focalLength: number; viewZoomOffset: number; layerSpacingFactor: number; cinematicType: CinematicType } }

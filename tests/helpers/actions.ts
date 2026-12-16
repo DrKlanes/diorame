@@ -87,6 +87,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'SET_LAYER_SPACING_FACTOR', action: { type: 'SET_LAYER_SPACING_FACTOR', payload: 1.5 } },
 	{ label: 'TOGGLE_HANDHELD', action: { type: 'TOGGLE_HANDHELD' } },
 	{ label: 'SET_HANDHELD_INTENSITY', action: { type: 'SET_HANDHELD_INTENSITY', payload: 'high' } },
+	{ label: 'SET_ORBIT_VIEW', action: { type: 'SET_ORBIT_VIEW', payload: { azimuth: 0.4, elevation: -0.1, panX: 30, panY: -12 } } },
 	{ label: 'SET_POINT_OF_INTEREST', action: { type: 'SET_POINT_OF_INTEREST', payload: { x: 1, y: 2, z: -150 } } },
 	{ label: 'CLEAR_POINT_OF_INTEREST', setup: [{ type: 'SET_POINT_OF_INTEREST', payload: { x: 1, y: 2, z: -150 } }], action: { type: 'CLEAR_POINT_OF_INTEREST' } },
 	// DRAW view

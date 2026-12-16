@@ -1,4 +1,5 @@
 import { cinemaViewForSave } from './cinemaView';
+import { cinemaWindow } from './orbitView';
 import { referencedImages } from '../state/images';
 import type { DiorFileMeta } from './projectMeta';
 import type { AppState } from '../types/strataTypes';
@@ -27,6 +28,11 @@ export function buildDiorFields(state: AppState, name: string) {
 		// work now that the picking is accurate (v3.17.17-25), and losing it on
 		// reload was real pain, not a theoretical one.
 		pointOfInterest: state.pointOfInterest,
+		// Órbita's pose (v3.31.36): optional, null = the resting one. And the part of the scene CINEMA shows here (its
+		// stage, or its Formato frame), so the diorama viewer opens on the same window: a fact of this device, stamped at
+		// save, not state. Older apps ignore both.
+		orbitView: state.orbitView,
+		cinemaStage: cinemaWindow(state),
 		// DRAW format guide (v3.25.5): optional, null = no frame. Older apps ignore it. Since v3.30.7 always DRAW's frame,
 		// and CINEMA's in `cinemaFormat` (older apps ignore it; a file without it gives CINEMA a copy of `format`).
 		format: state.mode === 'drawing' ? state.format : state.otherFormat,

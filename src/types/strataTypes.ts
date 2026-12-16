@@ -295,6 +295,9 @@ export interface ProjectMeta {
   derivedFrom: string | null; // projectId this drawing was duplicated from
 }
 
+/** The pose of CINEMA's Órbita camera: its turn (radians) and its shift (world units). */
+export type OrbitView = { azimuth: number; elevation: number; panX: number; panY: number };
+
 export interface AppState {
   shapes: Shape[];
   palette: string[];
@@ -353,6 +356,7 @@ export interface AppState {
     layerGradParams: Record<number, LayerGradParams>;
   } | null; // Transient: snapshot for apply-to-all restore
   layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // New: Per-layer brush settings
+  orbitView: OrbitView | null; // The pose of CINEMA's Órbita camera (v3.31.36; utils/orbitView.ts). null = the resting one. View state: never in HistorySnapshot
   pointOfInterest: { x: number; y: number; z: number } | null; // New: Point of Interest for camera focus
   images: Record<string, ImageAsset>; // Imported pictures by id (v3.30.0). Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
   format: DrawFormat | null; // DRAW format guide (v3.25.5). View state: never in HistorySnapshot; saved in .dior and autosave. Since v3.30.7 the frame of the mode ON SCREEN

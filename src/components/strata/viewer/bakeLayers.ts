@@ -9,6 +9,7 @@ import { createDrawSnapshotSession } from '../canvas/drawSnapshot';
 import { backgroundBaseColor } from '../canvas/drawBackground';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
 import { buildParallax, frameOnProjection, restCameraZ, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
+import { ORBIT_DISTANCE, ORBIT_REST, orbitCamera, orbitPivotShift, sanitizeCinemaStage } from '../../../utils/orbitView';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
 export type BakedLayer = {
@@ -60,7 +61,7 @@ export type BakeOptions = {
 };
 
 type Box = { minX: number; minY: number; maxX: number; maxY: number };
-type Frame = { inputs: ParallaxLayerIn[]; boxes: Map<number, Box>; optics: ParallaxOptics; cx: number; cy: number; o: BakeOptions; rest: ParallaxBox | null };
+type Frame = { inputs: ParallaxLayerIn[]; boxes: Map<number, Box>; optics: ParallaxOptics; cx: number; cy: number; o: BakeOptions; rest: ParallaxBox | null; window: ParallaxBox | null };
 
 const INK_PAD = 48;                  // drawing units around a layer's box: stroke width and ink texture
 /** Device px baked beyond the window on every side: the most the stop-motion wiggle moves a layer (viewerFxDraw.ts). */
@@ -99,7 +100,10 @@ function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: nu
 	// A drawing with a Formato frame opens on it (v3.31.21): the frame, on the plane that stays still, takes the place of
 	// the ink's box in all that follows.
 	// Without one, the middle of the screen is the middle of the ink at rest.
-	if (framed) {
+	// A drawing left in Órbita opens on what CINEMA showed (v3.31.36), whatever DRAW's frame.
+	if (f.window) {
+		minX = f.window.x; minY = f.window.y; maxX = f.window.x + f.window.w; maxY = f.window.y + f.window.h;
+	} else if (framed) {
 		const b = frameOnProjection(framed, { x: cx, y: cy }, buildParallax(inputs, optics, 1, 0, o.convergence).s0);
 		minX = b.x; minY = b.y; maxX = b.x + b.w; maxY = b.y + b.h;
 	}
@@ -146,15 +150,25 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	}
 
 	const poi = state.pointOfInterest;
+	// A file saved in Órbita since v3.31.36 says what CINEMA showed: where the camera was and the part of the scene on
+	// screen (utils/orbitView.ts). The viewer opens there: CINEMA draws stage centre + (world − camera) × scale + the
+	// pivot's shift, the projection used here but for that shift, which is the same for every layer — so it moves the
+	// window, not the layers. (A layer fixed in 3D takes no shift in CINEMA: with the camera turned it sits off by it.)
+	// Any other file, as before: the camera at rest in front of the point of interest, all the ink in the window.
+	const shown = state.cinematicType === 'orbit' ? sanitizeCinemaStage(project.cinemaStage) : null;
+	const restZ = restCameraZ(state.totalLayers, poi ? poi.z : null);
+	const cam = shown ? orbitCamera(state.orbitView ?? ORBIT_REST, poi, restZ - ORBIT_DISTANCE) : { x: poi ? poi.x : 0, y: poi ? poi.y : 0, z: restZ };
 	const optics = {
 		focalLength: state.focalLength, viewZoomOffset: state.viewZoomOffset, layerSpacingFactor: state.layerSpacingFactor,
-		cameraZ: restCameraZ(state.totalLayers, poi ? poi.z : null),
+		cameraZ: cam.z,
 	};
-	const cx = poi ? poi.x : 0, cy = poi ? poi.y : 0;
+	const cx = cam.x, cy = cam.y;
+	const pivot = shown ? orbitPivotShift(cam, poi, optics.focalLength / (optics.focalLength + (restZ - ORBIT_DISTANCE) - (cam.z + optics.viewZoomOffset))) : null;
+	const window = shown && pivot ? { x: shown.x - pivot.x - shown.w / 2, y: shown.y - pivot.y - shown.h / 2, w: shown.w, h: shown.h } : null;
 	const inputs = [...boxes.keys()].map(z => ({ index: layerIndexOf(z), locked: state.locked3DLayers.includes(layerIndexOf(z)) }));
 
 	const centreOf = (l: ParallaxLayer) => l.locked ? { x: 0, y: 0 } : { x: cx, y: cy };
-	const frame: Frame = { inputs, boxes, optics, cx, cy, o, rest: state.format ? state.format.rect : null };
+	const frame: Frame = { inputs, boxes, optics, cx, cy, o, rest: state.format ? state.format.rect : null, window };
 	const focalLength = o.focalLength ?? optics.focalLength;
 	const { parallax, fit, viewX, viewY, inkW, inkH, coverFit } = layoutFor(frame, focalLength);
 	const scales = parallax.layers.filter(l => !l.locked).map(l => l.scale);

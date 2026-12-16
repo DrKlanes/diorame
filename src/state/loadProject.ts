@@ -12,6 +12,7 @@ import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { createProjectMeta, readProjectMeta } from '../utils/projectMeta';
 import { resolveLayerBrush } from '../utils/layerBrush';
 import { sanitizeFormat } from '../utils/formatFrame';
+import { sanitizeOrbitView } from '../utils/orbitView';
 import { readableShapes, isPointList } from '../utils/readableShapes';
 import { readImages } from './images';
 import type {
@@ -237,6 +238,8 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		paletteApplyToAllActive: safePaletteApplyToAllActive,
 		paletteApplyToAllSnapshot: safePaletteApplyToAllSnapshot,
 		pointOfInterest: safePointOfInterest,
+		// A file without it (before v3.31.36): the resting pose, never the previous project's.
+		orbitView: sanitizeOrbitView((action.payload as any).orbitView),
 		// Absent or malformed → no frame; never the previous project's.
 		format: sanitizeFormat((action.payload as any).format),
 		// CINEMA's frame (v3.30.7; a project opens in DRAW). A file from before (no `cinemaFormat`) had one frame for both

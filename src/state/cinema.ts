@@ -69,6 +69,11 @@ export function setPointOfInterest(state: AppState, action: Extract<Action, { ty
 	return { ...state, pointOfInterest: action.payload, isDirty: true };
 }
 
+// The pose an Órbita gesture left (hooks/useOrbitPose.ts): saved with the project, so it dirties it.
+export function setOrbitView(state: AppState, action: Extract<Action, { type: 'SET_ORBIT_VIEW' }>): AppState {
+	return { ...state, orbitView: action.payload, isDirty: true };
+}
+
 export function clearPointOfInterest(state: AppState): AppState {
 	playSound('click');
 	return { ...state, pointOfInterest: null, isDirty: state.isDirty || state.pointOfInterest !== null };

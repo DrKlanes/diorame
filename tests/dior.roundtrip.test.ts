@@ -71,11 +71,12 @@ describe('.dior · ida y vuelta', () => {
 		// 29 until v3.26.22, which adds layerBrushSettings (optional: older apps ignore it, files without it open as before).
 		// 31 since v3.30.0: images (the imported pictures a shape uses; optional, older apps ignore it).
 		// 32 since v3.30.7: cinemaFormat (CINEMA's own frame; optional, older apps ignore it).
-		it('las claves que escribe un .dior son estas 32 (añadir o quitar una es cambiar el formato)', () => {
+		// 34 since v3.31.36: orbitView (Órbita's pose) and cinemaStage (the stage CINEMA was seen on; null outside a browser).
+		it('las claves que escribe un .dior son estas 34 (añadir o quitar una es cambiar el formato)', () => {
 			expect(Object.keys(diorOf(projectA())).sort()).toEqual([
-				'activePaletteId', 'brushMode', 'cinemaFormat', 'cinematicSpeed', 'cinematicType', 'currentBrushThickness', 'focalLength', 'format',
+				'activePaletteId', 'brushMode', 'cinemaFormat', 'cinemaStage', 'cinematicSpeed', 'cinematicType', 'currentBrushThickness', 'focalLength', 'format',
 				'fxMasterEnabled', 'handheldIntensity', 'hiddenLayers', 'images', 'isDarkMode', 'isHandheldEnabled', 'layerBrushSettings', 'layerGradParams',
-				'layerRenderModes', 'layerSpacingFactor', 'locked3DLayers', 'meta', 'palette', 'paletteApplyToAllActive',
+				'layerRenderModes', 'layerSpacingFactor', 'locked3DLayers', 'meta', 'orbitView', 'palette', 'paletteApplyToAllActive',
 				'paletteApplyToAllSnapshot', 'pointOfInterest', 'postProcessing', 'postProcessingEnabled', 'postProcessingSnapshot',
 				'projectName', 'shapes', 'tool', 'totalLayers', 'viewZoomOffset',
 			]);

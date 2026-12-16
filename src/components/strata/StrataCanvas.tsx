@@ -3,6 +3,7 @@ import { useStrata, BASE_DEPTH_STEP } from './StrataContext';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useSpacePan } from '../../hooks/useSpacePan';
+import { useOrbitPose } from '../../hooks/useOrbitPose';
 import { useStrokeKeys } from '../../hooks/useStrokeKeys';
 import type { CanvasHandlerEnv } from './canvas/handlerEnv';
 import { createPointerMoveUpHandlers } from './canvas/pointerMoveUpHandlers';
@@ -262,6 +263,8 @@ export const StrataCanvas = () => {
 		};
 	}, []);
 
+	// Órbita's pose ↔ the project (v3.31.36): hooks/useOrbitPose.ts
+	useOrbitPose(orbitRef, state.orbitView, state.mode === 'cinematic' && state.cinematicType === 'orbit', dispatch, containerRef);
 	// Extracted to hooks/useCanvasWheelZoom.ts
 	useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN });
 

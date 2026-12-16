@@ -106,6 +106,7 @@ export const initialState: AppState = {
 	layerGradParams: {},
 	layerBrushSettings: {},
 	pointOfInterest: null,
+	orbitView: null,
 	images: {},
 	format: null,
 	otherFormat: null,

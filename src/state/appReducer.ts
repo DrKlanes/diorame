@@ -14,7 +14,7 @@ import { setFxIntensity, setParticleType, toggleFx, setSuperRiso, setSuperRisoSt
 import { toggleAnimationMode, setAnimationPlaying, setAnimationFramerate, setAnimationExportLoops, setGifExportScale, toggleOnionSkin, toggleAnimationFlatZ, advanceAnimationFrame, stepAnimationFrame, toggleAnimationPlaybackMode } from './animation';
 import { startTextSession, updateTextSession, commitTextSession, cancelTextSession } from './textSession';
 import { addShape, addShapes, addQuickShape, perfectQuickShapeShapes } from './shapes';
-import { setMode, updateCamera, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
+import { setMode, updateCamera, setOrbitView, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
 import { setDrawingZoom, resetDrawingView, setFlatFrameView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
 import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
@@ -99,6 +99,7 @@ export function appReducer(state: AppState, action: Action): AppState {
 		case 'COMMIT_TEXT_SESSION': return commitTextSession(state); // Moved to state/textSession.ts
 		case 'CANCEL_TEXT_SESSION': return cancelTextSession(state); // Moved to state/textSession.ts
 		case 'SET_POINT_OF_INTEREST': return setPointOfInterest(state, action); // Moved to state/cinema.ts
+		case 'SET_ORBIT_VIEW': return setOrbitView(state, action);
 		case 'CLEAR_POINT_OF_INTEREST': return clearPointOfInterest(state); // Moved to state/cinema.ts
 		case 'SET_CINEMATIC_SPEED': return setCinematicSpeed(state, action); // Moved to state/cinema.ts
 		case 'SET_BRUSH_THICKNESS': return setBrushThickness(state, action); // Moved to state/brush.ts
