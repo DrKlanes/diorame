@@ -1,6 +1,7 @@
 import { createStore, get, set, entries, delMany } from 'idb-keyval';
 import { readDiorThumb, GALLERY_MAX_BYTES, THUMB_MAX, type ThumbOutcome } from './diorThumbCore';
 import { thumbKeysToPrune } from './thumbCachePrune';
+import { readStoredImage, toStoredImage, type StoredImage } from './storedImage';
 
 // Gallery thumbnails (v3.27.0). Order of the sources for one card:
 //   1. the IndexedDB cache (key: relative path or name + size + lastModified): reopening a folder is instant;
@@ -11,11 +12,18 @@ import { thumbKeysToPrune } from './thumbCachePrune';
 //      (canvas/diorRender.ts — never the public dior-render.js), ONE at a time, in idle time.
 // A result is memoised for the session; only images go to the cache (a failure is retried next session). Each cache entry
 // carries the day it was last used; pruneThumbCacheWhenIdle() trims the cache (utils/thumbCachePrune.ts).
+// The image is stored as bytes since v3.31.42 (utils/storedImage.ts): touching the date rewrote the record with the Blob
+// it had just read, the pattern that makes Safari mix up its Blob files.
 
 export type ThumbResult = { kind: 'ok'; url: string } | { kind: 'empty' } | { kind: 'big' } | { kind: 'read' };
 
-/** What the cache holds per key; a bare Blob is an entry written before the last-use date existed. */
-type CacheValue = { blob: Blob; used: number } | Blob;
+/** What the cache holds per key: the image as bytes since v3.31.42; `blob` before it; a bare Blob before the last-use date. */
+type CacheValue = { image: StoredImage; used: number } | { blob: Blob; used: number } | Blob;
+
+const usedOf = (v: CacheValue, now: number) => v instanceof Blob ? now : v.used;
+async function writeCache(key: string, blob: Blob, used: number): Promise<void> {
+	await set(key, { image: await toStoredImage(blob), used }, thumbStore);
+}
 
 const thumbStore = createStore('diorame-gallery-thumbs', 'thumbs');
 const memo = new Map<string, Promise<ThumbResult>>();
@@ -133,9 +141,10 @@ export function renderDiorThumb(file: File): Promise<Blob | null> {
 async function readCache(key: string): Promise<Blob | null> {
 	const v = await get<CacheValue>(key, thumbStore).catch(() => undefined);
 	if (!v) return null;
-	const blob = v instanceof Blob ? v : v.blob;
+	const blob = await readStoredImage(v instanceof Blob ? v : 'image' in v ? v.image : v.blob);
+	if (!blob) return null;
 	const now = Date.now();
-	if (v instanceof Blob || now - v.used > TOUCH_MS) set(key, { blob, used: now }, thumbStore).catch(() => {});
+	if (!('image' in v) || now - v.used > TOUCH_MS) writeCache(key, blob, now).catch(() => {});
 	return blob;
 }
 
@@ -149,7 +158,7 @@ export function pruneThumbCacheWhenIdle(): void {
 		.then(async () => {
 			const all = await entries<IDBValidKey, CacheValue>(thumbStore);
 			// An entry from before the last-use date counts as used now: it gets its date at its next read.
-			const list = all.map(([key, v]) => ({ key: String(key), used: v instanceof Blob ? now : v.used }));
+			const list = all.map(([key, v]) => ({ key: String(key), used: usedOf(v, now) }));
 			const drop = thumbKeysToPrune(list, Date.now());
 			if (drop.length) await delMany(drop, thumbStore);
 		})
@@ -170,7 +179,7 @@ async function load(key: string, getFile: () => Promise<File>): Promise<ThumbRes
 		try { blob = await renderDiorThumb(file); } catch { return { kind: 'read' }; }
 		if (!blob) return { kind: 'empty' };
 	} else return { kind: out.kind };
-	set(key, { blob, used: Date.now() }, thumbStore).catch(() => {});
+	writeCache(key, blob, Date.now()).catch(() => {});
 	return { kind: 'ok', url: URL.createObjectURL(blob) };
 }
 

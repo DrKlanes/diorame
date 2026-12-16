@@ -9,6 +9,15 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Miniaturas de Recientes (v3.31.42): lo que queda
+
+- **iPad sin confirmar.** El arreglo (miniaturas en bytes, nunca Blob, en IndexedDB) quita la causa documentada (WebKit 240216 y 282093), pero ese fallo no se reproduce fuera de Safari: falta que Moisés lo vea en el iPad. Las miniaturas que ya estaban cambiadas se migran tal cual; se corrigen al abrir otra vez cada dibujo. Si tras abrir dos o tres dibujos seguidos alguna vuelve a mostrar la de otro, el problema no era solo el Blob: medir antes de tocar.
+- **Recientes sin miniatura y sin handle** (iPad, descargas, un `.dior` guardado antes de v3.21.0): en blanco hasta que el archivo se vuelve a abrir. El navegador no deja leerlo sin que el usuario lo elija.
+- **La tarjeta en blanco no se distingue de un dibujo vacío** mientras la miniatura se renderiza (~0,5 s por archivo en el hilo principal) o si no puede hacerse. Sin decidir si merece un estado propio.
+- **FALSO DIAGNÓSTICO, para no repetirlo:** «lo rompió el visor (v3.31.25–41, `buildAutosaveData`, `orbitView` / `cinemaStage`)». Esa serie no tocó Recientes ni las miniaturas; los dos fallos venían de v3.27.x.
+
+---
+
 ## Visor de diorama (v3.31.15, fase 1): lo que queda
 
 Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15. Cada punto dice qué está hecho y qué queda.

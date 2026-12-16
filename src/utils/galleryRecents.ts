@@ -1,12 +1,16 @@
 import { createStore, get, set } from 'idb-keyval';
 import { dataUrlToBlob } from './dataUrl';
 import { renderDiorThumb } from './galleryThumbs';
+import { GALLERY_MAX_BYTES } from './diorThumbCore';
+import { readStoredImage, toStoredImage, isStoredImage, type StoredImage } from './storedImage';
 import type { ProjectFileHandle } from './projectFile';
 
 // Gallery «Recientes» (v3.27.0): the last MAX_RECENTS .dior opened or saved, by ANY path (gallery, «Abrir archivo…»,
 // drop, OS launch, save, save as), in IndexedDB ('diorame-gallery' / 'kv', key 'recents'). One array, newest first.
 // `handle` only where the File System Access API gave one (Chromium desktop): with it the card reopens the file;
 // without it (iPad, downloads) the card is a reminder and the picker opens to choose it again.
+// Since v3.31.42 the thumbnail is stored as bytes (utils/storedImage.ts), never as a Blob: Safari mixed up the Blobs of a
+// list rewritten on every open and save, and every card on the iPad showed the drawing opened last. In memory it is a Blob.
 
 export type RecentEntry = {
 	id: string;
@@ -43,15 +47,30 @@ export function subscribeRecents(cb: () => void): () => void {
 	return () => { listeners.delete(cb); };
 }
 
+/** What IndexedDB holds per entry: the thumbnail as bytes (a Blob in lists written before v3.31.42). */
+type StoredEntry = Omit<RecentEntry, 'thumb'> & { thumb: StoredImage | Blob | null };
+
+const stored = new WeakMap<Blob, Promise<StoredImage>>();
+const storedOf = (blob: Blob) => { let p = stored.get(blob); if (!p) { p = toStoredImage(blob); stored.set(blob, p); } return p; };
+
+async function persist(list: RecentEntry[]): Promise<void> {
+	const out: StoredEntry[] = await Promise.all(list.map(async e => ({ ...e, thumb: e.thumb ? await storedOf(e.thumb) : null })));
+	await set(KEY, out, kv);
+}
+
 async function read(): Promise<RecentEntry[]> {
-	if (!cache) cache = (await get<RecentEntry[]>(KEY, kv).catch(() => undefined)) ?? [];
+	if (cache) return cache;
+	const raw = (await get<StoredEntry[]>(KEY, kv).catch(() => undefined)) ?? [];
+	cache = await Promise.all(raw.map(async e => ({ ...e, thumb: await readStoredImage(e.thumb) })));
+	// A list from before v3.31.42: rewritten once with bytes, so Safari's files for those Blobs go away.
+	if (raw.some(e => e.thumb && !isStoredImage(e.thumb))) await persist(cache).catch(err => console.warn('[gallery] recents not migrated:', err));
 	return cache;
 }
 
 async function write(next: RecentEntry[]): Promise<void> {
 	cache = next;
 	listeners.forEach(cb => cb());
-	await set(KEY, next, kv).catch(err => console.warn('[gallery] recents not saved:', err));
+	await persist(next).catch(err => console.warn('[gallery] recents not saved:', err));
 }
 
 // Mutations one after another: two quick loads never lose an entry.
@@ -112,18 +131,31 @@ export const QUIET_MS = 5000;
 let quietTimer: ReturnType<typeof setTimeout> | null = null;
 let quietArmed = false;
 
-export function renderPendingRecentThumbs(): void {
+// That queue lives in memory: a reload before the quiet moment (a new version, the app closed) used to leave the card
+// blank for good. Since v3.31.42 a recent still without a thumbnail is rendered from its file on disk when the recents
+// are shown, where the browser still lets the app read it (a handle with permission; never asks). Once per session.
+const triedFromDisk = new Set<string>();
+
+function renderInto(id: string, getFile: () => Promise<File>): Promise<void> {
+	return getFile()
+		.then(file => file.size <= GALLERY_MAX_BYTES ? renderDiorThumb(file) : null)
+		.then(blob => { if (blob) return serial(async () => {
+			const cur = await read();
+			if (cur.some(e => e.id === id && !e.thumb)) await write(cur.map(e => e.id === id ? { ...e, thumb: blob } : e));
+		}); })
+		.catch(() => {});
+}
+
+export function renderPendingRecentThumbs(): Promise<void> {
 	if (quietTimer) { clearTimeout(quietTimer); quietTimer = null; }
 	const jobs = [...pendingThumbs];
 	pendingThumbs.clear();
-	for (const [id, file] of jobs) {
-		renderDiorThumb(file)
-			.then(blob => blob && serial(async () => {
-				const cur = await read();
-				if (cur.some(e => e.id === id)) await write(cur.map(e => e.id === id ? { ...e, thumb: blob } : e));
-			}))
-			.catch(() => {});
-	}
+	const done = jobs.map(([id, file]) => renderInto(id, () => Promise.resolve(file)));
+	const queued = new Set(jobs.map(([id]) => id));
+	const fromDisk = listRecents().then(list => Promise.all(list
+		.filter(e => !e.thumb && e.handle && !queued.has(e.id) && !triedFromDisk.has(e.id))
+		.map(e => { triedFromDisk.add(e.id); return renderInto(e.id, () => e.handle!.getFile()); })));
+	return Promise.all([...done, fromDisk]).then(() => {});
 }
 
 function armQuietRender(): void {
