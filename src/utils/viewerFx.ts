@@ -7,7 +7,7 @@ import type { AppState } from '../types/strataTypes';
  * what needs a full-screen pass per layer (glow, DoF, chroma) and the looks with their own engine (Super Riso, pixel art).
  */
 export type ViewerFx = {
-	/** Grunge overlay: its intensity, 0–1. */
+	/** Grunge overlay: the drawing's intensity, 0–1 (the viewer draws it at CINEMA's lightest level whatever it is). */
 	grunge: number | null;
 	particles: { intensity: number; type: 'circle' | 'square' | 'stroke'; size: number } | null;
 	/** Stop-motion wiggle, per layer here (the editor moves each stroke): its amount, 0–1. */

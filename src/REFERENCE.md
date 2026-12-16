@@ -1686,7 +1686,14 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.30)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.31)
+
+### 3.31.31 · Visor de diorama: el grunge, al nivel más suave de Cine (16 dic 2026)
+
+- **Petición de Moisés tras ver v3.31.30:** el grunge del visor pesaba demasiado. Ahora se pinta siempre con la fuerza del nivel «bajo» de Cine (15 %), tenga el dibujo el nivel que tenga (`GRUNGE_ALPHA` en `viewer/viewerFxDraw.ts`; antes 15 / 35 / 65 % según el dibujo).
+- **Comprobado en producción (v3.31.30):** `viewer/diorama-3d.json` se sirve comprimido, 788 KB de 3,3 MB.
+- **Files**: `viewer/viewerFxDraw.ts`, `utils/viewerFx.ts`, `docs/{ux-debt.md,mobile-parallax-investigacion.md}`.
+- REFERENCE.md §10 sync: N/A (sin cambios de archivos; el comportamiento de `viewerFxDraw.ts` cambia solo en la fuerza del grunge).
 
 ### 3.31.30 · Visor de diorama: FX baratos del propio dibujo y escenas por enlace (16 dic 2026)
 

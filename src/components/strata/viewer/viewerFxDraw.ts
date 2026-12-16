@@ -9,6 +9,8 @@ import type { ViewerFx } from '../../../utils/viewerFx';
 // The editor's grunge texture is 5760 × 4320 (13 MB to fetch, ~100 MB decoded): not for a phone. This is the same
 // picture at half its size, which is the size the editor draws it at (its «fine grain» scale is 0.5).
 const GRUNGE_URL = '/viewer/grunge.webp';
+// Always CINEMA's lightest level, whatever the drawing's own (Moisés, 16 Dec 2026: on a phone the others weigh too much).
+const GRUNGE_ALPHA = 0.15;
 // PARTICLES_FRAME_MS: a little under two 60 Hz frames, so the timestamps' jitter does not skip every other one.
 const GRUNGE_STEP_MS = 350, WIGGLE_STEP_MS = 250, PARTICLES_FRAME_MS = 30, EDITOR_FRAME_MS = 1000 / 60;
 
@@ -68,7 +70,7 @@ export function createViewerFxRuntime(onAsset: () => void) {
 			const scale = Math.max(1, diag * 1.05 / side), safe = Math.max(0, side * scale - diag) / 2;
 			ctx.save();
 			ctx.globalCompositeOperation = 'overlay';
-			ctx.globalAlpha = fx.grunge <= 0.2 ? 0.15 : fx.grunge >= 0.8 ? 0.65 : 0.35;
+			ctx.globalAlpha = GRUNGE_ALPHA;
 			ctx.translate(W / 2, H / 2);
 			ctx.rotate(rand(1) * Math.PI * 2);
 			ctx.translate((rand(2) - 0.5) * 2 * safe * 0.9, (rand(3) - 0.5) * 2 * safe * 0.9);
