@@ -1702,7 +1702,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.45)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.46)
+
+### 3.31.46 · Privacidad: el texto dice todo lo que se guarda en el navegador (16 dic 2026)
+
+- **Texto de «Privacidad»** (`modal.privacy.body`, EN / ES; bienvenida y pantalla de teléfono). Decía que en el navegador «solo se guardan el autoguardado y tus preferencias». Desde v3.27.0 se guardan además los recientes de la galería con sus miniaturas, y desde v3.31.45 el último dibujo compartido con la app instalada. Ahora los nombra, y añade que nada de eso sale del dispositivo. Lo demás no cambia: medición anónima con GoatCounter, sin cookies, y ningún dibujo enviado a un servidor. Decisión de Moisés (16 dic 2026).
+- **Files**: `i18n/dictionaries/{en,es}.ts`, `docs/ux-debt.md`.
+- REFERENCE.md §10 sync: N/A (sin cambios de archivos .ts/.tsx más allá del texto).
 
 ### 3.31.45 · «Compartir → Diorame»: un .dior compartido a la app instalada se abre en el visor (16 dic 2026)
 

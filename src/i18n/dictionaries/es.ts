@@ -723,7 +723,7 @@ export const es: Dictionary = {
 	'modal.welcome.sounds.creditPrefix': 'Sonidos por',
 	'modal.welcome.sounds.creditSuffix': '(Pixabay)',
 	'modal.privacy.title': 'Privacidad',
-	'modal.privacy.body': 'Medimos el uso de forma anónima con GoatCounter: sin cookies y sin guardar datos personales. Tus dibujos no se envían a ningún servidor; en tu navegador solo se guardan el autoguardado y tus preferencias.',
+	'modal.privacy.body': 'Medimos el uso de forma anónima con GoatCounter: sin cookies y sin guardar datos personales. Tus dibujos no se envían a ningún servidor. En tu navegador se guardan el autoguardado, tus preferencias, la lista de recientes de la galería con sus miniaturas y el último dibujo que compartas con la app; nada de eso sale de tu dispositivo.',
 
 	'modal.tour.title': 'Así es Diorame por dentro (2 min)',
 	'modal.tour.play': 'Reproducir vídeo',

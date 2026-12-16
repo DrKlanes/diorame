@@ -748,7 +748,7 @@ export const en: Dictionary = {
 	'modal.welcome.sounds.creditPrefix': 'Sounds by',
 	'modal.welcome.sounds.creditSuffix': '(Pixabay)',
 	'modal.privacy.title': 'Privacy',
-	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. Your drawings are never sent to a server; your browser only keeps the autosave and your preferences.',
+	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. Your drawings are never sent to a server. Your browser keeps the autosave, your preferences, the gallery\'s list of recent files with their thumbnails, and the last drawing you share with the app; none of it leaves your device.',
 
 	// Bug report email (dinámico)
 	'modal.tour.title': 'Diorame inside out (2 min)',
