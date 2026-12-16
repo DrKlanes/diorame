@@ -3,14 +3,18 @@ import { analytics } from '../analytics/analytics';
 import { useTranslation } from '../i18n';
 import { DiButton } from '../design-system/DiButton';
 import { T, TYPE } from '../design-system/tokens';
+import { reloadFresh } from '../utils/reloadFresh';
 
 // Error boundary raíz (v3.26.68). Ante un error de render: `exception` con fatal: true y una pantalla
 // mínima. NO toca el autoguardado (vive en IndexedDB y este componente no lo lee ni lo escribe): tras
 // recargar, el modal de bienvenida ofrece «Continuar trabajo anterior». El tema sale de
 // prefers-color-scheme (el estado del tema vive en el reducer, que es justo lo que pudo romperse).
+// v3.31.48: «Recargar» activates a newer version first if there is one (`reloadFresh`). A plain reload brought back the
+// precached shell, the same version that had just failed, and this screen has no update toast to get out of it.
 
 function ErrorFallback() {
 	const { t } = useTranslation();
+	const [reloading, setReloading] = React.useState(false);
 	const dark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches === true;
 	return (
 		<div
@@ -25,7 +29,7 @@ function ErrorFallback() {
 			<p style={{ fontSize: 14, margin: 0, maxWidth: 360, color: dark ? T.textDarkMuted : T.muted }}>
 				{t('error.boundary.body')}
 			</p>
-			<DiButton variant="brand" onClick={() => window.location.reload()} className="mt-2 px-6">
+			<DiButton variant="brand" disabled={reloading} onClick={() => { setReloading(true); void reloadFresh(); }} className="mt-2 px-6">
 				{t('error.boundary.reload')}
 			</DiButton>
 		</div>

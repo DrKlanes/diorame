@@ -938,6 +938,8 @@ export const en: Dictionary = {
 	'toast.psd.tooBigManyDesc': 'It also has {count} top-level layers and Diorame holds {max}: group or merge layers first.',
 	'toast.psd.emptyTitle': 'Nothing in the PSD is visible',
 	'toast.psd.emptyDesc': 'Its layers are hidden or empty.',
+	'toast.psd.unavailableTitle': 'The PSD reader could not be loaded',
+	'toast.psd.unavailableDesc': 'This happens when Diorame was updated while this tab was open, or with no connection. Reload and import it again: your drawing comes back with “Continue previous work”.',
 	'toast.psd.unreadableTitle': 'The PSD could not be read',
 	'toast.psd.unreadableDesc': 'Lab, duotone and multichannel modes are not read. Try saving it as RGB.',
 	'toast.psd.doneTitle': '{count} layers imported from the PSD',

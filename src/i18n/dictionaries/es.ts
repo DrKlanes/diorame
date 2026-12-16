@@ -902,6 +902,8 @@ export const es: Dictionary = {
 	'toast.psd.tooBigManyDesc': 'Además tiene {count} capas arriba del todo y Diorame admite {max}: agrupa o funde capas antes.',
 	'toast.psd.emptyTitle': 'El PSD no tiene nada visible',
 	'toast.psd.emptyDesc': 'Sus capas están ocultas o vacías.',
+	'toast.psd.unavailableTitle': 'No se pudo cargar el lector de PSD',
+	'toast.psd.unavailableDesc': 'Pasa cuando Diorame se ha actualizado con esta pestaña abierta, o sin conexión. Recarga y vuelve a importarlo: tu dibujo se recupera con «Continuar trabajo anterior».',
 	'toast.psd.unreadableTitle': 'No se pudo leer el PSD',
 	'toast.psd.unreadableDesc': 'Los modos Lab, duotono y multicanal no se leen. Prueba a guardarlo en RGB.',
 	'toast.psd.doneTitle': '{count} capas importadas del PSD',

@@ -1,0 +1,47 @@
+// Reloading onto the newest version (v3.31.48). A plain reload brings back the app shell the service worker has in its
+// precache: the same version that just failed, however many times it is pressed. With `registerType: 'prompt'` a newer
+// worker waits for the «Recargar» of the update toast, and the error screen has no toast (it replaces the whole app).
+// So: look for a new version, let it finish installing, tell it to take over, and only then reload. Every wait has a
+// limit, and any failure (no service worker, no network) ends in the plain reload this replaces.
+const CHECK_MS = 4000;
+const INSTALL_MS = 10000;
+const TAKEOVER_MS = 3000;
+
+type Workers = Pick<ServiceWorkerContainer, 'getRegistration' | 'addEventListener' | 'removeEventListener'>;
+
+const within = (work: Promise<unknown>, ms: number) => new Promise<void>(resolve => {
+	const timer = setTimeout(resolve, ms);
+	const done = () => { clearTimeout(timer); resolve(); };
+	work.then(done, done);
+});
+
+const installed = (worker: ServiceWorker) => new Promise<void>(resolve => {
+	const check = () => { if (worker.state !== 'installing') { worker.removeEventListener('statechange', check); resolve(); } };
+	worker.addEventListener('statechange', check);
+	check();
+});
+
+export async function reloadFresh(
+	workers: Workers | undefined = typeof navigator === 'undefined' ? undefined : navigator.serviceWorker,
+	reload: () => void = () => window.location.reload(),
+): Promise<void> {
+	try {
+		const registration = await workers?.getRegistration();
+		if (workers && registration) {
+			if (!registration.waiting && !registration.installing) await within(registration.update(), CHECK_MS);
+			const next = registration.waiting ?? registration.installing;
+			if (next) {
+				await within(installed(next), INSTALL_MS);
+				if (next.state === 'installed') {
+					const taken = new Promise<void>(resolve => {
+						const done = () => { workers.removeEventListener('controllerchange', done); resolve(); };
+						workers.addEventListener('controllerchange', done);
+					});
+					next.postMessage({ type: 'SKIP_WAITING' });
+					await within(taken, TAKEOVER_MS);
+				}
+			}
+		}
+	} catch { /* a plain reload */ }
+	reload();
+}
