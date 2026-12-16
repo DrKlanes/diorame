@@ -292,7 +292,20 @@ Esta matemática vive en **un módulo puro compartido por el visor y la plantill
 - Tres trazos finos, sin rellenos: ventana vertical (continua), ventana apaisada (continua, más tenue), margen (discontinua). Una etiqueta pequeña en cada esquina («Vertical», «Apaisado», «Margen»).
 - Es **estado de vista**: no entra en el historial ni en las exportaciones, y propongo que tampoco en el `.dior` ni en `isDirty` (como la rejilla). **[Decisión tuya]** si prefieres que se guarde con el dibujo.
 - Un interruptor en el menú de Formato: «Guía de paralaje móvil». Activo en Dibujar y en Cine.
-- Opcional v2: resaltar en la lista de capas las que no llegan a cubrir su zona (aviso, no bloqueo).
+- Opcional v2: resaltar en la lista de capas las que no llegan a cubrir su zona (aviso, no bloqueo). **Descartado el 16 dic 2026: §7.3.**
+
+### 7.3 El aviso de capas que no cubren: descartado (16 dic 2026)
+
+Decisión de Moisés tras medirlo, antes de escribir código. **No se construye.**
+
+- **Qué se midió.** El aviso sencillo: la caja de tinta de cada capa (`getLayerBoundingBox`, por píxeles) contra lo que la ventana enseña con el ojo en el tope (`reach`), con los mismos números con que `bakeScene` planifica cada bitmap. Lado a lado: «dentro» (la tinta acaba dentro de la ventana en reposo), «ok» (llega más allá del margen) o «corta». Sobre las dos escenas reales (la de ejemplo y `diorama-3d`), con la lente del visor (240 mm), en las cuatro formas de ventana de v3.31.43; después, los fotogramas reales (`drawViewerFrame`) con el ojo en los extremos, mirados a ojo.
+- **Resultado: acierta un caso de tres [VERIFICADO, Chrome 156, local].**
+  - Acierto: ejemplo en móvil vertical, las colinas cortas por la izquierda (29 px de 129 de margen) → se ve un corte vertical recto con cielo al lado.
+  - **Hueco que no ve:** misma escena, con el ojo abajo aparece una banda de cielo entre las colinas y la roca. El borde de las colinas está DENTRO de la ventana, tapado en reposo por una capa de delante; al inclinar, la de delante se aparta y lo destapa. Comparar cajas con la ventana no puede verlo, y es el defecto más visible de la escena.
+  - **Falsa alarma:** `diorama-3d`, en las cuatro formas, marca capas cortas (las dos del fondo, por 106–242 px; en móvil vertical, otras dos por 10–17 px) y en pantalla no hay nada que ver: son capas de formas sueltas cuya caja cruza el borde sin ningún corte.
+- **Por qué no se arregla afinando.** El defecto real no es «la caja no llega» sino «un corte recto de tinta queda a la vista al inclinar», por el borde de la ventana o porque lo destapa otra capa. Detectarlo pide mirar píxeles y decidir qué es un corte y qué un objeto: trabajo incierto para un aviso que, si se equivoca, deja de creerse.
+- **Lo que ya lo resuelve.** Desde v3.31.43 el autor ve su dibujo en el visor del ordenador con forma de móvil, y el ratón en el borde de la ventana lleva el ojo al tope: los dos huecos de la escena de ejemplo se ven en segundos. Es la recomendación de Apple para tvOS (previsualizar siempre), ya cumplida.
+- **Alternativas que se dejaron sobre la mesa:** un botón que lleve el ojo solo a los cuatro extremos (no detecta, no puede mentir; valor marginal donde hay ratón) y un detector de cortes por píxeles. Ninguna está pedida.
 
 Referente directo: las imágenes por capas de tvOS. **[VERIFICADO]** Apple pide de 2 a 5 capas, fondo opaco, y «dejar una zona segura alrededor de las capas frontales» porque al moverse y escalar se recortan; y recomienda previsualizar siempre — [HIG, Images › tvOS](https://developer.apple.com/design/human-interface-guidelines/images). Es exactamente este problema, resuelto con plantilla + previsualizador.
 
@@ -373,7 +386,7 @@ Patrón común de los que funcionan: **movimiento pequeño, marco estable, siemp
 | **3 · v2** | `?ver=<nombre>` con escenas tuyas en `public/`; «Vista móvil» en Cine de escritorio/tablet; compartir archivo a la PWA en Android (`share_target`); desenfoque fijo con selector de capa en foco; aviso de capas que no cubren | **M** | Gancho de difusión |
 | **4 · Opcional** | WebGL para el visor (con tu GO), brillo de cristal, paquete de visor | **L** | Solo si las fases anteriores lo piden |
 
-**Estado de la fase 3 (16 dic 2026).** Hecho: `?ver=<nombre>` (v3.31.30) y «Vista móvil» en escritorio y tablet (v3.31.43). Descartado tras probarlo en dispositivo: el desenfoque con capa en foco (retirado en v3.31.39). Queda: aviso de capas que no cubren el encuadre, `share_target` en Android y «Enviar al móvil» (§15), que exige antes una prueba de conexión en dispositivo: la página de prueba está publicada (v3.31.44, §15.1) y faltan los números de Moisés.
+**Estado de la fase 3 (16 dic 2026).** Hecho: `?ver=<nombre>` (v3.31.30) y «Vista móvil» en escritorio y tablet (v3.31.43). Descartado tras probarlo en dispositivo: el desenfoque con capa en foco (retirado en v3.31.39). Descartado tras medirlo, sin construir: el aviso de capas que no cubren el encuadre (§7.3). Queda: `share_target` en Android y «Enviar al móvil» (§15), que exige antes una prueba de conexión en dispositivo: la página de prueba está publicada (v3.31.44, §15.1) y faltan los números de Moisés.
 
 ### 10.3 Sobre «abrir enlaces compartidos»: lo que hay de verdad
 
