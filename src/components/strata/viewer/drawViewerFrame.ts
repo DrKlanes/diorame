@@ -42,8 +42,7 @@ export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanva
 			b.drawImage(baked.shadow, x - eye.x * shadowReach, y - eye.y * shadowReach + shadowReach * 0.5, dw, dh);
 		}
 		b.globalAlpha = l.opacity;
-		// Depth of field: the layer's own blur, made for where the focus is (viewerDofBake.ts); the one in focus has none.
-		b.drawImage(fx?.soft && baked.soft ? baked.soft : baked.canvas, x, y, dw, dh);
+		b.drawImage(baked.canvas, x, y, dw, dh);
 		first = false;
 	}
 	b.globalAlpha = 1;

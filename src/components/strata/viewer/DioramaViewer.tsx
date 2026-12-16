@@ -45,7 +45,6 @@ const FX_CHOICES = [
 	{ key: 'grunge', icon: 'fx-grunge', label: 'fx.texture.grunge.label' },
 	{ key: 'particles', icon: 'fx-particles', label: 'fx.atmosphere.particles.label' },
 	{ key: 'wiggle', icon: 'fx-wiggle', label: 'fx.atmosphere.stopMotion.label' },
-	{ key: 'dof', icon: 'fx-dof', label: 'fx.lens.dof.tooltip' },
 ] as const;
 
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig';
@@ -82,8 +81,6 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// The drawing's own FX (utils/viewerFx.ts): on, unless the system asks for less motion. One switch, no panel.
 	const [fx, setFx] = useState<ViewerFxPick>(NO_FX_PICK);
 	const [fxOpen, setFxOpen] = useState(false);
-	// The layer in focus, as chosen here (null: where the engine starts it).
-	const [focus, setFocus] = useState<number | null>(null);
 	const seenLoad = useRef(0);
 	const iconsOnly = usePhoneUpright();
 
@@ -102,7 +99,6 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					seenLoad.current = engine.loadCount;
 					const own = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? NO_FX_PICK : engine.fxPick ?? NO_FX_PICK;
 					setFx(own);
-					setFocus(null);
 					engine.setFxPick(own);
 				}
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
@@ -183,9 +179,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		return () => window.removeEventListener('keydown', onKey);
 	}, [onClose]);
 
-	const dofLayers = fxOpen && fx.dof ? engineRef.current?.dofLayers ?? [] : [];
 	const toggleFx = (key: keyof ViewerFxPick) => { const next = { ...fx, [key]: !fx[key] }; setFx(next); engineRef.current?.setFxPick(next); };
-	const anyFx = fx.grunge || fx.particles || fx.wiggle || fx.dof;
+	const anyFx = fx.grunge || fx.particles || fx.wiggle;
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
@@ -237,16 +232,6 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 									<Ico name={c.icon} size={18} />{t(c.label)}
 								</button>
 							))}
-							{/* Depth of field: which layer is in focus, from the back one to the front one */}
-							{fx.dof && dofLayers.length > 1 && (
-								<label style={{ ...CHIP, cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: 2, padding: '8px 14px' }}>
-									<span style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, fontWeight: 500 }}>
-										<span style={{ opacity: 0.7 }}>{t('viewer.fx.focus.back')}</span><span>{t('viewer.fx.focus')}</span><span style={{ opacity: 0.7 }}>{t('viewer.fx.focus.front')}</span>
-									</span>
-									<input type="range" aria-label={t('viewer.fx.focus')} min={0} max={dofLayers.length - 1} step={1} value={Math.max(0, dofLayers.indexOf(focus ?? engineRef.current?.dofFocus ?? dofLayers[0]))}
-										onChange={e => { const layer = dofLayers[Number(e.target.value)]; setFocus(layer); engineRef.current?.setDofFocus(layer); }} style={{ minWidth: 0, touchAction: 'pan-x' }} />
-								</label>
-							)}
 						</div>
 					)}
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap) */}

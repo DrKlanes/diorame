@@ -24,8 +24,6 @@ export type FrameFx = {
 	wiggle: ((layerIndex: number) => { x: number; y: number }) | null;
 	/** Paints the particles that float at a layer's depth, with that layer's projection. */
 	particles: ((ctx: CanvasRenderingContext2D, layerIndex: number, project: (x: number, y: number) => { x: number; y: number; scale: number; opacity: number }) => void) | null;
-	/** Depth of field on: a layer with a soft bitmap is drawn with it. */
-	soft: boolean;
 };
 
 export function createViewerFxRuntime(onAsset: () => void) {
@@ -48,7 +46,7 @@ export function createViewerFxRuntime(onAsset: () => void) {
 				|| (fx.particles !== null && now - lastParticles >= PARTICLES_FRAME_MS);
 		},
 		/** The frame's FX. `drawn`: layers in this frame (renderParticles moves the particles one step for each);
-		 *  `total`: the layers of the scene, whatever the framing leaves out (the particles' speed). */
+		 *  `total`: layers of the scene, which sets their speed whatever the framing leaves out. */
 		frame(fx: ViewerFx, now: number, drawn: number, total: number): FrameFx {
 			lastWiggle = Math.floor(now / WIGGLE_STEP_MS);
 			const wiggleFrame = lastWiggle, wiggles = fx.wiggle !== null;
@@ -70,7 +68,6 @@ export function createViewerFxRuntime(onAsset: () => void) {
 			return {
 				wiggle: !wiggles ? null : layerIndex => { shapeWiggle(`layer-${layerIndex}`, wiggleFrame, WIGGLE_AMOUNT, 1, false, 1, shift, true); return shift; },
 				particles: paint,
-				soft: fx.dof !== null,
 			};
 		},
 		/** The grunge overlay over the finished frame: one pass, as postProcessing.ts's applyGrunge, with the light texture. */
