@@ -10,11 +10,6 @@ export type ViewerView = { zoom: number; x: number; y: number };
 
 const SHADOW_ALPHA = 0.22;
 
-// Where a layer half out of focus is mixed (depth of field): sharp × (1 − a) plus soft × a, added. Drawing one over the
-// other on the frame would let what lies behind show through the middle of the mix.
-let mix: HTMLCanvasElement | null = null;
-export function releaseFrameMix(): void { if (mix) { mix.width = mix.height = 0; mix = null; } }
-
 export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanvasElement, scene: BakedScene, eye: ViewerEye, shadowReach: number, view: ViewerView, fx: FrameFx | null = null): void {
 	const W = ctx.canvas.width, H = ctx.canvas.height;
 	if (buffer.width !== W || buffer.height !== H) { buffer.width = W; buffer.height = H; }
@@ -47,25 +42,8 @@ export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanva
 			b.drawImage(baked.shadow, x - eye.x * shadowReach, y - eye.y * shadowReach + shadowReach * 0.5, dw, dh);
 		}
 		b.globalAlpha = l.opacity;
-		const soft = fx?.soft && baked.soft ? fx.soft(l.index) : 0;
-		if (soft >= 0.98 && baked.soft) b.drawImage(baked.soft, x, y, dw, dh);
-		else if (soft > 0.02 && baked.soft) {
-			// Only the part of the layer that is on screen.
-			const rx = Math.max(0, Math.floor(x)), ry = Math.max(0, Math.floor(y)), rw = Math.min(W, Math.ceil(x + dw)) - rx, rh = Math.min(H, Math.ceil(y + dh)) - ry;
-			if (rw > 0 && rh > 0) {
-				if (!mix) mix = document.createElement('canvas');
-				if (mix.width !== W || mix.height !== H) { mix.width = W; mix.height = H; }
-				const m = mix.getContext('2d')!;
-				m.globalCompositeOperation = 'source-over';
-				m.clearRect(rx, ry, rw, rh);
-				m.globalAlpha = 1 - soft;
-				m.drawImage(baked.canvas, x, y, dw, dh);
-				m.globalCompositeOperation = 'lighter';
-				m.globalAlpha = soft;
-				m.drawImage(baked.soft, x, y, dw, dh);
-				b.drawImage(mix, rx, ry, rw, rh, rx, ry, rw, rh);
-			}
-		} else b.drawImage(baked.canvas, x, y, dw, dh);
+		// Depth of field: the layer's own blur, made for where the focus is (viewerDofBake.ts); the one in focus has none.
+		b.drawImage(fx?.soft && baked.soft ? baked.soft : baked.canvas, x, y, dw, dh);
 		first = false;
 	}
 	b.globalAlpha = 1;

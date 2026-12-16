@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hasViewerFx, NO_FX_PICK, viewerFxOf, viewerFxPickOf, viewerFxWith } from '../src/utils/viewerFx';
 import { initialState } from '../src/constants/initialState';
-import { viewerDofAmount, viewerDofFocus, VIEWER_DOF_HOLD } from '../src/utils/viewerDof';
+import { viewerDofRadius, viewerDofStart, VIEWER_DOF_GAIN, VIEWER_DOF_MAX, VIEWER_DOF_SHARP_PX } from '../src/utils/viewerDof';
 
 // Which of a drawing's FX the diorama viewer plays (v3.31.30).
 describe('the FX the diorama viewer plays', () => {
@@ -50,23 +50,32 @@ describe('the FX the diorama viewer plays', () => {
 		expect(viewerFxWith({ fxMasterEnabled: true, postProcessing: initialState.postProcessing, postProcessingEnabled: initialState.postProcessingEnabled }, { ...NO_FX_PICK, dof: true }).dof).toBe(true);
 	});
 
-	it('the focus starts on the front layer, reaches each one in turn and comes back; a layer in focus is sharp, far ones fully soft', () => {
-		const layers = [0, 1, 2, 3];   // positions from the front
-		// A pinned backdrop (position 3 here) is not a stop: the focus turns back at the last free layer.
-		expect(viewerDofFocus(3 * VIEWER_DOF_HOLD, [0, 1, 2])).toBeCloseTo(1, 9);
-		expect(viewerDofFocus(0, layers)).toBe(0);
-		expect(viewerDofFocus(VIEWER_DOF_HOLD, layers)).toBeCloseTo(1, 9);
-		expect(viewerDofFocus(3 * VIEWER_DOF_HOLD, layers)).toBeCloseTo(3, 9);
-		expect(viewerDofFocus(4 * VIEWER_DOF_HOLD, layers)).toBeCloseTo(2, 9);
-		expect(viewerDofFocus(5, [])).toBe(0);
-		expect(viewerDofAmount(2, 2)).toBe(0);
-		expect(viewerDofAmount(2, 2.2)).toBe(0);
-		expect(viewerDofAmount(0, 3)).toBe(1);
-		// Softer the further from the focus.
-		const near = viewerDofAmount(1, 2), further = viewerDofAmount(0, 2);
-		expect(near).toBeGreaterThan(0.05);
+	it('one layer in focus (v3.31.38): it is sharp, the others soften with their distance in depth, more in front than behind', () => {
+		const side = 1000;
+		expect(viewerDofRadius(1, 1, side)).toBe(0);
+		// A neighbour too close to tell is drawn sharp: a blur under the threshold only costs.
+		expect(viewerDofRadius(1.05, 1, side)).toBe(0);
+		const near = viewerDofRadius(1.3, 1, side), further = viewerDofRadius(1.8, 1, side);
+		expect(near).toBeGreaterThan(VIEWER_DOF_SHARP_PX);
 		expect(further).toBeGreaterThan(near);
-		expect(further).toBeLessThan(1);
+		expect(viewerDofRadius(1.3, 1, side)).toBeCloseTo(VIEWER_DOF_GAIN * 0.3 * side, 9);
+		// The same step of depth blurs more in front of the focus than behind it (scale = focal ÷ distance).
+		const focal = 4800, d0 = 4000, step = 450;
+		const front = viewerDofRadius(focal / (d0 - 2 * step), focal / d0, side), behind = viewerDofRadius(focal / (d0 + 2 * step), focal / d0, side);
+		expect(front).toBeGreaterThan(behind);
+		// Never past the cap, and nothing odd from odd numbers.
+		expect(viewerDofRadius(30, 1, side)).toBeCloseTo(VIEWER_DOF_MAX * side, 9);
+		expect(viewerDofRadius(0, 1, side)).toBe(0);
+		expect(viewerDofRadius(1, 0, side)).toBe(0);
+	});
+
+	it('the focus starts on the layer of the point of interest, else on the middle one', () => {
+		expect(viewerDofStart([0, 1, 2, 3, 4], null)).toBe(2);
+		expect(viewerDofStart([0, 1, 2, 3], null)).toBe(1);
+		expect(viewerDofStart([0, 2, 5, 9], 9)).toBe(9);
+		// A point of interest on a layer that is not there (hidden, empty): the nearest one that is.
+		expect(viewerDofStart([0, 2, 5, 9], 6)).toBe(5);
+		expect(viewerDofStart([], 3)).toBe(0);
 	});
 
 	it('the master switch turns them all off', () => {

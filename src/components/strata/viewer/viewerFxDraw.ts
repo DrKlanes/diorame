@@ -4,7 +4,6 @@ import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { PARTICLE_COUNT } from '../../../constants/renderConstants';
 import { createParticles, renderParticles, type Particle } from '../canvas/renderParticles';
 import { shapeWiggle } from '../canvas/shapeWiggle';
-import { viewerDofAmount, viewerDofFocus } from '../../../utils/viewerDof';
 import type { ViewerFx } from '../../../utils/viewerFx';
 
 // The editor's grunge texture is 5760 × 4320 (13 MB to fetch, ~100 MB decoded): not for a phone. This is the same
@@ -17,7 +16,7 @@ const GRUNGE_ALPHA = 0.15;
 // lowest one goes unseen (Moisés, 16 Dec 2026).
 const WIGGLE_AMOUNT = 0.5;
 // PARTICLES_FRAME_MS: a little under two 60 Hz frames, so the timestamps' jitter does not skip every other one.
-const GRUNGE_STEP_MS = 350, WIGGLE_STEP_MS = 250, PARTICLES_FRAME_MS = 30, DOF_FRAME_MS = 30, EDITOR_FRAME_MS = 1000 / 60;
+const GRUNGE_STEP_MS = 350, WIGGLE_STEP_MS = 250, PARTICLES_FRAME_MS = 30, EDITOR_FRAME_MS = 1000 / 60;
 
 /** What one frame needs of the FX: built by the runtime, read by drawViewerFrame. */
 export type FrameFx = {
@@ -25,14 +24,14 @@ export type FrameFx = {
 	wiggle: ((layerIndex: number) => { x: number; y: number }) | null;
 	/** Paints the particles that float at a layer's depth, with that layer's projection. */
 	particles: ((ctx: CanvasRenderingContext2D, layerIndex: number, project: (x: number, y: number) => { x: number; y: number; scale: number; opacity: number }) => void) | null;
-	/** How far out of focus a layer is drawn, 0 (sharp) … 1 (its soft bitmap alone). */
-	soft: ((layerIndex: number) => number) | null;
+	/** Depth of field on: a layer with a soft bitmap is drawn with it. */
+	soft: boolean;
 };
 
 export function createViewerFxRuntime(onAsset: () => void) {
 	let particles: Particle[] | null = null;
 	let grunge: HTMLImageElement | null = null, grungeAsked = false;
-	let lastGrunge = -1, lastWiggle = -1, lastParticles = 0, lastDof = 0, dofSince = 0, disposed = false;
+	let lastGrunge = -1, lastWiggle = -1, lastParticles = 0, disposed = false;
 	const shift = { x: 0, y: 0 };
 
 	return {
@@ -46,24 +45,11 @@ export function createViewerFxRuntime(onAsset: () => void) {
 			}
 			return (fx.grunge !== null && grunge !== null && Math.floor(now / GRUNGE_STEP_MS) !== lastGrunge)
 				|| (fx.wiggle !== null && Math.floor(now / WIGGLE_STEP_MS) !== lastWiggle)
-				|| (fx.particles !== null && now - lastParticles >= PARTICLES_FRAME_MS)
-				|| (fx.dof !== null && now - lastDof >= DOF_FRAME_MS);
+				|| (fx.particles !== null && now - lastParticles >= PARTICLES_FRAME_MS);
 		},
 		/** The frame's FX. `drawn`: layers in this frame (renderParticles moves the particles one step for each);
-		 *  `all`: the layers of the scene, back to front, whatever the framing leaves out (the particles' speed, and the
-		 *  path of the focus). */
-		frame(fx: ViewerFx, now: number, drawn: number, all: readonly { index: number; locked: boolean }[]): FrameFx {
-			const total = all.length;
-			// The focus starts on the front layer when the depth of field is turned on.
-			let soft: FrameFx['soft'] = null;
-			if (fx.dof === null) dofSince = 0;
-			else {
-				if (!dofSince) dofSince = now;
-				lastDof = now;
-				const front = [...all].reverse(), free = front.flatMap((l, at) => l.locked ? [] : [at]);
-				const focus = viewerDofFocus((now - dofSince) / 1000, free.length ? free : front.map((_, at) => at));
-				soft = layerIndex => { const at = front.findIndex(l => l.index === layerIndex); return at < 0 ? 0 : viewerDofAmount(at, focus); };
-			}
+		 *  `total`: the layers of the scene, whatever the framing leaves out (the particles' speed). */
+		frame(fx: ViewerFx, now: number, drawn: number, total: number): FrameFx {
 			lastWiggle = Math.floor(now / WIGGLE_STEP_MS);
 			const wiggleFrame = lastWiggle, wiggles = fx.wiggle !== null;
 			let paint: FrameFx['particles'] = null;
@@ -84,7 +70,7 @@ export function createViewerFxRuntime(onAsset: () => void) {
 			return {
 				wiggle: !wiggles ? null : layerIndex => { shapeWiggle(`layer-${layerIndex}`, wiggleFrame, WIGGLE_AMOUNT, 1, false, 1, shift, true); return shift; },
 				particles: paint,
-				soft,
+				soft: fx.dof !== null,
 			};
 		},
 		/** The grunge overlay over the finished frame: one pass, as postProcessing.ts's applyGrunge, with the light texture. */

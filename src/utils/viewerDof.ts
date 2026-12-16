@@ -1,29 +1,32 @@
-// The diorama viewer's light depth of field (v3.31.35): where the focus is and how soft each layer is drawn. The blur
-// itself is made once per layer (viewer/viewerDofBake.ts); a frame only mixes the sharp bitmap and the soft one.
-// Pure: numbers in, numbers out.
-import { dofSweepAt } from '../components/strata/canvas/dofSweep';
+// The diorama viewer's depth of field (v3.31.38): one layer in focus, chosen by whoever looks, and every other one as
+// soft as a lens would draw it. The blur is made once per layer and focus (viewer/viewerDofBake.ts); a frame only draws
+// the bitmap there is. Pure: numbers in, numbers out. (v3.31.35–37 swept the focus through the scene and mixed a sharp
+// bitmap with one soft one: a cross-fade is not a smaller blur, and it showed.)
 
-/** Seconds the focus takes from one layer to the next (CINEMA's «Barrido» default). */
-export const VIEWER_DOF_HOLD = 3;
-/** The blur of a layer fully out of focus, as a share of the screen's short side (device px). */
-export const VIEWER_DOF_BLUR = 0.005;
-// A layer this close to the focus (in layers) is drawn sharp; this far, fully soft. In between, a smooth mix: the
-// neighbours of the layer in focus are only a little soft, so the scene is never all blurred alike.
-const SHARP_WITHIN = 0.25, SOFT_FROM = 2.5;
+/** The blur per unit of |scale ÷ the scale in focus − 1|, as a share of the screen's short side (device px). */
+export const VIEWER_DOF_GAIN = 0.012;
+/** The most a layer is blurred, same unit: far foregrounds stay readable. */
+export const VIEWER_DOF_MAX = 0.016;
+/** Below this many device px a layer is drawn sharp: a blur that small only costs. */
+export const VIEWER_DOF_SHARP_PX = 1.5;
 
 /**
- * The focus at `seconds`, as a position among the layers counted from the front (0 = the front one, fractions = between
- * two): CINEMA's rack focus (dofSweep.ts), front to back and back, slowing down on each stop. `stops`: the positions it
- * visits, front first — the layers that are not pinned: with the focus on a pinned backdrop the whole scene would be
- * out of focus for seconds.
+ * The blur of a layer drawn at `scale` with the focus on the plane drawn at `focusScale`, in device px (0 = sharp).
+ * A lens's circle of confusion grows with |1/d − 1/d₀|, and a layer's scale is focal ÷ its distance: so the blur follows
+ * the difference of the scales — what is in front of the focus goes soft faster than what is behind it, as in a camera.
  */
-export function viewerDofFocus(seconds: number, stops: readonly number[]): number {
-	const at = dofSweepAt(seconds / VIEWER_DOF_HOLD, stops);
-	return at ? at.from + (at.to - at.from) * at.k : 0;
+export function viewerDofRadius(scale: number, focusScale: number, shortSide: number): number {
+	if (!(scale > 0) || !(focusScale > 0)) return 0;
+	const r = Math.min(VIEWER_DOF_MAX, VIEWER_DOF_GAIN * Math.abs(scale / focusScale - 1)) * shortSide;
+	return r < VIEWER_DOF_SHARP_PX ? 0 : r;
 }
 
-/** How soft a layer at `position` is drawn with the focus at `focus`: 0 = sharp … 1 = the soft bitmap alone. */
-export function viewerDofAmount(position: number, focus: number): number {
-	const t = Math.min(1, Math.max(0, (Math.abs(position - focus) - SHARP_WITHIN) / (SOFT_FROM - SHARP_WITHIN)));
-	return t * t * (3 - 2 * t);
+/**
+ * The layer the focus starts on: the one at the drawing's point of interest when it has one (what CINEMA frames), else
+ * the middle of the scene. `layers`: their indices, back to front. @returns one of those indices (0 with none)
+ */
+export function viewerDofStart(layers: readonly number[], poiLayer: number | null): number {
+	if (!layers.length) return 0;
+	const want = poiLayer ?? layers[Math.floor((layers.length - 1) / 2)];
+	return layers.reduce((best, l) => Math.abs(l - want) < Math.abs(best - want) ? l : best, layers[0]);
 }
