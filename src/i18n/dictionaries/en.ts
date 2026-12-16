@@ -748,7 +748,7 @@ export const en: Dictionary = {
 	'modal.welcome.sounds.creditPrefix': 'Sounds by',
 	'modal.welcome.sounds.creditSuffix': '(Pixabay)',
 	'modal.privacy.title': 'Privacy',
-	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. Your drawings are never sent to a server. Your browser keeps the autosave, your preferences, the gallery\'s list of recent files with their thumbnails, and the last drawing you share with the app; none of it leaves your device.',
+	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. Your drawings are never sent to a server. Your browser keeps the autosave, your preferences, the gallery\'s list of recent files with their thumbnails, and the last drawing you share with the app or receive with “Send to phone”; none of it leaves your device. “Send to phone” passes the drawing straight from one device to the other, encrypted: to find each other, both announce themselves on public relays (Nostr) and STUN servers, which see their IP address but not the drawing.',
 
 	// Bug report email (dinámico)
 	'modal.tour.title': 'Diorame inside out (2 min)',
@@ -845,6 +845,32 @@ export const en: Dictionary = {
 	'viewer.error.tooBig': 'The file is over 50 MB. Tap to dismiss.',
 	'toast.share.lost': 'The shared file did not arrive because Diorame was already open. Drop the file on this window to open it.',
 	'viewer.error.shared': 'The shared file did not arrive. Open it with the open button. Tap to dismiss.',
+
+	// "Send to phone" (v3.31.49)
+	'viewer.send.button': 'Send to phone',
+	'viewer.send.qrAlt': 'QR code to open this drawing on another device',
+	'viewer.send.preparing': 'Preparing the drawing…',
+	'viewer.send.waiting': 'Scan the code with the camera of your phone or tablet. The drawing opens there, in the viewer.',
+	'viewer.send.sending': 'Sending… {percent}%',
+	'viewer.send.sent': 'Sent. The code still works for another device.',
+	'viewer.send.failed': 'It did not arrive whole. Scan the code again.',
+	'viewer.send.offline': 'The other device has no way to find this one. Check this computer\'s internet connection.',
+	'viewer.send.tooBig': 'The drawing is over 50 MB and cannot be sent this way.',
+	'viewer.send.unsupported': 'This browser is too old to send: it takes Chrome 119, Firefox 121 or Safari 17.4.',
+	'viewer.send.size': '{size} MB. On mobile data it takes much longer than on Wi-Fi.',
+	'viewer.send.private': 'It goes straight from this device to the other, encrypted. It never passes through a Diorame server.',
+	'viewer.send.planB': 'If it does not connect: save the drawing, pass the file to the other device and open it there with “Open your .dior”.',
+	'viewer.send.unavailable': 'This feature could not be loaded. It happens when Diorame was updated while this page was open, or with no connection.',
+	'viewer.receive.connecting': 'Looking for the device that sends the drawing…',
+	'viewer.receive.receiving': 'Receiving the drawing… {percent}%',
+	'viewer.receive.noPeer': 'I could not find the sending device. Check that the code is still on its screen and that both are online.',
+	'viewer.receive.lost': 'The connection dropped before the end. Keep this screen open while the drawing arrives.',
+	'viewer.receive.damaged': 'The drawing did not arrive well.',
+	'viewer.receive.newer': 'This page is older than the Diorame that sends. Reload it and scan the code again.',
+	'viewer.receive.noRoom': 'This link is missing a part. Scan the code again.',
+	'viewer.receive.unsupported': 'This browser is too old to receive the drawing: it takes iOS 17.4 or Chrome 119.',
+	'viewer.receive.retry': 'Try again',
+	'viewer.receive.planB': 'You can also pass the .dior file to this device and open it here.',
 
 	// Onboarding overlay
 	'modal.onboarding.header': 'Welcome to Diorame',

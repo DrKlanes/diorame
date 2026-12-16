@@ -14,11 +14,14 @@ import { NO_FX_PICK, type ViewerFxPick } from '../../../utils/viewerFx';
 import { viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
 import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
-import { SHARED_DIOR, forgetSharedDior, isSharedLaunch, readSharedDior } from '../../../utils/sharedDior';
+import { SHARED_DIOR, forgetSharedDior, isSharedLaunch, keepSharedDior, readSharedDior } from '../../../utils/sharedDior';
+import { isReceiveLaunch, receiveRoomOf } from '../../../utils/sendDior';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
 import { createWakeKeeper } from './wakeKeeper';
+import { CHIP, ROUND, SOLID } from './viewerStyles';
+import { ReceiveDior, SendPanel } from '../send/sendLazy';
 
 const clampMm = (mm: number) => Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FOCAL_MM.max, mm));
 // The lens a drawing opens with (utils/viewerLens.ts), always inside the viewer's range: the slider used to show 100 mm
@@ -66,13 +69,6 @@ const CAN_SHAPE = typeof CSS !== 'undefined' && CSS.supports('width', '1cqw');
 
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shared';
 
-const CHIP: React.CSSProperties = {
-	display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, padding: '0 16px', border: 0,
-	borderRadius: 999, font: "600 14px 'Manrope', system-ui, sans-serif", color: '#fff', background: 'rgba(20,20,20,0.72)',
-	backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', cursor: 'pointer',
-};
-const ROUND: React.CSSProperties = { ...CHIP, width: 44, padding: 0 };
-const SOLID: React.CSSProperties = { ...CHIP, color: '#111', background: '#fff' };
 const SHAPE_BAR: React.CSSProperties = {
 	position: 'absolute', display: 'flex', flexDirection: 'column', gap: 4, padding: 4, borderRadius: 24,
 	background: 'rgba(20,20,20,0.72)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
@@ -116,14 +112,18 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const ratio = SHAPES.find(s => s.key === shape)!.ratio;
 	const phoneUpright = usePhoneUpright();
 	const iconsOnly = phoneUpright || shape === 'phone';
+	// «Enviar al móvil» (v3.31.49, send/): the computer shows a QR code over its own drawing; the phone that scans it
+	// opens this page asked to receive, and waits for the drawing instead of loading the example.
+	const [sendOpen, setSendOpen] = useState(false);
+	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(window.location.search));
 
 	useEffect(() => {
 		let disposed = false;
-		// Without a drawing of the editor's: the file shared to the installed app (utils/sharedDior.ts), the scene the
-		// address names (?ver=<name>), or the example.
+		// Without a drawing of the editor's: the one a computer is about to send (`receiving`), the file shared to the
+		// installed app (utils/sharedDior.ts), the scene the address names (?ver=<name>), or the example.
 		const shared = viewerSceneOf(window.location.search);
 		const fromShare = !project && isSharedLaunch(window.location.search);
-		analytics.viewerOpened(project ? 'editor' : fromShare ? 'shared' : viewerSceneNameOf(window.location.search) ?? 'example');
+		analytics.viewerOpened(project ? 'editor' : receiving ? 'sent' : fromShare ? 'shared' : viewerSceneNameOf(window.location.search) ?? 'example');
 		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS, mouseLooks: !canTilt }, {
 			onBaked: scene => {
 				setReady(true);
@@ -146,13 +146,15 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		});
 		engineRef.current = engine;
 		if (project) engine.load(project, focalLength === null ? lensOf(project) : mmToFl(clampMm(flToMm(focalLength))), null);
+		// Nothing to prepare yet: <ReceiveDior> says how the wait goes.
+		else if (receiving) setReady(true);
 		else if (fromShare) readSharedDior()
 			.then(async got => {
 				if (disposed || loads.current !== 0) return;
 				// Nothing came (Chrome for Android dropped shared files for a while, crbug 561685220): say so; «Open» is right there.
 				if (got.kind !== 'file') { setReady(true); setError(got.kind === 'tooBig' ? 'viewer.error.tooBig' : 'viewer.error.shared'); return; }
 				const drawing = await parseDior(got.bytes);
-				if (!disposed && loads.current === 0) engine.load(drawing, lensOf(drawing), null);
+				if (!disposed && loads.current === 0) engine.load(drawing, got.focalMm === null ? lensOf(drawing) : mmToFl(clampMm(got.focalMm)), null);
 			})
 			// Not a drawing: it is not kept for the next visit either.
 			.catch(() => { void forgetSharedDior(); if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
@@ -176,10 +178,15 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		}, 300);
 		const onHide = () => { if (document.visibilityState !== 'visible') wake.release(); };
 		document.addEventListener('visibilitychange', onHide);
+		// Another code scanned into a page that still has the address of the first: only what follows the # changes, and
+		// the page would not start over by itself.
+		const onRoom = () => { if (!project && isReceiveLaunch(window.location.search)) window.location.reload(); };
+		window.addEventListener('hashchange', onRoom);
 		return () => {
 			disposed = true;
 			window.clearInterval(poll);
 			document.removeEventListener('visibilitychange', onHide);
+			window.removeEventListener('hashchange', onRoom);
 			tilt.stop();
 			wake.release();
 			engine.dispose();
@@ -187,24 +194,39 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		};
 	}, [tilt, wake]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	const openFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		e.target.value = '';
-		if (!file) return;
-		if (file.size > MAX_BYTES) { setError('viewer.error.tooBig'); return; }
+	// A drawing from outside: a file picked, or one sent from another device (`mm`: the lens it was being looked through).
+	// True when it is the one on screen.
+	const show = async (bytes: () => ArrayBuffer | Promise<ArrayBuffer>, mm: number | null = null): Promise<boolean> => {
 		const mine = ++loads.current;
+		setReceiving(false);
 		setError(null);
 		setReady(false);
 		try {
-			const project = await parseDior(await file.arrayBuffer());
-			if (mine !== loads.current) return;
+			const drawing = await parseDior(await bytes());
+			if (mine !== loads.current) return false;
 			setFocalMm(null);
-			engineRef.current?.load(project, lensOf(project), null);
+			engineRef.current?.load(drawing, mm === null ? lensOf(drawing) : mmToFl(clampMm(mm)), null);
+			return true;
 		} catch {
-			if (mine !== loads.current) return;
+			if (mine !== loads.current) return false;
 			setReady(true);
 			setError('viewer.error.open');
+			return false;
 		}
+	};
+	const openFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0];
+		e.target.value = '';
+		if (!file) return;
+		// A file picked instead of waiting for the one being sent.
+		setReceiving(false);
+		if (file.size > MAX_BYTES) { setError('viewer.error.tooBig'); return; }
+		void show(() => file.arrayBuffer());
+	};
+	// Kept as a shared file is: reloading the page, or coming back to a tab the phone had dropped, opens it again. The
+	// address stops naming the room.
+	const onReceived = async (json: ArrayBuffer, mm: number | null) => {
+		if (await show(() => json, mm) && await keepSharedDior(json, mm)) window.history.replaceState(null, '', SHARED_DIOR.action);
 	};
 	// First statement of the tap: iOS only shows its dialog from here.
 	const motionOn = () => { motionAsked.current = true; void tilt.request().then(setStatus); };
@@ -219,10 +241,10 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 
 	useEffect(() => {
 		if (!onClose) return;
-		const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+		const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (sendOpen) setSendOpen(false); else onClose(); };
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [onClose]);
+	}, [onClose, sendOpen]);
 
 	// Another shape: the window is laid out first, then the drawing opens in it as it would on that device.
 	useEffect(() => {
@@ -251,6 +273,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					<span style={{ ...CHIP, cursor: 'default' }}>{t('viewer.loading')}</span>
 				</div>
 			)}
+			{receiving && <ReceiveDior room={receiveRoomOf(window.location.hash)} onDrawing={onReceived} onOpenFile={() => fileRef.current?.click()} />}
 			{error && (
 				<div style={{ position: 'absolute', left: 16, right: 16, top: '46%', textAlign: 'center' }}>
 					<button type="button" style={{ ...SOLID, height: 'auto', padding: '12px 18px' }} onClick={() => setError(null)}>{t(error)}</button>
@@ -333,6 +356,13 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					))}
 				</div>
 			)}
+			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
+			{controls && project && onClose && (
+				<button type="button" onClick={() => setSendOpen(true)} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 212 : 16}px)` }}>
+					<Ico name="qr-code" size={18} />{t('viewer.send.button')}
+				</button>
+			)}
+			{sendOpen && project && <SendPanel project={project} focalMm={focalMm} onClose={() => setSendOpen(false)} />}
 		</div>
 	);
 }

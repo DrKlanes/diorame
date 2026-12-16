@@ -283,6 +283,9 @@ export const ICONS: Record<string, string> = {
 	'phone':
 		`<rect width="10" height="18" x="7" y="3" rx="2"/>` +
 		`<circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none"/>`,
+	'qr-code':
+		`<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/>` +
+		`<path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1"/>`,
 	'phone-wide':
 		`<rect width="18" height="10" x="3" y="7" rx="2"/>` +
 		`<circle cx="17.5" cy="12" r="1" fill="currentColor" stroke="none"/>`,
@@ -404,7 +407,7 @@ export const ICON_SECTIONS: Record<string, string[]> = {
 	'Drawing Tools':       ['brush', 'eraser', 'blob', 'text', 'move', 'symmetry', 'smooth', 'organic', 'draw-behind', 'draw-inside', 'rotate', 'pen', 'line-tapered', 'line-uniform', 'line-ink'],
 	'File Operations':     ['new', 'open', 'save', 'export', 'undo', 'redo'],
 	'Layer Panel':         ['eye', 'eye-off', 'layers', 'duplicate', 'merge-down', 'trash', 'arrow-up', 'arrow-down', 'opacity', 'plus-layer', 'drag', 'blend-normal', 'layer-image', 'image-wand'],
-	'Custom Additions':    ['align-left', 'align-center', 'align-right', 'lock', 'unlock', 'pin', 'pin-off', 'flip-horizontal', 'maximize', 'minimize', 'cloud-fog', 'globe', 'scan-line', 'zoom-in', 'target', 'loader', 'monitor', 'tablet', 'phone', 'phone-wide', 'tablet-wide', 'sparkles', 'guide', 'format-frame', 'info', 'check', 'x', 'plus', 'hand', 'move-vertical', 'move-horizontal', 'aperture', 'wand', 'tornado', 'image'],
+	'Custom Additions':    ['align-left', 'align-center', 'align-right', 'lock', 'unlock', 'pin', 'pin-off', 'flip-horizontal', 'maximize', 'minimize', 'cloud-fog', 'globe', 'scan-line', 'zoom-in', 'target', 'loader', 'monitor', 'tablet', 'phone', 'qr-code', 'phone-wide', 'tablet-wide', 'sparkles', 'guide', 'format-frame', 'info', 'check', 'x', 'plus', 'hand', 'move-vertical', 'move-horizontal', 'aperture', 'wand', 'tornado', 'image'],
 	'Animation':           ['play', 'pause', 'film', 'bounce', 'frame-back', 'frame-fwd', 'anim-loop', 'anim-pingpong', 'onion'],
 	'Depth':               ['depth-on', 'depth-off'],
 	'Brand':               ['kofi'],

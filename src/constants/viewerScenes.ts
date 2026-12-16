@@ -22,6 +22,10 @@ export const VIEWER_SCENES: Readonly<Record<string, ViewerSceneEntry>> = {
 	'diorama-3d': { url: '/viewer/diorama-3d.json' },
 };
 
+/** True when a page address opens the connection test of «Enviar al móvil»: `?conexion=1`, and only that value
+ *  (`conexion=recibir` goes with `?ver` and is the viewer asked to receive, utils/sendDior.ts). App.tsx asks this first. */
+export const isConnectionTestLaunch = (search: string): boolean => new URLSearchParams(search).get('conexion') === '1';
+
 /** True when a page address opens the diorama viewer (`?ver`, with or without a value): App.tsx routes on this. */
 export const isViewerAddress = (search: string): boolean => new URLSearchParams(search).has('ver');
 

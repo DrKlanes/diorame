@@ -53,13 +53,20 @@ export type DioramEventMap = {
 	/**
 	 * Visor de diorama (v3.31.32). opened: se abrió, y con qué. `scene` es un enumerado de la app, nunca el
 	 * nombre de un archivo: 'editor' (el dibujo en curso, botón «Diorama»), 'example' (la escena de ejemplo:
-	 * ?ver=1, pantalla de móvil, bienvenida), 'shared' (un .dior compartido a la app instalada, v3.31.45) o el nombre de
+	 * ?ver=1, pantalla de móvil, bienvenida), 'shared' (un .dior compartido a la app instalada, v3.31.45), 'sent' (la
+	 * página abierta desde el código de «Enviar al móvil», v3.31.49) o el nombre de
 	 * una escena de constants/viewerScenes.ts (?ver=<nombre>).
 	 * motion: cómo acabó pulsar «Activar movimiento», una vez por pulsación: `granted` (llegó la primera lectura
 	 * del sensor), `denied`, `nodata` (permiso dado y el sensor no envía nada) o `unsupported`.
 	 */
 	viewer_opened: { scene: string };
 	viewer_motion: { status: 'granted' | 'denied' | 'nodata' | 'unsupported' };
+	/**
+	 * «Enviar al móvil» (v3.31.49), en el dispositivo que recibe, una vez por intento: `done` (el dibujo llegó entero),
+	 * `noPeer` (no encontró al que envía), `lost` (se cortó a medias), `damaged`, `newer` (envía un Diorame más nuevo),
+	 * `noRoom` (enlace sin sala) o `unsupported` (navegador demasiado antiguo). Mide si los relés públicos siguen valiendo.
+	 */
+	viewer_received: { status: 'done' | 'noPeer' | 'lost' | 'damaged' | 'newer' | 'noRoom' | 'unsupported' };
 
 	/** Primer trazo de la sesión. EVENTO CLAVE: mide activación real. */
 	first_stroke: { tool: string; seconds_to_first_stroke: number };

@@ -11,7 +11,7 @@ import { TimelapseProgressV2 } from './components/strata/modals/TimelapseProgres
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
-import { isViewerAddress } from './constants/viewerScenes';
+import { isConnectionTestLaunch, isViewerAddress } from './constants/viewerScenes';
 import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave, AUTOSAVE_KEY } from './hooks/useAutoSave';
 import { useMarkerPrewarm } from './hooks/useMarkerPrewarm';
@@ -264,7 +264,7 @@ export default function App() {
   if (new URLSearchParams(window.location.search).get('tilt') === '1') {
     return <React.Suspense fallback={null}><TiltSpike /></React.Suspense>;
   }
-  if (new URLSearchParams(window.location.search).get('conexion') === '1') {
+  if (isConnectionTestLaunch(window.location.search)) {
     return <React.Suspense fallback={null}><ConnectionTest /></React.Suspense>;
   }
   if (isViewerAddress(window.location.search)) {

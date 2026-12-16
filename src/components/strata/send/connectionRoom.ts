@@ -4,12 +4,8 @@
 // secret of the link: a relay only ever sees its hash [checked in @trystero-p2p/core 0.27.0, crypto.mjs `genKey`].
 import { joinRoom as joinNostr, getRelaySockets as nostrSockets, type MessageAction, type Room } from 'trystero';
 import { joinRoom as joinTorrent, getRelaySockets as torrentSockets } from '@trystero-p2p/torrent';
-import { pathOf, type SendInfo, type SendRow, type SendStrategy, type SendTransfer } from '../../../utils/sendLink';
+import { SEND_APP_ID as APP_ID, pathOf, type SendInfo, type SendRow, type SendStrategy, type SendTransfer } from '../../../utils/sendLink';
 
-/** A name of Diorame's own: on public relays the rooms of every app share one space. The Nostr strategy also picks
- *  its relays from it (5 of ~30, shuffled by this name): the real feature keeps this name, or the test does not
- *  stand for it [checked in @trystero-p2p/nostr 0.27.0]. */
-const APP_ID = 'diorame.dumaker.com/enviar-prueba';
 const STRATEGY = {
 	nostr: { join: joinNostr, sockets: nostrSockets },
 	torrent: { join: joinTorrent, sockets: torrentSockets },

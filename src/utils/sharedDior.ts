@@ -11,8 +11,11 @@ export const SHARED_DIOR = {
 	maxBytes: 50 * 1024 * 1024,
 } as const;
 
+const FOCAL_HEADER = 'X-Dior-Focal-Mm';
+
 export type SharedDior =
-	| { kind: 'file'; bytes: ArrayBuffer }
+	/** `focalMm`: the lens it was sent with («Enviar al móvil»); null for a shared file, which opens with its own. */
+	| { kind: 'file'; bytes: ArrayBuffer; focalMm: number | null }
 	| { kind: 'tooBig' }
 	/** Nothing kept: the share brought no file, or the page was opened by hand. */
 	| { kind: 'none' };
@@ -27,9 +30,25 @@ export async function readSharedDior(storage: CacheStorage | undefined = globalT
 		if (!kept) return { kind: 'none' };
 		if (kept.headers.get('X-Dior-Too-Big')) return { kind: 'tooBig' };
 		const bytes = await kept.arrayBuffer();
-		return bytes.byteLength === 0 ? { kind: 'none' } : { kind: 'file', bytes };
+		const mm = Number(kept.headers.get(FOCAL_HEADER));
+		return bytes.byteLength === 0 ? { kind: 'none' } : { kind: 'file', bytes, focalMm: Number.isFinite(mm) && mm > 0 ? mm : null };
 	} catch {
 		return { kind: 'none' };
+	}
+}
+
+/** Keeps a drawing that arrived another way («Enviar al móvil», v3.31.49) in the same slot, with the lens it was sent
+ *  with: reloading the page, or coming back to a tab the phone had dropped, opens it again at `SHARED_DIOR.action`, as it
+ *  was. False when the browser keeps nothing. */
+export async function keepSharedDior(bytes: ArrayBuffer, focalMm: number | null, storage: CacheStorage | undefined = globalThis.caches): Promise<boolean> {
+	try {
+		if (bytes.byteLength === 0 || bytes.byteLength > SHARED_DIOR.maxBytes) return false;
+		const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
+		if (focalMm !== null) headers[FOCAL_HEADER] = String(focalMm);
+		await (await storage!.open(SHARED_DIOR.cache)).put(SHARED_DIOR.key, new Response(bytes, { headers }));
+		return true;
+	} catch {
+		return false;
 	}
 }
 

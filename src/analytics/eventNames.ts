@@ -41,6 +41,7 @@ const SUFFIX: { [K in DioramEventName]: Suffix<K> } = {
 	mobile_landing_opened: () => '',
 	viewer_opened: p => slug(p.scene),
 	viewer_motion: p => slug(p.status),
+	viewer_received: p => slug(p.status),
 	first_stroke: p => slug(p.tool),
 	stroke_milestone: p => slug(p.strokes),
 	layer_added: () => '',

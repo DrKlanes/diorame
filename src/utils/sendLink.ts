@@ -22,6 +22,12 @@ export const SEND_TIMES = {
 } as const;
 export const SEND_PAYLOAD_BYTES = 4 * 1024 * 1024;
 
+/** A name of Diorame's own: on public relays the rooms of every app share one space. The Nostr strategy also picks
+ *  its relays from it (5 of ~30, shuffled by this name) [checked in @trystero-p2p/nostr 0.27.0]. The test and the
+ *  feature (v3.31.49, send/sendRoom.ts) share it on purpose: what was measured is what is used. The «prueba» in it
+ *  is only a name now: changing it changes the relays. */
+export const SEND_APP_ID = 'diorame.dumaker.com/enviar-prueba';
+
 /** One stay in a room, as the device that was in it measured it. */
 export type SendRow = {
 	/** `lobby`: the first meeting. `plan`: an attempt of the series. `home`: back to the first room after a miss. */

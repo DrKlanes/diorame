@@ -65,13 +65,18 @@ export const analytics = {
 		track('mobile_link_copied', { lang });
 	},
 
-	/** El visor de diorama se abrió: 'editor', 'example', 'shared' (un .dior compartido a la app instalada) o el nombre de una escena por enlace. */
+	/** El visor de diorama se abrió: 'editor', 'example', 'shared' (un .dior compartido a la app instalada), 'sent' (abierto desde el código de «Enviar al móvil») o el nombre de una escena por enlace. */
 	viewerOpened(scene: string): void {
 		track('viewer_opened', { scene });
 	},
 
 	viewerMotion(status: DioramEventMap['viewer_motion']['status']): void {
 		track('viewer_motion', { status });
+	},
+
+	/** «Enviar al móvil», en el dispositivo que recibe: cómo acabó cada intento. */
+	viewerReceived(status: DioramEventMap['viewer_received']['status']): void {
+		track('viewer_received', { status });
 	},
 
 	mobileVideoOpened(lang: string): void {

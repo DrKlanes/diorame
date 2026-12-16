@@ -20,6 +20,8 @@ describe('goatEventName', () => {
 		expect(goatEventName('viewer_opened', { scene: 'diorama-3d' })).toBe('app_viewer_opened/diorama-3d');
 		expect(goatEventName('viewer_opened', { scene: 'editor' })).toBe('app_viewer_opened/editor');
 		expect(goatEventName('viewer_motion', { status: 'denied' })).toBe('app_viewer_motion/denied');
+		expect(goatEventName('viewer_opened', { scene: 'sent' })).toBe('app_viewer_opened/sent');
+		expect(goatEventName('viewer_received', { status: 'noPeer' })).toBe('app_viewer_received/noPeer');
 	});
 
 	it('no envía el evento duplicado', () => {
