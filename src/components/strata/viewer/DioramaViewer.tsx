@@ -1,7 +1,7 @@
 // The diorama viewer (v3.31.15): a .dior to look into, not to draw on. The layers answer to the device's motion sensor
 // (or to a finger where there is none); pinch and two fingers frame it, a slider changes the lens. Phones open it from
-// the screen that tells them the editor is not for them; any device opens it with ?ver=1. Its own lazy chunk, outside
-// the editor: it reads no state and writes none (docs/mobile-parallax-investigacion.md, phase 1).
+// the screen that tells them the editor is not for them; any device opens it with ?ver=1, and a scene by name with
+// ?ver=<name> (constants/viewerScenes.ts). Its own lazy chunk, outside the editor: it reads no state and writes none (docs/mobile-parallax-investigacion.md, phase 1).
 import { useEffect, useRef, useState } from 'react';
 import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
@@ -9,14 +9,13 @@ import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { viewerLens } from '../../../utils/viewerLens';
+import { hasViewerFx } from '../../../utils/viewerFx';
+import { viewerSceneOf } from '../../../constants/viewerScenes';
 import { diorAccept } from '../../../utils/appleTouch';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
 import { createWakeKeeper } from './wakeKeeper';
 
-const EXAMPLE = '/examples/diorame_onboarding.dior';
-// How the example opens: close on the wizard, with a long lens. Framed by Moisés on device (15 Dec 2026), iPad landscape
-// and Pixel 8a portrait, from the «abre:» line of ?tilt=1. The screen's shape at load picks one.
 const clampMm = (mm: number) => Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FOCAL_MM.max, mm));
 // The lens a drawing opens with (utils/viewerLens.ts), always inside the viewer's range: the slider used to show 100 mm
 // for a 24 mm project while the scene was drawn at 24 (v3.31.27).
@@ -24,10 +23,6 @@ const lensOf = (project: DiorProject): number => {
 	const s = stateOf(project);
 	return mmToFl(clampMm(flToMm(viewerLens({ drawing: false, cinematicType: s.cinematicType, focalLength: s.focalLength }))));
 };
-const EXAMPLE_OPENS = {
-	landscape: { zoom: 3.24, x: 0.613, y: 0.702, focalMm: 600 },
-	portrait:  { zoom: 2.19, x: 0.624, y: 0.651, focalMm: 382 },
-} as const;
 const MAX_BYTES = 50 * 1024 * 1024;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
 
@@ -74,31 +69,39 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [framed, setFramed] = useState(false);
 	const [focalMm, setFocalMm] = useState<number | null>(null);
 	const [dark, setDark] = useState(false);
+	// The drawing's own FX (utils/viewerFx.ts): on, unless the system asks for less motion. One switch, no panel.
+	const [hasFx, setHasFx] = useState(false);
+	const [fxOn, setFxOn] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 	const iconsOnly = usePhoneUpright();
 
 	useEffect(() => {
 		let disposed = false;
+		// Without a drawing of the editor's: the scene the address names (?ver=<name>), or the example.
+		const shared = viewerSceneOf(window.location.search);
 		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS }, {
 			onBaked: scene => {
 				setReady(true);
 				setDark(scene.dark);
+				setHasFx(hasViewerFx(engine.fx));
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
-			onError: () => { setReady(true); setError('viewer.error.open'); },
+			onError: () => { setReady(true); setHasFx(false); setError('viewer.error.open'); },
 			onFramed: setFramed,
 			onMove: () => { if (tilt.reading.status === 'granted') wake.poke(); },
 			onTap: () => setControls(c => !c),
 			onDoubleTap: () => { engine.recalibrate(); engine.resetFraming(); },
 		});
 		engineRef.current = engine;
+		engine.setFxOn(fxOn);
 		if (project) engine.load(project, focalLength === null ? lensOf(project) : mmToFl(clampMm(flToMm(focalLength))), null);
-		else fetch(EXAMPLE)
+		else fetch(shared.url)
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
 			.then(parseDior)
 			.then(project => {
 				if (disposed || loads.current !== 0) return;
-				const opens = EXAMPLE_OPENS[window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'];
-				engine.load(project, mmToFl(opens.focalMm), null, opens);
+				const opens = shared.opens?.[window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'];
+				if (opens) engine.load(project, mmToFl(opens.focalMm), null, opens);
+				else engine.load(project, lensOf(project), null);
 			})
 			.catch(() => { if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.
@@ -153,6 +156,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		return () => window.removeEventListener('keydown', onKey);
 	}, [onClose]);
 
+	const toggleFx = () => { setFxOn(!fxOn); engineRef.current?.setFxOn(!fxOn); };
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
@@ -187,6 +191,11 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						{framed && (
 							<button type="button" aria-label={t('viewer.resetFraming')} title={t('viewer.resetFraming')} onClick={() => engineRef.current?.resetFraming()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
 								<Ico name="maximize" size={18} />{!iconsOnly && t('viewer.resetFraming')}
+							</button>
+						)}
+						{hasFx && (
+							<button type="button" aria-label={t(fxOn ? 'viewer.fx.off' : 'viewer.fx.on')} title={t(fxOn ? 'viewer.fx.off' : 'viewer.fx.on')} onClick={toggleFx} style={{ ...ROUND, pointerEvents: 'auto', opacity: fxOn ? 1 : 0.55 }}>
+								<Ico name="sparkles" size={20} />
 							</button>
 						)}
 						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} title={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>

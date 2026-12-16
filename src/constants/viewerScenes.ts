@@ -1,0 +1,29 @@
+// The scenes the diorama viewer opens by name (v3.31.30): diorame.dumaker.com/?ver=<name>, a link to share. Each is a
+// .dior served from public/ (as .json: the host compresses it on the way, 3.3 MB travel as ~0.8). A name that is not here
+// opens the example, as ?ver=1 does. Adding one: the file in public/viewer/ and a line here.
+export type ViewerOpens = { zoom: number; x: number; y: number; focalMm: number };
+export type ViewerSceneEntry = {
+	url: string;
+	/** How it opens, by the screen's shape at load; absent = the whole scene with the drawing's own lens. */
+	opens?: { landscape: ViewerOpens; portrait: ViewerOpens };
+};
+
+// How the example opens: close on the wizard, with a long lens. Framed by Moisés on device (15 Dec 2026), iPad landscape
+// and Pixel 8a portrait, from the «abre:» line of ?tilt=1.
+export const EXAMPLE_SCENE: ViewerSceneEntry = {
+	url: '/examples/diorame_onboarding.dior',
+	opens: {
+		landscape: { zoom: 3.24, x: 0.613, y: 0.702, focalMm: 600 },
+		portrait:  { zoom: 2.19, x: 0.624, y: 0.651, focalMm: 382 },
+	},
+};
+
+export const VIEWER_SCENES: Readonly<Record<string, ViewerSceneEntry>> = {
+	'diorama-3d': { url: '/viewer/diorama-3d.json' },
+};
+
+/** The scene a page address asks for (its `?ver=` value). */
+export function viewerSceneOf(search: string): ViewerSceneEntry {
+	const name = (new URLSearchParams(search).get('ver') ?? '').toLowerCase();
+	return Object.prototype.hasOwnProperty.call(VIEWER_SCENES, name) ? VIEWER_SCENES[name] : EXAMPLE_SCENE;
+}

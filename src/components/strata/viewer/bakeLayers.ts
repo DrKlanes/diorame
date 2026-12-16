@@ -61,6 +61,8 @@ type Box = { minX: number; minY: number; maxX: number; maxY: number };
 type Frame = { inputs: ParallaxLayerIn[]; boxes: Map<number, Box>; optics: ParallaxOptics; cx: number; cy: number; o: BakeOptions; rest: ParallaxBox | null };
 
 const INK_PAD = 48;                  // drawing units around a layer's box: stroke width and ink texture
+/** Device px baked beyond the window on every side: the most the stop-motion wiggle moves a layer (viewerFxDraw.ts). */
+const WIGGLE_PAD = 5;
 const MAX_SIDE = 4096;
 
 const layerIndexOf = (z: number) => Math.round(Math.abs(z / BASE_DEPTH_STEP));
@@ -162,7 +164,8 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	for (const l of parallax.layers) {
 		const bb = boxes.get(l.index * -BASE_DEPTH_STEP)!, c = centreOf(l);
 		// What the screen can ever show of this layer, in its own units: the window at rest plus the eye's travel.
-		const hw = o.whole ? Infinity : o.width / (2 * l.scale * fit) + parallax.margin(l) * o.reach, hh = o.whole ? Infinity : o.height / (2 * l.scale * fit) + parallax.margin(l) * o.reach;
+		// + WIGGLE_PAD: the viewer's wiggle shifts a layer a few px, and a layer that never moves has no margin of its own.
+		const hw = o.whole ? Infinity : (o.width / 2 + WIGGLE_PAD) / (l.scale * fit) + parallax.margin(l) * o.reach, hh = o.whole ? Infinity : (o.height / 2 + WIGGLE_PAD) / (l.scale * fit) + parallax.margin(l) * o.reach;
 		const mx = c.x + viewX / l.scale, my = c.y + viewY / l.scale;
 		const x0 = Math.max(bb.minX - INK_PAD, mx - hw), x1 = Math.min(bb.maxX + INK_PAD, mx + hw);
 		const y0 = Math.max(bb.minY - INK_PAD, my - hh), y1 = Math.min(bb.maxY + INK_PAD, my + hh);

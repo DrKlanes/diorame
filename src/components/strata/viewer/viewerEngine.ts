@@ -7,6 +7,11 @@ import { bakeScene, refocus, releaseScene, type BakedScene } from './bakeLayers'
 import { drawViewerFrame } from './drawViewerFrame';
 import { attachViewerGestures, type ViewerFraming } from './viewerGestures';
 import { VIEWER_PARALLAX } from '../../../constants/viewerParallax';
+import { stateOf } from '../canvas/diorRender';
+import { initialState } from '../../../constants/initialState';
+import type { AppState } from '../../../types/strataTypes';
+import { NO_VIEWER_FX, viewerFxOf, type ViewerFx } from '../../../utils/viewerFx';
+import { createViewerFxRuntime } from './viewerFxDraw';
 
 export type ViewerSettings = {
 	amplitude: number; convergence: number;
@@ -53,6 +58,9 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	// Every layer entire, smaller: what is drawn while the framing moves, before the bake at the new framing lands.
 	let whole: BakedScene | null = null, wholeKey = '';
 	let dark: boolean | null = null, focal: number | null = null;
+	// The drawing's own FX that the viewer can play (utils/viewerFx.ts), and whether the person wants them.
+	let fx: ViewerFx = NO_VIEWER_FX, fxOn = false;
+	const fxRuntime = createViewerFxRuntime(() => { dirty = true; });
 	let view: ViewerFraming = REST, bakedView: ViewerFraming = REST;
 	let opening = WHOLE_SCENE, opened = false;
 	let bakeId = 0, raf = 0, disposed = false, timer = 0, dirty = true, lastX = 9, lastY = 9, seenAngle = -1;
@@ -113,12 +121,16 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		stats.eyeX = ex; stats.eyeY = ey;
 		if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) stats.turns++; seenAngle = r.screenAngle; }
 		const eyeMoved = Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4;
-		if (!scene || !(dirty || eyeMoved)) return;
+		const playing = fxOn ? fx : NO_VIEWER_FX;
+		const fxDue = fxRuntime.due(playing, now);
+		if (!scene || !(dirty || eyeMoved || fxDue)) return;
 		const t0 = performance.now();
 		const live = view.zoom / bakedView.zoom, shadowReach = Math.min(canvas.width, canvas.height) * 0.012;
 		const moved = view.zoom !== bakedView.zoom || view.x !== bakedView.x || view.y !== bakedView.y;
-		if (moved && whole) drawViewerFrame(ctx, buffer, whole, { x: ex, y: ey }, shadowReach, view);
-		else drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, shadowReach, { zoom: live, x: view.x - bakedView.x * live, y: view.y - bakedView.y * live });
+		const frameFx = fxRuntime.frame(playing, now, (moved && whole ? whole : scene).layers.length);
+		if (moved && whole) drawViewerFrame(ctx, buffer, whole, { x: ex, y: ey }, shadowReach, view, frameFx);
+		else drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, shadowReach, { zoom: live, x: view.x - bakedView.x * live, y: view.y - bakedView.y * live }, frameFx);
+		fxRuntime.grunge(ctx, playing, now);
 		stats.drawMs = performance.now() - t0;
 		stats.drawMsMax = Math.max(stats.drawMsMax, stats.drawMs);
 		stats.draws++;
@@ -174,6 +186,10 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		/** A project to look at. `focalLength`: null = its own lens; `theme`: null = its own; `opens`: null = the whole scene. */
 		load(next: DiorProject, focalLength: number | null = null, theme: boolean | null = dark, opens: ViewerOpening | null = null) {
 			project = next;
+			// stateOf() switches every FX off (it draws as DRAW does): the switches come from the file, the values from the loaded state.
+			const saved = next.postProcessingEnabled && typeof next.postProcessingEnabled === 'object' ? next.postProcessingEnabled as Partial<AppState['postProcessingEnabled']> & { grungeOverlay?: boolean } : {};
+			// `grungeOverlay`: the switch's name in old files (LOAD_PROJECT migrates it the same way).
+			fx = viewerFxOf({ ...stateOf(next), postProcessingEnabled: { ...initialState.postProcessingEnabled, ...saved, grunge: saved.grunge ?? saved.grungeOverlay ?? false } });
 			focal = focalLength;
 			dark = theme;
 			opening = opens ?? WHOLE_SCENE;
@@ -192,6 +208,10 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			if (whole) whole = refocus(whole, focal);
 			bakeSoon(350);
 		},
+		/** The FX of the project on screen that the viewer can play. */
+		get fx(): ViewerFx { return fx; },
+		/** Off until asked: the viewer turns them on, the measuring page (?tilt=1) keeps its baseline. */
+		setFxOn(on: boolean) { fxOn = on; dirty = true; },
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
 		recalibrate,
@@ -205,6 +225,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			releaseScene(scene); releaseScene(whole);
 			scene = whole = null;
 			buffer.width = buffer.height = 0;
+			fxRuntime.dispose();
 		},
 	};
 }

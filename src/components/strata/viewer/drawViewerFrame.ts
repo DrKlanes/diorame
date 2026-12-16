@@ -2,6 +2,7 @@
 // transparent buffer (they cover one another) and the buffer goes onto the background the way renderFrame transfers its
 // own: 'multiply' on light paper, 'source-over' on dark (drawSnapshot.ts).
 import type { BakedScene } from './bakeLayers';
+import type { FrameFx } from './viewerFxDraw';
 
 export type ViewerEye = { x: number; y: number };   // −1…1 each, screen axes (y down)
 /** The framing since the bake: a zoom about the middle of the screen and a shift, device pixels. */
@@ -9,7 +10,7 @@ export type ViewerView = { zoom: number; x: number; y: number };
 
 const SHADOW_ALPHA = 0.22;
 
-export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanvasElement, scene: BakedScene, eye: ViewerEye, shadowReach: number, view: ViewerView): void {
+export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanvasElement, scene: BakedScene, eye: ViewerEye, shadowReach: number, view: ViewerView, fx: FrameFx | null = null): void {
 	const W = ctx.canvas.width, H = ctx.canvas.height;
 	if (buffer.width !== W || buffer.height !== H) { buffer.width = W; buffer.height = H; }
 	const b = buffer.getContext('2d')!;
@@ -25,8 +26,16 @@ export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanva
 		const off = parallax.offset(l, eye.x, eye.y);
 		const k = l.scale * fit / baked.ppu * view.zoom;
 		const dw = baked.canvas.width * k, dh = baked.canvas.height * k;
-		const x = W / 2 + view.x + ((baked.x - cx) * l.scale + off.x - scene.viewX) * fit * view.zoom;
-		const y = H / 2 + view.y + ((baked.y - cy) * l.scale + off.y - scene.viewY) * fit * view.zoom;
+		const jig = fx?.wiggle ? fx.wiggle(l.index) : null, jx = jig ? jig.x : 0, jy = jig ? jig.y : 0;
+		const x = W / 2 + view.x + jx + ((baked.x - cx) * l.scale + off.x - scene.viewX) * fit * view.zoom;
+		const y = H / 2 + view.y + jy + ((baked.y - cy) * l.scale + off.y - scene.viewY) * fit * view.zoom;
+		// What floats at this depth, under the layer's ink as in the editor, with this layer's own projection (a point of
+		// the drawing → the screen). The particles do not take the wiggle.
+		if (fx?.particles) {
+			b.globalAlpha = 1;
+			const s = l.scale * fit * view.zoom, ox = W / 2 + view.x + (off.x - cx * l.scale - scene.viewX) * fit * view.zoom, oy = H / 2 + view.y + (off.y - cy * l.scale - scene.viewY) * fit * view.zoom;
+			fx.particles(b, l.index, (px, py) => ({ x: ox + px * s, y: oy + py * s, scale: s, opacity: l.opacity }));
+		}
 		// The light comes from where the eye is: the shadow falls away from it, and a little downwards at rest.
 		if (baked.shadow && !first && !scene.dark) {
 			b.globalAlpha = SHADOW_ALPHA * l.opacity;

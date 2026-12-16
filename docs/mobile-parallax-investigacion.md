@@ -376,6 +376,7 @@ Patrón común de los que funcionan: **movimiento pequeño, marco estable, siemp
 ### 10.3 Sobre «abrir enlaces compartidos»: lo que hay de verdad
 
 - Sin servidor no hay «sube tu dibujo y comparte el enlace». Meter el `.dior` en la URL es inviable (MB).
+- **Hecho en v3.31.30:** `?ver=<nombre>` abre una escena de `constants/viewerScenes.ts` (la primera, `?ver=diorama-3d`). Estudio de «enviar al móvil»: §15.
 - **Lo que sí funciona sin backend:**
   - Escenas alojadas por ti en `public/` → `diorame.dumaker.com/?ver=bosque`. Sirve para la landing, redes y el modal de bienvenida. Es el gancho real y es barato.
   - `?ver=<URL>` a un `.dior` con CORS abierto (GitHub Pages lo sirve con `Access-Control-Allow-Origin: *` **[VERIFICADO en REFERENCE §8 para el propio sitio]**). Para usuarios técnicos; v2 como mucho.
@@ -476,3 +477,35 @@ Diorame (ver `CLAUDE.md` y `src/REFERENCE.md` §6, §7, §8, §10 «Render Pipel
 - La frecuencia real del sensor por dispositivo.
 
 Todo ello lo responde la Fase 0.
+
+---
+
+## 14. FX del visor: selección (16 dic 2026, v3.31.30)
+
+Decisión vigente de Moisés: **ni bruma ni sombras en el visor; solo FX baratos.** La tabla de §4 queda como historia (sus filas 1 y 2 están vetadas). Candidatos pedidos: distorsión, partículas, wiggle y grunge.
+
+| FX | Veredicto | Cómo va en el visor | Coste | Código |
+|---|---|---|---|---|
+| **Wiggle (stop motion)** | Dentro | Cada CAPA horneada se desplaza unos px, 4 veces por segundo (en el editor tiembla cada trazo; aquí eso obligaría a rasterizar de nuevo) | Ningún dibujo extra: los mismos `drawImage`, 4 fotogramas/s | `shapeWiggle` del editor, con una semilla por capa |
+| **Grunge** | Dentro | Una pasada `overlay` sobre el fotograma terminado, nueva postura cada 350 ms, como `applyGrunge` | 1 pasada a pantalla completa por fotograma dibujado (~3/s en reposo). Textura propia: `public/viewer/grunge.webp`, 2880 × 2160, 2,2 MB (la del editor pesa 13 MB y ~100 MB descodificada); solo se pide si el dibujo trae grunge | Aritmética de `applyGrunge`, versión ligera |
+| **Partículas** | Dentro | Las 700 del editor, pintadas entre capas con la proyección de cada capa | El visor deja de dibujar «solo si algo se mueve» y pasa a ≤ 30 fotogramas/s mientras estén activas: es el único de los tres que gasta batería de forma continua | `createParticles` y `renderParticles` del editor, sin cambios |
+| **Distorsión de lente** | **Fuera** | En el editor deforma cada punto al proyectarlo. Sobre bitmaps horneados exigiría una malla o una pasada WebGL: ni barata ni permitida (ningún FX abre WebGL sin decisión de Moisés) | — | — |
+
+- **Activación: los FX del propio `.dior`** (interruptor maestro incluido), con sus valores. El artista decide el aspecto en Cine; el visor no tiene panel, solo un botón para quitarlos y ponerlos, visible si el dibujo trae alguno de los tres. Con «reducir movimiento» en el sistema arrancan apagados. Motivo: un selector propio serían ajustes que no se guardan en ningún sitio y un segundo lugar donde calibrar lo mismo.
+- **Medido en local** (Chrome de escritorio, lienzo de 694 × 1568, escena de ejemplo): ≤ 0,6 ms de CPU por fotograma con los tres a la vez; sin FX, 0 fotogramas en reposo, como antes. **[POR CONFIRMAR] el coste de GPU en el Pixel 8a y el iPad** (la pasada de grunge y los 30 fotogramas/s de las partículas) y, sobre todo, el aspecto: lo juzga Moisés en dispositivo.
+- Fuera por criterio: niebla (vetada), glow / DoF / cromática (una pasada a pantalla completa por capa), Super Riso y pixel art (motor propio). Viñeta sería el siguiente candidato barato (una pasada); no se pidió.
+
+## 15. «Enviar al móvil» desde el escritorio: estudio de viabilidad (16 dic 2026)
+
+Sin implementar. Diorame no tiene backend ni cuentas.
+
+**Tamaños reales medidos** (un `.dior` es JSON sin comprimir): solo trazos, 3,3–5,7 MB, que comprimidos (brotli) quedan en 0,7–1,7 MB; con imágenes importadas, 6,5–23,8 MB, que apenas bajan (4,9–17,8 MB: las imágenes ya van comprimidas dentro).
+
+| Opción | Veredicto | Dato decisivo |
+|---|---|---|
+| a) `.dior` en la URL + QR | **No** | Un QR versión 40 lleva 2,9 KB como máximo y lo fiable de escanear en una pantalla ronda 1–2 KB [POR CONFIRMAR, estimación]: 350 veces menos que el `.dior` más pequeño ya comprimido. El QR animado (códigos fuente) da 30–100 kB/s y exige cámara dentro de la página: 10–35 s por MB |
+| b) WebRTC con QR | **Sí, con límites: la recomendada** | El QR solo lleva la dirección del visor y una sala + clave aleatorias; el archivo viaja de equipo a equipo, cifrado. Señalización sin servidor propio por relés públicos (Trystero: Nostr, MQTT, trackers), que solo ven la sala en hash y el SDP cifrado. Sin TURN falla un 10–25 % de los caminos (sobre todo móvil con datos); en la misma wifi, 20 MB en segundos. iOS corta la conexión si el visor pasa a segundo plano |
+| c) Alojamiento temporal de terceros | **No** | De diez servicios probados, solo dos aceptan subidas desde una página (CORS), y son de un solo operador sin garantías; file.io cerró su API en 2025. La variante seria es un Worker propio (cifrado en el cliente, caducidad de minutos), que ya es un backend con cuenta |
+| d) Compartir el archivo con el sistema | **Sí, como plan B que no depende de nadie** | No hay camino «en segundos»: Chromium solo comparte una lista cerrada de tipos (un `.dior` se rechaza), iOS guarda en Archivos lo que llega por AirDrop con extensión desconocida, y solo Android con la PWA instalada puede recibir por «Compartir». Flujo real: guardar el `.dior`, pasarlo con AirDrop / Quick Share / cable, y abrirlo con «Abrir» en el visor |
+
+**Recomendación:** b) como función, con d) siempre a mano («Guardar y abrir en el visor»). Antes de construirla, una prueba en los dos dispositivos de Moisés que mida lo que el estudio no pudo: cuántas veces conecta la señalización pública con el móvil en wifi y en datos, y la velocidad en Safari de iOS. Si falla demasiado, la salida fiable es un Worker mínimo propio (relé cifrado o credenciales TURN): rompe «sin backend» y lo decide Moisés. Fuentes y detalle: informe del estudio en la conversación del 16 dic 2026.
