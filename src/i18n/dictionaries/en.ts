@@ -843,6 +843,8 @@ export const en: Dictionary = {
 	'viewer.error.failed': 'The diorama viewer could not open. Your drawing is still here.',
 	'viewer.error.open': 'The drawing could not be opened. Tap to dismiss.',
 	'viewer.error.tooBig': 'The file is over 50 MB. Tap to dismiss.',
+	'toast.share.lost': 'The shared file did not arrive because Diorame was already open. Drop the file on this window to open it.',
+	'viewer.error.shared': 'The shared file did not arrive. Open it with the open button. Tap to dismiss.',
 
 	// Onboarding overlay
 	'modal.onboarding.header': 'Welcome to Diorame',

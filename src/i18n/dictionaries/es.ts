@@ -813,6 +813,8 @@ export const es: Dictionary = {
 	'viewer.error.failed': 'El visor de diorama no se pudo abrir. Tu dibujo sigue aquí.',
 	'viewer.error.open': 'No se pudo abrir el dibujo. Toca para cerrar este aviso.',
 	'viewer.error.tooBig': 'El archivo supera los 50 MB. Toca para cerrar este aviso.',
+	'toast.share.lost': 'El archivo compartido no ha llegado porque Diorame ya estaba abierto. Arrastra el archivo a esta ventana para abrirlo.',
+	'viewer.error.shared': 'El archivo compartido no ha llegado. Ábrelo con el botón de abrir. Toca para cerrar este aviso.',
 
 	'modal.onboarding.header': 'Bienvenido a Diorame',
 	'modal.onboarding.tagline': 'Dibuja en 2D. Y mira cómo cobra vida en 3D.',

@@ -65,7 +65,7 @@ export const analytics = {
 		track('mobile_link_copied', { lang });
 	},
 
-	/** El visor de diorama se abrió: 'editor', 'example' o el nombre de una escena por enlace. */
+	/** El visor de diorama se abrió: 'editor', 'example', 'shared' (un .dior compartido a la app instalada) o el nombre de una escena por enlace. */
 	viewerOpened(scene: string): void {
 		track('viewer_opened', { scene });
 	},

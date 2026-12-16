@@ -3,6 +3,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createLaunchHub, type LaunchQueue, type LaunchParams, type LaunchTarget } from '../src/utils/launchConsumer';
 import type { ProjectFileHandle } from '../src/utils/projectFile';
+import { SHARED_DIOR } from '../src/utils/sharedDior';
 import { askBeforeOpening, dropPendingOpen, getOpenPrompt, setAfterSave, takeAfterSave } from '../src/hooks/useOpenPrompt';
 import { isGalleryOpen, setGalleryOpen, showLaunchedFiles, getOpenedFiles } from '../src/hooks/useGalleryOpen';
 
@@ -35,6 +36,24 @@ describe('launch consumer', () => {
 		expect(consumers).toHaveLength(1);
 		for (const name of ['a.dior', 'b.dior', 'c.dior']) { consumers[0]({ files: [handle(name)] }); await flush(); }
 		expect(log).toEqual(['one:a.dior', 'one:b.dior', 'one:c.dior']);
+	});
+
+	it('a share that reaches the open window without its file is announced; the app\'s icon is not', async () => {
+		const { hub, consumers, log, target } = setup();
+		let lost = 0;
+		hub.subscribe({ ...target, shareLost: () => { lost++; } });
+		consumers[0]({ targetURL: 'https://diorame.test/' });
+		consumers[0]({ targetURL: 'https://diorame.test/?ver=1' });
+		consumers[0]({ targetURL: 'no es una dirección' });
+		consumers[0]({});
+		expect(lost).toBe(0);
+		consumers[0]({ targetURL: 'https://diorame.test' + SHARED_DIOR.action });
+		consumers[0]({ files: [], targetURL: 'https://diorame.test' + SHARED_DIOR.action });
+		expect(lost).toBe(2);
+		// With its file (a file handler's launch at that address) it opens: nothing was lost.
+		consumers[0]({ files: [handle('a.dior')], targetURL: 'https://diorame.test' + SHARED_DIOR.action }); await flush();
+		expect(lost).toBe(2);
+		expect(log).toEqual(['one:a.dior']);
 	});
 
 	it('several files in one launch are shown with their handles, none opened', async () => {

@@ -386,7 +386,7 @@ Patrón común de los que funcionan: **movimiento pequeño, marco estable, siemp
 | **3 · v2** | `?ver=<nombre>` con escenas tuyas en `public/`; «Vista móvil» en Cine de escritorio/tablet; compartir archivo a la PWA en Android (`share_target`); desenfoque fijo con selector de capa en foco; aviso de capas que no cubren | **M** | Gancho de difusión |
 | **4 · Opcional** | WebGL para el visor (con tu GO), brillo de cristal, paquete de visor | **L** | Solo si las fases anteriores lo piden |
 
-**Estado de la fase 3 (16 dic 2026).** Hecho: `?ver=<nombre>` (v3.31.30) y «Vista móvil» en escritorio y tablet (v3.31.43). Descartado tras probarlo en dispositivo: el desenfoque con capa en foco (retirado en v3.31.39). Descartado tras medirlo, sin construir: el aviso de capas que no cubren el encuadre (§7.3). Queda: `share_target` en Android y «Enviar al móvil» (§15), que exige antes una prueba de conexión en dispositivo: la página de prueba está publicada (v3.31.44, §15.1) y faltan los números de Moisés.
+**Estado de la fase 3 (16 dic 2026).** Hecho: `?ver=<nombre>` (v3.31.30) y «Vista móvil» en escritorio y tablet (v3.31.43). Descartado tras probarlo en dispositivo: el desenfoque con capa en foco (retirado en v3.31.39). Descartado tras medirlo, sin construir: el aviso de capas que no cubren el encuadre (§7.3). Hecho, pendiente de prueba en dispositivo: recibir un `.dior` por «Compartir» en Android (v3.31.45, §9). Queda: «Enviar al móvil» (§15), que exige antes una prueba de conexión en dispositivo: la página de prueba está publicada (v3.31.44, §15.1) y faltan los números de Moisés.
 
 ### 10.3 Sobre «abrir enlaces compartidos»: lo que hay de verdad
 
@@ -395,7 +395,7 @@ Patrón común de los que funcionan: **movimiento pequeño, marco estable, siemp
 - **Lo que sí funciona sin backend:**
   - Escenas alojadas por ti en `public/` → `diorame.dumaker.com/?ver=bosque`. Sirve para la landing, redes y el modal de bienvenida. Es el gancho real y es barato.
   - `?ver=<URL>` a un `.dior` con CORS abierto (GitHub Pages lo sirve con `Access-Control-Allow-Origin: *` **[VERIFICADO en REFERENCE §8 para el propio sitio]**). Para usuarios técnicos; v2 como mucho.
-  - Android, PWA instalada: `share_target` en el manifest → «Compartir → Diorame» desde el gestor de archivos. **[VERIFICADO]** Solo Chromium; WebKit no lo ha implementado — [WebKit bug 194593](https://bugs.webkit.org/show_bug.cgi?id=194593), [Chrome](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target).
+  - Android, PWA instalada: `share_target` en el manifest → «Compartir → Diorame» desde el gestor de archivos. **Hecho en v3.31.45** (REFERENCE.md §8 y Apéndice C): el archivo se abre en el visor, nunca en el editor. **[POR CONFIRMAR en dispositivo]** que Android ofrezca la app con un `.dior` (viaja como `application/octet-stream`; si no sale, la alternativa es aceptar `*/*`). **[VERIFICADO, informe 561685220 de Chromium]** Chrome 153–155 para Android entregaba las comparticiones sin el archivo; arreglado en 154 para Android 15+, y en octubre de 2026 para Android ≤ 14 con reinstalación de la app. **[VERIFICADO]** Solo Chromium; WebKit no lo ha implementado — [WebKit bug 194593](https://bugs.webkit.org/show_bug.cgi?id=194593), [Chrome](https://developer.chrome.com/docs/capabilities/web-apis/web-share-target).
   - iOS: solo el selector de archivos dentro de la app (`file_handlers` tampoco existe en iOS, ya documentado en REFERENCE §8).
 
 ### 10.4 Plan B si hornear en el teléfono es lento

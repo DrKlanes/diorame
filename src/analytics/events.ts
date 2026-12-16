@@ -53,7 +53,8 @@ export type DioramEventMap = {
 	/**
 	 * Visor de diorama (v3.31.32). opened: se abrió, y con qué. `scene` es un enumerado de la app, nunca el
 	 * nombre de un archivo: 'editor' (el dibujo en curso, botón «Diorama»), 'example' (la escena de ejemplo:
-	 * ?ver=1, pantalla de móvil, bienvenida) o el nombre de una escena de constants/viewerScenes.ts (?ver=<nombre>).
+	 * ?ver=1, pantalla de móvil, bienvenida), 'shared' (un .dior compartido a la app instalada, v3.31.45) o el nombre de
+	 * una escena de constants/viewerScenes.ts (?ver=<nombre>).
 	 * motion: cómo acabó pulsar «Activar movimiento», una vez por pulsación: `granted` (llegó la primera lectura
 	 * del sensor), `denied`, `nodata` (permiso dado y el sensor no envía nada) o `unsupported`.
 	 */

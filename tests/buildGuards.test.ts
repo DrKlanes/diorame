@@ -2,7 +2,7 @@
 // they catch the failures they exist for, with what production actually served up to v3.26.87.
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error — plain .mjs tool without type declarations
-import { checkDiorRender, checkPrecache, precacheUrls } from '../tools/build-guards/check-build.mjs';
+import { checkDiorRender, checkPrecache, checkShareTarget, precacheUrls } from '../tools/build-guards/check-build.mjs';
 
 // https://diorame.dumaker.com/dior-render.js as served by v3.26.87: it only re-exported hashed chunks, which the next
 // deploy deleted, so a copy cached by the browser or the CDN imported files that no longer existed.
@@ -57,5 +57,26 @@ describe('build guard · service-worker precache', () => {
 	it('reads the Workbox manifest, and skips a sw.js without one (the kill-switch)', () => {
 		expect(precacheUrls('e.precacheAndRoute([{url:"index.html",revision:"a"},{url:"assets/x.js",revision:null}],{})')).toEqual(['index.html', 'assets/x.js']);
 		expect(precacheUrls('self.addEventListener("activate",()=>self.registration.unregister())')).toBeNull();
+	});
+});
+
+// «Compartir → Diorame» (v3.31.45): a manifest that takes shared files needs the worker's handler, or Android offers the
+// app and the share ends in the host's error page.
+describe('build guard · share target', () => {
+	const MANIFEST = { share_target: { action: '/?ver&compartido', method: 'POST', enctype: 'multipart/form-data', params: { files: [{ name: 'dior', accept: ['application/octet-stream'] }] } } };
+	const SW = 'importScripts("share-target.js");define(["./workbox-1"],function(e){e.precacheAndRoute([])});';
+	it('passes when the worker imports the script and the script is in the build', () => {
+		expect(checkShareTarget(MANIFEST, SW, () => true)).toEqual([]);
+	});
+	it('fails when the worker does not import it', () => {
+		expect(checkShareTarget(MANIFEST, SW.replace('importScripts("share-target.js");', ''), () => true).some((p: string) => p.includes('does not import'))).toBe(true);
+		expect(checkShareTarget(MANIFEST, SW.replace('share-target.js', 'other.js'), () => true).length).toBe(1);
+	});
+	it('fails when there is no worker, or the script is not in the build', () => {
+		expect(checkShareTarget(MANIFEST, null, () => true).some((p: string) => p.includes('no sw.js'))).toBe(true);
+		expect(checkShareTarget(MANIFEST, SW, () => false).some((p: string) => p.includes('not in the build'))).toBe(true);
+	});
+	it('asks nothing of a manifest without a share target', () => {
+		expect(checkShareTarget({ name: 'Diorame' }, 'x', () => false)).toEqual([]);
 	});
 });

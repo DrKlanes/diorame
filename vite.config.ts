@@ -21,6 +21,8 @@
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
           globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1
+          // «Compartir → Diorame» (v3.31.45): the handler of the manifest's share_target, public/share-target.js.
+          importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
           navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//],  // los .mp4 NUNCA caen al fallback HTML
           cleanupOutdatedCaches: true,       // purga precaches viejos al activar

@@ -22,6 +22,9 @@ export const VIEWER_SCENES: Readonly<Record<string, ViewerSceneEntry>> = {
 	'diorama-3d': { url: '/viewer/diorama-3d.json' },
 };
 
+/** True when a page address opens the diorama viewer (`?ver`, with or without a value): App.tsx routes on this. */
+export const isViewerAddress = (search: string): boolean => new URLSearchParams(search).has('ver');
+
 /** The name of the scene a page address asks for (its `?ver=` value), or null: the example. */
 export function viewerSceneNameOf(search: string): string | null {
 	const name = (new URLSearchParams(search).get('ver') ?? '').toLowerCase();

@@ -26,6 +26,13 @@ function watchForUpdates(registration: ServiceWorkerRegistration) {
 	window.setInterval(check, UPDATE_EVERY_MS);
 }
 
+// The diorama viewer's own page (v3.31.45): it registers the worker too, without the toasts. A file shared to the
+// installed app is a POST only the worker can read, and a phone that only ever opened the viewer had none.
+export function PwaQuietRegister() {
+	useRegisterSW({ immediate: true });
+	return null;
+}
+
 export function PwaUpdatePrompt() {
 	const { t } = useTranslation();
 	const {

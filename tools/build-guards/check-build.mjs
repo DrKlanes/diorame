@@ -6,6 +6,8 @@
 //  2. the service-worker precache grows: total over PRECACHE_MAX_BYTES, one file over FILE_MAX_BYTES, an image over
 //     IMAGE_MAX_BYTES or any video. Heavy media go to runtime caching or the network, never to the precache (every
 //     install of a new version competes with the first load for them).
+//  3. the manifest declares a share target and the service worker does not carry its handler (v3.31.45): Android would
+//     offer «Compartir → Diorame» and the share would end in the host's error page (it refuses a POST).
 // Usage: node tools/build-guards/check-build.mjs [buildDir]   (exit code 1 on failure)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,6 +49,19 @@ export function checkPrecache(entries) {
 	return problems;
 }
 
+export const SHARE_SCRIPT = 'share-target.js';
+/** Problems of a manifest that takes shares: the worker must import the script that receives them, and it must be there. */
+export function checkShareTarget(manifest, swText, exists = () => true) {
+	const target = manifest && manifest.share_target;
+	if (!target) return [];
+	const problems = [];
+	if (target.method !== 'POST') return problems;   // a GET share needs no worker
+	if (swText === null) problems.push('manifest declares a file share_target and there is no sw.js to receive it');
+	else if (!new RegExp(`importScripts\\(\\s*["'\`]/?${SHARE_SCRIPT.replace('.', '\\.')}["'\`]`).test(swText)) problems.push(`manifest declares a file share_target and sw.js does not import ${SHARE_SCRIPT}`);
+	if (!exists(SHARE_SCRIPT)) problems.push(`${SHARE_SCRIPT} is not in the build`);
+	return problems;
+}
+
 /** The precache URLs written by Workbox in sw.js; null when sw.js is not a Workbox precache (the kill-switch). */
 export function precacheUrls(swText) {
 	if (!/precacheAndRoute\(/.test(swText)) return null;
@@ -59,6 +74,8 @@ function main(dir) {
 	if (!fs.existsSync(dr)) problems.push('build/dior-render.js is missing (the Super Riso Lab imports it)');
 	else problems.push(...checkDiorRender(fs.readFileSync(dr, 'utf8'), rel => fs.existsSync(path.join(dir, rel.replace(/^\.?\//, '')))).map(p => 'dior-render.js ' + p));
 	const sw = path.join(dir, 'sw.js');
+	const manifest = path.join(dir, 'manifest.webmanifest');
+	if (fs.existsSync(manifest)) problems.push(...checkShareTarget(JSON.parse(fs.readFileSync(manifest, 'utf8')), fs.existsSync(sw) ? fs.readFileSync(sw, 'utf8') : null, rel => fs.existsSync(path.join(dir, rel))));
 	let summary = 'no sw.js';
 	if (fs.existsSync(sw)) {
 		const urls = precacheUrls(fs.readFileSync(sw, 'utf8'));

@@ -3,6 +3,7 @@
 // consumer is set ONCE, and the app subscribes to it. A launch that finds nobody subscribed waits (only the last one),
 // and the last launch always wins: an earlier one still being read is dropped.
 import type { ProjectFileHandle } from './projectFile';
+import { isSharedLaunch } from './sharedDior';
 
 export type LaunchedFile = { file: File; handle: ProjectFileHandle };
 
@@ -11,10 +12,16 @@ export type LaunchTarget = {
 	one(launched: LaunchedFile, isCurrent: () => boolean): void;
 	/** several files in one launch: show them, open none */
 	many(launched: LaunchedFile[]): void;
+	/** a file shared to the app (manifest share_target) reached a window already open: its file did not come with it */
+	shareLost?(): void;
 };
 
-export type LaunchParams = { files?: readonly ProjectFileHandle[] };
+export type LaunchParams = { files?: readonly ProjectFileHandle[]; targetURL?: string };
 export type LaunchQueue = { setConsumer(cb: (params: LaunchParams) => void): void };
+
+const isSharedTarget = (url: string | undefined): boolean => {
+	try { return !!url && isSharedLaunch(new URL(url).search); } catch { return false; }
+};
 
 export function createLaunchHub(getQueue: () => LaunchQueue | undefined) {
 	let connected = false;
@@ -35,10 +42,15 @@ export function createLaunchHub(getQueue: () => LaunchQueue | undefined) {
 		else if (launched.length > 1) to.many(launched);
 	}
 
-	// A launch without files (the app's icon, now sent to the open window too) asks for nothing.
+	// A launch without files (the app's icon, now sent to the open window too) asks for nothing. A share is the exception
+	// (v3.31.45): with «focus-existing» Chromium focuses the open window instead of sending it the share's POST, and the
+	// file is lost on the way; all that arrives is the share's address.
 	function receive(params: LaunchParams): Promise<void> {
 		const handles = params.files ?? [];
-		if (handles.length === 0) return Promise.resolve();
+		if (handles.length === 0) {
+			if (isSharedTarget(params.targetURL)) target?.shareLost?.();
+			return Promise.resolve();
+		}
 		const id = ++latest;
 		if (!target) { waiting = handles; return Promise.resolve(); }
 		return run(handles, target, id);

@@ -14,6 +14,7 @@ import { NO_FX_PICK, type ViewerFxPick } from '../../../utils/viewerFx';
 import { viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
 import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
+import { SHARED_DIOR, forgetSharedDior, isSharedLaunch, readSharedDior } from '../../../utils/sharedDior';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
@@ -26,7 +27,7 @@ const lensOf = (project: DiorProject): number => {
 	const s = stateOf(project);
 	return mmToFl(clampMm(flToMm(viewerLens({ drawing: false, cinematicType: s.cinematicType, focalLength: s.focalLength }))));
 };
-const MAX_BYTES = 50 * 1024 * 1024;
+const MAX_BYTES = SHARED_DIOR.maxBytes;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
 
 // Upright phone: the top buttons lose their words (v3.31.29). Tablets, even upright, keep them.
@@ -63,7 +64,7 @@ let lastShape: ShapeKey | null = null;
 // The window is sized in container units: a browser without them (Safari before 16) looks through the whole screen.
 const CAN_SHAPE = typeof CSS !== 'undefined' && CSS.supports('width', '1cqw');
 
-type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig';
+type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shared';
 
 const CHIP: React.CSSProperties = {
 	display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, padding: '0 16px', border: 0,
@@ -118,9 +119,11 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 
 	useEffect(() => {
 		let disposed = false;
-		// Without a drawing of the editor's: the scene the address names (?ver=<name>), or the example.
+		// Without a drawing of the editor's: the file shared to the installed app (utils/sharedDior.ts), the scene the
+		// address names (?ver=<name>), or the example.
 		const shared = viewerSceneOf(window.location.search);
-		analytics.viewerOpened(project ? 'editor' : viewerSceneNameOf(window.location.search) ?? 'example');
+		const fromShare = !project && isSharedLaunch(window.location.search);
+		analytics.viewerOpened(project ? 'editor' : fromShare ? 'shared' : viewerSceneNameOf(window.location.search) ?? 'example');
 		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS, mouseLooks: !canTilt }, {
 			onBaked: scene => {
 				setReady(true);
@@ -143,6 +146,16 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		});
 		engineRef.current = engine;
 		if (project) engine.load(project, focalLength === null ? lensOf(project) : mmToFl(clampMm(flToMm(focalLength))), null);
+		else if (fromShare) readSharedDior()
+			.then(async got => {
+				if (disposed || loads.current !== 0) return;
+				// Nothing came (Chrome for Android dropped shared files for a while, crbug 561685220): say so; «Open» is right there.
+				if (got.kind !== 'file') { setReady(true); setError(got.kind === 'tooBig' ? 'viewer.error.tooBig' : 'viewer.error.shared'); return; }
+				const drawing = await parseDior(got.bytes);
+				if (!disposed && loads.current === 0) engine.load(drawing, lensOf(drawing), null);
+			})
+			// Not a drawing: it is not kept for the next visit either.
+			.catch(() => { void forgetSharedDior(); if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
 		else fetch(shared.url)
 			.then(res => { if (!res.ok) throw new Error(String(res.status)); return res.arrayBuffer(); })
 			.then(parseDior)

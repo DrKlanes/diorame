@@ -10,7 +10,8 @@ import { MobileBlockScreenV2, ExportProgressV2, WelcomeModalV2, TourModalV2 } fr
 import { TimelapseProgressV2 } from './components/strata/modals/TimelapseProgressV2';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
-import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
+import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
+import { isViewerAddress } from './constants/viewerScenes';
 import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave, AUTOSAVE_KEY } from './hooks/useAutoSave';
 import { useMarkerPrewarm } from './hooks/useMarkerPrewarm';
@@ -94,8 +95,8 @@ function AppContent() {
   // .dior abierto desde el sistema (doble clic) en la PWA instalada de escritorio: manifest file_handlers (v3.21.0).
   // Con launch_handler (v3.27.1) cada doble clic llega a esta misma ventana (utils/launchConsumer.ts). Queda enlazado para que «Guardar» escriba sobre él. El autoguardado pendiente no se borra.
   const { handleLoadProject } = useSaveLoad();
-  const launchRef = useRef({ handleLoadProject, welcomeOpen: state.isWelcomeModalOpen });
-  launchRef.current = { handleLoadProject, welcomeOpen: state.isWelcomeModalOpen };
+  const launchRef = useRef({ handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t });
+  launchRef.current = { handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t };
   useEffect(() => launchHub.subscribe({
     one: ({ file, handle }, isCurrent) => {
       // With the gallery open (v3.27.0) it closes first: the file opens as if chosen on a card.
@@ -109,6 +110,8 @@ function AppContent() {
       setTourOpen(false);
       showLaunchedFiles(launched);
     },
+    // A .dior shared to the app while this window was open (v3.31.45): the file does not arrive, the drawing here stays.
+    shareLost: () => { toast(launchRef.current.t('toast.share.lost')); },
   }), []);
 
   // Arrastrar un archivo a la ventana = Abrir (mismo cargador, misma validación por contenido). Solo con el welcome o la
@@ -264,8 +267,8 @@ export default function App() {
   if (new URLSearchParams(window.location.search).get('conexion') === '1') {
     return <React.Suspense fallback={null}><ConnectionTest /></React.Suspense>;
   }
-  if (new URLSearchParams(window.location.search).has('ver')) {
-    return <React.Suspense fallback={null}><DioramaViewer /></React.Suspense>;
+  if (isViewerAddress(window.location.search)) {
+    return <><PwaQuietRegister /><React.Suspense fallback={null}><DioramaViewer /></React.Suspense></>;
   }
 
   // Preview mode: dev only, activated via ?preview=true
