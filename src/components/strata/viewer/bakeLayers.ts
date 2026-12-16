@@ -16,6 +16,8 @@ export type BakedLayer = {
 	canvas: HTMLCanvasElement;
 	/** The layer's outline, small and soft: its shadow on what lies behind. null when shadows are off. */
 	shadow: HTMLCanvasElement | null;
+	/** The layer out of focus, at half the size: made on demand by viewerDofBake.ts, null until then. */
+	soft: HTMLCanvasElement | null;
 	/** Drawing coordinates of the bitmap's top-left corner, and bitmap pixels per drawing unit. */
 	x: number; y: number; ppu: number;
 };
@@ -218,7 +220,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 		}
 		const shadow = o.shadow ? softShadow(canvas) : null;
 		bytes += W * H * 4 + (shadow ? shadow.width * shadow.height * 4 : 0);
-		baked.push({ layer: l, canvas, shadow, x: x0, y: y0, ppu });
+		baked.push({ layer: l, canvas, shadow, soft: null, x: x0, y: y0, ppu });
 		// Let the page breathe between layers: a long scene must not freeze the phone for seconds in one task.
 		await new Promise<void>(r => setTimeout(r, 0));
 		if (o.isCurrent && !o.isCurrent()) throw new Error('superseded');
@@ -237,5 +239,6 @@ export function releaseScene(scene: BakedScene | null): void {
 	for (const l of scene.layers) {
 		l.canvas.width = l.canvas.height = 0;
 		if (l.shadow) l.shadow.width = l.shadow.height = 0;
+		if (l.soft) { l.soft.width = l.soft.height = 0; l.soft = null; }
 	}
 }

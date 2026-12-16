@@ -4,7 +4,9 @@
 import type { DiorProject } from '../canvas/diorRender';
 import type { createTiltInput } from '../../../utils/tiltInput';
 import { bakeScene, refocus, releaseScene, type BakedScene } from './bakeLayers';
-import { drawViewerFrame } from './drawViewerFrame';
+import { drawViewerFrame, releaseFrameMix } from './drawViewerFrame';
+import { softenScene } from './viewerDofBake';
+import { VIEWER_DOF_BLUR } from '../../../utils/viewerDof';
 import { attachViewerGestures, type ViewerFraming } from './viewerGestures';
 import { VIEWER_PARALLAX } from '../../../constants/viewerParallax';
 import { stateOf } from '../canvas/diorRender';
@@ -75,6 +77,14 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	};
 	const atHome = () => !scene || (h => Math.abs(view.zoom - h.zoom) < 1e-3 && Math.abs(view.x - h.x) < 1 && Math.abs(view.y - h.y) < 1)(home(scene));
 
+	// The soft copies of the layers, made only while the depth of field is on. A new bake gets them before it goes on
+	// screen (no sharp flash); turning the FX on makes them for the scenes there are.
+	const dofRadius = (w: number, h: number) => Math.max(3, Math.min(w, h) * VIEWER_DOF_BLUR);
+	const soften = () => {
+		if (playing.dof === null) return;
+		for (const s of [scene, whole]) if (s) void softenScene(s, dofRadius(canvas.width, canvas.height)).then(() => { dirty = true; });
+	};
+
 	const bake = async () => {
 		const id = ++bakeId;
 		const p = project, first = !opened, v = first ? { ...REST, zoom: opening.zoom } : view;
@@ -88,6 +98,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 				isCurrent: () => !disposed && id === bakeId,
 			};
 			const next = await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, centre: first ? opening : null, whole: false, budget: SHARP_BUDGET });
+			if (playing.dof !== null) await softenScene(next, dofRadius(w, h));
 			if (disposed || id !== bakeId) { releaseScene(next); return; }
 			releaseScene(scene);
 			scene = next;
@@ -99,6 +110,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			const key = `${w}x${h}|${dark}`;
 			if (wholeKey !== key) {
 				const all = await bakeScene(p, { ...common, zoom: settings.zoom, panX: 0, panY: 0, whole: true, budget: WHOLE_BUDGET });
+				if (playing.dof !== null) await softenScene(all, dofRadius(w, h));
 				if (disposed || id !== bakeId) { releaseScene(all); return; }
 				releaseScene(whole);
 				whole = all; wholeKey = key;
@@ -126,7 +138,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		const t0 = performance.now();
 		const live = view.zoom / bakedView.zoom, shadowReach = Math.min(canvas.width, canvas.height) * 0.012;
 		const moved = view.zoom !== bakedView.zoom || view.x !== bakedView.x || view.y !== bakedView.y;
-		const frameFx = fxRuntime.frame(playing, now, (moved && whole ? whole : scene).layers.length, (whole ?? scene).layers.length);
+		const frameFx = fxRuntime.frame(playing, now, (moved && whole ? whole : scene).layers.length, (whole ?? scene).layers.map(b => b.layer));
 		if (moved && whole) drawViewerFrame(ctx, buffer, whole, { x: ex, y: ey }, shadowReach, view, frameFx);
 		else drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, shadowReach, { zoom: live, x: view.x - bakedView.x * live, y: view.y - bakedView.y * live }, frameFx);
 		fxRuntime.grunge(ctx, playing, now);
@@ -214,7 +226,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		/** Goes up with every load(): tells a first bake of a project from a bake at a new framing. */
 		get loadCount() { return loadCount; },
 		/** Which FX play (utils/viewerFx.ts). None until asked: the measuring page (?tilt=1) keeps its baseline. */
-		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; },
+		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; soften(); },
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
 		recalibrate,
@@ -229,6 +241,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			scene = whole = null;
 			buffer.width = buffer.height = 0;
 			fxRuntime.dispose();
+			releaseFrameMix();
 		},
 	};
 }

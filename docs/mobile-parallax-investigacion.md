@@ -497,6 +497,8 @@ Decisión vigente de Moisés: **ni bruma ni sombras en el visor; solo FX baratos
 
 **Actualización v3.31.34 [POR CONFIRMAR en dispositivo]:** la activación ya no es «los FX del dibujo con un botón para quitarlos». El botón abre un interruptor por efecto; arrancan como los trae el dibujo y quien mira enciende o apaga cualquiera. Y el plano quieto va siempre a medio camino entre dos capas vecinas (`stillPlaneScale`): una capa sobre el plano se leía como atascada (la abeja del ejemplo, a un 1,5 % del plano).
 
+**Actualización v3.31.35 [POR CONFIRMAR en dispositivo]:** entra el DoF, que en §14 quedaba fuera por caro. No es el de Cine: el desenfoque se hace una vez por capa sobre el bitmap horneado y cada fotograma solo mezcla la copia nítida y la suave; el foco recorre las capas como el «Barrido». La distorsión sigue fuera.
+
 ## 15. «Enviar al móvil» desde el escritorio: estudio de viabilidad (16 dic 2026)
 
 Sin implementar. Diorame no tiene backend ni cuentas.

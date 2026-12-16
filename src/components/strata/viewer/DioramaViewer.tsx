@@ -44,6 +44,7 @@ const FX_CHOICES = [
 	{ key: 'grunge', icon: 'fx-grunge', label: 'fx.texture.grunge.label' },
 	{ key: 'particles', icon: 'fx-particles', label: 'fx.atmosphere.particles.label' },
 	{ key: 'wiggle', icon: 'fx-wiggle', label: 'fx.atmosphere.stopMotion.label' },
+	{ key: 'dof', icon: 'fx-dof', label: 'fx.lens.dof.tooltip' },
 ] as const;
 
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig';
@@ -179,7 +180,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	}, [onClose]);
 
 	const toggleFx = (key: keyof ViewerFxPick) => { const next = { ...fx, [key]: !fx[key] }; setFx(next); engineRef.current?.setFxPick(next); };
-	const anyFx = fx.grunge || fx.particles || fx.wiggle;
+	const anyFx = fx.grunge || fx.particles || fx.wiggle || fx.dof;
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
