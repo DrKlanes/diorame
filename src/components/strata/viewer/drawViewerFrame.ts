@@ -22,7 +22,7 @@ export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanva
 	let first = true;
 	for (const baked of scene.layers) {
 		const l = baked.layer;
-		const cx = l.locked ? 0 : scene.cx, cy = l.locked ? 0 : scene.cy;
+		const cx = l.locked ? scene.pin.x / l.scale : scene.cx, cy = l.locked ? scene.pin.y / l.scale : scene.cy;
 		const off = parallax.offset(l, eye.x, eye.y);
 		const k = l.scale * fit / baked.ppu * view.zoom;
 		const dw = baked.canvas.width * k, dh = baked.canvas.height * k;

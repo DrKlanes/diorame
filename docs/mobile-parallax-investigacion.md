@@ -499,6 +499,8 @@ Decisión vigente de Moisés: **ni bruma ni sombras en el visor; solo FX baratos
 
 **Actualización v3.31.35 [POR CONFIRMAR en dispositivo]:** entra el DoF, que en §14 quedaba fuera por caro. No es el de Cine: el desenfoque se hace una vez por capa sobre el bitmap horneado y cada fotograma solo mezcla la copia nítida y la suave; el foco recorre las capas como el «Barrido». La distorsión sigue fuera.
 
+**Actualización v3.31.40 [VERIFICADO en local; POR CONFIRMAR en dispositivo]:** auditoría externa del encuadre de Órbita. Lección: en Órbita el pivote nunca es cero (la cámara en reposo mira desde un poco arriba), así que todo lo que Cine NO pivota — las capas fijadas en 3D — necesita su corrección siempre, no «solo con la cámara girada». Y un valor guardado que describe la pantalla (la ventana de Cine) no puede salir del zoom de Dibujar: se calcula como lo haría Cine al entrar.
+
 **Actualización v3.31.39 [VERIFICADO por Moisés en dispositivo]:** el DoF sale del visor. Ni el barrido (v3.31.35) ni la capa en foco (v3.31.38) convencieron: efecto prescindible que complica el visor. §14 tenía razón al dejarlo fuera.
 
 **Actualización v3.31.38 [RETIRADO en v3.31.39]:** el DoF deja de recorrer la escena. Una capa en foco, elegida con un deslizador, y cada una de las demás horneada con su propio desenfoque, proporcional a la diferencia de escala con la enfocada (más delante que detrás, como una lente). Lección: mezclar una copia nítida y una muy borrosa NO equivale a un desenfoque intermedio; era la causa de la falta de calidad de v3.31.35.

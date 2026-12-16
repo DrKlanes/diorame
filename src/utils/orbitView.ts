@@ -1,7 +1,7 @@
 // The pose of CINEMA's Órbita camera as a project keeps it (v3.31.36). The live pose is a ref of StrataCanvas that the
 // gestures write and the render loop smooths (cinematicCamera.ts); until now nothing saved it, so a drawing opened with
 // the pose of the session, or the resting one, whatever it was saved with. Pure, except the stage holder at the end.
-import { frameOnStage } from './formatGate';
+import { frameOnStage, stageFitView } from './formatGate';
 import type { AppState, OrbitView } from '../types/strataTypes';
 
 /** Where Órbita starts: seen from the front, a little from above (StrataCanvas's orbitRef). */
@@ -46,10 +46,25 @@ export function orbitPivotShift(cam: { x: number; y: number }, poi: { x: number;
 /** The part of the scene CINEMA showed: its size, and its centre from the stage's, in logical px (= projection units). */
 export type CinemaWindow = { w: number; h: number; x: number; y: number };
 
-/** The window a file carries, or null (x / y missing: centred). */
+/**
+ * How the diorama viewer frames a drawing left in Órbita (bakeLayers.ts). CINEMA draws a point at stage centre +
+ * (world − camera) × scale + the pivot's shift; the viewer lays a layer out at (world − camera) × scale, so the shift,
+ * the same for every layer, moves the window instead: `window` is what CINEMA showed, in the viewer's projection (its
+ * corner and size). A layer fixed in 3D takes neither camera nor shift in CINEMA: `pin` is what puts it back
+ * (parallaxFrame.ts: layerCentreOf).
+ */
+export function orbitFraming(o: { view: OrbitView | null; poi: { x: number; y: number } | null; centerZ: number; focalLength: number; viewZoomOffset: number }, shown: CinemaWindow) {
+	const cam = orbitCamera(o.view ?? ORBIT_REST, o.poi, o.centerZ);
+	const pin = orbitPivotShift(cam, o.poi, o.focalLength / (o.focalLength + o.centerZ - (cam.z + o.viewZoomOffset)));
+	return { cam, pin, window: { x: shown.x - pin.x - shown.w / 2, y: shown.y - pin.y - shown.h / 2, w: shown.w, h: shown.h } };
+}
+
+/** The window a file carries, or null (x / y missing: centred). No screen is this large: beyond STAGE_MAX it is not a window. */
+const STAGE_MAX = 20000;
 export function sanitizeCinemaStage(raw: unknown): CinemaWindow | null {
 	const r = raw as Partial<Record<keyof CinemaWindow, unknown>> | null;
-	return r && typeof r === 'object' && finite(r.w) && finite(r.h) && r.w >= 50 && r.h >= 50
+	return r && typeof r === 'object' && finite(r.w) && finite(r.h) && r.w >= 50 && r.h >= 50 && r.w <= STAGE_MAX && r.h <= STAGE_MAX
+		&& (r.x === undefined || (finite(r.x) && Math.abs(r.x) <= STAGE_MAX)) && (r.y === undefined || (finite(r.y) && Math.abs(r.y) <= STAGE_MAX))
 		? { w: r.w, h: r.h, x: finite(r.x) ? r.x : 0, y: finite(r.y) ? r.y : 0 } : null;
 }
 
@@ -62,11 +77,15 @@ export const setCinemaStage = (w: number, h: number): void => { stage = w >= 50 
 type WindowState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'otherFormat' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'>;
 /**
  * The window to stamp on what is saved: CINEMA's Formato frame where its gate sits on the stage (formatGate.ts), or the
- * whole stage. null outside the app.
+ * whole stage. null outside the app. Saved while drawing, zoom and pan are DRAW's navigation, not the gate's place:
+ * the window is the one CINEMA would open on (the fit useFormatGate applies on entering when the frame is not whole on
+ * the stage).
  */
 export function cinemaWindow(state: WindowState): CinemaWindow | null {
 	if (!stage) return null;
 	const format = state.mode === 'drawing' ? state.otherFormat : state.format;
-	const f = format ? frameOnStage({ ...state, mode: 'cinematic', format }) : null;
+	const gate = { ...state, mode: 'cinematic' as const, format };
+	const view = format && state.mode === 'drawing' ? stageFitView(gate, { zoom: state.drawingZoom || 1, pan: state.drawingPan || { x: 0, y: 0 } }, stage) : null;
+	const f = format ? frameOnStage(view ? { ...gate, drawingZoom: view.zoom, drawingPan: view.pan } : gate) : null;
 	return f ? { w: f.w, h: f.h, x: f.x + f.w / 2, y: f.y + f.h / 2 } : { w: stage.w, h: stage.h, x: 0, y: 0 };
 }

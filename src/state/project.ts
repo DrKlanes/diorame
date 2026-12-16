@@ -64,6 +64,7 @@ export function clearCanvas(state: AppState): AppState {
 		isHandheldEnabled: initialState.isHandheldEnabled,
 		handheldIntensity: initialState.handheldIntensity,
 		cinematicType: initialState.cinematicType,
+		orbitView: null,
 		postProcessing: initialState.postProcessing,
 		postProcessingEnabled: initialState.postProcessingEnabled,
 		fxMasterEnabled: initialState.fxMasterEnabled,

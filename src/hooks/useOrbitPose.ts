@@ -34,9 +34,13 @@ export function useOrbitPose(orbitRef: MutableRefObject<OrbitState>, orbitView: 
 	}, [inOrbit, orbitView, orbitRef, dispatch]);
 
 	useEffect(() => {
-		const measure = () => { const el = stageRef.current; setCinemaStage(el?.clientWidth || window.innerWidth, el?.clientHeight || window.innerHeight); };
+		// The canvas container is sized to the Formato gate: the stage is its parent (useFormatGate's reference).
+		const el = stageRef.current?.parentElement;
+		if (!el) return;
+		const measure = () => setCinemaStage(el.clientWidth, el.clientHeight);
 		measure();
-		window.addEventListener('resize', measure);
-		return () => window.removeEventListener('resize', measure);
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
 	}, [stageRef]);
 }

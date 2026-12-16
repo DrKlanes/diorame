@@ -26,6 +26,13 @@ export function layerScaleOf(layer: ParallaxLayerIn, o: ParallaxOptics): { scale
 	return opacity > 0 ? { scale: o.focalLength / d, opacity } : null;
 }
 
+/**
+ * The point of the drawing a layer is laid out around: the camera, or, for a layer fixed in 3D (CINEMA gives it neither
+ * camera nor pivot), the `pin` that undoes the shift of the window in Órbita (utils/orbitView.ts); 0 elsewhere.
+ */
+export const layerCentreOf = (l: ParallaxLayer, cam: { x: number; y: number }, pin: { x: number; y: number }): { x: number; y: number } =>
+	l.locked ? { x: pin.x / l.scale, y: pin.y / l.scale } : cam;
+
 export type Parallax = {
 	layers: ParallaxLayer[];
 	/** Scale of the plane that does not move. */
