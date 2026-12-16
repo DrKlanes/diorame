@@ -43,19 +43,17 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 				tooltip={t('topbar.mode.viewTooltip')}
 				disabled={isPlaybackLocked}
 			/>
-			{/* «Diorama» (v3.31.25): the drawing as it is now, in the viewer. Only where there is a device to tilt. */}
-			{isTouchDevice() && (
-				<DiActionButton
-					name="tablet"
-					onClick={() => setViewerOpen(true, buildAutosaveData(state), viewerLens({ drawing: state.mode === 'drawing', cinematicType: state.cinematicType, focalLength: state.focalLength }))}
-					dark={dark}
-					label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
-					tooltip={t('topbar.mode.dioramaTooltip')}
-					ariaLabel={t('topbar.mode.diorama')}
-					// Nothing to show: no ink on a visible layer. Not in the flipbook either: its layers are frames, not depth.
-					disabled={state.isAnimationMode || !state.shapes.some(s => !state.hiddenLayers.includes(Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP))))}
-				/>
-			)}
+			{/* «Diorama» (v3.31.25): the drawing as it is now, in the viewer. On a computer too (v3.31.43): there the mouse looks. */}
+			<DiActionButton
+				name="tablet"
+				onClick={() => setViewerOpen(true, buildAutosaveData(state), viewerLens({ drawing: state.mode === 'drawing', cinematicType: state.cinematicType, focalLength: state.focalLength }))}
+				dark={dark}
+				label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
+				tooltip={t(isTouchDevice() ? 'topbar.mode.dioramaTooltip' : 'topbar.mode.dioramaTooltipDesktop')}
+				ariaLabel={t('topbar.mode.diorama')}
+				// Nothing to show: no ink on a visible layer. Not in the flipbook either: its layers are frames, not depth.
+				disabled={state.isAnimationMode || !state.shapes.some(s => !state.hiddenLayers.includes(Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP))))}
+			/>
 			<DiVSep dark={dark} />
 			<DiActionButton
 				name="hide-ui"

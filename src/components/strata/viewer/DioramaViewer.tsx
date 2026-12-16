@@ -14,6 +14,7 @@ import { NO_FX_PICK, type ViewerFxPick } from '../../../utils/viewerFx';
 import { viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
 import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
+import { isTouchDevice } from '../../../utils/formatExport';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
 import { createWakeKeeper } from './wakeKeeper';
@@ -47,6 +48,21 @@ const FX_CHOICES = [
 	{ key: 'wiggle', icon: 'fx-wiggle', label: 'fx.atmosphere.stopMotion.label' },
 ] as const;
 
+// The window the drawing is looked at through (v3.31.43): the screen itself, or the shape of a device, to see from a
+// computer what a phone or a tablet crops. `ratio`: width ÷ height. Offered with the editor's own drawing (the «Diorama»
+// button): whoever opens a link looks at it on the screen they have.
+const SHAPES = [
+	{ key: 'phone', icon: 'phone', ratio: 9 / 19.5, label: 'viewer.shape.phone' },
+	{ key: 'phoneWide', icon: 'phone-wide', ratio: 19.5 / 9, label: 'viewer.shape.phoneWide' },
+	{ key: 'tablet', icon: 'tablet-wide', ratio: 4 / 3, label: 'viewer.shape.tablet' },
+	{ key: 'full', icon: 'monitor', ratio: null, label: 'viewer.shape.full' },
+] as const;
+type ShapeKey = typeof SHAPES[number]['key'];
+// The shape last chosen, for the next time the viewer opens in this visit: drawing and looking alternate.
+let lastShape: ShapeKey | null = null;
+// The window is sized in container units: a browser without them (Safari before 16) looks through the whole screen.
+const CAN_SHAPE = typeof CSS !== 'undefined' && CSS.supports('width', '1cqw');
+
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig';
 
 const CHIP: React.CSSProperties = {
@@ -56,6 +72,14 @@ const CHIP: React.CSSProperties = {
 };
 const ROUND: React.CSSProperties = { ...CHIP, width: 44, padding: 0 };
 const SOLID: React.CSSProperties = { ...CHIP, color: '#111', background: '#fff' };
+const SHAPE_BAR: React.CSSProperties = {
+	position: 'absolute', display: 'flex', flexDirection: 'column', gap: 4, padding: 4, borderRadius: 24,
+	background: 'rgba(20,20,20,0.72)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+};
+const SHAPE_BUTTON: React.CSSProperties = {
+	display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, padding: 0, border: 0,
+	borderRadius: 999, color: '#fff', background: 'transparent', cursor: 'pointer',
+};
 // The outer frame (v3.31.22, Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
 // window in a surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture. The surround takes
 // the scene's theme (v3.31.24): the editor's white bars in light, its dark ones in dark.
@@ -82,14 +106,22 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [fx, setFx] = useState<ViewerFxPick>(NO_FX_PICK);
 	const [fxOpen, setFxOpen] = useState(false);
 	const seenLoad = useRef(0);
-	const iconsOnly = usePhoneUpright();
+	// A device to tilt, or a computer: there the mouse looks, and the drawing opens in the shape of a phone.
+	const [canTilt] = useState(isTouchDevice);
+	// The line that says what the mouse does goes once the framing has been moved: it is read, and it sits on the picture.
+	const [mouseTaught, setMouseTaught] = useState(false);
+	const [shape, setShape] = useState<ShapeKey>(() => project && CAN_SHAPE ? lastShape ?? (isTouchDevice() ? 'full' : 'phone') : 'full');
+	const shownShape = useRef(shape);
+	const ratio = SHAPES.find(s => s.key === shape)!.ratio;
+	const phoneUpright = usePhoneUpright();
+	const iconsOnly = phoneUpright || shape === 'phone';
 
 	useEffect(() => {
 		let disposed = false;
 		// Without a drawing of the editor's: the scene the address names (?ver=<name>), or the example.
 		const shared = viewerSceneOf(window.location.search);
 		analytics.viewerOpened(project ? 'editor' : viewerSceneNameOf(window.location.search) ?? 'example');
-		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS }, {
+		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS, mouseLooks: !canTilt }, {
 			onBaked: scene => {
 				setReady(true);
 				setDark(scene.dark);
@@ -104,7 +136,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
 			onError: () => { setReady(true); setError('viewer.error.open'); },
-			onFramed: setFramed,
+			onFramed: moved => { setFramed(moved); if (moved) setMouseTaught(true); },
 			onMove: () => { if (tilt.reading.status === 'granted') wake.poke(); },
 			onTap: () => setControls(c => !c),
 			onDoubleTap: () => { engine.recalibrate(); engine.resetFraming(); },
@@ -179,6 +211,15 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		return () => window.removeEventListener('keydown', onKey);
 	}, [onClose]);
 
+	// Another shape: the window is laid out first, then the drawing opens in it as it would on that device.
+	useEffect(() => {
+		if (shownShape.current === shape) return;
+		shownShape.current = shape;
+		if (focalMm !== null) setReady(false);
+		engineRef.current?.reframe();
+	}, [shape]); // eslint-disable-line react-hooks/exhaustive-deps
+	const pickShape = (key: ShapeKey) => { lastShape = key; setShape(key); };
+
 	const toggleFx = (key: keyof ViewerFxPick) => { const next = { ...fx, [key]: !fx[key] }; setFx(next); engineRef.current?.setFxPick(next); };
 	const anyFx = fx.grunge || fx.particles || fx.wiggle;
 	const sensorOn = status === 'granted';
@@ -186,7 +227,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
 	return (
 		<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
-		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), borderRadius: FRAME.radius, overflow: 'hidden', background: '#111' }}>
+		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
+		<div style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: '#111' }}>
 			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none' }} />
 			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
 			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />
@@ -234,12 +276,13 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 							))}
 						</div>
 					)}
-					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap) */}
-					<img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)', height: 28, opacity: 0.85, pointerEvents: 'none' }} />
+					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
+					    for it next to a fifth button («Reset framing», when there is one to close too): it gives way. */}
+					{!(framed && iconsOnly && onClose) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)', height: 28, opacity: 0.85, pointerEvents: 'none' }} />}
 					<div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
-						{!sensorOn && (
+						{!sensorOn && (canTilt || !mouseTaught) && (
 							<span style={{ font: "500 13px 'Manrope', system-ui, sans-serif", color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center' }}>
-								{t(status === 'denied' ? 'viewer.motion.denied' : refused ? 'viewer.motion.nodata' : 'viewer.motion.hint')}
+								{t(!canTilt ? 'viewer.mouse.hint' : status === 'denied' ? 'viewer.motion.denied' : refused ? 'viewer.motion.nodata' : 'viewer.motion.hint')}
 							</span>
 						)}
 						{focalMm !== null && (
@@ -249,7 +292,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 								<span style={{ minWidth: 52, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{`${focalMm}mm`}</span>
 							</label>
 						)}
-						<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', pointerEvents: 'auto' }}>
+						{canTilt && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', pointerEvents: 'auto' }}>
 							{sensorOn ? (
 								<>
 									<button type="button" onClick={() => engineRef.current?.recalibrate()} style={SOLID}><Ico name="target" size={18} />{t('viewer.recalibrate')}</button>
@@ -261,11 +304,22 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 									<MotionTrace />
 								</button>
 							)}
-						</div>
+						</div>}
 					</div>
 				</>
 			)}
 		</div>
+		</div>
+			{/* The device to look through, at the foot of the screen's left side: on the surround when the window leaves it free */}
+			{controls && project && CAN_SHAPE && (
+				<div role="group" aria-label={t('viewer.shape')} style={{ ...SHAPE_BAR, left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + 16px)` }}>
+					{SHAPES.map(s => (
+						<button key={s.key} type="button" aria-pressed={shape === s.key} aria-label={t(s.label)} title={t(s.label)} onClick={() => pickShape(s.key)} style={shape === s.key ? { ...SHAPE_BUTTON, color: '#111', background: '#fff' } : SHAPE_BUTTON}>
+							<Ico name={s.icon} size={20} />
+						</button>
+					))}
+				</div>
+			)}
 		</div>
 	);
 }

@@ -229,7 +229,7 @@ Reducciones que no cambian la imagen:
 ### 6.1 Entrada al modo
 
 - **En el teléfono:** la pantalla de bloqueo actual (`MobileBlockScreenV2`) gana una acción principal, «Ver un diorama»: escena de ejemplo + «Abrir un .dior». Las acciones de hoy (enviar enlace, vídeo, landing) se quedan debajo. El teléfono deja de ser una pared y pasa a ser un visor; **sigue sin poder dibujar** (restricción intencional intacta).
-- **En tablet y escritorio:** v2, una entrada «Vista móvil» en Cine para previsualizar con el ratón (misma lógica, arrastre en vez de sensor).
+- **En tablet y escritorio:** v2, una entrada «Vista móvil» en Cine para previsualizar con el ratón (misma lógica, arrastre en vez de sensor). **Hecho en v3.31.43**: es el mismo botón «Diorama», en todos los equipos; el visor abre en una ventana con forma de dispositivo, el ratón inclina sin pulsar y arrastrar encuadra.
 - **Por enlace:** `?ver=<nombre>` para escenas alojadas en `public/` (§10.3).
 
 ### 6.2 Permiso que no asuste
@@ -372,6 +372,8 @@ Patrón común de los que funcionan: **movimiento pequeño, marco estable, siemp
 | **2 · Plantilla** | «Guía de paralaje móvil» en Formato (Dibujar y Cine) | **S–M** (1–2 sesiones) | El artista puede preparar un dibujo a propósito |
 | **3 · v2** | `?ver=<nombre>` con escenas tuyas en `public/`; «Vista móvil» en Cine de escritorio/tablet; compartir archivo a la PWA en Android (`share_target`); desenfoque fijo con selector de capa en foco; aviso de capas que no cubren | **M** | Gancho de difusión |
 | **4 · Opcional** | WebGL para el visor (con tu GO), brillo de cristal, paquete de visor | **L** | Solo si las fases anteriores lo piden |
+
+**Estado de la fase 3 (16 dic 2026).** Hecho: `?ver=<nombre>` (v3.31.30) y «Vista móvil» en escritorio y tablet (v3.31.43). Descartado tras probarlo en dispositivo: el desenfoque con capa en foco (retirado en v3.31.39). Queda: aviso de capas que no cubren el encuadre, `share_target` en Android y «Enviar al móvil» (§15), que exige antes una prueba de conexión en dispositivo.
 
 ### 10.3 Sobre «abrir enlaces compartidos»: lo que hay de verdad
 

@@ -280,6 +280,15 @@ export const ICONS: Record<string, string> = {
 	'tablet':
 		`<rect width="16" height="20" x="4" y="2" rx="2"/>` +
 		`<circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/>`,
+	'phone':
+		`<rect width="10" height="18" x="7" y="3" rx="2"/>` +
+		`<circle cx="12" cy="17.5" r="1" fill="currentColor" stroke="none"/>`,
+	'phone-wide':
+		`<rect width="18" height="10" x="3" y="7" rx="2"/>` +
+		`<circle cx="17.5" cy="12" r="1" fill="currentColor" stroke="none"/>`,
+	'tablet-wide':
+		`<rect width="20" height="16" x="2" y="4" rx="2"/>` +
+		`<circle cx="18.5" cy="12" r="1" fill="currentColor" stroke="none"/>`,
 	'sparkles':
 		`<path d="m12 3-1.91 5.81a2 2 0 0 1-1.28 1.28L3 12l5.81 1.91a2 2 0 0 1 1.28 1.28L12 21l1.91-5.81a2 2 0 0 1 1.28-1.28L21 12l-5.81-1.91a2 2 0 0 1-1.28-1.28z"/>` +
 		`<path d="M5 3v4M19 17v4M3 5h4M17 19h4"/>`,
@@ -395,7 +404,7 @@ export const ICON_SECTIONS: Record<string, string[]> = {
 	'Drawing Tools':       ['brush', 'eraser', 'blob', 'text', 'move', 'symmetry', 'smooth', 'organic', 'draw-behind', 'draw-inside', 'rotate', 'pen', 'line-tapered', 'line-uniform', 'line-ink'],
 	'File Operations':     ['new', 'open', 'save', 'export', 'undo', 'redo'],
 	'Layer Panel':         ['eye', 'eye-off', 'layers', 'duplicate', 'merge-down', 'trash', 'arrow-up', 'arrow-down', 'opacity', 'plus-layer', 'drag', 'blend-normal', 'layer-image', 'image-wand'],
-	'Custom Additions':    ['align-left', 'align-center', 'align-right', 'lock', 'unlock', 'pin', 'pin-off', 'flip-horizontal', 'maximize', 'minimize', 'cloud-fog', 'globe', 'scan-line', 'zoom-in', 'target', 'loader', 'monitor', 'tablet', 'sparkles', 'guide', 'format-frame', 'info', 'check', 'x', 'plus', 'hand', 'move-vertical', 'move-horizontal', 'aperture', 'wand', 'tornado', 'image'],
+	'Custom Additions':    ['align-left', 'align-center', 'align-right', 'lock', 'unlock', 'pin', 'pin-off', 'flip-horizontal', 'maximize', 'minimize', 'cloud-fog', 'globe', 'scan-line', 'zoom-in', 'target', 'loader', 'monitor', 'tablet', 'phone', 'phone-wide', 'tablet-wide', 'sparkles', 'guide', 'format-frame', 'info', 'check', 'x', 'plus', 'hand', 'move-vertical', 'move-horizontal', 'aperture', 'wand', 'tornado', 'image'],
 	'Animation':           ['play', 'pause', 'film', 'bounce', 'frame-back', 'frame-fwd', 'anim-loop', 'anim-pingpong', 'onion'],
 	'Depth':               ['depth-on', 'depth-off'],
 	'Brand':               ['kofi'],

@@ -19,6 +19,8 @@ export type ViewerSettings = {
 	cover: boolean; zoom: number;
 	shadow: boolean; fog: number;
 	maxDpr: number; maxZoom: number;
+	/** A computer without a touch screen: the mouse looks by moving and frames by dragging (`viewerGestures.ts`). */
+	mouseLooks?: boolean;
 };
 // Chosen by Moisés on a Pixel 8a and an iPad (v3.31.8–3.31.14): the front nearly still, the back moves; no haze, no shadows.
 export const VIEWER_DEFAULTS: Readonly<ViewerSettings> = {
@@ -163,7 +165,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	const resetFraming = () => { if (scene) { const h = home(scene); setView(h.zoom, h.x, h.y); } settle(); };
 
 	const detach = attachViewerGestures(canvas, {
-		view: () => view, setView, settle, drag, reach: settings.reach, maxZoom: settings.maxZoom, minZoom,
+		view: () => view, setView, settle, drag, reach: settings.reach, mouseLooks: settings.mouseLooks, maxZoom: settings.maxZoom, minZoom,
 		onTap: () => events.onTap?.(), onDoubleTap: () => events.onDoubleTap?.(),
 	});
 	const onResize = () => bakeSoon(250);
@@ -217,6 +219,28 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; },
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
+		/**
+		 * The canvas took another shape (the viewer's device window, v3.31.43): the drawing opens again as it opens there,
+		 * with the lens, the theme and the FX there were. The old shape is not left stretched on screen meanwhile.
+		 */
+		reframe() {
+			if (!project) return;
+			const paper = scene?.background;
+			window.clearTimeout(timer);
+			opened = false;
+			releaseScene(scene); releaseScene(whole);
+			scene = whole = null; wholeKey = '';
+			view = bakedView = REST;
+			if (paper) {
+				ctx.setTransform(1, 0, 0, 1, 0, 0);
+				ctx.globalCompositeOperation = 'source-over';
+				ctx.globalAlpha = 1;
+				ctx.fillStyle = paper;
+				ctx.fillRect(0, 0, canvas.width, canvas.height);
+			}
+			events.onFramed?.(false);
+			void bake();
+		},
 		recalibrate,
 		resetFraming,
 		dispose() {

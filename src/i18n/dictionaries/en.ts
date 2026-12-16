@@ -30,6 +30,7 @@ export const en: Dictionary = {
 	'topbar.mode.viewTooltip': 'Cinema mode',
 	'topbar.mode.diorama': 'Diorama',
 	'topbar.mode.dioramaTooltip': 'See this drawing as a diorama: tilt the device',
+	'topbar.mode.dioramaTooltipDesktop': 'See this drawing as a diorama, the way a phone or a tablet will show it',
 	'topbar.mode.hideUi': 'Hide UI',
 
 	// Theme toggle
@@ -826,6 +827,12 @@ export const en: Dictionary = {
 	'viewer.resetFraming': 'Starting framing',
 	'viewer.recalibrate': 'Recalibrate',
 	'viewer.motion.hint': 'Move your device to look inside',
+	'viewer.mouse.hint': 'Move the mouse to look inside. Drag to frame.',
+	'viewer.shape': 'See it as on',
+	'viewer.shape.phone': 'Phone, upright',
+	'viewer.shape.phoneWide': 'Phone, sideways',
+	'viewer.shape.tablet': 'Tablet, sideways',
+	'viewer.shape.full': 'This screen',
 	'viewer.motion.enable': 'Turn on motion',
 	'viewer.motion.off': 'Stop motion',
 	'viewer.motion.retry': 'Try again',
