@@ -7,10 +7,14 @@ import { shapeWiggle } from '../canvas/shapeWiggle';
 import type { ViewerFx } from '../../../utils/viewerFx';
 
 // The editor's grunge texture is 5760 × 4320 (13 MB to fetch, ~100 MB decoded): not for a phone. This is the same
-// picture at half its size, which is the size the editor draws it at (its «fine grain» scale is 0.5).
+// picture at half its size: what the editor draws on a screen of up to ~2050 device px of diagonal (its «fine grain»
+// scale is 0.5). On a bigger one both are enlarged to cover it, and this one comes out a little softer.
 const GRUNGE_URL = '/viewer/grunge.webp';
 // Always CINEMA's lightest level, whatever the drawing's own (Moisés, 16 Dec 2026: on a phone the others weigh too much).
 const GRUNGE_ALPHA = 0.15;
+// Always CINEMA's middle level (4 px of amplitude), whatever the drawing's own: a whole layer moving the 2 px of the
+// lowest one goes unseen (Moisés, 16 Dec 2026).
+const WIGGLE_AMOUNT = 0.5;
 // PARTICLES_FRAME_MS: a little under two 60 Hz frames, so the timestamps' jitter does not skip every other one.
 const GRUNGE_STEP_MS = 350, WIGGLE_STEP_MS = 250, PARTICLES_FRAME_MS = 30, EDITOR_FRAME_MS = 1000 / 60;
 
@@ -41,22 +45,28 @@ export function createViewerFxRuntime(onAsset: () => void) {
 				|| (fx.wiggle !== null && Math.floor(now / WIGGLE_STEP_MS) !== lastWiggle)
 				|| (fx.particles !== null && now - lastParticles >= PARTICLES_FRAME_MS);
 		},
-		/** The frame's FX. `layers`: how many are drawn (the particles advance once per layer, as in the editor). */
-		frame(fx: ViewerFx, now: number, layers: number): FrameFx {
+		/** The frame's FX. `drawn`: layers in this frame (renderParticles moves the particles one step for each);
+		 *  `total`: layers of the scene, which sets their speed whatever the framing leaves out. */
+		frame(fx: ViewerFx, now: number, drawn: number, total: number): FrameFx {
 			lastWiggle = Math.floor(now / WIGGLE_STEP_MS);
-			const wiggleFrame = lastWiggle, amount = fx.wiggle;
+			const wiggleFrame = lastWiggle, wiggles = fx.wiggle !== null;
 			let paint: FrameFx['particles'] = null;
 			if (fx.particles) {
 				const list = particles ??= createParticles(PARTICLE_COUNT), opts = fx.particles;
 				// The editor moves them one step per layer and per frame, at 60 Hz. Here a frame comes every 8 to 33 ms and
-				// renderParticles moves them one step per layer drawn: the difference with the time gone by is added (or taken).
-				const extra = lastParticles ? (Math.min(8, (now - lastParticles) / EDITOR_FRAME_MS) - 1) * layers : 0;
-				if (extra !== 0) for (const p of list) { p.x += p.vx * extra; p.y += p.vy * extra; p.rotation += p.rotationSpeed * extra; }
+				// renderParticles moves them one step per layer drawn: the difference with the time gone by is added (or taken),
+				// and they are wrapped here, as renderParticles does, so a step back never leaves one outside its field.
+				const extra = lastParticles ? Math.min(8, (now - lastParticles) / EDITOR_FRAME_MS) * total - drawn : 0;
+				if (extra !== 0) for (const p of list) {
+					p.x += p.vx * extra; p.y += p.vy * extra; p.rotation += p.rotationSpeed * extra;
+					if (p.x > 1500) p.x -= 3000; else if (p.x < -1500) p.x += 3000;
+					if (p.y > 1000) p.y -= 2000; else if (p.y < -1000) p.y += 2000;
+				}
 				lastParticles = now;
 				paint = (ctx, layerIndex, project) => { renderParticles(ctx, list, project, { z: layerIndex * -BASE_DEPTH_STEP, intensity: opts.intensity, type: opts.type, size: opts.size }); };
 			}
 			return {
-				wiggle: amount === null ? null : layerIndex => { shapeWiggle(`layer-${layerIndex}`, wiggleFrame, amount, 1, false, 1, shift, true); return shift; },
+				wiggle: !wiggles ? null : layerIndex => { shapeWiggle(`layer-${layerIndex}`, wiggleFrame, WIGGLE_AMOUNT, 1, false, 1, shift, true); return shift; },
 				particles: paint,
 			};
 		},

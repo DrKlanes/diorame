@@ -29,7 +29,9 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Sin datos de sensor.** El botón desaparece y el texto cambia; no hay icono de reintento discreto ni activación automática en Android.
 - **El arrastre con un dedo no vuelve al centro** al soltar (la spec lo pedía; nadie lo ha echado en falta aún).
 - **Los controles no se ocultan solos:** un toque los quita y otro los pone.
-- **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan; no se mide cuánto tiempo se mira ni si se usan los FX.
+- **Auditoría externa de v3.31.30–32 (corregida en v3.31.33): lo que queda.** La textura de grunge no se reintenta si su descarga falla (sin grunge hasta recargar, y el botón de FX sigue ahí). Las escenas por enlace y el ejemplo no abren sin conexión (no van en el precache ni en caché de ejecución). `?ver=diorama-3d` no trae ningún FX activado: si Moisés quiere que el enlace los luzca, se activan en el archivo. El archivo publicado lleva miniatura y metadatos que sobran (~10 KB). En pantallas de más de ~2050 px de diagonal el grunge sale algo más blando que en Cine.
+- **Qué FX se ven en el visor lo decide el archivo, no quien mira (v3.31.30).** Moisés (16 dic 2026): «¿no puedo activar los efectos que yo quiera?». Abierto: un selector por efecto dentro del visor. La fuerza ya la fija el visor (grunge bajo, wiggle medio desde v3.31.33).
+- **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan, y en un dispositivo con sensor que sale `granted` (hasta v3.31.33 no se enviaba nunca); no se mide cuánto tiempo se mira ni si se usan los FX.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
 
 ## Riesgos abiertos de Super Riso y de carga (v3.26.116–3.26.117)

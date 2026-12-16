@@ -10,7 +10,8 @@ export type ViewerFx = {
 	/** Grunge overlay: the drawing's intensity, 0–1 (the viewer draws it at CINEMA's lightest level whatever it is). */
 	grunge: number | null;
 	particles: { intensity: number; type: 'circle' | 'square' | 'stroke'; size: number } | null;
-	/** Stop-motion wiggle, per layer here (the editor moves each stroke): its amount, 0–1. */
+	/** Stop-motion wiggle, per layer here (the editor moves each stroke): the drawing's amount, 0–1 (the viewer plays it
+	 *  at CINEMA's middle level whatever it is). */
 	wiggle: number | null;
 };
 
@@ -21,7 +22,12 @@ export function viewerFxOf(state: Pick<AppState, 'fxMasterEnabled' | 'postProces
 	const on = state.postProcessingEnabled, p = state.postProcessing;
 	return {
 		grunge: on.grunge === true ? p.grungeIntensity ?? 0.5 : null,
-		particles: on.particles === true && p.particles > 0.01 ? { intensity: p.particles, type: p.particleType, size: p.particleSize ?? 1 } : null,
+		// Values from a file: a negative size makes arc() throw on every frame, and the picture would stay blank.
+		particles: on.particles === true && Number.isFinite(p.particles) && p.particles > 0.01 ? {
+			intensity: Math.min(1, p.particles),
+			type: p.particleType === 'circle' || p.particleType === 'square' ? p.particleType : 'stroke',
+			size: typeof p.particleSize === 'number' && Number.isFinite(p.particleSize) && p.particleSize > 0 ? Math.min(10, p.particleSize) : 1,
+		} : null,
 		wiggle: on.wiggle === true ? p.wiggle : null,
 	};
 }

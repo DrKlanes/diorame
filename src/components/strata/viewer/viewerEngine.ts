@@ -127,7 +127,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		const t0 = performance.now();
 		const live = view.zoom / bakedView.zoom, shadowReach = Math.min(canvas.width, canvas.height) * 0.012;
 		const moved = view.zoom !== bakedView.zoom || view.x !== bakedView.x || view.y !== bakedView.y;
-		const frameFx = fxRuntime.frame(playing, now, (moved && whole ? whole : scene).layers.length);
+		const frameFx = fxRuntime.frame(playing, now, (moved && whole ? whole : scene).layers.length, (whole ?? scene).layers.length);
 		if (moved && whole) drawViewerFrame(ctx, buffer, whole, { x: ex, y: ey }, shadowReach, view, frameFx);
 		else drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, shadowReach, { zoom: live, x: view.x - bakedView.x * live, y: view.y - bakedView.y * live }, frameFx);
 		fxRuntime.grunge(ctx, playing, now);

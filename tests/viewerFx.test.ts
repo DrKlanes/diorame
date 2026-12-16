@@ -25,6 +25,16 @@ describe('the FX the diorama viewer plays', () => {
 		expect(hasViewerFx(fx)).toBe(false);
 	});
 
+	it('odd particle values in a file are brought to something drawable', () => {
+		const odd = (postProcessing: object) => viewerFxOf({ fxMasterEnabled: true, postProcessing: { ...initialState.postProcessing, particles: 0.5, ...postProcessing } as typeof initialState.postProcessing, postProcessingEnabled: { ...initialState.postProcessingEnabled, particles: true } }).particles;
+		expect(odd({ particleSize: -1 })!.size).toBe(1);
+		expect(odd({ particleSize: 'big' })!.size).toBe(1);
+		expect(odd({ particleSize: 400 })!.size).toBe(10);
+		expect(odd({ particleType: 'star' })!.type).toBe('stroke');
+		expect(odd({ particles: 7 })!.intensity).toBe(1);
+		expect(odd({ particles: 'many' })).toBeNull();
+	});
+
 	it('the master switch turns them all off', () => {
 		expect(hasViewerFx(withFx({ grunge: true, particles: true, wiggle: true }, false))).toBe(false);
 	});

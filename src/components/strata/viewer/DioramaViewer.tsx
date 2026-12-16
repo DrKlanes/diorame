@@ -60,6 +60,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const engineRef = useRef<ViewerEngine | null>(null);
+	const motionAsked = useRef(false);   // «Activar movimiento» was tapped and its outcome is not counted yet
 	const loads = useRef(0);   // the last thing asked for wins: a slow example must not land over a file opened meanwhile
 	const [tilt] = useState(() => createTiltInput({ ...TILT }));
 	const [wake] = useState(createWakeKeeper);
@@ -107,7 +108,13 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			})
 			.catch(() => { if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.
-		const poll = window.setInterval(() => setStatus(tilt.reading.status), 300);
+		// The same poll counts how a request for the sensor ended, once: the promise of request() resolves while the status
+		// is still «asking» («granted» comes with the first reading, «no data» with a timer).
+		const poll = window.setInterval(() => {
+			const s = tilt.reading.status;
+			setStatus(s);
+			if (motionAsked.current && s !== 'idle' && s !== 'asking') { motionAsked.current = false; analytics.viewerMotion(s); }
+		}, 300);
 		const onHide = () => { if (document.visibilityState !== 'visible') wake.release(); };
 		document.addEventListener('visibilitychange', onHide);
 		return () => {
@@ -141,8 +148,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		}
 	};
 	// First statement of the tap: iOS only shows its dialog from here.
-	const motionOn = () => { void tilt.request().then(s => { setStatus(s); if (s !== 'idle' && s !== 'asking') analytics.viewerMotion(s); }); };
-	const motionOff = () => { tilt.stop(); tilt.recentre(); wake.release(); setStatus(tilt.reading.status); };
+	const motionOn = () => { motionAsked.current = true; void tilt.request().then(setStatus); };
+	const motionOff = () => { motionAsked.current = false; tilt.stop(); tilt.recentre(); wake.release(); setStatus(tilt.reading.status); };
 	const onFocal = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const mm = Number(e.target.value);
 		setFocalMm(mm);
