@@ -9,7 +9,7 @@ import { createDrawSnapshotSession } from '../canvas/drawSnapshot';
 import { backgroundBaseColor } from '../canvas/drawBackground';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
 import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
-import { ORBIT_DISTANCE, orbitFraming, sanitizeCinemaStage } from '../../../utils/orbitView';
+import { ORBIT_DISTANCE, headOnFraming, orbitFraming, sanitizeCinemaStage } from '../../../utils/orbitView';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
 export type BakedLayer = {
@@ -155,11 +155,14 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	// pivot's shift, the projection used here but for that shift, which is the same for every layer — so it moves the
 	// window, not the layers (orbitFraming; a layer fixed in 3D takes no shift in CINEMA: `pin` puts it back).
 	// Any other file, as before: the camera at rest in front of the point of interest, all the ink in the window.
-	const shown = state.cinematicType === 'orbit' ? sanitizeCinemaStage(project.cinemaStage) : null;
+	// v3.31.41: saved with CINEMA on screen, every other 3D preset opens on CINEMA's window too, seen head-on
+	// (headOnFraming), and «Plana» on what its own camera showed, as a frame of the drawing (`seen`).
+	const shown = sanitizeCinemaStage(project.cinemaStage), flat = state.cinematicType === 'flat';
 	const restZ = restCameraZ(state.totalLayers, poi ? poi.z : null);
 	const inputs = [...boxes.keys()].map(z => ({ index: layerIndexOf(z), locked: state.locked3DLayers.includes(layerIndexOf(z)) }));
 	const lens = { focalLength: state.focalLength, viewZoomOffset: state.viewZoomOffset, layerSpacingFactor: state.layerSpacingFactor };
-	let orbit = shown ? orbitFraming({ view: state.orbitView, poi, centerZ: restZ - ORBIT_DISTANCE, ...lens }, shown) : null;
+	let orbit = !shown || flat ? null : state.cinematicType === 'orbit' ? orbitFraming({ view: state.orbitView, poi, centerZ: restZ - ORBIT_DISTANCE, ...lens }, shown)
+		: shown.live ? headOnFraming({ x: poi ? poi.x : 0, y: poi ? poi.y : 0, z: restZ }, shown) : null;
 	// A window that shows none of the ink (a file from elsewhere, a broken one) is not a framing: open as any other file.
 	if (orbit) {
 		const { cam, pin, window: w } = orbit;
@@ -173,7 +176,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	const optics = { ...lens, cameraZ: cam.z };
 	const cx = cam.x, cy = cam.y;
 
-	const frame: Frame = { inputs, boxes, optics, cx, cy, o, rest: state.format ? state.format.rect : null, window: orbit ? orbit.window : null, pin: orbit ? orbit.pin : { x: 0, y: 0 } };
+	const frame: Frame = { inputs, boxes, optics, cx, cy, o, rest: flat && shown?.seen ? shown.seen : state.format ? state.format.rect : null, window: orbit ? orbit.window : null, pin: orbit ? orbit.pin : { x: 0, y: 0 } };
 	const focalLength = o.focalLength ?? optics.focalLength;
 	const { parallax, fit, viewX, viewY, inkW, inkH, coverFit, pin } = layoutFor(frame, focalLength);
 	const centreOf = (l: ParallaxLayer) => layerCentreOf(l, cam, pin);

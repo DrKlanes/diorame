@@ -499,6 +499,8 @@ Decisión vigente de Moisés: **ni bruma ni sombras en el visor; solo FX baratos
 
 **Actualización v3.31.35 [POR CONFIRMAR en dispositivo]:** entra el DoF, que en §14 quedaba fuera por caro. No es el de Cine: el desenfoque se hace una vez por capa sobre el bitmap horneado y cada fotograma solo mezcla la copia nítida y la suave; el foco recorre las capas como el «Barrido». La distorsión sigue fuera.
 
+**Actualización v3.31.41 [VERIFICADO en local; POR CONFIRMAR en dispositivo]:** el resto de presets abre también sobre la ventana de Cine. Regla: el visor abre sobre lo que había en pantalla al guardar — Órbita, su pose; los demás presets 3D, la ventana vista de frente (centro de su movimiento); Plana, el rectángulo que mostraba su cámara; Dibujar, la tinta o su marco. Lo que el archivo no decía (si Cine estaba en pantalla, la cámara de Plana) se estampa al guardar; no se deduce. Distorsión de lente: descartada para el visor.
+
 **Actualización v3.31.40 [VERIFICADO en local; POR CONFIRMAR en dispositivo]:** auditoría externa del encuadre de Órbita. Lección: en Órbita el pivote nunca es cero (la cámara en reposo mira desde un poco arriba), así que todo lo que Cine NO pivota — las capas fijadas en 3D — necesita su corrección siempre, no «solo con la cámara girada». Y un valor guardado que describe la pantalla (la ventana de Cine) no puede salir del zoom de Dibujar: se calcula como lo haría Cine al entrar.
 
 **Actualización v3.31.39 [VERIFICADO por Moisés en dispositivo]:** el DoF sale del visor. Ni el barrido (v3.31.35) ni la capa en foco (v3.31.38) convencieron: efecto prescindible que complica el visor. §14 tenía razón al dejarlo fuera.

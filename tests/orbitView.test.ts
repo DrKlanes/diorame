@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { appReducer } from '../src/state/appReducer';
 import { initialState } from '../src/constants/initialState';
 import { buildDiorFields } from '../src/utils/diorPayload';
-import { ORBIT_DISTANCE, ORBIT_REST, cinemaWindow, orbitCamera, orbitFraming, sanitizeCinemaStage, sanitizeOrbitView, setCinemaStage } from '../src/utils/orbitView';
+import { ORBIT_DISTANCE, ORBIT_REST, cinemaWindow, headOnFraming, orbitCamera, orbitFraming, sanitizeCinemaStage, sanitizeOrbitView, setCinemaStage } from '../src/utils/orbitView';
+import { flatExportState } from '../src/utils/formatGate';
 import { layerCentreOf, layerScaleOf, restCameraZ } from '../src/utils/parallaxFrame';
 import { computeCinematicTick, CINEMATIC_DEPTH_MULTIPLIER, type OrbitState } from '../src/components/strata/canvas/cinematicCamera';
 import { createProjectInto } from '../src/components/strata/canvas/transformPoint';
@@ -88,6 +89,58 @@ describe('the Órbita pose is saved with the project', () => {
 			// The shift is real at rest too (Órbita looks from a little above): a fixed layer needs its pin.
 			expect(Math.abs(pin.y)).toBeGreaterThan(1);
 		}
+	});
+
+	// v3.31.41: the other 3D presets. The viewer's framing against CINEMA's projector, with the camera CINEMA's own tick
+	// gives: Zoom's (it never leaves the head-on camera) and Arc's at the middle of its swing.
+	it('the other 3D presets open on what CINEMA draws from the head-on camera, layers fixed in 3D included', () => {
+		const poi = { x: 12, y: -40, z: -600 }, focal = 3840, zoom = -2500, spacing = 1.4, totalLayers = 8;
+		const shown = { w: 1100, h: 620, x: -60, y: 35 };
+		const centerZ = poi.z * CINEMATIC_DEPTH_MULTIPLIER, rest = { x: poi.x, y: poi.y, z: restCameraZ(totalLayers, poi.z) };
+		const still = { azimuth: 0, elevation: 0, targetAzimuth: 0, targetElevation: 0, panOffsetX: 0, panOffsetY: 0 } as OrbitState;
+		for (const preset of ['zoom', 'arc'] as const) {
+			const cinema = computeCinematicTick(0, 0, 0, 0, 1, preset, { x: 999, y: 999, z: 999, rotation: 0 }, totalLayers, false, 'low', poi.x, poi.y, centerZ, still).newCamera;
+			const { cam, pin, window } = headOnFraming(rest, shown);
+			expect(cam).toEqual({ x: cinema.x, y: cinema.y, z: cinema.z });
+			const optics = { focalLength: focal, viewZoomOffset: zoom, layerSpacingFactor: spacing, cameraZ: cam.z };
+			const isArc = preset === 'arc';
+			for (const [index, locked] of [[0, false], [3, false], [7, false], [0, true], [5, true]] as const) {
+				const scale = layerScaleOf({ index, locked }, optics)!.scale;
+				const out = { x: 0, y: 0, scale: 0, opacity: 0 };
+				createProjectInto(
+					{ z: index * -BASE_DEPTH_STEP * spacing * (locked ? 1 : CINEMATIC_DEPTH_MULTIPLIER), isLocked3D: locked, camX: locked ? 0 : cinema.x, camY: locked ? 0 : cinema.y, layerScale: scale, layerOpacity: 1 },
+					{ isCinematic: true, camera: cinema, viewZoom: 1, viewPan: { x: 0, y: 0 }, centerXScreen: 0, centerYScreen: 0, distortCenterX: 1, distortCenterY: 1,
+						camRot: 0, cosR: 1, sinR: 0, poiX: poi.x, poiY: poi.y, isArcOrOrbit: isArc, arcPivotScale: isArc ? focal / (focal + centerZ - (cinema.z + zoom)) : 0, distortionK: 0, cinematicType: preset, shake: { x: 0, y: 0 } },
+				)(-210, 330, out);
+				const c = layerCentreOf({ index, locked, scale, opacity: 1 }, cam, pin);
+				expect((-210 - c.x) * scale - (window.x + window.w / 2)).toBeCloseTo(out.x - shown.x, 6);
+				expect((330 - c.y) * scale - (window.y + window.h / 2)).toBeCloseTo(out.y - shown.y, 6);
+			}
+		}
+	});
+
+	// «Plana»: zoom and pan are its camera. What it shows is stamped as a frame of the drawing, the one its exports read.
+	it('«Plana» stamps what its camera shows: the rectangle its exports frame', () => {
+		setCinemaStage(1366, 1024);
+		try {
+			const plana = { ...initialState, mode: 'cinematic' as const, cinematicType: 'flat' as const, currentLayerIndex: 0 };
+			// No frame: the stage, through zoom 2 and a pan of (100, −50), on layer 0's plane.
+			expect(cinemaWindow({ ...plana, drawingZoom: 2, drawingPan: { x: 100, y: -50 } })!.seen).toEqual({ x: (-683 - 100) / 2, y: (-512 + 50) / 2, w: 683, h: 512 });
+			// With a Formato gate: exactly the frame flatExportState gives the PNG and the video.
+			const gated = { ...plana, currentLayerIndex: 2, format: { id: 'custom', rect: { x: -200, y: -100, w: 400, h: 300 } } as never, flatFrameView: { zoom: 1.5, pan: { x: 20, y: 10 } }, drawingZoom: 3, drawingPan: { x: -40, y: 25 } };
+			const seen = cinemaWindow(gated)!.seen!, exported = (flatExportState(gated).format as unknown as { rect: { x: number; y: number; w: number; h: number } }).rect;
+			for (const k of ['x', 'y', 'w', 'h'] as const) expect(seen[k]).toBeCloseTo(exported[k], 9);
+			// Saved while drawing, or in a 3D preset: nothing of Plana's to stamp.
+			expect(cinemaWindow({ ...plana, mode: 'drawing' })!.seen).toBeUndefined();
+			expect(cinemaWindow({ ...plana, cinematicType: 'orbit' })!.seen).toBeUndefined();
+			// `live`: CINEMA was on screen when it was saved. Not while drawing.
+			expect(cinemaWindow({ ...plana, cinematicType: 'forward' })!.live).toBe(true);
+			expect(cinemaWindow({ ...plana, cinematicType: 'forward', mode: 'drawing' })!.live).toBeUndefined();
+			expect(sanitizeCinemaStage({ w: 600, h: 400, live: true })!.live).toBe(true);
+			expect(sanitizeCinemaStage({ w: 600, h: 400, live: 'yes' })!.live).toBeUndefined();
+			expect(sanitizeCinemaStage({ w: 600, h: 400, seen: { x: 1, y: 2, w: 30, h: 40 } })!.seen).toEqual({ x: 1, y: 2, w: 30, h: 40 });
+			expect(sanitizeCinemaStage({ w: 600, h: 400, seen: { x: 1, y: 2, w: 0, h: 40 } })!.seen).toBeUndefined();
+		} finally { setCinemaStage(0, 0); }
 	});
 
 	it('the window stamped on a file: the whole stage, or CINEMA\'s Formato frame where its gate sits', () => {
