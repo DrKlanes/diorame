@@ -13,7 +13,7 @@
 		"client_mode": ["focus-existing", "auto"]
 	},
 	"share_target": {
-		"action": "/?ver&compartido",
+		"action": "/compartir/?compartido",
 		"method": "POST",
 		"enctype": "multipart/form-data",
 		"params": {

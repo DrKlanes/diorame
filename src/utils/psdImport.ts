@@ -35,7 +35,11 @@ export async function readPsdFile(file: File, loadReader = () => import('./psdCo
 		const out = await inWorker(file, structureOnly).catch(() => null);
 		if (out) return out;
 	}
-	if (structureOnly) return { kind: 'tooBig' };
+	// No answer from the worker: a version whose reader is gone looks the same as a file it could not count (v3.31.50).
+	if (structureOnly) {
+		try { await loadReader(); } catch { return { kind: 'unavailable' }; }
+		return { kind: 'tooBig' };
+	}
 	if (typeof OffscreenCanvas === 'undefined') return { kind: 'read' };
 	let reader: Awaited<ReturnType<typeof loadReader>>;
 	try { reader = await loadReader(); } catch { return { kind: 'unavailable' }; }

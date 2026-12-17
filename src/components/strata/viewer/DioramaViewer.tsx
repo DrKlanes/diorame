@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
+import { BLUR, RADIUS, T, TYPE } from '../../../design-system/tokens';
 import { MotionTrace } from './MotionTrace';
 import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
@@ -70,12 +71,12 @@ const CAN_SHAPE = typeof CSS !== 'undefined' && CSS.supports('width', '1cqw');
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shared';
 
 const SHAPE_BAR: React.CSSProperties = {
-	position: 'absolute', display: 'flex', flexDirection: 'column', gap: 4, padding: 4, borderRadius: 24,
-	background: 'rgba(20,20,20,0.72)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
+	position: 'absolute', display: 'flex', flexDirection: 'column', gap: 4, padding: 4, borderRadius: RADIUS.pill,
+	background: T.viewer.glass, backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer,
 };
 const SHAPE_BUTTON: React.CSSProperties = {
 	display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, padding: 0, border: 0,
-	borderRadius: 999, color: '#fff', background: 'transparent', cursor: 'pointer',
+	borderRadius: 999, color: T.white, background: 'transparent', cursor: 'pointer',
 };
 // The outer frame (v3.31.22, Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
 // window in a surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture. The surround takes
@@ -89,6 +90,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const fileRef = useRef<HTMLInputElement>(null);
 	const engineRef = useRef<ViewerEngine | null>(null);
 	const motionAsked = useRef(false);   // «Activar movimiento» was tapped and its outcome is not counted yet
+	// What to do with the drawing being opened once it is on screen: one that cannot be drawn is not kept for the next visit.
+	const opening = useRef<{ keep?: { json: ArrayBuffer; mm: number | null }; wasKept?: boolean }>({});
 	const loads = useRef(0);   // the last thing asked for wins: a slow example must not land over a file opened meanwhile
 	const [tilt] = useState(() => createTiltInput({ ...TILT }));
 	const [wake] = useState(createWakeKeeper);
@@ -115,6 +118,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// «Enviar al móvil» (v3.31.49, send/): the computer shows a QR code over its own drawing; the phone that scans it
 	// opens this page asked to receive, and waits for the drawing instead of loading the example.
 	const [sendOpen, setSendOpen] = useState(false);
+	const sendRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(window.location.search));
 
 	useEffect(() => {
@@ -135,10 +139,19 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					const own = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? NO_FX_PICK : engine.fxPick ?? NO_FX_PICK;
 					setFx(own);
 					engine.setFxPick(own);
+					// Kept as a shared file is: reloading the page, or coming back to a tab the phone had dropped, opens it again.
+					// The address stops naming the room.
+					const { keep } = opening.current;
+					opening.current = {};
+					if (keep) void keepSharedDior(keep.json, keep.mm).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
 				}
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
-			onError: () => { setReady(true); setError('viewer.error.open'); },
+			onError: () => {
+				if (engine.loadCount !== seenLoad.current && opening.current.wasKept) void forgetSharedDior();
+				setReady(true);
+				setError('viewer.error.open');
+			},
 			onFramed: moved => { setFramed(moved); if (moved) setMouseTaught(true); },
 			onMove: () => { if (tilt.reading.status === 'granted') wake.poke(); },
 			onTap: () => setControls(c => !c),
@@ -154,7 +167,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				// Nothing came (Chrome for Android dropped shared files for a while, crbug 561685220): say so; «Open» is right there.
 				if (got.kind !== 'file') { setReady(true); setError(got.kind === 'tooBig' ? 'viewer.error.tooBig' : 'viewer.error.shared'); return; }
 				const drawing = await parseDior(got.bytes);
-				if (!disposed && loads.current === 0) engine.load(drawing, got.focalMm === null ? lensOf(drawing) : mmToFl(clampMm(got.focalMm)), null);
+				if (disposed || loads.current !== 0) return;
+				opening.current = { wasKept: true };
+				engine.load(drawing, got.focalMm === null ? lensOf(drawing) : mmToFl(clampMm(got.focalMm)), null);
 			})
 			// Not a drawing: it is not kept for the next visit either.
 			.catch(() => { void forgetSharedDior(); if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
@@ -195,23 +210,22 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	}, [tilt, wake]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// A drawing from outside: a file picked, or one sent from another device (`mm`: the lens it was being looked through).
-	// True when it is the one on screen.
-	const show = async (bytes: () => ArrayBuffer | Promise<ArrayBuffer>, mm: number | null = null): Promise<boolean> => {
+	// `keep`: its bytes, for the next visit.
+	const show = async (bytes: () => ArrayBuffer | Promise<ArrayBuffer>, mm: number | null = null, keep?: ArrayBuffer) => {
 		const mine = ++loads.current;
 		setReceiving(false);
 		setError(null);
 		setReady(false);
 		try {
 			const drawing = await parseDior(await bytes());
-			if (mine !== loads.current) return false;
+			if (mine !== loads.current) return;
 			setFocalMm(null);
+			opening.current = keep ? { keep: { json: keep, mm } } : {};
 			engineRef.current?.load(drawing, mm === null ? lensOf(drawing) : mmToFl(clampMm(mm)), null);
-			return true;
 		} catch {
-			if (mine !== loads.current) return false;
+			if (mine !== loads.current) return;
 			setReady(true);
 			setError('viewer.error.open');
-			return false;
 		}
 	};
 	const openFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -223,11 +237,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		if (file.size > MAX_BYTES) { setError('viewer.error.tooBig'); return; }
 		void show(() => file.arrayBuffer());
 	};
-	// Kept as a shared file is: reloading the page, or coming back to a tab the phone had dropped, opens it again. The
-	// address stops naming the room.
-	const onReceived = async (json: ArrayBuffer, mm: number | null) => {
-		if (await show(() => json, mm) && await keepSharedDior(json, mm)) window.history.replaceState(null, '', SHARED_DIOR.action);
-	};
+	const onReceived = (json: ArrayBuffer, mm: number | null) => { void show(() => json, mm, json); };
 	// First statement of the tap: iOS only shows its dialog from here.
 	const motionOn = () => { motionAsked.current = true; void tilt.request().then(setStatus); };
 	const motionOff = () => { motionAsked.current = false; tilt.stop(); tilt.recentre(); wake.release(); setStatus(tilt.reading.status); };
@@ -241,7 +251,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 
 	useEffect(() => {
 		if (!onClose) return;
-		const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (sendOpen) setSendOpen(false); else onClose(); };
+		const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (sendOpen) { setSendOpen(false); sendRef.current?.focus(); } else onClose(); };
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
 	}, [onClose, sendOpen]);
@@ -263,7 +273,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	return (
 		<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
-		<div style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: '#111' }}>
+		<div style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: T.viewer.ink }}>
 			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none' }} />
 			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
 			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />
@@ -315,9 +325,10 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
 					    for it next to a fifth button («Reset framing», when there is one to close too): it gives way. */}
 					{!(framed && iconsOnly && onClose) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)', height: 28, opacity: 0.85, pointerEvents: 'none' }} />}
-					<div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
+					{/* Nothing to look into yet while a drawing is on its way: these would sit on the message (v3.31.50) */}
+					{!receiving && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
 						{!sensorOn && (canTilt || !mouseTaught) && (
-							<span style={{ font: "500 13px 'Manrope', system-ui, sans-serif", color: '#fff', textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center' }}>
+							<span style={{ font: `500 13px ${TYPE.manrope}`, color: T.white, textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center' }}>
 								{t(!canTilt ? 'viewer.mouse.hint' : status === 'denied' ? 'viewer.motion.denied' : refused ? 'viewer.motion.nodata' : 'viewer.motion.hint')}
 							</span>
 						)}
@@ -341,7 +352,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 								</button>
 							)}
 						</div>}
-					</div>
+					</div>}
 				</>
 			)}
 		</div>
@@ -350,7 +361,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			{controls && project && CAN_SHAPE && (
 				<div role="group" aria-label={t('viewer.shape')} style={{ ...SHAPE_BAR, left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + 16px)` }}>
 					{SHAPES.map(s => (
-						<button key={s.key} type="button" aria-pressed={shape === s.key} aria-label={t(s.label)} title={t(s.label)} onClick={() => pickShape(s.key)} style={shape === s.key ? { ...SHAPE_BUTTON, color: '#111', background: '#fff' } : SHAPE_BUTTON}>
+						<button key={s.key} type="button" aria-pressed={shape === s.key} aria-label={t(s.label)} title={t(s.label)} onClick={() => pickShape(s.key)} style={shape === s.key ? { ...SHAPE_BUTTON, color: T.viewer.ink, background: T.white } : SHAPE_BUTTON}>
 							<Ico name={s.icon} size={20} />
 						</button>
 					))}
@@ -358,7 +369,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			)}
 			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
 			{controls && project && onClose && (
-				<button type="button" onClick={() => setSendOpen(true)} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 212 : 16}px)` }}>
+				<button ref={sendRef} type="button" onClick={() => setSendOpen(true)} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 212 : 16}px)` }}>
 					<Ico name="qr-code" size={18} />{t('viewer.send.button')}
 				</button>
 			)}

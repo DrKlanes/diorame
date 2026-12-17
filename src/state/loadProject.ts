@@ -14,6 +14,7 @@ import { resolveLayerBrush } from '../utils/layerBrush';
 import { sanitizeFormat } from '../utils/formatFrame';
 import { sanitizeOrbitView } from '../utils/orbitView';
 import { readableShapes, isPointList } from '../utils/readableShapes';
+import { dropBadFields, numberIn, numbersOr, planeOf, safeColor } from '../utils/safeFields';
 import { readImages } from './images';
 import type {
 	AppState, Shape, ToolType, CinematicType, HandheldIntensity, HistorySnapshot, LayerGradParams, PostProcessingEnabled,
@@ -28,10 +29,10 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	// Ensure we merge postProcessing settings correctly to avoid undefined values
 	// Legacy migration: drop risoInkBlend if present (was never in stable releases)
 	const incomingPostProcessing: any = action.payload.postProcessing || {};
-	const mergedPostProcessing = {
+	const mergedPostProcessing = numbersOr({
 		...initialState.postProcessing,
 		...incomingPostProcessing
-	};
+	}, initialState.postProcessing);
 	delete (mergedPostProcessing as any).risoInkBlend;
 	// Super Riso (v3.17.74): nested object, merged and sanitised field by field (no allow-list
 	// here). Files from before it open with the defaults.
@@ -65,10 +66,10 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	) as Record<number, 'flat' | 'grad'>;
 	const rawGradParams = action.payload.layerGradParams || {};
 	const loadedLayerGradParams = Object.fromEntries(
-		Object.entries(rawGradParams).map(([k, v]: [string, any]) => [k, { ...GRADIENT_DEFAULTS, ...v }])
+		Object.entries(rawGradParams).map(([k, v]: [string, any]) => [k, numbersOr({ ...GRADIENT_DEFAULTS, ...v }, GRADIENT_DEFAULTS)])
 	) as Record<number, LayerGradParams>;
 
-	const loadedPaletteId = action.payload.activePaletteId || 'primary';
+	const loadedPaletteId = action.payload.activePaletteId === 'alternative' ? 'alternative' : 'primary';
 	const loadedPalette = loadedPaletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE;
 
 	// ── Whitelist validation: only accept known keys with type guards ──
@@ -82,14 +83,11 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		const result: any = { ...rest };
 		if (brushMode !== undefined) result.brushMode = brushMode;
 		if (brushThickness !== undefined) result.brushThickness = brushThickness;
-		// textMatrix (v3.17.56): texts saved before it have none and read their `rotation`.
-		// A malformed or degenerate one is dropped, falling back to that same rotation.
-		if ('textMatrix' in result) {
-			const m = result.textMatrix;
-			const ok = Array.isArray(m) && m.length === 4 && m.every((v: unknown) => typeof v === 'number' && Number.isFinite(v))
-				&& Math.abs(m[0] * m[3] - m[1] * m[2]) > 1e-12;
-			if (!ok) delete result.textMatrix;
-		}
+		// A file can come from someone else (v3.31.50, utils/safeFields.ts). textMatrix (v3.17.56): texts saved before it
+		// have none and read their `rotation`; a malformed or degenerate one is dropped, falling back to that same rotation.
+		result.color = safeColor(result.color);
+		result.zIndex = planeOf(result.zIndex);
+		dropBadFields(result);
 		// Creation time (v3.25.16): a finite number or nothing (older files fall back to the array index).
 		if ('t' in result && !(typeof result.t === 'number' && Number.isFinite(result.t))) delete result.t;
 		// The spine and the eraser polygon are optional: a damaged one goes, the shape stays (it keeps its outline).
@@ -99,8 +97,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	});
 	// Imported pictures (v3.30.0): a picture shape without a readable picture is left out; the map keeps what shapes use.
 	const { shapes: safeShapes, images: loadedImages } = readImages(mappedShapes, (action.payload as any).images);
-	const safeTotalLayers = (typeof action.payload.totalLayers === 'number' && action.payload.totalLayers > 0)
-		? Math.min(action.payload.totalLayers, MAX_LAYERS) : 1;
+	const safeTotalLayers = Math.floor(numberIn(action.payload.totalLayers, 1, MAX_LAYERS, 1));
 	// Hidden and pinned layers: positions of layers that exist, each once (v3.26.20).
 	const layerIndices = (raw: unknown): number[] => (Array.isArray(raw)
 		? [...new Set(raw.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < safeTotalLayers))] : []);
@@ -157,10 +154,10 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	// Backward compat: legacy .dior files (pre-v2.1.0) saved the literal 'Untitled Project'
 	// instead of the sentinel. Normalize so display goes through i18n.
 	const safeProjectName = rawProjectName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : rawProjectName;
-	const safeFocalLength = typeof action.payload.focalLength === 'number' ? action.payload.focalLength : CINEMA_VIEW_DEFAULTS.focalLength;
-	const safeViewZoomOffset = typeof action.payload.viewZoomOffset === 'number' ? action.payload.viewZoomOffset : CINEMA_VIEW_DEFAULTS.viewZoomOffset;
-	const safeLayerSpacingFactor = typeof action.payload.layerSpacingFactor === 'number' ? action.payload.layerSpacingFactor : CINEMA_VIEW_DEFAULTS.layerSpacingFactor;
-	const safeCinematicSpeed = typeof action.payload.cinematicSpeed === 'number' ? action.payload.cinematicSpeed : initialState.cinematicSpeed;
+	const safeFocalLength = numberIn(action.payload.focalLength, 1, 1e6, CINEMA_VIEW_DEFAULTS.focalLength);
+	const safeViewZoomOffset = numberIn(action.payload.viewZoomOffset, -1e6, 1e6, CINEMA_VIEW_DEFAULTS.viewZoomOffset);
+	const safeLayerSpacingFactor = numberIn(action.payload.layerSpacingFactor, -100, 100, CINEMA_VIEW_DEFAULTS.layerSpacingFactor);
+	const safeCinematicSpeed = numberIn(action.payload.cinematicSpeed, -100, 100, initialState.cinematicSpeed);
 	const safeIsHandheldEnabled = typeof action.payload.isHandheldEnabled === 'boolean' ? action.payload.isHandheldEnabled : initialState.isHandheldEnabled;
 	const safeHandheldIntensity = (typeof action.payload.handheldIntensity === 'string' && ['low', 'medium', 'high'].includes(action.payload.handheldIntensity as string)) ? action.payload.handheldIntensity as HandheldIntensity : initialState.handheldIntensity;
 	const safeFxMasterEnabled = typeof action.payload.fxMasterEnabled === 'boolean' ? action.payload.fxMasterEnabled : true;
@@ -174,7 +171,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	// or malformed object through: the CINEMA render path reads poi.x/y/z unchecked.
 	const rawPoi: any = (action.payload as any).pointOfInterest;
 	const safePointOfInterest = (rawPoi && typeof rawPoi === 'object'
-		&& typeof rawPoi.x === 'number' && typeof rawPoi.y === 'number' && typeof rawPoi.z === 'number')
+		&& isPointList([rawPoi]) && Number.isFinite(rawPoi.z))
 		? { x: rawPoi.x, y: rawPoi.y, z: rawPoi.z } : null;
 
 	// Create initial history snapshot with loaded state

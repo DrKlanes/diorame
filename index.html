@@ -16,6 +16,28 @@
       <meta property="og:description" content="Draw in 2D. Experience in 3D. Diorame is a web-based Risograph-inspired art tool that transforms layered illustrations into immersive parallax scenes." />
       <meta property="og:image" content="https://diorame.dumaker.com/diorame_banner.jpg" />
       <meta property="og:url" content="https://diorame.dumaker.com/" />
+      <!-- A page kept by the browser from before a deploy names scripts that are gone: without this it stays blank. It says so
+           and offers to reload, which asks for the page again (v3.31.50). Inline and in both languages: nothing else loaded. -->
+      <script>
+        window.addEventListener('error', function (e) {
+          var el = e.target;
+          if (!el || el.tagName !== 'SCRIPT' || el.type !== 'module' || document.getElementById('load-failed')) return;
+          var chosen; try { chosen = localStorage.getItem('diorame-language'); } catch (_) { /* no storage */ }
+          var es = /^es/i.test(chosen || navigator.language || '');
+          var box = document.createElement('div');
+          box.id = 'load-failed';
+          box.setAttribute('role', 'alert');
+          box.style.cssText = 'position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font:500 16px/1.45 system-ui,sans-serif;color:#353535;background:#f8fafc';
+          box.textContent = es ? 'Diorame no se ha cargado. Puede que se acabe de actualizar o que no haya conexión.' : 'Diorame did not load. It may have just been updated, or there is no connection.';
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = es ? 'Recargar' : 'Reload';
+          button.style.cssText = 'min-height:44px;padding:0 24px;border:0;border-radius:999px;font:600 15px system-ui,sans-serif;color:#fff;background:#511d65;cursor:pointer';
+          button.onclick = function () { button.disabled = true; location.reload(); };
+          box.appendChild(button);
+          document.body.appendChild(box);
+        }, true);
+      </script>
     </head>
 
     <body>

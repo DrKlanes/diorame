@@ -116,6 +116,9 @@ describe('the link of the QR code', () => {
 	const config = fs.readFileSync(path.join(ROOT, 'vite.config.ts'), 'utf8');
 	const denylist: RegExp[] = new Function(`return [${config.match(/navigateFallbackDenylist:\s*\[(.*)\],/)![1]}]`)();
 	const offShell = (url: URL) => denylist.some(re => re.test(url.pathname + url.search));
+	/** The rule of the viewer's pages (v3.31.50): from the network, with the precached shell only when there is none. */
+	const rule = config.match(/urlPattern: (\(\{ request, url \}\) => .*),\r?\n\s*handler: 'NetworkOnly',\r?\n\s*options: \{[\s\S]{0,500}?cache: 'no-cache'[\s\S]{0,120}?precacheFallback: \{ fallbackURL: '\/index\.html' \}/)![1];
+	const withSpare: (asked: { request: { mode: string }; url: URL }) => boolean = new Function(`return ${rule}`)();
 
 	it('opens the viewer asked to receive, with the room after the #, and not the connection test', () => {
 		expect(isViewerAddress(link.search)).toBe(true);
@@ -130,13 +133,20 @@ describe('the link of the QR code', () => {
 	it('always comes whole from the network: a phone with an older Diorame kept would open a viewer that cannot receive', () => {
 		expect(denylist.length).toBeGreaterThan(0);
 		expect(offShell(link)).toBe(true);
+		expect(withSpare({ request: { mode: 'navigate' }, url: link })).toBe(false);
 	});
 
-	it('the viewer\'s other addresses are not asked to receive, and still open without network', () => {
+	it('the viewer\'s other addresses are not asked to receive; they come from the network and still open without it (v3.31.50)', () => {
 		for (const search of ['?ver=1', '?ver', '?ver&compartido', '?ver=diorama-3d']) {
 			expect(isReceiveLaunch(search)).toBe(false);
-			expect(offShell(new URL(`https://diorame.dumaker.com/${search}`))).toBe(false);
+			const url = new URL(`https://diorame.dumaker.com/${search}`);
+			expect(offShell(url)).toBe(true);
+			expect(withSpare({ request: { mode: 'navigate' }, url })).toBe(true);
 		}
+		// The editor opens on what is kept, as always.
+		const editor = new URL('https://diorame.dumaker.com/');
+		expect(offShell(editor)).toBe(false);
+		expect(withSpare({ request: { mode: 'navigate' }, url: editor })).toBe(false);
 		// The connection test is not the viewer.
 		expect(isReceiveLaunch('?conexion=recibir')).toBe(false);
 		expect(isReceiveLaunch('?conexion=1')).toBe(false);

@@ -2,7 +2,7 @@
 // the share), the service worker's script (public/share-target.js, a classic script) and the viewer's reader
 // (src/utils/sharedDior.ts). Here the REAL script runs, as text, against real multipart requests built from what the
 // manifest declares, and the REAL reader reads what it left: a wrong address, field, cache or key on any side fails.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -14,6 +14,7 @@ const ORIGIN = 'https://diorame.test';
 const SCRIPT = fs.readFileSync(path.join(ROOT, 'public/share-target.js'), 'utf8');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/manifest.webmanifest'), 'utf8'));
 const TARGET = MANIFEST.share_target;
+const SMALL_WORKER = fs.readFileSync(path.join(ROOT, 'public/share-sw.js'), 'utf8');
 const EXAMPLE = fs.readFileSync(path.join(ROOT, 'public/examples/diorame_onboarding.dior'));
 
 /** Cache storage as the script and the reader use it: open, put, match, delete. `full` = no room for another put. */
@@ -40,7 +41,7 @@ function fakeCaches(broken = false) {
 function worker(caches: CacheStorage) {
 	let onFetch: ((event: { request: Request; respondWith(answer: Promise<Response>): void }) => void) | null = null;
 	const self = { location: { origin: ORIGIN }, addEventListener: (type: string, handler: typeof onFetch) => { if (type === 'fetch') onFetch = handler; } };
-	vm.runInNewContext(SCRIPT, { self, caches, Response, URL });
+	vm.runInNewContext(SCRIPT, { self, caches, Response, URL, TransformStream });
 	/** The answer to a request, or null when the script leaves it to the network. */
 	return async (request: Request): Promise<Response | null> => {
 		let answer: Promise<Response> | null = null;
@@ -50,16 +51,21 @@ function worker(caches: CacheStorage) {
 }
 
 /** A share as the browser sends it: a form POST to the manifest's action. */
-function share(parts: [string, string | File][], address: string = TARGET.action): Request {
+function share(parts: [string, string | File][], address: string = TARGET.action, headers: Record<string, string> = {}): Request {
 	const body = new FormData();
 	for (const [name, value] of parts) body.append(name, value);
-	return new Request(ORIGIN + address, { method: 'POST', body });
+	const request = new Request(ORIGIN + address, { method: 'POST', body });
+	// What a browser writes itself and a page cannot: set after, where no rule of `Request` drops it.
+	for (const [name, value] of Object.entries(headers)) request.headers.set(name, value);
+	return request;
 }
 const diorFile = (name = 'dibujo.dior', bytes: Uint8Array<ArrayBuffer> = new Uint8Array(EXAMPLE)) => new File([bytes], name, { type: 'application/octet-stream' });
 
 describe('the manifest, the script and the viewer name the same share', () => {
-	it('the manifest sends a file by POST to the address the viewer opens with', () => {
-		expect(TARGET.action).toBe(SHARED_DIOR.action);
+	it('the manifest sends a file by POST to the address of the small worker (v3.31.50)', () => {
+		expect(TARGET.action).toBe(SHARED_DIOR.target);
+		expect(new URL(ORIGIN + TARGET.action).pathname).toBe(SHARED_DIOR.sharePath);
+		expect(SHARED_DIOR.sharePath.startsWith(MANIFEST.scope)).toBe(true);
 		expect(TARGET.method).toBe('POST');
 		expect(TARGET.enctype).toBe('multipart/form-data');
 		expect(TARGET.params.files).toHaveLength(1);
@@ -67,14 +73,22 @@ describe('the manifest, the script and the viewer name the same share', () => {
 		expect(TARGET.params.files[0].accept).toContain('application/octet-stream');
 		expect(TARGET.params.files[0].accept).not.toContain('*/*');
 	});
-	it('that address opens the viewer, names no scene and is told apart from a link', () => {
-		const search = new URL(ORIGIN + TARGET.action).search;
+	it('the small worker receives with the same script, and takes over without waiting', () => {
+		const imported: string[] = [], handlers: Record<string, () => void> = {};
+		const self = { skipWaiting: vi.fn(), addEventListener: (type: string, f: () => void) => { handlers[type] = f; } };
+		vm.runInNewContext(SMALL_WORKER, { self, importScripts: (...urls: string[]) => { imported.push(...urls); } });
+		expect(imported).toEqual(['/share-target.js']);
+		handlers.install();
+		expect(self.skipWaiting).toHaveBeenCalledTimes(1);
+	});
+	it('the address it leads to opens the viewer, names no scene and is told apart from a link', () => {
+		const search = new URL(ORIGIN + SHARED_DIOR.action).search;
 		expect(isViewerAddress(search)).toBe(true);   // what App.tsx opens the viewer on
 		expect(viewerSceneNameOf(search)).toBeNull();
 		expect(isSharedLaunch(search)).toBe(true);
 		expect(isSharedLaunch('?ver=1')).toBe(false);
 		expect(isSharedLaunch('?ver=diorama-3d')).toBe(false);
-		expect(new URL(ORIGIN + TARGET.action).pathname).toBe(MANIFEST.scope);
+		expect(new URL(ORIGIN + SHARED_DIOR.action).pathname).toBe(MANIFEST.scope);
 	});
 });
 
@@ -88,6 +102,12 @@ describe('a .dior shared to the app reaches the viewer', () => {
 		expect(got.kind).toBe('file');
 		if (got.kind !== 'file') return;
 		expect(Buffer.from(got.bytes).equals(EXAMPLE)).toBe(true);
+	});
+	it('an install whose manifest is still the one of v3.31.45–49 is answered at the old address', async () => {
+		const { storage } = fakeCaches();
+		const answer = await worker(storage)(share([['dior', diorFile()]], '/?ver&compartido'));
+		expect(answer!.headers.get('location')).toBe(ORIGIN + SHARED_DIOR.action);
+		expect((await readSharedDior(storage)).kind).toBe('file');
 	});
 	it('reading does not use the file up: a reload opens the same drawing', async () => {
 		const { storage } = fakeCaches();
@@ -160,7 +180,41 @@ describe('a share that brings no file never shows the previous drawing', () => {
 	});
 });
 
+describe('a page of another site cannot pass a drawing off as shared (v3.31.50)', () => {
+	const sent = async (headers: Record<string, string>) => {
+		const { storage } = fakeCaches();
+		const send = worker(storage);
+		await send(share([['dior', diorFile('mio.dior')]]));
+		const answer = await send(share([['dior', diorFile('ajeno.dior', new Uint8Array([6, 6, 6]))]], TARGET.action, headers));
+		const got = await readSharedDior(storage);
+		return { status: answer!.status, kept: got.kind === 'file' && got.bytes.byteLength === 3 ? 'theirs' : got.kind === 'file' ? 'mine' : got.kind };
+	};
+	it('a form sent from another site is refused, and the kept drawing stays', async () => {
+		expect(await sent({ origin: 'https://otro.test' })).toEqual({ status: 403, kept: 'mine' });
+		expect(await sent({ 'sec-fetch-site': 'cross-site' })).toEqual({ status: 403, kept: 'mine' });
+		expect(await sent({ origin: 'null', 'sec-fetch-site': 'cross-site' })).toEqual({ status: 403, kept: 'mine' });
+	});
+	it('a share that says nothing of where it comes from, or says it has no origin, passes: Android may send either', async () => {
+		for (const headers of [{}, { origin: 'null' }, { 'sec-fetch-site': 'none' }, { origin: ORIGIN, 'sec-fetch-site': 'same-origin' }] as Record<string, string>[]) expect(await sent(headers), JSON.stringify(headers)).toEqual({ status: 303, kept: 'theirs' });
+	});
+});
+
 describe('limits and refusals', () => {
+	it('a form over the limit is not read to the end: by what it says it weighs, or counting what comes', async () => {
+		const tooBig = async (request: Request) => {
+			const { storage } = fakeCaches();
+			const answer = await worker(storage)(request);
+			expect(answer!.status).toBe(303);
+			expect(await readSharedDior(storage)).toEqual({ kind: 'tooBig' });
+		};
+		const says = share([['dior', diorFile()]], TARGET.action, { 'content-length': String(60 * 1024 * 1024) });
+		await tooBig(says);
+		expect(says.bodyUsed).toBe(false);
+		let given = 0;
+		const endless = new ReadableStream<Uint8Array>({ pull(c) { given++; c.enqueue(new Uint8Array(1024 * 1024)); } });
+		await tooBig(new Request(ORIGIN + TARGET.action, { method: 'POST', body: endless, duplex: 'half', headers: { 'Content-Type': 'multipart/form-data; boundary=x' } } as RequestInit));
+		expect(given).toBeLessThan(60);
+	});
 	it('a file over the viewer\'s limit is not kept, and the viewer is told why', async () => {
 		const { storage, stores } = fakeCaches();
 		const send = worker(storage);

@@ -3,7 +3,7 @@ import { analytics } from '../analytics/analytics';
 import { useTranslation } from '../i18n';
 import { DiButton } from '../design-system/DiButton';
 import { T, TYPE } from '../design-system/tokens';
-import { reloadFresh } from '../utils/reloadFresh';
+import { reloadOrStay } from '../utils/reloadFresh';
 
 // Error boundary raíz (v3.26.68). Ante un error de render: `exception` con fatal: true y una pantalla
 // mínima. NO toca el autoguardado (vive en IndexedDB y este componente no lo lee ni lo escribe): tras
@@ -29,8 +29,8 @@ function ErrorFallback() {
 			<p style={{ fontSize: 14, margin: 0, maxWidth: 360, color: dark ? T.textDarkMuted : T.muted }}>
 				{t('error.boundary.body')}
 			</p>
-			<DiButton variant="brand" disabled={reloading} onClick={() => { setReloading(true); void reloadFresh(); }} className="mt-2 px-6">
-				{t('error.boundary.reload')}
+			<DiButton variant="brand" disabled={reloading} onClick={() => { setReloading(true); void reloadOrStay().then(() => setReloading(false)); }} className="mt-2 px-6">
+				{t(reloading ? 'pwa.update.reloading' : 'error.boundary.reload')}
 			</DiButton>
 		</div>
 	);

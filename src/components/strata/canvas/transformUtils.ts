@@ -89,6 +89,11 @@ const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: numbe
 	}
 };
 
+// The most the bounds canvas may take: 4096², the largest area iPhone and iPad draw (past it the canvas comes back blank),
+// and the longest side every desktop browser does. A layer over it is measured reduced, to within one reduced pixel.
+const BOUNDS_MAX_AREA = 4096 * 4096;
+const BOUNDS_MAX_SIDE = 32767;
+
 export const getLayerBoundingBox = (shapes: Shape[]) => {
 	if (shapes.length === 0) return null;
 
@@ -99,16 +104,18 @@ export const getLayerBoundingBox = (shapes: Shape[]) => {
 
 	const width = roughMaxX - roughMinX;
 	const height = roughMaxY - roughMinY;
+	if (!Number.isFinite(width * height)) return null;
+	const k = Math.min(1, Math.sqrt(BOUNDS_MAX_AREA / (width * height)), BOUNDS_MAX_SIDE / Math.max(width, height));
 
 	// Create temporary canvas to render actual visible geometry
 	const tempCanvas = document.createElement('canvas');
-	tempCanvas.width = Math.ceil(width);
-	tempCanvas.height = Math.ceil(height);
+	tempCanvas.width = Math.ceil(width * k);
+	tempCanvas.height = Math.ceil(height * k);
 	const tempCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
 	if (!tempCtx) return null;
 
 	// Render all shapes with proper composite operations
-	paintShapeRun(tempCtx, shapes, (tempCtx, s) => paintBoundsShape(tempCtx, s, roughMinX, roughMinY, 1));
+	paintShapeRun(tempCtx, shapes, (tempCtx, s) => paintBoundsShape(tempCtx, s, roughMinX, roughMinY, k));
 
 	// Scan pixels to find actual visible bounds
 	const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
@@ -134,11 +141,11 @@ export const getLayerBoundingBox = (shapes: Shape[]) => {
 
 	if (!hasVisiblePixel) return null;
 
-	// Convert back to world coordinates
-	const worldMinX = minX + roughMinX;
-	const worldMaxX = maxX + roughMinX;
-	const worldMinY = minY + roughMinY;
-	const worldMaxY = maxY + roughMinY;
+	// Convert back to world coordinates (the max is the last painted pixel, inclusive)
+	const worldMinX = minX / k + roughMinX;
+	const worldMaxX = (maxX + 1) / k - 1 + roughMinX;
+	const worldMinY = minY / k + roughMinY;
+	const worldMaxY = (maxY + 1) / k - 1 + roughMinY;
 
 	return {
 		minX: worldMinX,
@@ -166,6 +173,7 @@ export const layerHasVisibleInk = (shapes: Shape[]): boolean => {
 	const rough = roughInkBounds(shapes);
 	if (!rough) return false;
 	const { minX, minY, maxX, maxY } = rough;
+	if (!Number.isFinite((maxX - minX) * (maxY - minY))) return false;
 	const k = Math.min(1, INK_SCAN_MAX_SIDE / Math.max(maxX - minX, maxY - minY));
 
 	const canvas = document.createElement('canvas');

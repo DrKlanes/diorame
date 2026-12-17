@@ -3,7 +3,7 @@
 // worker takes over BEFORE the reload — and that nothing (no worker, no network, a worker that never answers) leaves the
 // button without its reload.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reloadFresh } from '../src/utils/reloadFresh';
+import { reloadFresh, reloadOrStay } from '../src/utils/reloadFresh';
 
 type Listener = () => void;
 function emitter() {
@@ -70,6 +70,20 @@ describe('reloadFresh · a newer version is there', () => {
 		expect(reload).toHaveBeenCalledTimes(1);
 	});
 
+	it('an install that takes 20 s (mobile data, Safari) is waited for: before v3.31.50 the old version came back', async () => {
+		const installing = fakeWorker('installing');
+		const workers = fakeWorkers({ installing });
+		const { reload, done } = run(workers);
+		await vi.advanceTimersByTimeAsync(20000);
+		expect(reload).not.toHaveBeenCalled();
+		installing.become('installed');
+		await vi.advanceTimersByTimeAsync(0);
+		expect(installing.messages).toEqual(SKIP);
+		workers.fire('controllerchange');
+		await done;
+		expect(reload).toHaveBeenCalledTimes(1);
+	});
+
 	it('with nothing waiting it looks for a new version, and uses the one it finds', async () => {
 		const found = fakeWorker('installing');
 		const workers = fakeWorkers({ update: async () => { workers.registration.installing = found; } });
@@ -128,9 +142,18 @@ describe('reloadFresh · the reload always comes', () => {
 		const hungTakeover = run(fakeWorkers({ waiting }));
 		await vi.advanceTimersByTimeAsync(1000);
 		for (const r of [hungCheck, hungInstall, hungTakeover]) expect(r.reload).not.toHaveBeenCalled();
-		await vi.advanceTimersByTimeAsync(15000);
+		await vi.advanceTimersByTimeAsync(30000);
 		await Promise.all([hungCheck.done, hungInstall.done, hungTakeover.done]);
 		for (const r of [hungCheck, hungInstall, hungTakeover]) expect(r.reload).toHaveBeenCalledTimes(1);
 		expect(waiting.messages).toEqual(SKIP);
+	});
+
+	it('the button comes back only if the page is still here a while after (v3.31.50)', async () => {
+		let stayed = false;
+		void reloadOrStay(async () => undefined).then(() => { stayed = true; });
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(stayed).toBe(false);
+		await vi.advanceTimersByTimeAsync(1500);
+		expect(stayed).toBe(true);
 	});
 });

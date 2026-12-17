@@ -21,7 +21,12 @@ describe('goatEventName', () => {
 		expect(goatEventName('viewer_opened', { scene: 'editor' })).toBe('app_viewer_opened/editor');
 		expect(goatEventName('viewer_motion', { status: 'denied' })).toBe('app_viewer_motion/denied');
 		expect(goatEventName('viewer_opened', { scene: 'sent' })).toBe('app_viewer_opened/sent');
-		expect(goatEventName('viewer_received', { status: 'noPeer' })).toBe('app_viewer_received/noPeer');
+	});
+
+	it('envío al móvil (v3.31.50): llegó, falló o no encontró a nadie, con su motivo y nada más', () => {
+		expect(goatEventName('envio-ok', {})).toBe('app_envio-ok');
+		expect(goatEventName('envio-fallo', { why: 'lost' })).toBe('app_envio-fallo/lost');
+		expect(goatEventName('envio-timeout', { cause: 'nat' })).toBe('app_envio-timeout/nat');
 	});
 
 	it('no envía el evento duplicado', () => {

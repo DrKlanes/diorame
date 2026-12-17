@@ -104,6 +104,17 @@ describe('imagen importada · .dior', () => {
 		expect(loaded.images).toEqual({});
 	});
 
+	it('una imagen que no viene dentro del archivo no entra: un .dior recibido no puede hacer que se pida una dirección (v3.31.50)', () => {
+		const inside = { src: 'data:image/png;base64,iVBORw0KGgo=', w: 1, h: 1 };
+		const outside = ['http://otro.test/a.png', 'https://otro.test/a.png', '//otro.test/a.png', '/a.png', 'blob:https://otro.test/1',
+			'data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png,https://otro.test', ' data:image/png;base64,iVBORw0KGgo=', 'https://otro.test/?data:image/png;base64,iVBORw0KGgo='];
+		for (const src of outside) {
+			const loaded = load({ shapes: [picture('p', 'img-1'), picture('q', 'img-2')], images: { 'img-1': { ...inside, src }, 'img-2': inside } });
+			expect(loaded.shapes.map(x => x.id), src).toEqual(['q']);
+			expect(loaded.images, src).toEqual({ 'img-2': inside });
+		}
+	});
+
 	it('un archivo sin imágenes abre como antes', () => {
 		expect(load({ shapes: [stroke('a', 'tapered', straight(0), 10)] }).images).toEqual({});
 	});

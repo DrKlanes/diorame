@@ -31,6 +31,12 @@ describe('readPsdFile · the reader', () => {
 		expect(await readPsdFile(psd(), async () => reader)).toEqual({ kind: 'read' });
 	});
 
+	it('a PSD over the size it can open, with the reader gone: the version is blamed, not the file (v3.31.50)', async () => {
+		const heavy = { name: 'pesado.psd', size: 400 * 1024 ** 2 } as File;
+		expect(await readPsdFile(heavy, gone)).toEqual({ kind: 'unavailable' });
+		expect(await readPsdFile(heavy, async () => ({}) as Reader)).toEqual({ kind: 'tooBig' });
+	});
+
 	it('what never reaches the reader does not ask for it: a file over the limit, a browser without OffscreenCanvas', async () => {
 		const load = vi.fn(gone);
 		expect(await readPsdFile({ name: 'enorme.psd', size: 2 * 1024 ** 3 } as File, load)).toEqual({ kind: 'tooBig' });

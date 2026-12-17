@@ -3,8 +3,10 @@
 // worker waits for the «Recargar» of the update toast, and the error screen has no toast (it replaces the whole app).
 // So: look for a new version, let it finish installing, tell it to take over, and only then reload. Every wait has a
 // limit, and any failure (no service worker, no network) ends in the plain reload this replaces.
+// Installing a version downloads its offline copy (3,1 MB): 10 s was short on mobile data or in Safari, and the old shell
+// came back (v3.31.50). Whoever calls this keeps the button disabled until the page goes.
 const CHECK_MS = 4000;
-const INSTALL_MS = 10000;
+const INSTALL_MS = 25000;
 const TAKEOVER_MS = 3000;
 
 type Workers = Pick<ServiceWorkerContainer, 'getRegistration' | 'addEventListener' | 'removeEventListener'>;
@@ -44,4 +46,11 @@ export async function reloadFresh(
 		}
 	} catch { /* a plain reload */ }
 	reload();
+}
+
+/** For a button: the same, and it resolves only if the page is still here a while after. With unsaved changes the browser
+ *  asks before leaving, and whoever says no needs the button back (v3.31.50). */
+export async function reloadOrStay(reloading: () => Promise<void> = reloadFresh): Promise<void> {
+	await reloading();
+	await new Promise(resolve => { setTimeout(resolve, 4000); });
 }

@@ -1,8 +1,10 @@
 // Build guards (v3.26.91, tools/build-guards/check-build.mjs): `npm run build` runs them on the real build; these tests show
 // they catch the failures they exist for, with what production actually served up to v3.26.87.
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 // @ts-expect-error — plain .mjs tool without type declarations
-import { checkDiorRender, checkOffShellPages, checkPrecache, checkShareTarget, precacheUrls } from '../tools/build-guards/check-build.mjs';
+import { OUT_OF_CACHE, checkDiorRender, checkPrecache, checkShareTarget, checkShell, checkTakeover, precacheUrls } from '../tools/build-guards/check-build.mjs';
 
 // https://diorame.dumaker.com/dior-render.js as served by v3.26.87: it only re-exported hashed chunks, which the next
 // deploy deleted, so a copy cached by the browser or the CDN imported files that no longer existed.
@@ -60,46 +62,127 @@ describe('build guard · service-worker precache', () => {
 	});
 });
 
-// «Compartir → Diorame» (v3.31.45): a manifest that takes shared files needs the worker's handler, or Android offers the
-// app and the share ends in the host's error page.
+// «Compartir → Diorame» (v3.31.45; a worker of its own since v3.31.50): a manifest that takes shared files needs the
+// handler in both workers, or Android offers the app and the share ends in the host's error page.
 describe('build guard · share target', () => {
-	const MANIFEST = { share_target: { action: '/?ver&compartido', method: 'POST', enctype: 'multipart/form-data', params: { files: [{ name: 'dior', accept: ['application/octet-stream'] }] } } };
-	const SW = 'importScripts("share-target.js");define(["./workbox-1"],function(e){e.precacheAndRoute([])});';
-	it('passes when the worker imports the script and the script is in the build', () => {
-		expect(checkShareTarget(MANIFEST, SW, () => true)).toEqual([]);
+	const MANIFEST = { share_target: { action: '/compartir/?compartido', method: 'POST', enctype: 'multipart/form-data', params: { files: [{ name: 'dior', accept: ['application/octet-stream'] }] } } };
+	const BUILD: Record<string, string> = {
+		'sw.js': 'importScripts("share-target.js");define(["./workbox-1"],function(e){e.precacheAndRoute([])});',
+		'share-sw.js': "importScripts('/share-target.js');",
+		'share-target.js': '(function(){})()',
+	};
+	const check = (files: Record<string, string>): string[] => checkShareTarget(MANIFEST, (rel: string) => files[rel] ?? null);
+	const without = (name: string) => Object.fromEntries(Object.entries(BUILD).filter(([key]) => key !== name));
+	it('passes when both workers import the script and the script is in the build', () => {
+		expect(check(BUILD)).toEqual([]);
 	});
-	it('fails when the worker does not import it', () => {
-		expect(checkShareTarget(MANIFEST, SW.replace('importScripts("share-target.js");', ''), () => true).some((p: string) => p.includes('does not import'))).toBe(true);
-		expect(checkShareTarget(MANIFEST, SW.replace('share-target.js', 'other.js'), () => true).length).toBe(1);
+	it('fails when either worker does not import it, or is not there', () => {
+		for (const worker of ['sw.js', 'share-sw.js']) {
+			expect(check({ ...BUILD, [worker]: 'importScripts("other.js")' })).toEqual([expect.stringContaining(`${worker} does not import`)]);
+			expect(check(without(worker))).toEqual([expect.stringContaining(`there is no ${worker}`)]);
+		}
 	});
-	it('fails when there is no worker, or the script is not in the build', () => {
-		expect(checkShareTarget(MANIFEST, null, () => true).some((p: string) => p.includes('no sw.js'))).toBe(true);
-		expect(checkShareTarget(MANIFEST, SW, () => false).some((p: string) => p.includes('not in the build'))).toBe(true);
+	it('fails when the script is not in the build', () => {
+		expect(check(without('share-target.js'))).toEqual([expect.stringContaining('is not in the build')]);
 	});
 	it('asks nothing of a manifest without a share target', () => {
-		expect(checkShareTarget({ name: 'Diorame' }, 'x', () => false)).toEqual([]);
+		expect(checkShareTarget({ name: 'Diorame' }, () => null)).toEqual([]);
 	});
 });
 
-// ?conexion (v3.31.47): its chunk is out of the precache, so the page must not open on the precached shell. With
-// v3.31.44–46 an installed version that had not updated asked the network for the chunk of its own version, which the
-// next deploy had deleted: «Algo ha fallado», and «Recargar» brought the same shell back.
-describe('build guard · pages out of the precached shell', () => {
-	const FILES = ['assets/index-C2R7YQJY.js', 'assets/ConnectionTest-D_isruF6.js'];
-	const sw = (denylist: string) => `e.precacheAndRoute([{url:"assets/index-C2R7YQJY.js",revision:null}],{}),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("/index.html"),{denylist:[${denylist}]})),e.registerRoute(/x/,new e.CacheFirst({cacheName:"conexion"}),"GET")`;
-	// As Workbox wrote them: v3.31.46, and v3.31.47.
+// The precached shell (v3.31.50, instead of the hand-made list of v3.31.47): a version that has not updated yet runs whole
+// from its precache, and whatever it asks the network for was deleted by the last deploy. The build below has the shape of
+// the real one, minified as Vite writes it.
+describe('build guard · what the precached shell asks for', () => {
+	const CHUNKS: Record<string, string> = {
+		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./psdCompose-C9.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
+		'react-Dp8UUQdH.js': 'export{e as r}',
+		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";const S=()=>import("./SendPanel-gh.js"),R=()=>import("./ReceiveDior-CM.js");',
+		'engine-Cz.js': 'export{e}',
+		'SendPanel-gh.js': 'import{a}from"./TransferBar-V5.js";',
+		'ReceiveDior-CM.js': 'import{a}from"./TransferBar-V5.js";import{j}from"./trystero-BS.js";',
+		'TransferBar-V5.js': 'import{j}from"./trystero-BS.js";export{a}',
+		'diorLoad.worker-CJ.js': 'self.onmessage=0',
+		'trystero-BS.js': 'export{j}',
+		'trystero-torrent-tJ.js': 'import{j}from"./trystero-BS.js";',
+		'psdCompose-C9.js': 'export{c}',
+		'psdRead.worker-vz.js': 'self.onmessage=0',
+		'ConnectionTest-CU.js': 'import{j}from"./trystero-torrent-tJ.js";',
+	};
+	const OUT = ['trystero-BS.js', 'trystero-torrent-tJ.js', 'psdCompose-C9.js', 'psdRead.worker-vz.js', 'ConnectionTest-CU.js'];
+	const HTML = '<link rel="stylesheet" crossorigin href="/assets/index-E_x.css"><script type="module" crossorigin src="/assets/index-D0GM4I7b.js"></script><link rel="modulepreload" crossorigin href="/assets/react-Dp8UUQdH.js">';
+	// The denylists as Workbox wrote them: v3.31.46, and v3.31.47. The word is also a cache's name further on.
 	const DENY_3_31_46 = String.raw`/\/welcome-videos\//,/\/tour\/video\//`;
 	const DENY = DENY_3_31_46 + ',/[?&]conexion(=|&|$)/';
-	it('fails on what v3.31.46 served: the chunk out of the precache, the page on the shell', () => {
-		const problems: string[] = checkOffShellPages(FILES, precacheUrls(sw(DENY_3_31_46)), sw(DENY_3_31_46));
-		expect(problems).toHaveLength(1);
-		expect(problems[0]).toContain('navigateFallbackDenylist');
+	const check = ({ chunks = CHUNKS, out = OUT, deny = DENY, html = HTML, rest = ['index.html', 'assets/index-E_x.css'] }: { chunks?: Record<string, string>; out?: string[]; deny?: string; html?: string; rest?: string[] } = {}): string[] => {
+		const urls = [...rest, ...Object.keys(chunks).filter(name => !out.includes(name)).map(name => 'assets/' + name)];
+		const swText = `e.precacheAndRoute([${urls.map(url => `{url:"${url}",revision:null}`)}],{}),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("/index.html"),{denylist:[${deny}]})),e.registerRoute(/x/,new e.CacheFirst({cacheName:"conexion"}),"GET")`;
+		return checkShell({ html, chunks, urls: precacheUrls(swText), swText });
+	};
+	it('passes the build as it is', () => {
+		expect(check()).toEqual([]);
 	});
-	it('passes when the page is kept off the shell', () => {
-		expect(checkOffShellPages(FILES, precacheUrls(sw(DENY)), sw(DENY))).toEqual([]);
+	it('fails on a static import out of the precache that nobody tells', () => {
+		expect(check({ out: [...OUT, 'engine-Cz.js'] })).toEqual([expect.stringMatching(/DioramaViewer-u2\.js \(precached\) imports engine-Cz\.js, which is out of the precache/)]);
 	});
-	it('passes when the chunk is precached with the shell, or the build has no such page', () => {
-		expect(checkOffShellPages(FILES, ['assets/index-C2R7YQJY.js', 'assets/ConnectionTest-D_isruF6.js'], sw(DENY_3_31_46))).toEqual([]);
-		expect(checkOffShellPages(['assets/index-C2R7YQJY.js'], ['assets/index-C2R7YQJY.js'], sw(DENY_3_31_46))).toEqual([]);
+	it('fails on an import() out of the precache that is in neither list', () => {
+		expect(check({ out: [...OUT, 'DioramaViewer-u2.js'] })).toEqual([expect.stringMatching(/index-D0GM4I7b\.js \(precached\) asks for DioramaViewer-u2\.js/)]);
+	});
+	it('fails on a worker out of the precache', () => {
+		expect(check({ out: [...OUT, 'diorLoad.worker-CJ.js'] })).toEqual([expect.stringMatching(/starts the worker diorLoad\.worker-CJ\.js/)]);
+	});
+	it('fails when the app needs it to start, also if its failure is told somewhere else', () => {
+		const chunks = { ...CHUNKS, 'index-D0GM4I7b.js': CHUNKS['index-D0GM4I7b.js'] + 'import{j}from"./trystero-BS.js";' };
+		expect(check({ chunks })).toContainEqual(expect.stringContaining('trystero-BS.js is needed to start the app'));
+	});
+	it('fails when a part that does not tell it brings it along', () => {
+		const chunks = { ...CHUNKS, 'engine-Cz.js': 'import{a}from"./TransferBar-V5.js";' };
+		expect(check({ chunks })).toEqual([expect.stringContaining('DioramaViewer-u2.js brings trystero-BS.js')]);
+	});
+	it('fails on what v3.31.46 served: the chunk of ?conexion out of the precache, its page on the shell', () => {
+		expect(check({ deny: DENY_3_31_46 })).toEqual([expect.stringContaining('navigateFallbackDenylist')]);
+	});
+	it('fails when a chunk of the lists is no longer in the build, or an import is not', () => {
+		const { 'psdCompose-C9.js': _, ...chunks } = CHUNKS;
+		expect(check({ chunks })).toEqual([expect.stringMatching(/asks for psdCompose-C9\.js, which is not in the build/), expect.stringContaining('is stale')]);
+	});
+	it('fails when index.html names no script: it would be checking nothing', () => {
+		expect(check({ html: '<p>' })).toEqual([expect.stringContaining('names no script')]);
+	});
+	it('fails when a told chunk is asked for by someone who does not tell it, or is imported outright', () => {
+		const also = (name: string, code: string) => check({ chunks: { ...CHUNKS, [name]: CHUNKS[name] + code } });
+		expect(also('engine-Cz.js', 'import("./psdCompose-C9.js")')).toEqual([expect.stringContaining('engine-Cz.js (precached) asks for psdCompose-C9.js')]);
+		expect(also('engine-Cz.js', 'import{c}from"./psdCompose-C9.js";')).toEqual([expect.stringContaining('engine-Cz.js (precached) imports psdCompose-C9.js')]);
+		expect(also('engine-Cz.js', 'new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url))')).toEqual([expect.stringContaining('starts the worker psdRead.worker-vz.js')]);
+		expect(also('engine-Cz.js', 'import("./ConnectionTest-CU.js")')).toEqual([expect.stringContaining('asks for ConnectionTest-CU.js')]);
+		expect(also('index-D0GM4I7b.js', 'import("./SendPanel-gh.js")')).toEqual([expect.stringContaining('index-D0GM4I7b.js asks for SendPanel-gh.js')]);
+	});
+	it('fails when the page or its styles are out of the precache, and sees a chunk whatever its name', () => {
+		expect(check({ rest: ['assets/index-E_x.css'] })).toEqual([expect.stringContaining('index.html is out of the precache')]);
+		expect(check({ rest: ['index.html'] })).toEqual([expect.stringContaining('index-E_x.css is out of the precache')]);
+		const chunks = { ...CHUNKS, 'engine-Cz.js': 'import"./a@b-1.js";', 'a@b-1.js': '' };
+		expect(check({ chunks, out: [...OUT, 'a@b-1.js'] })).toEqual([expect.stringContaining('imports a@b-1.js')]);
+	});
+	it('every import() and worker of a source that says it tells the failure is caught where it is asked', () => {
+		const source = (file: string) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/send/sendLazy.tsx', 'src/utils/psdImport.ts']);
+		const lazy = source('src/components/strata/send/sendLazy.tsx');
+		expect(lazy.match(/import\('[^']+'\)/g)).toHaveLength(2);
+		expect(lazy.match(/import\('[^']+'\)\.catch\(/g)).toHaveLength(2);
+		const psd = source('src/utils/psdImport.ts');
+		expect(psd.match(/await loadReader\(\)/g)).toHaveLength(2);
+		expect(psd.match(/try \{[^}]*await loadReader\(\);[^}]*\} catch \{ return \{ kind: 'unavailable' \}; \}/g)).toHaveLength(2);
+		expect(psd.match(/inWorker\(file, structureOnly\)\.catch\(/g)).toHaveLength(1);
+	});
+});
+
+describe('build guard · the new version can take over', () => {
+	const SW = 'define(["./workbox-1"],function(e){"use strict";importScripts("share-target.js"),self.addEventListener("message",e=>{e.data&&"SKIP_WAITING"===e.data.type&&self.skipWaiting()}),e.precacheAndRoute([])});';
+	it('passes what Workbox writes with registerType: prompt', () => {
+		expect(checkTakeover(SW)).toEqual([]);
+	});
+	it('fails when the worker does not answer', () => {
+		expect(checkTakeover(SW.replace('self.skipWaiting()', '0'))).toHaveLength(1);
+		expect(checkTakeover(SW.replace('SKIP_WAITING', 'OTHER'))).toHaveLength(1);
 	});
 });

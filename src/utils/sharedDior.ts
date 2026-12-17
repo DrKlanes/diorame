@@ -1,9 +1,12 @@
-// A .dior shared to the installed app («Compartir → Diorame», v3.31.45). The service worker's part
-// (public/share-target.js) keeps the file in a cache of its own and sends the window to `/?ver&compartido`; the
+// A .dior shared to the installed app («Compartir → Diorame», v3.31.45). The manifest sends it to `/compartir/`; a service
+// worker (public/share-target.js) keeps the file in a cache of its own and sends the window to `/?ver&compartido`; the
 // diorama viewer reads it back here. One slot, kept until the next share: reloading the page opens the same drawing.
 // The names are also in public/share-target.js and public/manifest.webmanifest: tests/shareTarget.test.ts ties them.
 export const SHARED_DIOR = {
-	/** The address the share arrives at and the viewer opens with: manifest.share_target.action. */
+	/** Where the manifest sends a share (share_target.action), and the scope of the worker that answers it (v3.31.50). */
+	target: '/compartir/?compartido',
+	sharePath: '/compartir/',
+	/** The address the viewer opens it at. Until v3.31.49, also the one shares were sent to: old installs still use it. */
 	action: '/?ver&compartido',
 	param: 'compartido',
 	cache: 'diorame-shared',

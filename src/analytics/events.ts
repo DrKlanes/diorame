@@ -62,11 +62,18 @@ export type DioramEventMap = {
 	viewer_opened: { scene: string };
 	viewer_motion: { status: 'granted' | 'denied' | 'nodata' | 'unsupported' };
 	/**
-	 * «Enviar al móvil» (v3.31.49), en el dispositivo que recibe, una vez por intento: `done` (el dibujo llegó entero),
-	 * `noPeer` (no encontró al que envía), `lost` (se cortó a medias), `damaged`, `newer` (envía un Diorame más nuevo),
-	 * `noRoom` (enlace sin sala) o `unsupported` (navegador demasiado antiguo). Mide si los relés públicos siguen valiendo.
+	 * «Enviar al móvil» (v3.31.50; hasta v3.31.49, `viewer_received`), en el dispositivo que recibe, uno por intento.
+	 * Responde a dos preguntas: cuánto se falla sin un servidor TURN y si los relés públicos se han caído.
+	 * ok: el dibujo llegó entero. timeout: no se encontró al que envía; `cause` = `nat` (los relés los presentaron y no
+	 * pudieron conectarse: lo que arreglaría un TURN), `relays` (no respondió ningún relé) o `nobody` (ninguna de las dos:
+	 * casi siempre, el panel del ordenador cerrado). fallo: `lost` (se cortó a medias), `damaged`, `newer` (envía un Diorame
+	 * más nuevo), `noRoom` (enlace sin sala) o `unsupported` (navegador demasiado antiguo).
+	 * Quien cierra la página antes de que acabe no manda ninguno: si nadie reintenta, son `viewer_opened/sent` menos la
+	 * suma de los tres (cada «Reintentar» cuenta otro resultado sin otra apertura).
 	 */
-	viewer_received: { status: 'done' | 'noPeer' | 'lost' | 'damaged' | 'newer' | 'noRoom' | 'unsupported' };
+	'envio-ok': Record<string, never>;
+	'envio-fallo': { why: 'lost' | 'damaged' | 'newer' | 'noRoom' | 'unsupported' };
+	'envio-timeout': { cause: 'nat' | 'relays' | 'nobody' };
 
 	/** Primer trazo de la sesión. EVENTO CLAVE: mide activación real. */
 	first_stroke: { tool: string; seconds_to_first_stroke: number };

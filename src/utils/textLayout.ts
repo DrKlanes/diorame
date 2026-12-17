@@ -22,6 +22,10 @@ export const TEXT_FONTS: Readonly<Record<TextFontKey, TextFontSpec>> = {
 
 const LINE_HEIGHT_RATIO = 1.2;
 
+/** The font a shape draws with: its own, or Inter for a missing or unknown key (own keys only: «constructor» is not one). */
+export const fontKeyOf = (font: unknown): TextFontKey =>
+	(typeof font === 'string' && Object.prototype.hasOwnProperty.call(TEXT_FONTS, font) ? font as TextFontKey : 'pharma');
+
 export type TextLayout = {
 	fontKey: TextFontKey;
 	spec: TextFontSpec;
@@ -38,7 +42,7 @@ export type TextLayout = {
  * Unknown/missing font keys fall back to Inter, as renderTextShape always did.
  */
 export const layoutText = (shape: Shape, fontSize: number): TextLayout => {
-	const fontKey: TextFontKey = shape.font && TEXT_FONTS[shape.font] ? shape.font : 'pharma';
+	const fontKey = fontKeyOf(shape.font);
 	const spec = TEXT_FONTS[fontKey];
 	const lines = (shape.text || '').split('\n');
 	const lineHeight = fontSize * LINE_HEIGHT_RATIO;

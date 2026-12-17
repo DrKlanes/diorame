@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { toast } from 'sonner@2.0.3';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useTranslation } from '../i18n';
+import { registerShareWorker } from '../utils/shareWorker';
 
 // PWA Fase 2 — cablea el ciclo de actualización del service worker a un toast de Sonner.
 // Vive como componente React (no en src/pwa.ts plano) porque necesita t() (i18n) y el
@@ -30,6 +31,7 @@ function watchForUpdates(registration: ServiceWorkerRegistration) {
 // installed app is a POST only the worker can read, and a phone that only ever opened the viewer had none.
 export function PwaQuietRegister() {
 	useRegisterSW({ immediate: true });
+	useEffect(registerShareWorker, []);
 	return null;
 }
 
@@ -40,6 +42,9 @@ export function PwaUpdatePrompt() {
 		offlineReady: [offlineReady, setOfflineReady],
 		updateServiceWorker,
 	} = useRegisterSW({ immediate: true, onRegisteredSW: (_url, registration) => { if (registration) watchForUpdates(registration); } });
+
+	// The small worker that receives shared files (v3.31.50): ready long before this one has its offline copy.
+	useEffect(registerShareWorker, []);
 
 	// Nueva versión disponible → toast persistente con acción "Recargar".
 	useEffect(() => {

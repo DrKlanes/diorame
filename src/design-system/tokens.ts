@@ -48,6 +48,16 @@ export const T = {
 		sheen:       'rgba(255,255,255,.35)',
 	},
 
+	// The diorama viewer and «Enviar al móvil» (v3.31.50): dark glass over the drawing, the same in both themes
+	viewer: {
+		glass:    'rgba(20, 20, 20, 0.72)',     // buttons over the picture
+		card:     'rgba(20, 20, 20, 0.92)',     // a message, or a panel
+		raised:   'rgba(255, 255, 255, 0.16)',  // a second button on a card
+		track:    'rgba(255, 255, 255, 0.20)',  // a progress bar's empty part
+		backdrop: 'rgba(0, 0, 0, 0.50)',        // behind a panel
+		ink:      '#111',                       // the text of the white button
+	},
+
 	// Danger / Destructive
 	danger:          'rgb(220, 38, 38)',
 	dangerDark:      'rgb(248, 113, 113)',
@@ -64,6 +74,7 @@ export const T = {
 // ──────────────────────────────────────────────────────────────────
 export const BLUR = {
 	default: 'blur(12px)',
+	viewer:  'blur(8px)',   // the diorama viewer's glass: over a picture that moves
 } as const;
 
 // ──────────────────────────────────────────────────────────────────

@@ -10,9 +10,11 @@ import { pruneDecodedImages } from '../utils/imageAssets';
 import { openImageAdjust } from '../utils/imageAdjust';
 import { isPsdFile, readPsdFile } from '../utils/psdImport';
 import { startCanvasWait } from '../utils/canvasWait';
-import { reloadFresh } from '../utils/reloadFresh';
+import { reloadOrStay } from '../utils/reloadFresh';
 import type { AppState, Shape } from '../types/strataTypes';
-import type { ImportedPicture } from '../utils/imageImport';
+import type { ImportedPicture } from '../utils/imageImport';
+
+const PSD_TOAST = 'psd-unavailable';
 
 /** Long side of a new picture (or of a PSD's document) on screen, as a share of the window's shorter side. */
 const FIT = 0.6;
@@ -88,7 +90,21 @@ export function useImageImport() {
 				toast.error(t('toast.psd.tooBigTitle'), { description: t('toast.psd.tooBigDesc') + many, duration: many ? 12000 : undefined });
 			}
 			else if (out.kind === 'empty') toast.error(t('toast.psd.emptyTitle'), { description: t('toast.psd.emptyDesc') });
-			else if (out.kind === 'unavailable') toast.error(t('toast.psd.unavailableTitle'), { description: t('toast.psd.unavailableDesc'), duration: 20000, action: { label: t('pwa.update.reload'), onClick: () => { void reloadFresh(); } } });
+			else if (out.kind === 'unavailable') toast.error(t('toast.psd.unavailableTitle'), {
+				id: PSD_TOAST,
+				description: t('toast.psd.unavailableDesc'),
+				duration: 20000,
+				action: {
+					label: t('pwa.update.reload'),
+					// The toast stays, without its button, while the new version installs: it can take half a minute (v3.31.50).
+					onClick: e => {
+						e.preventDefault();
+						toast.loading(t('pwa.update.reloading'), { id: PSD_TOAST, description: undefined, duration: Infinity, action: undefined });
+						// Still here: unsaved changes, and the browser's question was answered no.
+						void reloadOrStay().then(() => toast.dismiss(PSD_TOAST));
+					},
+				},
+			});
 			else toast.error(t('toast.psd.unreadableTitle'), { description: t('toast.psd.unreadableDesc') });
 			return;
 		}

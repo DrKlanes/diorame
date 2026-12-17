@@ -8,8 +8,11 @@
 //     install of a new version competes with the first load for them).
 //  3. the manifest declares a share target and the service worker does not carry its handler (v3.31.45): Android would
 //     offer «Compartir → Diorame» and the share would end in the host's error page (it refuses a POST).
-//  4. a page whose chunk is kept out of the precache still opens on the precached shell (v3.31.47): a version that has
-//     not updated yet would ask the network for a chunk the last deploy deleted, and reloading would not get it out.
+//  4. the precached shell can ask for a file it does not carry (v3.31.50): a version that has not updated yet would ask the
+//     network for a chunk the last deploy deleted. Every import of every precached chunk is followed; what is out of the
+//     precache must be in OUT_OF_CACHE (its failure is told, with a way to reload) or in OFF_SHELL_PAGES (a page that
+//     does not open on the precached shell). Nothing the app needs to start may be out, listed or not.
+//  5. sw.js does not answer SKIP_WAITING: «Recargar» would bring the old version back for ever.
 // Usage: node tools/build-guards/check-build.mjs [buildDir]   (exit code 1 on failure)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,30 +55,107 @@ export function checkPrecache(entries) {
 }
 
 export const SHARE_SCRIPT = 'share-target.js';
-/** Problems of a manifest that takes shares: the worker must import the script that receives them, and it must be there. */
-export function checkShareTarget(manifest, swText, exists = () => true) {
+/** The small worker of the address the shares are sent to (v3.31.50). */
+export const SHARE_WORKER = 'share-sw.js';
+const imports = text => new RegExp(`importScripts\\(\\s*["'\`]/?${SHARE_SCRIPT.replace('.', '\\.')}["'\`]`).test(text);
+/** Problems of a manifest that takes shares: both workers must import the script that receives them, and it must be there.
+ *  `read(rel)` gives the text of a file of the build, or null. */
+export function checkShareTarget(manifest, read) {
 	const target = manifest && manifest.share_target;
-	if (!target) return [];
+	if (!target || target.method !== 'POST') return [];   // a GET share needs no worker
 	const problems = [];
-	if (target.method !== 'POST') return problems;   // a GET share needs no worker
-	if (swText === null) problems.push('manifest declares a file share_target and there is no sw.js to receive it');
-	else if (!new RegExp(`importScripts\\(\\s*["'\`]/?${SHARE_SCRIPT.replace('.', '\\.')}["'\`]`).test(swText)) problems.push(`manifest declares a file share_target and sw.js does not import ${SHARE_SCRIPT}`);
-	if (!exists(SHARE_SCRIPT)) problems.push(`${SHARE_SCRIPT} is not in the build`);
+	for (const worker of [SHARE_WORKER, 'sw.js']) {
+		const text = read(worker);
+		if (text === null) problems.push(`manifest declares a file share_target and there is no ${worker} to receive it`);
+		else if (!imports(text)) problems.push(`manifest declares a file share_target and ${worker} does not import ${SHARE_SCRIPT}`);
+	}
+	if (read(SHARE_SCRIPT) === null) problems.push(`${SHARE_SCRIPT} is not in the build`);
 	return problems;
 }
 
 /** Pages with their own chunk, and the word in their address: a chunk left out of the precache needs its page left out of
  *  the precached shell (workbox navigateFallbackDenylist), or an old shell asks for a chunk that is gone. */
-export const OFF_SHELL_PAGES = [{ chunk: /(^|\/)ConnectionTest-[^/]+\.js$/, address: 'conexion' }];
-export function checkOffShellPages(files, urls, swText) {
+export const OFF_SHELL_PAGES = [{ chunk: /^ConnectionTest-[^/]+\.js$/, address: 'conexion', from: /^index-/ }];
+/** Chunks left out of the precache whose failure is told on screen, with «Recargar»; `told` is the source that does it
+ *  (tests/buildGuards.test.ts checks that it catches). A chunk goes here only once that is written. `through`: the only
+ *  import()s that may bring it along, the ones that source catches; anything else that needed it would just break.
+ *  `from`: the only chunk that may ask for it (or, with `through`, for those): the one `told` is built into. */
+export const OUT_OF_CACHE = [
+	{ chunk: /^trystero(-torrent)?-[^/]+\.js$/, through: /^(SendPanel|ReceiveDior)-[^/]+\.js$/, from: /^DioramaViewer-/, told: 'src/components/strata/send/sendLazy.tsx' },
+	{ chunk: /^psdCompose-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
+	{ chunk: /^psdRead\.worker-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
+];
+
+/** What a built chunk asks for: static imports, import()s and workers (`new URL("/assets/x.js", …)`), as file names. */
+export function chunkRefs(code) {
+	const names = re => [...new Set([...code.matchAll(re)].map(m => m[1]))];
+	return {
+		statics: names(/\b(?:from|import)\s*["'`]\.\/([^"'`/]+\.js)["'`]/g),
+		dynamics: names(/\bimport\s*\(\s*["'`]\.\/([^"'`/]+\.js)["'`]/g),
+		workers: names(/["'`]\/assets\/([^"'`/]+\.js)["'`]/g),
+	};
+}
+
+/** Problems of the precached shell. `chunks`: the text of every script of build/assets, by file name. */
+export function checkShell({ html, chunks, urls, swText }) {
 	const problems = [];
+	const precached = new Set(urls.filter(u => /^\/?assets\/[^/]+\.js$/.test(u)).map(u => u.replace(/^\/?assets\//, '')));
+	const entries = [...html.matchAll(/(?:src|href)=["']\/assets\/([^"'/]+\.js)["']/g)].map(m => m[1]);
+	if (!entries.length) problems.push('index.html names no script of assets/: the shell cannot be checked');
+
+	// The shell's own page, and what it is dressed with.
+	const kept = new Set(urls.map(u => u.replace(/^\//, '').split('?')[0]));
+	for (const url of ['index.html', ...[...html.matchAll(/href=["']\/(assets\/[^"'/]+\.css)["']/g)].map(m => m[1])]) if (!kept.has(url)) problems.push(`${url} is out of the precache: the app would not open offline, or not as it should`);
+
+	// What the app needs to start: the scripts of index.html and everything they import statically. All of it, precached.
+	const withStatics = roots => {
+		const seen = new Set(), queue = [...roots];
+		while (queue.length) {
+			const name = queue.pop();
+			if (seen.has(name)) continue;
+			seen.add(name);
+			if (precached.has(name) && chunks[name] !== undefined) queue.push(...chunkRefs(chunks[name]).statics);
+		}
+		return seen;
+	};
+	const start = withStatics(entries);
+	for (const name of start) if (!precached.has(name)) problems.push(`${name} is needed to start the app and is out of the precache`);
+	const parts = new Set([...precached].flatMap(name => chunkRefs(chunks[name] ?? '').dynamics).filter(name => precached.has(name)));
+	for (const part of parts) for (const name of withStatics([part])) {
+		const known = OUT_OF_CACHE.find(k => k.chunk.test(name));
+		if (known?.through && !precached.has(name) && !known.through.test(part)) problems.push(`${part} brings ${name}, which is out of the precache, and only ${known.through} tell that failure`);
+	}
+
+	for (const name of precached) {
+		if (chunks[name] === undefined) { problems.push(`precaches ${name}, which is not in the build`); continue; }
+		const { statics, dynamics, workers } = chunkRefs(chunks[name]);
+		for (const [how, list] of [['imports', statics], ['asks for', dynamics], ['starts the worker', workers]]) for (const ref of list) {
+			if (precached.has(ref) || start.has(ref)) continue;
+			if (chunks[ref] === undefined) problems.push(`${name} ${how} ${ref}, which is not in the build`);
+			// Told, but only where it is asked for by whoever tells it. One with `through` comes inside those parts: seen above.
+			else if (OUT_OF_CACHE.some(known => known.chunk.test(ref) && (known.through ? how === 'imports' : how !== 'imports' && known.from.test(name)))) continue;
+			else if (how === 'asks for' && OFF_SHELL_PAGES.some(page => page.chunk.test(ref) && page.from.test(name))) continue;
+			else problems.push(`${name} (precached) ${how} ${ref}, which is out of the precache: precache it, or tell its failure and add it to OUT_OF_CACHE`);
+		}
+		for (const known of OUT_OF_CACHE) if (known.through && !known.from.test(name)) for (const ref of [...statics, ...dynamics]) {
+			if (known.through.test(ref)) problems.push(`${name} asks for ${ref}, which needs a chunk out of the precache, and only ${known.from} tells its failure`);
+		}
+	}
+
+	const files = Object.keys(chunks);
+	for (const { chunk } of [...OUT_OF_CACHE, ...OFF_SHELL_PAGES]) if (!files.some(f => chunk.test(f))) problems.push(`no chunk of the build is ${chunk}: its entry in check-build.mjs is stale, or the chunk changed its name`);
 	for (const page of OFF_SHELL_PAGES) {
-		if (!files.some(f => page.chunk.test(f)) || urls.some(u => page.chunk.test(u))) continue;   // no such page, or precached with the shell
+		if ([...precached].some(f => page.chunk.test(f))) continue;
 		// Workbox writes `new NavigationRoute(handler,{denylist:[/…/,/…/]})`: the list runs to the end of that object.
 		const from = swText.indexOf('denylist:'), denied = from < 0 ? '' : swText.slice(from, swText.indexOf('}', from));
 		if (!denied.includes(page.address)) problems.push(`?${page.address} has its chunk out of the precache and still opens on the precached shell: add it to navigateFallbackDenylist`);
 	}
 	return problems;
+}
+
+/** The worker waits for the update to be accepted: without this answer it waits for ever, and «Recargar» does nothing. */
+export function checkTakeover(swText) {
+	return /addEventListener\(\s*["'`]message["'`][^;]{0,200}SKIP_WAITING[^;]{0,120}\.skipWaiting\(\)/.test(swText) ? [] : ['sw.js does not answer SKIP_WAITING: «Recargar» would never reach a new version'];
 }
 
 /** The precache URLs written by Workbox in sw.js; null when sw.js is not a Workbox precache (the kill-switch). */
@@ -89,19 +169,21 @@ function main(dir) {
 	const dr = path.join(dir, 'dior-render.js');
 	if (!fs.existsSync(dr)) problems.push('build/dior-render.js is missing (the Super Riso Lab imports it)');
 	else problems.push(...checkDiorRender(fs.readFileSync(dr, 'utf8'), rel => fs.existsSync(path.join(dir, rel.replace(/^\.?\//, '')))).map(p => 'dior-render.js ' + p));
-	const sw = path.join(dir, 'sw.js');
-	const manifest = path.join(dir, 'manifest.webmanifest');
-	if (fs.existsSync(manifest)) problems.push(...checkShareTarget(JSON.parse(fs.readFileSync(manifest, 'utf8')), fs.existsSync(sw) ? fs.readFileSync(sw, 'utf8') : null, rel => fs.existsSync(path.join(dir, rel))));
+	const read = rel => { const f = path.join(dir, rel); return fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; };
+	const manifest = read('manifest.webmanifest'), swText = read('sw.js');
+	if (manifest !== null) problems.push(...checkShareTarget(JSON.parse(manifest), read));
 	let summary = 'no sw.js';
-	if (fs.existsSync(sw)) {
-		const urls = precacheUrls(fs.readFileSync(sw, 'utf8'));
+	if (swText !== null) {
+		const urls = precacheUrls(swText);
 		if (urls === null) summary = 'sw.js has no Workbox precache (kill-switch?): precache not checked';
 		else {
+			// One file that is not there, and the whole worker fails to install; without its own library it does not even start.
+			for (const url of [...urls.map(u => u.split('?')[0]), ...[...swText.matchAll(/["'`]\.\/(workbox-[^"'`/]+)["'`]/g)].map(m => m[1].replace(/(\.js)?$/, '.js'))]) if (!fs.existsSync(path.join(dir, url))) problems.push(`sw.js needs ${url}, which is not in the build`);
 			const entries = urls.map(url => { const f = path.join(dir, url.split('?')[0]); return { url, bytes: fs.existsSync(f) ? fs.statSync(f).size : 0 }; });
-			problems.push(...checkPrecache(entries));
-			const assets = path.join(dir, 'assets');
-			problems.push(...checkOffShellPages(fs.existsSync(assets) ? fs.readdirSync(assets).map(f => 'assets/' + f) : [], urls, fs.readFileSync(sw, 'utf8')));
-			summary = `precache ${entries.length} files, ${(entries.reduce((a, e) => a + e.bytes, 0) / 1048576).toFixed(2)} MB`;
+			const scripts = fs.readdirSync(path.join(dir, 'assets')).filter(f => f.endsWith('.js'));
+			problems.push(...checkPrecache(entries), ...checkTakeover(swText));
+			problems.push(...checkShell({ html: read('index.html') ?? '', chunks: Object.fromEntries(scripts.map(f => [f, read('assets/' + f)])), urls, swText }));
+			summary = `precache ${entries.length} files, ${(entries.reduce((a, e) => a + e.bytes, 0) / 1048576).toFixed(2)} MB, and it asks for nothing it does not carry`;
 		}
 	}
 	if (problems.length) { console.error('✗ build guards:\n  - ' + problems.join('\n  - ')); process.exit(1); }

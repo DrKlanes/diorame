@@ -34,6 +34,7 @@ export const svgBounds = (shapes: Shape[]) => {
 };
 
 const escapeXml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeAttr = (v: string) => escapeXml(v).replace(/"/g, '&quot;');
 
 // Live text for words that could not become outlines (svgText.ts). The app's font stack is
 // named; the viewer draws it only if installed — that is why these are counted and reported.
@@ -45,7 +46,7 @@ const runElement = (r: TextRun, color: string) => {
 	const [a, b, c, d] = r.matrix;
 	const rot = a === 1 && b === 0 && c === 0 && d === 1 ? ''
 		: ` transform="matrix(${a} ${b} ${c} ${d} ${r.x - a * r.x - c * r.y} ${r.y - b * r.x - d * r.y})"`;
-	return `<text x="${r.x}" y="${r.y}" fill="${color}" font-family="${spec.family.replace(/"/g, "'")}" font-weight="${spec.weight}" font-size="${r.fontSize}"${ls} text-anchor="${r.anchor}"${baseline}${rot}>${escapeXml(r.text)}</text>`;
+	return `<text x="${r.x}" y="${r.y}" fill="${escapeAttr(color)}" font-family="${spec.family.replace(/"/g, "'")}" font-weight="${spec.weight}" font-size="${r.fontSize}"${ls} text-anchor="${r.anchor}"${baseline}${rot}>${escapeXml(r.text)}</text>`;
 };
 
 /**
@@ -134,7 +135,7 @@ export const exportAsSVG = async (
 
 			parts.push(`  <g id="layer-${layerIndex + 1}">\n`);
 			layer.pieces.forEach(piece => {
-				let body = piece.runs ? piece.runs.map(r => runElement(r, piece.color)).join('') : `<path d="${piece.d}" fill="${piece.color}"/>`;
+				let body = piece.runs ? piece.runs.map(r => runElement(r, piece.color)).join('') : `<path d="${piece.d}" fill="${escapeAttr(piece.color)}"/>`;
 				// Fallbacks only (live text, or a failed boolean op): the old clip/mask for that one piece
 				if (piece.clipD) {
 					const id = `clip-${defsCounter++}`;

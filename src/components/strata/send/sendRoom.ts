@@ -6,6 +6,7 @@
 // the link [checked in @trystero-p2p/core 0.27.0, crypto.mjs `genKey`].
 import { joinRoom, getRelaySockets, type Room } from 'trystero';
 import { SEND_APP_ID, SEND_TIMES } from '../../../utils/sendLink';
+import { fullerConnection } from './fullerConnection';
 import { PARCEL_MAX_BYTES, unpackDior, type Parcel, type Unpacked } from '../../../utils/sendDior';
 
 /** How long without a single relay before the computer says there is no way to be found. */
@@ -19,13 +20,14 @@ const LINGER_MS = 1500;
 
 // `maxReceiveBytes`: Trystero makes room for a whole file at its first piece, 256 MiB if nobody says less. Whoever is in
 // the room could announce one that big; nothing over what a parcel may weigh is taken in.
-const CONFIG = { appId: SEND_APP_ID, identity: 'none', maxReceiveBytes: PARCEL_MAX_BYTES, relayConfig: { warnOnRelayFailure: false } } as const;
+const CONFIG = { appId: SEND_APP_ID, identity: 'none', rtcPolyfill: fullerConnection, maxReceiveBytes: PARCEL_MAX_BYTES, relayConfig: { warnOnRelayFailure: false } } as const;
+const anyRelayOpen = () => Object.values(getRelaySockets()).some(socket => socket.readyState === WebSocket.OPEN);
 /** Null where a room cannot even be asked for (a page without secure context has no crypto to make its keys with). */
-const enter = (roomId: string): Room | null => {
+const enter = (roomId: string, onError: (code: string) => void = () => undefined): Room | null => {
 	try {
 		const room = joinRoom(CONFIG, roomId);
 		// What goes wrong shows as a peer that never comes, or one that leaves: the states below say it.
-		room.onError(() => undefined);
+		room.onError(error => onError(error.code));
 		return room;
 	} catch { return null; }
 };
@@ -77,8 +79,7 @@ export function offerDior(roomId: string, parcel: Parcel, onState: (state: Offer
 	ack.onMessage((message, from) => { acks.get(from.peerId)?.(message?.ok === true); });
 
 	const relays = setInterval(() => {
-		const open = Object.values(getRelaySockets()).some(socket => socket.readyState === WebSocket.OPEN);
-		const now = !open && Date.now() - t0 > OFFLINE_MS;
+		const now = !anyRelayOpen() && Date.now() - t0 > OFFLINE_MS;
 		if (now === offline) return;
 		offline = now;
 		say();
@@ -91,34 +92,49 @@ export function offerDior(roomId: string, parcel: Parcel, onState: (state: Offer
 	};
 }
 
+/** Why nobody came, for the count of failures (v3.31.50), not for the message. `nat`: the relays introduced the two and
+ *  they could not connect, the case only a TURN server would fix (Trystero's `peer-connect-failed`). `relays`: no relay
+ *  ever answered. `nobody`: neither of those; the computer's panel closed, most of the times. Trystero takes 23 s to say
+ *  `peer-connect-failed` [checked in core 0.27.0]: an introduction that comes late in the wait is counted as `nobody`. */
+export type NoPeerCause = 'nat' | 'relays' | 'nobody';
+
 /** `noPeer`: the computer was never found. `lost`: found, and gone before the drawing was whole. */
 export type AcceptState =
 	| { phase: 'connecting' }
 	| { phase: 'receiving'; progress: number }
 	| { phase: 'done'; json: ArrayBuffer; focalMm: number | null }
-	| { phase: 'failed'; why: 'noPeer' | 'lost' | Extract<Unpacked, { ok: false }>['why'] };
+	| { phase: 'failed'; why: 'noPeer'; cause: NoPeerCause }
+	| { phase: 'failed'; why: 'lost' | Extract<Unpacked, { ok: false }>['why'] };
 
 /** The phone: waits in the room for whoever sends the drawing. Ends once, in `done` or `failed`, and leaves by itself.
  *  Returns how to leave before that, without a word. */
 export function acceptDior(roomId: string, onState: (state: AcceptState) => void): () => void {
-	const room = enter(roomId);
-	if (!room) { onState({ phase: 'failed', why: 'noPeer' }); return () => undefined; }
+	let refused = false, relayed = false;
+	const room = enter(roomId, code => { if (code === 'peer-connect-failed') refused = true; });
+	if (!room) { onState({ phase: 'failed', why: 'noPeer', cause: 'nobody' }); return () => undefined; }
 	const file = room.makeAction<Uint8Array>('dior');
 	const ack = room.makeAction<{ ok: boolean }>('ack');
 	// Another phone that scanned the same code is in the room too: the computer is whoever sends the drawing.
 	const here = new Set<string>();
 	let over = false, whole = false, sender: string | null = null, timer: ReturnType<typeof setTimeout> | undefined;
+	/** Once someone has started to send, only they are listened to: anyone with the same code is in the room too. */
+	const isSender = (peerId: string) => { sender ??= peerId; return sender === peerId; };
 	const say = (state: AcceptState) => { if (!over) onState(state); };
 	const close = (inMs = 0) => {
 		if (over) return;
 		over = true;
 		clearTimeout(timer);
+		clearInterval(relays);
 		const leave = () => { void Promise.race([room.leave().catch(() => undefined), wait(2000)]); };
 		if (inMs > 0) setTimeout(leave, inMs);
 		else leave();
 	};
 	const end = (state: AcceptState, inMs = 0) => { say(state); close(inMs); };
-	const giveUpIn = (ms: number, why: 'noPeer' | 'lost') => { clearTimeout(timer); timer = setTimeout(() => end({ phase: 'failed', why }), ms); };
+	const giveUpIn = (ms: number, why: 'noPeer' | 'lost') => {
+		clearTimeout(timer);
+		timer = setTimeout(() => end(why === 'lost' ? { phase: 'failed', why } : { phase: 'failed', why, cause: refused ? 'nat' : relayed ? 'nobody' : 'relays' }), ms);
+	};
+	const relays = setInterval(() => { if (anyRelayOpen()) relayed = true; }, 500);
 	const lookFor = () => { say({ phase: 'connecting' }); giveUpIn(SEND_TIMES.connectMs, 'noPeer'); };
 
 	lookFor();
@@ -137,14 +153,12 @@ export function acceptDior(roomId: string, onState: (state: AcceptState) => void
 		else if (here.size === 0 && sender === null) lookFor();
 	});
 	file.onReceiveProgress((progress, from) => {
-		if (over) return;
-		sender = from.peerId;
+		if (over || whole || !isSender(from.peerId)) return;
 		say({ phase: 'receiving', progress });
 		giveUpIn(STALL_MS, 'lost');
 	});
 	file.onMessage(async (bytes, from) => {
-		if (over) return;
-		sender = from.peerId;
+		if (over || whole || !isSender(from.peerId)) return;
 		whole = true;
 		clearTimeout(timer);
 		const got = await unpackDior(bytes, from.metadata);

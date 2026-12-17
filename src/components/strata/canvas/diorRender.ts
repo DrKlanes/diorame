@@ -20,7 +20,7 @@ import { initialState } from '../../../constants/initialState';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { DRAW_FOCAL_LENGTH } from '../../../constants/renderConstants';
 import { createProjectMeta, readProjectMeta } from '../../../utils/projectMeta';
-import { TEXT_FONTS, type TextFontKey } from '../../../utils/textLayout';
+import { fontKeyOf, type TextFontKey } from '../../../utils/textLayout';
 import { getLayerBoundingBox } from './transformUtils';
 import { renderDrawSnapshot } from './drawSnapshot';
 import type { AppState, Shape } from '../../../types/strataTypes';
@@ -47,7 +47,7 @@ const asset = (url: string) => new URL(url, import.meta.url).href;
 const fontLoads = new Map<TextFontKey, Promise<unknown>>();
 function loadFonts(shapes: readonly Shape[]): Promise<unknown> {
 	const keys = new Set<TextFontKey>();
-	for (const s of shapes) if (s.type === 'text' && s.text) keys.add(s.font && TEXT_FONTS[s.font] ? s.font : 'pharma');
+	for (const s of shapes) if (s.type === 'text' && s.text) keys.add(fontKeyOf(s.font));
 	return Promise.all([...keys].map(key => {
 		let p = fontLoads.get(key);
 		if (!p) {

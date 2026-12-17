@@ -3,6 +3,7 @@
 // which swaps the picture the shape points at (the old one stays in the map, so undo brings it back). The .dior and the
 // autosave keep only the pictures some shape uses (referencedImages).
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
+import { MAX_IMAGES } from '../constants/imageImport';
 import { addLayer } from './layerNav';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState, ImageAsset, Shape } from '../types/strataTypes';
@@ -73,6 +74,10 @@ const isAsset = (a: any): a is ImageAsset => !!a && typeof a === 'object' && typ
 const isInks = (v: any): boolean => Array.isArray(v) && v.every((e: any) => Array.isArray(e) && e.length === 2
 	&& typeof e[0] === 'string' && /^#[0-9a-f]{6}$/i.test(e[0]) && Number.isFinite(e[1]) && e[1] >= 0);
 
+// Merged layers can hold several each, so more than MAX_IMAGES is possible; a file with hundreds is not a drawing, and each
+// one costs its decoded pixels (v3.31.50).
+const MAX_FILE_IMAGES = MAX_IMAGES * 4;
+
 /**
  * LOAD_PROJECT's reader of the pictures: a picture shape needs its 4 corners and a readable picture, or it is left out
  * (older apps draw it as a filled quad of its colour); the map keeps only well-formed pictures a shape uses.
@@ -85,6 +90,7 @@ export function readImages(shapes: Shape[], raw: unknown): { shapes: Shape[]; im
 		const id = s.image?.id;
 		const a = typeof id === 'string' ? map[id] : undefined;
 		if (!id || s.points.length !== 4 || !isInks(s.image!.inks) || !isAsset(a)) return false;
+		if (!images[id] && Object.keys(images).length >= MAX_FILE_IMAGES) return false;
 		images[id] = { src: a.src, w: a.w, h: a.h };
 		return true;
 	});

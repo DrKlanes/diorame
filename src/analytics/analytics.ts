@@ -74,9 +74,15 @@ export const analytics = {
 		track('viewer_motion', { status });
 	},
 
-	/** «Enviar al móvil», en el dispositivo que recibe: cómo acabó cada intento. */
-	viewerReceived(status: DioramEventMap['viewer_received']['status']): void {
-		track('viewer_received', { status });
+	/** «Enviar al móvil», en el dispositivo que recibe: cómo acabó cada intento. Uno de los tres, una vez. */
+	sendOk(): void {
+		track('envio-ok', {});
+	},
+	sendFailed(why: DioramEventMap['envio-fallo']['why']): void {
+		track('envio-fallo', { why });
+	},
+	sendTimeout(cause: DioramEventMap['envio-timeout']['cause']): void {
+		track('envio-timeout', { cause });
 	},
 
 	mobileVideoOpened(lang: string): void {

@@ -20,18 +20,35 @@
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1
           // «Compartir → Diorame» (v3.31.45): the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
           // ?conexion (v3.31.47): its chunk is out of the precache (globIgnores), so its page must not open on the precached
           // shell either. An installed version that has not updated yet would ask the network for a chunk the last deploy
           // deleted («Algo ha fallado», and reloading brought the same shell back). From the network the page is always whole.
-          navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//, /[?&]conexion(=|&|$)/],  // los .mp4 NUNCA caen al fallback HTML
+          // The viewer's pages (?ver, v3.31.50) go to the network too, with the shell only as a spare: runtimeCaching below.
+          // /compartir/ is another worker's (public/share-sw.js).
+          navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//, /[?&]conexion(=|&|$)/, /[?&]ver(=|&|$)/, /^\/compartir\//],  // los .mp4 NUNCA caen al fallback HTML
           cleanupOutdatedCaches: true,       // purga precaches viejos al activar
           // maximumFileSizeToCacheInBytes: default 2 MiB → texturas grandes fuera del PRECACHE
           // (siguen fuera; se cachean por RUNTIME abajo, no por precache).
           runtimeCaching: [
+            {
+              // The diorama viewer's page (?ver, a shared link or a file shared to the app; v3.31.50): its HTML comes from the
+              // network, so whoever opens a link sees the published viewer and not the one kept from an earlier visit.
+              // Offline it opens on the precached shell, whose chunks are precached with it: a shared file still opens.
+              // Nothing is stored: a kept HTML would name chunks that the next deploy deletes. ?conexion needs the network
+              // anyway and has no spare (an old shell there is the failure v3.31.47 fixed).
+              urlPattern: ({ request, url }) => request.mode === 'navigate' && url.searchParams.has('ver') && !url.searchParams.has('conexion'),
+              handler: 'NetworkOnly',
+              options: {
+                // Asked again to the server, and not to the browser's own cache, where the host lets a page live for ten
+                // minutes: a deploy in between deletes the chunks it names. After 8 s without an answer, the spare.
+                plugins: [{ requestWillFetch: async ({ request }) => new Request(request.url, { cache: 'no-cache', signal: AbortSignal.timeout?.(8000) }) }],
+                precacheFallback: { fallbackURL: '/index.html' },
+              },
+            },
             {
               // Vídeos del welcome (welcome-videos/*.mp4): NetworkOnly → el SW reenvía la
               // petición tal cual (Range header intacto) y devuelve el 206 Partial Content del

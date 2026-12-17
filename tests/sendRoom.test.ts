@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const hub = vi.hoisted(() => {
 	type Handler = (...args: unknown[]) => unknown;
-	type Member = { id: string; room: string; joins: Handler[]; leaves: Handler[]; peers: Set<Member>; actions: Map<string, { message: Handler[]; progress: Handler[] }>; gone: boolean };
+	type Member = { id: string; room: string; joins: Handler[]; leaves: Handler[]; errors: Handler[]; peers: Set<Member>; actions: Map<string, { message: Handler[]; progress: Handler[] }>; gone: boolean };
 	const hub = {
 		rooms: new Map<string, Member[]>(),
 		members: [] as Member[],
@@ -30,7 +30,7 @@ const hub = vi.hoisted(() => {
 		},
 		join(room: string) {
 			if (hub.broken) throw new Error('no crypto');
-			const me: Member = { id: `peer${hub.members.length + 1}`, room, joins: [], leaves: [], peers: new Set(), actions: new Map(), gone: false };
+			const me: Member = { id: `peer${hub.members.length + 1}`, room, joins: [], leaves: [], errors: [], peers: new Set(), actions: new Map(), gone: false };
 			const others = hub.rooms.get(room) ?? [];
 			hub.rooms.set(room, [...others, me]);
 			hub.members.push(me);
@@ -46,7 +46,7 @@ const hub = vi.hoisted(() => {
 			return {
 				onPeerJoin(f: Handler, opts?: { replay?: boolean }) { me.joins.push(f); if (opts?.replay) me.peers.forEach(p => f({ peerId: p.id })); },
 				onPeerLeave(f: Handler) { me.leaves.push(f); },
-				onError() {},
+				onError(f: Handler) { me.errors.push(f); },
 				makeAction(name: string) {
 					const mine = { message: [] as Handler[], progress: [] as Handler[] };
 					me.actions.set(name, mine);
@@ -199,8 +199,28 @@ describe('what goes wrong is said, on both sides', () => {
 		await pass(SEND_TIMES.connectMs - 100);
 		expect(ph.saw).toEqual([{ phase: 'connecting' }]);
 		await pass(200);
-		expect(ph.last()).toEqual({ phase: 'failed', why: 'noPeer' });
+		expect(ph.last()).toEqual({ phase: 'failed', why: 'noPeer', cause: 'nobody' });
 		expect(hub.members[0].gone).toBe(true);
+	});
+
+	it('why nobody came is told apart, for the count: introduced and not connected, or no relay at all (v3.31.50)', async () => {
+		const blocked = phone();
+		await pass(23 * SECONDS);
+		hub.members[0].errors.forEach(f => f({ code: 'peer-connect-failed' }));
+		// It is not the end by itself: another device may still come.
+		expect(blocked.last()).toEqual({ phase: 'connecting' });
+		await pass(10 * SECONDS);
+		expect(blocked.last()).toEqual({ phase: 'failed', why: 'noPeer', cause: 'nat' });
+
+		const noisy = phone();
+		hub.members[1].errors.forEach(f => f({ code: 'handler-error' }));
+		await pass(33 * SECONDS);
+		expect(noisy.last()).toMatchObject({ cause: 'nobody' });
+
+		hub.relaysOpen = false;
+		const alone = phone();
+		await pass(33 * SECONDS);
+		expect(alone.last()).toMatchObject({ cause: 'relays' });
 	});
 
 	it('the computer\'s panel is closed half-way: the phone says the connection dropped', async () => {
@@ -242,7 +262,7 @@ describe('what goes wrong is said, on both sides', () => {
 		await pass(hub.latencyMs + 59 * SECONDS);
 		expect(ph.last().phase).toBe('connecting');
 		await pass(2 * SECONDS);
-		expect(ph.last()).toEqual({ phase: 'failed', why: 'noPeer' });
+		expect(ph.last()).toEqual({ phase: 'failed', why: 'noPeer', cause: 'nobody' });
 		pc.stop();
 	});
 
@@ -302,6 +322,22 @@ describe('what goes wrong is said, on both sides', () => {
 		pc.stop();
 	});
 
+	it('someone else in the room cannot put another drawing over the one that is arriving (v3.31.50)', async () => {
+		const pc = computer();
+		const ph = phone();
+		await pass(hub.latencyMs + 1.5 * SECONDS);
+		expect(ph.last()).toEqual({ phase: 'receiving', progress: 0.25 });
+		// A third one with the same code starts to send its own, and goes faster.
+		const other = await packDior({ ...DRAWING, name: 'otro' }, 35) as Parcel;
+		hub.pieceMs = 100;
+		const third = offerDior(ROOM, other, () => undefined);
+		await until(() => over(ph));
+		expect(textOf(ph.last())).toBe(JSON.stringify(DRAWING));
+		const steps = ph.saw.flatMap(s => (s.phase === 'receiving' ? [s.progress] : []));
+		expect(steps).toEqual([0.25, 0.5, 0.75, 1]);
+		third(); pc.stop();
+	});
+
 	it('no relay answers: the computer says there is no way to be found, and takes it back when one does', async () => {
 		hub.relaysOpen = false;
 		const pc = computer();
@@ -340,7 +376,7 @@ describe('what goes wrong is said, on both sides', () => {
 		hub.broken = true;
 		const pc = computer(), ph = phone();
 		expect(pc.saw).toEqual([{ phase: 'offline' }]);
-		expect(ph.saw).toEqual([{ phase: 'failed', why: 'noPeer' }]);
+		expect(ph.saw).toEqual([{ phase: 'failed', why: 'noPeer', cause: 'nobody' }]);
 		pc.stop(); ph.stop();
 	});
 });
