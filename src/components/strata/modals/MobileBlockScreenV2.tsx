@@ -6,6 +6,7 @@ import { DiButton } from '../../../design-system/DiButton';
 import { T, TYPE, RADIUS } from '../../../design-system/tokens';
 import { Wordmark } from '../../../design-system/Wordmark';
 import { useTranslation } from '../../../i18n';
+import { handOverLink } from '../../../utils/handOverLink';
 import type { Language } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
 import { PRESENTATION_URL } from '../../../constants/videos';
@@ -27,20 +28,6 @@ const LANDING_URL: Readonly<Record<Language, string>> = {
 	es: 'https://diorame.com/es/',
 	en: 'https://diorame.com/en/',
 };
-
-// Clipboard fallback for contexts without navigator.clipboard (insecure origin, old WebView).
-function legacyCopy(text: string): boolean {
-	const ta = document.createElement('textarea');
-	ta.value = text;
-	ta.setAttribute('readonly', '');
-	ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
-	document.body.appendChild(ta);
-	ta.select();
-	let ok = false;
-	try { ok = document.execCommand('copy'); } catch { ok = false; }
-	document.body.removeChild(ta);
-	return ok;
-}
 
 // ── Theme CSS — prefers-color-scheme ─────────────────────────────────────────
 // Values are hardcoded because this component renders before ThemeProvider.
@@ -85,24 +72,9 @@ export function MobileBlockScreenV2() {
 	React.useEffect(() => { analytics.mobileGateShown(language); }, [language]);
 
 	const sendLink = async () => {
-		const url = window.location.href;
-		if (typeof navigator.share === 'function') {
-			try {
-				await navigator.share({ title: 'Diorame', text: t('modal.mobile.shareText'), url });
-				analytics.mobileLinkShared(language);
-				return;
-			} catch (err) {
-				if (err instanceof DOMException && err.name === 'AbortError') return;
-			}
-		}
-		let copied = false;
-		try {
-			await navigator.clipboard.writeText(url);
-			copied = true;
-		} catch {
-			copied = legacyCopy(url);
-		}
-		if (!copied) return;
+		const how = await handOverLink({ url: window.location.href, text: t('modal.mobile.shareText') }, true);
+		if (how === 'shared') analytics.mobileLinkShared(language);
+		if (how !== 'copied') return;
 		toast.success(t('modal.mobile.copied'), { duration: 2500 });
 		analytics.mobileLinkCopied(language);
 	};

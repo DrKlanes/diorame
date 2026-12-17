@@ -1,19 +1,21 @@
 // «Enviar al móvil» (v3.31.49), the computer's side: a QR code over the diorama viewer. The phone that scans it opens the
 // viewer's page, the two meet in a room only the code names (send/sendRoom.ts) and the drawing crosses directly,
 // compressed (utils/sendDior.ts). The code is good for as long as this panel is open, for as many devices as scan it.
+// v3.31.52: the same address as a link, to pass it in a chat: shared from a touch screen, copied elsewhere.
 import { useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';
 import { T } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { newSendRoom } from '../../../utils/sendLink';
-import { isAppleTouchWebKit } from '../../../utils/appleTouch';
+import { handOverLink } from '../../../utils/handOverLink';
+import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { packDior, receiveLinkUrl, SEND_SUPPORTED, type Parcel } from '../../../utils/sendDior';
 import type { SentLook } from '../../../utils/viewerFraming';
 import { offerDior, type OfferState } from './sendRoom';
 import { QrCode } from './QrCode';
 import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
-import { CARD, CARD_ROOM, ROUND, SMALL } from '../viewer/viewerStyles';
+import { CARD, CARD_ROOM, RAISED, ROUND, SMALL } from '../viewer/viewerStyles';
 
 const REST = { waiting: 'viewer.send.waiting', offline: 'viewer.send.offline', sent: 'viewer.send.sent', failed: 'viewer.send.failed' } as const;
 
@@ -45,6 +47,20 @@ export default function SendPanel({ project, look, onClose }: { project: unknown
 	const closeRef = useRef<HTMLButtonElement>(null);
 	useEffect(() => { closeRef.current?.focus(); }, []);
 
+	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room);
+	const [touch] = useState(() => window.matchMedia(TOUCH_FIRST).matches);
+	const canShare = touch && typeof navigator.share === 'function';
+	const [handed, setHanded] = useState<'copied' | 'failed' | null>(null);
+	useEffect(() => {
+		if (handed !== 'copied') return;
+		const back = window.setTimeout(() => setHanded(null), 2500);
+		return () => window.clearTimeout(back);
+	}, [handed]);
+	const handOver = async () => {
+		const how = await handOverLink({ url: link, text: t('viewer.send.shareText') }, canShare);
+		setHanded(how === 'copied' || how === 'failed' ? how : null);
+	};
+
 	const sending = state.phase === 'sending' ? state.progress : null;
 	const line = !SEND_SUPPORTED ? t('viewer.send.unsupported')
 		: parcel === null ? t('viewer.send.preparing')
@@ -60,11 +76,18 @@ export default function SendPanel({ project, look, onClose }: { project: unknown
 					<strong style={{ flex: 1, fontSize: 17 }}>{t('viewer.send.button')}</strong>
 					<button ref={closeRef} type="button" aria-label={t('viewer.close')} title={t('viewer.close')} onClick={onClose} style={ROUND}><Ico name="x" size={20} /></button>
 				</div>
-				{ready && <QrCode text={receiveLinkUrl(window.location.origin, window.location.pathname, room)} label={t('viewer.send.qrAlt')} />}
+				{ready && <QrCode text={link} label={t('viewer.send.qrAlt')} />}
 				<p role="status" style={{ margin: 0, fontWeight: 600 }}>{line}</p>
 				{sending !== null && <TransferBar progress={sending} label={line} />}
-				{/* iOS drops the connection as soon as the page is not in front */}
-				{ready && isAppleTouchWebKit() && <p style={SMALL}>{t('viewer.receive.stay')}</p>}
+				{ready && (
+					<button type="button" onClick={() => void handOver()} style={RAISED}>
+						<Ico name={handed === 'copied' ? 'check' : 'duplicate'} size={18} />
+						<span aria-live="polite">{t(handed === 'copied' ? 'viewer.send.copied' : canShare ? 'viewer.send.share' : 'viewer.send.copy')}</span>
+					</button>
+				)}
+				{handed === 'failed' && <p role="alert" style={SMALL}>{t('viewer.send.copyFailed')}</p>}
+				{/* A tablet that sends drops the connection once the page is not in front: at once on iOS, soon on Android */}
+				{ready && <p style={SMALL}>{t(touch ? 'viewer.send.stay' : 'viewer.send.whileOpen')}</p>}
 				{ready && <p style={SMALL}>{t('viewer.send.size', { size: (ready.meta.bytes / 1048576).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</p>}
 				<p style={SMALL}>{t('viewer.send.private')}</p>
 				<p style={SMALL}>{t('viewer.send.planB')}</p>
