@@ -1,0 +1,1 @@
+const s=function(a){const e=new RTCPeerConnection(a),t=n=>{n.addEventListener("open",()=>{n.bufferedAmountLowThreshold=131072})},c=e.createDataChannel.bind(e);return e.createDataChannel=(n,r)=>{const o=c(n,r);return t(o),o},e.addEventListener("datachannel",n=>t(n.channel)),e};export{s as f};
