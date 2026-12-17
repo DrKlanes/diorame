@@ -7,10 +7,15 @@ const OUT = 2;
 /**
  * «Here I am» (v3.31.37): a stroke in the brand's purple runs round the button it is put in, twice, when it appears,
  * then goes (globals.css: viewer-motion-trace). The button must be `position: relative` and a pill.
+ * v3.31.54: people still missed it. With the stroke, a purple gleam crosses the button twice, under its words, and neither
+ * starts until `start`: they used to run while the drawing was still being prepared, with nobody looking yet. Once only:
+ * `start` going off and on again (the drawing baked anew) does not repeat them.
  * v3.31.40: the outline is measured and its lengths go to the CSS in px. Nothing here leans on `pathLength` or on CSS
  * sizes for an SVG shape, which the button's first audience (Safari on iPhone and iPad) could not be checked for.
  */
-export function MotionTrace() {
+export function MotionTrace({ start }: { start: boolean }) {
+	const [on, setOn] = useState(start);
+	if (start && !on) setOn(true);
 	const ref = useRef<SVGSVGElement>(null);
 	const [box, setBox] = useState<{ w: number; h: number } | null>(null);
 	useLayoutEffect(() => {
@@ -26,9 +31,10 @@ export function MotionTrace() {
 	const w = box ? box.w + OUT * 2 : 0, h = box ? box.h + OUT * 2 : 0;
 	const length = 2 * Math.max(0, w - h) + Math.PI * h;
 	const lengths = { '--trace-dash': `${length * 0.3}px`, '--trace-gap': `${length}px`, '--trace-from': `${length * 1.3}px` } as CSSProperties;
-	return (
+	return (<>
+		{on && <span aria-hidden="true" className="viewer-motion-gleam" style={{ '--gleam': T.purpleLight, '--gleam-core': T.purple } as CSSProperties} />}
 		<svg ref={ref} aria-hidden="true" className="viewer-motion-trace" width={w + 2} height={h + 2} style={{ position: 'absolute', left: -OUT - 1, top: -OUT - 1, overflow: 'visible', pointerEvents: 'none' }}>
-			{box && <rect x={1} y={1} width={w} height={h} rx={h / 2} fill="none" stroke={T.purple} strokeWidth={2} strokeLinecap="round" style={lengths} />}
+			{on && box && <rect x={1} y={1} width={w} height={h} rx={h / 2} fill="none" stroke={T.purple} strokeWidth={2} strokeLinecap="round" style={lengths} />}
 		</svg>
-	);
+	</>);
 }

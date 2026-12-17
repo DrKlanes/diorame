@@ -352,9 +352,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 									<button type="button" onClick={motionOff} style={CHIP}><Ico name="pause" size={18} />{t('viewer.motion.off')}</button>
 								</>
 							) : status !== 'nodata' && status !== 'unsupported' && (
-								<button type="button" onClick={motionOn} style={{ ...SOLID, position: 'relative' }}>
+								<button type="button" onClick={motionOn} style={{ ...SOLID, position: 'relative', isolation: 'isolate' }}>
 									<Ico name="play" size={18} />{t(status === 'denied' ? 'viewer.motion.retry' : 'viewer.motion.enable')}
-									<MotionTrace />
+									<MotionTrace start={ready} />
 								</button>
 							)}
 						</div>}
