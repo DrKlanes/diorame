@@ -11,7 +11,7 @@ import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { viewerLens } from '../../../utils/viewerLens';
-import { NO_FX_PICK, type ViewerFxPick } from '../../../utils/viewerFx';
+import { NO_FX_PICK, viewerFxToOpen, type ViewerFxPick } from '../../../utils/viewerFx';
 import { exampleOpensOf, viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
 import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
@@ -111,7 +111,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [framed, setFramed] = useState(false);
 	const [focalMm, setFocalMm] = useState<number | null>(null);
 	const [dark, setDark] = useState(false);
-	// The drawing's own FX (utils/viewerFx.ts): on, unless the system asks for less motion. One switch, no panel.
+	// Which FX play (utils/viewerFx.ts): viewerFxToOpen, then whatever is chosen.
 	const [fx, setFx] = useState<ViewerFxPick>(NO_FX_PICK);
 	const [fxOpen, setFxOpen] = useState(false);
 	const seenLoad = useRef(0);
@@ -142,11 +142,10 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			onBaked: scene => {
 				setReady(true);
 				setDark(scene.dark);
-				// A new drawing starts with its own FX (none for whoever asks the system for less motion); a bake at a new
-				// framing keeps what was chosen.
+				// A new drawing starts with the FX of viewerFxToOpen; a bake at a new framing keeps what was chosen.
 				if (engine.loadCount !== seenLoad.current) {
 					seenLoad.current = engine.loadCount;
-					const own = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? NO_FX_PICK : engine.fxPick ?? NO_FX_PICK;
+					const own = viewerFxToOpen(engine.fxPick, { guest: !project && canTilt, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
 					setFx(own);
 					engine.setFxPick(own);
 					// Kept as a shared file is: reloading the page, or coming back to a tab the phone had dropped, opens it again.

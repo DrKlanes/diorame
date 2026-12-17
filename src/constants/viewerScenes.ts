@@ -11,13 +11,16 @@ export type ViewerSceneEntry = {
 };
 export type ViewerSceneOpens = { landscape: ViewerOpens; portrait: ViewerOpens };
 
+/** The lens the viewer opens with, mm, where the drawing has none of its own to bring (utils/viewerLens.ts). Moisés, v3.31.56. */
+export const VIEWER_OPEN_MM = 450;
+
 // How the example opens: close on the wizard, with a long lens. Framed by Moisés on device (15 Dec 2026), iPad landscape
 // and Pixel 8a portrait, from the «abre:» line of ?tilt=1.
 export const EXAMPLE_SCENE: ViewerSceneEntry = {
 	url: '/examples/diorame_onboarding.dior',
 	opens: {
-		landscape: { zoom: 3.24, x: 0.613, y: 0.702, focalMm: 600 },
-		portrait:  { zoom: 2.19, x: 0.624, y: 0.651, focalMm: 382 },
+		landscape: { zoom: 3.24, x: 0.613, y: 0.702, focalMm: VIEWER_OPEN_MM },
+		portrait:  { zoom: 2.19, x: 0.624, y: 0.651, focalMm: VIEWER_OPEN_MM },
 	},
 };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasViewerFx, NO_FX_PICK, viewerFxOf, viewerFxPickOf, viewerFxWith } from '../src/utils/viewerFx';
+import { hasViewerFx, NO_FX_PICK, viewerFxOf, viewerFxPickOf, viewerFxToOpen, viewerFxWith } from '../src/utils/viewerFx';
 import { initialState } from '../src/constants/initialState';
 
 // Which of a drawing's FX the diorama viewer plays (v3.31.30).
@@ -42,6 +42,23 @@ describe('the FX the diorama viewer plays', () => {
 		expect(fx.grunge).toBe(0.8);
 		expect(fx.particles).toEqual({ intensity: 0.5, type: 'circle', size: initialState.postProcessing.particleSize ?? 1 });
 		expect(fx.wiggle).toBeNull();
+	});
+
+	it('particles the drawing has off play at the middle strength at least; on, at the drawing\'s own (v3.31.56)', () => {
+		const at = (particles: number, on: boolean) => viewerFxWith({ fxMasterEnabled: true, postProcessing: { ...initialState.postProcessing, particles }, postProcessingEnabled: { ...initialState.postProcessingEnabled, particles: on } }, { ...NO_FX_PICK, particles: true }).particles!.intensity;
+		expect([at(0.1, false), at(0.8, false), at(0.1, true)]).toEqual([0.5, 0.8, 0.1]);
+	});
+
+	it('on a phone or a tablet, a drawing that is not from its editor opens with the three (v3.31.56)', () => {
+		const all = { grunge: true, particles: true, wiggle: true }, one = { ...NO_FX_PICK, grunge: true };
+		expect(viewerFxToOpen(NO_FX_PICK, { guest: true, calm: false })).toEqual(all);
+		expect(viewerFxToOpen(one, { guest: true, calm: false })).toEqual(all);
+		expect(viewerFxToOpen(one, { guest: false, calm: false })).toEqual(one);
+		expect(viewerFxToOpen(null, { guest: false, calm: false })).toEqual(NO_FX_PICK);
+	});
+
+	it('none of them opens on for whoever asks the system for less motion', () => {
+		for (const guest of [true, false]) expect(viewerFxToOpen({ grunge: true, particles: true, wiggle: true }, { guest, calm: true })).toEqual(NO_FX_PICK);
 	});
 
 	it('the master switch turns them all off', () => {
