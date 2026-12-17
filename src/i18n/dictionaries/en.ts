@@ -882,6 +882,7 @@ export const en: Dictionary = {
 	'viewer.receive.noRoom': 'The link is incomplete. Ask for it again.',
 	'viewer.receive.unsupported': 'This browser is too old to receive the drawing: it takes iOS 17.4 or Chrome 119.',
 	'viewer.receive.retry': 'Try again',
+	'viewer.receive.example': 'See an example',
 	'viewer.receive.planB': 'You can also move the .dior file to this device and open it here.',
 
 	// Onboarding overlay

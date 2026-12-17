@@ -13,8 +13,10 @@ export const TOUCH_FIRST = '(hover: none) and (pointer: coarse)';
 export const isPhoneScreen = (touchFirst: boolean, screenW: number, screenH: number): boolean =>
 	touchFirst && Math.min(screenW, screenH) < PHONE_SHORT_SIDE;
 
-const isMobileNow = (): boolean => typeof window !== 'undefined'
-	&& (window.matchMedia(NARROW).matches || isPhoneScreen(window.matchMedia(TOUCH_FIRST).matches, window.screen.width, window.screen.height));
+/** This device is a phone, whatever the width of the window. */
+export const isPhone = (): boolean => isPhoneScreen(window.matchMedia(TOUCH_FIRST).matches, window.screen.width, window.screen.height);
+
+const isMobileNow = (): boolean => typeof window !== 'undefined' && (window.matchMedia(NARROW).matches || isPhone());
 
 /**
  * Returns true when the editor does not fit: a viewport narrower than 768px, or a phone held sideways.

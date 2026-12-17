@@ -1,9 +1,11 @@
 // «Enviar al móvil» (v3.31.49), the phone's side: the viewer's page opened from the QR code (`?ver&conexion=recibir#<room>`).
 // It starts by itself, says what it is doing in the middle of the picture, and hands the drawing to the viewer. When it
-// cannot, it says why and leaves a way on: try again, or open the file by hand.
+// cannot, it says why and leaves a way on: try again, or open the file by hand. On a phone, where nobody keeps .dior files,
+// the example instead (v3.31.53); «Open» is still among the viewer's buttons.
 import { useEffect, useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
+import { isPhone } from '../../../hooks/useIsMobile';
 import { isAppleTouchWebKit } from '../../../utils/appleTouch';
 import { SEND_SUPPORTED } from '../../../utils/sendDior';
 import type { SentLook } from '../../../utils/viewerFraming';
@@ -23,6 +25,7 @@ const WHY = {
 export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: string | null; onDrawing: (json: ArrayBuffer, look: SentLook) => void; onOpenFile: () => void }) {
 	const { t } = useTranslation();
 	const cannot: Why | null = !SEND_SUPPORTED ? 'unsupported' : room === null ? 'noRoom' : null;
+	const [phone] = useState(isPhone);
 	const [attempt, setAttempt] = useState(0);
 	const [failed, setFailed] = useState<Why | null>(cannot);
 	const [progress, setProgress] = useState<number | null>(null);
@@ -58,11 +61,13 @@ export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: str
 		<div style={{ ...CARD_ROOM, pointerEvents: 'none' }}>
 			<div role="alert" style={{ ...CARD, pointerEvents: 'auto' }}>
 				<span style={{ fontWeight: 600 }}>{t(WHY[failed])}</span>
-				<span style={SMALL}>{t('viewer.receive.planB')}</span>
+				{!phone && <span style={SMALL}>{t('viewer.receive.planB')}</span>}
 				<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
 					{failed === 'newer' ? <ReloadButton />
 						: failed !== 'noRoom' && failed !== 'unsupported' && <button type="button" onClick={() => setAttempt(n => n + 1)} style={SOLID}>{t('viewer.receive.retry')}</button>}
-					<button type="button" onClick={onOpenFile} style={RAISED}>{t('viewer.open')}</button>
+					{phone
+						? <button type="button" onClick={() => window.location.assign(`${window.location.pathname}?ver`)} style={RAISED}>{t('viewer.receive.example')}</button>
+						: <button type="button" onClick={onOpenFile} style={RAISED}>{t('viewer.open')}</button>}
 				</div>
 			</div>
 		</div>

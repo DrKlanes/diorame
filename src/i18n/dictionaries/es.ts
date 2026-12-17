@@ -852,6 +852,7 @@ export const es: Dictionary = {
 	'viewer.receive.noRoom': 'El enlace está incompleto. Pide que te lo pasen otra vez.',
 	'viewer.receive.unsupported': 'Este navegador es demasiado antiguo para recibir el dibujo: hace falta iOS 17.4 o Chrome 119.',
 	'viewer.receive.retry': 'Reintentar',
+	'viewer.receive.example': 'Ver un ejemplo',
 	'viewer.receive.planB': 'También puedes pasar el archivo .dior a este dispositivo y abrirlo aquí.',
 
 	'modal.onboarding.header': 'Bienvenido a Diorame',
