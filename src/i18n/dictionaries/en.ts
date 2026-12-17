@@ -749,7 +749,7 @@ export const en: Dictionary = {
 	'modal.welcome.sounds.creditPrefix': 'Sounds by',
 	'modal.welcome.sounds.creditSuffix': '(Pixabay)',
 	'modal.privacy.title': 'Privacy',
-	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. For “Send to phone” we only count whether a transfer arrives or fails, never what is in it. Your drawings are never sent to a server. Your browser keeps the autosave, your preferences, the gallery\'s list of recent files with their thumbnails, and the last drawing you share with the app or receive with “Send to phone”; none of it leaves your device. “Send to phone” passes the drawing straight from one device to the other, encrypted: to find each other, both announce themselves on public relays (Nostr) and STUN servers, which see their IP address but not the drawing. The two devices also see each other\'s IP address.',
+	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. For “Send to phone” we only count whether a transfer arrives or fails, never what is in it. Your drawings are never sent to a server. Your browser keeps the autosave, your preferences, the gallery\'s list of recent files with their thumbnails, the last drawing you share with the app or receive with “Send to phone”, and a copy of the ones you send from its window (the last four, for a day at most); none of it leaves your device. “Send to phone” passes the drawing straight from one device to the other, encrypted: to find each other, both announce themselves on public relays (Nostr) and STUN servers, which see their IP address but not the drawing. The two devices also see each other\'s IP address.',
 
 	// Bug report email (dinámico)
 	'modal.tour.title': 'Diorame inside out (2 min)',
@@ -858,6 +858,9 @@ export const en: Dictionary = {
 	'viewer.send.share': 'Share link',
 	'viewer.send.shareText': 'Peek into my diorama. The link works while I have it open.',
 	'viewer.send.whileOpen': 'The code and the link work until you close this panel.',
+	'viewer.send.window': 'The code and the link work while this window stays open. You can keep drawing.',
+	'viewer.send.windowTitle': 'Send to phone · {name}',
+	'viewer.send.gone': 'This send has expired. Go back to the viewer and press “Send to phone”.',
 	'viewer.send.stay': 'The code and the link work with this screen in front. If you leave to pass on the link, come back here.',
 	'viewer.send.sending': 'Sending…',
 	'viewer.send.percent': '{percent}%',

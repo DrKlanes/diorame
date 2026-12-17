@@ -1,0 +1,81 @@
+// «Enviar al móvil» in a window of its own (v3.31.57, Moisés): the editor stays free to draw while a small window keeps
+// the code and the link working. The viewer packs the drawing, leaves it here (IndexedDB, one entry a window) and opens
+// `/?enviar#<key>~<when>`, which reads it back (send/SendWindow.tsx). The key is not the room: the link that goes to the
+// phones names the room only, so nobody who got it can make a computer serve anything by opening a crafted address.
+// Kept across a reload of that window. The oldest go once there are more than `keep`, or after `days`: checked at every
+// send and every time a window opens, never in between (closing a window drops nothing: it may only be reloading).
+import { createStore, delMany, entries, get, set } from 'idb-keyval';
+import { PARCEL_VERSION, type Parcel } from './sendDior';
+
+export const SEND_WINDOW = { param: 'enviar', keep: 4, days: 1, features: 'popup,width=420,height=820' } as const;
+
+/** What a window serves. `at`: when it was left here (also in its address: an older entry is not the one asked for). */
+export type SendEntry = { room: string; at: number; name: string | null; parcel: Parcel | 'tooBig' };
+/** Where entries are kept: IndexedDB in the browser, a map in the tests. */
+export type SendShelf = {
+	get(key: string): Promise<unknown>;
+	set(key: string, value: unknown): Promise<void>;
+	entries(): Promise<[IDBValidKey, unknown][]>;
+	delMany(keys: IDBValidKey[]): Promise<void>;
+};
+
+let idb: SendShelf | null = null;
+const shelfOf = (): SendShelf => {
+	if (idb) return idb;
+	const store = createStore('diorame-send', 'windows');
+	return idb = { get: k => get(k, store), set: (k, v) => set(k, v, store), entries: () => entries(store), delMany: k => delMany(k, store) };
+};
+
+const KEY = /^[A-Za-z0-9]{22}$/;
+export const isSendWindowLaunch = (search: string): boolean => new URLSearchParams(search).has(SEND_WINDOW.param);
+export const sendWindowUrl = (origin: string, pathname: string, key: string, at: number) => `${origin}${pathname}?${SEND_WINDOW.param}#${key}~${at}`;
+/** The window's key and the time of the entry it was opened for; null when the address is not one this file made. */
+export function sendWindowOf(hash: string): { key: string; at: number } | null {
+	const m = /^#?([A-Za-z0-9]{22})~(\d{1,15})$/.exec(hash);
+	return m ? { key: m[1], at: Number(m[2]) } : null;
+}
+
+/** An entry as read back, or null: anything else in the store (written by another version, or damaged) is not served. */
+export function readEntry(raw: unknown): SendEntry | null {
+	if (!raw || typeof raw !== 'object') return null;
+	const e = raw as Record<string, unknown>;
+	if (typeof e.room !== 'string' || !KEY.test(e.room) || typeof e.at !== 'number' || !Number.isFinite(e.at)) return null;
+	const name = typeof e.name === 'string' ? e.name.slice(0, 120) : null;
+	if (e.parcel === 'tooBig') return { room: e.room, at: e.at, name, parcel: 'tooBig' };
+	const p = e.parcel as Partial<Parcel> | null;
+	if (!p || !(p.bytes instanceof Uint8Array) || !p.meta || typeof p.meta !== 'object' || p.meta.v !== PARCEL_VERSION || p.meta.bytes !== p.bytes.length) return null;
+	return { room: e.room, at: e.at, name, parcel: p as Parcel };
+}
+
+/** Leaves an entry for the window `key`, and drops the old ones. False when the browser keeps nothing. */
+export async function shelveSend(key: string, entry: SendEntry, shelf?: SendShelf): Promise<boolean> {
+	try {
+		shelf ??= shelfOf();
+		await shelf.set(key, entry);
+	} catch {
+		return false;
+	}
+	await pruneSends(key, entry.at, shelf);
+	return true;
+}
+
+/** Drops the old entries, never the one of `key`. Never throws: what is not dropped now goes next time. */
+export async function pruneSends(key: string, now: number, shelf?: SendShelf): Promise<void> {
+	try {
+		shelf ??= shelfOf();
+		const kept = (await shelf.entries()).map(([k, v]) => ({ k, at: readEntry(v)?.at ?? -1 })).sort((a, b) => b.at - a.at);
+		const since = now - SEND_WINDOW.days * 86_400_000;
+		const gone = kept.filter((e, i) => e.k !== key && (i >= SEND_WINDOW.keep || e.at < since)).map(e => e.k);
+		if (gone.length > 0) await shelf.delMany(gone);
+	} catch { /* storage refused: nothing to drop either */ }
+}
+
+/** The entry of the window `key`, if it is the one asked for (`at`) or a later one. Never throws. */
+export async function takeSend(key: string, at: number, shelf?: SendShelf): Promise<SendEntry | null> {
+	try {
+		const entry = readEntry(await (shelf ?? shelfOf()).get(key));
+		return entry && entry.at >= at ? entry : null;
+	} catch {
+		return null;
+	}
+}

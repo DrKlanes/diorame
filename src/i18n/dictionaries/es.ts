@@ -724,7 +724,7 @@ export const es: Dictionary = {
 	'modal.welcome.sounds.creditPrefix': 'Sonidos por',
 	'modal.welcome.sounds.creditSuffix': '(Pixabay)',
 	'modal.privacy.title': 'Privacidad',
-	'modal.privacy.body': 'Medimos el uso de forma anónima con GoatCounter: sin cookies y sin guardar datos personales. De «Enviar al móvil» solo contamos si el envío llega o falla, nunca qué contiene. Tus dibujos no se envían a ningún servidor. En tu navegador se guardan el autoguardado, tus preferencias, la lista de recientes de la galería con sus miniaturas y el último dibujo que compartas con la app o que recibas con «Enviar al móvil»; nada de eso sale de tu dispositivo. «Enviar al móvil» pasa el dibujo directamente de un dispositivo al otro, cifrado: para encontrarse, los dos se anuncian en relés públicos (Nostr) y servidores STUN, que ven su dirección IP pero no el dibujo. Los dos dispositivos también ven la dirección IP del otro.',
+	'modal.privacy.body': 'Medimos el uso de forma anónima con GoatCounter: sin cookies y sin guardar datos personales. De «Enviar al móvil» solo contamos si el envío llega o falla, nunca qué contiene. Tus dibujos no se envían a ningún servidor. En tu navegador se guardan el autoguardado, tus preferencias, la lista de recientes de la galería con sus miniaturas y el último dibujo que compartas con la app o que recibas con «Enviar al móvil» y una copia de los que envíes desde su ventana (los cuatro últimos, un día como mucho); nada de eso sale de tu dispositivo. «Enviar al móvil» pasa el dibujo directamente de un dispositivo al otro, cifrado: para encontrarse, los dos se anuncian en relés públicos (Nostr) y servidores STUN, que ven su dirección IP pero no el dibujo. Los dos dispositivos también ven la dirección IP del otro.',
 
 	'modal.tour.title': 'Así es Diorame por dentro (2 min)',
 	'modal.tour.play': 'Reproducir vídeo',
@@ -828,6 +828,9 @@ export const es: Dictionary = {
 	'viewer.send.share': 'Compartir enlace',
 	'viewer.send.shareText': 'Asómate a mi diorama. El enlace funciona mientras lo tenga abierto.',
 	'viewer.send.whileOpen': 'El código y el enlace valen mientras no cierres este panel.',
+	'viewer.send.window': 'El código y el enlace valen mientras esta ventana siga abierta. Puedes seguir dibujando.',
+	'viewer.send.windowTitle': 'Enviar al móvil · {name}',
+	'viewer.send.gone': 'Este envío ha caducado. Vuelve al visor y pulsa «Enviar al móvil».',
 	'viewer.send.stay': 'El código y el enlace valen con esta pantalla delante. Si sales para pasar el enlace, vuelve aquí.',
 	'viewer.send.sending': 'Enviando…',
 	'viewer.send.percent': '{percent} %',

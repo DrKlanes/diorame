@@ -81,7 +81,7 @@ export const OFF_SHELL_PAGES = [{ chunk: /^ConnectionTest-[^/]+\.js$/, address: 
  *  import()s that may bring it along, the ones that source catches; anything else that needed it would just break.
  *  `from`: the only chunk that may ask for it (or, with `through`, for those): the one `told` is built into. */
 export const OUT_OF_CACHE = [
-	{ chunk: /^trystero(-torrent)?-[^/]+\.js$/, through: /^(SendPanel|ReceiveDior)-[^/]+\.js$/, from: /^DioramaViewer-/, told: 'src/components/strata/send/sendLazy.tsx' },
+	{ chunk: /^trystero(-torrent)?-[^/]+\.js$/, through: /^(SendPanel|ReceiveDior|SendCard)-[^/]+\.js$/, from: /^sendLazy-/, told: 'src/components/strata/send/sendLazy.tsx' },
 	{ chunk: /^psdCompose-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
 	{ chunk: /^psdRead\.worker-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
 ];
@@ -137,7 +137,8 @@ export function checkShell({ html, chunks, urls, swText }) {
 			else if (how === 'asks for' && OFF_SHELL_PAGES.some(page => page.chunk.test(ref) && page.from.test(name))) continue;
 			else problems.push(`${name} (precached) ${how} ${ref}, which is out of the precache: precache it, or tell its failure and add it to OUT_OF_CACHE`);
 		}
-		for (const known of OUT_OF_CACHE) if (known.through && !known.from.test(name)) for (const ref of [...statics, ...dynamics]) {
+		// A part of `through` may bring another along: the import() that asked for the first one fails, and is caught.
+		for (const known of OUT_OF_CACHE) if (known.through && !known.from.test(name) && !known.through.test(name)) for (const ref of [...statics, ...dynamics]) {
 			if (known.through.test(ref)) problems.push(`${name} asks for ${ref}, which needs a chunk out of the precache, and only ${known.from} tells its failure`);
 		}
 	}

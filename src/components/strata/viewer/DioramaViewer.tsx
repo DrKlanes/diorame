@@ -25,6 +25,8 @@ import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine
 import { createWakeKeeper } from './wakeKeeper';
 import { CHIP, ROUND, SOLID } from './viewerStyles';
 import { ReceiveDior, SendPanel } from '../send/sendLazy';
+import { keepsSecondWindow, sendInWindow } from '../send/sendInWindow';
+import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 
 const clampMm = (mm: number) => Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FOCAL_MM.max, mm));
 // The lens a drawing opens with (utils/viewerLens.ts), always inside the viewer's range: the slider used to show 100 mm
@@ -128,6 +130,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// opens this page asked to receive, and waits for the drawing instead of loading the example.
 	const [sendOpen, setSendOpen] = useState(false);
 	const [sendRoom] = useState(() => newSendRoom());
+	// A computer sends from a window of its own, and the editor stays free (v3.31.57); a phone or a tablet, from the panel.
+	const [sendKey] = useState(() => (keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches) ? newSendRoom() : null));
+	const send = () => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: { focalMm, framing: engineRef.current?.sentFraming ?? null } }, () => setSendOpen(true))) setSendOpen(true); };
 	const sendRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(window.location.search));
 
@@ -376,7 +381,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			)}
 			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
 			{controls && project && onClose && (
-				<button ref={sendRef} type="button" onClick={() => setSendOpen(true)} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 212 : 16}px)` }}>
+				<button ref={sendRef} type="button" onClick={send} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 212 : 16}px)` }}>
 					<Ico name="qr-code" size={18} />{t('viewer.send.button')}
 				</button>
 			)}

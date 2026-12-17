@@ -95,11 +95,15 @@ describe('build guard · share target', () => {
 // the real one, minified as Vite writes it.
 describe('build guard · what the precached shell asks for', () => {
 	const CHUNKS: Record<string, string> = {
-		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./psdCompose-C9.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
+		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./psdCompose-C9.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
 		'react-Dp8UUQdH.js': 'export{e as r}',
-		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";const S=()=>import("./SendPanel-gh.js"),R=()=>import("./ReceiveDior-CM.js");',
+		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";import{S}from"./sendLazy-Lz.js";',
+		// v3.31.57: the lazy parts of «Enviar al móvil» in a chunk of their own, shared with the window that sends.
+		'sendLazy-Lz.js': 'const S=()=>import("./SendPanel-gh.js"),R=()=>import("./ReceiveDior-CM.js"),C=()=>import("./SendCard-Sc.js");export{S}',
+		'SendWindow-W1.js': 'import{S}from"./sendLazy-Lz.js";',
+		'SendCard-Sc.js': 'import{a}from"./TransferBar-V5.js";export{c}',
 		'engine-Cz.js': 'export{e}',
-		'SendPanel-gh.js': 'import{a}from"./TransferBar-V5.js";',
+		'SendPanel-gh.js': 'import{c}from"./SendCard-Sc.js";',
 		'ReceiveDior-CM.js': 'import{a}from"./TransferBar-V5.js";import{j}from"./trystero-BS.js";',
 		'TransferBar-V5.js': 'import{j}from"./trystero-BS.js";export{a}',
 		'diorLoad.worker-CJ.js': 'self.onmessage=0',
@@ -156,6 +160,9 @@ describe('build guard · what the precached shell asks for', () => {
 		expect(also('engine-Cz.js', 'new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url))')).toEqual([expect.stringContaining('starts the worker psdRead.worker-vz.js')]);
 		expect(also('engine-Cz.js', 'import("./ConnectionTest-CU.js")')).toEqual([expect.stringContaining('asks for ConnectionTest-CU.js')]);
 		expect(also('index-D0GM4I7b.js', 'import("./SendPanel-gh.js")')).toEqual([expect.stringContaining('index-D0GM4I7b.js asks for SendPanel-gh.js')]);
+		// v3.31.57: the window that sends goes through sendLazy; asking for the card outright is not told anywhere.
+		expect(also('SendWindow-W1.js', 'import("./SendCard-Sc.js")')).toEqual([expect.stringContaining('SendWindow-W1.js asks for SendCard-Sc.js')]);
+		expect(also('SendWindow-W1.js', 'import{c}from"./SendCard-Sc.js";')).toContainEqual(expect.stringContaining('SendWindow-W1.js brings trystero-BS.js'));
 	});
 	it('fails when the page or its styles are out of the precache, and sees a chunk whatever its name', () => {
 		expect(check({ rest: ['assets/index-E_x.css'] })).toEqual([expect.stringContaining('index.html is out of the precache')]);
@@ -167,8 +174,8 @@ describe('build guard · what the precached shell asks for', () => {
 		const source = (file: string) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/send/sendLazy.tsx', 'src/utils/psdImport.ts']);
 		const lazy = source('src/components/strata/send/sendLazy.tsx');
-		expect(lazy.match(/import\('[^']+'\)/g)).toHaveLength(2);
-		expect(lazy.match(/import\('[^']+'\)\.catch\(/g)).toHaveLength(2);
+		expect(lazy.match(/import\('[^']+'\)/g)).toHaveLength(3);
+		expect(lazy.match(/import\('[^']+'\)\.catch\(/g)).toHaveLength(3);
 		const psd = source('src/utils/psdImport.ts');
 		expect(psd.match(/await loadReader\(\)/g)).toHaveLength(2);
 		expect(psd.match(/try \{[^}]*await loadReader\(\);[^}]*\} catch \{ return \{ kind: 'unavailable' \}; \}/g)).toHaveLength(2);

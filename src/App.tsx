@@ -12,6 +12,7 @@ import { timelapseProgress } from './components/strata/canvas/timelapseProgress'
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { isConnectionTestLaunch, isViewerAddress } from './constants/viewerScenes';
+import { isSendWindowLaunch } from './utils/sendWindow';
 import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave, AUTOSAVE_KEY } from './hooks/useAutoSave';
 import { useMarkerPrewarm } from './hooks/useMarkerPrewarm';
@@ -259,6 +260,8 @@ const TiltSpike = React.lazy(() => import('./components/strata/viewer/TiltSpike'
 const DioramaViewer = React.lazy(() => import('./components/strata/viewer/DioramaViewer'));
 // «Enviar al móvil», the connection test (v3.31.44): only with ?conexion=1, in its own chunk.
 const ConnectionTest = React.lazy(() => import('./components/strata/send/ConnectionTest'));
+// «Enviar al móvil» in a window of its own (v3.31.57): ?enviar, opened by the viewer on a computer.
+const SendWindow = React.lazy(() => import('./components/strata/send/SendWindow'));
 
 export default function App() {
   if (new URLSearchParams(window.location.search).get('tilt') === '1') {
@@ -266,6 +269,9 @@ export default function App() {
   }
   if (isConnectionTestLaunch(window.location.search)) {
     return <React.Suspense fallback={null}><ConnectionTest /></React.Suspense>;
+  }
+  if (isSendWindowLaunch(window.location.search)) {
+    return <React.Suspense fallback={null}><SendWindow /></React.Suspense>;
   }
   if (isViewerAddress(window.location.search)) {
     return <><PwaQuietRegister /><React.Suspense fallback={null}><DioramaViewer /></React.Suspense></>;

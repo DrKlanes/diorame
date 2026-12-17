@@ -4,12 +4,14 @@
   import { AppErrorBoundary } from "./components/AppErrorBoundary";
   import { LanguageProvider } from "./i18n";
   import { installAnalytics } from "./analytics/analytics";
+  import { isSendWindowLaunch } from "./utils/sendWindow";
   import "./fonts";
   import "./index.css";
 
   // Una sola vez, antes del primer render: registra los listeners de salida
   // (visibilitychange / pagehide) que emiten session_depth. No envía nada aquí.
-  installAnalytics();
+  // La ventana de «Enviar al móvil» (v3.31.57) no cuenta como otra visita.
+  if (!isSendWindowLaunch(window.location.search)) installAnalytics();
 
   createRoot(document.getElementById("root")!).render(
     <LanguageProvider>
