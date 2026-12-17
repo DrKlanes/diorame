@@ -8,6 +8,7 @@ import { joinRoom, getRelaySockets, type Room } from 'trystero';
 import { SEND_APP_ID, SEND_TIMES } from '../../../utils/sendLink';
 import { fullerConnection } from './fullerConnection';
 import { PARCEL_MAX_BYTES, unpackDior, type Parcel, type Unpacked } from '../../../utils/sendDior';
+import type { SentLook } from '../../../utils/viewerFraming';
 
 /** How long without a single relay before the computer says there is no way to be found. */
 const OFFLINE_MS = 12_000;
@@ -102,7 +103,7 @@ export type NoPeerCause = 'nat' | 'relays' | 'nobody';
 export type AcceptState =
 	| { phase: 'connecting' }
 	| { phase: 'receiving'; progress: number }
-	| { phase: 'done'; json: ArrayBuffer; focalMm: number | null }
+	| ({ phase: 'done'; json: ArrayBuffer } & SentLook)
 	| { phase: 'failed'; why: 'noPeer'; cause: NoPeerCause }
 	| { phase: 'failed'; why: 'lost' | Extract<Unpacked, { ok: false }>['why'] };
 
@@ -165,7 +166,7 @@ export function acceptDior(roomId: string, onState: (state: AcceptState) => void
 		// The computer is told: its «sent» is this answer.
 		void ack.send({ ok: got.ok }, { target: from.peerId }).catch(() => undefined);
 		// A «no» needs no staying: leaving says the same to the computer, and «Reintentar» finds the room free.
-		if (got.ok) end({ phase: 'done', json: got.json, focalMm: got.focalMm }, LINGER_MS);
+		if (got.ok) end({ phase: 'done', json: got.json, focalMm: got.focalMm, framing: got.framing }, LINGER_MS);
 		else end({ phase: 'failed', why: got.why });
 	});
 	return () => close();

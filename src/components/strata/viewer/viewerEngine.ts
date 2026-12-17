@@ -12,6 +12,7 @@ import { initialState } from '../../../constants/initialState';
 import type { AppState } from '../../../types/strataTypes';
 import { NO_VIEWER_FX, viewerFxPickOf, viewerFxWith, type ViewerFx, type ViewerFxPick } from '../../../utils/viewerFx';
 import { createViewerFxRuntime } from './viewerFxDraw';
+import { PAN_SLACK, VIEWER_MAX_ZOOM, ZOOM_OUT_AIR, type SentFraming, type ViewerOpening } from '../../../utils/viewerFraming';
 
 export type ViewerSettings = {
 	amplitude: number; convergence: number;
@@ -24,7 +25,7 @@ export type ViewerSettings = {
 };
 // Chosen by Moisés on a Pixel 8a and an iPad (v3.31.8–3.31.14): the front nearly still, the back moves; no haze, no shadows.
 export const VIEWER_DEFAULTS: Readonly<ViewerSettings> = {
-	...VIEWER_PARALLAX, cover: true, zoom: 1, shadow: false, fog: 0, maxDpr: 2, maxZoom: 4,
+	...VIEWER_PARALLAX, cover: true, zoom: 1, shadow: false, fog: 0, maxDpr: 2, maxZoom: VIEWER_MAX_ZOOM,
 };
 /** The viewer's lens, mm: below 100 the layers come apart, 600 with zoom is a pleasure (Moisés, 15 Dec 2026). */
 export const VIEWER_FOCAL_MM = { min: 100, max: 600 } as const;
@@ -41,13 +42,9 @@ export type ViewerEvents = {
 	onDoubleTap?(): void;
 };
 
-/** How a scene opens: a zoom, and the point of its ink (0–1 across its box) in the middle of the screen. */
-export type ViewerOpening = { zoom: number; x: number; y: number };
 const WHOLE_SCENE: ViewerOpening = { zoom: 1, x: 0.5, y: 0.5 };
 
 const SHARP_BUDGET = 160 * 1048576, WHOLE_BUDGET = 64 * 1048576;
-/** Zoomed all the way out, the whole scene takes this share of the screen's tight side. */
-const ZOOM_OUT_AIR = 0.8;
 const REST: ViewerFraming = { zoom: 1, x: 0, y: 0 };
 
 export type ViewerEngine = ReturnType<typeof createViewerEngine>;
@@ -64,7 +61,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	let fxSource: Parameters<typeof viewerFxWith>[0] | null = null, fxPick: ViewerFxPick | null = null, playing: ViewerFx = NO_VIEWER_FX, loadCount = 0;
 	const fxRuntime = createViewerFxRuntime(() => { dirty = true; });
 	let view: ViewerFraming = REST, bakedView: ViewerFraming = REST;
-	let opening = WHOLE_SCENE, opened = false;
+	let opening = WHOLE_SCENE, opensOn: (screen: number) => ViewerOpening = () => WHOLE_SCENE, opened = false;
 	let bakeId = 0, raf = 0, disposed = false, timer = 0, dirty = true, lastX = 9, lastY = 9, seenAngle = -1;
 	let frames = 0, fpsSince = performance.now(), lastFrame = performance.now();
 	const drag = { x: 0, y: 0 };
@@ -79,10 +76,12 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 
 	const bake = async () => {
 		const id = ++bakeId;
-		const p = project, first = !opened, v = first ? { ...REST, zoom: opening.zoom } : view;
+		const p = project, first = !opened;
 		if (!p) return;
 		const dpr = Math.min(window.devicePixelRatio || 1, settings.maxDpr);
 		const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+		if (first) opening = opensOn(w / h);
+		const v = first ? { ...REST, zoom: opening.zoom } : view;
 		try {
 			const common = {
 				width: w, height: h, amplitude: settings.amplitude, convergence: settings.convergence, reach: settings.reach,
@@ -149,7 +148,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	const setView = (zoom: number, x: number, y: number) => {
 		const z = Math.max(minZoom(), Math.min(settings.maxZoom, zoom));
 		if (scene) {
-			const f = scene.coverFit * settings.zoom * z, slack = Math.min(canvas.width, canvas.height) * 0.08;
+			const f = scene.coverFit * settings.zoom * z, slack = Math.min(canvas.width, canvas.height) * PAN_SLACK;
 			const lx = Math.max(0, scene.inkW * f / 2 - canvas.width / 2) + slack, ly = Math.max(0, scene.inkH * f / 2 - canvas.height / 2) + slack;
 			x = Math.max(-lx, Math.min(lx, x)); y = Math.max(-ly, Math.min(ly, y));
 		}
@@ -184,8 +183,12 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			const f = scene.coverFit * settings.zoom * view.zoom;
 			return { zoom: view.zoom, x: 0.5 - view.x / (scene.inkW * f), y: 0.5 - view.y / (scene.inkH * f) };
 		},
-		/** A project to look at. `focalLength`: null = its own lens; `theme`: null = its own; `opens`: null = the whole scene. */
-		load(next: DiorProject, focalLength: number | null = null, theme: boolean | null = dark, opens: ViewerOpening | null = null) {
+		/** The framing to send to another screen (utils/viewerFraming.ts); null while it is the one the drawing opens with. */
+		get sentFraming(): SentFraming | null {
+			return !scene || atHome() ? null : { ...this.framing, screen: canvas.width / canvas.height, ink: scene.inkW / scene.inkH };
+		},
+		/** A project to look at. `focalLength`: null = its own lens; `theme`: null = its own; `opens`: null = the whole scene, or the opening for a screen's shape (width ÷ height). */
+		load(next: DiorProject, focalLength: number | null = null, theme: boolean | null = dark, opens: ViewerOpening | ((screen: number) => ViewerOpening) | null = null) {
 			project = next;
 			// stateOf() switches every FX off (it draws as DRAW does): the switches come from the file, the values from the loaded state.
 			const saved = next.postProcessingEnabled && typeof next.postProcessingEnabled === 'object' ? next.postProcessingEnabled as Partial<AppState['postProcessingEnabled']> & { grungeOverlay?: boolean } : {};
@@ -195,7 +198,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			loadCount++;
 			focal = focalLength;
 			dark = theme;
-			opening = opens ?? WHOLE_SCENE;
+			opensOn = typeof opens === 'function' ? opens : () => opens ?? WHOLE_SCENE;
 			opened = false;
 			releaseScene(scene); releaseScene(whole);
 			scene = whole = null; wholeKey = '';

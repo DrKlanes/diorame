@@ -6,6 +6,7 @@ import { useTranslation } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
 import { isAppleTouchWebKit } from '../../../utils/appleTouch';
 import { SEND_SUPPORTED } from '../../../utils/sendDior';
+import type { SentLook } from '../../../utils/viewerFraming';
 import { acceptDior, type AcceptState } from './sendRoom';
 import { ReloadButton } from './ReloadButton';
 import { TransferBar } from './TransferBar';
@@ -18,8 +19,8 @@ const WHY = {
 	noRoom: 'viewer.receive.noRoom', unsupported: 'viewer.receive.unsupported',
 } as const;
 
-/** `room`: the one the link names; null when the link lost it. `onDrawing`: the JSON of a .dior and the lens it was sent with. */
-export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: string | null; onDrawing: (json: ArrayBuffer, focalMm: number | null) => void; onOpenFile: () => void }) {
+/** `room`: the one the link names; null when the link lost it. `onDrawing`: the JSON of a .dior and the lens and the framing it was sent with. */
+export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: string | null; onDrawing: (json: ArrayBuffer, look: SentLook) => void; onOpenFile: () => void }) {
 	const { t } = useTranslation();
 	const cannot: Why | null = !SEND_SUPPORTED ? 'unsupported' : room === null ? 'noRoom' : null;
 	const [attempt, setAttempt] = useState(0);
@@ -38,7 +39,7 @@ export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: str
 		const stop = acceptDior(room, state => {
 			if (state.phase === 'receiving') setProgress(state.progress);
 			else if (state.phase === 'failed') { window.clearInterval(awake); setFailed(state.why); if (state.why === 'noPeer') analytics.sendTimeout(state.cause); else analytics.sendFailed(state.why); }
-			else if (state.phase === 'done') { window.clearInterval(awake); analytics.sendOk(); onDrawing(state.json, state.focalMm); }
+			else if (state.phase === 'done') { window.clearInterval(awake); analytics.sendOk(); onDrawing(state.json, { focalMm: state.focalMm, framing: state.framing }); }
 		});
 		return () => { window.clearInterval(awake); stop(); wake.release(); };
 	}, [room, attempt]); // eslint-disable-line react-hooks/exhaustive-deps

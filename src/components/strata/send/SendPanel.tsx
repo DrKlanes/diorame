@@ -8,6 +8,7 @@ import { useTranslation } from '../../../i18n';
 import { newSendRoom } from '../../../utils/sendLink';
 import { isAppleTouchWebKit } from '../../../utils/appleTouch';
 import { packDior, receiveLinkUrl, SEND_SUPPORTED, type Parcel } from '../../../utils/sendDior';
+import type { SentLook } from '../../../utils/viewerFraming';
 import { offerDior, type OfferState } from './sendRoom';
 import { QrCode } from './QrCode';
 import { TransferBar } from './TransferBar';
@@ -16,8 +17,8 @@ import { CARD, CARD_ROOM, ROUND, SMALL } from '../viewer/viewerStyles';
 
 const REST = { waiting: 'viewer.send.waiting', offline: 'viewer.send.offline', sent: 'viewer.send.sent', failed: 'viewer.send.failed' } as const;
 
-/** `project`: the drawing as the viewer shows it. `focalMm`: the lens it is being looked through, for the phone to open on. */
-export default function SendPanel({ project, focalMm, onClose }: { project: unknown; focalMm: number | null; onClose: () => void }) {
+/** `project`: the drawing as the viewer shows it. `look`: the lens and the framing it is being looked at with, for the phone to open on. */
+export default function SendPanel({ project, look, onClose }: { project: unknown; look: SentLook; onClose: () => void }) {
 	const { t, language } = useTranslation();
 	const [room] = useState(() => newSendRoom());
 	const [parcel, setParcel] = useState<Parcel | 'tooBig' | null>(null);
@@ -27,7 +28,7 @@ export default function SendPanel({ project, focalMm, onClose }: { project: unkn
 	useEffect(() => {
 		if (!SEND_SUPPORTED) return;
 		let gone = false;
-		void packDior(project, focalMm).then(packed => { if (!gone) setParcel(packed); });
+		void packDior(project, look).then(packed => { if (!gone) setParcel(packed); });
 		return () => { gone = true; };
 	}, []); // eslint-disable-line react-hooks/exhaustive-deps
 	const ready = parcel !== null && parcel !== 'tooBig' ? parcel : null;

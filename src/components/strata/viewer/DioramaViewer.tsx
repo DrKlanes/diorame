@@ -12,11 +12,12 @@ import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { viewerLens } from '../../../utils/viewerLens';
 import { NO_FX_PICK, type ViewerFxPick } from '../../../utils/viewerFx';
-import { viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
+import { exampleOpensOf, viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
 import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
 import { SHARED_DIOR, forgetSharedDior, isSharedLaunch, keepSharedDior, readSharedDior } from '../../../utils/sharedDior';
 import { isReceiveLaunch, receiveRoomOf } from '../../../utils/sendDior';
+import { framingOn, OWN_LOOK, type SentLook } from '../../../utils/viewerFraming';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
@@ -30,6 +31,13 @@ const clampMm = (mm: number) => Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FO
 const lensOf = (project: DiorProject): number => {
 	const s = stateOf(project);
 	return mmToFl(clampMm(flToMm(viewerLens({ drawing: false, cinematicType: s.cinematicType, focalLength: s.focalLength }))));
+};
+// How a drawing opens: as it was being looked at when it was sent; if not, the example has a framing of its own, for an
+// upright screen and for a wide one; any other shows the whole scene with its own lens.
+const openIn = (engine: ViewerEngine, canvas: HTMLCanvasElement, drawing: DiorProject, look: SentLook, opens = exampleOpensOf(drawing)) => {
+	const on = (screen: number) => opens![screen > 1 ? 'landscape' : 'portrait'], { framing } = look;
+	const mm = look.focalMm ?? (opens ? on(canvas.clientWidth / canvas.clientHeight).focalMm : null);
+	engine.load(drawing, mm === null ? lensOf(drawing) : mmToFl(clampMm(mm)), null, framing ? screen => framingOn(framing, screen) : opens ? on : null);
 };
 const MAX_BYTES = SHARED_DIOR.maxBytes;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
@@ -91,7 +99,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const engineRef = useRef<ViewerEngine | null>(null);
 	const motionAsked = useRef(false);   // «Activar movimiento» was tapped and its outcome is not counted yet
 	// What to do with the drawing being opened once it is on screen: one that cannot be drawn is not kept for the next visit.
-	const opening = useRef<{ keep?: { json: ArrayBuffer; mm: number | null }; wasKept?: boolean }>({});
+	const opening = useRef<{ keep?: { json: ArrayBuffer; look: SentLook }; wasKept?: boolean }>({});
 	const loads = useRef(0);   // the last thing asked for wins: a slow example must not land over a file opened meanwhile
 	const [tilt] = useState(() => createTiltInput({ ...TILT }));
 	const [wake] = useState(createWakeKeeper);
@@ -143,7 +151,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					// The address stops naming the room.
 					const { keep } = opening.current;
 					opening.current = {};
-					if (keep) void keepSharedDior(keep.json, keep.mm).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
+					if (keep) void keepSharedDior(keep.json, keep.look).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
 				}
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
@@ -158,7 +166,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			onDoubleTap: () => { engine.recalibrate(); engine.resetFraming(); },
 		});
 		engineRef.current = engine;
-		if (project) engine.load(project, focalLength === null ? lensOf(project) : mmToFl(clampMm(flToMm(focalLength))), null);
+		if (project) openIn(engine, canvasRef.current!, project, { ...OWN_LOOK, focalMm: focalLength === null || exampleOpensOf(project) ? null : flToMm(focalLength) });
 		// Nothing to prepare yet: <ReceiveDior> says how the wait goes.
 		else if (receiving) setReady(true);
 		else if (fromShare) readSharedDior()
@@ -169,7 +177,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				const drawing = await parseDior(got.bytes);
 				if (disposed || loads.current !== 0) return;
 				opening.current = { wasKept: true };
-				engine.load(drawing, got.focalMm === null ? lensOf(drawing) : mmToFl(clampMm(got.focalMm)), null);
+				openIn(engine, canvasRef.current!, drawing, got);
 			})
 			// Not a drawing: it is not kept for the next visit either.
 			.catch(() => { void forgetSharedDior(); if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
@@ -178,9 +186,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			.then(parseDior)
 			.then(project => {
 				if (disposed || loads.current !== 0) return;
-				const opens = shared.opens?.[window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'];
-				if (opens) engine.load(project, mmToFl(opens.focalMm), null, opens);
-				else engine.load(project, lensOf(project), null);
+				openIn(engine, canvasRef.current!, project, OWN_LOOK, shared.opens ?? null);
 			})
 			.catch(() => { if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.
@@ -209,9 +215,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		};
 	}, [tilt, wake]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	// A drawing from outside: a file picked, or one sent from another device (`mm`: the lens it was being looked through).
+	// A drawing from outside: a file picked, or one sent from another device (`look`: how it was being looked at).
 	// `keep`: its bytes, for the next visit.
-	const show = async (bytes: () => ArrayBuffer | Promise<ArrayBuffer>, mm: number | null = null, keep?: ArrayBuffer) => {
+	const show = async (bytes: () => ArrayBuffer | Promise<ArrayBuffer>, look: SentLook = OWN_LOOK, keep?: ArrayBuffer) => {
 		const mine = ++loads.current;
 		setReceiving(false);
 		setError(null);
@@ -220,8 +226,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			const drawing = await parseDior(await bytes());
 			if (mine !== loads.current) return;
 			setFocalMm(null);
-			opening.current = keep ? { keep: { json: keep, mm } } : {};
-			engineRef.current?.load(drawing, mm === null ? lensOf(drawing) : mmToFl(clampMm(mm)), null);
+			opening.current = keep ? { keep: { json: keep, look } } : {};
+			if (engineRef.current) openIn(engineRef.current, canvasRef.current!, drawing, look);
 		} catch {
 			if (mine !== loads.current) return;
 			setReady(true);
@@ -237,7 +243,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		if (file.size > MAX_BYTES) { setError('viewer.error.tooBig'); return; }
 		void show(() => file.arrayBuffer());
 	};
-	const onReceived = (json: ArrayBuffer, mm: number | null) => { void show(() => json, mm, json); };
+	const onReceived = (json: ArrayBuffer, look: SentLook) => { void show(() => json, look, json); };
 	// First statement of the tap: iOS only shows its dialog from here.
 	const motionOn = () => { motionAsked.current = true; void tilt.request().then(setStatus); };
 	const motionOff = () => { motionAsked.current = false; tilt.stop(); tilt.recentre(); wake.release(); setStatus(tilt.reading.status); };
@@ -373,7 +379,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					<Ico name="qr-code" size={18} />{t('viewer.send.button')}
 				</button>
 			)}
-			{sendOpen && project && <SendPanel project={project} focalMm={focalMm} onClose={() => setSendOpen(false)} />}
+			{sendOpen && project && <SendPanel project={project} look={{ focalMm, framing: engineRef.current?.sentFraming ?? null }} onClose={() => setSendOpen(false)} />}
 		</div>
 	);
 }

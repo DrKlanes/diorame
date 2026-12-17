@@ -7,14 +7,17 @@ import { gzipSync } from 'node:zlib';
 import { isReceiveLaunch, packDior, PARCEL_MAX_BYTES, PARCEL_VERSION, receiveLinkUrl, receiveRoomOf, unpackDior, type Parcel } from '../src/utils/sendDior';
 import { checksum, newSendRoom } from '../src/utils/sendLink';
 import { isSharedLaunch, keepSharedDior, readSharedDior, SHARED_DIOR } from '../src/utils/sharedDior';
+import { OWN_LOOK, type SentFraming } from '../src/utils/viewerFraming';
 import { isConnectionTestLaunch, isViewerAddress } from '../src/constants/viewerScenes';
 
 const ROOT = path.resolve(__dirname, '..');
 const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/examples/diorame_onboarding.dior'), 'utf8'));
 const SMALL = { name: 'ñandú', shapes: [{ id: 1, points: [[0, 0], [10, 10]] }] };
 const text = (json: ArrayBuffer) => new TextDecoder().decode(json);
+const FRAMING: SentFraming = { zoom: 2.4, x: 0.31, y: 0.7, screen: 0.46, ink: 1.3 };
+const look = (focalMm: number | null) => ({ focalMm, framing: FRAMING });
 const packed = async (project: unknown, focalMm: number | null = 35) => {
-	const parcel = await packDior(project, focalMm);
+	const parcel = await packDior(project, look(focalMm));
 	if (parcel === 'tooBig') throw new Error('too big');
 	return parcel;
 };
@@ -31,6 +34,7 @@ describe('the drawing, packed and unpacked', () => {
 		const got = await unpackDior(parcel.bytes, parcel.meta);
 		if (!got.ok) throw new Error(got.why);
 		expect(got.focalMm).toBe(50);
+		expect(got.framing).toEqual(FRAMING);
 		expect(text(got.json)).toBe(raw);
 	});
 
@@ -50,10 +54,10 @@ describe('the drawing, packed and unpacked', () => {
 	});
 
 	it('a drawing over the viewer\'s limit is not packed, and neither is one the browser cannot turn into text', async () => {
-		expect(await packDior({ shapes: [], blob: 'x'.repeat(PARCEL_MAX_BYTES) }, null)).toBe('tooBig');
+		expect(await packDior({ shapes: [], blob: 'x'.repeat(PARCEL_MAX_BYTES) })).toBe('tooBig');
 		const loop: Record<string, unknown> = { shapes: [] };
 		loop.self = loop;
-		expect(await packDior(loop, null)).toBe('tooBig');
+		expect(await packDior(loop)).toBe('tooBig');
 	});
 });
 
@@ -106,6 +110,13 @@ describe('what arrives wrong is refused, and never thrown', () => {
 	it('a lens that is not a number is no lens', async () => {
 		const p = await packed(SMALL);
 		for (const focalMm of ['35', -5, 0, Number.NaN, undefined]) expect(await unpackDior(p.bytes, { ...p.meta, focalMm })).toMatchObject({ ok: true, focalMm: null });
+	});
+	it('a framing that is not one, or a parcel from before there were any, is no framing', async () => {
+		const p = await packed(SMALL), { framing: _, ...before } = p.meta;
+		expect(await unpackDior(p.bytes, before)).toMatchObject({ ok: true, focalMm: 35, framing: null });
+		for (const framing of ['2', 7, [], {}, { ...FRAMING, zoom: 0 }, { ...FRAMING, zoom: '2' }, { ...FRAMING, x: Number.NaN }, { ...FRAMING, y: 1e9 }, { ...FRAMING, screen: Infinity }, { ...FRAMING, ink: -1 }]) {
+			expect(await unpackDior(p.bytes, { ...p.meta, framing }), JSON.stringify(framing)).toMatchObject({ ok: true, framing: null });
+		}
 	});
 });
 
@@ -176,22 +187,22 @@ describe('a drawing that arrived is kept as a shared one is', () => {
 		const parcel = await packed(SMALL);
 		const got = await unpackDior(parcel.bytes, parcel.meta);
 		if (!got.ok) throw new Error(got.why);
-		expect(await keepSharedDior(got.json, got.focalMm, storage)).toBe(true);
+		expect(await keepSharedDior(got.json, got, storage)).toBe(true);
 		expect([...kept.keys()]).toEqual([`${SHARED_DIOR.cache}|${SHARED_DIOR.key}`]);
 		const back = await readSharedDior(storage);
 		expect(back.kind === 'file' && text(back.bytes)).toBe(JSON.stringify(SMALL));
-		// With the lens it was sent with: a reload shows it as it was, not with the file's own.
-		expect(back).toMatchObject({ kind: 'file', focalMm: 35 });
-		await keepSharedDior(got.json, null, storage);
-		expect(await readSharedDior(storage)).toMatchObject({ kind: 'file', focalMm: null });
+		// With the lens and the framing it was sent with: a reload shows it as it was, not as the file opens.
+		expect(back).toMatchObject({ kind: 'file', focalMm: 35, framing: FRAMING });
+		await keepSharedDior(got.json, OWN_LOOK, storage);
+		expect(await readSharedDior(storage)).toMatchObject({ kind: 'file', focalMm: null, framing: null });
 		expect(isSharedLaunch(new URL(SHARED_DIOR.action, 'https://diorame.dumaker.com').search)).toBe(true);
 	});
 
 	it('a browser that keeps nothing says so, and nothing is thrown', async () => {
 		const { storage, state } = fakeCaches();
 		state.full = true;
-		expect(await keepSharedDior(new ArrayBuffer(8), null, storage)).toBe(false);
-		expect(await keepSharedDior(new ArrayBuffer(8), null, undefined)).toBe(false);
-		expect(await keepSharedDior(new ArrayBuffer(0), null, fakeCaches().storage)).toBe(false);
+		expect(await keepSharedDior(new ArrayBuffer(8), OWN_LOOK, storage)).toBe(false);
+		expect(await keepSharedDior(new ArrayBuffer(8), OWN_LOOK, undefined)).toBe(false);
+		expect(await keepSharedDior(new ArrayBuffer(0), OWN_LOOK, fakeCaches().storage)).toBe(false);
 	});
 });

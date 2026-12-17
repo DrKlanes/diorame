@@ -95,11 +95,12 @@ import { SEND_TIMES } from '../src/utils/sendLink';
 const ROOM = 'R'.repeat(22);
 const DRAWING = { name: 'prueba', shapes: [{ id: 1, points: [[0, 0], [40, 12]] }], images: {} };
 const SECONDS = 1000;
+const FRAMING = { zoom: 2.4, x: 0.31, y: 0.7, screen: 0.46, ink: 1.3 };
 let parcel: Parcel;
 
 beforeEach(async () => {
 	hub.reset();
-	parcel = await packDior(DRAWING, 35) as Parcel;
+	parcel = await packDior(DRAWING, { focalMm: 35, framing: FRAMING }) as Parcel;
 	// Not setImmediate: unpacking is real work off this thread, and the tests wait for it with it.
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
 	vi.stubGlobal('WebSocket', { OPEN: 1 });
@@ -139,7 +140,7 @@ describe('the drawing crosses', () => {
 		expect(pc.last()).toEqual({ phase: 'sending', progress: 1 });
 		await until(() => over(ph));
 		expect(textOf(ph.last())).toBe(JSON.stringify(DRAWING));
-		expect(ph.last()).toMatchObject({ phase: 'done', focalMm: 35 });
+		expect(ph.last()).toMatchObject({ phase: 'done', focalMm: 35, framing: FRAMING });
 		await until(() => pc.last().phase === 'sent');
 		// Progress never went back.
 		const steps = pc.saw.flatMap(s => (s.phase === 'sending' ? [s.progress] : []));
@@ -328,7 +329,7 @@ describe('what goes wrong is said, on both sides', () => {
 		await pass(hub.latencyMs + 1.5 * SECONDS);
 		expect(ph.last()).toEqual({ phase: 'receiving', progress: 0.25 });
 		// A third one with the same code starts to send its own, and goes faster.
-		const other = await packDior({ ...DRAWING, name: 'otro' }, 35) as Parcel;
+		const other = await packDior({ ...DRAWING, name: 'otro' }, { focalMm: 35, framing: null }) as Parcel;
 		hub.pieceMs = 100;
 		const third = offerDior(ROOM, other, () => undefined);
 		await until(() => over(ph));

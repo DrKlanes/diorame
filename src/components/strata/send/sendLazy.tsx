@@ -5,6 +5,7 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { ReloadButton } from './ReloadButton';
+import type { SentLook } from '../../../utils/viewerFraming';
 import { CARD, CARD_ROOM, RAISED, ROUND } from '../viewer/viewerStyles';
 
 function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void; onOpenFile?: () => void }) {
@@ -24,8 +25,8 @@ function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void; onOpen
 	);
 }
 
-type PanelProps = { project: unknown; focalMm: number | null; onClose: () => void };
-type ReceiverProps = { room: string | null; onDrawing: (json: ArrayBuffer, focalMm: number | null) => void; onOpenFile: () => void };
+type PanelProps = { project: unknown; look: SentLook; onClose: () => void };
+type ReceiverProps = { room: string | null; onDrawing: (json: ArrayBuffer, look: SentLook) => void; onOpenFile: () => void };
 const Panel = lazy<ComponentType<PanelProps>>(() => import('./SendPanel').catch(() => ({ default: SendUnavailable })));
 const Receiver = lazy<ComponentType<ReceiverProps>>(() => import('./ReceiveDior').catch(() => ({ default: ({ onOpenFile }: ReceiverProps) => <SendUnavailable onOpenFile={onOpenFile} /> })));
 

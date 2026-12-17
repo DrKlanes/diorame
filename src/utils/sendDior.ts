@@ -3,6 +3,7 @@
 // The drawing travels compressed (gzip): a .dior is JSON, and on mobile data every megabyte is seconds (the example
 // scene goes from 5,5 MB to 1,6; measured 16 dic 2026, docs/mobile-parallax-investigacion.md §15).
 import { checksum, roomFromHash } from './sendLink';
+import { OWN_LOOK, readFraming, type SentFraming, type SentLook } from './viewerFraming';
 
 /** Trystero 0.27 needs it: Safari / iOS 17.4, Chrome 119, Firefox 121. Here, not in the room: asking must not load Trystero. */
 export const SEND_SUPPORTED = typeof (Promise as { withResolvers?: unknown }).withResolvers === 'function' && typeof RTCPeerConnection === 'function';
@@ -22,10 +23,12 @@ export type ParcelMeta = {
 	raw: number;
 	/** The lens the computer is looking through, so the phone opens on the same one. */
 	focalMm: number | null;
+	/** And the framing, when it is not the one the drawing opens with (v3.31.51; absent in a parcel from before). */
+	framing?: SentFraming | null;
 };
 export type Parcel = { bytes: Uint8Array<ArrayBuffer>; meta: ParcelMeta };
 /** `newer`: sent by a later Diorame than this one. `damaged`: not what left, or not a parcel at all. */
-export type Unpacked = { ok: true; json: ArrayBuffer; focalMm: number | null } | { ok: false; why: 'newer' | 'damaged' };
+export type Unpacked = ({ ok: true; json: ArrayBuffer } & SentLook) | { ok: false; why: 'newer' | 'damaged' };
 
 const squeeze = async (bytes: Uint8Array<ArrayBuffer>, how: CompressionStream | DecompressionStream, limit: number): Promise<Uint8Array<ArrayBuffer> | null> => {
 	const reader = new Blob([bytes]).stream().pipeThrough(how).getReader();
@@ -46,13 +49,13 @@ const squeeze = async (bytes: Uint8Array<ArrayBuffer>, how: CompressionStream | 
 };
 
 /** `tooBig`: over the viewer's limit, or more text than the browser can hold. A browser without CompressionStream sends it as it is. */
-export async function packDior(project: unknown, focalMm: number | null): Promise<Parcel | 'tooBig'> {
+export async function packDior(project: unknown, look: SentLook = OWN_LOOK): Promise<Parcel | 'tooBig'> {
 	let raw: Uint8Array<ArrayBuffer>;
 	try { raw = new TextEncoder().encode(JSON.stringify(project)); } catch { return 'tooBig'; }
 	if (raw.length > PARCEL_MAX_BYTES) return 'tooBig';
 	const packed = typeof CompressionStream === 'function' ? await squeeze(raw, new CompressionStream('gzip'), Infinity).catch(() => null) : null;
 	const bytes = packed ?? raw;
-	return { bytes, meta: { v: PARCEL_VERSION, gz: packed !== null, bytes: bytes.length, sum: checksum(bytes), raw: raw.length, focalMm } };
+	return { bytes, meta: { v: PARCEL_VERSION, gz: packed !== null, bytes: bytes.length, sum: checksum(bytes), raw: raw.length, ...look } };
 }
 
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
@@ -67,7 +70,7 @@ export async function unpackDior(bytes: unknown, meta: unknown): Promise<Unpacke
 	try {
 		const raw = m.gz ? await squeeze(new Uint8Array(bytes), new DecompressionStream('gzip'), m.raw) : new Uint8Array(bytes);
 		if (!raw || raw.length !== m.raw) return { ok: false, why: 'damaged' };
-		return { ok: true, json: raw.buffer, focalMm };
+		return { ok: true, json: raw.buffer, focalMm, framing: readFraming(m.framing) };
 	} catch { return { ok: false, why: 'damaged' }; }
 }
 
