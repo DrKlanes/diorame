@@ -17,6 +17,7 @@ import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
 import { SHARED_DIOR, forgetSharedDior, isSharedLaunch, keepSharedDior, readSharedDior } from '../../../utils/sharedDior';
 import { isReceiveLaunch, receiveRoomOf } from '../../../utils/sendDior';
+import { newSendRoom } from '../../../utils/sendLink';
 import { framingOn, OWN_LOOK, type SentLook } from '../../../utils/viewerFraming';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
@@ -126,6 +127,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// «Enviar al móvil» (v3.31.49, send/): the computer shows a QR code over its own drawing; the phone that scans it
 	// opens this page asked to receive, and waits for the drawing instead of loading the example.
 	const [sendOpen, setSendOpen] = useState(false);
+	const [sendRoom] = useState(() => newSendRoom());
 	const sendRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(window.location.search));
 
@@ -379,7 +381,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					<Ico name="qr-code" size={18} />{t('viewer.send.button')}
 				</button>
 			)}
-			{sendOpen && project && <SendPanel project={project} look={{ focalMm, framing: engineRef.current?.sentFraming ?? null }} onClose={() => setSendOpen(false)} />}
+			{sendOpen && project && <SendPanel room={sendRoom} project={project} look={{ focalMm, framing: engineRef.current?.sentFraming ?? null }} onClose={() => setSendOpen(false)} />}
 		</div>
 	);
 }

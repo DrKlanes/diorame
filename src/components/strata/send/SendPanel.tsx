@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';
 import { T } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
-import { newSendRoom } from '../../../utils/sendLink';
 import { handOverLink } from '../../../utils/handOverLink';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { packDior, receiveLinkUrl, SEND_SUPPORTED, type Parcel } from '../../../utils/sendDior';
@@ -19,10 +18,10 @@ import { CARD, CARD_ROOM, RAISED, ROUND, SMALL } from '../viewer/viewerStyles';
 
 const REST = { waiting: 'viewer.send.waiting', offline: 'viewer.send.offline', sent: 'viewer.send.sent', failed: 'viewer.send.failed' } as const;
 
-/** `project`: the drawing as the viewer shows it. `look`: the lens and the framing it is being looked at with, for the phone to open on. */
-export default function SendPanel({ project, look, onClose }: { project: unknown; look: SentLook; onClose: () => void }) {
+/** `project`: the drawing as the viewer shows it. `look`: the lens and the framing it is being looked at with, for the phone to open on.
+ *  `room`: the viewer's, one for as long as it is open (v3.31.55): the panel closed and opened again gives the same link. */
+export default function SendPanel({ room, project, look, onClose }: { room: string; project: unknown; look: SentLook; onClose: () => void }) {
 	const { t, language } = useTranslation();
-	const [room] = useState(() => newSendRoom());
 	const [parcel, setParcel] = useState<Parcel | 'tooBig' | null>(null);
 	const [state, setState] = useState<OfferState>({ phase: 'waiting' });
 

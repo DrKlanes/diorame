@@ -25,7 +25,7 @@ function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void; onOpen
 	);
 }
 
-type PanelProps = { project: unknown; look: SentLook; onClose: () => void };
+type PanelProps = { room: string; project: unknown; look: SentLook; onClose: () => void };
 type ReceiverProps = { room: string | null; onDrawing: (json: ArrayBuffer, look: SentLook) => void; onOpenFile: () => void };
 const Panel = lazy<ComponentType<PanelProps>>(() => import('./SendPanel').catch(() => ({ default: SendUnavailable })));
 const Receiver = lazy<ComponentType<ReceiverProps>>(() => import('./ReceiveDior').catch(() => ({ default: ({ onOpenFile }: ReceiverProps) => <SendUnavailable onOpenFile={onOpenFile} /> })));
