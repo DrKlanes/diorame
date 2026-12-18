@@ -15,10 +15,11 @@ import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
 import { CARD, CARD_ROOM, RAISED, SMALL, SOLID } from '../viewer/viewerStyles';
 
-type Why = Extract<AcceptState, { phase: 'failed' }>['why'] | 'noRoom' | 'unsupported';
+/** `nat` and `relays`: nobody came and it is known why, so the way out is another one (v3.31.59). */
+type Why = Extract<AcceptState, { phase: 'failed' }>['why'] | 'nat' | 'relays' | 'noRoom' | 'unsupported';
 const WHY = {
 	noPeer: 'viewer.receive.noPeer', lost: 'viewer.receive.lost', damaged: 'viewer.receive.damaged', newer: 'viewer.receive.newer',
-	noRoom: 'viewer.receive.noRoom', unsupported: 'viewer.receive.unsupported',
+	nat: 'viewer.receive.nat', relays: 'viewer.receive.relays', noRoom: 'viewer.receive.noRoom', unsupported: 'viewer.receive.unsupported',
 } as const;
 
 /** `room`: the one the link names; null when the link lost it. `onDrawing`: the JSON of a .dior and the lens and the framing it was sent with. */
@@ -41,7 +42,7 @@ export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: str
 		const awake = window.setInterval(wake.poke, 20_000);
 		const stop = acceptDior(room, state => {
 			if (state.phase === 'receiving') setProgress(state.progress);
-			else if (state.phase === 'failed') { window.clearInterval(awake); setFailed(state.why); if (state.why === 'noPeer') analytics.sendTimeout(state.cause); else analytics.sendFailed(state.why); }
+			else if (state.phase === 'failed') { window.clearInterval(awake); setFailed(state.why === 'noPeer' && state.cause !== 'nobody' ? state.cause : state.why); if (state.why === 'noPeer') analytics.sendTimeout(state.cause); else analytics.sendFailed(state.why); }
 			else if (state.phase === 'done') { window.clearInterval(awake); analytics.sendOk(); onDrawing(state.json, { focalMm: state.focalMm, framing: state.framing }); }
 		});
 		return () => { window.clearInterval(awake); stop(); wake.release(); };

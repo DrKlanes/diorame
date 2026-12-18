@@ -39,6 +39,6 @@ describe('fullerConnection', () => {
 		expect(core('peer-transport.mjs')).toContain('channel.bufferedAmount <= (channel.bufferedAmountLowThreshold ?? 0)');
 	});
 	it('both the room and the connection test use it', () => {
-		for (const file of ['sendRoom.ts', 'connectionRoom.ts']) expect(fs.readFileSync(path.join(__dirname, '../src/components/strata/send', file), 'utf8'), file).toContain('rtcPolyfill: fullerConnection');
+		for (const file of ['sendWays.ts', 'connectionRoom.ts']) expect(fs.readFileSync(path.join(__dirname, '../src/components/strata/send', file), 'utf8'), file).toContain('rtcPolyfill: fullerConnection');
 	});
 });

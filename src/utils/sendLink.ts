@@ -22,11 +22,19 @@ export const SEND_TIMES = {
 } as const;
 export const SEND_PAYLOAD_BYTES = 4 * 1024 * 1024;
 
-/** A name of Diorame's own: on public relays the rooms of every app share one space. The Nostr strategy also picks
- *  its relays from it (5 of ~30, shuffled by this name) [checked in @trystero-p2p/nostr 0.27.0]. The test and the
- *  feature (v3.31.49, send/sendRoom.ts) share it on purpose: what was measured is what is used. The «prueba» in it
- *  is only a name now: changing it changes the relays. */
+/** A name of Diorame's own: on public relays the rooms of every app share one space. The test and the feature (v3.31.49,
+ *  send/sendRoom.ts) share it on purpose: what was measured is what is used. The «prueba» in it is only a name now:
+ *  with another one, two versions of Diorame would not find each other. */
 export const SEND_APP_ID = 'diorame.dumaker.com/enviar-prueba';
+
+/** The Nostr relays, by hand since v3.31.59: before, Trystero picked 5 of its ~30 from the name above, for ever the same
+ *  ones, and two of them had died. The first three are the ones left of those five: a version before this one meets this
+ *  one there, so they stay while they answer. The rest, from other operators, all seen to pass messages on. Checking
+ *  them: docs/mobile-parallax-investigacion.md §15.4. */
+export const SEND_RELAYS = [
+	'wss://bucket.coracle.social', 'wss://nostr.overmind.lol', 'wss://nostr.sathoarder.com',
+	'wss://relay.primal.net', 'wss://relay.nostr.net', 'wss://nostr.azzamo.net', 'wss://no.str.cr',
+] as const;
 
 /** One stay in a room, as the device that was in it measured it. */
 export type SendRow = {

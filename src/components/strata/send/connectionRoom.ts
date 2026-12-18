@@ -6,7 +6,7 @@ import { joinRoom as joinNostr, getRelaySockets as nostrSockets, type MessageAct
 import { joinRoom as joinTorrent, getRelaySockets as torrentSockets } from '@trystero-p2p/torrent';
 import { fullerConnection } from './fullerConnection';
 import { PARCEL_MAX_BYTES } from '../../../utils/sendDior';
-import { SEND_APP_ID as APP_ID, pathOf, type SendInfo, type SendRow, type SendStrategy, type SendTransfer } from '../../../utils/sendLink';
+import { SEND_APP_ID as APP_ID, SEND_RELAYS, pathOf, type SendInfo, type SendRow, type SendStrategy, type SendTransfer } from '../../../utils/sendLink';
 
 const STRATEGY = {
 	nostr: { join: joinNostr, sockets: nostrSockets },
@@ -63,7 +63,7 @@ export function joinSendRoom(strategy: SendStrategy, roomId: string, kind: SendR
 	const t0 = now(), via = STRATEGY[strategy];
 	const row: SendRow = { kind, n, strategy, relayMs: null, relays: 0, peerMs: null, path: null, rttMs: null, errors: [] };
 	// A passing identity: nothing about this device is kept for the next visit.
-	const room: Room = via.join({ appId: APP_ID, identity: 'none', rtcPolyfill: fullerConnection, maxReceiveBytes: PARCEL_MAX_BYTES, relayConfig: { warnOnRelayFailure: false } }, roomId);
+	const room: Room = via.join({ appId: APP_ID, identity: 'none', rtcPolyfill: fullerConnection, maxReceiveBytes: PARCEL_MAX_BYTES, relayConfig: { ...(strategy === 'nostr' ? { urls: [...SEND_RELAYS] } : {}), warnOnRelayFailure: false } }, roomId);
 	// Leaving a strategy's last room closes its relay sockets [checked in core 0.27.0, relay-manager.mjs]: every stay
 	// opens them again, as a phone that has just scanned the code would. The count is the strategy's, not this room's.
 	const countRelays = () => {

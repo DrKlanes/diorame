@@ -749,7 +749,7 @@ export const en: Dictionary = {
 	'modal.welcome.sounds.creditPrefix': 'Sounds by',
 	'modal.welcome.sounds.creditSuffix': '(Pixabay)',
 	'modal.privacy.title': 'Privacy',
-	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. For “Send to phone” we only count whether a transfer arrives or fails, never what is in it. Your drawings are never sent to a server. Your browser keeps the autosave, your preferences, the gallery\'s list of recent files with their thumbnails, the last drawing you share with the app or receive with “Send to phone”, and a copy of the ones you send from its window (the last four, for a day at most); none of it leaves your device. “Send to phone” passes the drawing straight from one device to the other, encrypted: to find each other, both announce themselves on public relays (Nostr) and STUN servers, which see their IP address but not the drawing. The two devices also see each other\'s IP address.',
+	'modal.privacy.body': 'We measure usage anonymously with GoatCounter: no cookies, and no personal data stored. For “Send to phone” we only count whether a transfer arrives or fails, never what is in it. Your drawings are never sent to a server. Your browser keeps the autosave, your preferences, the gallery\'s list of recent files with their thumbnails, the last drawing you share with the app or receive with “Send to phone”, and a copy of the ones you send from its window (the last four, for a day at most); none of it leaves your device. “Send to phone” passes the drawing straight from one device to the other, encrypted: to find each other, both announce themselves on public servers (Nostr relays, WebTorrent trackers and STUN), which see their IP address but not the drawing. The two devices also see each other\'s IP address.',
 
 	// Bug report email (dinámico)
 	'modal.tour.title': 'Diorame inside out (2 min)',
@@ -879,6 +879,8 @@ export const en: Dictionary = {
 	'viewer.receive.receiving': 'Receiving the drawing…',
 	'viewer.receive.stay': 'Stay on this screen or the transfer will stop.',
 	'viewer.receive.noPeer': 'I can\'t find the sending device. Check that it is still sending and both are online.',
+	'viewer.receive.nat': 'I found another device, but the network won\'t let us connect. Try both on the same Wi-Fi, or the phone on mobile data.',
+	'viewer.receive.relays': 'This network won\'t let me look for the sending device. Try another: mobile data instead of Wi-Fi, or the other way round.',
 	'viewer.receive.lost': 'The transfer was cut off. Keep this screen open until it finishes.',
 	'viewer.receive.damaged': 'The drawing arrived damaged.',
 	'viewer.receive.newer': 'This viewer is out of date. Reload it to receive the drawing.',
