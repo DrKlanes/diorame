@@ -11,6 +11,7 @@ describe('the scene a viewer address asks for', () => {
 	it('a name opens its scene, whatever its case', () => {
 		expect(viewerSceneOf('?ver=diorama-3d')).toBe(VIEWER_SCENES['diorama-3d']);
 		expect(viewerSceneOf('?ver=Diorama-3D')).toBe(VIEWER_SCENES['diorama-3d']);
+		expect(viewerSceneOf('?ver=nazgul')).toBe(VIEWER_SCENES.nazgul);
 	});
 
 	it('the name that is counted is a known scene or nothing: never what the address says', () => {

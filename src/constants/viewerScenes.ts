@@ -39,6 +39,7 @@ export function exampleOpensOf(project: DiorProject): ViewerSceneOpens | null {
 
 export const VIEWER_SCENES: Readonly<Record<string, ViewerSceneEntry>> = {
 	'diorama-3d': { url: '/viewer/diorama-3d.json' },
+	nazgul: { url: '/viewer/nazgul.json' },
 };
 
 /** True when a page address opens the connection test of «Enviar al móvil»: `?conexion=1`, and only that value
