@@ -29,8 +29,9 @@ import { isPsdFile } from './utils/psdImport';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
-import { isViewerOpen, setViewerOpen, useViewerFocalLength, useViewerOpen, useViewerProject } from './utils/viewerOpen';
+import { isViewerOpen, openViewerAt, setViewerOpen, useViewer } from './utils/viewerOpen';
 import { pauseLiveViewWhileCovered } from './components/strata/canvas/idleGuard';
+import { orbitTake } from './components/strata/canvas/orbitTake';
 import { ViewerBoundary } from './components/strata/viewer/ViewerBoundary';
 import { toast } from 'sonner@2.0.3';
 import { useTranslation } from './i18n';
@@ -48,9 +49,7 @@ function AppContent() {
   const [autosaveData, setAutosaveData] = useState<any>(null);
   const tourOpen = useTourOpen();
   const { t } = useTranslation();
-  const viewerOpen = useViewerOpen();
-  const viewerProject = useViewerProject();
-  const viewerFocalLength = useViewerFocalLength();
+  const { open: viewerOpen, project: viewerProject, focalLength: viewerFocalLength, address: viewerAddress, times: viewerTimes } = useViewer();
   // The viewer covers the editor: the live view underneath stops repainting until it closes (idleGuard.ts, v3.31.27).
   useEffect(() => (viewerOpen ? pauseLiveViewWhileCovered() : undefined), [viewerOpen]);
   const galleryOpen = useGalleryOpen();
@@ -98,6 +97,26 @@ function AppContent() {
   const { handleLoadProject } = useSaveLoad();
   const launchRef = useRef({ handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t });
   launchRef.current = { handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t };
+  // A viewer link handed to this window (v3.31.60). It waits for what it would spoil: an export or a take (the viewer stops
+  // the view being recorded), or a dialog, which would go on answering the keyboard under it (utils/fileDropGate.ts).
+  const [viewerLink, setViewerLink] = useState<URL | null>(null);
+  useEffect(() => {
+    if (!viewerLink) return;
+    const open = () => {
+      if (orbitTake.getStatus().recording || !dropAllowed({
+        exporting: dropRef.current.exporting,
+        openModals: document.querySelectorAll('[aria-modal="true"]').length,
+        welcomeOpen: dropRef.current.welcomeOpen && !isViewerOpen(),
+        galleryOpen: isGalleryOpen(),
+      })) return false;
+      setViewerLink(null);
+      openFromOutside(() => openViewerAt(viewerLink));
+      return true;
+    };
+    if (open()) return;
+    const timer = window.setInterval(() => { if (open()) window.clearInterval(timer); }, 300);
+    return () => window.clearInterval(timer);
+  }, [viewerLink]);
   useEffect(() => launchHub.subscribe({
     one: ({ file, handle }, isCurrent) => {
       // With the gallery open (v3.27.0) it closes first: the file opens as if chosen on a card.
@@ -113,6 +132,11 @@ function AppContent() {
     },
     // A .dior shared to the app while this window was open (v3.31.45): the file does not arrive, the drawing here stays.
     shareLost: () => { toast(launchRef.current.t('toast.share.lost')); },
+    viewer: link => {
+      dropPendingOpen();
+      setTourOpen(false);
+      setViewerLink(link);
+    },
   }), []);
 
   // Arrastrar un archivo a la ventana = Abrir (mismo cargador, misma validación por contenido). Solo con el welcome o la
@@ -224,7 +248,7 @@ function AppContent() {
       />
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       {/* The diorama viewer over the editor (v3.31.16, from the welcome): it reads no state; closing it brings the welcome back. */}
-      {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer project={viewerProject} focalLength={viewerFocalLength} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
+      {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer key={viewerTimes} project={viewerProject} focalLength={viewerFocalLength} address={viewerAddress} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />
       <ImageAdjustHost dark={state.isDarkMode} />
       <ExportProgressV2
@@ -263,6 +287,13 @@ const ConnectionTest = React.lazy(() => import('./components/strata/send/Connect
 // «Enviar al móvil» in a window of its own (v3.31.57): ?enviar, opened by the viewer on a computer.
 const SendWindow = React.lazy(() => import('./components/strata/send/SendWindow'));
 
+// The viewer's own page as the installed app's window (v3.31.60): another viewer link takes it there. Its own address also
+// arrives, when the app opens on it. A .dior opened from the OS has nobody here: this page is not the editor.
+const ViewerLinks = () => {
+  useEffect(() => launchHub.subscribe({ one: () => {}, many: () => {}, viewer: link => { if (link.href !== window.location.href) window.location.assign(link); } }), []);
+  return null;
+};
+
 export default function App() {
   if (new URLSearchParams(window.location.search).get('tilt') === '1') {
     return <React.Suspense fallback={null}><TiltSpike /></React.Suspense>;
@@ -274,7 +305,7 @@ export default function App() {
     return <React.Suspense fallback={null}><SendWindow /></React.Suspense>;
   }
   if (isViewerAddress(window.location.search)) {
-    return <><PwaQuietRegister /><React.Suspense fallback={null}><DioramaViewer /></React.Suspense></>;
+    return <><PwaQuietRegister /><ViewerLinks /><React.Suspense fallback={null}><DioramaViewer /></React.Suspense></>;
   }
 
   // Preview mode: dev only, activated via ?preview=true

@@ -26,7 +26,8 @@ const TAP_MS = 300, TAP_PX = 10, DOUBLE_MS = 320;
 /** The eye follows the mouse with this time constant: it glides to where the pointer says, and back to rest. */
 const HOVER_EASE_MS = 120;
 
-export function attachViewerGestures(canvas: HTMLCanvasElement, host: GestureHost): () => void {
+/** Returns what detaches it; `rebase()`: the canvas changed size under a gesture, which goes on from the framing there is now. */
+export function attachViewerGestures(canvas: HTMLCanvasElement, host: GestureHost): (() => void) & { rebase(): void } {
 	const pointers = new Map<number, { x: number; y: number }>();
 	let pinch: { dist: number; zoom: number; qx: number; qy: number } | null = null;
 	let dragging: { startX: number; startY: number; baseX: number; baseY: number; at: number; far: boolean; mouse: boolean } | null = null;
@@ -43,6 +44,12 @@ export function attachViewerGestures(canvas: HTMLCanvasElement, host: GestureHos
 		return { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mid: fromCentre((a.x + b.x) / 2, (a.y + b.y) / 2) };
 	};
 
+	// What is under the fingers stays under them.
+	const grip = () => {
+		const { dist, mid } = twoFingers(), v = host.view();
+		pinch = { dist, zoom: v.zoom, qx: (mid.x - v.x) / v.zoom, qy: (mid.y - v.y) / v.zoom };
+	};
+
 	const down = (e: PointerEvent) => {
 		const mouse = !!host.mouseLooks && e.pointerType === 'mouse';
 		if (mouse && e.button !== 0) return;
@@ -51,9 +58,7 @@ export function attachViewerGestures(canvas: HTMLCanvasElement, host: GestureHos
 		pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 		try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer that is already gone */ }
 		if (pointers.size === 2) {
-			const { dist, mid } = twoFingers(), v = host.view();
-			// What is under the fingers stays under them.
-			pinch = { dist, zoom: v.zoom, qx: (mid.x - v.x) / v.zoom, qy: (mid.y - v.y) / v.zoom };
+			grip();
 			dragging = null;
 			return;
 		}
@@ -145,7 +150,12 @@ export function attachViewerGestures(canvas: HTMLCanvasElement, host: GestureHos
 	canvas.addEventListener('wheel', wheel, { passive: false });
 	window.addEventListener('pointermove', hover);
 	window.addEventListener('pointerout', leave);
-	return () => {
+	const rebase = () => {
+		if (pinch && pointers.size >= 2) grip();
+		const at = dragging?.mouse ? [...pointers.values()][0] : undefined;
+		if (dragging && at) { const v = host.view(); dragging.startX = at.x; dragging.startY = at.y; dragging.baseX = v.x; dragging.baseY = v.y; }
+	};
+	return Object.assign(() => {
 		window.cancelAnimationFrame(easing);
 		window.removeEventListener('pointermove', hover);
 		window.removeEventListener('pointerout', leave);
@@ -155,5 +165,5 @@ export function attachViewerGestures(canvas: HTMLCanvasElement, host: GestureHos
 		canvas.removeEventListener('pointerup', up);
 		canvas.removeEventListener('pointercancel', up);
 		canvas.removeEventListener('wheel', wheel);
-	};
+	}, { rebase });
 }

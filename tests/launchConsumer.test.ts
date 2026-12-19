@@ -1,7 +1,7 @@
 // .dior launched by the OS into the window already open (v3.27.1, launch_handler «focus-existing»): one consumer for
 // the life of the app, the last launch wins, one file opens, several are shown, and «Cambios sin guardar» never stacks.
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createLaunchHub, type LaunchQueue, type LaunchParams, type LaunchTarget } from '../src/utils/launchConsumer';
+import { createLaunchHub, createReplayGuard, type LaunchQueue, type LaunchParams, type LaunchTarget } from '../src/utils/launchConsumer';
 import type { ProjectFileHandle } from '../src/utils/projectFile';
 import { SHARED_DIOR } from '../src/utils/sharedDior';
 import { askBeforeOpening, dropPendingOpen, getOpenPrompt, setAfterSave, takeAfterSave } from '../src/hooks/useOpenPrompt';
@@ -54,6 +54,41 @@ describe('launch consumer', () => {
 		consumers[0]({ files: [handle('a.dior')], targetURL: 'https://diorame.test' + SHARED_DIOR.action }); await flush();
 		expect(lost).toBe(2);
 		expect(log).toEqual(['one:a.dior']);
+	});
+
+	it('a viewer link handed to the open window reaches it whole, room included; a share does not count as one (v3.31.60)', () => {
+		const { hub, consumers, target } = setup(), links: string[] = [];
+		hub.subscribe({ ...target, viewer: l => { links.push(l.search + l.hash); }, shareLost: () => { links.push('lost'); } });
+		for (const at of ['/?ver&conexion=recibir#r-abc', '/?ver=nazgul', '/', SHARED_DIOR.action]) consumers[0]({ targetURL: 'https://diorame.test' + at });
+		expect(links).toEqual(['?ver&conexion=recibir#r-abc', '?ver=nazgul', 'lost']);
+	});
+
+	it('a viewer link that arrives with nobody there waits for the next one, once, and only the last (v3.31.60)', () => {
+		const { hub, consumers, target } = setup(), links: string[] = [];
+		const withLinks: LaunchTarget = { ...target, viewer: l => { links.push(l.search); } };
+		hub.subscribe(withLinks)();
+		consumers[0]({ targetURL: 'https://diorame.test/?ver=1' });
+		consumers[0]({ targetURL: 'https://diorame.test/?ver=nazgul' });
+		expect(links).toEqual([]);
+		hub.subscribe(withLinks)();
+		hub.subscribe(withLinks);
+		expect(links).toEqual(['?ver=nazgul']);
+	});
+
+	it('reloading the page does not open the last link again; pressing it again does (v3.31.60)', () => {
+		const kept = new Map<string, string>(), store = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } };
+		const A = 'https://diorame.test/?ver&conexion=recibir#r-a', B = 'https://diorame.test/?ver=nazgul';
+		const page = (reloaded: boolean, launches: string[]) => {
+			const { target } = setup(), links: string[] = [];
+			const hub = createLaunchHub(() => undefined, createReplayGuard(reloaded, store));
+			hub.subscribe({ ...target, viewer: l => { links.push(l.href); } });
+			launches.forEach(targetURL => { void hub.receive({ targetURL }); });
+			return links;
+		};
+		expect(page(false, [A, A])).toEqual([A, A]);
+		expect(page(true, [A, A])).toEqual([A]);
+		expect(page(true, [B])).toEqual([B]);
+		expect(page(false, [B])).toEqual([B]);
 	});
 
 	it('several files in one launch are shown with their handles, none opened', async () => {

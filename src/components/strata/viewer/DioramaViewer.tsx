@@ -5,8 +5,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
-import { BLUR, RADIUS, T, TYPE } from '../../../design-system/tokens';
+import { T, TYPE } from '../../../design-system/tokens';
 import { MotionTrace } from './MotionTrace';
+import { CAN_SHAPE, ratioOf, ShapeBar, type ShapeKey } from './ShapeBar';
 import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
@@ -27,6 +28,8 @@ import { CHIP, ROUND, SOLID } from './viewerStyles';
 import { ReceiveDior, SendPanel } from '../send/sendLazy';
 import { keepsSecondWindow, sendInWindow } from '../send/sendInWindow';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
+import { useCoversTheRest } from '../../../hooks/useCoversTheRest';
+import type { ViewerAddress } from '../../../utils/viewerOpen';
 
 const clampMm = (mm: number) => Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FOCAL_MM.max, mm));
 // The lens a drawing opens with (utils/viewerLens.ts), always inside the viewer's range: the slider used to show 100 mm
@@ -64,39 +67,26 @@ const FX_CHOICES = [
 	{ key: 'wiggle', icon: 'fx-wiggle', label: 'fx.atmosphere.stopMotion.label' },
 ] as const;
 
-// The window the drawing is looked at through (v3.31.43): the screen itself, or the shape of a device, to see from a
-// computer what a phone or a tablet crops. `ratio`: width ÷ height. Offered with the editor's own drawing (the «Diorama»
-// button): whoever opens a link looks at it on the screen they have.
-const SHAPES = [
-	{ key: 'phone', icon: 'phone', ratio: 9 / 19.5, label: 'viewer.shape.phone' },
-	{ key: 'phoneWide', icon: 'phone-wide', ratio: 19.5 / 9, label: 'viewer.shape.phoneWide' },
-	{ key: 'tablet', icon: 'tablet-wide', ratio: 4 / 3, label: 'viewer.shape.tablet' },
-	{ key: 'full', icon: 'monitor', ratio: null, label: 'viewer.shape.full' },
-] as const;
-type ShapeKey = typeof SHAPES[number]['key'];
 // The shape last chosen, for the next time the viewer opens in this visit: drawing and looking alternate.
 let lastShape: ShapeKey | null = null;
-// The window is sized in container units: a browser without them (Safari before 16) looks through the whole screen.
-const CAN_SHAPE = typeof CSS !== 'undefined' && CSS.supports('width', '1cqw');
 
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shared';
 
-const SHAPE_BAR: React.CSSProperties = {
-	position: 'absolute', display: 'flex', flexDirection: 'column', gap: 4, padding: 4, borderRadius: RADIUS.pill,
-	background: T.viewer.glass, backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer,
-};
-const SHAPE_BUTTON: React.CSSProperties = {
-	display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, padding: 0, border: 0,
-	borderRadius: 999, color: T.white, background: 'transparent', cursor: 'pointer',
-};
 // The outer frame (v3.31.22, Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
 // window in a surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture. The surround takes
 // the scene's theme (v3.31.24): the editor's white bars in light, its dark ones in dark.
 const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
 
-/** `project`: the drawing to show (the editor's own, v3.31.25); without one, the example scene. Read once, on opening. */
-export default function DioramaViewer({ onClose, project = null, focalLength = null }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null }) {
+// The narrowest upright phone where the logo, in the middle, clears three buttons on the right.
+const LOGO_ROOM = 410;
+
+/** `project`: the drawing to show (the editor's own, v3.31.25); without one, what the address names: the page's, or the
+ *  link the editor was handed (`address`, v3.31.60). Read once, on opening. */
+export default function DioramaViewer({ onClose, project = null, focalLength = null, address = null }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null; address?: ViewerAddress | null }) {
 	const { t } = useTranslation();
+	const { search, hash } = address ?? window.location;
+	const rootRef = useRef<HTMLDivElement>(null);
+	useCoversTheRest(rootRef);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const engineRef = useRef<ViewerEngine | null>(null);
@@ -123,7 +113,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [mouseTaught, setMouseTaught] = useState(false);
 	const [shape, setShape] = useState<ShapeKey>(() => project && CAN_SHAPE ? lastShape ?? (isTouchDevice() ? 'full' : 'phone') : 'full');
 	const shownShape = useRef(shape);
-	const ratio = SHAPES.find(s => s.key === shape)!.ratio;
+	const ratio = ratioOf(shape);
 	const phoneUpright = usePhoneUpright();
 	const iconsOnly = phoneUpright || shape === 'phone';
 	// «Enviar al móvil» (v3.31.49, send/): the computer shows a QR code over its own drawing; the phone that scans it
@@ -134,15 +124,15 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [sendKey] = useState(() => (keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches) ? newSendRoom() : null));
 	const send = () => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: { focalMm, framing: engineRef.current?.sentFraming ?? null } }, () => setSendOpen(true))) setSendOpen(true); };
 	const sendRef = useRef<HTMLButtonElement>(null);
-	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(window.location.search));
+	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(search));
 
 	useEffect(() => {
 		let disposed = false;
 		// Without a drawing of the editor's: the one a computer is about to send (`receiving`), the file shared to the
 		// installed app (utils/sharedDior.ts), the scene the address names (?ver=<name>), or the example.
-		const shared = viewerSceneOf(window.location.search);
-		const fromShare = !project && isSharedLaunch(window.location.search);
-		analytics.viewerOpened(project ? 'editor' : receiving ? 'sent' : fromShare ? 'shared' : viewerSceneNameOf(window.location.search) ?? 'example');
+		const shared = viewerSceneOf(search);
+		const fromShare = !project && isSharedLaunch(search);
+		analytics.viewerOpened(project ? 'editor' : receiving ? 'sent' : fromShare ? 'shared' : viewerSceneNameOf(search) ?? 'example');
 		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS, mouseLooks: !canTilt }, {
 			onBaked: scene => {
 				setReady(true);
@@ -157,7 +147,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					// The address stops naming the room.
 					const { keep } = opening.current;
 					opening.current = {};
-					if (keep) void keepSharedDior(keep.json, keep.look).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
+					// Not over the editor: its page is the drawing underneath.
+					if (keep && !address) void keepSharedDior(keep.json, keep.look).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
 				}
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
@@ -207,7 +198,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		document.addEventListener('visibilitychange', onHide);
 		// Another code scanned into a page that still has the address of the first: only what follows the # changes, and
 		// the page would not start over by itself.
-		const onRoom = () => { if (!project && isReceiveLaunch(window.location.search)) window.location.reload(); };
+		const onRoom = () => { if (!project && !address && isReceiveLaunch(window.location.search)) window.location.reload(); };
 		window.addEventListener('hashchange', onRoom);
 		return () => {
 			disposed = true;
@@ -283,10 +274,10 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
 	return (
-		<div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+		<div ref={rootRef} tabIndex={-1} style={{ position: 'fixed', inset: 0, zIndex: 10000, outline: 'none', background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
 		<div style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: T.viewer.ink }}>
-			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none' }} />
+			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none' }} />
 			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
 			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />
 			<input ref={fileRef} type="file" accept={diorAccept()} style={{ display: 'none' }} onChange={openFile} />
@@ -295,7 +286,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					<span style={{ ...CHIP, cursor: 'default' }}>{t('viewer.loading')}</span>
 				</div>
 			)}
-			{receiving && <ReceiveDior room={receiveRoomOf(window.location.hash)} onDrawing={onReceived} onOpenFile={() => fileRef.current?.click()} />}
+			{receiving && <ReceiveDior room={receiveRoomOf(hash)} onDrawing={onReceived} onOpenFile={() => fileRef.current?.click()} />}
 			{error && (
 				<div style={{ position: 'absolute', left: 16, right: 16, top: '46%', textAlign: 'center' }}>
 					<button type="button" style={{ ...SOLID, height: 'auto', padding: '12px 18px' }} onClick={() => setError(null)}>{t(error)}</button>
@@ -335,8 +326,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						</div>
 					)}
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
-					    for it next to a fifth button («Reset framing», when there is one to close too): it gives way. */}
-					{!(framed && iconsOnly && onClose) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 20, left: '50%', transform: 'translateX(-50%)', height: 28, opacity: 0.85, pointerEvents: 'none' }} />}
+					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
+					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}
 					{/* Nothing to look into yet while a drawing is on its way: these would sit on the message (v3.31.50) */}
 					{!receiving && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
 						{!sensorOn && (canTilt || !mouseTaught) && (
@@ -371,13 +362,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		</div>
 			{/* The device to look through, at the foot of the screen's left side: on the surround when the window leaves it free */}
 			{controls && project && CAN_SHAPE && (
-				<div role="group" aria-label={t('viewer.shape')} style={{ ...SHAPE_BAR, left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + 16px)` }}>
-					{SHAPES.map(s => (
-						<button key={s.key} type="button" aria-pressed={shape === s.key} aria-label={t(s.label)} title={t(s.label)} onClick={() => pickShape(s.key)} style={shape === s.key ? { ...SHAPE_BUTTON, color: T.viewer.ink, background: T.white } : SHAPE_BUTTON}>
-							<Ico name={s.icon} size={20} />
-						</button>
-					))}
-				</div>
+				<ShapeBar shape={shape} onPick={pickShape} left={`calc(${edge('left')} + 12px)`} bottom={`calc(${edge('bottom')} + 16px)`} />
 			)}
 			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
 			{controls && project && onClose && (

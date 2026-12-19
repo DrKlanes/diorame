@@ -12,7 +12,7 @@ import { initialState } from '../../../constants/initialState';
 import type { AppState } from '../../../types/strataTypes';
 import { NO_VIEWER_FX, viewerFxPickOf, viewerFxWith, type ViewerFx, type ViewerFxPick } from '../../../utils/viewerFx';
 import { createViewerFxRuntime } from './viewerFxDraw';
-import { PAN_SLACK, VIEWER_MAX_ZOOM, ZOOM_OUT_AIR, type SentFraming, type ViewerOpening } from '../../../utils/viewerFraming';
+import { framingOn, PAN_SLACK, VIEWER_MAX_ZOOM, ZOOM_OUT_AIR, type SentFraming, type ViewerOpening } from '../../../utils/viewerFraming';
 
 export type ViewerSettings = {
 	amplitude: number; convergence: number;
@@ -62,17 +62,28 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	const fxRuntime = createViewerFxRuntime(() => { dirty = true; });
 	let view: ViewerFraming = REST, bakedView: ViewerFraming = REST;
 	let opening = WHOLE_SCENE, opensOn: (screen: number) => ViewerOpening = () => WHOLE_SCENE, opened = false;
+	// What the person framed, with the screen it was framed on: a screen that turns and turns back finds it as it was.
+	let chosen: SentFraming | null = null;
 	let bakeId = 0, raf = 0, disposed = false, timer = 0, dirty = true, lastX = 9, lastY = 9, seenAngle = -1;
 	let frames = 0, fpsSince = performance.now(), lastFrame = performance.now();
 	const drag = { x: 0, y: 0 };
 	const stats = { fps: 0, worstGap: 0, drawMs: 0, drawMsMax: 0, draws: 0, bakes: 0, turns: 0, eyeX: 0, eyeY: 0 };
 
-	// The opening framing in this canvas's pixels.
-	const home = (s: BakedScene): ViewerFraming => {
-		const f = s.coverFit * settings.zoom * opening.zoom;
-		return { zoom: opening.zoom, x: (0.5 - opening.x) * s.inkW * f, y: (0.5 - opening.y) * s.inkH * f };
+	// A framing in this canvas's pixels, and the one the project opens with.
+	const inPixels = (s: BakedScene, o: ViewerOpening): ViewerFraming => {
+		const f = s.coverFit * settings.zoom * o.zoom;
+		return { zoom: o.zoom, x: (0.5 - o.x) * s.inkW * f, y: (0.5 - o.y) * s.inkH * f };
 	};
+	const home = (s: BakedScene) => inPixels(s, opening);
 	const atHome = () => !scene || (h => Math.abs(view.zoom - h.zoom) < 1e-3 && Math.abs(view.x - h.x) < 1 && Math.abs(view.y - h.y) < 1)(home(scene));
+
+	/** The framing as an opening: what to write down to make a scene open like this. */
+	const framingNow = (): ViewerOpening => {
+		if (!scene) return opening;
+		const f = scene.coverFit * settings.zoom * view.zoom;
+		return { zoom: view.zoom, x: 0.5 - view.x / (scene.inkW * f), y: 0.5 - view.y / (scene.inkH * f) };
+	};
+	const framingHere = (s: BakedScene): SentFraming => ({ ...framingNow(), screen: canvas.width / canvas.height, ink: s.inkW / s.inkH });
 
 	const bake = async () => {
 		const id = ++bakeId;
@@ -81,21 +92,31 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		const dpr = Math.min(window.devicePixelRatio || 1, settings.maxDpr);
 		const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
 		if (first) opening = opensOn(w / h);
-		const v = first ? { ...REST, zoom: opening.zoom } : view;
+		// The device turned, or the window changed (v3.31.60): as the drawing opens on the new shape, or, framed by hand, the
+		// same point in the middle and as much of the drawing in sight (utils/viewerFraming.ts).
+		const turned = !first && scene !== null && (w !== canvas.width || h !== canvas.height);
+		const reopens = turned ? opensOn(w / h) : opening;
+		if (turned && !atHome()) chosen ??= framingHere(scene!);
+		const place = first ? opening : !turned ? null : chosen ? framingOn(chosen, w / h) : reopens;
+		const v = place ? { ...REST, zoom: place.zoom } : view, from = view;
 		try {
 			const common = {
 				width: w, height: h, amplitude: settings.amplitude, convergence: settings.convergence, reach: settings.reach,
 				cover: settings.cover, shadow: settings.shadow, fog: settings.fog, dark, focalLength: focal,
 				isCurrent: () => !disposed && id === bakeId,
 			};
-			const next = await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, centre: first ? opening : null, whole: false, budget: SHARP_BUDGET });
+			const next = await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, centre: place, whole: false, budget: SHARP_BUDGET });
 			if (disposed || id !== bakeId) { releaseScene(next); return; }
+			// Framed again while this was baking: that wins, and the bake it asks for starts from it (settle).
+			if (turned && view !== from) { releaseScene(next); return; }
 			releaseScene(scene);
 			scene = next;
-			if (first) { opened = true; view = bakedView = home(next); } else bakedView = v;
+			opening = reopens;
+			if (place) { opened = true; view = bakedView = inPixels(next, place); } else bakedView = v;
 			stats.bakes++;
 			canvas.width = w; canvas.height = h;
 			dirty = true;
+			if (turned) { detach.rebase(); events.onFramed?.(!atHome()); }
 			events.onBaked?.(next);
 			const key = `${w}x${h}|${dark}`;
 			if (wholeKey !== key) {
@@ -153,6 +174,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			x = Math.max(-lx, Math.min(lx, x)); y = Math.max(-ly, Math.min(ly, y));
 		}
 		view = { zoom: z, x, y };
+		chosen = null;
 		dirty = true;
 	};
 	// Drawn scaled while the fingers move; baked at its size when they rest.
@@ -177,15 +199,10 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		get scene() { return scene; },
 		get whole() { return whole; },
 		get view() { return view; },
-		/** The framing as an opening: what to write down to make a scene open like this. */
-		get framing(): ViewerOpening {
-			if (!scene) return opening;
-			const f = scene.coverFit * settings.zoom * view.zoom;
-			return { zoom: view.zoom, x: 0.5 - view.x / (scene.inkW * f), y: 0.5 - view.y / (scene.inkH * f) };
-		},
+		get framing(): ViewerOpening { return framingNow(); },
 		/** The framing to send to another screen (utils/viewerFraming.ts); null while it is the one the drawing opens with. */
 		get sentFraming(): SentFraming | null {
-			return !scene || atHome() ? null : { ...this.framing, screen: canvas.width / canvas.height, ink: scene.inkW / scene.inkH };
+			return !scene || atHome() ? null : framingHere(scene);
 		},
 		/** A project to look at. `focalLength`: null = its own lens; `theme`: null = its own; `opens`: null = the whole scene, or the opening for a screen's shape (width ÷ height). */
 		load(next: DiorProject, focalLength: number | null = null, theme: boolean | null = dark, opens: ViewerOpening | ((screen: number) => ViewerOpening) | null = null) {
@@ -201,7 +218,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			opensOn = typeof opens === 'function' ? opens : () => opens ?? WHOLE_SCENE;
 			opened = false;
 			releaseScene(scene); releaseScene(whole);
-			scene = whole = null; wholeKey = '';
+			scene = whole = null; wholeKey = ''; chosen = null;
 			view = bakedView = REST;
 			drag.x = drag.y = 0;
 			events.onFramed?.(false);
@@ -232,7 +249,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			window.clearTimeout(timer);
 			opened = false;
 			releaseScene(scene); releaseScene(whole);
-			scene = whole = null; wholeKey = '';
+			scene = whole = null; wholeKey = ''; chosen = null;
 			view = bakedView = REST;
 			if (paper) {
 				ctx.setTransform(1, 0, 0, 1, 0, 0);

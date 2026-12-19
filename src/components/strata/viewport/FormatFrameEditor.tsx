@@ -7,6 +7,7 @@ import { framePlaneScale } from '../../../utils/formatFrame';
 import { FRAME_HANDLES, handleAnchor, resizeFormat, sameFormat, type FrameHandle } from '../../../utils/formatResize';
 import { flatViewCamera } from '../../../utils/flatView';
 import { formatGateApplies, frameViewOf, gateStage } from '../../../utils/formatGate';
+import { isViewerOpen } from '../../../utils/viewerOpen';
 import type { DrawFormat } from '../../../types/strataTypes';
 
 const HIT = 44;            // touch target of a handle (px), centred on it
@@ -55,6 +56,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 		const onKey = (e: KeyboardEvent) => {
 			const el = e.target as HTMLElement | null;
 			if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+			if (isViewerOpen()) return; // the viewer covers it: the key is the viewer's
 			if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); onDone(); }
 		};
 		window.addEventListener('keydown', onKey);

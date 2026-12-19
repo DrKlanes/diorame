@@ -4,6 +4,7 @@
 // and the last launch always wins: an earlier one still being read is dropped.
 import type { ProjectFileHandle } from './projectFile';
 import { isSharedLaunch } from './sharedDior';
+import { isViewerAddress } from '../constants/viewerScenes';
 
 export type LaunchedFile = { file: File; handle: ProjectFileHandle };
 
@@ -14,19 +15,35 @@ export type LaunchTarget = {
 	many(launched: LaunchedFile[]): void;
 	/** a file shared to the app (manifest share_target) reached a window already open: its file did not come with it */
 	shareLost?(): void;
+	/** a viewer link (`?ver…`) the window was handed instead of being taken to it (v3.31.60): the last one, if nobody was there yet */
+	viewer?(link: URL): void;
 };
 
 export type LaunchParams = { files?: readonly ProjectFileHandle[]; targetURL?: string };
 export type LaunchQueue = { setConsumer(cb: (params: LaunchParams) => void): void };
 
-const isSharedTarget = (url: string | undefined): boolean => {
-	try { return !!url && isSharedLaunch(new URL(url).search); } catch { return false; }
-};
+const linkOf = (url: string | undefined): URL | null => { try { return url ? new URL(url) : null; } catch { return null; } };
 
-export function createLaunchHub(getQueue: () => LaunchQueue | undefined) {
+const LAST_LINK = 'diorame-last-link';
+/** Chromium sends a page its last launch again when it is reloaded (v3.31.60): without this, F5 would open the last link once more. */
+export function createReplayGuard(reloaded: boolean, store: Pick<Storage, 'getItem' | 'setItem'> | undefined) {
+	let first = true;
+	return (href: string): boolean => {
+		const again = first && reloaded;
+		first = false;
+		try {
+			if (again && store?.getItem(LAST_LINK) === href) return true;
+			store?.setItem(LAST_LINK, href);
+		} catch { /* storage refused: the link counts as new */ }
+		return false;
+	};
+}
+
+export function createLaunchHub(getQueue: () => LaunchQueue | undefined, isReplay: (href: string) => boolean = () => false) {
 	let connected = false;
 	let target: LaunchTarget | null = null;
 	let waiting: readonly ProjectFileHandle[] | null = null;
+	let waitingLink: URL | null = null;
 	let latest = 0;
 
 	async function run(handles: readonly ProjectFileHandle[], to: LaunchTarget, id: number): Promise<void> {
@@ -44,11 +61,15 @@ export function createLaunchHub(getQueue: () => LaunchQueue | undefined) {
 
 	// A launch without files (the app's icon, now sent to the open window too) asks for nothing. A share is the exception
 	// (v3.31.45): with «focus-existing» Chromium focuses the open window instead of sending it the share's POST, and the
-	// file is lost on the way; all that arrives is the share's address.
+	// file is lost on the way; all that arrives is the share's address. So is a link to the viewer (v3.31.60): opened with
+	// the app's window there, Chromium drops the navigation and only tells the window.
 	function receive(params: LaunchParams): Promise<void> {
 		const handles = params.files ?? [];
 		if (handles.length === 0) {
-			if (isSharedTarget(params.targetURL)) target?.shareLost?.();
+			const link = linkOf(params.targetURL);
+			if (!link || isReplay(link.href)) return Promise.resolve();
+			if (isSharedLaunch(link.search)) target?.shareLost?.();
+			else if (isViewerAddress(link.search)) { if (target) target.viewer?.(link); else waitingLink = link; }
 			return Promise.resolve();
 		}
 		const id = ++latest;
@@ -63,6 +84,11 @@ export function createLaunchHub(getQueue: () => LaunchQueue | undefined) {
 			waiting = null;
 			void run(handles, next, latest);
 		}
+		if (waitingLink) {
+			const link = waitingLink;
+			waitingLink = null;
+			next.viewer?.(link);
+		}
 		if (!connected) {
 			const queue = getQueue();
 			if (queue) { connected = true; queue.setConsumer(params => { void receive(params); }); }
@@ -73,4 +99,10 @@ export function createLaunchHub(getQueue: () => LaunchQueue | undefined) {
 	return { subscribe, receive };
 }
 
-export const launchHub = createLaunchHub(() => (window as Window & { launchQueue?: LaunchQueue }).launchQueue);
+const reloaded = () => (performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
+const session = () => { try { return window.sessionStorage; } catch { return undefined; } };
+
+export const launchHub = createLaunchHub(
+	() => (window as Window & { launchQueue?: LaunchQueue }).launchQueue,
+	typeof window === 'undefined' ? undefined : createReplayGuard(reloaded(), session()),
+);
