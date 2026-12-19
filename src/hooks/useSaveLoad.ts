@@ -19,7 +19,7 @@ import { renderProjectThumbnail } from '../components/strata/canvas/projectThumb
 import { setSavePrompt, type SaveIntent } from './useSavePrompt';
 import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave, askBeforeOpening } from './useOpenPrompt';
 import type { ProjectMeta } from '../types/strataTypes';
-import { recordRecent } from '../utils/galleryRecents';
+import { recordRecent, recentsAvailable } from '../utils/galleryRecents';
 import { GALLERY_MAX_BYTES } from '../utils/diorThumbCore';
 
 export function useSaveLoad() {
@@ -74,8 +74,8 @@ export function useSaveLoad() {
 				filename = `${projectFileStem(name, now)}.dior`;
 				downloadBlob(blob, filename);
 			}
-			// Gallery «Recientes» (v3.27.0): every save, with the file's handle where there is one.
-			void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: fileMeta.thumbnail, projectId: meta.projectId });
+			// Gallery «Recientes» (v3.27.0): every save, with the file's handle where there is one; only where a card can reopen its file (v3.31.61).
+			if (recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: fileMeta.thumbnail, projectId: meta.projectId });
 			toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
 			playSound('success');
 			dispatch({ type: 'PROJECT_SAVED', payload: nextMeta });
@@ -146,8 +146,8 @@ export function useSaveLoad() {
 			const lost = Array.isArray(json.shapes) ? json.shapes.filter((s: any) => s?.type === 'image' && !pics[s?.image?.id]).length : 0;
 			if (lost > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
 			analytics.projectLoaded();
-			// Gallery «Recientes» (v3.27.0): whatever path the file came by (gallery, picker, drop, OS launch).
-			if (file) void recordRecent({ name: file.name, size: file.size, lastModified: file.lastModified, handle, thumbDataUrl: json.meta?.thumbnail, projectId: meta.projectId, file });
+			// Gallery «Recientes» (v3.27.0): whatever path the file came by (gallery, picker, drop, OS launch); only where a card can reopen its file (v3.31.61).
+			if (file && recentsAvailable()) void recordRecent({ name: file.name, size: file.size, lastModified: file.lastModified, handle, thumbDataUrl: json.meta?.thumbnail, projectId: meta.projectId, file });
 			onLoaded?.();
 		} catch (err) {
 			console.error('[load] could not open the project:', err);

@@ -9,7 +9,7 @@ import { diorAccept } from '../../../utils/appleTouch';
 import { getProjectFileLink } from '../../../utils/projectFile';
 import { toast } from 'sonner@2.0.3';
 import { canPickFolder, entryInFolder, type FolderEntry } from '../../../utils/galleryFolder';
-import { listRecents, subscribeRecents, renderPendingRecentThumbs, sameFile, type RecentEntry } from '../../../utils/galleryRecents';
+import { listRecents, subscribeRecents, renderPendingRecentThumbs, sameFile, recentsAvailable, dropRecents, type RecentEntry } from '../../../utils/galleryRecents';
 import { pruneThumbCacheWhenIdle } from '../../../utils/galleryThumbs';
 import { fromRecent, fromEntry, fromFile, filterAndSort, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
 import { GalleryToolbar } from './GalleryToolbar';
@@ -22,11 +22,13 @@ import { opensFromFiles } from './recentPick';
 import { KofiPill } from '../KofiPill';
 
 // «Abrir» (v3.27.0): a gallery of .dior over the canvas, the drawing visible behind. Opened by the Open button and
-// Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB, every platform) and
-// Carpeta (File System Access, Chromium desktop) or Abiertos (the files chosen this session, where there is no folder
-// picker). Capabilities by feature detection, never by user agent. Data: utils/gallery*.ts; thumbnails in a worker.
+// Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB; since v3.31.61 only
+// where a card reopens its file, recentsAvailable) and Carpeta (File System Access, Chromium desktop) or Abiertos (the
+// files chosen this session, where there is no folder picker). Capabilities by feature detection, never by user agent.
+// Data: utils/gallery*.ts; thumbnails in a worker.
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches;
+const WITH_RECENTS = recentsAvailable();
 
 export function GalleryPanel({ dark }: { dark: boolean }) {
 	const open = useGalleryOpen();
@@ -35,7 +37,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 	const { handleLoadProject, triggerFileSelect, fileInputRef } = useSaveLoad();
 	const secondTab = canPickFolder() ? 'folder' : 'opened';
 
-	const [tab, setTab] = useState<GalleryTab>('recent');
+	const [tab, setTab] = useState<GalleryTab>(WITH_RECENTS ? 'recent' : secondTab);
 	const [query, setQuery] = useState('');
 	const [sort, setSort] = useState<GallerySort>('new');
 	const [recents, setRecents] = useState<RecentEntry[] | null>(null);
@@ -70,6 +72,8 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 
 	// Recents while open; on every opening, the first tab: Recientes if there is any, else the folder / the opened files.
 	const decided = useRef(false);
+	// Without Recientes (v3.31.61): the list an older version kept on this device goes, once per page.
+	useEffect(() => { if (!WITH_RECENTS) void dropRecents(); }, []);
 	useEffect(() => {
 		if (!open) {
 			decided.current = false;
@@ -77,6 +81,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 			return;
 		}
 		pruneThumbCacheWhenIdle();
+		if (!WITH_RECENTS) { setRecents([]); return; }
 		renderPendingRecentThumbs();
 		let live = true;
 		const pull = () => { listRecents().then(r => { if (live) setRecents(r); }); };
@@ -267,7 +272,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 					)}
 					<DiModal.CloseButton />
 				</div>
-				<GalleryToolbar dark={dark} tab={tab} secondTab={secondTab} withOpened={secondTab === 'folder' && launch > 0} onTab={changeTab} query={query} onQuery={setQuery} sort={sort} onSort={setSort} onPickFile={pickFile} />
+				<GalleryToolbar dark={dark} tab={tab} withRecent={WITH_RECENTS} secondTab={secondTab} withOpened={secondTab === 'folder' && launch > 0} onTab={changeTab} query={query} onQuery={setQuery} sort={sort} onSort={setSort} onPickFile={pickFile} />
 				<div ref={setScrollRoot} style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>
 					{body}
 				</div>

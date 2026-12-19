@@ -14,6 +14,7 @@ import { setViewerOpen } from '../../../utils/viewerOpen';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { RADIUS } from '../../../design-system/tokens';
 import { WelcomeRecents } from './WelcomeRecents';
+import { recentsAvailable } from '../../../utils/galleryRecents';
 import { WelcomeAbout, ResourceLink, SoundsToggle } from './WelcomeAbout';
 import { KofiPill } from '../KofiPill';
 
@@ -22,6 +23,8 @@ import { KofiPill } from '../KofiPill';
 // (Graintouch, bug report, shortcuts, sounds, credits, privacy) lives on a second page, «Más» / «More».
 
 const WELCOME_VIDEOS = Array.from({ length: 9 }, (_, i) => `/welcome-videos/${i + 1}.mp4`);
+// The «Recientes» row only where a card reopens its file by itself (v3.31.61; utils/galleryRecents.ts).
+const WITH_RECENTS = recentsAvailable();
 
 interface WelcomeModalV2Props {
 	open:               boolean;
@@ -177,7 +180,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 					)}
 				</div>
 			</div>
-			<WelcomeRecents open={open} dark={dark} />
+			{WITH_RECENTS && <WelcomeRecents open={open} dark={dark} />}
 			</div>
 		</DiModal>
 	);
