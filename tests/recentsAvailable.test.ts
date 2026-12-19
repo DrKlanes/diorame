@@ -27,12 +27,12 @@ beforeEach(() => { dbs.forEach(m => m.clear()); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('where «Recientes» exists', () => {
-	it('a computer with the File System Access API (Chromium): yes', async () => {
+	it('a browser with the File System Access API (Chrome or Edge): yes', async () => {
 		vi.stubGlobal('window', { showSaveFilePicker: picker, showOpenFilePicker: picker });
 		expect((await freshPage()).recentsAvailable()).toBe(true);
 	});
 
-	it('iPad, Safari, Firefox, Android (no File System Access): no', async () => {
+	it('iPad, iPhone, Safari, Firefox (no File System Access): no', async () => {
 		vi.stubGlobal('window', {});
 		expect((await freshPage()).recentsAvailable()).toBe(false);
 	});

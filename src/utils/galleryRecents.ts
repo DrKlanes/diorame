@@ -83,9 +83,9 @@ function serial<T>(fn: () => Promise<T>): Promise<T> {
 
 export const listRecents = (): Promise<RecentEntry[]> => serial(read);
 
-// «Recientes» only where a card can reopen its file by itself (v3.31.61): the File System Access API, Chromium on a
-// computer. Elsewhere (iPad, iPhone, Android, Safari, Firefox) a card only sent the user to Files to pick the drawing
-// blind, and on the iPad Safari showed the thumbnail of another drawing again after v3.31.42. There nothing is recorded,
+// «Recientes» only where a card can reopen its file by itself (v3.31.61): the File System Access API (Chrome or Edge;
+// on a computer, and in Chrome for Android since 132). Elsewhere (iPad, iPhone, Safari, Firefox) a card only sent the
+// user to Files to pick the drawing blind, and on the iPad Safari showed the thumbnail of another drawing again after v3.31.42. There nothing is recorded,
 // the welcome has no row and the gallery no tab; the list an older version left is deleted (dropRecents). The callers
 // decide (useSaveLoad, GalleryPanel, WelcomeModalV2); this module stays a plain store, which is what the tests use.
 export const recentsAvailable = (): boolean => typeof window !== 'undefined' && canOverwriteFiles();
