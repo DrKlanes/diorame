@@ -582,3 +582,7 @@ Moisés: el QR se abre y el dibujo no llega al móvil, ni por QR ni por enlace. 
 - **Lo que NO era.** El reloj del PC de Moisés (el registro de Windows no tiene ninguna corrección ese día; la última, de 2 s, el 16). La ventana en segundo plano (minimizada 7 min, llega en 3,1 s). Dos versiones mezcladas tras un despliegue (57↔58, llega). La app instalada en Android (abre el enlace como cualquier página; solo en un ordenador puede tragárselo). La ventana tras quedarse sin red 5 o 60 s: se reconecta sola.
 - **Límite de estas pruebas:** los dos navegadores en el mismo equipo. El tramo directo entre el PC y un móvil de verdad (red, cortafuegos) no se prueba así **[POR CONFIRMAR en dispositivo]**.
 - **Comprobar los relés: lo hace GitHub cada día desde v3.31.60** (`tools/send-watch/watch.mjs`; a mano, `node tools/send-watch/watch.mjs --any --rounds 1`). Si avisa de uno caído, sustituirlo en `SEND_RELAYS` por otro de otro operador que pase esa misma comprobación, sin quitar a la vez los tres primeros (son los que comparten las versiones anteriores). Si caen trackers, mirar si una versión nueva de Trystero cambió su lista.
+
+### 15.5 Enlace que dure 24 h (19 dic 2026): investigado y aparcado
+
+Con el ordenador apagado, alguien tiene que guardar el dibujo. Recomendación, alternativas, números y plan: `docs/enlace-24h-investigacion.md`. Nada construido.
