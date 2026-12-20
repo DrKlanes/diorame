@@ -1748,7 +1748,16 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.61)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.62)
+
+### 3.31.62 · Enlace fijo `?ver=verbena` (20 dic 2026)
+
+Moisés: compartir «verbena» en una story de Instagram. Tercera escena por nombre, igual que `?ver=nazgul` (v3.31.58); el enlace de 24 h sigue aparcado y no se toca.
+
+- **`diorame.dumaker.com/?ver=verbena`** abre su dibujo en el visor, en cualquier dispositivo y sin el editor. El archivo es el `.dior` que entregó, byte a byte (`public/viewer/verbena.json`, 5,7 MB; tres capas de imagen importada y un trazo). Mayúsculas indiferentes. Abre entero, sin encuadre propio (`opens` pendiente de que lo encuadre en dispositivo [POR CONFIRMAR]).
+- **No caduca:** vive hasta que se quite del repo. **Público:** quien abre el enlace puede descargarse el `.dior`. Analítica: `app_viewer_opened/verbena`.
+- **Tests:** `viewerScenes.test.ts` y `dior.hostile.test.ts` (el archivo se lee tal cual).
+- **Files**: `constants/viewerScenes.ts`, `public/viewer/verbena.json` (nuevo), `tests/{viewerScenes,dior.hostile}.test.ts`, `constants/version.ts`, `docs/ux-debt.md`.
 
 ### 3.31.61 · Sin «Recientes» donde una tarjeta no puede reabrir su archivo (19 dic 2026)
 

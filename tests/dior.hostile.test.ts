@@ -20,7 +20,7 @@ const fromText = (text: string) => load(JSON.parse(text));
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('un dibujo de Diorame se lee igual que siempre', () => {
-	it.each(['public/examples/diorame_onboarding.dior', 'public/viewer/diorama-3d.json', 'public/viewer/nazgul.json', 'tools/svg-diff/fixtures/text-legacy-v3.17.55.dior'])('%s: formas, capas y cámara, tal cual', file => {
+	it.each(['public/examples/diorame_onboarding.dior', 'public/viewer/diorama-3d.json', 'public/viewer/nazgul.json', 'public/viewer/verbena.json', 'tools/svg-diff/fixtures/text-legacy-v3.17.55.dior'])('%s: formas, capas y cámara, tal cual', file => {
 		const raw = JSON.parse(readFileSync(join(__dirname, '..', file), 'utf8'));
 		const s = load(raw);
 		expect(s.shapes).toHaveLength(raw.shapes.length);
