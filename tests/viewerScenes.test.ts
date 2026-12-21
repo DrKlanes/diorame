@@ -13,11 +13,18 @@ describe('the scene a viewer address asks for', () => {
 		expect(viewerSceneOf('?ver=Diorama-3D')).toBe(VIEWER_SCENES['diorama-3d']);
 		expect(viewerSceneOf('?ver=nazgul')).toBe(VIEWER_SCENES.nazgul);
 		expect(viewerSceneOf('?ver=Verbena')).toBe(VIEWER_SCENES.verbena);
+		expect(viewerSceneOf('?ver=Noel')).toBe(VIEWER_SCENES.noel);
 	});
 
 	it('the name that is counted is a known scene or nothing: never what the address says', () => {
 		expect(viewerSceneNameOf('?ver=Diorama-3D')).toBe('diorama-3d');
 		for (const search of ['?ver=1', '?ver=someones-file-name', '?ver=__proto__', '']) expect(viewerSceneNameOf(search)).toBeNull();
+	});
+
+	it('noel opens with the lens and the framing it was sent with', () => {
+		const { look } = VIEWER_SCENES.noel;
+		expect(look?.focalMm).toBe(399);
+		expect(look?.framing).toMatchObject({ zoom: expect.any(Number), x: expect.any(Number), y: expect.any(Number), screen: expect.any(Number), ink: expect.any(Number) });
 	});
 
 	it('every scene has its file in public/', () => {

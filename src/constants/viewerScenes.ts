@@ -2,12 +2,15 @@
 // .dior served from public/ (as .json: the host compresses it on the way, 3.3 MB travel as ~0.8). A name that is not here
 // opens the example, as ?ver=1 does. Adding one: the file in public/viewer/ and a line here.
 import type { DiorProject } from '../components/strata/canvas/diorRender';
+import type { SentLook } from '../utils/viewerFraming';
 
 export type ViewerOpens = { zoom: number; x: number; y: number; focalMm: number };
 export type ViewerSceneEntry = {
 	url: string;
 	/** How it opens, by the screen's shape at load; absent = the whole scene with the drawing's own lens. */
 	opens?: ViewerSceneOpens;
+	/** Lens and framing taken from a live send, as «Enviar al móvil» carries them (v3.31.69): any screen shape reads the same framing. Wins over `opens`. */
+	look?: SentLook;
 };
 export type ViewerSceneOpens = { landscape: ViewerOpens; portrait: ViewerOpens };
 
@@ -41,6 +44,11 @@ export const VIEWER_SCENES: Readonly<Record<string, ViewerSceneEntry>> = {
 	'diorama-3d': { url: '/viewer/diorama-3d.json' },
 	nazgul: { url: '/viewer/nazgul.json' },
 	verbena: { url: '/viewer/verbena.json' },
+	// Framed by Moisés on the iPad and read off the live send (21 Dec 2026): the lens and the framing exactly as they travelled.
+	noel: {
+		url: '/viewer/noel.json',
+		look: { focalMm: 399, framing: { zoom: 0.5513787379743056, x: 0.5617846108918874, y: 0.5670224112124, screen: 0.4619341563786008, ink: 1.333984375 } },
+	},
 };
 
 /** True when a page address opens the connection test of «Enviar al móvil»: `?conexion=1`, and only that value

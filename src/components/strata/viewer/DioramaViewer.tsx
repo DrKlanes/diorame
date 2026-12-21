@@ -186,7 +186,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			.then(parseDior)
 			.then(project => {
 				if (disposed || loads.current !== 0) return;
-				openIn(engine, canvasRef.current!, project, OWN_LOOK, shared.opens ?? null);
+				openIn(engine, canvasRef.current!, project, shared.look ?? OWN_LOOK, shared.opens ?? null);
 			})
 			.catch(() => { if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.

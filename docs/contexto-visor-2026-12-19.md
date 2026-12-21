@@ -45,6 +45,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 | 3.31.64 | Un horneado que falla al girar se reintenta con menos memoria, sin el aviso de «abrir» |
 | 3.31.65 | Pendientes bajos de la auditoría: textos del plan B y de privacidad, una sola X, la ventana no relee el paquete |
 | 3.31.66 | En el visor ninguna capa queda quieta: las fijadas en 3D se mueven poquísimo (10 % de la que más), sin enseñar su borde |
+| 3.31.69 | Enlace fijo `?ver=noel`, con la lente y el encuadre del iPad |
 
 ## Pendiente de Moisés: pruebas en aparatos
 

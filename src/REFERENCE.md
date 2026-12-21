@@ -1756,7 +1756,17 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.68)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.69)
+
+### 3.31.69 · Enlace fijo `?ver=noel`, con el encuadre del iPad (21 dic 2026)
+
+Moisés: un enlace público y fijo del dibujo «Noelia x», exactamente como lo dejó en el iPad. El enlace en vivo de «Enviar al móvil» solo vale mientras su ventana siga abierta.
+
+- **`diorame.dumaker.com/?ver=noel`** abre el dibujo en el visor con la lente y el encuadre de su iPad. Se recibió el envío en vivo y se leyó de la caché del visor (`X-Dior-Focal-Mm` y `X-Dior-Framing`): **399 mm** y `{ zoom 0,551, x 0,562, y 0,567, screen 0,462, ink 1,334 }`. Es el mismo encuadre que viaja en el envío (v3.31.51), no el `opens` de dos orientaciones del ejemplo: `framingOn` lo adapta a cualquier forma de pantalla.
+- **Nuevo en `ViewerSceneEntry`: `look?: SentLook`** (lente y encuadre de un envío). `DioramaViewer` lo pasa a `openIn` (`shared.look ?? OWN_LOOK`); gana sobre `opens`. Las demás escenas no cambian.
+- El archivo es el `.dior` que entregó, byte a byte (`public/viewer/noel.json`, 17,5 MB). Sin caducidad; público: quien abra el enlace puede descargarse el `.dior`. Analítica: `app_viewer_opened/noel`.
+- **Tests:** `viewerScenes.test.ts` (el nombre abre su escena; lente y encuadre) y `dior.hostile.test.ts`.
+- **Files**: `constants/viewerScenes.ts`, `components/strata/viewer/DioramaViewer.tsx`, `public/viewer/noel.json` (nuevo), `tests/{viewerScenes,dior.hostile}.test.ts`, `constants/version.ts`, `docs/ux-debt.md`.
 
 ### 3.31.68 · Dibujar: las capas quietas no se repintan mientras trazas (21 dic 2026)
 
