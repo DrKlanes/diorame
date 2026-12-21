@@ -16,7 +16,7 @@ describe('the FX the diorama viewer plays', () => {
 
 	it('takes grunge, particles and wiggle with the values of the panel', () => {
 		expect(withFx({ grunge: true, particles: true, wiggle: true })).toEqual({
-			grunge: 0.8, particles: { intensity: 0.3, type: 'square', size: 2 }, wiggle: 0.2,
+			grunge: 0.8, particles: { intensity: 0.3, type: 'square', size: 2 }, wiggle: 0.2, vignette: null,
 		});
 	});
 
@@ -38,7 +38,7 @@ describe('the FX the diorama viewer plays', () => {
 	it('whoever looks can turn on an FX the drawing has off, with the drawing\'s values or a usable default (v3.31.34)', () => {
 		const state = { fxMasterEnabled: false, postProcessing: { ...initialState.postProcessing, particles: 0, particleType: 'circle' as const, grungeIntensity: 0.8 }, postProcessingEnabled: initialState.postProcessingEnabled };
 		expect(viewerFxPickOf(state)).toEqual(NO_FX_PICK);
-		const fx = viewerFxWith(state, { grunge: true, particles: true, wiggle: false });
+		const fx = viewerFxWith(state, { grunge: true, particles: true, wiggle: false, vignette: false });
 		expect(fx.grunge).toBe(0.8);
 		expect(fx.particles).toEqual({ intensity: 0.5, type: 'circle', size: initialState.postProcessing.particleSize ?? 1 });
 		expect(fx.wiggle).toBeNull();
@@ -50,7 +50,7 @@ describe('the FX the diorama viewer plays', () => {
 	});
 
 	it('on a phone or a tablet, a drawing that is not from its editor opens with the three (v3.31.56)', () => {
-		const all = { grunge: true, particles: true, wiggle: true }, one = { ...NO_FX_PICK, grunge: true };
+		const all = { grunge: true, particles: true, wiggle: true, vignette: false }, one = { ...NO_FX_PICK, grunge: true };
 		expect(viewerFxToOpen(NO_FX_PICK, { guest: true, calm: false })).toEqual(all);
 		expect(viewerFxToOpen(one, { guest: true, calm: false })).toEqual(all);
 		expect(viewerFxToOpen(one, { guest: false, calm: false })).toEqual(one);
@@ -58,14 +58,25 @@ describe('the FX the diorama viewer plays', () => {
 	});
 
 	it('none of them opens on for whoever asks the system for less motion', () => {
-		for (const guest of [true, false]) expect(viewerFxToOpen({ grunge: true, particles: true, wiggle: true }, { guest, calm: true })).toEqual(NO_FX_PICK);
+		for (const guest of [true, false]) expect(viewerFxToOpen({ grunge: true, particles: true, wiggle: true, vignette: true }, { guest, calm: true })).toEqual(NO_FX_PICK);
+	});
+
+	it('the vignette opens off everywhere, even where the drawing has it on (v3.31.71)', () => {
+		const own = { ...NO_FX_PICK, vignette: true };
+		for (const guest of [true, false]) expect(viewerFxToOpen(own, { guest, calm: false }).vignette).toBe(false);
+	});
+
+	it('turned on, the vignette plays at the drawing\'s amount, at the middle one at least', () => {
+		const at = (vignette: number, on: boolean) => viewerFxWith({ fxMasterEnabled: true, postProcessing: { ...initialState.postProcessing, vignette }, postProcessingEnabled: { ...initialState.postProcessingEnabled, vignette: on } }, { ...NO_FX_PICK, vignette: true }).vignette;
+		expect([at(0.2, true), at(0.2, false), at(0.8, false), at(7, true), at(NaN, true)]).toEqual([0.5, 0.5, 0.8, 1, 0.5]);
+		expect(viewerFxWith({ fxMasterEnabled: true, postProcessing: initialState.postProcessing, postProcessingEnabled: initialState.postProcessingEnabled }, NO_FX_PICK).vignette).toBeNull();
 	});
 
 	it('the master switch turns them all off', () => {
 		expect(hasViewerFx(withFx({ grunge: true, particles: true, wiggle: true }, false))).toBe(false);
 	});
 
-	it('leaves out everything else: fog, glow, DoF, chroma, grain, vignette, distortion, riso, pixel art, Super Riso', () => {
-		expect(hasViewerFx(withFx({ fog: true, glow: true, dof: true, chromaticAberration: true, grain: true, vignette: true, distortion: true, riso: true, pixelArt: true, superRiso: true }))).toBe(false);
+	it('leaves out everything else: fog, glow, DoF, chroma, grain, distortion, riso, pixel art, Super Riso', () => {
+		expect(hasViewerFx(withFx({ fog: true, glow: true, dof: true, chromaticAberration: true, grain: true, distortion: true, riso: true, pixelArt: true, superRiso: true }))).toBe(false);
 	});
 });

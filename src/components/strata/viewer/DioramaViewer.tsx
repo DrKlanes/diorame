@@ -9,6 +9,7 @@ import { T, TYPE } from '../../../design-system/tokens';
 import { MotionTrace } from './MotionTrace';
 import { CAN_SHAPE, ratioOf, SHAPE_BAR_HEIGHT, ShapeBar, type ShapeKey } from './ShapeBar';
 import { CloseButton } from './CloseButton';
+import { FxMenu, useShortWindow, vignetteOf } from './viewerFxMenu';
 import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
@@ -62,12 +63,6 @@ const usePhoneUpright = () => {
 	return on;
 };
 
-const FX_CHOICES = [
-	{ key: 'grunge', icon: 'fx-grunge', label: 'fx.texture.grunge.label' },
-	{ key: 'particles', icon: 'fx-particles', label: 'fx.atmosphere.particles.label' },
-	{ key: 'wiggle', icon: 'fx-wiggle', label: 'fx.atmosphere.stopMotion.label' },
-] as const;
-
 // The shape last chosen, for the next time the viewer opens in this visit: drawing and looking alternate.
 let lastShape: ShapeKey | null = null;
 
@@ -90,6 +85,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	useCoversTheRest(rootRef);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
+	const windowRef = useRef<HTMLDivElement>(null);
+	const short = useShortWindow(windowRef);
 	const engineRef = useRef<ViewerEngine | null>(null);
 	const motionAsked = useRef(false);   // «Activar movimiento» was tapped and its outcome is not counted yet
 	// What to do with the drawing being opened once it is on screen: one that cannot be drawn is not kept for the next visit.
@@ -272,15 +269,18 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const pickShape = (key: ShapeKey) => { lastShape = key; setShape(key); };
 
 	const toggleFx = (key: keyof ViewerFxPick) => { const next = { ...fx, [key]: !fx[key] }; setFx(next); engineRef.current?.setFxPick(next); };
-	const anyFx = fx.grunge || fx.particles || fx.wiggle;
+	const anyFx = fx.grunge || fx.particles || fx.wiggle || fx.vignette;
+	const vignette = fx.vignette ? engineRef.current?.vignette ?? null : null;
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
 	return (
 		<div ref={rootRef} tabIndex={-1} style={{ position: 'fixed', inset: 0, zIndex: 10000, outline: 'none', background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
-		<div style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: T.viewer.ink }}>
+		<div ref={windowRef} style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: T.viewer.ink }}>
 			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none' }} />
+			{/* Over the picture and under every control; it stays put while the picture moves */}
+			{vignette !== null && <div aria-hidden style={{ position: 'absolute', inset: 0, background: vignetteOf(vignette), pointerEvents: 'none' }} />}
 			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
 			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />
 			<input ref={fileRef} type="file" accept={diorAccept()} style={{ display: 'none' }} onChange={openFile} />
@@ -317,22 +317,14 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						</button>
 					</div>
 					{/* The FX whoever looks can turn on and off: they start as the drawing has them */}
-					{fxOpen && (
-						<div style={{ position: 'absolute', top: 64, right: 12, pointerEvents: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-							{FX_CHOICES.map(c => (
-								<button key={c.key} type="button" aria-pressed={fx[c.key]} onClick={() => toggleFx(c.key)} style={{ ...(fx[c.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
-									<Ico name={c.icon} size={18} />{t(c.label)}
-								</button>
-							))}
-						</div>
-					)}
+					{fxOpen && <FxMenu pick={fx} short={short} onToggle={toggleFx} />}
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
 					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
 					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}
 					{/* Nothing to look into yet while a drawing is on its way: these would sit on the message (v3.31.50) */}
 					{!receiving && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
 						{!sensorOn && (canTilt || !mouseTaught) && (
-							<span style={{ font: `500 13px ${TYPE.manrope}`, color: T.white, textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center' }}>
+							<span style={{ font: `500 13px ${TYPE.manrope}`, color: T.white, textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center', visibility: short && fxOpen ? 'hidden' : undefined }}>
 								{t(!canTilt ? 'viewer.mouse.hint' : status === 'denied' ? 'viewer.motion.denied' : refused ? 'viewer.motion.nodata' : 'viewer.motion.hint')}
 							</span>
 						)}

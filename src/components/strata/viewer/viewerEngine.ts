@@ -242,6 +242,8 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		},
 		/** What the project on screen has on in its own FX panel, of the FX the viewer plays (null: no project yet). */
 		get fxPick(): ViewerFxPick | null { return fxSource && viewerFxPickOf(fxSource); },
+		/** How strong the vignette plays, 0–1 (null: off). The screen paints it: it is not part of the frame. */
+		get vignette(): number | null { return playing.vignette; },
 		/** Goes up with every load(): tells a first bake of a project from a bake at a new framing. */
 		get loadCount() { return loadCount; },
 		/** Which FX play (utils/viewerFx.ts). None until asked: the measuring page (?tilt=1) keeps its baseline. */
