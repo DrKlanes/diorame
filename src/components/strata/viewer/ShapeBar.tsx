@@ -17,12 +17,16 @@ export const ratioOf = (shape: ShapeKey): number | null => SHAPES.find(s => s.ke
 // The window is sized in container units: a browser without them (Safari before 16) looks through the whole screen.
 export const CAN_SHAPE = typeof CSS !== 'undefined' && CSS.supports('width', '1cqw');
 
+const SIDE = 40, GAP = 4;
+/** How tall the bar is: what sits over it (the viewer's «Enviar al móvil») starts above this. */
+export const SHAPE_BAR_HEIGHT = SHAPES.length * SIDE + (SHAPES.length - 1) * GAP + 2 * GAP;
+
 const BAR: React.CSSProperties = {
-	position: 'absolute', display: 'flex', flexDirection: 'column', gap: 4, padding: 4, borderRadius: RADIUS.pill,
+	position: 'absolute', display: 'flex', flexDirection: 'column', gap: GAP, padding: GAP, borderRadius: RADIUS.pill,
 	background: T.viewer.glass, backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer,
 };
 const BUTTON: React.CSSProperties = {
-	display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, padding: 0, border: 0,
+	display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: SIDE, height: SIDE, padding: 0, border: 0,
 	borderRadius: 999, color: T.white, background: 'transparent', cursor: 'pointer',
 };
 

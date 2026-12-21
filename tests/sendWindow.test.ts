@@ -55,7 +55,10 @@ describe('the shelf the viewer leaves the drawing on', () => {
 		map.set('junk', { room: 1 });
 		await shelveSend(KEY, await entry(now), shelf);
 		expect(map.has(KEY)).toBe(true);
-		expect(map.size).toBe(SEND_WINDOW.keep);
+		const stamps = [...map.keys()].filter(k => String(k).endsWith('~at'));
+		expect(map.size - stamps.length).toBe(SEND_WINDOW.keep);
+		// The time kept beside each entry (v3.31.65) goes with it.
+		expect(stamps.map(k => String(k).slice(0, -3)).every(k => map.has(k))).toBe(true);
 		expect(map.has('old')).toBe(false);
 		expect(map.has('junk')).toBe(false);
 	});
@@ -97,5 +100,39 @@ describe('the window that sends, pressed again or opened late (v3.31.63)', () =>
 		expect(sendStillComing(at, at + SEND_WINDOW.waitMs - 1)).toBe(true);
 		expect(sendStillComing(at, at + SEND_WINDOW.waitMs)).toBe(false);
 		expect(sendStillComing(at, at + DAY)).toBe(false);
+	});
+});
+
+describe('a window waiting for a newer entry (v3.31.65)', () => {
+	const watched = () => {
+		const { shelf, map } = shelfOf();
+		const read: string[] = [];
+		return { map, read, shelf: { ...shelf, get: async (k: string) => { read.push(k); return shelf.get(k); } } as SendShelf };
+	};
+
+	it('asks for the time of the entry, not for the packed drawing it already has, until the new one is there', async () => {
+		const { shelf, read } = watched();
+		await shelveSend(KEY, await entry(2000), shelf);
+		for (let i = 0; i < 5; i++) expect(await takeSend(KEY, 3000, shelf)).toBeNull();
+		expect(read).not.toContain(KEY);
+		await shelveSend(KEY, await entry(3000), shelf);
+		expect((await takeSend(KEY, 3000, shelf))?.at).toBe(3000);
+	});
+
+	it('still serves an entry left without its time (by a tab on an earlier version), and never trusts the time alone', async () => {
+		const { shelf, map } = watched();
+		map.set(KEY, await entry(2000));
+		expect((await takeSend(KEY, 2000, shelf))?.at).toBe(2000);
+		expect(await takeSend(KEY, 3000, shelf)).toBeNull();
+		// The time of a newer entry that never got written: the old entry is not passed off as it.
+		map.set(`${KEY}~at`, 3000);
+		expect(await takeSend(KEY, 3000, shelf)).toBeNull();
+	});
+
+	it('a time whose entry is gone is dropped, and the one of the window just left is kept', async () => {
+		const { shelf, map } = watched();
+		map.set(`${ROOM}~at`, 5);
+		await shelveSend(KEY, await entry(100 * DAY), shelf);
+		expect([...map.keys()].sort()).toEqual([KEY, `${KEY}~at`].sort());
 	});
 });

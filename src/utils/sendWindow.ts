@@ -28,6 +28,10 @@ const shelfOf = (): SendShelf => {
 };
 
 const KEY = /^[A-Za-z0-9]{22}$/;
+// Beside each entry, the time it was left (v3.31.65): a window waiting for a newer entry asks for this number every
+// 300 ms, not for the whole packed drawing it already has.
+const stampOf = (key: string) => `${key}~at`;
+const isStamp = (k: IDBValidKey) => typeof k === 'string' && k.endsWith('~at');
 export const isSendWindowLaunch = (search: string): boolean => new URLSearchParams(search).has(SEND_WINDOW.param);
 export const sendWindowUrl = (origin: string, pathname: string, key: string, at: number) => `${origin}${pathname}?${SEND_WINDOW.param}#${key}~${at}`;
 /** The window's key and the time of the entry it was opened for; null when the address is not one this file made. */
@@ -60,6 +64,8 @@ export function readEntry(raw: unknown): SendEntry | null {
 export async function shelveSend(key: string, entry: SendEntry, shelf?: SendShelf): Promise<boolean> {
 	try {
 		shelf ??= shelfOf();
+		// The time first: written after the entry and refused, it would hide the new entry from its window.
+		await shelf.set(stampOf(key), entry.at);
 		await shelf.set(key, entry);
 	} catch {
 		return false;
@@ -72,9 +78,13 @@ export async function shelveSend(key: string, entry: SendEntry, shelf?: SendShel
 export async function pruneSends(key: string, now: number, shelf?: SendShelf): Promise<void> {
 	try {
 		shelf ??= shelfOf();
-		const kept = (await shelf.entries()).map(([k, v]) => ({ k, at: readEntry(v)?.at ?? -1 })).sort((a, b) => b.at - a.at);
+		const all = await shelf.entries();
+		const kept = all.filter(([k]) => !isStamp(k)).map(([k, v]) => ({ k, at: readEntry(v)?.at ?? -1 })).sort((a, b) => b.at - a.at);
 		const since = now - SEND_WINDOW.days * 86_400_000;
 		const gone = kept.filter((e, i) => e.k !== key && (i >= SEND_WINDOW.keep || e.at < since)).map(e => e.k);
+		// The time of an entry goes with it, and so does one whose entry is not there.
+		const stay = new Set<IDBValidKey>([key, ...kept.map(e => e.k).filter(k => !gone.includes(k))]);
+		gone.push(...all.map(([k]) => k).filter(k => isStamp(k) && !stay.has(String(k).slice(0, -3))));
 		if (gone.length > 0) await shelf.delMany(gone);
 	} catch { /* storage refused: nothing to drop either */ }
 }
@@ -82,7 +92,10 @@ export async function pruneSends(key: string, now: number, shelf?: SendShelf): P
 /** The entry of the window `key`, if it is the one asked for (`at`) or a later one. Never throws. */
 export async function takeSend(key: string, at: number, shelf?: SendShelf): Promise<SendEntry | null> {
 	try {
-		const entry = readEntry(await (shelf ?? shelfOf()).get(key));
+		shelf ??= shelfOf();
+		const stamp = await shelf.get(stampOf(key));
+		if (typeof stamp === 'number' && stamp < at) return null;
+		const entry = readEntry(await shelf.get(key));
 		return entry && entry.at >= at ? entry : null;
 	} catch {
 		return null;

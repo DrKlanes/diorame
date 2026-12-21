@@ -1,10 +1,10 @@
-# Diorame · Contexto al 19 dic 2026 (v3.31.60): visor de diorama y «Enviar al móvil»
+# Diorame · Contexto al 21 dic 2026 (v3.31.65): visor de diorama y «Enviar al móvil»
 
-Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. Cubre v3.31.43–v3.31.60. Detalle técnico: `src/REFERENCE.md` (Apéndice C), `docs/ux-debt.md` y `docs/mobile-parallax-investigacion.md`.
+Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. Cubre v3.31.43–v3.31.65. Detalle técnico: `src/REFERENCE.md` (Apéndice C), `docs/ux-debt.md` y `docs/mobile-parallax-investigacion.md`.
 
 ## Dónde estamos
 
-- **En producción: v3.31.60** (`diorame.dumaker.com`), todo subido, con 1 471 tests en verde. Nada a medias.
+- **En producción: v3.31.65** (`diorame.dumaker.com`), todo subido, con 1 491 tests en verde. Nada a medias.
 - **El frente del visor está construido entero.** Falta la ronda de pruebas de Moisés en sus aparatos.
 - **El enlace de 24 h está investigado y aparcado** por decisión de Moisés.
 
@@ -39,6 +39,11 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 | 3.31.58 | Enlace fijo `?ver=nazgul` |
 | 3.31.59 | Arreglo del envío: dos caminos para encontrarse, y el móvil dice qué falló |
 | 3.31.60 | Giro del móvil, foco, enlaces con la app instalada, vigilancia diaria de los servidores, logo mayor |
+| 3.31.61 | «Recientes» solo donde el navegador reabre archivos (Chrome y Edge) |
+| 3.31.62 | Enlace fijo `?ver=verbena` |
+| 3.31.63 | Ventana de envío: no corta un envío en curso, caduca al momento, tableta con trackpad |
+| 3.31.64 | Un horneado que falla al girar se reintenta con menos memoria, sin el aviso de «abrir» |
+| 3.31.65 | Pendientes bajos de la auditoría: textos del plan B y de privacidad, una sola X, la ventana no relee el paquete |
 
 ## Pendiente de Moisés: pruebas en aparatos
 

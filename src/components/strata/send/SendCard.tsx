@@ -14,7 +14,8 @@ import { keepsSecondWindow } from './sendInWindow';
 import { QrCode } from './QrCode';
 import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
-import { CARD, RAISED, ROUND, SMALL } from '../viewer/viewerStyles';
+import { CARD, RAISED, SMALL } from '../viewer/viewerStyles';
+import { CloseButton } from '../viewer/CloseButton';
 
 const REST = { waiting: 'viewer.send.waiting', offline: 'viewer.send.offline', sent: 'viewer.send.sent', failed: 'viewer.send.failed' } as const;
 
@@ -74,7 +75,7 @@ export default function SendCard({ room, parcel, inWindow, onClose, onSending }:
 		<div style={CARD}>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
 				<strong style={{ flex: 1, fontSize: 17 }}>{t('viewer.send.button')}</strong>
-				<button ref={closeRef} type="button" aria-label={t('viewer.close')} title={t('viewer.close')} onClick={onClose} style={ROUND}><Ico name="x" size={20} /></button>
+				<CloseButton ref={closeRef} onClick={onClose} />
 			</div>
 			{ready && <QrCode text={link} label={t('viewer.send.qrAlt')} />}
 			<p role="status" style={{ margin: 0, fontWeight: 600 }}>{line}</p>

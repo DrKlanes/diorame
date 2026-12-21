@@ -724,7 +724,7 @@ export const es: Dictionary = {
 	'modal.welcome.sounds.creditPrefix': 'Sonidos por',
 	'modal.welcome.sounds.creditSuffix': '(Pixabay)',
 	'modal.privacy.title': 'Privacidad',
-	'modal.privacy.body': 'Medimos el uso de forma anónima con GoatCounter: sin cookies y sin guardar datos personales. De «Enviar al móvil» solo contamos si el envío llega o falla, nunca qué contiene. Tus dibujos no se envían a ningún servidor. En tu navegador se guardan el autoguardado, tus preferencias, la lista de recientes de la galería con sus miniaturas (solo donde el navegador puede reabrir archivos, como Chrome o Edge) y el último dibujo que compartas con la app o que recibas con «Enviar al móvil» y una copia de los que envíes desde su ventana (los cuatro últimos, un día como mucho); nada de eso sale de tu dispositivo. «Enviar al móvil» pasa el dibujo directamente de un dispositivo al otro, cifrado: para encontrarse, los dos se anuncian en servidores públicos (relés de Nostr, trackers de WebTorrent y STUN), que ven su dirección IP pero no el dibujo. Los dos dispositivos también ven la dirección IP del otro.',
+	'modal.privacy.body': 'Medimos el uso de forma anónima con GoatCounter: sin cookies y sin guardar datos personales. De «Enviar al móvil» solo contamos si el envío llega o falla, nunca qué contiene. Tus dibujos no se envían a ningún servidor. En tu navegador se guardan el autoguardado, tus preferencias, la lista de recientes de la galería con sus miniaturas (solo donde el navegador puede reabrir archivos, como Chrome o Edge), el último dibujo que compartas con la app o que recibas con «Enviar al móvil» y una copia de los que envíes desde su ventana (los cuatro últimos, un día como mucho); nada de eso sale de tu dispositivo. «Enviar al móvil» pasa el dibujo directamente de un dispositivo al otro, cifrado: para encontrarse, los dos se anuncian en servidores públicos (relés de Nostr, trackers de WebTorrent y STUN), que ven su dirección IP pero no el dibujo. Los dos dispositivos también ven la dirección IP del otro.',
 
 	'modal.tour.title': 'Así es Diorame por dentro (2 min)',
 	'modal.tour.play': 'Reproducir vídeo',
@@ -843,7 +843,7 @@ export const es: Dictionary = {
 	'viewer.send.unsupported': 'Este navegador es demasiado antiguo para enviar: hace falta Chrome 119, Firefox 121 o Safari 17.4.',
 	'viewer.send.size': '{size} MB. Con datos móviles tarda más que con wifi.',
 	'viewer.send.private': 'Va cifrado y directo de un equipo al otro, sin pasar por servidores de Diorame.',
-	'viewer.send.planB': 'Si no conecta, guarda el dibujo, pásalo al móvil y ábrelo allí con «Abrir tu .dior».',
+	'viewer.send.planB': 'Si no conecta, guarda el dibujo, pásalo al móvil y ábrelo allí con el botón de abrir, arriba a la izquierda.',
 	'viewer.send.unavailable': 'No se ha podido cargar. Puede que Diorame se haya actualizado o que no haya conexión.',
 	'viewer.receive.connecting': 'Buscando el equipo que envía…',
 	'viewer.receive.receiving': 'Recibiendo el dibujo…',

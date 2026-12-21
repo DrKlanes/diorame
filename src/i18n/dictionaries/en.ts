@@ -873,7 +873,7 @@ export const en: Dictionary = {
 	'viewer.send.unsupported': 'This browser is too old to send: it takes Chrome 119, Firefox 121 or Safari 17.4.',
 	'viewer.send.size': '{size} MB. Slower on mobile data than on Wi-Fi.',
 	'viewer.send.private': 'Encrypted and direct from one device to the other, with no Diorame server in between.',
-	'viewer.send.planB': 'If it won\'t connect, save the drawing, move it to your phone and open it there with “Open your .dior”.',
+	'viewer.send.planB': 'If it won\'t connect, save the drawing, move it to your phone and open it there with the open button, at the top left.',
 	'viewer.send.unavailable': 'This couldn\'t be loaded. Diorame may have been updated, or you\'re offline.',
 	'viewer.receive.connecting': 'Looking for the sending device…',
 	'viewer.receive.receiving': 'Receiving the drawing…',

@@ -8,8 +8,8 @@ import { T } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { entryToServe, pruneSends, sendStillComing, sendWindowOf, takeSend, type SendEntry } from '../../../utils/sendWindow';
 import { SendCard } from './sendLazy';
-import { CARD, CARD_ROOM, ROUND } from '../viewer/viewerStyles';
-import { Ico } from '../../../design-system';
+import { CARD, CARD_ROOM } from '../viewer/viewerStyles';
+import { CloseButton } from '../viewer/CloseButton';
 
 const EVERY_MS = 300;
 
@@ -62,7 +62,7 @@ export default function SendWindow() {
 				{entry ? <SendCard room={entry.room} parcel={entry.parcel} inWindow onClose={close} onSending={setSending} /> : (
 					<div key={gone ? 'gone' : 'wait'} role={gone ? 'alert' : 'status'} style={{ ...CARD, flexDirection: 'row', alignItems: 'center' }}>
 						<span style={{ flex: 1 }}>{t(gone ? 'viewer.send.gone' : 'viewer.send.preparing')}</span>
-						<button type="button" aria-label={t('viewer.close')} title={t('viewer.close')} onClick={close} style={ROUND}><Ico name="x" size={20} /></button>
+						<CloseButton onClick={close} />
 					</div>
 				)}
 			</div>

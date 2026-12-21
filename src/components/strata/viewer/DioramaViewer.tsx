@@ -7,7 +7,8 @@ import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
 import { T, TYPE } from '../../../design-system/tokens';
 import { MotionTrace } from './MotionTrace';
-import { CAN_SHAPE, ratioOf, ShapeBar, type ShapeKey } from './ShapeBar';
+import { CAN_SHAPE, ratioOf, SHAPE_BAR_HEIGHT, ShapeBar, type ShapeKey } from './ShapeBar';
+import { CloseButton } from './CloseButton';
 import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
@@ -122,7 +123,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [sendRoom] = useState(() => newSendRoom());
 	// A computer sends from a window of its own, and the editor stays free (v3.31.57); a phone or a tablet, from the panel.
 	const [sendKey] = useState(() => (keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches) ? newSendRoom() : null));
-	const send = () => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: { focalMm, framing: engineRef.current?.sentFraming ?? null } }, () => setSendOpen(true))) setSendOpen(true); };
+	// The lens and the framing it is being looked at with, for the phone to open on.
+	const sentLook = (): SentLook => ({ focalMm, framing: engineRef.current?.sentFraming ?? null });
+	const send = () => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: sentLook() }, () => setSendOpen(true))) setSendOpen(true); };
 	const sendRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(search));
 
@@ -296,9 +299,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				<>
 					{/* Same order and side as the editor's top bar: file on the left (open), the theme last on the right */}
 					<div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
-						{onClose && (
-							<button type="button" aria-label={t('viewer.close')} title={t('viewer.close')} onClick={onClose} style={{ ...ROUND, pointerEvents: 'auto' }}><Ico name="x" size={20} /></button>
-						)}
+						{onClose && <CloseButton onClick={onClose} style={{ pointerEvents: 'auto' }} />}
 						<button type="button" aria-label={t('viewer.open')} title={t('viewer.open')} onClick={() => fileRef.current?.click()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
 							<Ico name="open" size={18} />{!iconsOnly && t('viewer.open')}
 						</button>
@@ -366,11 +367,11 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			)}
 			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
 			{controls && project && onClose && (
-				<button ref={sendRef} type="button" onClick={send} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 212 : 16}px)` }}>
+				<button ref={sendRef} type="button" onClick={send} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 16 + SHAPE_BAR_HEIGHT + 16 : 16}px)` }}>
 					<Ico name="qr-code" size={18} />{t('viewer.send.button')}
 				</button>
 			)}
-			{sendOpen && project && <SendPanel room={sendRoom} project={project} look={{ focalMm, framing: engineRef.current?.sentFraming ?? null }} onClose={() => setSendOpen(false)} />}
+			{sendOpen && project && <SendPanel room={sendRoom} project={project} look={sentLook()} onClose={() => setSendOpen(false)} />}
 		</div>
 	);
 }
