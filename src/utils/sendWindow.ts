@@ -7,7 +7,8 @@
 import { createStore, delMany, entries, get, set } from 'idb-keyval';
 import { PARCEL_VERSION, type Parcel } from './sendDior';
 
-export const SEND_WINDOW = { param: 'enviar', keep: 4, days: 1, features: 'popup,width=420,height=820' } as const;
+/** `waitMs`: how long a window waits for the viewer to leave the drawing (packing a large one takes a few seconds). */
+export const SEND_WINDOW = { param: 'enviar', keep: 4, days: 1, features: 'popup,width=420,height=820', waitMs: 60_000 } as const;
 
 /** What a window serves. `at`: when it was left here (also in its address: an older entry is not the one asked for). */
 export type SendEntry = { room: string; at: number; name: string | null; parcel: Parcel | 'tooBig' };
@@ -34,6 +35,14 @@ export function sendWindowOf(hash: string): { key: string; at: number } | null {
 	const m = /^#?([A-Za-z0-9]{22})~(\d{1,15})$/.exec(hash);
 	return m ? { key: m[1], at: Number(m[2]) } : null;
 }
+
+/** Whether the entry a window was opened for (`at`) may still be on its way. Counted from the press, not from when the
+ *  window asks: one reloaded or restored long after says at once that its send is over (v3.31.63). */
+export const sendStillComing = (at: number, now: number): boolean => now < at + SEND_WINDOW.waitMs;
+
+/** The entry a window serves: a newer one waits while the one on screen is crossing to a device, or taking it would cut
+ *  that transfer (v3.31.63). */
+export const entryToServe = <E>(shown: E | null, next: E | null, sending: boolean): E | null => (next !== null && !(sending && shown !== null) ? next : shown);
 
 /** An entry as read back, or null: anything else in the store (written by another version, or damaged) is not served. */
 export function readEntry(raw: unknown): SendEntry | null {

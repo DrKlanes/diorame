@@ -10,6 +10,7 @@ import { handOverLink } from '../../../utils/handOverLink';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { receiveLinkUrl, SEND_SUPPORTED, type Parcel } from '../../../utils/sendDior';
 import { offerDior, type OfferState } from './sendRoom';
+import { keepsSecondWindow } from './sendInWindow';
 import { QrCode } from './QrCode';
 import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
@@ -49,7 +50,9 @@ export default function SendCard({ room, parcel, inWindow, onClose, onSending }:
 	useEffect(() => { closeRef.current?.focus(); }, []);
 
 	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room);
-	const [touch] = useState(() => window.matchMedia(TOUCH_FIRST).matches);
+	// A phone or a tablet, whatever points at it (v3.31.63: an iPad with a trackpad was told «until you close this panel»):
+	// the same rule that keeps it from sending in a window of its own (sendInWindow.ts).
+	const [touch] = useState(() => !keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches));
 	const canShare = touch && typeof navigator.share === 'function';
 	const [handed, setHanded] = useState<'copied' | 'failed' | null>(null);
 	useEffect(() => {

@@ -1,7 +1,7 @@
 // «Enviar al móvil» in a window of its own (v3.31.57, utils/sendWindow.ts): the address the viewer opens, and the shelf
 // where it leaves the drawing for that window, here a map instead of IndexedDB.
 import { describe, expect, it } from 'vitest';
-import { isSendWindowLaunch, readEntry, SEND_WINDOW, sendWindowOf, sendWindowUrl, shelveSend, takeSend, type SendEntry, type SendShelf } from '../src/utils/sendWindow';
+import { entryToServe, isSendWindowLaunch, readEntry, sendStillComing, SEND_WINDOW, sendWindowOf, sendWindowUrl, shelveSend, takeSend, type SendEntry, type SendShelf } from '../src/utils/sendWindow';
 import { packDior, PARCEL_VERSION } from '../src/utils/sendDior';
 
 const KEY = 'K'.repeat(22), ROOM = 'R'.repeat(22), DAY = 86_400_000;
@@ -78,5 +78,24 @@ describe('the shelf the viewer leaves the drawing on', () => {
 		]) expect(readEntry(bad)).toBeNull();
 		expect(readEntry({ ...good, name: 'n'.repeat(500) })?.name).toHaveLength(120);
 		expect(readEntry({ ...good, name: 7 })?.name).toBeNull();
+	});
+});
+
+describe('the window that sends, pressed again or opened late (v3.31.63)', () => {
+	it('takes a newer entry at once when nothing is crossing, and holds it while the one on screen is being sent', () => {
+		expect(entryToServe(null, 'new', false)).toBe('new');
+		expect(entryToServe('old', 'new', false)).toBe('new');
+		expect(entryToServe('old', 'new', true)).toBe('old');
+		expect(entryToServe('old', null, false)).toBe('old');
+		// Nothing on screen yet: there is no transfer to cut, whatever the flag says.
+		expect(entryToServe(null, 'new', true)).toBe('new');
+	});
+
+	it('waits for its drawing from the press, not from when it asks: reloaded the day after, it is over at once', () => {
+		const at = 1_700_000_000_000;
+		expect(sendStillComing(at, at + 3000)).toBe(true);
+		expect(sendStillComing(at, at + SEND_WINDOW.waitMs - 1)).toBe(true);
+		expect(sendStillComing(at, at + SEND_WINDOW.waitMs)).toBe(false);
+		expect(sendStillComing(at, at + DAY)).toBe(false);
 	});
 });
