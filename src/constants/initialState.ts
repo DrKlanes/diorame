@@ -93,6 +93,7 @@ export const initialState: AppState = {
 	// [ / ]) reselects anyway, so `true` is the value that agrees with all of them.
 	// Booting deselected would also cost a click before the tool could do anything.
 	isLayerSelected: true,
+	moveAllLayers: false,
 	isWelcomeModalOpen: true,
 	isOnboardingVisible: true, // New: Onboarding overlay on canvas
 	isUIHidden: false,

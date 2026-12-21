@@ -6,6 +6,7 @@ import { ToolBtn, BrushModeButton } from './_shared';
 import type { ToolType } from '../StrataContext';
 import { useLayerInk } from '../../../hooks/useLayerInk';
 import { useTranslation } from '../../../i18n';
+import { MoveSceneButtons } from './MoveSceneButtons';
 
 interface DrawingToolbarProps { dark: boolean; }
 
@@ -124,6 +125,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 						disabled={isPlaybackLocked || (!layerHasInk && (mod.field === 'isDrawInside' || mod.field === 'isDrawBehind')) || (mod.field === 'quickShapePerfect' && !state.quickShapeEnabled)}
 					/>
 				))}
+				{tool === 'move' && <MoveSceneButtons dark={dark} />}
 				{tool === 'brush' && <><DiVSep dark={dark} /><BrushModeButton dark={dark} /></>}
 			</div>
 		</DiPill>

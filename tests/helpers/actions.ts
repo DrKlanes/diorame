@@ -34,6 +34,9 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'MOVE_LAYER', action: { type: 'MOVE_LAYER', payload: { layerIndex: 1, deltaX: 10, deltaY: -5 } } },
 	{ label: 'TRANSFORM_LAYER', action: { type: 'TRANSFORM_LAYER', payload: { layerIndex: 1, transform: { rotation: 0.3, scale: 1.5, dx: 5, dy: 5, centerX: 100, centerY: 100 } } } },
 	{ label: 'FLIP_LAYER', action: { type: 'FLIP_LAYER', payload: { layerIndex: 1, direction: 'horizontal', centerX: 0, centerY: 0 } } },
+	{ label: 'TRANSFORM_ALL_LAYERS', action: { type: 'TRANSFORM_ALL_LAYERS', payload: { rotation: 0.3, scale: 0.5, dx: 5, dy: 5, centerX: 100, centerY: 100 } } },
+	{ label: 'FLIP_ALL_LAYERS', action: { type: 'FLIP_ALL_LAYERS', payload: { direction: 'vertical', centerX: 0, centerY: 0 } } },
+	{ label: 'SET_MOVE_ALL_LAYERS', setup: [{ type: 'SET_TOOL', payload: 'move' }], action: { type: 'SET_MOVE_ALL_LAYERS', payload: true } },
 	// Layer structure
 	{ label: 'NEXT_LAYER', action: { type: 'NEXT_LAYER' } },
 	{ label: 'NEXT_LAYER (crea capa)', setup: [{ type: 'SET_CURRENT_LAYER', payload: 2 }], action: { type: 'NEXT_LAYER' } },

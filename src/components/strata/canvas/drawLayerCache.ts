@@ -120,6 +120,9 @@ export function paintLayersCached(
 ): boolean {
 	if (rc.skipCinematicOverlays || rc.renderZsOverride || (rc.renderScale ?? 1) !== 1) return false; // an export: leave the live pictures alone
 	const s = rc.state;
+	// Dragging «Todas las capas» (v3.31.72): every layer is painted transformed, no picture applies. They are kept: a drag
+	// that ends in nothing (Escape, a second finger) leaves them good.
+	if (s.moveAllLayers && s.tool === 'move' && rc.transformState.isActive) return false;
 	if (!drawLayerCacheFlag.on || s.mode !== 'drawing' || s.isAnimationMode) {
 		pictures().forEach(p => p.release());
 		above = [];

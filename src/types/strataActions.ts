@@ -1,7 +1,7 @@
 // The reducer's action union, and the payload LOAD_PROJECT reads. Out of StrataContext.tsx (v3.26.13,
 // refactor phase 2c). Types only: nothing in this file exists at runtime.
 import type {
-	Shape, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
+	Shape, LayerTransform, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
 	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
 	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle, ImageAsset, Point, OrbitView,
 } from './strataTypes';
@@ -68,7 +68,10 @@ export type Action =
 	| { type: 'TOGGLE_LAYER_VISIBILITY'; payload: number }
 	| { type: 'TOGGLE_3D_LOCK'; payload: number }
 	| { type: 'MOVE_LAYER'; payload: { layerIndex: number; deltaX: number; deltaY: number } }
-	| { type: 'TRANSFORM_LAYER'; payload: { layerIndex: number; transform: { rotation: number; scale: number; dx: number; dy: number; centerX: number; centerY: number; scaleX?: number; scaleY?: number } } }
+	| { type: 'TRANSFORM_LAYER'; payload: { layerIndex: number; transform: LayerTransform } }
+	| { type: 'TRANSFORM_ALL_LAYERS'; payload: LayerTransform }
+	| { type: 'FLIP_ALL_LAYERS'; payload: { direction: 'horizontal' | 'vertical'; centerX: number; centerY: number } }
+	| { type: 'SET_MOVE_ALL_LAYERS'; payload: boolean }
 	| { type: 'TOGGLE_WELCOME_MODAL' }
 	| { type: 'TOGGLE_UI' }
 	| { type: 'SET_DRAWING_ACTIVE'; payload: boolean }

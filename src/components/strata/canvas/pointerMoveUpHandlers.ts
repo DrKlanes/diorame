@@ -216,11 +216,11 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 					const ct = transformRef.current.currentTransform;
 					// Only dispatch if significant change (guard extracted to module)
 					if (isSignificantTransform(ct)) {
-						dispatch({
-							type: 'TRANSFORM_LAYER',
-							// Payload built in canvas/moveGizmoInteraction.ts
-							payload: transformLayerPayload(state.currentLayerIndex, ct, transformRef.current.centerX, transformRef.current.centerY)
-						});
+						// Payload built in canvas/moveGizmoInteraction.ts
+						const payload = transformLayerPayload(state.currentLayerIndex, ct, transformRef.current.centerX, transformRef.current.centerY);
+						dispatch(state.moveAllLayers
+							? { type: 'TRANSFORM_ALL_LAYERS', payload: payload.transform }
+							: { type: 'TRANSFORM_LAYER', payload });
 					}
 					transformRef.current.isActive = false;
 					transformRef.current.mode = 'none';

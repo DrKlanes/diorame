@@ -283,7 +283,16 @@ export type HistorySnapshot = {
     // state for the menu, which never enters the history).
     // v3.30.7: `mode` = the mode whose frame it moved (DRAW and CINEMA have a frame each); absent = the mode on screen.
     formatChange?: { before: DrawFormat | null; after: DrawFormat | null; mode?: AppMode };
+    // Only on a step that transformed every layer (v3.31.72) with a point of interest set: it travelled with the scene.
+    // Undo/redo move it back or forth unless the user has placed another one since.
+    poiChange?: { before: PointOfInterest; after: PointOfInterest };
 };
+
+/** CINEMA's point of interest: where the camera aims, in world units, and the depth of its plane. */
+export type PointOfInterest = { x: number; y: number; z: number } | null;
+
+/** A finished Move transform, in the units of the plane it applies to: rotation and scale (or per-axis scale) about a centre, then a shift. */
+export type LayerTransform = { rotation: number; scale: number; dx: number; dy: number; centerX: number; centerY: number; scaleX?: number; scaleY?: number };
 
 // Identity of a drawing (.dior format v2, v3.21.0). Lives in the state and in the autosave; the file adds
 // formatVersion, shapeCount and thumbnail when it is written (utils/projectMeta.ts).
@@ -339,6 +348,9 @@ export interface AppState {
   // docblock above) and NOT serialized into .dior: entering a project always starts
   // selected. Read only by the drawGizmo gate and the Move pointerdown decision.
   isLayerSelected: boolean;
+  // «Todas las capas» (v3.31.72): the Move tool acts on the whole scene as one block instead of on the active layer.
+  // Same category as isLayerSelected: pure view state. Turned off by leaveMoveAllLayers (state/sceneTransform.ts).
+  moveAllLayers: boolean;
   isWelcomeModalOpen: boolean;
   isOnboardingVisible: boolean; // New: Onboarding overlay on canvas
   isUIHidden: boolean; // New: Toggle UI visibility in View mode
@@ -357,7 +369,7 @@ export interface AppState {
   } | null; // Transient: snapshot for apply-to-all restore
   layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // New: Per-layer brush settings
   orbitView: OrbitView | null; // The pose of CINEMA's Órbita camera (v3.31.36; utils/orbitView.ts). null = the resting one. View state: never in HistorySnapshot
-  pointOfInterest: { x: number; y: number; z: number } | null; // New: Point of Interest for camera focus
+  pointOfInterest: PointOfInterest; // New: Point of Interest for camera focus
   images: Record<string, ImageAsset>; // Imported pictures by id (v3.30.0). Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
   format: DrawFormat | null; // DRAW format guide (v3.25.5). View state: never in HistorySnapshot; saved in .dior and autosave. Since v3.30.7 the frame of the mode ON SCREEN
   otherFormat: DrawFormat | null; // v3.30.7: the frame of the mode NOT on screen (CINEMA's while drawing, DRAW's in CINEMA); SET_MODE swaps the two. Saved as .dior `format` (DRAW) / `cinemaFormat`

@@ -1,4 +1,5 @@
 import { DRAW_FOCAL_LENGTH } from '../../../constants/renderConstants';
+import { T, TYPE } from '../../../design-system/tokens';
 
 type Point2D = { x: number; y: number };
 
@@ -24,6 +25,30 @@ type TransformState = {
 	currentTransform: { x: number; y: number; scale: number; rotation: number; scaleX?: number; scaleY?: number };
 	centerX: number;
 	centerY: number;
+	sceneLabel?: string;
+};
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+/** Height (px) the TopBar and the bottom bar take from the canvas, each with its margin. */
+const UI_BAND = 72;
+
+/** The scene's label over the top left corner of its box, never outside the part of the canvas the bars leave free. */
+const drawSceneLabel = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number) => {
+	const height = 22;
+	ctx.save();
+	ctx.font = `600 11px ${TYPE.controlLabel.family}`;
+	const width = ctx.measureText(text).width + 20;
+	const left = clamp(x, 16, w - width - 16);
+	const top = clamp(y - height - 12, UI_BAND, h - UI_BAND - height);
+	ctx.fillStyle = T.purple;
+	ctx.beginPath();
+	ctx.roundRect(left, top, width, height, height / 2);
+	ctx.fill();
+	ctx.fillStyle = '#ffffff';
+	ctx.textBaseline = 'middle';
+	ctx.fillText(text, left + 10, top + height / 2 + 0.5);
+	ctx.restore();
 };
 
 /**
@@ -180,7 +205,9 @@ export const drawGizmo = (
 	// Draw
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.lineWidth = 2;
-	ctx.strokeStyle = '#3b82f6';
+	// «Todas las capas» (v3.31.72): purple and labelled, so the whole scene is never moved believing it is one layer.
+	const color = tr.sceneLabel ? T.purple : '#3b82f6';
+	ctx.strokeStyle = color;
 	ctx.beginPath();
 	ctx.moveTo(pTL.x, pTL.y);
 	ctx.lineTo(pTR.x, pTR.y);
@@ -239,12 +266,19 @@ export const drawGizmo = (
 	drawBar(pMB, topAngle);
 	drawBar(pML, leftAngle);  // vertical bar (when unrotated) → horizontal stretch
 	drawBar(pMR, leftAngle);
-	ctx.fillStyle = '#3b82f6';
+	ctx.fillStyle = color;
 	drawHandle(pRot, 'rotate');
+	if (tr.sceneLabel) drawSceneLabel(ctx, tr.sceneLabel, Math.min(pTL.x, pTR.x, pBR.x, pBL.x), Math.min(pTL.y, pTR.y, pBR.y, pBL.y), w, h);
 
 	// Position flip buttons overlay below bounding box
 	if (flipButtonsEl) {
 		const bottomMid = { x: (pBL.x + pBR.x) / 2, y: (pBL.y + pBR.y) / 2 };
+		// A scene is often larger than the screen: its buttons stay at hand, over the bottom bar.
+		if (tr.sceneLabel) {
+			const y = clamp(bottomMid.y, UI_BAND, h - UI_BAND - 40);
+			bottomMid.x = y === bottomMid.y ? clamp(bottomMid.x, 64, w - 64) : w / 2; // centred, clear of the palette
+			bottomMid.y = y;
+		}
 		flipButtonsEl.style.transform = `translate(${bottomMid.x}px, ${bottomMid.y + 16}px) translate(-50%, 0)`;
 		flipButtonsEl.style.opacity = tr.isActive ? '0' : '1';
 		flipButtonsEl.style.pointerEvents = tr.isActive ? 'none' : 'auto';

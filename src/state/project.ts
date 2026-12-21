@@ -49,6 +49,7 @@ export function clearCanvas(state: AppState): AppState {
 		hiddenLayers: [],
 		locked3DLayers: [],
 		isLayerSelected: true,
+		moveAllLayers: false,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
 		flatFrameView: null,

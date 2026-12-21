@@ -15,6 +15,13 @@ function formatStep(state: AppState, fc: HistorySnapshot['formatChange'], side: 
 	return (fc.mode ?? state.mode) === state.mode ? { format: fc[side] } : { otherFormat: fc[side] };
 }
 
+// A step that transformed the whole scene (v3.31.72) carries the point of interest that travelled with it. One the user has
+// placed since is theirs and stays.
+function poiStep(state: AppState, pc: HistorySnapshot['poiChange'], side: 'before' | 'after'): Partial<AppState> {
+	const poi = state.pointOfInterest, from = pc?.[side === 'before' ? 'after' : 'before'];
+	return pc && poi && from && poi.x === from.x && poi.y === from.y && poi.z === from.z ? { pointOfInterest: pc[side] } : {};
+}
+
 export function pushHistory(
 	history: HistorySnapshot[],
 	index: number,
@@ -116,6 +123,7 @@ export function undo(state: AppState): AppState {
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
 		// The Formato handles' steps (v3.29.0): undoing one puts back the frame from before the gesture.
 		...formatStep(state, state.history[state.historyIndex].formatChange, 'before'),
+		...poiStep(state, state.history[state.historyIndex].poiChange, 'before'),
 		isDirty: true,
 	};
 }
@@ -165,6 +173,7 @@ export function redo(state: AppState): AppState {
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
 		// The Formato handles' steps (v3.29.0): redoing one puts back the frame the gesture left.
 		...formatStep(state, snapshot.formatChange, 'after'),
+		...poiStep(state, snapshot.poiChange, 'after'),
 		isDirty: true,
 	};
 }

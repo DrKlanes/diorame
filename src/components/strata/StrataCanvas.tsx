@@ -33,7 +33,7 @@ import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './
 import { exportAsPNGSequence } from './canvas/pngSequenceHandler';
 import { exportAsGIF } from './canvas/gifHandler';
 import { useTranslation } from '../../i18n';
-import { getLayerBoundingBox } from './canvas/transformUtils';
+import { moveBox, flipAction, centerAction } from './canvas/sceneBox';
 import type { TransformMode } from './canvas/moveGizmoInteraction';
 import { getAnimationFrames } from '../../utils/animationFrames';
 import { renderFrame, type RenderContext, type TransformRefState, type DrawnFrameOptics } from './canvas/renderPipeline';
@@ -271,14 +271,15 @@ export const StrataCanvas = () => {
 	// v3.30.11: the orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
 	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.
 
+	const sceneLabel = state.moveAllLayers ? t('viewport.allLayers', { n: state.totalLayers }) : undefined;
 	// Auto-update Gizmo Bounding Box when shapes change (only in move tool)
 	useEffect(() => {
 		// Skip if not in move mode
 		if (state.mode !== 'drawing' || state.tool !== 'move') return;
 
-		const activeZ = state.currentLayerIndex * -BASE_DEPTH_STEP;
-		const layerShapes = state.shapes.filter(s => s.zIndex === activeZ);
-		const bb = getLayerBoundingBox(layerShapes);
+		// The active layer's box, or the scene's with «Todas las capas» — canvas/sceneBox.ts
+		const bb = moveBox(state);
+		transformRef.current.sceneLabel = sceneLabel;
 
 		if (bb) {
 			transformRef.current.layerBB = bb;
@@ -287,7 +288,7 @@ export const StrataCanvas = () => {
 		} else {
 			transformRef.current.layerBB = null;
 		}
-	}, [state.shapes, state.currentLayerIndex, state.tool, state.mode]);
+	}, [state.shapes, state.currentLayerIndex, state.tool, state.mode, sceneLabel, state.moveAllLayers && state.hiddenLayers, state.moveAllLayers && state.locked3DLayers]);
 
 	// Initialize Particles — Extracted to canvas/renderParticles.ts (createParticles, fixed seed, v3.28.5)
 	useEffect(() => {
@@ -775,35 +776,14 @@ export const StrataCanvas = () => {
 		};
 	}, [dispatch]);
 
+	// Extracted to canvas/sceneBox.ts
 	const handleFlip = (direction: 'horizontal' | 'vertical') => {
-		if (state.hiddenLayers.includes(state.currentLayerIndex)) return;
-		const bb = transformRef.current.layerBB;
-		if (!bb) return;
-		const cx = (bb.minX + bb.maxX) / 2;
-		const cy = (bb.minY + bb.maxY) / 2;
-		dispatch({
-			type: 'FLIP_LAYER',
-			payload: {
-				layerIndex: state.currentLayerIndex,
-				direction,
-				centerX: cx,
-				centerY: cy
-			}
-		});
+		const action = flipAction(state, transformRef.current.layerBB, direction);
+		if (action) dispatch(action);
 	};
-
 	const handleCenterLayer = () => {
-		if (state.hiddenLayers.includes(state.currentLayerIndex)) return;
-		const bb = transformRef.current.layerBB;
-		if (!bb) return;
-		// Center = canvas home origin (0,0), where Reset View centers. Pure translation
-		// of the layer's bounding-box center to world origin.
-		const cx = (bb.minX + bb.maxX) / 2;
-		const cy = (bb.minY + bb.maxY) / 2;
-		dispatch({
-			type: 'MOVE_LAYER',
-			payload: { layerIndex: state.currentLayerIndex, deltaX: -cx, deltaY: -cy }
-		});
+		const action = centerAction(state, transformRef.current.layerBB);
+		if (action) dispatch(action);
 	};
 
 	return (
@@ -854,7 +834,7 @@ export const StrataCanvas = () => {
 					onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
 					onClick={(e) => { e.stopPropagation(); handleCenterLayer(); }}
 					className="flex items-center justify-center w-7 h-7 rounded-md bg-white/90 border border-slate-200 shadow-sm hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 transition-colors backdrop-blur-sm"
-					title={t('viewport.centerLayer')}
+					title={t(state.moveAllLayers ? 'viewport.centerScene' : 'viewport.centerLayer')}
 				>
 					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgb(26, 26, 26)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 						<circle cx="12" cy="12" r="3" />

@@ -7,6 +7,7 @@ import { loadProject } from './loadProject';
 import { addImage, addImages, replaceImage } from './images';
 import { setBrushThickness, setBrushThicknessPreview, commitBrushThickness, setBrushMode, scaleLayerThicknessPreview, setBrushScaleProportional } from './brush';
 import { moveLayer, transformLayer, flipLayer } from './layerTransform';
+import { transformAllLayers, flipAllLayers, setMoveAllLayers, leaveMoveAllLayers } from './sceneTransform';
 import { nextLayer, prevLayer, addLayer, setLayerSelected, setCurrentLayer, deleteCurrentLayer, toggleLayerVisibility, toggle3dLock } from './layerNav';
 import { reorderLayers, moveLayerTo, duplicateLayer } from './layerReorder';
 import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, commitPaletteGradient, setActivePalette, togglePaletteApplyToAll, setColorIndex } from './palette';
@@ -24,6 +25,10 @@ import type { Action } from '../types/strataActions';
 
 // Exported for tools/text-check (runs the real TRANSFORM_LAYER / FLIP_LAYER / LOAD_PROJECT outside React).
 export function appReducer(state: AppState, action: Action): AppState {
+	return leaveMoveAllLayers(state, reduce(state, action));
+}
+
+function reduce(state: AppState, action: Action): AppState {
 	switch (action.type) {
 		case 'TOGGLE_WELCOME_MODAL': return toggleWelcomeModal(state); // Moved to state/ui.ts
 		case 'MARK_CLEAN': return markClean(state); // Moved to state/project.ts
@@ -92,6 +97,9 @@ export function appReducer(state: AppState, action: Action): AppState {
 		case 'MOVE_LAYER': return moveLayer(state, action); // Moved to state/layerTransform.ts
 		case 'TRANSFORM_LAYER': return transformLayer(state, action); // Moved to state/layerTransform.ts
 		case 'FLIP_LAYER': return flipLayer(state, action); // Moved to state/layerTransform.ts
+		case 'TRANSFORM_ALL_LAYERS': return transformAllLayers(state, action);
+		case 'FLIP_ALL_LAYERS': return flipAllLayers(state, action);
+		case 'SET_MOVE_ALL_LAYERS': return setMoveAllLayers(state, action);
 		case 'DELETE_CURRENT_LAYER': return deleteCurrentLayer(state); // Moved to state/layerNav.ts
 		case 'MERGE_LAYER_DOWN': return mergeLayerDown(state, next => pushHistory(state.history, state.historyIndex, createSnapshot(next)));
 		case 'START_TEXT_SESSION': return startTextSession(state, action); // Moved to state/textSession.ts

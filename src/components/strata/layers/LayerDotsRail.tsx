@@ -31,7 +31,8 @@ export function LayerDotsRail({ inline = false }: LayerDotsRailProps) {
 				const isActive = i === currentLayerIndex;
 				const isHidden = hiddenLayers.includes(i);
 				const isLocked = locked3DLayers.includes(i);
-				const dotBgColor = isActive
+				// «Todas las capas» of Move (v3.31.72): the whole strip is what is being moved.
+				const dotBgColor = isActive || (state.moveAllLayers && state.tool === 'move')
 					? T.purple
 					: dk(dark, T.border, T.borderDark) as string;
 
@@ -60,7 +61,7 @@ export function LayerDotsRail({ inline = false }: LayerDotsRailProps) {
 							borderRadius: '50%',
 							backgroundColor: dotBgColor,
 							opacity: isHidden ? 0.4 : 1,
-							boxShadow: isLocked && !isActive ? `inset 0 0 0 1px ${T.purple}` : 'none',
+							boxShadow: isLocked && dotBgColor !== T.purple ? `inset 0 0 0 1px ${T.purple}` : 'none',
 							flexShrink: 0,
 						}} />
 					</button>

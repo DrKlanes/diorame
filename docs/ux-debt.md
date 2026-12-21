@@ -237,6 +237,15 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **Paleta de acuarela:** resuelto en v3.29.15 (Lab v23.47, aprobado por Moisés el 10 dic 2026): Rosa quinacridona y Verde permanente claro (gv 4).
 - **Revisión del 10 dic 2026, aceptado como está:** (a) la veladura también cae sobre una zona cuya tinta está apagada (el contador no la enciende, pero una tinta más clara de su familia sí corre debajo): es lo que Moisés vio y aprobó en el Lab; (b) en el reparto estable, un color nuevo cambia los huecos que gana y, por la regla de vecinos, puede mover también a algún vecino; (c) con líneas de más de ~5 px a la resolución del mapa (1024) los huecos de los dos lados no se ven como vecinos y pueden repetir color; (d) una escena guardada antes de v3.29.14 abre con `rv` 1 (el reparto de siempre) aunque su chip de estilo se vea encendido: hay que volver a aplicar el estilo para tener veladuras, como con `gv`.
 
+## «Todas las capas» y «Encajar» en Mover (v3.31.72): lo que queda
+
+- **Sin probar en iPad ni con GPU real** [POR CONFIRMAR]. Medido solo en Chromium sin GPU: fluidez igual a la de un pan con 10 capas y 107.679 puntos. Al soltar, transformar esa escena tarda ~0,5 s en ese contenedor.
+- **Memoria del historial.** Un paso de escena guarda una copia de todos los puntos (~8 MB estimados con 100.000 puntos), no de una capa. Con el tope de 50 pasos, una sesión entera de ajustes de escena sobre un dibujo enorme pesa en tablet. Si se nota: agrupar pasos seguidos o guardar la transformación en vez de los puntos.
+- **Escalar mucho y volver pierde lo mismo que en una capa:** los puntos se reescriben en cada gesto. Una imagen importada no pierde píxeles (solo se mueven sus esquinas).
+- **El velo del marco de Formato atenúa la parte de la caja que queda fuera del marco.** Ya pasaba con la caja de una capa; con la escena entera se ve más.
+
+---
+
 ## DoF «Barrido» (v3.30.3, 12 dic 2026): abierto
 
 - **Ocultar o mostrar una capa en marcha** cambia la lista del recorrido y el enfoque salta a otra posición (el arrastre de «Tiempo por capa» ya no salta desde la segunda versión de v3.30.3). Si molesta: la misma compensación de fase al cambiar la lista.

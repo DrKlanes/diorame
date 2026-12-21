@@ -161,6 +161,10 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.quickShapePerfectBlob': 'Perfect shape — squares and circles · On a tablet, a one-finger tap right after releasing the shape is enough; the switch keeps it on',
 
 	// Line modes (Brush types)
+	'bottombar.draw.move.allLayers': 'All layers',
+	'bottombar.draw.move.allLayersTooltip': 'Move, scale, rotate, flip and center every layer as one block; they stay separate layers',
+	'bottombar.draw.move.fitToFormat': 'Fit: put the whole scene inside the Format frame',
+	'bottombar.draw.move.fitToScreen': 'Fit: put the whole scene inside the screen',
 	'bottombar.draw.lineMode.tapered': 'Tapered',
 	'bottombar.draw.lineMode.uniform': 'Uniform',
 	'bottombar.draw.lineMode.ink': 'Ink',
@@ -710,6 +714,8 @@ export const en: Dictionary = {
 	'viewport.flipHorizontal': 'Flip Horizontal',
 	'viewport.flipVertical': 'Flip Vertical',
 	'viewport.centerLayer': 'Center layer',
+	'viewport.centerScene': 'Center scene',
+	'viewport.allLayers': 'All layers · {n}',
 	'viewport.cinema.doubleTapHint': 'Double tap to frame',
 	'viewport.cinema.resetPoi': 'Clear framing',
 	'viewport.cinema.storytellingHint': 'Storytelling follows its own path',

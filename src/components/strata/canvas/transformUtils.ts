@@ -6,7 +6,7 @@ import { paintShapeRun } from './renderShapeRun';
 import { renderImageShape } from './renderImageShape';
 
 // Bounds of the non-eraser geometry plus padding for line thickness and effects; null when there is none.
-const roughInkBounds = (shapes: Shape[]) => {
+const roughInkBounds = (shapes: Shape[], padding = 100) => {
 	let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
 	shapes.forEach(s => {
@@ -25,7 +25,6 @@ const roughInkBounds = (shapes: Shape[]) => {
 
 	if (minX === Infinity) return null;
 
-	const padding = 100;
 	return { minX: minX - padding, minY: minY - padding, maxX: maxX + padding, maxY: maxY + padding };
 };
 
@@ -94,8 +93,25 @@ const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: numbe
 const BOUNDS_MAX_AREA = 4096 * 4096;
 const BOUNDS_MAX_SIDE = 32767;
 
-export const getLayerBoundingBox = (shapes: Shape[]) => {
+// A quick measure (the box of the whole scene, v3.31.72) reads at most this many pixels per layer: ~1 px in 1000 of its side.
+const QUICK_MAX_AREA = 1024 * 1024;
+
+const boxOf = (minX: number, minY: number, maxX: number, maxY: number) => ({
+	minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
+});
+
+/**
+ * The visible ink of a layer, erasers included. `quick`: from the geometry alone when nothing in the layer can take ink
+ * away (no eraser, no picture with transparent margins; what is drawn inside never goes past the ink under it), and
+ * otherwise from a scan at reduced resolution.
+ */
+export const getLayerBoundingBox = (shapes: Shape[], quick = false) => {
 	if (shapes.length === 0) return null;
+
+	if (quick && !shapes.some(s => s.isEraser || s.type === 'image')) {
+		const b = roughInkBounds(shapes.filter(s => !s.isDrawInside), 0);
+		return b && boxOf(b.minX, b.minY, b.maxX, b.maxY);
+	}
 
 	// First, get rough bounds from all non-eraser shapes to size the temp canvas
 	const rough = roughInkBounds(shapes);
@@ -105,7 +121,7 @@ export const getLayerBoundingBox = (shapes: Shape[]) => {
 	const width = roughMaxX - roughMinX;
 	const height = roughMaxY - roughMinY;
 	if (!Number.isFinite(width * height)) return null;
-	const k = Math.min(1, Math.sqrt(BOUNDS_MAX_AREA / (width * height)), BOUNDS_MAX_SIDE / Math.max(width, height));
+	const k = Math.min(1, Math.sqrt((quick ? QUICK_MAX_AREA : BOUNDS_MAX_AREA) / (width * height)), BOUNDS_MAX_SIDE / Math.max(width, height));
 
 	// Create temporary canvas to render actual visible geometry
 	const tempCanvas = document.createElement('canvas');
@@ -147,16 +163,7 @@ export const getLayerBoundingBox = (shapes: Shape[]) => {
 	const worldMinY = minY / k + roughMinY;
 	const worldMaxY = (maxY + 1) / k - 1 + roughMinY;
 
-	return {
-		minX: worldMinX,
-		maxX: worldMaxX,
-		minY: worldMinY,
-		maxY: worldMaxY,
-		width: worldMaxX - worldMinX,
-		height: worldMaxY - worldMinY,
-		cx: (worldMinX + worldMaxX) / 2,
-		cy: (worldMinY + worldMaxY) / 2
-	};
+	return boxOf(worldMinX, worldMinY, worldMaxX, worldMaxY);
 };
 
 // Longest side of the canvas the ink scan paints on, and the alpha (of 255) from which a pixel counts as ink: a stroke

@@ -189,7 +189,8 @@ export function setLayerSelected(state: AppState, action: Extract<Action, { type
 
 export function setCurrentLayer(state: AppState, action: Extract<Action, { type: 'SET_CURRENT_LAYER' }>): AppState {
 	const targetIndex = action.payload;
-	if (targetIndex === state.currentLayerIndex) return state;
+	// Choosing the active layer while Move holds the whole scene goes back to that layer (v3.31.72).
+	if (targetIndex === state.currentLayerIndex) return state.moveAllLayers ? { ...state, moveAllLayers: false } : state;
 	if (targetIndex < 0 || targetIndex >= state.totalLayers) return state;
 	playSound('click');
 	const newZ = targetIndex * -BASE_DEPTH_STEP;

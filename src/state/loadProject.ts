@@ -212,6 +212,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		// Re-derived, never restored from the file — it is not serialized. Opening a
 		// project always starts selected, like a fresh session.
 		isLayerSelected: true,
+		moveAllLayers: false,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
 		flatFrameView: null,

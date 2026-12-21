@@ -162,8 +162,8 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 		}
 
 		if (state.mode === 'drawing') {
-			// Block all interactions on hidden layers
-			if (state.hiddenLayers.includes(state.currentLayerIndex)) {
+			// Block all interactions on hidden layers («Todas las capas» acts on the scene, whichever layer is active)
+			if (!(state.tool === 'move' && state.moveAllLayers) && state.hiddenLayers.includes(state.currentLayerIndex)) {
 				toast.error(t('toast.layers.hiddenTitle'), {
 					description: t('toast.layers.hiddenDesc'),
 					duration: 2000,
@@ -227,7 +227,10 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 				const mode = wasSelected ? hitTestGizmo(pointerX, pointerY, handles) : 'move';
 
 				const activeLayerZ = state.currentLayerIndex * -BASE_DEPTH_STEP;
-				const bb = getLayerBoundingBox(state.shapes.filter(s => s.zIndex === activeLayerZ));
+				// The scene's box is already measured (StrataCanvas keeps it with every change of the shapes).
+				const bb = state.moveAllLayers
+					? transformRef.current.layerBB
+					: getLayerBoundingBox(state.shapes.filter(s => s.zIndex === activeLayerZ));
 
 				if (bb) {
 					transformRef.current = {
@@ -238,6 +241,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 						layerBB: bb,
 						currentTransform: { x: 0, y: 0, scale: 1, rotation: 0 },
 						engaged: false,
+						sceneLabel: transformRef.current.sceneLabel,
 					};
 				} else {
 					// An empty layer has no gizmo, so this gesture is a plain layer move and

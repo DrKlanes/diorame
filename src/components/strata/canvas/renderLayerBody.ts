@@ -1,13 +1,14 @@
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import { DRAW_FOCAL_LENGTH, NEAR_CLIP } from '../../../constants/renderConstants';
-import { createTransformPoint, createProjectInto, type LayerProjectionParams, type FrameProjectionParams } from './transformPoint';
+import { createProjectInto, type LayerProjectionParams, type FrameProjectionParams, type Projection } from './transformPoint';
 import { renderParticles } from './renderParticles';
 import { renderTextShape } from './renderTextShape';
 import { renderImageShape } from './renderImageShape';
 import { renderPathShape, type PathShapeParams } from './renderPathShape';
 import { shapeWiggle } from './shapeWiggle';
 import { moveTransformPreview } from './moveTransformPreview';
+import { sceneProjection } from './scenePreview';
 import { renderLiveStroke } from './renderLiveStroke';
 import { composeLayer, composeLayerStart, composeLayerEnd, type ComposeLayerOpts } from './composeLayer';
 import type { PixelArtBatch } from './pixelArtBatch';
@@ -16,6 +17,7 @@ import { paintShapeRun } from './renderShapeRun';
 import type { RenderContext, PerFrameComputed } from './renderPipeline';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
 import { formatGateApplies } from '../../../utils/formatGate';
+import { scenePlaneScale } from '../../../utils/scenePlane';
 
 /**
  * ensureCanvas — lazy create + resize. Mirrored from the local helper in
@@ -201,8 +203,18 @@ export function renderLayer(
 				: flatDistortFrame(currentState.format, currentCamera.z, currentState.isAnimationMode, viewZoom, viewPan, centerXScreen, centerYScreen)), k: distortionK }
 			: null,
 	};
-	const transformPoint = createTransformPoint(layerProjection, frameProjection);
-	const projectInto = createProjectInto(layerProjection, frameProjection);
+	// Move tool, drag in flight: the active layer's shapes are previewed one by one (moveTransformPreview, below); with
+	// «Todas las capas» every layer's projection carries the transform (scenePreview.ts).
+	const isMoving = currentState.mode === 'drawing' && currentState.tool === 'move' && rc.transformState.isActive;
+	const projectLayer = createProjectInto(layerProjection, frameProjection);
+	const projectInto = isMoving && currentState.moveAllLayers
+		? sceneProjection(projectLayer, rc.transformState, scenePlaneScale(currentState, z))
+		: projectLayer;
+	const transformPoint = (x: number, y: number): Projection => {
+		const out: Projection = { x: 0, y: 0, scale: 0, opacity: 0 };
+		projectInto(x, y, out);
+		return out;
+	};
 
 	// Draw Particles — extracted to canvas/renderParticles.ts
 	if (fxEnabled && currentState.postProcessingEnabled.particles && currentState.postProcessing.particles > 0.01) {
@@ -232,7 +244,7 @@ export function renderLayer(
 		layerGradParams: currentState.layerGradParams,
 	};
 	const wiggleOn = fxEnabled && currentState.postProcessingEnabled.wiggle;
-	const isMovePreview = currentState.mode === 'drawing' && currentState.tool === 'move' && rc.transformState.isActive;
+	const isMovePreview = isMoving && !currentState.moveAllLayers;
 	const activeLayerZ = currentState.currentLayerIndex * -BASE_DEPTH_STEP;
 	if (base?.ready) {
 		base.drawTo(layerCtx);
