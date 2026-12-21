@@ -139,7 +139,7 @@ desplazamiento_i = e · (s_0 − s_i)        s_0 = escala del plano de convergen
 - La capa en el plano de convergencia no se mueve. Las de delante van en contra del ojo; las de detrás, a favor. Es lo que pasa al mirar por una ventana.
 - No hay matrices nuevas ni se toca `transformPoint`: es la misma `s_i` de Cine con una resta.
 - Sin rotación: nada delata que las capas son planas, y el bitmap horneado vale tal cual.
-- Las capas fijadas en 3D (`locked3DLayers`) no se mueven: sirven de marco o passepartout sin escribir una línea.
+- Las capas fijadas en 3D (`locked3DLayers`) no se mueven: sirven de marco o passepartout sin escribir una línea. *(Cambiado en v3.31.66, decisión de Moisés: en el visor ninguna capa queda quieta; las fijadas recorren el 10 % de la que más, y se agrandan lo justo para no enseñar el borde.)*
 
 **Dos mandos, ambos tuyos, a calibrar a ojo:**
 

@@ -4,6 +4,7 @@
 import { CINEMATIC_DEPTH_MULTIPLIER } from '../components/strata/canvas/cinematicCamera';
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { NEAR_CLIP } from '../constants/renderConstants';
+import { VIEWER_PARALLAX } from '../constants/viewerParallax';
 
 export type ParallaxOptics = { focalLength: number; viewZoomOffset: number; layerSpacingFactor: number; cameraZ: number };
 export type ParallaxLayerIn = { index: number; locked: boolean };
@@ -39,7 +40,11 @@ export type Parallax = {
 	s0: number;
 	/** How far the eye travels at full tilt, in the units of the projection (world units at scale 1). */
 	eMax: number;
-	/** Shift of a layer on the projection plane for an eye at (ex, ey), each in −1…1. Pinned layers stay. */
+	/**
+	 * Shift of a layer on the projection plane for an eye at (ex, ey), each in −1…1. A layer fixed in 3D moves a fixed
+	 * small share of the scene's largest travel (v3.31.66): towards the back's side if it would sit behind the plane that
+	 * stays still, towards the front's if in front. Nothing in the viewer stands dead still.
+	 */
 	offset(layer: ParallaxLayer, ex: number, ey: number): { x: number; y: number };
 	/** What a layer must cover beyond the window at rest, each side, in its own drawing units. */
 	margin(layer: ParallaxLayer): number;
@@ -50,7 +55,7 @@ export type Parallax = {
  * in projection units). `convergence`: 0 = the back layer stays still … 1 = the front one; in between, halfway between
  * two neighbouring layers (`stillPlaneScale`).
  */
-export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: ParallaxOptics, shortSide: number, amplitude: number, convergence: number): Parallax {
+export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: ParallaxOptics, shortSide: number, amplitude: number, convergence: number, pinnedShare: number = VIEWER_PARALLAX.pinned): Parallax {
 	const layers: ParallaxLayer[] = [];
 	for (const l of layersIn) {
 		const s = layerScaleOf(l, optics);
@@ -61,10 +66,19 @@ export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: Para
 	const s0 = stillPlaneScale(convergence, moving);
 	const spread = Math.max(s0 - sMin, sMax - s0);
 	const eMax = spread > 1e-9 ? amplitude * shortSide / spread : 0;
+	// A pinned layer keeps CINEMA's size (no depth of its own), so its travel is not its depth's: a sky far away or a
+	// frame in front, it moves very little, on the side its place in the stack gives it (Moisés, 21 Dec 2026).
+	const pinnedTravel = new Map<number, number>();
+	for (const l of layers) {
+		if (!l.locked) continue;
+		const natural = layerScaleOf({ index: l.index, locked: false }, optics);
+		pinnedTravel.set(l.index, (natural && natural.scale < s0 ? 1 : -1) * pinnedShare * eMax * spread);
+	}
+	const travel = (layer: ParallaxLayer) => layer.locked ? pinnedTravel.get(layer.index) ?? 0 : eMax * (s0 - layer.scale);
 	return {
 		layers, s0, eMax,
-		offset: (layer, ex, ey) => layer.locked ? { x: 0, y: 0 } : { x: ex * eMax * (s0 - layer.scale), y: ey * eMax * (s0 - layer.scale) },
-		margin: layer => layer.locked ? 0 : eMax * Math.abs(s0 / layer.scale - 1),
+		offset: (layer, ex, ey) => { const t = travel(layer); return { x: ex * t, y: ey * t }; },
+		margin: layer => Math.abs(travel(layer)) / layer.scale,
 	};
 }
 

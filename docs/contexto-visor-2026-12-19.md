@@ -1,10 +1,10 @@
-# Diorame · Contexto al 21 dic 2026 (v3.31.65): visor de diorama y «Enviar al móvil»
+# Diorame · Contexto al 21 dic 2026 (v3.31.66): visor de diorama y «Enviar al móvil»
 
-Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. Cubre v3.31.43–v3.31.65. Detalle técnico: `src/REFERENCE.md` (Apéndice C), `docs/ux-debt.md` y `docs/mobile-parallax-investigacion.md`.
+Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. Cubre v3.31.43–v3.31.66. Detalle técnico: `src/REFERENCE.md` (Apéndice C), `docs/ux-debt.md` y `docs/mobile-parallax-investigacion.md`.
 
 ## Dónde estamos
 
-- **En producción: v3.31.65** (`diorame.dumaker.com`), todo subido, con 1 491 tests en verde. Nada a medias.
+- **En producción: v3.31.65** (`diorame.dumaker.com`). **v3.31.66 (capas fijadas que se mueven poquísimo en el visor) en local, pendiente del OK de Moisés**; 1 493 tests en verde.
 - **El frente del visor está construido entero.** Falta la ronda de pruebas de Moisés en sus aparatos.
 - **El enlace de 24 h está investigado y aparcado** por decisión de Moisés.
 
@@ -44,6 +44,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 | 3.31.63 | Ventana de envío: no corta un envío en curso, caduca al momento, tableta con trackpad |
 | 3.31.64 | Un horneado que falla al girar se reintenta con menos memoria, sin el aviso de «abrir» |
 | 3.31.65 | Pendientes bajos de la auditoría: textos del plan B y de privacidad, una sola X, la ventana no relee el paquete |
+| 3.31.66 | En el visor ninguna capa queda quieta: las fijadas en 3D se mueven poquísimo (10 % de la que más), sin enseñar su borde |
 
 ## Pendiente de Moisés: pruebas en aparatos
 
@@ -53,6 +54,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 - [ ] Si 450 mm da bastante profundidad.
 - [ ] Compartir → Diorame en el Pixel (primero con un dibujo sin importancia).
 - [ ] Con Diorame instalado y abierto en el ordenador, pulsar un enlace de recibir.
+- [ ] v3.31.66: el mago y Verbena con su fondo fijado moviéndose poquísimo. ¿Se leen ya como lejanos? ¿10 % es poco o mucho?
 - [ ] Encuadre de `nazgul`: abrir `?ver=nazgul&tilt=1` en vertical y en apaisado, encuadrar y copiar las dos líneas «abre:».
 
 ## Decidido y descartado (no volver a proponer)

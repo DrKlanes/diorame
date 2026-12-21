@@ -185,11 +185,24 @@ describe('parallaxFrame', () => {
 		expect(p.margin(front)).toBeCloseTo(50 / front.scale, 9);
 	});
 
-	it('pinned layers never move and do not set the range; a single plane gives no parallax', () => {
+	it('pinned layers do not set the range and move a tenth of the largest travel, on their side of the still plane; a single plane gives no parallax', () => {
 		const withPinned = buildParallax([...layers.slice(0, 6), { index: 6, locked: true }], optics, 1000, 0.05, 1);
 		const pinned = withPinned.layers.find(l => l.locked)!;
-		expect(withPinned.offset(pinned, 1, 1)).toEqual({ x: 0, y: 0 });
 		expect(withPinned.s0).toBeCloseTo(withPinned.layers[5].scale, 12);
+		// the range is set by the others alone, so the pinned layer moves 10 % of the 50 the back moves
+		expect(withPinned.offset(withPinned.layers[0], 1, 0).x).toBeCloseTo(50, 9);
+		expect(withPinned.offset(pinned, 1, 1).x).toBeCloseTo(-5, 9);
+		expect(withPinned.offset(pinned, 1, 1).y).toBeCloseTo(-5, 9);
+		expect(withPinned.offset(pinned, -1, 0).x).toBeCloseTo(5, 9);
+		expect(withPinned.margin(pinned)).toBeCloseTo(5 / pinned.scale, 9);
+		// a pinned sky (layer 0, behind the plane) goes the back's way; with no share it stands still as before
+		const sky = buildParallax([{ index: 0, locked: true }, ...layers.slice(1)], optics, 1000, 0.05, 0.7);
+		const back = sky.layers.find(l => l.locked)!;
+		expect(sky.offset(back, 1, 0).x).toBeCloseTo(5, 9);
+		expect(sky.offset(back, 1, 0).x).toBeLessThan(sky.offset(sky.layers[1], 1, 0).x);
+		const still = buildParallax([{ index: 0, locked: true }, ...layers.slice(1)], optics, 1000, 0.05, 0.7, 0);
+		expect(still.offset(still.layers[0], 1, 1)).toEqual({ x: 0, y: 0 });
+		expect(still.margin(still.layers[0])).toBe(0);
 		const one = buildParallax([{ index: 3, locked: false }], optics, 1000, 0.05, 0.5);
 		expect(one.eMax).toBe(0);
 	});

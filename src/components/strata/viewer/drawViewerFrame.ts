@@ -24,16 +24,18 @@ export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanva
 		const l = baked.layer;
 		const cx = l.locked ? scene.pin.x / l.scale : scene.cx, cy = l.locked ? scene.pin.y / l.scale : scene.cy;
 		const off = parallax.offset(l, eye.x, eye.y);
-		const k = l.scale * fit / baked.ppu * view.zoom;
+		// A pinned background or frame, a little larger about the middle of the window (bakeLayers.ts: growPinned).
+		const g = scene.grow.get(l.index) ?? 1;
+		const k = l.scale * g * fit / baked.ppu * view.zoom;
 		const dw = baked.canvas.width * k, dh = baked.canvas.height * k;
 		const jig = fx?.wiggle ? fx.wiggle(l.index) : null, jx = jig ? jig.x : 0, jy = jig ? jig.y : 0;
-		const x = W / 2 + view.x + jx + ((baked.x - cx) * l.scale + off.x - scene.viewX) * fit * view.zoom;
-		const y = H / 2 + view.y + jy + ((baked.y - cy) * l.scale + off.y - scene.viewY) * fit * view.zoom;
+		const x = W / 2 + view.x + jx + (((baked.x - cx) * l.scale - scene.viewX) * g + off.x) * fit * view.zoom;
+		const y = H / 2 + view.y + jy + (((baked.y - cy) * l.scale - scene.viewY) * g + off.y) * fit * view.zoom;
 		// What floats at this depth, under the layer's ink as in the editor, with this layer's own projection (a point of
 		// the drawing → the screen). The particles do not take the wiggle.
 		if (fx?.particles) {
 			b.globalAlpha = 1;
-			const s = l.scale * fit * view.zoom, ox = W / 2 + view.x + (off.x - cx * l.scale - scene.viewX) * fit * view.zoom, oy = H / 2 + view.y + (off.y - cy * l.scale - scene.viewY) * fit * view.zoom;
+			const s = l.scale * g * fit * view.zoom, ox = W / 2 + view.x + (off.x - (cx * l.scale + scene.viewX) * g) * fit * view.zoom, oy = H / 2 + view.y + (off.y - (cy * l.scale + scene.viewY) * g) * fit * view.zoom;
 			fx.particles(b, l.index, (px, py) => ({ x: ox + px * s, y: oy + py * s, scale: s, opacity: l.opacity }));
 		}
 		// The light comes from where the eye is: the shadow falls away from it, and a little downwards at rest.

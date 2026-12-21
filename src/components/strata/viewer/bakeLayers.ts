@@ -28,6 +28,8 @@ export type BakedScene = {
 	cx: number; cy: number;
 	/** What puts a layer fixed in 3D back in a drawing opened on Órbita's window (parallaxFrame.ts: layerCentreOf). */
 	pin: { x: number; y: number };
+	/** How much a layer fixed in 3D is drawn larger, about the middle of the window, so its edge stays out while it moves. */
+	grow: ReadonlyMap<number, number>;
 	/** The point of the projection plane shown in the middle of the screen. */
 	viewX: number; viewY: number;
 	/** Screen pixels per projection unit. */
@@ -67,6 +69,7 @@ const INK_PAD = 48;                  // drawing units around a layer's box: stro
 /** Device px baked beyond the window on every side: the most the stop-motion wiggle moves a layer (viewerFxDraw.ts). */
 const WIGGLE_PAD = 5;
 const MAX_SIDE = 4096;
+const MAX_GROW = 1.15;
 
 const layerIndexOf = (z: number) => Math.round(Math.abs(z / BASE_DEPTH_STEP));
 
@@ -87,7 +90,38 @@ function softShadow(src: HTMLCanvasElement): HTMLCanvasElement {
  * dolly zoom from there: the convergence plane keeps its size and place on screen and the eye keeps its travel, so a
  * long lens brings the layers together (and their parallax with them) and a short one pulls them apart.
  */
-function layoutFor(f: Frame, focalLength: number): { parallax: Parallax; fit: number; viewX: number; viewY: number; inkW: number; inkH: number; coverFit: number; pin: { x: number; y: number } } {
+type Layout = { parallax: Parallax; fit: number; viewX: number; viewY: number; inkW: number; inkH: number; coverFit: number; pin: { x: number; y: number }; grow: ReadonlyMap<number, number> };
+
+/**
+ * A layer fixed in 3D that covers the window at rest (a solid background, a frame in front) would show its edge as it
+ * moves (v3.31.66): it is drawn larger, about the middle of the window, just enough to keep that edge out at the eye's
+ * furthest. A layer whose edge already shows at rest keeps its size.
+ */
+export function growPinned(l: Omit<Layout, 'grow'>, f: Frame): ReadonlyMap<number, number> {
+	const grow = new Map<number, number>();
+	const hx = f.o.width / 2 / l.fit, hy = f.o.height / 2 / l.fit, tol = 1 / l.fit;
+	const need = (lo: number, hi: number, c: number, h: number, shift: number) => {
+		let k = 1;
+		if (lo <= c - h + tol && lo > c - h - shift && c - lo > 0) k = Math.max(k, (h + shift) / (c - lo));
+		if (hi >= c + h - tol && hi < c + h + shift && hi - c > 0) k = Math.max(k, (h + shift) / (hi - c));
+		return k;
+	};
+	for (const p of l.parallax.layers) {
+		if (!p.locked) continue;
+		const bb = f.boxes.get(p.index * -BASE_DEPTH_STEP)!;
+		const shift = l.parallax.margin(p) * p.scale * f.o.reach;
+		const k = Math.max(need(bb.minX * p.scale - l.pin.x, bb.maxX * p.scale - l.pin.x, l.viewX, hx, shift), need(bb.minY * p.scale - l.pin.y, bb.maxY * p.scale - l.pin.y, l.viewY, hy, shift));
+		if (k > 1) grow.set(p.index, Math.min(k, MAX_GROW));
+	}
+	return grow;
+}
+
+function layoutFor(f: Frame, focalLength: number): Layout {
+	const l = layoutAt(f, focalLength);
+	return { ...l, grow: growPinned(l, f) };
+}
+
+function layoutAt(f: Frame, focalLength: number): Omit<Layout, 'grow'> {
 	const { inputs, boxes, optics, cx, cy, o, rest: framed } = f;
 	const rest = buildParallax(inputs, optics, 1, 0, 0);
 	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -178,7 +212,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 
 	const frame: Frame = { inputs, boxes, optics, cx, cy, o, rest: flat && shown?.seen ? shown.seen : state.format ? state.format.rect : null, window: orbit ? orbit.window : null, pin: orbit ? orbit.pin : { x: 0, y: 0 } };
 	const focalLength = o.focalLength ?? optics.focalLength;
-	const { parallax, fit, viewX, viewY, inkW, inkH, coverFit, pin } = layoutFor(frame, focalLength);
+	const { parallax, fit, viewX, viewY, inkW, inkH, coverFit, pin, grow } = layoutFor(frame, focalLength);
 	const centreOf = (l: ParallaxLayer) => layerCentreOf(l, cam, pin);
 	const scales = parallax.layers.filter(l => !l.locked).map(l => l.scale);
 	const sMin = Math.min(...scales), sMax = Math.max(...scales);
@@ -254,7 +288,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 		throw e;
 	}
 	baked.sort((a, b) => a.layer.index - b.layer.index);
-	return { layers: baked, parallax, cx, cy, pin, viewX, viewY, fit, inkW, inkH, coverFit, focalLength, frame, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };
+	return { layers: baked, parallax, cx, cy, pin, grow, viewX, viewY, fit, inkW, inkH, coverFit, focalLength, frame, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };
 }
 
 export function releaseScene(scene: BakedScene | null): void {
