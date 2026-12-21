@@ -4,7 +4,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 
 ## Dónde estamos
 
-- **En producción: v3.31.65** (`diorame.dumaker.com`). **v3.31.66 (capas fijadas que se mueven poquísimo en el visor) en local, pendiente del OK de Moisés**; 1 493 tests en verde.
+- **En producción: v3.31.66** (`diorame.dumaker.com`), todo subido, con 1 493 tests en verde. Nada a medias.
 - **El frente del visor está construido entero.** Falta la ronda de pruebas de Moisés en sus aparatos.
 - **El enlace de 24 h está investigado y aparcado** por decisión de Moisés.
 
@@ -54,7 +54,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 - [ ] Si 450 mm da bastante profundidad.
 - [ ] Compartir → Diorame en el Pixel (primero con un dibujo sin importancia).
 - [ ] Con Diorame instalado y abierto en el ordenador, pulsar un enlace de recibir.
-- [ ] v3.31.66: el mago y Verbena con su fondo fijado moviéndose poquísimo. ¿Se leen ya como lejanos? ¿10 % es poco o mucho?
+- [ ] v3.31.66 en el móvil y el iPad: el mago y Verbena con el fondo fijado moviéndose poquísimo (en el PC, OK de Moisés el 21 dic).
 - [ ] Encuadre de `nazgul`: abrir `?ver=nazgul&tilt=1` en vertical y en apaisado, encuadrar y copiar las dos líneas «abre:».
 
 ## Decidido y descartado (no volver a proponer)
