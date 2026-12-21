@@ -1,10 +1,10 @@
-# Diorame · Contexto al 21 dic 2026 (v3.31.66): visor de diorama y «Enviar al móvil»
+# Diorame · Contexto al 21 dic 2026 (v3.31.72): visor de diorama y «Enviar al móvil»
 
-Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. Cubre v3.31.43–v3.31.66. Detalle técnico: `src/REFERENCE.md` (Apéndice C), `docs/ux-debt.md` y `docs/mobile-parallax-investigacion.md`.
+Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. Cubre v3.31.43–v3.31.72. Detalle técnico: `src/REFERENCE.md` (Apéndice C), `docs/ux-debt.md` y `docs/mobile-parallax-investigacion.md`.
 
 ## Dónde estamos
 
-- **En producción: v3.31.66** (`diorame.dumaker.com`), todo subido, con 1 493 tests en verde. Nada a medias.
+- **En producción: v3.31.72** (`diorame.dumaker.com`), todo subido, con 1 530 tests en verde. Nada a medias. La v3.31.72 es del editor («Todas las capas» en Mover), no del visor.
 - **El frente del visor está construido entero.** Falta la ronda de pruebas de Moisés en sus aparatos.
 - **El enlace de 24 h está investigado y aparcado** por decisión de Moisés.
 
@@ -12,13 +12,15 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 
 - **Ver un dibujo como diorama** inclinando el móvil o la tableta; en un ordenador, con el ratón y dentro de una ventana con forma de móvil o tableta.
 - **Cómo se abre:** en móvil y tableta, con grunge, partículas y Stop Motion encendidos (se apagan en «Efectos») y con la lente a 450 mm. Los dibujos con cámara Órbita, Arco, Grúa o Travelling conservan la lente del proyecto.
+- **Cuatro efectos en «Efectos»:** grunge, partículas, Stop Motion y viñeta. La viñeta abre apagada siempre; es el negro de Cine un 15 % más fuerte, en elipse según la forma de la ventana. En móvil apaisado el menú va en dos columnas.
+- **Con el dibujo reducido**, se mueve libre por la pantalla sin perderse de vista.
 - **Al girar el dispositivo** el encuadre se recoloca solo. Si se ha movido a mano, conserva el centro y la cantidad de dibujo a la vista.
 - **Logo de Diorame** arriba al centro, a 34 px. En móviles de menos de 410 px de ancho se oculta mientras está el botón «Encuadre inicial».
 
 ## Las tres formas de enseñar un dibujo
 
 1. **«Enviar al móvil» (QR o enlace).** Va directo del ordenador al móvil, cifrado, sin guardarse en ningún servidor de Diorame. En un ordenador se abre una ventana aparte y el editor queda libre. **El enlace vale mientras esa ventana siga abierta.** Llega con la lente y el encuadre que se tenían en el visor.
-2. **Enlace fijo con nombre.** `?ver=nazgul` y `?ver=diorama-3d`: siempre disponibles, con el ordenador apagado. Es lo que sirve para una story de Instagram. Cada dibujo nuevo hay que añadirlo a la app, y quien abre el enlace puede descargarse el `.dior`.
+2. **Enlace fijo con nombre.** `?ver=nazgul`, `?ver=diorama-3d`, `?ver=verbena` y `?ver=noel`: siempre disponibles, con el ordenador apagado. Es lo que sirve para una story de Instagram. Cada dibujo nuevo hay que añadirlo a la app, y quien abre el enlace puede descargarse el `.dior`.
 3. **Compartir → Diorame en Android**, con la app instalada: un `.dior` compartido se abre en el visor. En iOS no existe.
 
 ## Qué se publicó
@@ -47,9 +49,11 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 | 3.31.66 | En el visor ninguna capa queda quieta: las fijadas en 3D se mueven poquísimo (10 % de la que más), sin enseñar su borde |
 | 3.31.69 | Enlace fijo `?ver=noel`, con la lente y el encuadre del iPad |
 | 3.31.70 | Con el dibujo reducido, se mueve libre por la pantalla sin perderse de vista |
+| 3.31.71 | «Viñeta» en «Efectos», apagada al abrir |
 
 ## Pendiente de Moisés: pruebas en aparatos
 
+- [ ] v3.31.71: la viñeta en el móvil y el iPad (fuerza y menú en apaisado); en el PC, OK de Moisés el 21 dic antes del 15 % extra.
 - [ ] v3.31.70: reducir el dibujo y moverlo (dedos y ratón), girar el dispositivo y enviar al móvil con el dibujo en una esquina.
 - [ ] Enviar por wifi y con datos; por QR, por Telegram y por WhatsApp; en el Pixel y en el iPad.
 - [ ] Girar el móvil con el visor abierto, sin tocar el encuadre y después de moverlo.
