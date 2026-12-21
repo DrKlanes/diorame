@@ -45,6 +45,8 @@ export type ViewerEvents = {
 const WHOLE_SCENE: ViewerOpening = { zoom: 1, x: 0.5, y: 0.5 };
 
 const SHARP_BUDGET = 160 * 1048576, WHOLE_BUDGET = 64 * 1048576;
+/** A bake that fails (a device out of canvas memory) is tried again at half the bytes, down to this (v3.31.64). */
+const LEAST_BUDGET = SHARP_BUDGET / 4;
 const REST: ViewerFraming = { zoom: 1, x: 0, y: 0 };
 
 export type ViewerEngine = ReturnType<typeof createViewerEngine>;
@@ -99,13 +101,18 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		if (turned && !atHome()) chosen ??= framingHere(scene!);
 		const place = first ? opening : !turned ? null : chosen ? framingOn(chosen, w / h) : reopens;
 		const v = place ? { ...REST, zoom: place.zoom } : view, from = view;
+		let landed = false;
 		try {
 			const common = {
 				width: w, height: h, amplitude: settings.amplitude, convergence: settings.convergence, reach: settings.reach,
 				cover: settings.cover, shadow: settings.shadow, fog: settings.fog, dark, focalLength: focal,
 				isCurrent: () => !disposed && id === bakeId,
 			};
-			const next = await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, centre: place, whole: false, budget: SHARP_BUDGET });
+			const sharp = async (budget: number): Promise<BakedScene> => {
+				try { return await bakeScene(p, { ...common, zoom: settings.zoom * v.zoom, panX: v.x, panY: v.y, centre: place, whole: false, budget }); }
+				catch (e) { if (budget <= LEAST_BUDGET || !common.isCurrent()) throw e; return sharp(budget / 2); }
+			};
+			const next = await sharp(SHARP_BUDGET);
 			if (disposed || id !== bakeId) { releaseScene(next); return; }
 			// Framed again while this was baking: that wins, and the bake it asks for starts from it (settle).
 			if (turned && view !== from) { releaseScene(next); return; }
@@ -113,7 +120,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			scene = next;
 			opening = reopens;
 			if (place) { opened = true; view = bakedView = inPixels(next, place); } else bakedView = v;
-			stats.bakes++;
+			stats.bakes++; landed = true;
 			canvas.width = w; canvas.height = h;
 			dirty = true;
 			if (turned) { detach.rebase(); events.onFramed?.(!atHome()); }
@@ -126,7 +133,9 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 				whole = all; wholeKey = key;
 			}
 		} catch (e) {
-			if (!disposed && id === bakeId) events.onError?.(e instanceof Error ? e.message : String(e));
+			// Only a drawing that never got on screen «could not be opened»: a later bake that fails (the device turned, a zoom
+			// settled) leaves the picture there is, and the next one tries again.
+			if (!disposed && id === bakeId && first && !landed) events.onError?.(e instanceof Error ? e.message : String(e));
 		}
 	};
 	const bakeSoon = (ms: number) => { window.clearTimeout(timer); timer = window.setTimeout(bake, ms); };

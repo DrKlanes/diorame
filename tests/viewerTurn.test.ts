@@ -4,14 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiorProject } from '../src/components/strata/canvas/diorRender';
 
 const INK = { w: 2000, h: 1500 };
+// A device short of canvas memory: which bakes it refuses, and every one it was asked for.
+type Asked = { width: number; height: number; budget: number; whole: boolean };
+const device = { refuses: (_: Asked): boolean => false, asked: [] as Asked[] };
 vi.mock('../src/components/strata/canvas/diorRender', () => ({ stateOf: () => ({}) }));
 vi.mock('../src/components/strata/viewer/drawViewerFrame', () => ({ drawViewerFrame: () => {} }));
 vi.mock('../src/components/strata/viewer/viewerFxDraw', () => ({ createViewerFxRuntime: () => ({ due: () => false, frame: () => null, grunge: () => {}, dispose: () => {} }) }));
 vi.mock('../src/components/strata/viewer/bakeLayers', () => ({
 	refocus: (s: unknown) => s, releaseScene: () => {},
-	bakeScene: (_: unknown, o: { width: number; height: number }) => new Promise(resolve => setTimeout(() => resolve({
-		inkW: INK.w, inkH: INK.h, coverFit: Math.max(o.width / INK.w, o.height / INK.h), layers: [], background: '#fff', focalLength: 1,
-	}), 100)),
+	bakeScene: (_: unknown, o: Asked) => new Promise((resolve, reject) => setTimeout(() => {
+		device.asked.push(o);
+		if (device.refuses(o)) reject(new Error('no canvas')); else resolve({
+			inkW: INK.w, inkH: INK.h, coverFit: Math.max(o.width / INK.w, o.height / INK.h), layers: [], background: '#fff', focalLength: 1,
+		});
+	}, 100)),
 }));
 const { createViewerEngine, VIEWER_DEFAULTS } = await import('../src/components/strata/viewer/viewerEngine');
 
@@ -34,14 +40,15 @@ async function open() {
 		addEventListener: (t: string, f: (e: unknown) => void) => { on.set(t, f); },
 	};
 	let framed = false;
+	const errors: string[] = [];
 	const tilt = { reading: { eyeX: 0, eyeY: 0, screenAngle: 0 }, recentre: () => {} };
-	const engine = createViewerEngine(canvas as unknown as HTMLCanvasElement, tilt as never, VIEWER_DEFAULTS, { onFramed: f => { framed = f; } });
+	const engine = createViewerEngine(canvas as unknown as HTMLCanvasElement, tilt as never, VIEWER_DEFAULTS, { onFramed: f => { framed = f; }, onError: e => { errors.push(e); } });
 	engine.load({} as DiorProject, null, null, screen => (screen < 1 ? OPENS.up : OPENS.wide));
 	const rest = () => vi.advanceTimersByTimeAsync(2000);
 	await rest();
 	const finger = (type: string, id: number, x: number, y: number) => on.get(type)!({ type, pointerType: 'touch', pointerId: id, clientX: x, clientY: y, button: 0, buttons: 1 });
 	return {
-		engine, rest, finger, framed: () => framed,
+		engine, rest, finger, framed: () => framed, errors, size: () => ({ w: canvas.width, h: canvas.height }),
 		turn: (to: typeof UP) => { canvas.clientWidth = to.w; canvas.clientHeight = to.h; page.get('resize')!(); },
 		/** Into the bake of a turn: past the wait for the size to settle, before the bake lands. */
 		midBake: () => vi.advanceTimersByTimeAsync(300),
@@ -50,7 +57,7 @@ async function open() {
 }
 const close = (a: { zoom: number; x: number; y: number }, b: typeof a) => { for (const k of ['zoom', 'x', 'y'] as const) expect(a[k]).toBeCloseTo(b[k], 6); };
 
-beforeEach(() => { vi.useFakeTimers(); });
+beforeEach(() => { vi.useFakeTimers(); device.refuses = () => false; device.asked = []; });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('turning the device with the viewer open', () => {
@@ -106,5 +113,43 @@ describe('turning the device with the viewer open', () => {
 		v.finger('pointermove', 2, 251, 200);
 		expect(Math.abs(v.engine.view.zoom / before.zoom - 1)).toBeLessThan(0.02);
 		expect(Math.hypot(v.engine.view.x - before.x, v.engine.view.y - before.y)).toBeLessThan(15);
+	});
+});
+
+describe('a bake the device refuses (v3.31.64)', () => {
+	const MB = 1048576;
+
+	it('on a turn it is tried again with half the bytes, and the picture lands in the new shape without a word', async () => {
+		const v = await open();
+		device.asked = []; device.refuses = o => !o.whole && o.budget > 80 * MB;
+		v.turn(WIDE); await v.rest();
+		expect(device.asked.filter(o => !o.whole).map(o => o.budget / MB)).toEqual([160, 80]);
+		expect(v.size()).toEqual(WIDE); close(v.engine.framing, OPENS.wide);
+		expect(v.errors).toEqual([]);
+	});
+
+	it('refused down to the least, the turn keeps the picture there was and does not say the drawing could not be opened; the next turn tries again', async () => {
+		const v = await open();
+		device.asked = []; device.refuses = () => true;
+		v.turn(WIDE); await v.rest();
+		expect(device.asked.map(o => o.budget / MB)).toEqual([160, 80, 40]);
+		expect(v.size()).toEqual(UP); expect(v.errors).toEqual([]);
+		device.refuses = () => false;
+		v.turn(UP); await v.rest(); v.turn(WIDE); await v.rest();
+		expect(v.size()).toEqual(WIDE); close(v.engine.framing, OPENS.wide);
+	});
+
+	it('only the bake of the whole scene refused: the sharp one is on screen and nothing is said', async () => {
+		const v = await open();
+		device.refuses = o => o.whole;
+		v.turn(WIDE); await v.rest();
+		expect(v.size()).toEqual(WIDE); expect(v.errors).toEqual([]);
+	});
+
+	it('a drawing that never got on screen does say so, once, after the same tries', async () => {
+		device.refuses = () => true;
+		const v = await open();
+		expect(device.asked.map(o => o.budget / MB)).toEqual([160, 80, 40]);
+		expect(v.errors).toEqual(['no canvas']);
 	});
 });
