@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useStrata } from '../StrataContext';
+import { useStrataLive } from '../StrataContext';
 import { DiActionButton, DiPill, DiVSep, Ico, SHADOW, T, Z_INDEX, dk } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { framePlaneScale } from '../../../utils/formatFrame';
@@ -33,7 +33,7 @@ interface Props {
  * the centre); Enter or Esc end the edit.
  */
 export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch } = useStrataLive();
 	const { t } = useTranslation();
 	const [lock, setLock] = useState(true);
 	const [centre, setCentre] = useState(false);

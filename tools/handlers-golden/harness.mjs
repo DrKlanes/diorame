@@ -89,7 +89,7 @@ const rewriteImports = (source) => {
 		if (spec === './canvas/transformUtils') { out.push('const getLayerBoundingBox = __stubs.getLayerBoundingBox;'); continue; }
 		if (spec === './StrataContext') {
 			// The Provider pulls React in. The handlers only read the constant, which lives here.
-			if (!/^\{\s*useStrata\s*,\s*BASE_DEPTH_STEP\s*\}$/.test(clause)) throw new Error(`Unexpected import from StrataContext: ${clause}`);
+			if (!/^\{\s*useStrata(?:Live)?\s*,\s*BASE_DEPTH_STEP\s*\}$/.test(clause)) throw new Error(`Unexpected import from StrataContext: ${clause}`);
 			out.push(`import { BASE_DEPTH_STEP } from ${JSON.stringify(join(ROOT, 'src/constants/layers.ts'))};`);
 			continue;
 		}

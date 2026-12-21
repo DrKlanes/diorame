@@ -5,7 +5,7 @@ import { getAnimationFrames } from '../../../utils/animationFrames';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
-import type { AppState, Waypoint } from '../../../types/strataTypes';
+import type { AppState, UIState, Waypoint } from '../../../types/strataTypes';
 import type { Rect } from '../../../utils/formatFrame';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { takeAt, type OrbitTake } from './orbitTake';
@@ -92,14 +92,14 @@ export async function largestVideoLong(w: number, h: number, lo: number, hi: num
 }
 
 /** The flipbook sequence played once (ping-pong: forth and back without repeating the ends), as layer indices. */
-export function flipbookCycle(state: AppState): number[] {
+export function flipbookCycle(state: UIState): number[] {
 	const frames = getAnimationFrames(state);
 	if (state.animationPlaybackMode !== 'pingpong' || frames.length < 3) return frames;
 	return [...frames, ...frames.slice(1, -1).reverse()];
 }
 
 /** How many video frames: the duration, or `loops` whole flipbook cycles in animation mode. */
-export function videoFrameCount(state: AppState, fps: number, duration: number, loops: number): number {
+export function videoFrameCount(state: UIState, fps: number, duration: number, loops: number): number {
 	const cycle = state.isAnimationMode ? flipbookCycle(state) : [];
 	if (cycle.length > 0) return Math.max(1, Math.round(cycle.length * loops / state.animationFramerate * fps));
 	return Math.max(1, Math.round(duration * fps));

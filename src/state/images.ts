@@ -6,11 +6,11 @@ import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 import { MAX_IMAGES } from '../constants/imageImport';
 import { addLayer } from './layerNav';
 import { pushHistory, createSnapshot } from './history';
-import type { AppState, ImageAsset, Shape } from '../types/strataTypes';
+import type { AppState, ImageAsset, Shape, UIState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
 /** Whether a picture can come in: the active layer is empty, or there is room for one more layer. */
-export const canAddImage = (state: AppState): boolean =>
+export const canAddImage = (state: UIState): boolean =>
 	!state.shapes.some(s => s.zIndex === state.currentLayerIndex * -BASE_DEPTH_STEP) || state.totalLayers < MAX_LAYERS;
 
 /** One picture onto the drawing, without a history step: the active layer if empty, else a new layer on top. */

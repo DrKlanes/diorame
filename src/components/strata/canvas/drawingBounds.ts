@@ -1,6 +1,6 @@
 import { getLayerBoundingBox } from './transformUtils';
 import { DRAW_FOCAL_LENGTH, NEAR_CLIP } from '../../../constants/renderConstants';
-import type { AppState, Shape } from '../../../types/strataTypes';
+import type { Shape, UIState } from '../../../types/strataTypes';
 import type { Rect } from '../../../utils/formatFrame';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 
@@ -19,7 +19,7 @@ const MARGIN_MIN = 32;       // world units = px at zoom 1
  *   from the render.
  * getLayerBoundingBox measures the painted ink (erasers included), so the box is the drawing, not its points.
  */
-export function drawingBounds(state: AppState): Rect | null {
+export function drawingBounds(state: UIState): Rect | null {
 	const byZ = new Map<number, Shape[]>();
 	for (const s of state.shapes) {
 		if (!byZ.has(s.zIndex)) byZ.set(s.zIndex, []);

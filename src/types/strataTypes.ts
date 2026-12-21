@@ -394,3 +394,7 @@ export interface AppState {
   animationExportLoops: number;          // Number of complete loops to record in video export (1 | 3 | 6)
   gifExportScale: number;                // GIF export resolution scale: 1 | 0.5 | 0.25
 }
+
+/** The state without the drawing view (zoom and pan): what useStrata() gives the interface, which is not repainted when
+ *  only the view moves. A function that takes it cannot read the view; one that does asks for AppState. */
+export type UIState = Omit<AppState, 'drawingZoom' | 'drawingPan'>;

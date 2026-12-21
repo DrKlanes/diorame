@@ -25,7 +25,7 @@ type Choice = FormatType | 'free';
  * orientation and «Quitar»; since v3.29.17 the gate sits where DRAW draws the frame, so the whole menu works as in DRAW.
  */
 export function FormatPill() {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const { dark } = useTheme();
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
@@ -39,7 +39,7 @@ export function FormatPill() {
 		const stage = formatGateApplies(state) ? gateStage() : null;
 		const vw = stage ? stage.width : state.viewportSize.w;
 		const vh = stage ? stage.height : state.viewportSize.h;
-		const fv = frameViewOf(state); // in Plana, DRAW's view it keeps (v3.29.22)
+		const fv = frameViewOf(getState()); // in Plana, DRAW's view it keeps (v3.29.22)
 		return toFramePlane(visibleWorldRect(fv.zoom, fv.pan, vw, vh),
 			state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z, state.isAnimationMode); // CINEMA: DRAW's camera (flat view v3.26.77, 3D v3.29.10)
 	};

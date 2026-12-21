@@ -3,14 +3,14 @@ import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { isLayerEmpty } from './animationFrames';
 import { bakeTextTransform } from './textTransform';
 import { resolveLayerBrush, withInkSeed } from './layerBrush';
-import type { AppState, HistorySnapshot, LayerGradParams, Point, Shape } from '../types/strataTypes';
+import type { AppState, UIState, HistorySnapshot, LayerGradParams, Point, Shape } from '../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../constants/layers';
 
 const zOf = (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP;
 const layerOf = (shape: Shape) => Math.round(shape.zIndex / -BASE_DEPTH_STEP);
 
 /** Same guards for the button, the shortcut and the reducer. An open text session blocks: it is never committed for the user. */
-export const canMergeDown = (state: AppState): boolean => {
+export const canMergeDown = (state: UIState): boolean => {
 	const i = state.currentLayerIndex;
 	return i > 0
 		&& !isLayerEmpty(state, i)
@@ -27,7 +27,7 @@ const sameGradient = (a: LayerGradParams | undefined, b: LayerGradParams | undef
 };
 
 /** The merged layer takes the render mode of the one below: true when that repaints the upper layer's ink. */
-export const mergeChangesGradient = (state: AppState): boolean => {
+export const mergeChangesGradient = (state: UIState): boolean => {
 	const a = state.currentLayerIndex, b = a - 1;
 	const modeA = state.layerRenderModes[a] || 'flat', modeB = state.layerRenderModes[b] || 'flat';
 	return modeA !== modeB || (modeA === 'grad' && !sameGradient(state.layerGradParams[a], state.layerGradParams[b]));

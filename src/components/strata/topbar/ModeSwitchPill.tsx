@@ -11,7 +11,7 @@ import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 
 export function ModeSwitchPill({ dark }: { dark: boolean }) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	const room = useTopBarRoom();   // upright tablets: fewer words, so the bar fits (v3.31.26)
 	const isDrawing    = state.mode === 'drawing';
@@ -46,7 +46,7 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 			{/* «Diorama» (v3.31.25): the drawing as it is now, in the viewer. On a computer too (v3.31.43): there the mouse looks. */}
 			<DiActionButton
 				name="tablet"
-				onClick={() => setViewerOpen(true, buildAutosaveData(state), viewerLens({ drawing: state.mode === 'drawing', cinematicType: state.cinematicType, focalLength: state.focalLength }))}
+				onClick={() => setViewerOpen(true, buildAutosaveData(getState()), viewerLens({ drawing: state.mode === 'drawing', cinematicType: state.cinematicType, focalLength: state.focalLength }))}
 				dark={dark}
 				label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
 				tooltip={t(isTouchDevice() ? 'topbar.mode.dioramaTooltip' : 'topbar.mode.dioramaTooltipDesktop')}

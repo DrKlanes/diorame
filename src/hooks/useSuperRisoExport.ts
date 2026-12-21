@@ -13,10 +13,11 @@ import { renderProjectThumbnail } from '../components/strata/canvas/projectThumb
 // Export › Super Riso ↗ (v3.23.0). The drawing leaves as a .dior built in memory like "Save" builds it (same payload,
 // same meta), without writing a file, bumping the version or touching the linked file; with the DRAW view on screen.
 export function useSuperRisoExport() {
-	const { state } = useStrata();
+	const { state, getState } = useStrata();
 	const { t, language } = useTranslation();
 
 	return useCallback(() => {
+		const full = getState(); // with the DRAW view, as it is at the click
 		const canvas = document.querySelector('[data-drawing-canvas]');
 		const box = canvas?.parentElement;
 		const w = box?.clientWidth || window.innerWidth;
@@ -35,14 +36,14 @@ export function useSuperRisoExport() {
 				shapeCount: state.shapes.length,
 				thumbnail: await renderProjectThumbnail(),
 			};
-			const blob = new Blob([JSON.stringify(buildDiorData(state, state.projectName, fileMeta))], { type: DIOR_MIME });
+			const blob = new Blob([JSON.stringify(buildDiorData(full, full.projectName, fileMeta))], { type: DIOR_MIME });
 			// frameOf's coordinates are those of the file as the Lab reads it: measure the serialized copy, not the live state.
 			const { frameOf } = await import('../components/strata/canvas/diorRender');
 			try { frameOf(JSON.parse(await blob.text())); } catch (err) { empty = true; throw err; }
 			// The Lab opens on the frame (v3.25.7) or on the view. The Lab renders with the camera at 0, so drawView is in
 			// layer 0's plane (v3.25.28): the rectangle seen from the active layer, divided by layer 0's scale from that
 			// camera. For the frame this is format.rect itself (outside animation); the protocol does not change.
-			const seen = state.format ? frameInView(state.format, state.camera.z, state.isAnimationMode) : visibleDrawView(state, w, h);
+			const seen = state.format ? frameInView(state.format, state.camera.z, state.isAnimationMode) : visibleDrawView(full, w, h);
 			return { blob, name: filename, drawView: scaleRect(seen, 1 / layer0Scale(state.camera.z)) };
 		}, language);
 		// A cold Lab takes several seconds to start (superRisoBridge.ts, READY_MS): say that something is happening.
@@ -60,10 +61,10 @@ export function useSuperRisoExport() {
 						if (payload) { downloadBlob(payload.blob, filename); return; }
 						// Nothing was ready when the window failed: build the file now.
 						const meta: DiorFileMeta = { formatVersion: DIOR_FORMAT_VERSION, ...state.projectMeta, shapeCount: state.shapes.length, thumbnail: null };
-						downloadBlob(new Blob([JSON.stringify(buildDiorData(state, state.projectName, meta))], { type: DIOR_MIME }), filename);
+						downloadBlob(new Blob([JSON.stringify(buildDiorData(full, full.projectName, meta))], { type: DIOR_MIME }), filename);
 					},
 				},
 			});
 		});
-	}, [state, t, language]);
+	}, [state, getState, t, language]);
 }

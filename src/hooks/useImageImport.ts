@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner@2.0.3';
 import { useStrata } from '../components/strata/StrataContext';
 import { useTranslation } from '../i18n/useTranslation';
@@ -41,14 +41,12 @@ function roomFor(s: AppState): { images: number; layers: number } {
  * a PSD, whose top-level layers and groups come in as pictures in register (utils/psdCompose.ts); more than 10 → warning.
  */
 export function useImageImport() {
-	const { state, dispatch } = useStrata();
+	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
-	const stateRef = useRef(state);
-	stateRef.current = state;
 
 	/** Adds the pictures, bottom first, in one undo step. `doc`: the source document they share (PSD). */
 	const place = useCallback((pics: Pic[], boxes: Box[] | null, doc: { w: number; h: number } | null) => {
-		const s = stateRef.current;
+		const s = getState();
 		// Centre of the view on the picture's layer plane (the camera sits on the active layer: scale 1 there). All the
 		// pictures of one import share the scale, so layers exported at one size (or a PSD's) stay in register.
 		const zoom = s.drawingZoom || 1;
@@ -78,7 +76,7 @@ export function useImageImport() {
 	}, [dispatch]);
 
 	const importPsd = useCallback(async (file: File) => {
-		const room = roomFor(stateRef.current);
+		const room = roomFor(getState());
 		const wait = startCanvasWait({ title: 'viewport.psd.title', hint: 'viewport.psd.hint' });
 		const reader = await import('../utils/imageImport');
 		const out = await readPsdFile(file).catch(() => ({ kind: 'read' as const }));
@@ -130,7 +128,7 @@ export function useImageImport() {
 	}, [place, t]);
 
 	const importPictures = useCallback(async (files: readonly File[]) => {
-		const s0 = stateRef.current;
+		const s0 = getState();
 		if (s0.isExporting || files.length === 0) return;
 		const room = roomFor(s0);
 		if (room.images <= 0) {

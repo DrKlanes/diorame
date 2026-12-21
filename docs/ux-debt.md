@@ -1132,6 +1132,13 @@ Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la propor
 
 ### Caché de capas en el bucle vivo (núcleo, GO explícito)
 DRAW repinta todas las formas de todas las capas visibles en cada rAF que no esté en reposo. El coste va con los **puntos** (≈ 80 ns/punto en escritorio antes de 3.25.6; −30–40 % después). Con trazos de pincel sintéticos (~235 puntos) 2 000 trazos no llegan a 50 fps ni en escritorio. Queda una salida: **caché de capas no activas** en bitmap (al dibujar solo se repinta la activa; pan/zoom invalidan). El timelapse ya tiene su caché por capa, pero es del export, no del bucle vivo. Pendiente: números del iPad con `?perf=1` y un dibujo real.
+**Medido el 21 dic 2026** (Chrome, CPU ×4 más lenta, 1366×1024; prototipo que guarda en bitmap las capas de encima y de debajo y lo ya pintado de la activa): el trazo pasa de 28–31 a 56–58 fps con 10 capas y 600 trazos, de 42 a 58 en la escena de ejemplo y de 53 a 58 con 5 capas. No mejora deshacer, cambiar de capa ni el pan. En escritorio sin frenar ya va a 60 fps en todos los casos. El prototipo no se comparó al píxel. El otro coste del pan (la interfaz) se cerró en v3.31.67.
+
+### Trazo rápido: un punto por frame (eventos coalescidos sin usar)
+El lienzo guarda un punto por `pointermove`; el navegador junta los demás del mismo frame y se pierden. Medido el 21 dic 2026 (lápiz simulado a 240 Hz): un zigzag rápido pierde las puntas, hasta 12 px a 3 idas y vueltas por segundo y hasta 30 px a 5; con `getCoalescedEvents()` se queda en 2 y 6 px. A cambio, ~3,5 veces más puntos por trazo rápido, y puede cambiar el aspecto de Ink y Blob: lo juzga Moisés. Toca los manejadores del lienzo; mejor después de la caché de capas.
+
+### Pantallas de 144 Hz: DRAW dibuja a 72 fps (núcleo, GO explícito)
+`RENDER_THROTTLE_MS` = 8 salta uno de cada dos frames cuando duran 6,9 ms. Medido el 21 dic 2026 con reloj simulado: 144 Hz → 72 fps, 120 Hz → 118, 60 Hz → 60.
 
 ### Un `.dior` de sesión larga puede pasar del límite de apertura
 Con contornos en float completo, 5 000 trazos de pincel sintéticos pesaban ~66 MB; abrir rechaza > 50 MB. [POR CONFIRMAR con un archivo real.]

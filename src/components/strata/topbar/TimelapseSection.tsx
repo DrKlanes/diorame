@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
-import { useStrata } from '../StrataContext';
+import { useStrataLive } from '../StrataContext';
 import { ExportPrimary } from './exportConfigParts';
 import { ExportGroupHeader } from './exportMenuParts';
 import { useTranslation } from '../../../i18n';
@@ -46,7 +46,7 @@ interface TimelapseSectionProps {
  * by a short note.
  */
 export function TimelapseSection({ dark, open, framing, onFraming, close }: TimelapseSectionProps) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch } = useStrataLive();
 	const { t, language } = useTranslation();
 	const [prefs, setPrefs] = useState<Prefs>(readPrefs);
 	const update = (p: Partial<Prefs>) => setPrefs(prev => { const next = { ...prev, ...p }; savePrefs(next); return next; });

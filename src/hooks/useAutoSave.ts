@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useStrata } from '../components/strata/StrataContext';
+import { useStrata, type AppState } from '../components/strata/StrataContext';
 import { buildAutosaveData } from '../utils/diorPayload';
 import { writeAutosave } from '../utils/autosaveImages';
 
@@ -17,13 +17,9 @@ const WHEEL_GESTURE_MS = 300;
 const POINTER_MAX_AGE_MS = 30 * 1000;
 
 export function useAutoSave() {
-	const { state } = useStrata();
-
-	// Ref al state siempre actualizado, sin causar re-creación del interval
-	const stateRef = useRef(state);
-	useEffect(() => {
-		stateRef.current = state;
-	}, [state]);
+	// `state` only starts the debounce below. What is written comes from getState(), always the latest and with the
+	// drawing view. Moving only the view does not start the debounce: the interval and the hide / close write it.
+	const { state, getState } = useStrata();
 
 	// Bandera para suspender el autosave temporalmente (e.g., durante restore)
 	const suspendedRef = useRef(false);
@@ -64,19 +60,19 @@ export function useAutoSave() {
 	const gestureActive = () => {
 		const now = performance.now();
 		for (const [id, t] of pointersRef.current) if (now - t > POINTER_MAX_AGE_MS) pointersRef.current.delete(id);
-		return stateRef.current.isDrawing || pointersRef.current.size > 0 || touchesRef.current > 0
+		return getState().isDrawing || pointersRef.current.size > 0 || touchesRef.current > 0
 			|| now - lastWheelRef.current < WHEEL_GESTURE_MS;
 	};
 
 	// Último estado escrito: el debounce, el interval y el volcado al ocultar no repiten una escritura idéntica.
-	const lastWrittenRef = useRef<typeof state | null>(null);
+	const lastWrittenRef = useRef<AppState | null>(null);
 
 	// Escribe el estado actual si hay cambios sin guardar. Estable: solo lee refs.
 	const saveNowRef = useRef(async () => {});
 	saveNowRef.current = async () => {
 		if (suspendedRef.current) return;
 
-		const currentState = stateRef.current;
+		const currentState = getState();
 		if (!currentState.isDirty || currentState === lastWrittenRef.current) return;
 
 		// One list of fields for the .dior and the autosave (utils/diorPayload.ts, v3.26.19).

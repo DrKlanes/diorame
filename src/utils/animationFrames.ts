@@ -1,4 +1,4 @@
-import type { AppState } from '../types/strataTypes';
+import type { UIState } from '../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../constants/layers';
 
 /**
@@ -7,7 +7,7 @@ import { BASE_DEPTH_STEP } from '../constants/layers';
  * Uses the same shape-to-layer association as the reducer:
  *   s.zIndex === layerIndex * -BASE_DEPTH_STEP
  */
-export function isLayerEmpty(state: AppState, layerIndex: number): boolean {
+export function isLayerEmpty(state: UIState, layerIndex: number): boolean {
 	const z = layerIndex * -BASE_DEPTH_STEP;
 	return !state.shapes.some(s => s.zIndex === z && !s.isEraser);
 }
@@ -20,7 +20,7 @@ export function isLayerEmpty(state: AppState, layerIndex: number): boolean {
  * Skips hidden layers (state.hiddenLayers is number[]).
  * Returns indices in ascending order (layer 0 first = frame 1 first).
  */
-export function getAnimationFrames(state: AppState): number[] {
+export function getAnimationFrames(state: UIState): number[] {
 	const frames: number[] = [];
 	for (let i = 0; i < state.totalLayers; i++) {
 		if (!isLayerEmpty(state, i) && !state.hiddenLayers.includes(i) && !state.locked3DLayers.includes(i)) {
@@ -50,7 +50,7 @@ export function getAnimationFrames(state: AppState): number[] {
  *   - Empty layer after last frame  → prev: last frame, next: null.
  *   - Current layer is the only frame → prev/next both null.
  */
-export function getOnionGhostZs(state: AppState): { prev: number | null; next: number | null } {
+export function getOnionGhostZs(state: UIState): { prev: number | null; next: number | null } {
 	const frames = getAnimationFrames(state);
 	if (frames.length === 0) return { prev: null, next: null };
 

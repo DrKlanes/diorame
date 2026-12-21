@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useStrata, BASE_DEPTH_STEP } from './StrataContext';
+import { useStrataLive, BASE_DEPTH_STEP } from './StrataContext';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useSpacePan } from '../../hooks/useSpacePan';
@@ -50,7 +50,7 @@ export const StrataCanvas = () => {
 	// Outside the 3D Formato gate: the scene without FX, veiled (v3.29.17, canvas/gateBackdrop.ts).
 	const backdropRef = useRef<HTMLCanvasElement>(null);
 	const canvasRectRef = useRef<DOMRect | null>(null);
-	const { state, dispatch } = useStrata();
+	const { state, dispatch } = useStrataLive();
 	// Formato in CINEMA's 3D presets (v3.29.10): the container is sized to the format gate (utils/formatGate.ts).
 	const formatGateStyle = useFormatGate(containerRef, state, dispatch);
 	const { t } = useTranslation();

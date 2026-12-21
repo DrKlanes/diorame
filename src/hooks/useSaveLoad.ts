@@ -23,7 +23,7 @@ import { recordRecent, recentsAvailable } from '../utils/galleryRecents';
 import { GALLERY_MAX_BYTES } from '../utils/diorThumbCore';
 
 export function useSaveLoad() {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const stateRef = useRef(state);
@@ -34,6 +34,7 @@ export function useSaveLoad() {
 	// rename: new name = new file, the original is never touched). Elsewhere: a download named "<name> (<date time>).dior".
 	const performSave = useCallback(async (intent: 'save' | 'saveAs', requestedName: string) => {
 		let name = requestedName;
+		const full = getState(); // with the drawing view: the file keeps the window CINEMA shows (cinemaWindow)
 		const meta = state.projectMeta;
 		let handle: ProjectFileHandle | null = null;
 		if (canOverwriteFiles()) {
@@ -62,7 +63,7 @@ export function useSaveLoad() {
 			shapeCount: state.shapes.length,
 			thumbnail: await renderProjectThumbnail(),
 		};
-		const data = buildDiorData(state, name, fileMeta);
+		const data = buildDiorData(full, name, fileMeta);
 		try {
 			const blob = new Blob([JSON.stringify(data)], { type: DIOR_MIME });
 			let filename: string;
@@ -88,7 +89,7 @@ export function useSaveLoad() {
 			if (handle) setProjectFileLink(meta.projectId, null);
 			toast.error(t('toast.save.errorTitle'), { description: t('common.pleaseRetry') });
 		}
-	}, [state, dispatch, t]);
+	}, [state, dispatch, getState, t]);
 
 	// Before writing: an empty canvas asks first, and a drawing without a name gets one.
 	const startSave = useCallback((intent: 'save' | 'saveAs', emptyConfirmed = false) => {
