@@ -14,6 +14,7 @@ import type { Waypoint } from '../../../types/strataTypes';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { frameInView } from '../../../utils/formatFrame';
 import type { OrbitTake } from './orbitTake';
+import { socialVideoFactor, socialVideoSize } from '../../../utils/socialExport';
 
 type TFunction = (key: string, params?: TranslationParams) => string;
 
@@ -57,8 +58,11 @@ export async function exportAsCinemaVideo(
 		// «Encuadre: Formato» (flat view only: in the 3D presets the canvas already is the format gate, formatGate.ts).
 		const s = options.state;
 		const rect = request.framing === 'format' && isFlatView(s) && s.format ? frameInView(s.format, flatViewCamera(s).z, s.isAnimationMode) : undefined;
-		const k = request.pixelFactor;
-		const size = k ? pixelVideoSize(rect ? rect.w : options.w, rect ? rect.h : options.h, k)
+		const w = rect ? rect.w : options.w, h = rect ? rect.h : options.h;
+		const social = request.quality === 'social';
+		const k = request.pixelFactor && social ? socialVideoFactor(w, h) : request.pixelFactor;
+		const size = k ? pixelVideoSize(w, h, k)
+			: social ? socialVideoSize(w, h)
 			: rect ? videoSize(rect.w, rect.h, request.long) : videoSize(options.w, options.h, request.long);
 		timelapseProgress.start(controller, 'video');
 		lock = await keepScreenAwake();
@@ -81,7 +85,8 @@ export async function exportAsCinemaVideo(
 		downloadBlob(blob, `${projectFileStem(displayName)}.mp4`);
 		exportSuccessToast(t, t('toast.export.video.successTitle'), t('toast.export.video.successDesc'), 2500);
 		playSound('success');
-		analytics.exported(request.take ? 'video_take' : options.state.isAnimationMode ? 'video_animation' : 'video', options.state.mode);
+		const kind = request.take ? 'video_take' : options.state.isAnimationMode ? 'video_animation' : 'video';
+		analytics.exported(social ? `${kind}_social` : kind, options.state.mode);
 	} catch (e) {
 		if (e instanceof DOMException && e.name === 'AbortError') {
 			toast(t('toast.export.video.canceled'), { duration: 2000 });

@@ -29,17 +29,19 @@ export const renderRectSnapshot = (
 	width: number,
 	height: number,
 	background: ExportBackground,
-): HTMLCanvasElement => createRectSession(options, r, width, height, background).render();
+	scale?: number,
+): HTMLCanvasElement => createRectSession(options, r, width, height, background, scale).render();
 
-/** The same rectangle rendered many times into the same canvases (v3.25.17, timelapse). */
+/** The same rectangle rendered many times into the same canvases (v3.25.17, timelapse). `S`: the exact scale of a whole-factor
+ *  pixel-art size (v3.31.73, «Redes»), which width / r.w misses by the fraction of a pixel cut off. */
 export const createRectSession = (
 	options: AnimationExportRenderOptions,
 	r: Rect,
 	width: number,
 	height: number,
 	background: ExportBackground,
+	S = width / r.w,
 ): DrawSnapshotSession => {
-	const S = width / r.w;
 	const w = (width + 0.5) / S;
 	const h = (height + 0.5) / S;
 	return createDrawSnapshotSession({

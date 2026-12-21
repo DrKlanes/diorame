@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
-import { setNextPNGQuality, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
+import { setNextPNGQuality, type CaptureQuality, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import { framePresets, presetFits, viewSnapshotSize } from '../../../utils/formatExport';
+import { flatExportState } from '../../../utils/formatGate';
+import { frameInView } from '../../../utils/formatFrame';
+import { flatViewCamera } from '../../../utils/flatView';
+import { fitsInstagram, socialImage } from '../../../utils/socialExport';
 import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader } from './exportMenuParts';
 import { ExportHelper, ExportPrimary, ExportSizeList, type SizeItem } from './exportConfigParts';
@@ -16,8 +20,8 @@ const readSizes = (): Record<string, string> => {
 
 interface FlatCaptureSectionProps {
 	dark: boolean;
-	/** Vista: device / HQ — ExportPill's handler. */
-	onViewCapture: (quality: 'device' | 'hq') => void;
+	/** Vista: device / HQ / Redes — ExportPill's handler. */
+	onViewCapture: (quality: CaptureQuality) => void;
 	close: () => void;
 }
 
@@ -28,7 +32,7 @@ interface FlatCaptureSectionProps {
  * stay in DRAW. Sizes are remembered under the same key as DRAW's, as `flat:<framing>`.
  */
 export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSectionProps) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	const format = state.format;
 	const [framing, setFraming] = useState<FlatFraming>('format');
@@ -42,8 +46,8 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 		return next;
 	});
 
-	const handleFormatCapture = (width: number, height: number) => {
-		setNextPNGQuality('device');
+	const handleFormatCapture = (width: number, height: number, quality: CaptureQuality = 'device') => {
+		setNextPNGQuality(quality);
 		setNextPNGFormatSize({ width, height });
 		setNextPNGDrawingLongSide(null);
 		setNextPNGLayersZip(false);
@@ -71,8 +75,20 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 			options.push({ id: q, label, size: `${vs.width} × ${vs.height} px`, disabled: false, title: label, description: '', run: () => onViewCapture(q) });
 		}
 	}
+	// «Redes» (v3.31.73), last so the default stays: the same framing as a JPEG of up to 1440 px (utils/socialExport.ts).
+	const seen = flatExportState(getState());
+	const seenBox = mode === 'format' && seen.format ? frameInView(seen.format, flatViewCamera(seen).z, seen.isAnimationMode) : state.viewportSize;
+	if (seenBox.w > 0 && seenBox.h > 0) {
+		const s = socialImage(seenBox.w, seenBox.h, state.fxMasterEnabled && state.postProcessingEnabled.pixelArt);
+		const size = `${s.width} × ${s.height} px`;
+		options.push({
+			id: 'social', label: t('topbar.export.social'), size, disabled: false, title: t('topbar.export.social'), description: t('topbar.snapshot.summaryJpg', { size }),
+			run: () => (mode === 'format' ? handleFormatCapture(s.width, s.height, 'social') : onViewCapture('social')),
+		});
+	}
 	const chosen = options.find(o => o.id === sizePrefs[sizeKey] && !o.disabled) ?? options.find(o => !o.disabled) ?? null;
-	const summary = chosen ? t('topbar.snapshot.summaryPng', { size: chosen.size, bg: t('topbar.snapshot.bg.paper').toLowerCase() }) : '';
+	const isSocial = chosen?.id === 'social';
+	const summary = isSocial ? t('topbar.snapshot.summaryJpg', { size: chosen!.size }) : chosen ? t('topbar.snapshot.summaryPng', { size: chosen.size, bg: t('topbar.snapshot.bg.paper').toLowerCase() }) : '';
 	const tooBigNotes = options.filter(o => o.disabled).map(o => t('topbar.snapshot.tooBigSize', { size: o.label }));
 
 	return (
@@ -105,9 +121,10 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 						small
 					/>
 				</div>}
+			{isSocial && !fitsInstagram(seenBox.w, seenBox.h, 'image') && <ExportHelper dark={dark}>{t('topbar.snapshot.socialAspect')}</ExportHelper>}
 			{tooBigNotes.map(n => <ExportHelper key={n} dark={dark}>{n}</ExportHelper>)}
 			<ExportPrimary
-				label={t('topbar.export.png')}
+				label={t(isSocial ? 'topbar.export.jpg' : 'topbar.export.png')}
 				summary={summary}
 				disabled={!chosen}
 				dark={dark}

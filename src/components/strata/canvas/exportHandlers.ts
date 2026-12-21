@@ -14,14 +14,18 @@ import { drawingBounds } from './drawingBounds';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { canvasFits, sizeForLongSide, viewScale, MAX_DIMENSION } from '../../../utils/formatExport';
 import { pauseLiveViewForEncode } from './idleGuard';
+import { frameInView } from '../../../utils/formatFrame';
+import { socialImage, socialJpeg } from '../../../utils/socialExport';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { AppMode, ExportBackground } from '../../../types/strataTypes';
 
 // ─── PNG Export quality singleton ────────────────────────────────────────────────────────
 // Set from UI before triggering REQUEST_EXPORT. Reset to 'device' after each export.
-let _nextPNGQuality: 'device' | 'hq' = 'device';
+// 'social' (v3.31.73, CINEMA only): «Redes», a JPEG up to 1440 px wide with the framing on screen (utils/socialExport.ts).
+export type CaptureQuality = 'device' | 'hq' | 'social';
+let _nextPNGQuality: CaptureQuality = 'device';
 
-export function setNextPNGQuality(quality: 'device' | 'hq'): void {
+export function setNextPNGQuality(quality: CaptureQuality): void {
 	_nextPNGQuality = quality;
 }
 
@@ -81,6 +85,7 @@ const hqScale = (options: AnimationExportRenderOptions): number => viewScale(opt
  * CINEMA —
  * device: upscales the live canvas to device pixels (legacy behavior, unchanged).
  * hq:     re-renders the whole scene at 2× through the pipeline (true detail).
+ * social: the same re-render at the scale of «Redes», saved as a JPEG (v3.31.73; the flat view too, both framings).
  * DRAW —  always a re-render (see renderDrawSnapshot): device = ×1, hq = ×2, same framing,
  *         with the background chosen via setNextPNGBackground.
  * Flat front view (CINEMA «Plana», v3.26.75) — DRAW's framings Vista and Formato, re-rendered like DRAW (the live
@@ -106,6 +111,10 @@ export const exportAsPNG = (
 	_nextPNGLayersZip = false;
 	const isDraw = options.state.mode === 'drawing';
 	const isFlat = isFlatView(options.state);
+	const social = quality === 'social';
+	const isPixel = options.state.fxMasterEnabled && options.state.postProcessingEnabled.pixelArt;
+	const socialSize = socialImage(options.w, options.h, isPixel);
+	const socialView = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => ({ ...o, w: (socialSize.width + 0.5) / socialSize.scale, h: (socialSize.height + 0.5) / socialSize.scale });
 	const format = (isDraw || isFlat) && formatSize ? options.state.format : null;
 	// The flat view frames through DRAW's camera; the snapshot's camera is the CINEMA tick's.
 	const framed = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => (isFlat ? { ...o, camera: flatViewCamera(o.state) } : o);
@@ -124,13 +133,17 @@ export const exportAsPNG = (
 			const size = sizeForLongSide(box, drawingLong);
 			if (!canvasFits(size.width, size.height)) throw new Error(`canvas ${size.width}×${size.height} too big for this device`);
 			renderDraw = (o, bg) => renderRectSnapshot(o, box, size.width, size.height, bg);
+		} else if (format && social) {
+			const r = frameInView(format, flatViewCamera(options.state).z, options.state.isAnimationMode);
+			const s = socialImage(r.w, r.h, isPixel);
+			renderDraw = (o, bg) => renderRectSnapshot(framed(o), r, s.width, s.height, bg, s.scale);
 		} else if (format && formatSize) {
 			// The device may refuse a canvas this big (it comes back blank): say so instead of saving an empty PNG.
 			if (!canvasFits(formatSize.width, formatSize.height)) throw new Error(`canvas ${formatSize.width}×${formatSize.height} too big for this device`);
 			renderDraw = (o, bg) => renderFormatSnapshot(framed(o), format, formatSize.width, formatSize.height, bg);
 		} else if (isDraw || isFlat) {
 			const scale = quality === 'hq' ? hqScale(options) : 1;
-			renderDraw = (o, bg) => renderDrawSnapshot(o, scale, bg);
+			renderDraw = (o, bg) => (social ? renderDrawSnapshot(socialView(o), socialSize.scale, bg) : renderDrawSnapshot(o, scale, bg));
 		}
 		const displayName = projectName === UNTITLED_PROJECT_SENTINEL
 			? t('topbar.file.untitledProject')
@@ -149,6 +162,8 @@ export const exportAsPNG = (
 		}
 		if (renderDraw) {
 			src = renderDraw(options, isFlat ? 'paper' : background);
+		} else if (social) {
+			src = renderSnapshotAtScale(socialView(options), socialSize.scale);
 		} else if (quality === 'hq') {
 			// True 2× re-render. Clamp so the physical size never exceeds MAX_DIMENSION.
 			let scale = 2;
@@ -179,7 +194,7 @@ export const exportAsPNG = (
 		// downloads of large data: URLs. Toasts and onFinish resolve in the callback.
 		// The live view stops painting until the blob is back (idleGuard.ts): the encoder runs in idle time.
 		resumeLiveView = pauseLiveViewForEncode();
-		src.toBlob((blob) => {
+		const save = (blob: Blob | null) => {
 			resumeLiveView();
 			if (!blob) {
 				console.error("Export PNG failed: toBlob returned null");
@@ -190,12 +205,14 @@ export const exportAsPNG = (
 				onFinish();
 				return;
 			}
-			downloadBlob(blob, `${sanitizedName}-${Date.now()}.png`);
-			exportSuccessToast(t, t('toast.export.snapshot.successTitle'), t('toast.export.snapshot.successDesc'), 2000);
+			downloadBlob(blob, `${sanitizedName}-${Date.now()}.${social ? 'jpg' : 'png'}`);
+			exportSuccessToast(t, t('toast.export.snapshot.successTitle'), t(social ? 'toast.export.snapshot.successDescJpg' : 'toast.export.snapshot.successDesc'), 2000);
 			playSound('success');
-			analytics.exported(isDraw && drawingLong ? 'png_drawing' : format ? 'png_format' : quality === 'hq' ? 'png_hq' : 'png', options.state.mode, isDraw ? background : undefined);
+			analytics.exported(social ? 'jpg_social' : isDraw && drawingLong ? 'png_drawing' : format ? 'png_format' : quality === 'hq' ? 'png_hq' : 'png', options.state.mode, isDraw ? background : undefined);
 			onFinish();
-		}, 'image/png');
+		};
+		if (social) socialJpeg(src).then(save);
+		else src.toBlob(save, 'image/png');
 	} catch (e) {
 		resumeLiveView();
 		console.error("Export PNG failed", e);

@@ -11,6 +11,8 @@ import { setNextRecordingSeconds } from '../canvas/exportHandlers';
 import { largestVideoLong, pixelVideoSize, videoFrameCount, videoSize, PIXEL_VIDEO_FACTORS, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoQuality, type VideoStart } from '../canvas/cinemaVideo';
 import { timelapseCodec } from '../canvas/timelapseEncode';
 import { isTouchDevice } from '../../../utils/formatExport';
+import { fitsInstagram, socialVideoFactor, socialVideoSize } from '../../../utils/socialExport';
+import { flatExportState } from '../../../utils/formatGate';
 import { toast } from 'sonner@2.0.3';
 import { orbitTake, isOrbitView, TAKE_MAX_SECONDS } from '../canvas/orbitTake';
 
@@ -32,7 +34,7 @@ const readPrefs = (): Prefs => {
 			start: p.start === 'now' ? 'now' : 'start',
 			fps: VIDEO_RATES.includes(p.fps) ? p.fps : d.fps,
 			long: longSides().includes(p.long) ? p.long : d.long,
-			quality: p.quality === 'max' ? 'max' : 'standard',
+			quality: p.quality === 'max' || p.quality === 'social' ? p.quality : 'standard',
 			factor: PIXEL_VIDEO_FACTORS.includes(p.factor) ? p.factor : d.factor,
 		};
 	} catch (_) { return d; }
@@ -46,7 +48,7 @@ const savePrefs = (p: Prefs) => { try { window.localStorage.setItem(PREFS_KEY, J
  * encoded, the section falls back to recording the live canvas (MediaRecorder) for the chosen length.
  */
 export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () => void }) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const { t, language } = useTranslation();
 	const [prefs, setPrefs] = useState<Prefs>(readPrefs);
 	const update = (p: Partial<Prefs>) => setPrefs(prev => { const next = { ...prev, ...p }; savePrefs(next); return next; });
@@ -71,17 +73,23 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		}
 		return longSides().map(long => ({ long, ...videoSize(w, h, long) }));
 	}, [w, h, isPixel]);
+	// «Redes» (v3.31.73): one size, computed as the export will (Plana's frame is what its camera shows in it).
+	const isSocial = prefs.quality === 'social';
+	const seen = flatExportState(getState());
+	const seenFrame = frame && seen.format ? frameInView(seen.format, flatViewCamera(seen).z, seen.isAnimationMode) : { w, h };
+	const socialFactor = isPixel ? socialVideoFactor(seenFrame.w, seenFrame.h) : undefined;
+	const socialSize = !(w > 0 && h > 0) ? null : socialFactor ? pixelVideoSize(seenFrame.w, seenFrame.h, socialFactor) : socialVideoSize(seenFrame.w, seenFrame.h);
 	const [support, setSupport] = useState<Record<string, boolean>>({});
 	const key = (s: { width: number; height: number }, fps: number) => `${s.width}x${s.height}@${fps}`;
 	useEffect(() => {
 		let alive = true;
-		for (const s of sizes) {
+		for (const s of isSocial && socialSize ? [...sizes, socialSize] : sizes) {
 			const k = key(s, prefs.fps);
 			if (support[k] !== undefined) continue;
 			timelapseCodec(s.width, s.height, prefs.fps).then(codec => { if (alive) setSupport(prev => ({ ...prev, [k]: codec !== null })); });
 		}
 		return () => { alive = false; };
-	}, [sizes, prefs.fps]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [sizes, prefs.fps, isSocial, socialSize?.width, socialSize?.height]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// v3.29.24: the largest choice that will not encode becomes «Máx.», the largest size this browser encodes with this aspect
 	// (H.264 caps a frame at ~9.4 Mpx: a 4:5 or 3:2 frame does not fit at 3840); any other that will not encode is disabled.
@@ -136,8 +144,9 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const picked = choices.find(s => s.long === chosenLong);
 	const searching = topFails && topMax === undefined;
 	const isTop = (c?: { long: number }) => !!c && !!top && c.long === top.long;
-	const chosen = picked && (works(picked) || (searching && isTop(picked))) ? picked : [...choices].reverse().find(c => works(c)) ?? picked ?? choices[choices.length - 1];
-	const sizeSegment = segment(t('topbar.timelapse.size'), choices.map(c => {
+	const regular = picked && (works(picked) || (searching && isTop(picked))) ? picked : [...choices].reverse().find(c => works(c)) ?? picked ?? choices[choices.length - 1];
+	const chosen = isSocial && socialSize ? { ...socialSize, long: socialFactor ?? Math.max(socialSize.width, socialSize.height), encodeLong: Math.max(socialSize.width, socialSize.height), isMax: false } : regular;
+	const sizeSegment = isSocial && chosen ? segment(t('topbar.timelapse.size'), [{ value: 'social', label: `${chosen.width} × ${chosen.height} px` }], 'social', () => {}) : segment(t('topbar.timelapse.size'), choices.map(c => {
 		const off = support[key(c, prefs.fps)] === false && !c.isMax && !(c === choices[choices.length - 1] && topMax === undefined);
 		if (isPixel) return { value: c.long, label: `×${c.long}`, disabled: off, tooltip: off ? t('topbar.timelapse.sizeUnsupported') : t('topbar.video.pixelFactor.tooltip', { size: `${c.width} × ${c.height}` }) };
 		return { value: c.long, label: c.isMax ? t('topbar.video.max') : `${c.long} px`, disabled: off, tooltip: c.isMax ? t('topbar.video.max.tooltip', { size: `${c.width} × ${c.height}` }) : off ? t('topbar.timelapse.sizeUnsupported') : undefined };
@@ -145,8 +154,9 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const qualitySegment = segment<VideoQuality>(t('topbar.video.quality'), [
 		{ value: 'standard', label: t('topbar.video.quality.standard'), tooltip: t('topbar.video.quality.standard.tooltip') },
 		{ value: 'max', label: t('topbar.video.quality.max'), tooltip: t('topbar.video.quality.max.tooltip') },
+		{ value: 'social', label: t('topbar.export.social'), tooltip: t('topbar.video.quality.social.tooltip') },
 	], prefs.quality, q => update({ quality: q }));
-	const ok = !chosen ? false : chosen.isMax ? true : searching && isTop(chosen) ? undefined : support[key(chosen, prefs.fps)];
+	const ok = !chosen ? false : chosen.isMax ? true : !isSocial && searching && isTop(chosen) ? undefined : support[key(chosen, prefs.fps)];
 	const seconds = (videoFrameCount(state, prefs.fps, prefs.duration, prefs.loops) / prefs.fps).toLocaleString(language, { maximumFractionDigits: 1 });
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
 	// «Grabar toma» (v3.31.0, canvas/orbitTake.ts): in the Free camera the clip is the artist's take, rendered when it stops.
@@ -200,6 +210,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 			{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
 			{sizeSegment}
 			{qualitySegment}
+			{isSocial && chosen && !fitsInstagram(chosen.width, chosen.height, 'video') && <ExportHelper dark={dark}>{t('topbar.video.socialAspect')}</ExportHelper>}
 			<ExportPrimary
 				label={t('topbar.export.video')}
 				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`

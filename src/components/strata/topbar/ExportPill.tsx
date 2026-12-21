@@ -5,7 +5,7 @@ import { useExportFlow } from '../../../hooks/useExportFlow';
 import { useSuperRisoExport } from '../../../hooks/useSuperRisoExport';
 import { DiSelectorPopover, DiSelectorOption } from '../popovers';
 import { ComplexSceneModalV2 } from '../modals/ComplexSceneModalV2';
-import { setNextPNGQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
+import { setNextPNGQuality, type CaptureQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
 // v3.25.12: the popover pieces and the DRAW «Captura» block live in their own files (no behaviour change).
@@ -15,6 +15,8 @@ import { FlatCaptureSection } from './FlatCaptureSection';
 import { TimelapseSection } from './TimelapseSection';
 import { CinemaVideoSection } from './CinemaVideoSection';
 import { isFlatView } from '../../../utils/flatView';
+import { fitsInstagram, socialImage } from '../../../utils/socialExport';
+import { ExportHelper } from './exportConfigParts';
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -43,6 +45,9 @@ export function ExportPill({ dark }: ExportPillProps) {
 
 	const isCinematic = state.mode === 'cinematic';
 	const isAnim = state.isAnimationMode;
+	// «Redes» of the 3D presets' «Captura» (v3.31.73): the view, which with Formato is the frame.
+	const view = state.viewportSize;
+	const social = socialImage(view.w || 1, view.h || 1, state.fxMasterEnabled && state.postProcessingEnabled.pixelArt);
 
 	const close = () => { setOpen(false); setSub(null); };
 	const toggleSub = (key: 'capture' | 'timelapse' | 'video' | 'gif') =>
@@ -59,7 +64,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 	};
 
 	// Snapshot: dispatch quality (+ DRAW background) then REQUEST_EXPORT png
-	const handleCapture = (quality: 'device' | 'hq') => {
+	const handleCapture = (quality: CaptureQuality) => {
 		setNextPNGQuality(quality);
 		setNextPNGFormatSize(null);
 		setNextPNGDrawingLongSide(null);
@@ -243,6 +248,8 @@ export function ExportPill({ dark }: ExportPillProps) {
 							<>
 								<DiSelectorOption title={t('topbar.snapshot.deviceSize')} onSelect={() => handleCapture('device')} />
 								<DiSelectorOption title={t('topbar.snapshot.highQuality')} onSelect={() => handleCapture('hq')} />
+								<DiSelectorOption title={t('topbar.export.social')} description={t('topbar.snapshot.summaryJpg', { size: `${social.width} × ${social.height} px` })} onSelect={() => handleCapture('social')} />
+								{!fitsInstagram(view.w, view.h, 'image') && <ExportHelper dark={dark}>{t('topbar.snapshot.socialAspect')}</ExportHelper>}
 							</>
 						)}
 
