@@ -239,7 +239,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 
 ## «Todas las capas» y «Encajar» en Mover (v3.31.72): lo que queda
 
-- **Sin probar en iPad ni con GPU real** [POR CONFIRMAR]. Medido solo en Chromium sin GPU: fluidez igual a la de un pan con 10 capas y 107.679 puntos. Al soltar, transformar esa escena tarda ~0,5 s en ese contenedor.
+- **Aprobado por Moisés en su PC (21 dic 2026). Sin probar en iPad** [POR CONFIRMAR]. Medido solo en Chromium sin GPU: fluidez igual a la de un pan con 10 capas y 107.679 puntos. Al soltar, transformar esa escena tarda ~0,5 s en ese contenedor.
 - **Memoria del historial.** Un paso de escena guarda una copia de todos los puntos (~8 MB estimados con 100.000 puntos), no de una capa. Con el tope de 50 pasos, una sesión entera de ajustes de escena sobre un dibujo enorme pesa en tablet. Si se nota: agrupar pasos seguidos o guardar la transformación en vez de los puntos.
 - **Escalar mucho y volver pierde lo mismo que en una capa:** los puntos se reescriben en cada gesto. Una imagen importada no pierde píxeles (solo se mueven sus esquinas).
 - **El velo del marco de Formato atenúa la parte de la caja que queda fuera del marco.** Ya pasaba con la caja de una capa; con la escena entera se ve más.
