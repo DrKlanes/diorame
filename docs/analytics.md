@@ -105,7 +105,7 @@ Los nombres de esta sección son los internos (`DioramEventMap`) y sus parámetr
 
 ### `artwork_exported` — valores de `format`
 
-Doce valores (v3.25.19). **Las variantes se separan a propósito**: PNG y MP4
+Los valores están en la tabla. **Las variantes se separan a propósito**: PNG y MP4
 tienen cada uno dos formas de invocarse que colapsaban en la misma fila, y eso
 cegaba justo lo que más interesa saber — si alguien usa la súper resolución, y
 si alguien llega al export de animación.
@@ -114,6 +114,9 @@ si alguien llega al export de animación.
 |---|---|---|
 | `png` | Captura a tamaño de pantalla (CINEMA: upscale a píxeles de dispositivo; DRAW desde v3.17.66: re-render del encuadre visible, «Vista» desde v3.25.7). Distinguir por `mode` | `canvas/exportHandlers.ts:181` |
 | `png_hq` | **Súper resolución ×2**: re-render real de la escena por el pipeline (CINEMA y, desde v3.17.66, DRAW; ver `mode`) | `canvas/exportHandlers.ts:181` |
+| `jpg_social` | Captura de CINEMA para «Redes»: JPG de hasta 1440 px de ancho (v3.31.73) | `canvas/exportHandlers.ts` |
+| `video`, `video_animation`, `video_take` | Vídeo de CINEMA fotograma a fotograma: la cámara, la animación de dibujos o «Grabar toma» (v3.29.9 y v3.31.0) | `canvas/cinemaVideoExport.ts` |
+| `video_social`, `video_animation_social`, `video_take_social` | Los mismos con la calidad «Redes» (v3.31.73). Estándar y Máxima no se distinguen | `canvas/cinemaVideoExport.ts` |
 | `png_format` | PNG de DRAW del marco de formato (A, 16:9, 4:3, 4:5, 1:1) a un tamaño de la lista, v3.25.7. Solo `mode: 'drawing'` | `canvas/exportHandlers.ts` |
 | `png_drawing` | PNG de DRAW «Dibujo completo» (la tinta de las capas visibles), v3.25.9. Solo `mode: 'drawing'` | `canvas/exportHandlers.ts` |
 | `png_layers_zip` | «Capas (ZIP)» de DRAW: un PNG transparente por capa, v3.25.11. `background` siempre `transparent` | `canvas/exportHandlers.ts` |

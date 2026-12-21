@@ -20,8 +20,12 @@ export const VIDEO_RATES: readonly number[] = [30, 60];
 export const VIDEO_LONG_SIDES: readonly number[] = [1280, 1920, 3840];
 export const VIDEO_LOOPS: readonly number[] = [1, 3, 6];
 
-/** «Calidad» (v3.30.11): «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate). */
-export type VideoQuality = 'standard' | 'max';
+/** «Calidad» (v3.30.11): «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate); «Redes»
+ * (v3.31.73), what Instagram takes: a fixed bitrate and the size of utils/socialExport.ts. */
+export type VideoQuality = 'standard' | 'max' | 'social';
+
+/** «Redes»: under the 25 Mbit/s Meta publishes, with room for an encoder that overshoots. */
+export const SOCIAL_BITRATE = 20e6;
 
 /** Pixel-art sizes (v3.30.11): the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
 export const PIXEL_VIDEO_FACTORS: readonly number[] = [1, 2, 3, 4];
@@ -116,6 +120,7 @@ export const videoBitrate = (width: number, height: number, fps: number): number
  */
 export function videoRate(quality: VideoQuality, width: number, height: number, fps: number, touch: boolean): Mp4Rate {
 	if (quality === 'standard') return { bitrate: videoBitrate(width, height, fps) };
+	if (quality === 'social') return { bitrate: SOCIAL_BITRATE, constant: true };
 	const bitrate = Math.round(Math.min(touch ? 40e6 : 120e6, Math.max(8e6, width * height * fps * 1.2)));
 	return touch ? { bitrate, constant: true } : { bitrate, quantizer: 18, constant: true };
 }
@@ -128,9 +133,9 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	// «Máxima» may need a higher level (its bitrate); where that is not encoded, the size's own level and Estándar's rate
 	// (Estándar probes as before: at 8 Mbit/s, the level of the size and rate).
 	let rate = videoRate(o.quality, o.width, o.height, o.fps, isTouchDevice());
-	let codec = o.quality === 'max' ? await timelapseCodec(o.width, o.height, o.fps, rate.bitrate) : null;
+	let codec = o.quality !== 'standard' ? await timelapseCodec(o.width, o.height, o.fps, rate.bitrate) : null;
 	if (!codec) {
-		rate = videoRate('standard', o.width, o.height, o.fps, false);
+		if (o.quality !== 'social') rate = videoRate('standard', o.width, o.height, o.fps, false);
 		codec = await timelapseCodec(o.width, o.height, o.fps);
 	}
 	if (!codec) throw new Error(`no H.264 encoder for ${o.width}×${o.height} at ${o.fps} fps here`);

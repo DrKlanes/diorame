@@ -1136,6 +1136,8 @@ Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la propor
 - **«Calidad: Máxima» sin medir en el codificador de Moisés [POR CONFIRMAR] (v3.30.11):** medido solo en Chromium sin GPU (OpenH264, donde el cuantizador QP 18 funciona). En el Chrome de Windows (codificador por hardware) puede caer a la tasa constante; peso de archivo y memoria en iPad con 30 s a 1920, sin medir.
 - ~~Pixel art en el vídeo, ganancia y muestreo en GPU sin medir (v3.30.11)~~ **Cerrado en v3.31.0: medido y retirado.** El búfer en GPU hacía la 2.ª exportación 4–6 veces más lenta y movía el 0,04–0,9 % de los píxeles respecto a la vista. No volver a darle un contexto de GPU a un lienzo que se lee con `getImageData` en cada fotograma.
 - ~~El RAF vivo de CINE sigue renderizando mientras se exporta~~ **Cerrado en v3.31.0** (GO de Moisés): `idleGuard` no pinta mientras el progreso es de vídeo.
+- **«Redes» (v3.31.73), sin medir [POR CONFIRMAR]:** el caudal real en el codificador del iPad y subir el archivo a Instagram desde la app del móvil.
+- **Pixel art en «Plana» con zoom y Formato:** Estándar y Máxima anuncian en el menú el tamaño del marco sin contar el zoom, y el archivo sale con el que ve la cámara (visto en el código al hacer «Redes», que sí lo cuenta).
 - **Un vídeo cancelado deja vivo el motor de exportación de Super Riso** hasta la siguiente exportación (se crea en el índice 0 y se destruye tras el último fotograma del contrato `exportFrame`).
 - **Las partículas avanzan por render, no por tiempo:** a 30 fps van a la mitad de velocidad que en vivo a 60.
 - **La landing recomienda grabar la pantalla** (FAQ, en y es): con el vídeo offline deja de ser la recomendación. Se cambia desde la landing, no desde la app.
