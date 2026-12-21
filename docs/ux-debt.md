@@ -255,7 +255,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 
 ## Imágenes importadas (v3.30.0–3.30.7): lo que queda abierto
 
-**Estado:** en una rama, pendiente de la revisión de Moisés en local. Detalle técnico: REFERENCE.md §6 «Imported images».
+**Estado:** publicado, en `main` desde la v3.30.0 (12 dic 2026). Detalle técnico: REFERENCE.md §6 «Imported images».
 
 - **La distorsión de lente curva la imagen desde v3.30.1** (malla de triángulos). Queda: medir el coste en iPad con varias imágenes [POR CONFIRMAR] (~10 ms por fotograma por imagen en Chrome sin GPU, que es el caso pesimista). La cuadrícula que se veía con la cámara lejana (imagen reducida ×10) se arregló en v3.30.2, y la de las juntas sobre píxeles semitransparentes (fondo oscuro + Glow, transparencia gradual) en v3.30.11: cada píxel lo pinta un solo triángulo.
 - **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
