@@ -57,9 +57,10 @@ export function DiSegmentControl<T extends string | number = string>({
 					label={opt.label}
 					tooltip={opt.tooltip}
 					active={value === opt.value}
+					disabled={opt.disabled}
 					small={small}
 					dark={dark}
-					onClick={() => onChange(opt.value)}
+					onClick={() => { if (!opt.disabled) onChange(opt.value); }}
 				/>
 			))}
 		</div>

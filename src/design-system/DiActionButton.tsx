@@ -3,7 +3,7 @@ import { Ico } from './Ico';
 import { T, TYPE, RADIUS, dk } from './tokens';
 import { EnhancedTooltip } from '../components/ui/enhanced-tooltip';
 
-export function DiActionButton({ name, onClick, dark, active = false, activeStyle = 'wash', iconWeight = 'normal', iconSize = 18, label, labelSize, tooltip, shortcut, disabled = false, danger = false, minWidth, ariaLabel }: {
+export function DiActionButton({ name, onClick, dark, active, activeStyle = 'wash', iconWeight = 'normal', iconSize = 18, label, labelSize, tooltip, shortcut, disabled = false, danger = false, minWidth, ariaLabel }: {
 	name: string;
 	onClick: () => void;
 	dark: boolean;
@@ -42,8 +42,11 @@ export function DiActionButton({ name, onClick, dark, active = false, activeStyl
 		: 'none';
 	const btn = (
 		<button
-			onClick={onClick}
-			aria-label={ariaLabel}
+			onClick={disabled ? undefined : onClick}
+			// An icon alone says nothing to a screen reader: its tooltip is its name. A toggle also says whether it is on.
+			aria-label={ariaLabel ?? (label ? undefined : tooltip)}
+			aria-pressed={active}
+			aria-disabled={disabled || undefined}
 			// An immediate-action button must not keep the DOM focus after its click.
 			// Keeping it makes the global shortcut guard (useKeyboardShortcuts) stand
 			// down for Space and Enter for as long as the button stays focused — which

@@ -786,7 +786,8 @@ Primitives are documented in CLAUDE.md («Design System»); only the ones with n
 |---|---|---|
 | `DiChip.tsx` | ~76 | Selectable chip (v3.18.0): optional label, optional colour `swatch` dot (label-less swatch chips = Super Riso paper picker), optional `tooltip` (`EnhancedTooltip`, suppressed on touch), `aria-pressed`. `onMouseDown` `preventDefault` like `DiActionButton` (no focus retention). Used by `fx/SuperRisoBlock.tsx` (styles, papers, `fullQuality`) |
 | `DiInkLoader.tsx` | ~50 | (v3.26.116) The drawing of every canvas wait: the Super Riso Lab's misregistration sheet (`#dioLoad`) — a 124 × 156 sheet (`T.loader.paper`, radius 2, `T.loader.shadow` / `shadowDark`, a radial sheen at 30 % / 20 %) with three 64 px inks multiplied, screened as 5 px dots (pink 15° offset (−5, −3) at 20 / 34, blue 75° (4, −5) at 42 / 34 delayed −0.85 s, yellow 45° (2, 5) at 31 / 56 delayed −1.7 s), each drifting to registered and back (`@keyframes di-ink-reg` in `styles/globals.css`, 2.6 s ease-in-out infinite alternate). `failed`: still, misregistered, at 55 %; reduced motion: still, registered; `scale` multiplies every size; `aria-hidden` |
-| `DiSegmentControl.tsx` | ~115 | Segmented control. Options are `T` or `{ value, label, tooltip? }` — `tooltip` (v3.18.0) wraps that segment in `EnhancedTooltip` (Super Riso inks: short label, full name on hover) |
+| `DiActionButton.tsx` | ~95 | Icon button (optional visible `label`). Its `tooltip` is its accessible name when there is no label (v3.31.74); pass `active` only to a toggle, because it becomes `aria-pressed` |
+| `DiSegmentControl.tsx` | ~115 | Segmented control. Options are `T` or `{ value, label, tooltip? }` — `tooltip` (v3.18.0) wraps that segment in `EnhancedTooltip` (Super Riso inks: short label, full name on hover); `disabled` dims that option and takes it out of the focus order (it only reaches the segment since v3.31.74) |
 
 ### Constants (`src/constants/`)
 
@@ -1013,6 +1014,7 @@ The safety net of the refactor (plan and invariants: `docs/audit-2026-11.md` §3
 | `layers.characterization.test.ts` | ~285 | Navigation never leaks a layer's thickness (I4), `ADD_LAYER` / `NEXT_LAYER` semantics (a new layer takes the active layer's pair, G8), delete / reorder / duplicate remap, merge scales outline + spine + `brushThickness` together (I5) |
 | `imageMeshSeams.test.ts` | ~90 | (v3.30.10) The lens mesh of an imported picture: a fake context records each triangle's clip and every pixel centre under the bent picture must lie in exactly one (none twice, none missed), at k −0.5 / 0.3 / −0.4 / 0.15 and DPR 1 / 1.5 / 2. Fails with the old grown clips (654–1 428 pixels twice) |
 | `pixelArtQuantize.test.ts` | ~200 | (v3.31.0) `quantizePixelArt` against the two-pass loop it replaced, kept in the test word for word: every depth (1-bit, the five fixed palettes, 4 and 5 levels, «Original» with the user palette) × four dither amounts on a picture with flat areas, gradients, noise and every kind of alpha; settings and pictures interleaved (the remembered palette answers must never cross); and the comparison itself must see a difference. Compared: the alpha of every pixel and the colour of every pixel left visible (a canvas keeps no colour under alpha 0) |
+| `controlsA11y.test.ts` | ~45 | (v3.31.74) `DiActionButton` and `DiSegmentControl` rendered to HTML: an icon button is named, only a toggle says pressed, a disabled option looks disabled and cannot be chosen |
 | `socialExport.test.ts` | ~60 | (v3.31.73) «Redes»: sizes keep the aspect, whole pixel-art factors, the bitrate under Meta's, Estándar and Máxima as they were, when the Instagram notice shows |
 | `pixelArtBatch.test.ts` | ~90 | (13 Dec 2026) The frame batch of pixel art against the layer-by-layer path, with fake canvases that log every call (no canvas in Node): same order of the layers into the frame, each layer reduced right after its own drawing and composed right after its own pixel art, and every buffer and the layer canvas receiving the same calls with the same alpha, blend and smoothing. Not pixels: those are the per-frame hashes of `tools/video-perf/exportperf.mjs` |
 | `images.test.ts` | ~220 | (v3.31.50: a picture with an `http(s)` address, or any other that is not PNG / JPEG / WebP in base64, is refused when a project is read) (v3.30.0) Imported pictures through the real reducer: where they land, one undo step, pixels outside the history, no free layer, background removal step, corners stay a parallelogram under Move + flip; `.dior` round trip (only used pictures written, damaged ones left out); `sceneInks` takes their colours; `removeBackground` (edge cleared, enclosed paper and ink kept, busy edge refused, self-check) and `measureInks` |
@@ -1768,7 +1770,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.73)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.74)
+
+### 3.31.74 · Botones con nombre y opciones apagadas de verdad (21 dic 2026)
+De la auditoría externa de v3.31.67 a v3.31.73. Sin cambios en lo que se dibuja ni en lo que se exporta.
+
+- **Botones de solo icono con nombre** (`DiActionButton`): su tooltip es también su `aria-label`. Antes, 36 botones de la pantalla de Dibujar no decían nada a un lector de pantalla. Los que se encienden y se apagan dicen además si están encendidos (`aria-pressed`, solo donde se pasa `active`), y uno desactivado lo dice y ya no se pulsa con el teclado.
+- **Opciones desactivadas de un selector** (`DiSegmentControl`): el `disabled` de cada opción no llegaba al segmento, así que una opción que no se podía elegir se veía como las demás y no hacía nada al pulsarla. Ahora se ve apagada y no recibe el foco.
+- **Medido** en Chromium, 1366×1024, escena de ejemplo: botones visibles sin nombre en Dibujar, de 36 a 0.
+- **Queda** (ux-debt.md): los deslizadores de Cine y de FX siguen sin nombre.
+- **Tests:** `tests/controlsA11y.test.ts` (nuevo; los cuatro casos fallan con el código de v3.31.73).
+- Documentación corregida en la misma tarea: nota de «Redes» con pixel art en ventanas anchas, conteos de `CLAUDE.md` y estado de `docs/contexto-visor-2026-12-19.md`.
+- REFERENCE.md §10 sync: updated (`DiSegmentControl.tsx`, nuevo `DiActionButton.tsx` en la tabla, nuevo `tests/controlsA11y.test.ts`).
 
 ### 3.31.73 · Cine: exportar para «Redes» (21 dic 2026)
 
@@ -1777,7 +1790,7 @@ Moisés: sus vídeos en «Máxima» pesaban 420-512 MB y no servían para Instag
 - **Vídeo: tercera «Calidad», «Redes»** (EN «Social»). MP4 H.264 con 1080 px en el lado corto (el largo, 1920 como mucho), 30 o 60 fps y 20 Mbit/s a cualquier tamaño y ritmo, por debajo de los 25 que publica Meta. Tamaño queda fijo y muestra las medidas. Vale para «Grabar toma» y para «Plana».
 - **Captura: «Redes»**, junto a «Resolución de pantalla» y «Alta calidad» (y la última en «Plana», con Formato o Vista). Es el mismo re-render de «Alta calidad», a 1440 px de ancho (2560 de alto como mucho), en JPG al 95 %; solo baja si pasa de 8 MB.
 - **Nunca recorta ni reencuadra:** el tamaño sale de la proporción que hay en pantalla (el marco de Formato o la vista). Si Instagram la recortaría, un aviso de una línea: vídeo fuera de 9:16 a 1,91:1, foto fuera de 3:4 a 1,91:1 en el feed.
-- **Pixel art:** múltiplo entero de la vista, el más cercano a 1080 px en vídeo y el mayor que quepa en 1440 en captura.
+- **Pixel art:** múltiplo entero de la vista, el más cercano a 1080 px en vídeo y el mayor que quepa en 1440 en captura. Nunca menos de ×1: una vista más ancha que esos topes sale a su tamaño (precisado en v3.31.74).
 - **Estándar y Máxima no cambian:** ni su resultado, ni su orden, ni el valor por defecto. Núcleo de render sin tocar.
 - **Encuadre medido** (Chrome sin GPU, contenedor, por la interfaz; fotogramas 0 y 12 y la captura contra Estándar y «Alta calidad»): 4:5, 9:16, 1:1, 16:9, sin formato y pixel art; Yoyó, Arco, Grúa, Travelling, Giro, Órbita movida y Plana con zoom y desplazamiento. Desplazamiento 0 px en todos. Donde coincide el tamaño (9:16, 16:9 y pixel art), los fotogramas de vídeo son idénticos al píxel. «Grabar toma»: dos tomas a mano con el mismo encuadre de salida.
 - **Caudal medido** (1080×1920, 5 s, grano y Riso al máximo y partículas): en el PC de Moisés (Chrome, RTX 5070 Ti) 20,9 Mbit/s a 30 fps y 21,1 a 60; con Super Riso, 20,8 y 20,5. En Chrome sin GPU (codificador por software), 21,3 a 30 fps. El codificador se pasa como mucho un 7 %.

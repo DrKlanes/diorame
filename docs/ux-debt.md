@@ -1140,7 +1140,9 @@ Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la propor
 - **Pixel art en «Plana» con zoom y Formato:** Estándar y Máxima anuncian en el menú el tamaño del marco sin contar el zoom, y el archivo sale con el que ve la cámara (visto en el código al hacer «Redes», que sí lo cuenta).
 - **Un vídeo cancelado deja vivo el motor de exportación de Super Riso** hasta la siguiente exportación (se crea en el índice 0 y se destruye tras el último fotograma del contrato `exportFrame`).
 - **Las partículas avanzan por render, no por tiempo:** a 30 fps van a la mitad de velocidad que en vivo a 60.
-- **La landing recomienda grabar la pantalla** (FAQ, en y es): con el vídeo offline deja de ser la recomendación. Se cambia desde la landing, no desde la app.
+- ~~La landing recomienda grabar la pantalla~~ **Cerrado** (comprobado el 21 dic 2026): la FAQ recomienda ya la exportación de Cine, en es y en.
+- **«Redes» con pixel art en una ventana muy ancha** (21 dic 2026): el múltiplo entero nunca baja de ×1, así que una vista de más de 1920 px (vídeo) o 1440 px (captura) sale a su tamaño, por encima de lo que promete «Redes». El menú enseña el tamaño real, pero no avisa. Reducirla rompería el píxel exacto. Sin decidir: dejarlo así o avisar.
+- **Los deslizadores de Cine y de FX no tienen nombre para un lector de pantalla** (21 dic 2026; `DiMiniSlider`): su texto está al lado, en `Field`, `SubControlBlock` o un icono, y no llega al control. En `FXRow.tsx` van además dentro de un `<button>`, que tampoco es válido. Arreglarlo es sacar el deslizador del botón y pasarle el nombre.
 
 ### ~~Caché de capas en el bucle vivo~~ Cerrada en v3.31.68 (GO de Moisés)
 `canvas/drawLayerCache.ts`. Queda fuera: el pan y el zoom de dibujos muy cargados, deshacer y cambiar de capa siguen repintándolo todo (10 capas y 600 trazos con la CPU ×4 más lenta: pan a ~28 fps). [POR CONFIRMAR en un iPad real, con `?perf=1` y un dibujo de verdad; `?drawcache=0` la apaga para comparar.]

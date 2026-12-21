@@ -4,7 +4,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 
 ## Dónde estamos
 
-- **En producción: v3.31.72** (`diorame.dumaker.com`), todo subido, con 1 530 tests en verde. Nada a medias. La v3.31.72 es del editor («Todas las capas» en Mover), no del visor.
+- **Última versión que toca el visor: v3.31.71** (la versión en producción se lee en `src/constants/version.ts`). Todo subido, nada a medias. v3.31.72 («Todas las capas» en Mover), v3.31.73 («Redes» en Cine) y v3.31.74 (nombres de los botones) son del editor y de Cine, no del visor.
 - **El frente del visor está construido entero.** Falta la ronda de pruebas de Moisés en sus aparatos.
 - **El enlace de 24 h está investigado y aparcado** por decisión de Moisés.
 
