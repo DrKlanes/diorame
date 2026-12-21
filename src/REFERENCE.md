@@ -1763,9 +1763,9 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 Moisés: un cuarto efecto que oscurezca los extremos del formato en el que se ve.
 
-- **Cuarto botón, «Viñeta»** (mismo icono y nombre que en Cine). **Abre apagada siempre**, también si el dibujo la trae en Cine: los enlaces ya compartidos se ven igual [decisión pendiente de Moisés].
+- **Cuarto botón, «Viñeta»** (mismo icono y nombre que en Cine). **Abre apagada siempre**, también si el dibujo la trae en Cine: los enlaces ya compartidos se ven igual (decisión de Moisés).
 - **Capa fija de CSS sobre la ventana** (`viewer/viewerFxMenu.tsx`, `vignetteOf`), debajo de los controles. No se mueve con el dibujo, no toca el horneado ni el render y no añade trabajo por fotograma en JavaScript; coste de composición en GPU móvil SIN MEDIR.
-- **Aspecto:** negro y fuerza de Cine (hasta 0,95 × cantidad), pero en elipse según la forma de la ventana. El círculo de Cine va por la altura y en un móvil vertical dejaría los lados sin tocar. Cantidad: la del dibujo, nunca menos de 0,5.
+- **Aspecto:** negro de Cine, un 15 % más fuerte (decisión de Moisés tras probarla; hasta 0,95 × 1,15 × cantidad, con tope en 1) y en elipse según la forma de la ventana. El círculo de Cine va por la altura y en un móvil vertical dejaría los lados sin tocar. Cantidad: la del dibujo, nunca menos de 0,5.
 - **El panel «Efectos» en ventanas bajas** (menos de 420 px de alto: móvil apaisado) va en dos columnas y la pista de movimiento se oculta mientras está abierto; en columna pisaba la barra de lente. Medido en 320×568, 360×640, 412×915, 568×320, 640×360, 667×375 y 915×412, ES y EN (Chromium, sin dispositivo). Zonas táctiles iguales (44 px).
 - **Tests:** `viewerFx.test.ts`. REFERENCE.md §10 sync: updated (`viewerFx.ts`, `viewer/DioramaViewer.tsx`, `viewer/viewerEngine.ts`, nuevo `viewer/viewerFxMenu.tsx`).
 - **Files**: `utils/viewerFx.ts`, `components/strata/viewer/{viewerFxMenu.tsx,DioramaViewer.tsx,viewerEngine.ts}`, `tests/viewerFx.test.ts`, `constants/version.ts`, `docs/ux-debt.md`.

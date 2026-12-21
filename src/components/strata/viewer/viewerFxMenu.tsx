@@ -13,10 +13,11 @@ const FX_CHOICES = [
 	{ key: 'vignette', icon: 'fx-vignette', label: 'fx.lens.vignette.label' },
 ] as const;
 
-// CINEMA's vignette (postProcessing.ts, applyVignette): black, up to 0.95 of the amount. CINEMA's circle goes by the
+// CINEMA's vignette (postProcessing.ts, applyVignette), 15 % stronger here (Moisés, 21 Dec 2026): black, up to CINEMA's
+// 0.95 of the amount times that. CINEMA's circle goes by the
 // height, which leaves the sides of an upright screen untouched; this one takes the window's shape: an ellipse through
 // its corners, clear inside half of the way from the middle to an edge, full just short of the corners.
-export const vignetteOf = (amount: number) => `radial-gradient(ellipse farthest-corner, transparent 35%, rgba(0,0,0,${0.95 * amount}) 92%)`;
+export const vignetteOf = (amount: number) => `radial-gradient(ellipse farthest-corner, transparent 35%, rgba(0,0,0,${Math.min(1, 0.95 * 1.15 * amount)}) 92%)`;
 
 // A window shorter than this (a phone sideways) has no room for the FX in a column above the bottom controls: two by two.
 const SHORT_WINDOW = 420;
