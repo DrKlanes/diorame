@@ -11,6 +11,7 @@ import { moveTransformPreview } from './moveTransformPreview';
 import { renderLiveStroke } from './renderLiveStroke';
 import { composeLayer, composeLayerStart, composeLayerEnd, type ComposeLayerOpts } from './composeLayer';
 import type { PixelArtBatch } from './pixelArtBatch';
+import type { LayerBase } from './drawLayerCache';
 import { paintShapeRun } from './renderShapeRun';
 import type { RenderContext, PerFrameComputed } from './renderPipeline';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
@@ -56,6 +57,8 @@ const wiggle = { x: 0, y: 0 };
  * @param rc        RenderContext bundling all refs, state, and overrides
  * @param offCtx    Offscreen canvas context (shared across layers)
  * @param pfc       Pre-computed per-frame values shared across all layers
+ * @param base      Live DRAW, active layer (drawLayerCache.ts): its committed shapes, kept from an earlier frame or to keep
+ * @returns         true if the layer had anything to paint
  */
 export function renderLayer(
 	z: number,
@@ -63,7 +66,8 @@ export function renderLayer(
 	offCtx: CanvasRenderingContext2D,
 	pfc: PerFrameComputed,
 	pixelBatch?: PixelArtBatch | null,
-): void {
+	base?: LayerBase | null,
+): boolean {
 	const currentState = rc.state;
 	// renderScale (HQ export). 1 = live. The pixel-art snap grid (pSize) is in device
 	// px, so it must be ·S to keep blocks at the same relative size in HQ. Camera/viewPan
@@ -101,7 +105,7 @@ export function renderLayer(
 	const shapePattern = pfc.shapePattern;
 
 	const layerIndex = Math.round(Math.abs(z / BASE_DEPTH_STEP));
-	if (currentState.hiddenLayers.includes(layerIndex)) return;
+	if (currentState.hiddenLayers.includes(layerIndex)) return false;
 
 	// Flat front view (v3.26.73): the layer projects as in DRAW — geometry, clip and fade — so `projCinematic` stands for
 	// isCinematic in all of them; only its depth for fog and DoF (layerAvgZ, below) keeps CINEMA's rule. Outside the flat
@@ -136,11 +140,11 @@ export function renderLayer(
 
 	const activeFL = (!projCinematic) ? DRAW_FOCAL_LENGTH : FL;
 
-	if (activeFL + dz <= NEAR_CLIP) return; // Clip behind camera
+	if (activeFL + dz <= NEAR_CLIP) return false; // Clip behind camera
 	const layerScale = activeFL / (activeFL + dz);
 	const layerOpacity = (activeFL + dz < 250) ? Math.max(0, ((activeFL + dz) - NEAR_CLIP) / 200) : 1;
 
-	if (layerOpacity <= 0) return;
+	if (layerOpacity <= 0) return false;
 
 	const layerCtx = rc.helperCanvasRef.current!.getContext('2d')!;
 	layerCtx.clearRect(0, 0, w, h);
@@ -230,7 +234,10 @@ export function renderLayer(
 	const wiggleOn = fxEnabled && currentState.postProcessingEnabled.wiggle;
 	const isMovePreview = currentState.mode === 'drawing' && currentState.tool === 'move' && rc.transformState.isActive;
 	const activeLayerZ = currentState.currentLayerIndex * -BASE_DEPTH_STEP;
-	paintShapeRun(layerCtx, shapes, (layerCtx, shape) => {
+	if (base?.ready) {
+		base.drawTo(layerCtx);
+		hasContent = base.inked;
+	} else paintShapeRun(layerCtx, shapes, (layerCtx, shape) => {
 		if (shape.points.length === 0) return;
 		let wiggleX = 0, wiggleY = 0;
 		if (wiggleOn) {
@@ -276,6 +283,7 @@ export function renderLayer(
 		// Path Handling — extracted to canvas/renderPathShape.ts
 		if (renderPathShape(layerCtx, shape, currentPoints, projectInto, transformPoint, wiggleX, wiggleY, pathParams)) hasContent = true;
 	});
+	base?.keep(layerCtx.canvas, hasContent);
 
 	// Draw Current Stroke — extracted to canvas/renderLiveStroke.ts
 	// Override: skipLiveStroke=true (animation playback) skips this entirely
@@ -344,4 +352,5 @@ export function renderLayer(
 			composeLayer(layerCtx, offCtx, helperCanvas, pixelCanvas, opts);
 		}
 	}
+	return hasContent;
 }
