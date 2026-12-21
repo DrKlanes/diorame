@@ -12,7 +12,7 @@ import { initialState } from '../../../constants/initialState';
 import type { AppState } from '../../../types/strataTypes';
 import { NO_VIEWER_FX, viewerFxPickOf, viewerFxWith, type ViewerFx, type ViewerFxPick } from '../../../utils/viewerFx';
 import { createViewerFxRuntime } from './viewerFxDraw';
-import { framingOn, PAN_SLACK, VIEWER_MAX_ZOOM, ZOOM_OUT_AIR, type SentFraming, type ViewerOpening } from '../../../utils/viewerFraming';
+import { framingOn, panReach, VIEWER_MAX_ZOOM, ZOOM_OUT_AIR, type SentFraming, type ViewerOpening } from '../../../utils/viewerFraming';
 
 export type ViewerSettings = {
 	amplitude: number; convergence: number;
@@ -174,12 +174,12 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		const contain = Math.min(canvas.width / scene.inkW, canvas.height / scene.inkH);
 		return Math.min(1, contain * ZOOM_OUT_AIR / scene.coverFit);
 	};
-	// The picture may leave the screen by what it has beyond it, plus a little: enough to nudge, never to lose it.
+	// The picture may leave the screen by what it has beyond it, plus a little; zoomed out, it goes anywhere on the screen (utils/viewerFraming.ts panReach).
 	const setView = (zoom: number, x: number, y: number) => {
 		const z = Math.max(minZoom(), Math.min(settings.maxZoom, zoom));
 		if (scene) {
-			const f = scene.coverFit * settings.zoom * z, slack = Math.min(canvas.width, canvas.height) * PAN_SLACK;
-			const lx = Math.max(0, scene.inkW * f / 2 - canvas.width / 2) + slack, ly = Math.max(0, scene.inkH * f / 2 - canvas.height / 2) + slack;
+			const f = scene.coverFit * settings.zoom * z, short = Math.min(canvas.width, canvas.height);
+			const lx = panReach(scene.inkW * f, canvas.width, short, z), ly = panReach(scene.inkH * f, canvas.height, short, z);
 			x = Math.max(-lx, Math.min(lx, x)); y = Math.max(-ly, Math.min(ly, y));
 		}
 		view = { zoom: z, x, y };

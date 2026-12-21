@@ -1756,7 +1756,16 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.31.69)
+## Appendix C: Changelog Highlights (1.7.3 → 3.31.70)
+
+### 3.31.70 · Visor: el dibujo reducido se mueve libre (21 dic 2026)
+
+Moisés: con el dibujo pequeño, moverlo se sentía encorsetado. El tope era «lo que sobra fuera de la pantalla + 8 % del lado corto»: con la imagen menor que la pantalla no sobraba nada y solo quedaba el 8 %.
+
+- **`panReach`** (`utils/viewerFraming.ts`) es la fuente única del tope. Con zoom ≥ 1, igual que antes. Por debajo de 1 se abre de forma gradual y desde 0,8 el dibujo llega a cualquier punto de la pantalla, dejando siempre a la vista una franja (25 % del lado corto, o la mitad del dibujo si es menor).
+- **El envío conserva la posición:** `framingOn` respeta un encuadre puesto más allá del tope antiguo, hasta donde la otra pantalla lo permita. Las aperturas de las escenas actuales no cambian (comparado en 603 casos: diferencia 0).
+- **Tests:** `viewerFraming.test.ts`. **Sin probar en dispositivo** [POR CONFIRMAR].
+- **Files**: `utils/viewerFraming.ts`, `components/strata/viewer/viewerEngine.ts`, `tests/viewerFraming.test.ts`, `constants/version.ts`, `docs/contexto-visor-2026-12-19.md`.
 
 ### 3.31.69 · Enlace fijo `?ver=noel`, con el encuadre del iPad (21 dic 2026)
 

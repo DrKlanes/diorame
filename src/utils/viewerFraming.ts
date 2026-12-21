@@ -16,6 +16,23 @@ export const ZOOM_OUT_AIR = 0.8;
 /** How far the picture may leave an edge of the screen empty, as a share of the screen's short side. */
 export const PAN_SLACK = 0.08;
 
+/** Zoomed out, what of the drawing stays on screen when it is pushed to a side, as a share of the screen's short side. */
+export const PAN_GRAB = 0.25;
+/** The zoom under 1 at which the drawing is fully free to move; above it the limit opens gradually, with no jump. */
+const FREE_UNDER = 0.8;
+
+/**
+ * How far the picture's middle may go from the screen's middle along one axis, in pixels. Filling the screen or closer:
+ * what it has beyond the edge, plus the slack. Zoomed out (v3.31.70): anywhere on the screen, while a part of it stays
+ * in sight to take hold of.
+ */
+export function panReach(inkPx: number, screenPx: number, shortSide: number, zoom: number): number {
+	const tight = Math.max(0, inkPx - screenPx) / 2 + shortSide * PAN_SLACK;
+	const free = (inkPx + screenPx) / 2 - Math.min(shortSide * PAN_GRAB, inkPx / 2);
+	const open = Math.max(0, Math.min(1, (1 - zoom) / (1 - FREE_UNDER)));
+	return tight + open * Math.max(0, free - tight);
+}
+
 /**
  * A framing made on one screen, on a screen of another shape: the same point in the middle, and as much of the drawing
  * in sight (the same area). That is the rule in the two framings of the example, chosen by eye on a phone and on a
@@ -33,7 +50,12 @@ export function framingOn(f: SentFraming, screen: number): ViewerOpening {
 	const free = (ink: number, side: number, fit: number) => Math.max(0, 1 - side / (ink * fit)) / 2;
 	const within = (at: number, ink: number, from: number, side: number) => {
 		const fit = cover(screen) * zoom, over = Math.max(0, Math.abs(at - 0.5) - free(ink, from, cover(f.screen) * f.zoom));
-		const reach = free(ink, side, fit) + Math.min(over, Math.min(screen, 1) * PAN_SLACK / (ink * fit));
+		let reach = free(ink, side, fit) + Math.min(over, Math.min(screen, 1) * PAN_SLACK / (ink * fit));
+		// Zoomed out, the sender can have put it further than that (panReach): it stays there, as far as this screen allows.
+		const there = ink * cover(f.screen) * f.zoom;
+		if (Math.abs(at - 0.5) > free(ink, from, cover(f.screen) * f.zoom) + Math.min(f.screen, 1) * PAN_SLACK / there + 1e-3) {
+			reach = Math.max(reach, Math.min(Math.abs(at - 0.5), panReach(ink * fit, side, Math.min(screen, 1), zoom) / (ink * fit)));
+		}
 		return Math.max(0.5 - reach, Math.min(0.5 + reach, at));
 	};
 	return { zoom, x: within(f.x, f.ink, f.screen, screen), y: within(f.y, 1, 1, 1) };

@@ -2,7 +2,7 @@
 // comes from. The example is the REAL file, through the REAL reducer and the REAL payload of the «Diorama» button.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { framingOn, VIEWER_MAX_ZOOM, type SentFraming } from '../src/utils/viewerFraming';
+import { framingOn, PAN_GRAB, PAN_SLACK, panReach, VIEWER_MAX_ZOOM, type SentFraming } from '../src/utils/viewerFraming';
 import { EXAMPLE_SCENE, exampleOpensOf } from '../src/constants/viewerScenes';
 import { appReducer } from '../src/state/appReducer';
 import { initialState } from '../src/constants/initialState';
@@ -73,5 +73,33 @@ describe('the example, wherever it comes from', () => {
 
 	it('what is not a drawing is not the example', () => {
 		for (const shapes of [undefined, null, 'x', [], Array(2369).fill(null)]) expect(exampleOpensOf({ shapes } as unknown as DiorProject)).toBeNull();
+	});
+});
+
+// v3.31.70: zoomed out, the drawing goes anywhere on the screen; a larger one keeps the limit it had.
+describe('how far the drawing can be moved', () => {
+	it('filling the screen or closer: what it has beyond the edge, plus the slack, as before', () => {
+		expect(panReach(2000, 1000, 800, 2)).toBeCloseTo(500 + 800 * PAN_SLACK, 10);
+		expect(panReach(1000, 1000, 800, 1)).toBeCloseTo(800 * PAN_SLACK, 10);
+	});
+
+	it('zoomed out: anywhere on the screen, with a part of it still in sight', () => {
+		expect(panReach(400, 1000, 800, 0.5)).toBeCloseTo(700 - 800 * PAN_GRAB, 10);
+		expect(panReach(100, 1000, 800, 0.5)).toBeCloseTo(500, 10);   // smaller than the grab: half of it stays
+	});
+
+	it('opens without a jump just under 1', () => {
+		expect(panReach(990, 1000, 800, 0.999) - panReach(990, 1000, 800, 1)).toBeLessThan(5);
+	});
+
+	it('a zoomed-out drawing put near a corner stays there on the same screen, and in sight on any other', () => {
+		const sent: SentFraming = { zoom: 0.5, x: 0.9, y: 1.3, screen: PHONE, ink: INK };
+		const same = framingOn(sent, PHONE);
+		expect(same.x).toBeCloseTo(sent.x, 10); expect(same.y).toBeCloseTo(sent.y, 10);
+		for (const screen of [TABLET, 1 / TABLET, 16 / 9]) {
+			const there = seen(framingOn(sent, screen), screen, INK);
+			expect(there.left).toBeLessThan(1); expect(there.top).toBeLessThan(1);
+			expect(there.right).toBeGreaterThan(0); expect(there.bottom).toBeGreaterThan(0);
+		}
 	});
 });
