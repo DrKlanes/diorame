@@ -39,8 +39,9 @@ autoprueba dentro) y `npm run ios:sync` (copia la web al proyecto de Xcode; solo
 
 **En GitHub (lo normal).** Cada push a `ios` lanza `ios.yml` en una máquina con Xcode 27:
 
-1. Pasa las tres comprobaciones de la web (`typecheck`, `test`, `build`), para que la rama nunca las rompa.
-2. Compila la web con la autoprueba, la copia al proyecto y compila la app para simulador.
+1. En una máquina Linux, igual que la que publica la web: las tres comprobaciones de la web (`typecheck`, `test`,
+   `build`), para que la rama nunca las rompa.
+2. En el Mac: compila la web con la autoprueba, la copia al proyecto y compila la app para simulador.
 3. Abre la app en un simulador de iPad Pro de 13 pulgadas y pasa la autoprueba (sección 5).
 4. Compila la app tal como se enviaría (sin autoprueba) y la empaqueta en un `.ipa` sin firmar.
 
@@ -62,6 +63,11 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 - **La autoprueba vive en `tools/`, no en `src/`**: no es parte del producto, y así no entra en el control de textos traducidos ni en el mapa de archivos de la app.
 - **La autoprueba maneja la interfaz real** (botones por su texto, en inglés forzado) en vez de llamar a funciones internas: lo que pasa es lo que pasaría con una persona. Solo consulta por dentro una cosa: si el motor de Super Riso dice que está listo.
 - **Un fallo del MP4 en el simulador se anota como aviso, no como roto**: el codificador de un Mac virtual no es el del iPad.
+- **Las pruebas de la web (`npm test`) no se pasan en el Mac de GitHub, sino en Linux.** [VERIFICADO, pasada 51147284412]
+  En el Mac (procesador arm64) fallan 17 pruebas de trazos y gestos: sus trazas de referencia se congelaron en x64 y
+  los últimos decimales de los cálculos salen distintos en arm64. No es un fallo de la rama (no toca ni esas pruebas ni
+  el código que ejecutan) y no se arregla regenerando referencias. Si algún día se quiere probar en un Mac con
+  procesador Apple, esto saldrá.
 - **Solo iPad** (`TARGETED_DEVICE_FAMILY = 2`), las cuatro orientaciones.
 - **Por debajo de 768 px de ancho sale la pantalla de «dispositivo pequeño»**, también si la app se usa en ventana estrecha (Slide Over, Stage Manager). Se deja así en esta ronda; anotado en `docs/ux-debt.md`.
 

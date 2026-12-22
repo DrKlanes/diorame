@@ -16,6 +16,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The same three checks the web passes before it is published, on the same kind of machine as deploy.yml: the
+  # branch must never break them. Not on the Mac below: the reference traces of the stroke and gesture tests were
+  # frozen on x64 and 17 of them differ in the last decimals on arm64.
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build of the web (unchanged, with its guards)
+        run: npm run build
+
   ipad:
     runs-on: xcode-27
     timeout-minutes: 75
@@ -32,16 +57,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      # The same three checks the web passes before it is published: the branch must never break them.
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Test
-        run: npm test
-
-      - name: Build of the web (unchanged, with its guards)
-        run: npm run build
 
       - name: Tools on this machine
         run: |
