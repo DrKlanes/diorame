@@ -65,6 +65,8 @@ enum DioFileAccess {
         guard let root = try? URL(resolvingBookmarkData: node.bookmark, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else {
             throw DioFileError.unreachable
         }
+        // A bookmark follows its file, also into «Recently Deleted»: a drawing written there would go with it.
+        guard !root.pathComponents.contains(".Trash") else { throw DioFileError.unreachable }
         let scoped = root.startAccessingSecurityScopedResource()
         defer { if scoped { root.stopAccessingSecurityScopedResource() } }
         var url = root

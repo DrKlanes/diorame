@@ -21,6 +21,11 @@ export type Platform = {
 	files: {
 		/** Open and save give back a file that can be written again («Guardar» over the same .dior). */
 		canOverwrite(): boolean;
+		/**
+		 * With no dialog to save through, a file that goes out through `output.deliver` counts as saved: the browser's
+		 * download. false where the user can close the way out with nothing kept (the iPad's share sheet).
+		 */
+		downloadSaves: boolean;
 		/** Inside the user's gesture. Rejects with an AbortError when the dialog is closed. */
 		pickSave(suggestedName: string, startIn?: ProjectFileHandle): Promise<ProjectFileHandle>;
 		pickOpen(): Promise<ProjectFileHandle | null>;

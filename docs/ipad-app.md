@@ -86,6 +86,9 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 - **Analítica apagada en la app.**
 - **Ojo con la carpeta de la app en Archivos:** lo que se guarde en «En mi iPad ▸ Diorame» vive dentro de la app. Si se borra la app, se borra con ella. Para dibujos que importan: iCloud Drive u otra carpeta. Pesa sobre todo con la firma gratuita de 7 días (sección 7).
 - **Miniaturas en Archivos:** la extensión lee solo el principio del archivo (512 KB como mucho), donde Diorame escribe la miniatura. Consecuencia para el formato: `meta` tiene que seguir siendo lo primero del `.dior` (hoy lo es; no se ha tocado el formato). Un `.dior` antiguo, sin miniatura, sigue con el icono liso; al volver a guardarlo ya la lleva.
+- **Si el diálogo de guardar falla, el dibujo sigue sin guardar** (revisión independiente del 22/12/2026). En la web, ese fallo cae en una descarga y se da por guardado. En la app salía por la hoja de compartir: se podía cerrar sin elegir nada y Diorame decía «guardado», borraba el autoguardado y la copia segura y, con «Guardar antes», abría el otro dibujo encima. Ahora (`platform.files.downloadSaves`, `false` en la app) avisa del error y no borra nada. [VERIFICADO] en Chromium con la compilación de la app y el plugin sin responder, antes y después.
+- **Un archivo que está en «Eliminado recientemente» no se escribe:** el permiso guardado sigue al archivo hasta la papelera. Swift lo da por inalcanzable y el siguiente Guardar pregunta dónde. **[POR CONFIRMAR]** en iPad.
+- **Los diálogos de archivos se abren por encima de lo que haya** (la hoja de compartir, por ejemplo); si se pedían debajo, no salían y guardar quedaba bloqueado hasta reiniciar la app. **[POR CONFIRMAR]** en iPad.
 - **Doble toque del Pencil:** obedece a lo que tengas elegido en Ajustes ▸ Apple Pencil. «Cambiar a la goma»: va a la goma y, desde la goma, vuelve a la herramienta anterior. «Cambiar a la última herramienta»: eso mismo. Las otras opciones del sistema (paleta de colores, atributos de tinta, un atajo, nada) no tienen equivalente en Diorame y no hacen nada. Solo en Dibujar y nunca a mitad de un trazo.
 - **Copia segura del autoguardado:** IndexedDB sigue siendo el autoguardado de siempre. La copia se escribe al salir la app de pantalla y, mientras se dibuja, como mucho cada 5 minutos y nunca durante un gesto (se engancha detrás de la escritura normal, que ya los evita). Solo se lee si IndexedDB está vacío. Se borra en los tres sitios donde se borra el autoguardado. Lleva las imágenes importadas dentro, así que con muchas fotos puede pesar decenas de MB: pendiente de medir en tu iPad.
 - **Por debajo de 768 px de ancho sale la pantalla de «dispositivo pequeño»**, también si la app se usa en ventana estrecha (Slide Over, Stage Manager). Se deja así en esta ronda; anotado en `docs/ux-debt.md`.
@@ -206,7 +209,12 @@ contratos o rellenar datos de la app.
 ### B. Firma gratuita de 7 días, desde Windows
 
 Sin pagar, con un Apple ID normal y una herramienta de terceros que firma e instala por cable. La más usada en Windows
-es Sideloadly; AltStore hace lo mismo. **[POR CONFIRMAR] que la versión actual siga funcionando así con iPadOS 27.**
+es Sideloadly; AltStore hace lo mismo. Consultado el 22/12/2026: Sideloadly 0.80.0 (sideloadly.io) declara iOS 7 a 27 y permite
+quitar extensiones; AltStore añade su propia app al iPad y tiene abierto el fallo 0xe8008018 (altstoreio/AltStore#1856).
+Elegida: **Sideloadly**. Sin probar con este `.ipa`.
+
+La app no pide ningún permiso especial (no hay archivo de entitlements): llega a iCloud Drive por el diálogo de archivos del
+sistema, así que la firma gratuita no la recorta por ahí. La extensión de miniaturas gasta un segundo identificador.
 
 1. GitHub ▸ Actions ▸ última pasada verde de «iPad app» ▸ descargar el artefacto `ipad-unsigned-ipa` y descomprimirlo:
    dentro está `Diorame-<versión>-<n>-unsigned.ipa`.
@@ -229,6 +237,9 @@ Riesgos, de mayor a menor:
   quitar las extensiones: se pierden las miniaturas en Archivos y nada más.
 - La herramienta cambia el identificador de la app (le añade el de tu equipo). No debería afectar a «Abrir con
   Diorame» ni al tipo `.dior` **[POR CONFIRMAR]**.
+- **Apple está bloqueando la firma de algunas cuentas gratuitas desde septiembre de 2026** (0xe8008018 / 0xe8008024, «The
+  provisioning profile is banned»), con cualquier herramienta y sin causa publicada. Va con el Apple ID: otra razón para no usar el personal.
+- Un Apple ID que nunca ha entrado en developer.apple.com puede dar el error 1102: se entra una vez y se aceptan las condiciones, gratis.
 - No sirve para repartir la app a otras personas.
 
 ## 8. Retomar

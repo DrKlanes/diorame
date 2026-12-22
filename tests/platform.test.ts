@@ -19,6 +19,7 @@ describe('platform · the web', () => {
 		expect(platform.kind).toBe('web');
 		expect(platform.analytics).toBe(true);
 		expect(platform.alwaysStandalone).toBe(false);
+		expect(platform.files.downloadSaves).toBe(true);
 		expect(platform.publicPage()).toEqual({ origin: 'https://diorame.dumaker.com', pathname: '/' });
 	});
 

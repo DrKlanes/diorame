@@ -96,7 +96,11 @@ class DioFilesPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
             picker.allowsMultipleSelection = false
             if let startIn { picker.directoryURL = startIn }
             self.picking = (call, placeholder)
-            host.present(picker, animated: true)
+            // Over a sheet still on screen (a share sheet, say): asked of the view under it, the dialog would never show
+            // and this call would wait for ever, with every later one answered «Busy».
+            var top = host
+            while let above = top.presentedViewController, !above.isBeingDismissed { top = above }
+            top.present(picker, animated: true)
         }
     }
 

@@ -60,6 +60,7 @@ export const platform: Platform = {
 
 	files: {
 		canOverwrite: () => true,
+		downloadSaves: false,
 		async pickSave(suggestedName, startIn) {
 			const start = startIn && refOf(startIn);
 			const { ref, name } = chosen(await native.pickSave({ name: suggestedName, ...(start ? { startIn: start } : {}) }));

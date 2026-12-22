@@ -86,7 +86,8 @@ export function useAutoSave() {
 			await writeAutosave(AUTOSAVE_KEY, data);
 			lastWrittenRef.current = currentState;
 			// The safe copy, where the platform keeps one (utils/autosaveCopy.ts): at most every five minutes from here.
-			noteAutosave(data);
+			// Not if the drawing was saved while this was being written: the copy has just been deleted.
+			if (getState().isDirty) noteAutosave(data);
 		} catch (err) {
 			console.warn('[autosave] set failed:', err);
 		}

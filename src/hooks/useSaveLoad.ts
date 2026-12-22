@@ -7,6 +7,7 @@ import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { AUTOSAVE_KEY } from './useAutoSave';
 import { clearAutosaveCopy } from '../utils/autosaveCopy';
+import { platform } from '../platform';
 import { buildDiorData } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
@@ -48,6 +49,13 @@ export function useSaveLoad() {
 					: await pickSaveFile(`${projectFileStem(name)}.dior`, link?.handle);
 			} catch (err) {
 				if (isAbortError(err)) { setAfterSave(null); return; }
+				if (!platform.files.downloadSaves) {
+					// Nothing was kept anywhere: the drawing stays unsaved, with its autosave, and nothing opens over it.
+					console.warn('[save] file dialog failed:', err);
+					setAfterSave(null);
+					toast.error(t('toast.save.errorTitle'), { description: t('common.pleaseRetry') });
+					return;
+				}
 				console.warn('[save] file dialog failed, downloading instead:', err);
 				handle = null;
 			}

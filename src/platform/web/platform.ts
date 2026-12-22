@@ -36,6 +36,7 @@ export const platform: Platform = {
 	files: {
 		// Cross-origin iframes have the functions but throw; the app is never framed, and a throw falls back to download.
 		canOverwrite: () => typeof fsWindow().showSaveFilePicker === 'function' && typeof fsWindow().showOpenFilePicker === 'function',
+		downloadSaves: true,
 		// `startIn`: the linked file, so the dialog opens in its folder.
 		pickSave: (suggestedName, startIn) => fsWindow().showSaveFilePicker!({ id: PICKER_ID, suggestedName, types: PICKER_TYPES, ...(startIn ? { startIn } : {}) }),
 		pickOpen: async () => (await fsWindow().showOpenFilePicker!({ id: PICKER_ID, multiple: false, types: OPEN_TYPES }))[0] ?? null,
