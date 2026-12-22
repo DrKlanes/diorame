@@ -134,19 +134,24 @@ compila en el Mac de GitHub con todo el Swift y con la extensión de miniaturas,
 | Renombrar, negarse si el nombre existe, mover a `_discarded` | **[VERIFICADO]** |
 | Tras reiniciar la app: mismo archivo y misma carpeta con lo guardado en IndexedDB, y se puede escribir | **[VERIFICADO]** |
 | «Abrir con Diorame» (entrega simulada): abre en 0,8 s y toma el nombre del archivo | **[VERIFICADO]**, con captura |
-| Hoja de compartir del sistema al exportar | **[VERIFICADO]** por captura: sale con el archivo, «Copiar» y «Guardar en Archivos». El paso salió en rojo porque la captura tardó más de 30 s y la prueba se rindió antes; margen subido a 120 s |
+| Hoja de compartir del sistema al exportar | **[VERIFICADO]**, con captura: sale con el archivo, «Copiar» y «Guardar en Archivos». En esta pasada el paso salió en rojo porque la captura tardó más de 30 s y la prueba se rindió antes; con el margen a 120 s pasó en la siguiente (51160370851) |
 | Escena de ejemplo en Dibujar (1,9 s) y en Cine (la imagen se mueve) | **[VERIFICADO]**, con capturas |
 | Trazo con lápiz inventado | **[VERIFICADO]**, se ve en la captura |
 | Autoguardado en IndexedDB, y «Continuar el trabajo anterior» tras reiniciar | **[VERIFICADO]** |
 | Copia segura del autoguardado: escrita (5,7 MB), sigue tras reiniciar, se borra al restaurar | **[VERIFICADO]** |
 | Miniaturas: el lector de Swift encuentra la imagen del archivo y el sistema devuelve una miniatura de 192 × 256 hecha por la extensión | **[VERIFICADO]** en simulador. Dentro de la app Archivos, **[POR CONFIRMAR]** |
 | Doble toque del Pencil (toque inventado): goma y vuelta, con los dos ajustes | **[VERIFICADO]** el camino; el toque real **[POR CONFIRMAR]** |
-| Super Riso: el motor se declara listo en 11,2 s | **[VERIFICADO]** que arranca. Sin juicio visual: la prueba volvió a medir con el diálogo del vídeo delante. Reordenado para la pasada siguiente |
+| Super Riso: el motor se declara listo (11 s; 40 s en otra pasada, con la máquina más lenta) | **[VERIFICADO]** que arranca y que cambia la imagen: 40 niveles de diferencia y grano visible en la captura de la pasada 51160370851, ya sin el diálogo del vídeo delante. Su aspecto y su fluidez los juzgas tú en el iPad |
 | MP4 | **Aviso, dos pasadas seguidas igual.** WebKit acepta H.264, la exportación empieza y se queda en el fotograma 7 de 150. El simulador no tiene el codificador por hardware del iPad: **[POR CONFIRMAR] en tu iPad**. Además, «Cancelar» se queda en «Cancelando…» y el diálogo no se cierra: deuda apuntada en `docs/ux-debt.md` |
 | Girar a horizontal | Aviso: iPadOS 27 no deja que una app en ventana cambie de orientación por código. Toda la prueba corre en vertical (1032 × 1376). No afecta al uso real |
 
 Dato suelto de esa pasada: este WebKit no sabe codificar WebP (la miniatura de prueba salió en PNG). La app ya lo
 contempla: sus miniaturas salen en JPEG donde no hay WebP, y el lector de Swift lee cualquiera de los tres.
+
+**Pasada de cierre (51160370851, mismo día):** todos los pasos en verde salvo los dos avisos de siempre (vídeo y giro). Su
+primer intento lo canceló GitHub sin correr («no se consiguió un Mac tras varios intentos»): no es un fallo de la app,
+se relanza desde la página de la pasada. Los tiempos bailan mucho de una máquina a otra (cargar el ejemplo, 1,9 o
+3,2 s): no sirven para juzgar velocidad.
 
 **Lo que NO era** (para no repetirlo): el trazo «que no cambiaba el lienzo» de la primera pasada era la medida mirando
 una zona tapada, no el trazo. La hoja de compartir «sin respuesta» era la captura lenta, no la hoja.
@@ -230,7 +235,7 @@ Riesgos, de mayor a menor:
 
 - **Rama:** `ios`. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
 - **Hecho:** las seis fases escritas. `main` (v3.32.4) fusionada en `ios`.
-- **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasada 51156154255). Informe de cierre:
+- **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasadas 51156154255 y 51160370851, la última en verde). Informe de cierre:
   `docs/informes/2026-12-22-ipad-app.md`.
 - **Siguiente paso:** tu iPad. La lista de 10 minutos está en el informe. Antes hay que instalarla (sección 7).
 - **Sin probar y dicho:** el flujo de firma (`ios-testflight.yml`), y todo lo que solo dice un iPad (sección 5).
