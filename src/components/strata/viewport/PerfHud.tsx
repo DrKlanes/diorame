@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
-import { AUTOSAVE_KEY } from '../../../hooks/useAutoSave';
+import { AUTOSAVE_KEY } from '../../../utils/pendingWork';
 import { renderStats, IDLE_SKIP_ENABLED } from '../canvas/idleGuard';
 
 /**

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { setSavePrompt } from './useSavePrompt';
+import { cancelPendingQuestion } from '../utils/pendingWork';
 
 // Unsaved-changes guard of Open / drop / OS launch (v3.25.3). A file that is already validated waits here as
 // `apply` until the user answers; `afterSave` is the same load waiting for "Save first" to finish writing.
@@ -31,6 +32,7 @@ export function askBeforeOpening(apply: () => void): void {
 // A newer request that opens no file by itself (several files launched at once): whatever waited to open is forgotten.
 export function dropPendingOpen(): void {
 	afterSave = null;
+	cancelPendingQuestion();
 	setSavePrompt(null);
 	setOpenPrompt(null);
 }

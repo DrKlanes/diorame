@@ -62,6 +62,11 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan, y en un dispositivo con sensor que sale `granted` (hasta v3.31.33 no se enviaba nunca); no se mide cuánto tiempo se mira ni si se usan los FX.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
 
+## Un solo autoguardado (v3.32.9): lo que queda
+- **Dos pestañas de Diorame comparten el autoguardado.** «Empezar a dibujar» en la segunda borra el de la primera, que no lo reescribe hasta el siguiente cambio (auditoría del 22 dic 2026, reproducido). Arreglarlo pide un autoguardado por pestaña o avisar de la otra: decisión de producto.
+- **«Empezar a dibujar» con un dibujo pendiente lo descarta sin preguntar**, a diferencia de la X, Escape y abrir otra cosa. Es la elección explícita junto a «Continuar trabajo anterior», pero el botón no dice que lo borra. Decide Moisés si pregunta también.
+- **Sin probar en iPad:** el campo del nombre ya tiene el foco al guardar por primera vez; falta ver si el teclado de pantalla sale solo y si tapa los botones.
+
 ## Modo Diorama con separación a 0 y un solo dibujo (v3.32.7): lo que queda
 
 - **Deslizadores (v3.32.8), sin probar en Safari ni en aparato:** tocar la barra, arrastrar con el dedo y el Pencil, el scroll del panel de FX con el dedo sobre un deslizador, y el nombre al acercar el Pencil. En un arrastre muy lento de 60 px la focal cambia unos 4,6 mm por píxel: es el ancho del control, no un fallo.

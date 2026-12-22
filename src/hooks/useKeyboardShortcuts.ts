@@ -1,3 +1,4 @@
+import { askAboutPendingWork, discardPendingWork, getPendingQuestion } from '../utils/pendingWork';
 import { useEffect } from 'react';
 import { isViewerOpen } from '../utils/viewerOpen';
 import { useStrata } from '../components/strata/StrataContext';
@@ -75,7 +76,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				return;
 			}
 			if (!cmd && shift && e.key === '?') {
-				dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
+				if (!getPendingQuestion()) askAboutPendingWork(() => { discardPendingWork(); dispatch({ type: 'TOGGLE_WELCOME_MODAL' }); });
 				return;
 			}
 

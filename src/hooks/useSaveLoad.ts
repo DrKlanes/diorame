@@ -1,11 +1,11 @@
 import { useRef, useCallback } from 'react';
 import { toast } from 'sonner@2.0.3';
 import { del } from 'idb-keyval';
+import { AUTOSAVE_KEY, askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork } from '../utils/pendingWork';
 import { playSound } from '../utils/soundManager';
 import { useStrata } from '../components/strata/StrataContext';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
-import { AUTOSAVE_KEY } from './useAutoSave';
 import { buildDiorData } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
@@ -80,7 +80,7 @@ export function useSaveLoad() {
 			toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
 			playSound('success');
 			dispatch({ type: 'PROJECT_SAVED', payload: nextMeta });
-			del(AUTOSAVE_KEY).catch(() => {});
+			if (!getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
 			analytics.projectSaved();
 			takeAfterSave()?.();
 		} catch (err) {
@@ -131,6 +131,7 @@ export function useSaveLoad() {
 			const fileName = file ? diorNameFromFile(file.name) : '';
 			const payload = fileName ? { ...json, meta, projectName: fileName } : { ...json, meta };
 			dispatch({ type: 'LOAD_PROJECT', payload });
+			discardPendingWork(); // only here once the user answered so (v3.32.9)
 			const loadedName = typeof payload.projectName === 'string' ? payload.projectName.slice(0, 100) : '';
 			setProjectFileLink(meta.projectId, handle && isDiorFile(handle.name) ? handle : null, loadedName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : loadedName);
 			// What was loaded, not what the file listed: a shape that cannot be drawn is left out (v3.26.20).
@@ -169,7 +170,8 @@ export function useSaveLoad() {
 			return;
 		}
 		const load = startDiorLoad(file);
-		void load.result.then(res => {
+		void load.result.then(async res => {
+			await readPendingWork(); // a file opened from the OS can be faster than the autosave's read
 			if (res.kind === 'aborted' || (isCurrent && !isCurrent())) { load.done({ atOnce: true }); return; }
 			if (res.kind === 'read') {
 				load.done({ atOnce: true });
@@ -183,6 +185,7 @@ export function useSaveLoad() {
 				return;
 			}
 			const apply = () => applyProject(res.json, res.total, res.readable, handle, onLoaded, file);
+			if (getPendingWork()) { load.done({ atOnce: true }); askAboutPendingWork(apply); return; }
 			if (stateRef.current.isDirty) { load.done({ atOnce: true }); askBeforeOpening(apply); return; }
 			apply();
 			// The wait leaves once the drawing has been painted.

@@ -774,6 +774,11 @@ export const es: Dictionary = {
 	'modal.openUnsaved.saveFirst': 'Guardar antes',
 	'modal.openUnsaved.anyway': 'Abrir igualmente',
 	'modal.openUnsaved.cancel': 'Cancelar',
+	'modal.pendingWork.title': 'Tienes un dibujo sin guardar',
+	'modal.pendingWork.body': 'Es de la última vez y no llegaste a guardarlo. Si sigues sin recuperarlo, se perderá.',
+	'modal.pendingWork.cancel': 'Cancelar',
+	'modal.pendingWork.discard': 'Descartarlo',
+	'modal.pendingWork.restore': 'Recuperarlo',
 
 	'modal.complexScene.title': 'Escena compleja detectada',
 	'modal.complexScene.body': 'Tu dibujo contiene {shapeCount} formas. El renderizado puede ser lento o fallar.',
