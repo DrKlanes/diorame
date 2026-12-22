@@ -21,9 +21,6 @@ export function useAutoSave() {
 	// drawing view. Moving only the view does not start the debounce: the interval and the hide / close write it.
 	const { state, getState } = useStrata();
 
-	// Bandera para suspender el autosave temporalmente (e.g., durante restore)
-	const suspendedRef = useRef(false);
-
 	// Gesture in progress (stroke, pan, pinch, Move transform, wheel zoom), read from the raw input — the canvas
 	// core is not involved. Capture listeners on window run before any handler that stops propagation.
 	// Touch is tracked apart from pointers: the canvas cancels touchstart for the Pencil, which suppresses its
@@ -70,8 +67,6 @@ export function useAutoSave() {
 	// Escribe el estado actual si hay cambios sin guardar. Estable: solo lee refs.
 	const saveNowRef = useRef(async () => {});
 	saveNowRef.current = async () => {
-		if (suspendedRef.current) return;
-
 		const currentState = getState();
 		if (!currentState.isDirty || currentState === lastWrittenRef.current) return;
 
@@ -79,8 +74,6 @@ export function useAutoSave() {
 		const data = buildAutosaveData(currentState);
 
 		try {
-			// Re-check suspended después del await por si cambió mientras esperaba
-			if (suspendedRef.current) return;
 			// Pictures under their own keys, each written once (utils/autosaveImages.ts, v3.30.5).
 			await writeAutosave(AUTOSAVE_KEY, data);
 			lastWrittenRef.current = currentState;
@@ -135,9 +128,4 @@ export function useAutoSave() {
 			window.removeEventListener('pagehide', onPageHide);
 		};
 	}, []);
-
-	return {
-		suspendAutosave: () => { suspendedRef.current = true; },
-		resumeAutosave:  () => { suspendedRef.current = false; },
-	};
 }

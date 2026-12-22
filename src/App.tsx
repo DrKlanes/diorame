@@ -171,7 +171,7 @@ function AppContent() {
   );
 
   // Mantener el autosave actualizado cada 30s cuando isDirty
-  const { suspendAutosave, resumeAutosave } = useAutoSave();
+  useAutoSave();
   useMarkerPrewarm();
 
   const handleLoadExample = async () => {
@@ -184,18 +184,8 @@ function AppContent() {
   const handleRestoreAutosave = () => {
     if (!autosaveData) return;
 
-    // Suspender autosave antes del del() para evitar race condition:
-    // un set() in-flight no puede reescribir la clave después del delete.
-    suspendAutosave();
-
-    dispatch({ type: 'LOAD_PROJECT', payload: autosaveData });
-
-    del(AUTOSAVE_KEY)
-      .then(() => { resumeAutosave(); })
-      .catch((err) => {
-        console.error('[autosave] del failed:', err);
-        resumeAutosave();
-      });
+    // Recovered work is unsaved work (v3.32.6): it stays in the autosave until it is saved, and opening another file asks.
+    dispatch({ type: 'LOAD_PROJECT', payload: autosaveData, unsaved: true });
 
     setAutosaveData(null);
     dispatch({ type: 'TOGGLE_WELCOME_MODAL' });

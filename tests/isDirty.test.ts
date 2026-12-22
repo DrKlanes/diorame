@@ -126,6 +126,8 @@ describe('isDirty · transversal', () => {
 		expect(run(dirty, CLEAN).isDirty).toBe(false);
 		expect(run(dirty, { type: 'PROJECT_SAVED', payload: { ...dirty.projectMeta, version: 1, updatedAt: '2026-11-15T12:00:00.000Z' } }).isDirty).toBe(false);
 		expect(run(dirty, { type: 'LOAD_PROJECT', payload: diorOf(dirty) as never }).isDirty).toBe(false);
+		// v3.32.6: what comes from the autosave was never saved.
+		expect(run(dirty, { type: 'LOAD_PROJECT', payload: diorOf(dirty) as never, unsaved: true }).isDirty).toBe(true);
 	});
 
 	describe('gestos completos', () => {
