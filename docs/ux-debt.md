@@ -64,7 +64,7 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 
 ## Modo Diorama con separación a 0 y un solo dibujo (v3.32.7): lo que queda
 
-- **Los tres deslizadores de Cine (focal, distancia y separación entre capas) no tienen nombre:** ni texto, ni tooltip, ni `aria-label`; solo un icono y el valor, sobre 60 px. Un toque en el extremo izquierdo del tercero, o Inicio con él enfocado, deja la separación a 0 sin decirlo y sin paso de deshacer: es el único camino conocido por el que un dibujo llega a 0. Ponerles nombre: propuesto, a la espera de Moisés.
+- **Deslizadores (v3.32.8), sin probar en Safari ni en aparato:** tocar la barra, arrastrar con el dedo y el Pencil, el scroll del panel de FX con el dedo sobre un deslizador, y el nombre al acercar el Pencil. En un arrastre muy lento de 60 px la focal cambia unos 4,6 mm por píxel: es el ancho del control, no un fallo.
 - **El visor como página propia no recibe archivos de fuera:** con la app instalada en la dirección `?ver`, un `.dior` abierto desde el sistema no hace nada, y uno arrastrado lo trata el navegador. Se abre con su botón «Abrir tu .dior».
 - **Sin probar con la app instalada de verdad:** abrir desde el sistema se probó simulando el lanzamiento en Chromium.
 
@@ -1164,7 +1164,7 @@ Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la propor
 - **Las partículas avanzan por render, no por tiempo:** a 30 fps van a la mitad de velocidad que en vivo a 60.
 - ~~La landing recomienda grabar la pantalla~~ **Cerrado** (comprobado el 21 dic 2026): la FAQ recomienda ya la exportación de Cine, en es y en.
 - **«Redes» con pixel art en una ventana muy ancha** (21 dic 2026): el múltiplo entero nunca baja de ×1, así que una vista de más de 1920 px (vídeo) o 1440 px (captura) sale a su tamaño, por encima de lo que promete «Redes». El menú enseña el tamaño real, pero no avisa. Reducirla rompería el píxel exacto. Sin decidir: dejarlo así o avisar.
-- **Los deslizadores de Cine y de FX no tienen nombre para un lector de pantalla** (21 dic 2026; `DiMiniSlider`): su texto está al lado, en `Field`, `SubControlBlock` o un icono, y no llega al control. En `FXRow.tsx` van además dentro de un `<button>`, que tampoco es válido. Arreglarlo es sacar el deslizador del botón y pasarle el nombre.
+- **Los deslizadores de FX no tienen nombre para un lector de pantalla** (21 dic 2026; los de Cine sí desde v3.32.8; `DiMiniSlider`, prop `ariaLabel`): su texto está al lado, en `Field`, `SubControlBlock` o un icono, y no llega al control. En `FXRow.tsx` van además dentro de un `<button>`, que tampoco es válido. Arreglarlo es sacar el deslizador del botón y pasarle el nombre.
 
 ### ~~Caché de capas en el bucle vivo~~ Cerrada en v3.31.68 (GO de Moisés)
 `canvas/drawLayerCache.ts`. Queda fuera: el pan y el zoom de dibujos muy cargados, deshacer y cambiar de capa siguen repintándolo todo (10 capas y 600 trazos con la CPU ×4 más lenta: pan a ~28 fps). [POR CONFIRMAR en un iPad real, con `?perf=1` y un dibujo de verdad; `?drawcache=0` la apaga para comparar.]

@@ -206,6 +206,10 @@ export const es: Dictionary = {
 	'bottombar.view.preset.storytelling': 'Narrativa',
 	'bottombar.view.preset.flat': 'Plana · de frente, como en Dibujo, con los FX',
 
+	'bottombar.view.slider.focal': 'Distancia focal',
+	'bottombar.view.slider.distance': 'Distancia de la cámara',
+	'bottombar.view.slider.spacing': 'Separación entre capas',
+	'bottombar.view.slider.speed': 'Velocidad de la cámara',
 	'bottombar.view.handheld.label': 'Cámara en mano',
 	'bottombar.view.handheld.tooltip': 'Cámara en mano',
 	'bottombar.view.handheld.dynamic': 'Cámara en mano · {intensity}',

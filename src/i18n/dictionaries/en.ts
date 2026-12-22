@@ -217,6 +217,10 @@ export const en: Dictionary = {
 	'bottombar.view.preset.flat': 'Flat · head-on, as in Draw, with the FX',
 
 	// Camera speed / handheld
+	'bottombar.view.slider.focal': 'Focal length',
+	'bottombar.view.slider.distance': 'Camera distance',
+	'bottombar.view.slider.spacing': 'Layer spacing',
+	'bottombar.view.slider.speed': 'Camera speed',
 	'bottombar.view.handheld.label': 'Handheld',
 	'bottombar.view.handheld.tooltip': 'Handheld camera',
 	'bottombar.view.handheld.dynamic': 'Handheld · {intensity}',

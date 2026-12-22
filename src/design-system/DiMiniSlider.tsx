@@ -11,6 +11,8 @@ interface DiMiniSliderProps {
 	width?: number | string;
 	label?: string;
 	formattedValue?: string;
+	/** Its name for a screen reader, where no `label` is on screen. */
+	ariaLabel?: string;
 	disabled?: boolean;
 }
 
@@ -24,6 +26,7 @@ export function DiMiniSlider({
 	width = '100%',
 	label,
 	formattedValue,
+	ariaLabel,
 	disabled = false,
 }: DiMiniSliderProps) {
 	const pct = ((value - min) / (max - min)) * 100;
@@ -87,6 +90,9 @@ export function DiMiniSlider({
 				{/* Native input (invisible, handles interaction) */}
 				<input
 					type="range"
+					className="di-mini-range"
+					aria-label={ariaLabel ?? label}
+					aria-valuetext={formattedValue}
 					min={min}
 					max={max}
 					step={step}
@@ -95,13 +101,14 @@ export function DiMiniSlider({
 					onChange={e => onChange(parseFloat(e.target.value))}
 					style={{
 						position: 'absolute',
-						inset: 0,
+						// Larger than what is drawn (v3.32.8): 14 px is little for a finger. Upwards goes over its own label.
+						top: -12,
+						left: -7,
 						opacity: 0,
 						cursor: disabled ? 'not-allowed' : 'pointer',
-						width: '100%',
-						height: '100%',
+						width: 'calc(100% + 14px)',
+						height: 34,
 						margin: 0,
-						WebkitAppearance: 'none',
 						background: 'transparent',
 					}}
 				/>
