@@ -100,18 +100,17 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 | `webgl2`, `worker`, `fonts`, `textures` | WebGL2, un worker arrancado como los de la app, las 15 variantes de las 7 familias de letra y las 5 texturas. |
 | `h264-encoder` | Si este WebKit acepta codificar H.264 (aviso si no). |
 | `storage-write` | Escribe una marca en IndexedDB y en localStorage. |
-| `example-in-draw` | Bienvenida ▸ «Cargar escena de ejemplo»: la escena aparece en el lienzo de Dibujar. |
-| `stroke` | Un trazo con un lápiz inventado, por los manejadores reales de la app (aviso si no cambia el lienzo). |
-| `autosave-written` | El autoguardado de la app llega a IndexedDB. |
-| `cinema` | Cine: el lienzo tiene imagen y se mueve. |
-| `video-mp4` | Exportar ▸ Vídeo ▸ Exportar vídeo, 1280 px: sale un MP4 de verdad, y un `<video>` lo lee (aviso si falla). |
-| `super-riso` | Se enciende Super Riso y su motor dice que está listo, sin apagarse solo. |
-| (reinicio de la app) | |
 | `files-folder`, `files-write` | Fase 3. Una carpeta que la app crea para la prueba hace de «carpeta elegida» (los diálogos del sistema no se pueden pulsar desde una prueba). Se escribe en ella un `.dior` real y se vuelve a leer: mismo tamaño y misma huella. |
 | `files-save-over` | Guardar encima del mismo archivo: más largo, más corto, vacío y otra vez. |
 | `files-rename`, `files-discard` | Renombrar (y que se niegue si el nombre ya existe) y mover a descartados, con las funciones de la galería. |
 | `share-sheet` | Una exportación de verdad: sale la hoja de compartir del sistema (captura) y se cierra. |
+| `example-in-draw` | Bienvenida ▸ «Cargar escena de ejemplo»: la escena aparece en el lienzo de Dibujar. |
+| `stroke` | Un trazo con un lápiz inventado, por los manejadores reales de la app (aviso si no cambia el lienzo). |
+| `autosave-written` | El autoguardado de la app llega a IndexedDB. |
 | `autosave-copy` | Fase 4. La copia segura del autoguardado existe y lleva el dibujo. |
+| `cinema` | Cine: el lienzo tiene imagen y se mueve. |
+| `super-riso` | Se enciende Super Riso y su motor dice que está listo, sin apagarse solo. Después se apaga. |
+| `video-mp4` | Exportar ▸ Vídeo ▸ Exportar vídeo, 1280 px: sale un MP4 de verdad, y un `<video>` lo lee (aviso si falla). Va el último: en el simulador se para y su diálogo no se cierra. |
 | (reinicio de la app) | |
 | `storage-after-restart` | La marca sigue en IndexedDB y en localStorage. |
 | `files-after-restart` | Con lo que IndexedDB guardó se llega al mismo archivo (misma huella) y a la misma carpeta, y se puede escribir en ella. |
@@ -122,23 +121,35 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 | `pencil-double-tap` | Fase 5. Toques inventados (nadie tiene un Pencil en el simulador): goma y vuelta, con los dos ajustes del sistema. Dice que el camino de Swift a la herramienta funciona; el toque real, en tu iPad. |
 | `portrait` | La app gira a vertical. |
 
-**Resultado de la primera pasada completa (51147802883, 22/12/2026, simulador iPad Pro 13" M5, iPadOS 27.2).** La
-app compila en el Mac de GitHub, arranca, y sale el `.ipa` sin firmar. Solo cubre la fase 1:
+**Resultado de la pasada 51156154255 (22/12/2026, las seis fases, simulador iPad Pro 13" M5, iPadOS 27.2).** La app
+compila en el Mac de GitHub con todo el Swift y con la extensión de miniaturas, arranca, y sale el `.ipa` sin firmar.
+«[VERIFICADO]» aquí es «lo hizo la app en el simulador y la prueba lo midió», no «visto en un iPad». Capturas en
+`docs/informes/capturas/2026-12-22-ipad-app/`.
 
 | Paso | Resultado |
 |---|---|
 | Contexto seguro, `randomUUID`, WebGL2 (GPU de Apple, texturas de 8192), worker, 15 letras, 5 texturas | **[VERIFICADO]** |
-| Escena de ejemplo en Dibujar (1,8 s en cargar) y en Cine (la imagen se mueve) | **[VERIFICADO]**, con capturas |
-| Autoguardado en IndexedDB (0,1 s) y, tras reiniciar la app, «Continuar el trabajo anterior» devuelve el dibujo | **[VERIFICADO]** |
-| IndexedDB y localStorage sobreviven al reinicio | **[VERIFICADO]** |
-| Super Riso: el motor se declara listo en 9,1 s | **[VERIFICADO]** que arranca; la prueba no vio cambiar la imagen (midió con el progreso del vídeo encima): sin juicio visual |
-| Trazo con lápiz inventado | Se dibujó (se ve en la captura de Cine), pero la prueba miraba una zona tapada por otras capas y dio aviso. Corregido el sitio del trazo para la pasada siguiente |
-| MP4 | **Aviso, no «roto».** WebKit acepta H.264 (`isConfigSupported`), la exportación empieza y se queda en el fotograma 7 de 150 durante 7 minutos. El simulador no tiene el codificador por hardware del iPad: **[POR CONFIRMAR] en tu iPad**. La prueba ahora espera 150 s, apunta en qué fotograma se paró y cancela |
+| Archivos: escribir un `.dior` de 5,7 MB en una carpeta y leerlo igual (0,3 s y 0,03 s) | **[VERIFICADO]** |
+| Guardar encima del mismo archivo (más largo, más corto, vacío) | **[VERIFICADO]** |
+| Renombrar, negarse si el nombre existe, mover a `_discarded` | **[VERIFICADO]** |
+| Tras reiniciar la app: mismo archivo y misma carpeta con lo guardado en IndexedDB, y se puede escribir | **[VERIFICADO]** |
+| «Abrir con Diorame» (entrega simulada): abre en 0,8 s y toma el nombre del archivo | **[VERIFICADO]**, con captura |
+| Hoja de compartir del sistema al exportar | **[VERIFICADO]** por captura: sale con el archivo, «Copiar» y «Guardar en Archivos». El paso salió en rojo porque la captura tardó más de 30 s y la prueba se rindió antes; margen subido a 120 s |
+| Escena de ejemplo en Dibujar (1,9 s) y en Cine (la imagen se mueve) | **[VERIFICADO]**, con capturas |
+| Trazo con lápiz inventado | **[VERIFICADO]**, se ve en la captura |
+| Autoguardado en IndexedDB, y «Continuar el trabajo anterior» tras reiniciar | **[VERIFICADO]** |
+| Copia segura del autoguardado: escrita (5,7 MB), sigue tras reiniciar, se borra al restaurar | **[VERIFICADO]** |
+| Miniaturas: el lector de Swift encuentra la imagen del archivo y el sistema devuelve una miniatura de 192 × 256 hecha por la extensión | **[VERIFICADO]** en simulador. Dentro de la app Archivos, **[POR CONFIRMAR]** |
+| Doble toque del Pencil (toque inventado): goma y vuelta, con los dos ajustes | **[VERIFICADO]** el camino; el toque real **[POR CONFIRMAR]** |
+| Super Riso: el motor se declara listo en 11,2 s | **[VERIFICADO]** que arranca. Sin juicio visual: la prueba volvió a medir con el diálogo del vídeo delante. Reordenado para la pasada siguiente |
+| MP4 | **Aviso, dos pasadas seguidas igual.** WebKit acepta H.264, la exportación empieza y se queda en el fotograma 7 de 150. El simulador no tiene el codificador por hardware del iPad: **[POR CONFIRMAR] en tu iPad**. Además, «Cancelar» se queda en «Cancelando…» y el diálogo no se cierra: deuda apuntada en `docs/ux-debt.md` |
 | Girar a horizontal | Aviso: iPadOS 27 no deja que una app en ventana cambie de orientación por código. Toda la prueba corre en vertical (1032 × 1376). No afecta al uso real |
 
-Las tres primeras capturas de esa pasada salieron un paso tarde (el Mac tardó más de 15 s en hacerlas con el
-simulador recién arrancado); la prueba ahora las espera. Los pasos de archivos y de la copia segura (fases 3 y 4) se
-estrenan en la pasada siguiente: **[POR CONFIRMAR]** hasta entonces.
+Dato suelto de esa pasada: este WebKit no sabe codificar WebP (la miniatura de prueba salió en PNG). La app ya lo
+contempla: sus miniaturas salen en JPEG donde no hay WebP, y el lector de Swift lee cualquiera de los tres.
+
+**Lo que NO era** (para no repetirlo): el trazo «que no cambiaba el lienzo» de la primera pasada era la medida mirando
+una zona tapada, no el trazo. La hoja de compartir «sin respuesta» era la captura lenta, no la hoja.
 
 **Pruebas en este equipo (`npm test`)**: `tests/platform.test.ts` (la web pide cada diálogo igual que antes de la costura),
 `tests/platformNative.test.ts` (los archivos de la app contra un plugin de mentira: lo que vuelve de IndexedDB se
@@ -219,8 +230,9 @@ Riesgos, de mayor a menor:
 
 - **Rama:** `ios`. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
 - **Hecho:** las seis fases escritas. `main` (v3.32.4) fusionada en `ios`.
-- **Probado en simulador:** la fase 1 (sección 5). Las fases 3, 4 y 5 se estrenan en la pasada de este push: sus
-  resultados se apuntan en la sección 5 y en el informe (`docs/informes/`).
+- **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasada 51156154255). Informe de cierre:
+  `docs/informes/2026-12-22-ipad-app.md`.
+- **Siguiente paso:** tu iPad. La lista de 10 minutos está en el informe. Antes hay que instalarla (sección 7).
 - **Sin probar y dicho:** el flujo de firma (`ios-testflight.yml`), y todo lo que solo dice un iPad (sección 5).
 - **`Package.swift`:** el del repo es el que genera `cap sync` en el Mac. Cada pasada lo deja en el artefacto como
   `Package.swift.generated`: si un día difiere del repo (al subir Capacitor o añadir un plugin de npm), se copia.

@@ -6,7 +6,7 @@
 import { finish, info, log, noteError, open, relaunch, rotate, shot, sleep, step, Warn, type Info } from './bridge';
 import { environment, readMarker, writeMarker } from './checks';
 import { watchToasts } from './dom';
-import { autosaveWritten, drawStroke, loadExample, restoreAutosave, superRiso, toCinema, pencilDoubleTap } from './flow';
+import { autosaveWritten, drawStroke, loadExample, restoreAutosave, superRiso, superRisoOff, toCinema, pencilDoubleTap } from './flow';
 import { captureDownloads, exportVideo } from './video';
 import { filesAfterRestart, filesFirst, openWith, thumbnails } from './files';
 import { copyAfterRestart, copyGoneAfterRestore, copyWritten } from './copy';
@@ -33,10 +33,13 @@ async function first(device: Info): Promise<void> {
 		await copyWritten();
 		if (await step('cinema', toCinema)) {
 			await shot('cinema');
-			await step('video-mp4', exportVideo, 480_000);
-			await shot('after-video');
+			// Super Riso before the video: in the simulator the video stops and its dialog stays up (run 51156154255),
+			// and whatever came after it was measured under that dialog.
 			await step('super-riso', superRiso, 180_000);
 			await shot('super-riso');
+			await superRisoOff();
+			await step('video-mp4', exportVideo, 480_000);
+			await shot('after-video');
 		}
 	}
 	await relaunch();

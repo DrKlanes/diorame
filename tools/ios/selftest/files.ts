@@ -97,7 +97,7 @@ export async function filesFirst(): Promise<void> {
 		const shown = await dismiss();
 		if (!shown) throw new Error('the share sheet did not come up');
 		return `the system showed ${shown}`;
-	});
+	}, 120_000); // the first screenshot of a simulator just started took over 30 s in run 51156154255
 }
 
 /** After the restart: what IndexedDB kept is enough to reach the same file and the same folder, and to write there. */

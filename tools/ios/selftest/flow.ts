@@ -110,6 +110,15 @@ export async function superRiso(): Promise<string> {
 	return `ready in ${((ready - since) / 1000).toFixed(1)} s · mean ${before.mean.toFixed(0)} → ${after.mean.toFixed(0)} · picture changed ${differs(before.values, after.values).toFixed(1)} levels`;
 }
 
+/** Off again, so the video that follows is of the plain scene. */
+export async function superRisoOff(): Promise<void> {
+	const name = label('fx.superRiso.tooltip');
+	if (byLabel(name)?.getAttribute('aria-pressed') !== 'true') return;
+	byLabel(name)?.click();
+	await waitFor('Super Riso to switch off', () => byLabel(name)?.getAttribute('aria-pressed') === 'false', 10_000).catch(() => undefined);
+	await sleep(500);
+}
+
 /** After the restart: the welcome offers the work of before, and taking it brings the drawing back. */
 export async function restoreAutosave(): Promise<string> {
 	if (localStorage.getItem(AUTOSAVED) !== '1') throw new Warn('not tried: run 1 left no autosave to come back to');
