@@ -27,6 +27,9 @@ function silhouette(src: HTMLCanvasElement): HTMLCanvasElement {
 	return c;
 }
 
+/** The scene with its layers' outlines instead of their pictures: all a shadow needs, and small enough to keep. */
+export const outlinesOf = (s: TableScene): TableScene => ({ ...s, layers: s.layers.map(l => ({ ...l, canvas: silhouette(l.canvas) })) });
+
 /** `px`: the picture's longest side. The layout says where each layer stands now. */
 export function shadowOf(s: TableScene, l: Layout, px: number, lean: Lean): Shadow {
 	const side = Math.max(l.width, l.height), pad = side * 0.2, zs = l.planes.map(p => p.z);

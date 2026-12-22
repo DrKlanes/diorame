@@ -43,7 +43,7 @@ export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: str
 		const stop = acceptDior(room, state => {
 			if (state.phase === 'receiving') setProgress(state.progress);
 			else if (state.phase === 'failed') { window.clearInterval(awake); setFailed(state.why === 'noPeer' && state.cause !== 'nobody' ? state.cause : state.why); if (state.why === 'noPeer') analytics.sendTimeout(state.cause); else analytics.sendFailed(state.why); }
-			else if (state.phase === 'done') { window.clearInterval(awake); analytics.sendOk(); onDrawing(state.json, { focalMm: state.focalMm, framing: state.framing }); }
+			else if (state.phase === 'done') { window.clearInterval(awake); analytics.sendOk(); onDrawing(state.json, { focalMm: state.focalMm, framing: state.framing, table: state.table }); }
 		});
 		return () => { window.clearInterval(awake); stop(); wake.release(); };
 	}, [room, attempt]); // eslint-disable-line react-hooks/exhaustive-deps

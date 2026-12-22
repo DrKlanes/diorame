@@ -1,37 +1,46 @@
 // The table on iPhone and iPad: a USDZ made here, in the browser, that Apple's AR Quick Look opens over the camera
 // (WebXR does not exist there). What is made is kept until another drawing or another choice of effects takes its place.
+import type { TablePick } from '../../../utils/tablePick';
 import type { DiorProject } from '../canvas/diorRender';
-import { bakeTable, drop, release } from './bakeTable';
-import { fxOf, moteCount, motesOf, type TablePick } from './tableFx';
+import { bakeTable, drop, release, type TableScene } from './bakeTable';
+import { fxOf, moteCount, motesOf } from './tableFx';
 import { layoutOf } from './tableLayout';
-import { leanOf, shadowOf } from './tableShadow';
+import { leanOf, outlinesOf, shadowOf } from './tableShadow';
 import { filesOf, pairOf, type LayerFiles } from './tableTextures';
 import { grungeWeather, stampPicture } from './tableWeather';
 import { buildUsdz } from './usdz';
 import { spreadBy } from './usdzSpread';
 import { TABLE_DEPTH, TABLE_SIDE, TABLE_TURN } from './tableDefaults';
 
-export async function tableUsdz(project: DiorProject, pick: TablePick, isCurrent: () => boolean): Promise<Blob> {
-	const scene = await bakeTable(project, isCurrent), fx = fxOf(project);
-	const [grunge, stamp] = await Promise.all([pick.grunge ? grungeWeather(fx.grunge) : null, stampPicture()]);
+/** What takes long to make, kept for the drawing: another choice of effects only writes the file again. */
+type Parts = { project: DiorProject; grunge: boolean; scene: TableScene; files: LayerFiles[] };
+let parts: Parts | null = null;
+async function partsOf(project: DiorProject, wantsGrunge: boolean, isCurrent: () => boolean): Promise<Parts> {
+	if (parts?.project === project && (parts.grunge || !wantsGrunge)) return parts;
+	const scene = await bakeTable(project, isCurrent), grunge = wantsGrunge ? await grungeWeather(fxOf(project).grunge) : null;
 	try {
-		const files: LayerFiles[] = [], many = scene.layers.length > 1;
+		const files: LayerFiles[] = [];
 		for (const l of scene.layers) {
 			if (!isCurrent()) throw new Error('superseded');
 			files.push(await filesOf(l, scene.box, grunge));
 		}
-		const l = layoutOf(scene, TABLE_SIDE, TABLE_DEPTH);
-		return await buildUsdz(files, l, {
-			wiggle: pick.wiggle, layerIndex: i => scene.layers[i].index,
-			motes: pick.particles ? motesOf(l, fx.motes, moteCount(fx.motes)) : [],
-			buttons: many && l.depth > 0,
-			marks: true, stamp: stamp ? await pairOf(stamp) : null,
-			shadow: pick.shadow ? k => shadowOf(scene, spreadBy(l, k), 512, leanOf(TABLE_TURN)) : null,
-		});
+		return parts = { project, grunge: wantsGrunge, scene: outlinesOf(scene), files };
 	} finally {
 		release(scene.layers);
 		if (grunge) drop(grunge.picture);
 	}
+}
+
+async function tableUsdz(project: DiorProject, pick: TablePick, isCurrent: () => boolean): Promise<Blob> {
+	const { scene, files } = await partsOf(project, pick.grunge, isCurrent), { motes } = fxOf(project);
+	const stamp = pick.marks ? await stampPicture() : null, l = layoutOf(scene, TABLE_SIDE, TABLE_DEPTH);
+	return buildUsdz(pick.grunge ? files : files.map(f => ({ ...f, dirt: [] })), l, {
+		wiggle: pick.wiggle, layerIndex: i => scene.layers[i].index,
+		motes: pick.particles ? motesOf(l, motes, moteCount(motes)) : [],
+		buttons: scene.layers.length > 1 && l.depth > 0,
+		marks: pick.marks, stamp: stamp ? await pairOf(stamp) : null,
+		shadow: pick.shadow ? k => shadowOf(scene, spreadBy(l, k), 512, leanOf(TABLE_TURN)) : null,
+	});
 }
 
 let kept: { project: DiorProject; choice: string; url: string } | null = null;

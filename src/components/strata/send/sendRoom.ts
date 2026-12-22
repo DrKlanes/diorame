@@ -188,7 +188,7 @@ export function acceptDior(roomId: string, onState: (state: AcceptState) => void
 			// The computer is told: its «sent» is this answer.
 			void ack.send({ ok: got.ok }, { target: from.peerId }).catch(() => undefined);
 			// A «no» needs no staying: leaving says the same to the computer, and «Reintentar» finds the room free.
-			if (got.ok) end({ phase: 'done', json: got.json, focalMm: got.focalMm, framing: got.framing }, LINGER_MS);
+			if (got.ok) end({ phase: 'done', json: got.json, focalMm: got.focalMm, framing: got.framing, table: got.table }, LINGER_MS);
 			else end({ phase: 'failed', why: got.why });
 		});
 		return true;

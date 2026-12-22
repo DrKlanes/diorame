@@ -3,7 +3,8 @@
 // for this on 22 Dec 2026, only with the camera open. It is made on the press and freed when the camera closes.
 import * as THREE from 'three';
 import { drop, type TableScene } from './bakeTable';
-import { GRUNGE_STEP, LOOP, WIGGLE_FPS, grungePlace, moteAt, moteCount, motesOf, wiggleAt, type FxOf, type Mote, type TablePick } from './tableFx';
+import { GRUNGE_STEP, LOOP, WIGGLE_FPS, grungePlace, moteAt, moteCount, motesOf, wiggleAt, type FxOf, type Mote } from './tableFx';
+import type { TablePick } from '../../../utils/tablePick';
 import { layoutOf, type Layout } from './tableLayout';
 import { INKS, RISE, landingOf, marksOf, type Ink, type Patch } from './tableMarks';
 import { leanOf, shadowOf, type Lean } from './tableShadow';
@@ -116,6 +117,7 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 	function print() {
 		const k = marksOf(layout), back = Math.min(...layout.planes.map(p => p.z));
 		lay(sheet, [...k.front, ...k.back.map(p => ({ ...p, z: back })), ...layout.planes.flatMap(l => k.tick.map(p => ({ ...p, z: l.z })))]);
+		sheet.visible = pick.marks; if (stamp) stamp.visible = pick.marks;
 		stamp?.scale.set(k.stamp.w, 1, k.stamp.h); stamp?.position.set(k.stamp.x, 0.0012, k.stamp.z); if (stamp) stamp.rotation.y = k.stamp.turn;
 	}
 	/** The pink pass, still looking for its place: it jumps about while one aims and falls into register on landing. */
@@ -146,7 +148,7 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 	place(); lay(landing, landingOf(layout));
 	return {
 		renderer, scene, camera, diorama, landing,
-		setPick(p: TablePick) { pick = p; scatter(); shade(384); animate(now); },
+		setPick(p: TablePick) { pick = p; print(); scatter(); shade(384); animate(now); },
 		/** Which way the shadow falls, seen from the drawing. */
 		get lean() { return lean; },
 		setLean(to: Lean) { lean = to; shade(192); },

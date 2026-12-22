@@ -7,8 +7,6 @@ import { viewerFxWith, type ViewerFx } from '../../../utils/viewerFx';
 import type { TableScene } from './bakeTable';
 import type { Layout } from './tableLayout';
 
-/** What goes to the table: the viewer's choice of effects, and the shadow. */
-export type TablePick = { grunge: boolean; wiggle: boolean; particles: boolean; shadow: boolean };
 export type Motes = NonNullable<ViewerFx['particles']>;
 /** The values of the drawing (its FX panel), whatever is on or off now. */
 export type FxOf = { grunge: number; motes: Motes };

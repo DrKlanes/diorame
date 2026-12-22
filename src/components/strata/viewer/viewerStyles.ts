@@ -19,5 +19,8 @@ export const CARD: CSSProperties = {
 	font: `500 14px/1.45 ${TYPE.manrope}`, color: T.white, background: T.viewer.card,
 	backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer, textAlign: 'left',
 };
+/** A choice inside a card, on and off: quieter than its white button. */
+export const CHOSEN: CSSProperties = { ...RAISED, padding: '0 14px 0 12px', fontSize: 13, boxShadow: `inset 0 0 0 1.5px ${T.white}` };
+export const UNCHOSEN: CSSProperties = { ...CHOSEN, boxShadow: 'none', opacity: 0.55 };
 /** The small print of a card. */
 export const SMALL: CSSProperties = { margin: 0, fontSize: 12.5, lineHeight: '18px', opacity: 0.72 };

@@ -4,17 +4,23 @@ import { useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { isTableLaunch, tableWay, TABLE_PUBLIC, type TableWay } from '../../../utils/tableLaunch';
+import type { TablePick } from '../../../utils/tablePick';
 import type { ViewerFxPick } from '../../../utils/viewerFx';
 import type { DiorProject } from '../canvas/diorRender';
 import { CHIP } from '../viewer/viewerStyles';
 import { TableHost } from './tableLazy';
 
-/** `search`: the address the viewer was opened with. `drawing`: the one on screen now. */
-export function useTable(search: string, fx: ViewerFxPick, drawing: () => DiorProject | null) {
+const STILL = { shadow: true, marks: true };
+
+/** `search`: the address the viewer was opened with. `onFx`: the viewer's effects, changed from here. `drawing`: the one on
+ *  screen now. `sends`: it can go from here to the table of another device (a computer, with the editor's drawing). */
+export function useTable({ search, fx, onFx, drawing, sends }: { search: string; fx: ViewerFxPick; onFx: (fx: ViewerFxPick) => void; drawing: () => DiorProject | null; sends: boolean }) {
 	const { t } = useTranslation();
-	const [offered] = useState(() => TABLE_PUBLIC || isTableLaunch(search));
+	/** This page was opened by a code of «Ponerlo en la mesa». */
+	const [asked] = useState(() => isTableLaunch(search));
+	const offered = TABLE_PUBLIC || asked;
 	const [way, setWay] = useState<TableWay | null | undefined>(undefined);
-	const [shadow, setShadow] = useState(true);
+	const [under, setUnder] = useState(STILL);
 	const [shown, setShown] = useState<{ project: DiorProject; arrived: boolean } | null>(null);
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
@@ -26,18 +32,24 @@ export function useTable(search: string, fx: ViewerFxPick, drawing: () => DiorPr
 	const open = (arrived: boolean) => { const project = drawing(); if (project) setShown({ project, arrived }); };
 	const close = () => { setShown(null); buttonRef.current?.focus(); };
 	const here = offered && !!way;
+	const pick: TablePick = { grunge: fx.grunge, wiggle: fx.wiggle, particles: fx.particles, ...under };
+	const onPick = ({ shadow, marks, ...moving }: TablePick) => { setUnder({ shadow, marks }); onFx({ ...fx, ...moving }); };
 	return {
-		offered, isOpen: shown !== null, close,
+		offered, isOpen: shown !== null, close, asked,
+		/** What goes along with a drawing sent from here (utils/viewerFraming.ts, SentLook). */
+		pick,
+		/** What came along with a drawing: what lies under it. Its effects are the viewer's (viewerFxToOpen). */
+		take: (sent: TablePick | null | undefined) => setUnder(sent ? { shadow: sent.shadow, marks: sent.marks } : STILL),
 		/** A drawing sent to go on the table has just landed: the card that asks for the tap the camera needs. */
 		arrive: () => open(true),
-		/** The FX menu's row, where there is a table to cast it on. */
-		shadow: here ? { on: shadow, toggle: () => setShadow(s => !s) } : null,
+		/** The FX menu's rows, where there is a table to put them on, here or at the other end. */
+		under: here || (offered && sends) ? { on: under, toggle: (key: keyof typeof STILL) => setUnder(u => ({ ...u, [key]: !u[key] })) } : null,
 		/** `brief`: an upright phone, where it sits next to «Activar movimiento». */
 		button: (brief: boolean) => here && (
 			<button ref={buttonRef} type="button" aria-label={t('viewer.table.button')} onClick={() => open(false)} style={CHIP}>
 				<Ico name="table" size={18} />{t(brief ? 'viewer.table.brief' : 'viewer.table.button')}
 			</button>
 		),
-		screen: shown && way !== undefined && <TableHost project={shown.project} arrived={shown.arrived} fx={fx} shadow={shadow} way={way} onClose={close} />,
+		screen: shown && way !== undefined && <TableHost project={shown.project} arrived={shown.arrived} pick={pick} onPick={onPick} way={way} onClose={close} />,
 	};
 }

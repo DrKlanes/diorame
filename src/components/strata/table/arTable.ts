@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import type { DiorProject } from '../canvas/diorRender';
 import { createArStage } from './arStage';
 import { bakeTable, drop, release } from './bakeTable';
-import { fxOf, type TablePick } from './tableFx';
+import type { TablePick } from '../../../utils/tablePick';
+import { fxOf } from './tableFx';
 import type { Lean } from './tableShadow';
 import { grungeWeather, stampPicture } from './tableWeather';
 
@@ -21,7 +22,7 @@ export type ArEvents = {
 export type ArTable = Awaited<ReturnType<typeof openArTable>>;
 
 /** Everything made before the camera opens. `open` needs a recent tap. */
-export async function prepareArTable(project: DiorProject, pick: TablePick, isCurrent: () => boolean) {
+export async function prepareArTable(project: DiorProject, isCurrent: () => boolean) {
 	const drawing = await bakeTable(project, isCurrent), fx = fxOf(project);
 	// The grunge comes along even when it is off: it can be turned on over the camera.
 	const [grunge, stamp] = await Promise.all([grungeWeather(fx.grunge), stampPicture()]);
@@ -29,7 +30,7 @@ export async function prepareArTable(project: DiorProject, pick: TablePick, isCu
 	if (!isCurrent()) { free(); throw new Error('superseded'); }
 	return {
 		free,
-		open: (overlay: HTMLElement, on: ArEvents, chosen: TablePick = pick) => openArTable(createArStage(drawing, fx, chosen, { grunge, stamp }), overlay, on),
+		open: (overlay: HTMLElement, pick: TablePick, on: ArEvents) => openArTable(createArStage(drawing, fx, pick, { grunge, stamp }), overlay, on),
 	};
 }
 

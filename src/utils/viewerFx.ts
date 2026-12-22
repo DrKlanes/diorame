@@ -1,4 +1,5 @@
 import type { AppState } from '../types/strataTypes';
+import type { TablePick } from './tablePick';
 
 /**
  * The FX the diorama viewer plays over its baked layers (v3.31.30): the ones that need no layer rasterized again and at
@@ -37,9 +38,10 @@ export function viewerFxPickOf(state: FxSource): ViewerFxPick {
 
 /** The FX a drawing opens with. `guest`: on a phone or a tablet, not from its own editor (a link, a file, the example): the
  *  three that move or weather it, whatever the drawing has on (v3.31.56, Moisés: it catches the eye). `calm`: the system asks
- *  for less motion. The vignette always opens off (v3.31.71). */
-export const viewerFxToOpen = (own: ViewerFxPick | null, on: { guest: boolean; calm: boolean }): ViewerFxPick =>
-	on.calm ? NO_FX_PICK : on.guest ? GUEST_FX_PICK : own ? { ...own, vignette: false } : NO_FX_PICK;
+ *  for less motion. The vignette always opens off (v3.31.71). `sent`: what a computer chose for the table (v3.32.2): the
+ *  viewer is its preview. */
+export const viewerFxToOpen = (own: ViewerFxPick | null, on: { guest: boolean; calm: boolean; sent?: TablePick | null }): ViewerFxPick =>
+	on.calm ? NO_FX_PICK : on.sent ? { grunge: on.sent.grunge, particles: on.sent.particles, wiggle: on.sent.wiggle, vignette: false } : on.guest ? GUEST_FX_PICK : own ? { ...own, vignette: false } : NO_FX_PICK;
 
 /** The FX of a choice, with the drawing's values where it has usable ones. */
 export function viewerFxWith(state: FxSource, pick: ViewerFxPick): ViewerFx {

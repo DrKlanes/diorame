@@ -2,6 +2,7 @@
 // worker (public/share-target.js) keeps the file in a cache of its own and sends the window to `/?ver&compartido`; the
 // diorama viewer reads it back here. One slot, kept until the next share: reloading the page opens the same drawing.
 // The names are also in public/share-target.js and public/manifest.webmanifest: tests/shareTarget.test.ts ties them.
+import { readTablePick } from './tablePick';
 import { readFraming, type SentLook } from './viewerFraming';
 
 export const SHARED_DIOR = {
@@ -16,7 +17,7 @@ export const SHARED_DIOR = {
 	maxBytes: 50 * 1024 * 1024,
 } as const;
 
-const FOCAL_HEADER = 'X-Dior-Focal-Mm', FRAMING_HEADER = 'X-Dior-Framing';
+const FOCAL_HEADER = 'X-Dior-Focal-Mm', FRAMING_HEADER = 'X-Dior-Framing', TABLE_HEADER = 'X-Dior-Table';
 
 export type SharedDior =
 	/** With the lens and the framing it was sent with («Enviar al móvil»); null for a shared file, which opens with its own. */
@@ -28,7 +29,7 @@ export type SharedDior =
 /** True when the page address is the one a share opens. */
 export const isSharedLaunch = (search: string): boolean => new URLSearchParams(search).has(SHARED_DIOR.param);
 
-const framingIn = (header: string | null) => { try { return header ? readFraming(JSON.parse(header)) : null; } catch { return null; } };
+const readIn = <V>(header: string | null, read: (raw: unknown) => V | null): V | null => { try { return header ? read(JSON.parse(header)) : null; } catch { return null; } };
 
 /** What the last share left. Never throws: a browser without cache storage, or one that refuses it, has nothing. */
 export async function readSharedDior(storage: CacheStorage | undefined = globalThis.caches): Promise<SharedDior> {
@@ -38,7 +39,7 @@ export async function readSharedDior(storage: CacheStorage | undefined = globalT
 		if (kept.headers.get('X-Dior-Too-Big')) return { kind: 'tooBig' };
 		const bytes = await kept.arrayBuffer();
 		const mm = Number(kept.headers.get(FOCAL_HEADER));
-		return bytes.byteLength === 0 ? { kind: 'none' } : { kind: 'file', bytes, focalMm: Number.isFinite(mm) && mm > 0 ? mm : null, framing: framingIn(kept.headers.get(FRAMING_HEADER)) };
+		return bytes.byteLength === 0 ? { kind: 'none' } : { kind: 'file', bytes, focalMm: Number.isFinite(mm) && mm > 0 ? mm : null, framing: readIn(kept.headers.get(FRAMING_HEADER), readFraming), table: readIn(kept.headers.get(TABLE_HEADER), readTablePick) };
 	} catch {
 		return { kind: 'none' };
 	}
@@ -53,6 +54,7 @@ export async function keepSharedDior(bytes: ArrayBuffer, look: SentLook, storage
 		const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
 		if (look.focalMm !== null) headers[FOCAL_HEADER] = String(look.focalMm);
 		if (look.framing !== null) headers[FRAMING_HEADER] = JSON.stringify(look.framing);
+		if (look.table) headers[TABLE_HEADER] = JSON.stringify(look.table);
 		await (await storage!.open(SHARED_DIOR.cache)).put(SHARED_DIOR.key, new Response(bytes, { headers }));
 		return true;
 	} catch {

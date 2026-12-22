@@ -3,6 +3,7 @@
 // The drawing travels compressed (gzip): a .dior is JSON, and on mobile data every megabyte is seconds (the example
 // scene goes from 5,5 MB to 1,6; measured 16 dic 2026, docs/mobile-parallax-investigacion.md §15).
 import { checksum, roomFromHash } from './sendLink';
+import { readTablePick, type TablePick } from './tablePick';
 import { OWN_LOOK, readFraming, type SentFraming, type SentLook } from './viewerFraming';
 
 /** Trystero 0.27 needs it: Safari / iOS 17.4, Chrome 119, Firefox 121. Here, not in the room: asking must not load Trystero. */
@@ -25,6 +26,8 @@ export type ParcelMeta = {
 	focalMm: number | null;
 	/** And the framing, when it is not the one the drawing opens with (v3.31.51; absent in a parcel from before). */
 	framing?: SentFraming | null;
+	/** And what it takes to the table (v3.32.2; absent in a parcel from before). */
+	table?: TablePick | null;
 };
 export type Parcel = { bytes: Uint8Array<ArrayBuffer>; meta: ParcelMeta };
 /** `newer`: sent by a later Diorame than this one. `damaged`: not what left, or not a parcel at all. */
@@ -70,7 +73,7 @@ export async function unpackDior(bytes: unknown, meta: unknown): Promise<Unpacke
 	try {
 		const raw = m.gz ? await squeeze(new Uint8Array(bytes), new DecompressionStream('gzip'), m.raw) : new Uint8Array(bytes);
 		if (!raw || raw.length !== m.raw) return { ok: false, why: 'damaged' };
-		return { ok: true, json: raw.buffer, focalMm, framing: readFraming(m.framing) };
+		return { ok: true, json: raw.buffer, focalMm, framing: readFraming(m.framing), table: readTablePick(m.table) };
 	} catch { return { ok: false, why: 'damaged' }; }
 }
 

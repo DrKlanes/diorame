@@ -6,20 +6,21 @@ import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
 import type { TableWay } from '../../../utils/tableLaunch';
-import type { ViewerFxPick } from '../../../utils/viewerFx';
+import type { TablePick } from '../../../utils/tablePick';
 import type { DiorProject } from '../canvas/diorRender';
 import { CloseButton } from '../viewer/CloseButton';
-import { CARD, CARD_ROOM, RAISED, SMALL, SOLID } from '../viewer/viewerStyles';
+import { CARD, CARD_ROOM, CHOSEN, RAISED, SMALL, SOLID, UNCHOSEN } from '../viewer/viewerStyles';
 import { ReloadButton } from '../send/ReloadButton';
 import type { ArHint, ArTable } from './arTable';
 import { NOTHING } from './bakeTable';
 import { prepareAppleTable } from './appleTable';
 import { TableOverlay } from './TableOverlay';
-import type { TablePick } from './tableFx';
+import { TableFxButtons } from './TableFxButtons';
 
 export type TableHostProps = {
 	project: DiorProject;
-	fx: ViewerFxPick; shadow: boolean;
+	/** The viewer's own choice: changed on the card or over the camera, it changes there too. */
+	pick: TablePick; onPick: (pick: TablePick) => void;
 	/** null: this device has no table to offer, and a link brought it here all the same. */
 	way: TableWay | null;
 	arrived: boolean;
@@ -30,11 +31,14 @@ const WORDS = {
 	empty: 'viewer.table.empty', failed: 'viewer.table.failed', camera: 'viewer.table.camera', unavailable: 'viewer.send.unavailable', unsupported: 'viewer.table.unsupported',
 } as const;
 
-export default function TableHost({ project, fx, shadow, way, arrived, onClose }: TableHostProps) {
+export default function TableHost({ project, pick, onPick, way, arrived, onClose }: TableHostProps) {
 	const { t } = useTranslation();
 	const [phase, setPhase] = useState<Phase>(way ? 'making' : 'unsupported');
 	const [attempt, setAttempt] = useState(0);
-	const [pick, setPick] = useState<TablePick>(() => ({ grunge: fx.grunge, wiggle: fx.wiggle, particles: fx.particles, shadow }));
+	// The card that asks for the tap, with what can still be changed. Once up it stays: a change makes the file again, and the
+	// camera must not open by itself from the tap that changed it.
+	const [asking, setAsking] = useState(arrived);
+	const chosen = useRef(pick); chosen.current = pick;
 	const [hint, setHint] = useState<ArHint>('look');
 	const [bare, setBare] = useState(false);          // the controls put away by a tap
 	const [measures, setMeasures] = useState({ size: 0, spread: 0 });
@@ -57,16 +61,16 @@ export default function TableHost({ project, fx, shadow, way, arrived, onClose }
 		const read = () => { const a = table.current; if (a) setMeasures({ size: a.sizeNow(), spread: a.spreadNow() }); };
 		const make = async () => {
 			if (way === 'apple') {
-				const look = await prepareAppleTable(project, pick, isCurrent);
+				const look = await prepareAppleTable(project, chosen.current, isCurrent);
 				opener.current = async () => { look(); close.current(); };
 				return;
 			}
 			const { prepareArTable } = await import('./arTable').catch(() => { throw new Error('unavailable'); });
-			const made = await prepareArTable(project, pick, isCurrent);
+			const made = await prepareArTable(project, isCurrent);
 			free = made.free;
 			opener.current = async () => {
 				setBare(false);
-				table.current = await made.open(overlay.current!, {
+				table.current = await made.open(overlay.current!, chosen.current, {
 					onHint: setHint, onResized: read, onTapped: () => setBare(b => !b),
 					onEnd: placed => { table.current = null; if (placed) analytics.tablePlaced(); if (!gone) close.current(); },
 				});
@@ -76,17 +80,19 @@ export default function TableHost({ project, fx, shadow, way, arrived, onClose }
 		make().then(() => {
 			if (gone) return;
 			setPhase('ready');
-			if (!arrived && navigator.userActivation?.isActive) void open();
+			if (!asking && navigator.userActivation?.isActive) void open();
+			else setAsking(true);
 		}).catch((e: unknown) => {
 			if (gone) return;
 			const said = e instanceof Error ? e.message : '', why = said === NOTHING ? 'empty' : said === 'unavailable' ? 'unavailable' : 'failed';
 			console.warn('[table]', e); setPhase(why); analytics.tableFailed(why === 'failed' ? 'making' : why);
 		});
 		return () => { gone = true; table.current?.end(); opener.current = null; free(); };
-	}, [attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+	// Apple's file is written with the choice inside; Android takes it when the camera opens.
+	}, [attempt, way === 'apple' ? JSON.stringify(pick) : '']); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const failed = phase === 'making' || phase === 'ready' || phase === 'open' ? null : WORDS[phase];
-	const change = (next: TablePick) => { setPick(next); table.current?.setPick(next); };
+	const change = (next: TablePick) => { onPick(next); table.current?.setPick(next); if (way === 'apple') setPhase('making'); };
 	return (
 		<>
 			{phase !== 'open' && (
@@ -96,8 +102,9 @@ export default function TableHost({ project, fx, shadow, way, arrived, onClose }
 							<strong role={failed ? 'alert' : 'status'} style={{ flex: 1, fontSize: failed ? 14 : 17 }}>{t(failed ?? (arrived ? 'viewer.table.arrived' : phase === 'making' ? 'viewer.table.making' : 'viewer.table.ready'))}</strong>
 							{!arrived && <CloseButton onClick={onClose} />}
 						</div>
-						{!failed && (arrived || phase === 'ready') && <span>{t('viewer.table.where')}</span>}
-						{!failed && (arrived || phase === 'ready') && (
+						{!failed && asking && <span>{t('viewer.table.where')}</span>}
+						{!failed && asking && <div role="group" aria-label={t('viewer.fx')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><TableFxButtons pick={pick} onPick={change} on={CHOSEN} off={UNCHOSEN} /></div>}
+						{!failed && asking && (
 							<button type="button" disabled={phase !== 'ready'} onClick={() => void open()} style={{ ...SOLID, opacity: phase === 'ready' ? 1 : 0.55 }}>
 								<Ico name="table" size={18} />{t(phase === 'ready' ? 'viewer.table.button' : 'viewer.table.making')}
 							</button>

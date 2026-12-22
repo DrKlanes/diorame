@@ -2,6 +2,9 @@
 // opens. The pixels, the camera and WebXR are not here: they need a browser (REFERENCE.md §8, «The table»).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { isTableLaunch, opensQuickLook, tableWay } from '../src/utils/tableLaunch';
+import { readTablePick } from '../src/utils/tablePick';
+import { packDior, unpackDior, type Parcel } from '../src/utils/sendDior';
+import { keepSharedDior, readSharedDior } from '../src/utils/sharedDior';
 import { isReceiveLaunch, receiveLinkUrl, receiveRoomOf } from '../src/utils/sendDior';
 import { newSendRoom } from '../src/utils/sendLink';
 import { readEntry } from '../src/utils/sendWindow';
@@ -61,6 +64,24 @@ describe('from the computer to the table', () => {
 		expect(readEntry(entry)?.table).toBeUndefined();
 		expect(readEntry({ ...entry, table: 'yes' })?.table).toBeUndefined();
 	});
+
+	// v3.32.2: the marks could not be taken off, and nothing chosen on the computer reached the table.
+	const PICK = { grunge: false, wiggle: true, particles: false, shadow: true, marks: false };
+	it('what the computer chose arrives with the drawing, and outlives a reload', async () => {
+		const p = await packDior({ shapes: [] }, { focalMm: null, framing: null, table: PICK }) as Parcel, got = await unpackDior(p.bytes, p.meta);
+		if (!got.ok) throw new Error(got.why);
+		expect(got.table).toEqual(PICK);
+		let kept: Response | undefined;
+		const storage = { open: async () => ({ put: async (_: string, r: Response) => { kept = r; }, match: async () => kept?.clone() }) } as unknown as CacheStorage;
+		await keepSharedDior(got.json, got, storage);
+		expect(await readSharedDior(storage)).toMatchObject({ kind: 'file', table: PICK });
+	});
+
+	it('a parcel from before, or a choice that is not one, is no choice', async () => {
+		const p = await packDior({ shapes: [] }) as Parcel;
+		expect(await unpackDior(p.bytes, p.meta)).toMatchObject({ ok: true, table: null });
+		for (const raw of [null, 7, 'marks', [], {}, { ...PICK, marks: 'no' }, { ...PICK, shadow: undefined }]) expect(readTablePick(raw)).toBeNull();
+	});
 });
 
 /** The files of a zip without compression, with where their bytes begin. */
@@ -99,6 +120,11 @@ describe('the file for Apple', () => {
 		expect(usda.split('{').length).toBe(usda.split('}').length);
 		expect(usda).not.toMatch(/NaN|undefined|Infinity/);
 		expect(usda).not.toContain('endTimeCode');      // still: nothing to play
+	});
+
+	it('without the marks nothing of them is left (v3.32.2)', async () => {
+		const files = await read(await buildUsdz([{ color: pic(10), alpha: null, dirt: [] }, { color: pic(20), alpha: pic(5), dirt: [] }], LAYOUT, PLAIN));
+		expect(new TextDecoder().decode(files[0].data)).not.toMatch(/Marcas|Sello/);
 	});
 
 	it('with wiggle it plays one closed loop', async () => {

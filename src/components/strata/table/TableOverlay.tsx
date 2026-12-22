@@ -4,18 +4,13 @@ import { forwardRef, useEffect, useState } from 'react';
 import { Ico } from '../../../design-system';
 import { T, TYPE } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
+import type { TablePick } from '../../../utils/tablePick';
 import { CloseButton } from '../viewer/CloseButton';
 import { CHIP, ROUND, SOLID } from '../viewer/viewerStyles';
 import type { ArHint } from './arTable';
-import type { TablePick } from './tableFx';
+import { TableFxButtons } from './TableFxButtons';
 
 const HINTS = { look: 'viewer.table.hint.look', help: 'viewer.table.hint.help', tap: 'viewer.table.hint.tap', plain: 'viewer.table.hint.plain', on: 'viewer.table.hint.on', adrift: 'viewer.table.hint.adrift' } as const;
-const FX = [
-	{ key: 'grunge', icon: 'fx-grunge', label: 'fx.texture.grunge.label' },
-	{ key: 'particles', icon: 'fx-particles', label: 'fx.atmosphere.particles.label' },
-	{ key: 'wiggle', icon: 'fx-wiggle', label: 'fx.atmosphere.stopMotion.label' },
-	{ key: 'shadow', icon: 'table-shadow', label: 'viewer.table.shadow' },
-] as const;
 /** How long the «how to move it» line stays once the drawing is placed. */
 const READ_MS = 7000;
 
@@ -54,11 +49,7 @@ export const TableOverlay = forwardRef<HTMLDivElement, Props>(function TableOver
 					<button type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={ROUND}><Ico name="sparkles" size={20} /></button>
 				</div>
 				{fxOpen && <div style={{ position: 'absolute', top: 'calc(max(12px, env(safe-area-inset-top)) + 52px)', right: 12, display: 'grid', gap: 8 }}>
-					{FX.map(f => (
-						<button key={f.key} type="button" aria-pressed={pick[f.key]} onClick={() => onPick({ ...pick, [f.key]: !pick[f.key] })} style={{ ...(pick[f.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
-							<Ico name={f.icon} size={18} />{t(f.label)}
-						</button>
-					))}
+					<TableFxButtons pick={pick} onPick={onPick} on={{ ...SOLID, justifyContent: 'flex-start' }} off={{ ...CHIP, justifyContent: 'flex-start' }} />
 				</div>}
 				<div style={{ position: 'absolute', left: 12, right: 12, bottom: 'max(16px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
 					{!read && said}

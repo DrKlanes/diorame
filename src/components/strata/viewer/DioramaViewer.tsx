@@ -122,12 +122,13 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// A computer sends from a window of its own, and the editor stays free (v3.31.57); a phone or a tablet, from the panel.
 	const [sendKey] = useState(() => (keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches) ? newSendRoom() : null));
 	// The lens and the framing it is being looked at with, for the phone to open on.
-	const sentLook = (): SentLook => ({ focalMm, framing: engineRef.current?.sentFraming ?? null });
+	const sentLook = (): SentLook => ({ focalMm, framing: engineRef.current?.sentFraming ?? null, table: table.pick });
 	const send = (what: 'look' | 'table') => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: sentLook(), table: what === 'table' }, () => setSendOpen(what))) setSendOpen(what); };
 	const sendRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(search));
 	// «Ponerlo en la mesa» (v3.32.0, table/): this drawing over the camera; a computer sends it to a device that has one.
-	const table = useTable(search, fx, () => engineRef.current?.project ?? null);
+	const applyFx = (next: ViewerFxPick) => { setFx(next); engineRef.current?.setFxPick(next); };
+	const table = useTable({ search, fx, onFx: applyFx, drawing: () => engineRef.current?.project ?? null, sends: !!project && !canTilt });
 	const tableRef = useRef(table); tableRef.current = table;
 	useEffect(() => { engineRef.current?.rest(table.isOpen); }, [table.isOpen]);
 
@@ -145,14 +146,14 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				// A new drawing starts with the FX of viewerFxToOpen; a bake at a new framing keeps what was chosen.
 				if (engine.loadCount !== seenLoad.current) {
 					seenLoad.current = engine.loadCount;
-					const own = viewerFxToOpen(engine.fxPick, { guest: !project && canTilt, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+					const { keep } = opening.current, { asked, arrive } = tableRef.current;
+					const own = viewerFxToOpen(engine.fxPick, { guest: !project && canTilt, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches, sent: asked ? keep?.look.table : null });
 					setFx(own);
 					engine.setFxPick(own);
 					// Kept as a shared file is: reloading the page, or coming back to a tab the phone had dropped, opens it again.
 					// The address stops naming the room.
-					const { keep } = opening.current;
 					opening.current = {};
-					if (keep && tableRef.current.offered) tableRef.current.arrive();
+					if (keep && asked) arrive();
 					// Not over the editor: its page is the drawing underneath.
 					if (keep && !address) void keepSharedDior(keep.json, keep.look).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
 				}
@@ -180,6 +181,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				const drawing = await parseDior(got.bytes);
 				if (disposed || loads.current !== 0) return;
 				opening.current = { wasKept: true };
+				tableRef.current.take(got.table);
 				openIn(engine, canvasRef.current!, drawing, got);
 			})
 			// Not a drawing: it is not kept for the next visit either.
@@ -230,6 +232,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			if (mine !== loads.current) return;
 			setFocalMm(null);
 			opening.current = keep ? { keep: { json: keep, look } } : {};
+			tableRef.current.take(look.table);
 			if (engineRef.current) openIn(engineRef.current, canvasRef.current!, drawing, look);
 		} catch {
 			if (mine !== loads.current) return;
@@ -274,7 +277,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	}, [shape]); // eslint-disable-line react-hooks/exhaustive-deps
 	const pickShape = (key: ShapeKey) => { lastShape = key; setShape(key); };
 
-	const toggleFx = (key: keyof ViewerFxPick) => { const next = { ...fx, [key]: !fx[key] }; setFx(next); engineRef.current?.setFxPick(next); };
+	const toggleFx = (key: keyof ViewerFxPick) => { applyFx({ ...fx, [key]: !fx[key] }); };
 	const anyFx = fx.grunge || fx.particles || fx.wiggle || fx.vignette;
 	const vignette = fx.vignette ? engineRef.current?.vignette ?? null : null;
 	const sensorOn = status === 'granted';
@@ -323,7 +326,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						</button>
 					</div>
 					{/* The FX whoever looks can turn on and off: they start as the drawing has them */}
-					{fxOpen && <FxMenu pick={fx} short={short} onToggle={toggleFx} tableShadow={table.shadow} />}
+					{fxOpen && <FxMenu pick={fx} short={short} onToggle={toggleFx} table={table.under} />}
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
 					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
 					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}

@@ -66,6 +66,7 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 
 A la vista de todos desde v3.32.1, tras probarlo Moisés en la app («funciona de diez», 22 dic 2026). Plan y decisiones: REFERENCE.md §8, «The table».
 
+- **v3.32.2 sin probar en aparato:** quitar las marcas y la sombra en iPhone, iPad y Android, y que lo elegido en el ordenador llegue.
 - **Aparatos:** su prueba no detalla cuáles. Sin constancia de haber visto este código en un iPhone.
 - **Mesa lisa en Android:** en una mesa blanca el dibujo baila, porque el móvil no encuentra a qué agarrarse. Se avisa antes de ponerlo; el umbral del aviso está sin calibrar en el Pixel.
 - **Contexto WebGL en Android:** si el sistema lo retira, la cámara se cierra y se vuelve al visor, sin decir por qué.

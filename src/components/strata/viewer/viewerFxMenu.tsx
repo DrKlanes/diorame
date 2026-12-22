@@ -20,7 +20,7 @@ const FX_CHOICES = [
 export const vignetteOf = (amount: number) => `radial-gradient(ellipse farthest-corner, transparent 35%, rgba(0,0,0,${Math.min(1, 0.95 * 1.15 * amount)}) 92%)`;
 
 // A window shorter than this (a phone sideways) has no room for the FX in a column above the bottom controls: two by two.
-const SHORT_WINDOW = 420;
+const SHORT_WINDOW = 500;
 export const useShortWindow = (ref: RefObject<HTMLElement | null>) => {
 	const [short, setShort] = useState(false);
 	useEffect(() => {
@@ -36,8 +36,14 @@ export const useShortWindow = (ref: RefObject<HTMLElement | null>) => {
 	return short;
 };
 
-/** `tableShadow`: the shadow on the table (table/useTable.tsx), on the devices that have one; the viewer itself draws none. */
-export function FxMenu({ pick, short, onToggle, tableShadow }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; tableShadow: { on: boolean; toggle: () => void } | null }) {
+// What lies under the drawing on a table (table/useTable.tsx); the viewer itself draws neither.
+const UNDER_CHOICES = [
+	{ key: 'shadow', icon: 'table-shadow', label: 'viewer.table.shadow' },
+	{ key: 'marks', icon: 'format-frame', label: 'viewer.table.marks' },
+] as const;
+
+/** `table`: null where there is no table to put them on. */
+export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; table: { on: { shadow: boolean; marks: boolean }; toggle: (key: 'shadow' | 'marks') => void } | null }) {
 	const { t } = useTranslation();
 	return (
 		<div style={{ position: 'absolute', top: 64, right: 12, pointerEvents: 'auto', display: 'grid', gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: 8 }}>
@@ -46,11 +52,11 @@ export function FxMenu({ pick, short, onToggle, tableShadow }: { pick: ViewerFxP
 					<Ico name={c.icon} size={18} />{t(c.label)}
 				</button>
 			))}
-			{tableShadow && (
-				<button type="button" aria-pressed={tableShadow.on} onClick={tableShadow.toggle} style={{ ...(tableShadow.on ? SOLID : CHIP), justifyContent: 'flex-start' }}>
-					<Ico name="table-shadow" size={18} />{t('viewer.table.shadow')}
+			{table && UNDER_CHOICES.map(c => (
+				<button key={c.key} type="button" aria-pressed={table.on[c.key]} onClick={() => table.toggle(c.key)} style={{ ...(table.on[c.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
+					<Ico name={c.icon} size={18} />{t(c.label)}
 				</button>
-			)}
+			))}
 		</div>
 	);
 }
