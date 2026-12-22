@@ -43,6 +43,8 @@ One click and what you drew far stays far.
 
 Riso, photocopy or stencil, applied in real time to whatever the camera sees.
 
+![Super Riso: the same drawing as a hand-coloured photocopy](docs/media/super-riso.jpg)
+
 For real print, send the drawing to **[Super Riso Lab](https://super-riso.dumaker.com)**: it is redrawn as vectors, with paper, sheets from A6 to A2 up to 600 dpi, and one plate per ink.
 
 ## And much more
