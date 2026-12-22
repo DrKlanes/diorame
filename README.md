@@ -68,7 +68,9 @@ npm run build
 
 ## Author
 
-Made by [Dumaker](https://diorame.com), illustrator and designer.
+Made by [Dumaker](https://diorame.com), illustrator and designer, with AI as a coding copilot that turns those design decisions into code.
+
+AI helps write the program. It is not inside it: there is no generative AI in the app, not in the drawing, not in the effects, not in the printing.
 
 If Diorame is useful to you, you can [buy me a coffee](https://ko-fi.com/dumaker).
 
