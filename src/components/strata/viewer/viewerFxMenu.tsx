@@ -43,7 +43,7 @@ const UNDER_CHOICES = [
 ] as const;
 
 /** `table`: null where there is no table to put them on. */
-export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; table: { on: { shadow: boolean; marks: boolean }; toggle: (key: 'shadow' | 'marks') => void } | null }) {
+export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; table: { on: { shadow: boolean; marks: boolean }; apple: boolean; toggle: (key: 'shadow' | 'marks') => void } | null }) {
 	const { t } = useTranslation();
 	return (
 		<div style={{ position: 'absolute', top: 64, right: 12, pointerEvents: 'auto', display: 'grid', gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: 8 }}>
@@ -54,7 +54,7 @@ export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; s
 			))}
 			{table && UNDER_CHOICES.map(c => (
 				<button key={c.key} type="button" aria-pressed={table.on[c.key]} onClick={() => table.toggle(c.key)} style={{ ...(table.on[c.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
-					<Ico name={c.icon} size={18} />{t(c.label)}
+					<Ico name={c.icon} size={18} />{t(table.apple && c.key === 'marks' ? 'viewer.table.fx.marksApple' : c.label)}
 				</button>
 			))}
 		</div>

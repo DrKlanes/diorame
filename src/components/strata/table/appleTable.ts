@@ -37,7 +37,8 @@ async function tableUsdz(project: DiorProject, pick: TablePick, isCurrent: () =>
 	return buildUsdz(pick.grunge ? files : files.map(f => ({ ...f, dirt: [] })), l, {
 		wiggle: pick.wiggle, layerIndex: i => scene.layers[i].index,
 		motes: pick.particles ? motesOf(l, motes, moteCount(motes)) : [],
-		buttons: scene.layers.length > 1 && l.depth > 0,
+		// The spacing control goes with the marks (Moisés, v3.32.3): without them, the drawing alone.
+		buttons: pick.marks && scene.layers.length > 1 && l.depth > 0,
 		marks: pick.marks, stamp: stamp ? await pairOf(stamp) : null,
 		shadow: pick.shadow ? k => shadowOf(scene, spreadBy(l, k), 512, leanOf(TABLE_TURN)) : null,
 	});

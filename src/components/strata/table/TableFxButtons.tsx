@@ -13,11 +13,12 @@ const CHOICES = [
 	{ key: 'marks', icon: 'format-frame', label: 'viewer.table.fx.marks' },
 ] as const;
 
-export function TableFxButtons({ pick, onPick, on, off }: { pick: TablePick; onPick: (pick: TablePick) => void; on: CSSProperties; off: CSSProperties }) {
+/** `apple`: there the spacing control stands on the table, and goes with the marks. */
+export function TableFxButtons({ apple = false, pick, onPick, on, off }: { apple?: boolean; pick: TablePick; onPick: (pick: TablePick) => void; on: CSSProperties; off: CSSProperties }) {
 	const { t } = useTranslation();
 	return <>{CHOICES.map(c => (
 		<button key={c.key} type="button" aria-pressed={pick[c.key]} onClick={() => onPick({ ...pick, [c.key]: !pick[c.key] })} style={pick[c.key] ? on : off}>
-			<Ico name={c.icon} size={18} />{t(c.label)}
+			<Ico name={c.icon} size={18} />{t(apple && c.key === 'marks' ? 'viewer.table.fx.marksApple' : c.label)}
 		</button>
 	))}</>;
 }

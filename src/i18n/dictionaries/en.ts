@@ -917,6 +917,7 @@ export const en: Dictionary = {
 	'viewer.table.marks': 'Marks on the table',
 	'viewer.table.fx.shadow': 'Shadow',
 	'viewer.table.fx.marks': 'Marks and logo',
+	'viewer.table.fx.marksApple': 'Marks and controls',
 	'viewer.table.size': 'Size',
 	'viewer.table.spread': 'Layer spacing',
 	'viewer.table.drop': 'Place it here',

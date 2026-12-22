@@ -887,6 +887,7 @@ export const es: Dictionary = {
 	'viewer.table.marks': 'Marcas en la mesa',
 	'viewer.table.fx.shadow': 'Sombra',
 	'viewer.table.fx.marks': 'Marcas y logo',
+	'viewer.table.fx.marksApple': 'Marcas y mando',
 	'viewer.table.size': 'Tamaño',
 	'viewer.table.spread': 'Separación entre capas',
 	'viewer.table.drop': 'Ponerlo aquí',

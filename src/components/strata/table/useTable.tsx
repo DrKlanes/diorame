@@ -43,7 +43,7 @@ export function useTable({ search, fx, onFx, drawing, sends }: { search: string;
 		/** A drawing sent to go on the table has just landed: the card that asks for the tap the camera needs. */
 		arrive: () => open(true),
 		/** The FX menu's rows, where there is a table to put them on, here or at the other end. */
-		under: here || (offered && sends) ? { on: under, toggle: (key: keyof typeof STILL) => setUnder(u => ({ ...u, [key]: !u[key] })) } : null,
+		under: here || (offered && sends) ? { on: under, apple: way === 'apple', toggle: (key: keyof typeof STILL) => setUnder(u => ({ ...u, [key]: !u[key] })) } : null,
 		/** `brief`: an upright phone, where it sits next to «Activar movimiento». */
 		button: (brief: boolean) => here && (
 			<button ref={buttonRef} type="button" aria-label={t('viewer.table.button')} onClick={() => open(false)} style={CHIP}>

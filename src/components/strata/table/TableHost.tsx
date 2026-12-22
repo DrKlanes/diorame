@@ -103,7 +103,7 @@ export default function TableHost({ project, pick, onPick, way, arrived, onClose
 							{!arrived && <CloseButton onClick={onClose} />}
 						</div>
 						{!failed && asking && <span>{t('viewer.table.where')}</span>}
-						{!failed && asking && <div role="group" aria-label={t('viewer.fx')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><TableFxButtons pick={pick} onPick={change} on={CHOSEN} off={UNCHOSEN} /></div>}
+						{!failed && asking && <div role="group" aria-label={t('viewer.fx')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><TableFxButtons apple={way === 'apple'} pick={pick} onPick={change} on={CHOSEN} off={UNCHOSEN} /></div>}
 						{!failed && asking && (
 							<button type="button" disabled={phase !== 'ready'} onClick={() => void open()} style={{ ...SOLID, opacity: phase === 'ready' ? 1 : 0.55 }}>
 								<Ico name="table" size={18} />{t(phase === 'ready' ? 'viewer.table.button' : 'viewer.table.making')}
