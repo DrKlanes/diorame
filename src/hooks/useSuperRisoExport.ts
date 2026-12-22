@@ -7,7 +7,8 @@ import { buildDiorData } from '../utils/diorPayload';
 import { DIOR_FORMAT_VERSION, DIOR_MIME, projectFileStem, type DiorFileMeta } from '../utils/projectMeta';
 import { downloadBlob } from '../utils/downloadBlob';
 import { frameInView, layer0Scale, scaleRect } from '../utils/formatFrame';
-import { closeSuperRisoWindow, launchSuperRiso, visibleDrawView } from '../utils/superRisoBridge';
+import { closeSuperRisoWindow, launchSuperRiso, superRisoLabAddress, visibleDrawView } from '../utils/superRisoBridge';
+import { platform } from '../platform';
 import { renderProjectThumbnail } from '../components/strata/canvas/projectThumbnail';
 
 // Export › Super Riso ↗ (v3.23.0). The drawing leaves as a .dior built in memory like "Save" builds it (same payload,
@@ -27,6 +28,25 @@ export function useSuperRisoExport() {
 		const TOAST_ID = 'superriso-launch';  // the "opening" toast becomes the result toast
 		const emptyToast = () => toast.error(t('toast.superRiso.emptyTitle'), { id: TOAST_ID, description: t('toast.superRiso.emptyDesc') });
 		if (state.shapes.length === 0) { emptyToast(); return; }
+
+		// The iPad app cannot open a window and talk to it: the drawing leaves through the share sheet (to Files, where
+		// the Lab can open it), and the Lab opens in Safari.
+		if (!platform.labInWindow) {
+			toast(t('toast.superRiso.appTitle'), {
+				id: TOAST_ID,
+				description: t('toast.superRiso.appDesc'),
+				duration: 20000,
+				action: {
+					label: t('toast.superRiso.share'),
+					onClick: () => {
+						const meta: DiorFileMeta = { formatVersion: DIOR_FORMAT_VERSION, ...state.projectMeta, shapeCount: state.shapes.length, thumbnail: null };
+						downloadBlob(new Blob([JSON.stringify(buildDiorData(full, full.projectName, meta))], { type: DIOR_MIME }), filename);
+					},
+				},
+				cancel: { label: t('toast.superRiso.openLab'), onClick: () => { window.open(superRisoLabAddress(language), '_blank'); } },
+			});
+			return;
+		}
 
 		let empty = false;
 		// First thing, still inside the click: popup blockers let a window open only from the gesture itself.

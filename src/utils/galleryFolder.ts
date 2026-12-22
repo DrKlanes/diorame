@@ -72,7 +72,7 @@ async function walk(dir: DirHandle, prefix: string, out: FolderEntry[]): Promise
 		} else if (DIOR_FILE.test(name)) {
 			const handle = h as unknown as ProjectFileHandle;
 			try {
-				const f = await handle.getFile();
+				const f = await (handle.stat?.() ?? handle.getFile());
 				out.push({ name, path: prefix + name, sub: prefix.replace(/\/$/, ''), size: f.size, lastModified: f.lastModified, handle, parent: dir });
 			} catch { /* gone between the listing and the read */ }
 		}
@@ -106,7 +106,7 @@ export async function entryInFolder(dir: DirHandle, handle: ProjectFileHandle): 
 	if (!path || path.length === 0) return null;
 	let parent = dir;
 	for (const seg of path.slice(0, -1)) parent = await parent.getDirectoryHandle(seg);
-	const f = await handle.getFile();
+	const f = await (handle.stat?.() ?? handle.getFile());
 	const name = path[path.length - 1];
 	return { name, path: path.join('/'), sub: path.slice(0, -1).join('/'), size: f.size, lastModified: f.lastModified, handle, parent };
 }

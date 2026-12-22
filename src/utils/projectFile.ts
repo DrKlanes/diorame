@@ -6,6 +6,8 @@ import { platform } from '../platform';
 type FileHandle = {
 	name: string;
 	getFile(): Promise<File>;
+	/** Size and date without reading the file, where the platform has a cheaper way than `getFile` (the iPad app). */
+	stat?(): Promise<{ size: number; lastModified: number }>;
 	createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }>;
 	queryPermission?(d: { mode: 'readwrite' }): Promise<PermissionState>;
 	requestPermission?(d: { mode: 'readwrite' }): Promise<PermissionState>;

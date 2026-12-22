@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useStrata, type AppState } from '../components/strata/StrataContext';
 import { buildAutosaveData } from '../utils/diorPayload';
 import { writeAutosave } from '../utils/autosaveImages';
+import { flushAutosaveCopy, noteAutosave } from '../utils/autosaveCopy';
 
 export const AUTOSAVE_KEY = 'diorame-autosave-v1';
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
@@ -84,6 +85,8 @@ export function useAutoSave() {
 			// Pictures under their own keys, each written once (utils/autosaveImages.ts, v3.30.5).
 			await writeAutosave(AUTOSAVE_KEY, data);
 			lastWrittenRef.current = currentState;
+			// The safe copy, where the platform keeps one (utils/autosaveCopy.ts): at most every five minutes from here.
+			noteAutosave(data);
 		} catch (err) {
 			console.warn('[autosave] set failed:', err);
 		}
@@ -126,8 +129,9 @@ export function useAutoSave() {
 	// sin más aviso. `pagehide` cubre el cierre de pestaña y la navegación; `visibilitychange` a hidden,
 	// el cambio de app. Nunca al volver (visible): lo que se escribe es lo que ya hay en pantalla.
 	useEffect(() => {
-		const onVisibility = () => { if (document.visibilityState === 'hidden') void saveNowRef.current(); };
-		const onPageHide = () => { void saveNowRef.current(); };
+		// Leaving the screen is also when the safe copy is brought up to date (utils/autosaveCopy.ts; nothing on the web).
+		const onVisibility = () => { if (document.visibilityState === 'hidden') void saveNowRef.current().then(flushAutosaveCopy); };
+		const onPageHide = () => { void saveNowRef.current().then(flushAutosaveCopy); };
 		document.addEventListener('visibilitychange', onVisibility);
 		window.addEventListener('pagehide', onPageHide);
 		return () => {

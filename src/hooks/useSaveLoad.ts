@@ -6,6 +6,7 @@ import { useStrata } from '../components/strata/StrataContext';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { AUTOSAVE_KEY } from './useAutoSave';
+import { clearAutosaveCopy } from '../utils/autosaveCopy';
 import { buildDiorData } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
@@ -81,6 +82,7 @@ export function useSaveLoad() {
 			playSound('success');
 			dispatch({ type: 'PROJECT_SAVED', payload: nextMeta });
 			del(AUTOSAVE_KEY).catch(() => {});
+			void clearAutosaveCopy();
 			analytics.projectSaved();
 			takeAfterSave()?.();
 		} catch (err) {

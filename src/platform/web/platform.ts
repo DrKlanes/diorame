@@ -30,6 +30,7 @@ export const platform: Platform = {
 	kind: 'web',
 	alwaysStandalone: false,
 	analytics: true,
+	labInWindow: true,
 	publicPage: () => ({ origin: window.location.origin, pathname: window.location.pathname }),
 
 	files: {
@@ -45,6 +46,8 @@ export const platform: Platform = {
 		fromStored: async <T extends ProjectFileHandle | DirHandle>(stored: unknown) => stored as T,
 		launchQueue: () => fsWindow().launchQueue,
 	},
+
+	autosaveCopy: null,
 
 	output: {
 		/**

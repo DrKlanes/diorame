@@ -15,6 +15,7 @@ import { isConnectionTestLaunch, isViewerAddress } from './constants/viewerScene
 import { isSendWindowLaunch } from './utils/sendWindow';
 import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave, AUTOSAVE_KEY } from './hooks/useAutoSave';
+import { clearAutosaveCopy, readAutosaveCopy } from './utils/autosaveCopy';
 import { useMarkerPrewarm } from './hooks/useMarkerPrewarm';
 import { initSoundsFromStorage } from './utils/soundManager';
 import { analytics } from './analytics/analytics';
@@ -58,7 +59,10 @@ function AppContent() {
 
   // Leer autosave al montar (si existe)
   useEffect(() => {
+    // The safe copy (utils/autosaveCopy.ts) only when IndexedDB has no autosave, or cannot be read. On the web there is none.
     readAutosave(AUTOSAVE_KEY)
+      .catch(() => null)
+      .then(data => data ?? readAutosaveCopy())
       .then(data => { if (data) setAutosaveData(data); })
       .catch(() => {});
   }, []);
@@ -190,6 +194,7 @@ function AppContent() {
 
     dispatch({ type: 'LOAD_PROJECT', payload: autosaveData });
 
+    void clearAutosaveCopy();
     del(AUTOSAVE_KEY)
       .then(() => { resumeAutosave(); })
       .catch((err) => {
@@ -205,6 +210,7 @@ function AppContent() {
   const handleDismissAutosave = () => {
     if (!autosaveData) return;
     del(AUTOSAVE_KEY).catch(() => {});
+    void clearAutosaveCopy();
     setAutosaveData(null);
   };
 

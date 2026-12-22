@@ -32,6 +32,14 @@ export function visibleDrawView(state: Pick<AppState, 'drawingZoom' | 'drawingPa
 	return { x: (-w / 2 - pan.x) / zoom, y: (-h / 2 - pan.y) / zoom, w: w / zoom, h: h / zoom };
 }
 
+/** The Lab's address for a person who arrives with nothing in hand (the iPad app, which cannot open it itself). */
+export function superRisoLabAddress(lang: 'es' | 'en'): string {
+	const url = new URL(LAB_URL.href);
+	url.searchParams.delete('from');
+	url.searchParams.set('lang', lang);
+	return url.href;
+}
+
 let labWindow: Window | null = null;
 
 /**

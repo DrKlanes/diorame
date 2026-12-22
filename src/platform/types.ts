@@ -13,6 +13,8 @@ export type Platform = {
 	alwaysStandalone: boolean;
 	/** Visits and events are counted (docs/analytics.md). */
 	analytics: boolean;
+	/** Another window of the browser can be opened and talked to: how «Super Riso ↗» hands the drawing to the Lab. */
+	labInWindow: boolean;
 	/** The page a link for another device must point at: where the web is published. */
 	publicPage(): { origin: string; pathname: string };
 
@@ -29,6 +31,16 @@ export type Platform = {
 		fromStored<T extends ProjectFileHandle | DirHandle>(stored: unknown): Promise<T | null>;
 		/** Files handed over by the system («Abrir con»), or undefined where that does not exist. */
 		launchQueue(): LaunchQueue | undefined;
+	};
+
+	/**
+	 * A place of the platform's own for a second copy of the autosave, outside the browser's storage (utils/autosaveCopy.ts).
+	 * null where there is none: the web.
+	 */
+	autosaveCopy: null | {
+		write(copy: Blob): Promise<void>;
+		read(): Promise<Blob | null>;
+		clear(): Promise<void>;
 	};
 
 	output: {
