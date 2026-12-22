@@ -43,6 +43,12 @@ export type Platform = {
 		clear(): Promise<void>;
 	};
 
+	/**
+	 * The Pencil's double tap with what the user chose for it in the system's settings (hooks/usePencilDoubleTap.ts).
+	 * null where the system does not tell: the web. The listener's return stops listening.
+	 */
+	pencil: null | { onDoubleTap(listener: (wants: 'eraser' | 'previous') => void): () => void };
+
 	output: {
 		/** A file made by the app (an export, a .dior with no file to write over) goes out to the user. */
 		deliver(blob: Blob, filename: string): void;

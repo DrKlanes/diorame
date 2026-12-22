@@ -48,6 +48,7 @@ export const platform: Platform = {
 	},
 
 	autosaveCopy: null,
+	pencil: null,
 
 	output: {
 		/**

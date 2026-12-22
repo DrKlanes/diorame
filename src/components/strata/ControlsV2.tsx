@@ -4,6 +4,7 @@ import { useStrata, BASE_DEPTH_STEP } from './StrataContext';
 import { useSaveLoad } from '../../hooks/useSaveLoad';
 import { useExportFlow } from '../../hooks/useExportFlow';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
+import { usePencilDoubleTap } from '../../hooks/usePencilDoubleTap';
 import { DiPill } from '../../design-system';
 import { useTranslation } from '../../i18n';
 import { TopBar } from './topbar/TopBar';
@@ -71,6 +72,7 @@ export function ControlsV2() {
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
 	const { handleExportRequest } = useExportFlow();
 	useKeyboardShortcuts({ handleExportRequest, handleSaveProject, handleSaveProjectAs });
+	usePencilDoubleTap();
 
 	// Side-effect 3: mode-change camera reset + first-view init
 	const prevModeRef = useRef(state.mode);
