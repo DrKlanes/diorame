@@ -1,0 +1,4 @@
+/* Permission texts, English. The same keys as Info.plist. */
+"NSCameraUsageDescription" = "Diorame uses the camera only when you choose to take a photo to bring into your drawing.";
+"NSMicrophoneUsageDescription" = "Diorame uses the microphone only if you choose to record a video from the file picker.";
+"NSPhotoLibraryAddUsageDescription" = "Diorame saves the images and videos you export to your photo library when you ask for it.";

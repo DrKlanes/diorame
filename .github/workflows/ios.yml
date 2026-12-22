@@ -1,0 +1,150 @@
+# The iPad app (docs/ipad-app.md). Only on a push to the branch `ios`: nothing here runs for `main`, and nothing here
+# publishes anything. It builds the app, opens it in an iPad simulator, runs its self-test (tools/ios/selftest/) and
+# leaves three things to download from the run's page: the screenshots and results of the test, and an unsigned .ipa.
+# No Apple account and no secret is used.
+name: iPad app
+
+on:
+  push:
+    branches: [ios]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipad:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      DERIVED: ${{ github.workspace }}/ci-out/derived
+      OUT: ${{ github.workspace }}/ci-out/selftest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The same three checks the web passes before it is published: the branch must never break them.
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build of the web (unchanged, with its guards)
+        run: npm run build
+
+      - name: Tools on this machine
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -i ipad || true
+
+      - name: Version of the app
+        run: |
+          VERSION=$(node -p "require('fs').readFileSync('src/constants/version.ts', 'utf8').match(/APP_VERSION = '([0-9.]+)'/)[1]")
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Diorame $VERSION, build $GITHUB_RUN_NUMBER"
+
+      - name: Page of the app, with the self-test
+        run: |
+          npm run build:ios-test
+          npx cap sync ios
+
+      - name: Build for the simulator
+        id: simulator
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            build 2>&1 | tee "$OUT/xcodebuild-simulator.log" | grep -E "error|warning: unre|BUILD|^\*\*|Compiling|Linking|CodeSign" || true
+          test -d "$DERIVED/Build/Products/Debug-iphonesimulator/App.app"
+
+      - name: Self-test in an iPad simulator
+        id: selftest
+        continue-on-error: true
+        env:
+          SELFTEST_LIMIT_S: 1500
+        run: bash tools/ios/selftest-run.sh "$DERIVED/Build/Products/Debug-iphonesimulator/App.app" "$OUT"
+
+      - name: Results on the run's page
+        if: ${{ !cancelled() }}
+        run: |
+          cp ios/App/CapApp-SPM/Package.swift "$OUT/Package.swift.generated" 2>/dev/null || true
+          {
+            echo "## Self-test of the iPad app ($APP_VERSION, build $GITHUB_RUN_NUMBER)"
+            if [ -f "$OUT/results.json" ]; then
+              echo
+              echo "$(jq -r '.info[0] | "\(.device) · \(.system)"' "$OUT/results.json")"
+              echo
+              echo "| | Step | Run | Time | Detail |"
+              echo "|---|---|---|---|---|"
+              jq -r '.steps[] | "| \(if .ok == true then "✅" elif .ok == "warn" then "⚠️" else "❌" end) | \(.id) | \(.run) | \(.ms) ms | \((.detail // "") | gsub("\\|"; "/")) |"' "$OUT/results.json"
+              echo
+              echo "Finished: $(jq -r '.finished' "$OUT/results.json") · errors seen by the page: $(jq -r '.errors | length' "$OUT/results.json")"
+            else
+              echo "No results: the app did not get as far as writing them. See the artifact."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep screenshots, results and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ipad-selftest
+          path: ci-out/selftest
+          if-no-files-found: warn
+
+      # The app as it would be sent, without the self-test and without a signature: it cannot be installed as it is.
+      # It is the piece a signing step (a paid account, or a free one from Windows) starts from.
+      - name: Page of the app, as it ships
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        run: |
+          npm run build:ios
+          npx cap sync ios
+
+      - name: Unsigned .ipa
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          mkdir -p ci-out/ipa
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$DERIVED" \
+            -archivePath "$PWD/ci-out/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            archive 2>&1 | tee ci-out/ipa/xcodebuild-archive.log | grep -E "error|BUILD|^\*\*|ARCHIVE" || true
+          test -d ci-out/App.xcarchive/Products/Applications/App.app
+          mkdir -p ci-out/Payload
+          cp -R ci-out/App.xcarchive/Products/Applications/App.app ci-out/Payload/
+          (cd ci-out && zip -qry "ipa/Diorame-$APP_VERSION-$GITHUB_RUN_NUMBER-unsigned.ipa" Payload)
+          ls -lh ci-out/ipa
+
+      - name: Keep the unsigned .ipa
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ipad-unsigned-ipa
+          path: ci-out/ipa
+          if-no-files-found: warn
+
+      - name: Verdict of the self-test
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "${{ steps.selftest.outcome }}" != "success" ]; then
+            echo "The self-test did not pass: see the summary and the artifact ipad-selftest."
+            exit 1
+          fi

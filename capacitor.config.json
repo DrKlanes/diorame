@@ -1,0 +1,12 @@
+{
+	"appId": "com.dumaker.diorame",
+	"appName": "Diorame",
+	"webDir": "build-ios",
+	"backgroundColor": "#f8fafc",
+	"zoomEnabled": false,
+	"ios": {
+		"contentInset": "never",
+		"scrollEnabled": false,
+		"allowsLinkPreview": false
+	}
+}

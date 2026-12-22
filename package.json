@@ -38,6 +38,9 @@
   },
   "devDependencies": {
     "@babel/parser": "7.29.7",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
     "@tailwindcss/vite": "4.1.12",
     "@types/node": "^20.10.0",
     "@types/react": "^18.3.31",
@@ -54,6 +57,9 @@
     "dev": "vite",
     "build": "vite build && vite build --config vite.dior-render.config.ts && node tools/build-guards/check-build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:ios": "vite build --config vite.ios.config.ts --mode ios",
+    "build:ios-test": "vite build --config vite.ios.config.ts --mode ios-test",
+    "ios:sync": "cap sync ios"
   }
 }

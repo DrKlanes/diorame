@@ -9,6 +9,10 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## App de iPad (rama `ios`): lo que queda abierto
+
+- **Por debajo de 768 px de ancho la app enseña la pantalla de «dispositivo pequeño»**, también cuando el iPad la tiene en ventana estrecha (Slide Over, Stage Manager, pantalla partida). Es el mismo corte que la web (`useIsMobile`). Decidido dejarlo en la primera ronda: una interfaz para ventana estrecha es un rediseño, fuera del encargo. Estado y contexto: `docs/ipad-app.md`.
+
 ## Miniaturas de Recientes (v3.31.42 → v3.31.61): lo que queda
 
 - **iPad: cerrado quitando «Recientes» (v3.31.61, decisión de Moisés del 19 dic 2026).** Tras v3.31.42 el iPad volvió a enseñar miniaturas de otro dibujo, y tocar una tarjeta solo llevaba a Archivos para elegir el dibujo a ciegas. Ya no hay Recientes donde una tarjeta no puede reabrir su archivo (`recentsAvailable`: sin File System Access, o sea iPad, iPhone, Safari y Firefox; Chrome y Edge lo conservan, también Chrome en Android desde la 132), y la lista vieja se borra. Causa del nuevo cruce **sin medir** (no hizo falta): candidatas, las tarjetas cruzadas antes de v3.31.42 que se migraron tal cual, y que sin handle Recientes agrupa por `projectId` («Guardar como» lo conserva) y un archivo sin miniatura hereda la de la tarjeta anterior (`findSame` / `recordRecent`). Si Recientes vuelve a un navegador sin handles, medir esto antes.
