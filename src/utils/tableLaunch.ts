@@ -27,3 +27,12 @@ export async function tableWay(): Promise<TableWay | null> {
 	const xr = (navigator as { xr?: { isSessionSupported(mode: string): Promise<boolean> } }).xr;
 	return (await xr?.isSessionSupported('immersive-ar').catch(() => false)) ? 'android' : null;
 }
+
+/**
+ * The browser that could, on a device whose browser cannot (v3.32.5): a page opened inside Instagram, or Firefox on Android.
+ * null where changing it would not help. Asked only when tableWay said no.
+ */
+export function betterBrowser(nav: { userAgent: string; platform: string; maxTouchPoints: number }): 'safari' | 'chrome' | null {
+	if (/iPad|iPhone|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1)) return 'safari';
+	return /Android/.test(nav.userAgent) && /; wv\)|Instagram|FBA[NV]|Firefox|SamsungBrowser|EdgA|OPR\//.test(nav.userAgent) ? 'chrome' : null;
+}

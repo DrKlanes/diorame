@@ -1,7 +1,7 @@
 // «Enviar al móvil» in a window of its own (v3.31.57, utils/sendWindow.ts): the address the viewer opens, and the shelf
 // where it leaves the drawing for that window, here a map instead of IndexedDB.
 import { describe, expect, it } from 'vitest';
-import { entryToServe, isSendWindowLaunch, readEntry, sendStillComing, SEND_WINDOW, sendWindowOf, sendWindowUrl, shelveSend, takeSend, type SendEntry, type SendShelf } from '../src/utils/sendWindow';
+import { entryToServe, isSendWindowLaunch, readEntry, sendStillComing, SEND_WINDOW, sendWindowOf, sendWindowUrl, shelvePick, shelveSend, takePick, takeSend, type SendEntry, type SendShelf } from '../src/utils/sendWindow';
 import { packDior, PARCEL_VERSION } from '../src/utils/sendDior';
 
 const KEY = 'K'.repeat(22), ROOM = 'R'.repeat(22), DAY = 86_400_000;
@@ -61,6 +61,20 @@ describe('the shelf the viewer leaves the drawing on', () => {
 		expect(stamps.map(k => String(k).slice(0, -3)).every(k => map.has(k))).toBe(true);
 		expect(map.has('old')).toBe(false);
 		expect(map.has('junk')).toBe(false);
+	});
+
+	it('what was changed for the table after sending it is read beside the entry, and goes with it (v3.32.5)', async () => {
+		const { shelf, map } = shelfOf(), table = { grunge: true, wiggle: false, particles: true, shadow: true, marks: false, spread: 2 };
+		await shelveSend(KEY, await entry(2000), shelf);
+		expect(await takePick(KEY, 2000, shelf)).toBeNull();
+		await shelvePick(KEY, table, 2500, shelf);
+		expect(await takePick(KEY, 2000, shelf)).toEqual(table);
+		// The entry was sent again since: it carries its own.
+		await shelveSend(KEY, await entry(3000), shelf);
+		expect(await takePick(KEY, 3000, shelf)).toBeNull();
+		const other = 'W'.repeat(22);
+		await shelveSend(other, await entry(3000 + 2 * DAY), shelf);
+		expect([...map.keys()].sort()).toEqual([other, `${other}~at`]);
 	});
 
 	it('says so when the browser keeps nothing, and reading never throws', async () => {

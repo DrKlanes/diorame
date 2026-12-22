@@ -1,13 +1,13 @@
 // The diorama viewer's «Effects» menu (v3.31.71, out of DioramaViewer.tsx), with what it needs to fit a low window and
 // the look of the vignette, which is the one FX the screen paints itself.
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { Ico } from '../../../design-system';
-import { BLUR, T } from '../../../design-system/tokens';
+import { BLUR, T, TYPE } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
-import type { TablePick } from '../../../utils/tablePick';
+import type { UnderPick } from '../../../utils/tablePick';
 import type { ViewerFxPick } from '../../../utils/viewerFx';
 import { SpreadPicker } from '../table/SpreadPicker';
-import { CHIP, SOLID } from './viewerStyles';
+import { CHIP, RAISED, SOLID } from './viewerStyles';
 
 const FX_CHOICES = [
 	{ key: 'grunge', icon: 'fx-grunge', label: 'fx.texture.grunge.label' },
@@ -25,7 +25,7 @@ export const vignetteOf = (amount: number) => `radial-gradient(ellipse farthest-
 // A window shorter than this (a phone sideways) has no room for the FX in a column above the bottom controls: two by two.
 const SHORT_WINDOW = 500;
 /** With the table's rows the menu reaches the bottom controls in any window shorter than this: they wait until it closes (v3.32.4). */
-export const LOW_WINDOW = 620;
+export const LOW_WINDOW = 630;
 export const useShortWindow = (ref: RefObject<HTMLElement | null>, limit = SHORT_WINDOW) => {
 	const [short, setShort] = useState(false);
 	useEffect(() => {
@@ -43,31 +43,37 @@ export const useShortWindow = (ref: RefObject<HTMLElement | null>, limit = SHORT
 
 // What lies under the drawing on a table (table/useTable.tsx); the viewer itself draws neither.
 const UNDER_CHOICES = [
-	{ key: 'shadow', icon: 'table-shadow', label: 'viewer.table.shadow' },
-	{ key: 'marks', icon: 'format-frame', label: 'viewer.table.marks' },
+	{ key: 'shadow', icon: 'table-shadow', label: 'viewer.table.fx.shadow' },
+	{ key: 'marks', icon: 'format-frame', label: 'viewer.table.fx.marks' },
 ] as const;
 
-type Under = Pick<TablePick, 'shadow' | 'marks' | 'spread'>;
-const GLASS = { background: T.viewer.glass, backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer };
+// They have a box of their own with its name (v3.32.5): what is over it is seen here, what is in it only on the table.
+const UNDER_BOX: CSSProperties = { gridColumn: '1 / -1', display: 'grid', color: T.white, background: T.viewer.glass, backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer };
+
+// A phone sideways with the browser's bars on: what does not fit is scrolled to.
+const LOW_BOX: CSSProperties = { gap: 4, maxHeight: 'calc(100% - 68px)', overflowY: 'auto', scrollbarWidth: 'none', borderRadius: 22 };
 
 /** `table`: null where there is no table to put them on. */
-export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; table: { on: Under; apple: boolean; change: (on: Under) => void } | null }) {
+export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; table: { on: UnderPick; apple: boolean; layered: boolean; change: (on: UnderPick) => void } | null }) {
 	const { t } = useTranslation();
 	return (
-		<div style={{ position: 'absolute', top: 64, right: 12, pointerEvents: 'auto', display: 'grid', gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: 8 }}>
+		<div style={{ position: 'absolute', top: 64, right: 12, pointerEvents: 'auto', display: 'grid', gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: 8, ...(short && LOW_BOX) }}>
 			{FX_CHOICES.map(c => (
 				<button key={c.key} type="button" aria-pressed={pick[c.key]} onClick={() => onToggle(c.key)} style={{ ...(pick[c.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
 					<Ico name={c.icon} size={18} />{t(c.label)}
 				</button>
 			))}
-			{table && UNDER_CHOICES.map(c => (
-				<button key={c.key} type="button" aria-pressed={table.on[c.key]} onClick={() => table.change({ ...table.on, [c.key]: !table.on[c.key] })} style={{ ...(table.on[c.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
-					<Ico name={c.icon} size={18} />{t(table.apple && c.key === 'marks' ? 'viewer.table.fx.marksApple' : c.label)}
-				</button>
-			))}
-			{table && <SpreadPicker spread={table.on.spread} onPick={spread => table.change({ ...table.on, spread })} menu={!short} style={short
-				? { gridColumn: '1 / -1', padding: '0 0 0 16px', borderRadius: 999, ...GLASS }
-				: { padding: '12px 6px 6px', borderRadius: 28, ...GLASS }} />}
+			{table && (
+				<div role="group" aria-label={t('viewer.table.brief')} style={{ ...UNDER_BOX, gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: short ? 4 : 6, padding: short ? 4 : 6, borderRadius: 28 }}>
+					<span aria-hidden style={{ gridColumn: '1 / -1', font: `600 13px/16px ${TYPE.manrope}`, padding: short ? '0 12px' : '4px 10px 0' }}>{t('viewer.table.brief')}</span>
+					{UNDER_CHOICES.map(c => (
+						<button key={c.key} type="button" aria-pressed={table.on[c.key]} onClick={() => table.change({ ...table.on, [c.key]: !table.on[c.key] })} style={{ ...(table.on[c.key] ? SOLID : RAISED), justifyContent: 'flex-start' }}>
+							<Ico name={c.icon} size={18} />{t(table.apple && table.layered && c.key === 'marks' ? 'viewer.table.fx.marksApple' : c.label)}
+						</button>
+					))}
+					{table.layered && <div style={{ gridColumn: '1 / -1', padding: short ? '0 0 0 12px' : undefined }}><SpreadPicker spread={table.on.spread} onPick={spread => table.change({ ...table.on, spread })} menu={!short} /></div>}
+				</div>
+			)}
 		</div>
 	);
 }

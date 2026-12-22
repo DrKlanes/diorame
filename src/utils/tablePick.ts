@@ -18,3 +18,19 @@ export function readTablePick(raw: unknown): TablePick | null {
 	const spread = typeof p.spread === 'number' && p.spread in SPREADS ? p.spread : USUAL_SPREAD;
 	return { grunge: p.grunge, wiggle: p.wiggle, particles: p.particles, shadow: p.shadow, marks: p.marks, spread } as TablePick;
 }
+
+/** What lies under the drawing: it is the table's, not the drawing's nor the viewer's, so the device keeps the last one chosen
+ *  (v3.32.5). What a computer sent wins for that drawing and is not kept. */
+export type UnderPick = Pick<TablePick, 'shadow' | 'marks' | 'spread'>;
+const UNDER: UnderPick = { shadow: true, marks: true, spread: USUAL_SPREAD }, MEMORY = 'diorame-table';
+export function rememberedUnder(): UnderPick {
+	try {
+		const p = readTablePick({ grunge: false, wiggle: false, particles: false, ...UNDER, ...JSON.parse(localStorage.getItem(MEMORY) ?? '{}') });
+		return p ? { shadow: p.shadow, marks: p.marks, spread: p.spread } : UNDER;
+	} catch { return UNDER; }
+}
+/** Keeps only what was changed: the rest may have come with somebody else's drawing. */
+export function rememberUnder(from: UnderPick, to: UnderPick): void {
+	const changed = Object.entries(to).filter(([k, v]) => from[k as keyof UnderPick] !== v);
+	try { if (changed.length) localStorage.setItem(MEMORY, JSON.stringify({ ...rememberedUnder(), ...Object.fromEntries(changed) })); } catch { /* not remembered */ }
+}

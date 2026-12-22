@@ -3,7 +3,7 @@
 // the screen that tells them the editor is not for them; any device opens it with ?ver=1, and a scene by name with
 // ?ver=<name> (constants/viewerScenes.ts). Its own lazy chunk, outside the editor: it reads no state and writes none (docs/mobile-parallax-investigacion.md, phase 1).
 import { useEffect, useRef, useState } from 'react';
-import { parseDior, stateOf, type DiorProject } from '../canvas/diorRender';
+import { parseDior, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
 import { T, TYPE } from '../../../design-system/tokens';
 import { MotionTrace } from './MotionTrace';
@@ -13,41 +13,29 @@ import { FxMenu, LOW_WINDOW, useShortWindow, vignetteOf } from './viewerFxMenu';
 import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
-import { viewerLens } from '../../../utils/viewerLens';
 import { NO_FX_PICK, viewerFxToOpen, type ViewerFxPick } from '../../../utils/viewerFx';
 import { exampleOpensOf, viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
 import { analytics } from '../../../analytics/analytics';
 import { diorAccept } from '../../../utils/appleTouch';
-import { SHARED_DIOR, forgetSharedDior, isSharedLaunch, keepSharedDior, readSharedDior } from '../../../utils/sharedDior';
+import { SHARED_DIOR, forgetSharedDior, isSharedLaunch, keepSharedChoice, keepSharedDior, readSharedDior } from '../../../utils/sharedDior';
 import { isReceiveLaunch, receiveRoomOf } from '../../../utils/sendDior';
 import { newSendRoom } from '../../../utils/sendLink';
-import { framingOn, OWN_LOOK, type SentLook } from '../../../utils/viewerFraming';
+import { OWN_LOOK, type SentLook } from '../../../utils/viewerFraming';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
+import { clampMm, openIn } from './openIn';
+import { ViewerRange } from './ViewerRange';
 import { createWakeKeeper } from './wakeKeeper';
 import { CHIP, ROUND, SOLID } from './viewerStyles';
 import { ReceiveDior, SendPanel } from '../send/sendLazy';
-import { keepsSecondWindow, sendInWindow } from '../send/sendInWindow';
+import { changeSent, keepsSecondWindow, sendInWindow } from '../send/sendInWindow';
 import { useTable } from '../table/useTable';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { useCoversTheRest } from '../../../hooks/useCoversTheRest';
+import type { TablePick } from '../../../utils/tablePick';
 import type { ViewerAddress } from '../../../utils/viewerOpen';
 
-const clampMm = (mm: number) => Math.max(VIEWER_FOCAL_MM.min, Math.min(VIEWER_FOCAL_MM.max, mm));
-// The lens a drawing opens with (utils/viewerLens.ts), always inside the viewer's range: the slider used to show 100 mm
-// for a 24 mm project while the scene was drawn at 24 (v3.31.27).
-const lensOf = (project: DiorProject): number => {
-	const s = stateOf(project);
-	return mmToFl(clampMm(flToMm(viewerLens({ drawing: false, cinematicType: s.cinematicType, focalLength: s.focalLength }))));
-};
-// How a drawing opens: as it was being looked at when it was sent; if not, the example has a framing of its own, for an
-// upright screen and for a wide one; any other shows the whole scene with its own lens.
-const openIn = (engine: ViewerEngine, canvas: HTMLCanvasElement, drawing: DiorProject, look: SentLook, opens = exampleOpensOf(drawing)) => {
-	const on = (screen: number) => opens![screen > 1 ? 'landscape' : 'portrait'], { framing } = look;
-	const mm = look.focalMm ?? (opens ? on(canvas.clientWidth / canvas.clientHeight).focalMm : null);
-	engine.load(drawing, mm === null ? lensOf(drawing) : mmToFl(clampMm(mm)), null, framing ? screen => framingOn(framing, screen) : opens ? on : null);
-};
 const MAX_BYTES = SHARED_DIOR.maxBytes;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
 
@@ -94,7 +82,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const engineRef = useRef<ViewerEngine | null>(null);
 	const motionAsked = useRef(false);   // «Activar movimiento» was tapped and its outcome is not counted yet
 	// What to do with the drawing being opened once it is on screen: one that cannot be drawn is not kept for the next visit.
-	const opening = useRef<{ keep?: { json: ArrayBuffer; look: SentLook }; wasKept?: boolean }>({});
+	const opening = useRef<{ keep?: { json: ArrayBuffer; look: SentLook }; wasKept?: boolean; left?: TablePick | null }>({});
+	// The drawing on screen is the one kept for a reload: what is chosen for it is kept too (v3.32.5).
+	const [keptHere, setKeptHere] = useState(false);
 	const loads = useRef(0);   // the last thing asked for wins: a slow example must not land over a file opened meanwhile
 	const [tilt] = useState(() => createTiltInput({ ...TILT }));
 	const [wake] = useState(createWakeKeeper);
@@ -127,11 +117,14 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// The lens and the framing it is being looked at with, for the phone to open on.
 	const sentLook = (): SentLook => ({ focalMm, framing: engineRef.current?.sentFraming ?? null, table: table.pick });
 	const send = (what: 'look' | 'table') => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: sentLook(), table: what === 'table' }, () => setSendOpen(what))) setSendOpen(what); };
-	const sendRef = useRef<HTMLButtonElement>(null);
+	const sendRef = useRef<HTMLButtonElement>(null), fxRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(search));
 	// «Ponerlo en la mesa» (v3.32.0, table/): this drawing over the camera; a computer sends it to a device that has one.
 	const applyFx = (next: ViewerFxPick) => { setFx(next); engineRef.current?.setFxPick(next); };
-	const table = useTable({ search, fx, onFx: applyFx, drawing: () => engineRef.current?.project ?? null, sends: !!project && !canTilt });
+	const table = useTable({ address: { search, hash }, fx, onFx: applyFx, drawing: () => engineRef.current?.project ?? null, sends: !!project });
+	const pickKey = JSON.stringify(table.pick);
+	useEffect(() => { if (keptHere) void keepSharedChoice(table.pick); }, [keptHere, pickKey]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => { changeSent(sendKey, table.pick); }, [pickKey]); // eslint-disable-line react-hooks/exhaustive-deps
 	// On its way to the table (v3.32.4, Moisés): from the moment it lands until its card is closed, nothing else asks for attention.
 	const [landing, setLanding] = useState(false);
 	const hushed = table.isOpen || landing, shows = controls && !hushed;
@@ -153,16 +146,23 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				// A new drawing starts with the FX of viewerFxToOpen; a bake at a new framing keeps what was chosen.
 				if (engine.loadCount !== seenLoad.current) {
 					seenLoad.current = engine.loadCount;
-					const { keep } = opening.current, { asked, arrive } = tableRef.current;
-					const own = viewerFxToOpen(engine.fxPick, { guest: !project && canTilt, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches, sent: asked ? keep?.look.table : null });
+					const { keep, left, wasKept } = opening.current, { asked, arrive, stranded } = tableRef.current;
+					const own = viewerFxToOpen(engine.fxPick, { guest: !project && canTilt, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches, sent: asked ? keep?.look.table : null, left });
 					setFx(own);
 					engine.setFxPick(own);
 					// Kept as a shared file is: reloading the page, or coming back to a tab the phone had dropped, opens it again.
 					// The address stops naming the room.
 					opening.current = {};
 					if (keep && asked) arrive();
+					if (wasKept) setKeptHere(true);
 					// Not over the editor: its page is the drawing underneath.
-					if (keep && !address) void keepSharedDior(keep.json, keep.look).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
+					const mine = engine.loadCount;
+					if (keep && !address) void keepSharedDior(keep.json, keep.look).then(kept => {
+						if (!kept) return;
+						if (engine.loadCount === mine) setKeptHere(true);
+						// Not either where the link is what gets it to a browser with a table (TableElsewhere.tsx).
+						if (!stranded) window.history.replaceState(null, '', SHARED_DIOR.action);
+					});
 				}
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));
 			},
@@ -188,8 +188,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				if (got.kind !== 'file') { setReady(true); setError(got.kind === 'tooBig' ? 'viewer.error.tooBig' : 'viewer.error.shared'); return; }
 				const drawing = await parseDior(got.bytes);
 				if (disposed || loads.current !== 0) return;
-				opening.current = { wasKept: true };
-				tableRef.current.take(got.table);
+				opening.current = { wasKept: true, left: got.choice };
+				tableRef.current.take(got.choice ?? got.table);
 				openIn(engine, canvasRef.current!, drawing, got);
 			})
 			// Not a drawing: it is not kept for the next visit either.
@@ -234,6 +234,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		const mine = ++loads.current;
 		setReceiving(false);
 		setLanding(!!keep && tableRef.current.asked);
+		setKeptHere(false);
 		setError(null);
 		setReady(false);
 		try {
@@ -263,8 +264,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// First statement of the tap: iOS only shows its dialog from here.
 	const motionOn = () => { motionAsked.current = true; void tilt.request().then(setStatus); };
 	const motionOff = () => { motionAsked.current = false; tilt.stop(); tilt.recentre(); wake.release(); setStatus(tilt.reading.status); };
-	const onFocal = (e: React.ChangeEvent<HTMLInputElement>) => {
-		const mm = Number(e.target.value);
+	const onFocal = (mm: number) => {
 		setFocalMm(mm);
 		engineRef.current?.setFocal(mmToFl(mm));
 	};
@@ -272,11 +272,16 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const toggleDark = () => { setDark(!dark); if (focalMm !== null) setReady(false); engineRef.current?.setDark(!dark); };
 
 	useEffect(() => {
-		if (!onClose) return;
-		const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (table.isOpen) table.close(); else if (sendOpen) { setSendOpen(null); sendRef.current?.focus(); } else onClose(); };
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== 'Escape') return;
+			if (table.isOpen) table.close();
+			else if (sendOpen) { setSendOpen(null); sendRef.current?.focus(); }
+			else if (fxOpen) { setFxOpen(false); fxRef.current?.focus(); }
+			else onClose?.();
+		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [onClose, sendOpen, table.isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [onClose, sendOpen, fxOpen, table.isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Another shape: the window is laid out first, then the drawing opens in it as it would on that device.
 	useEffect(() => {
@@ -328,7 +333,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 								<Ico name="maximize" size={18} />{!iconsOnly && t('viewer.resetFraming')}
 							</button>
 						)}
-						{!receiving && <><button type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={{ ...ROUND, pointerEvents: 'auto', opacity: anyFx || fxOpen ? 1 : 0.55 }}>
+						{!receiving && <><button ref={fxRef} type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={{ ...ROUND, pointerEvents: 'auto', opacity: anyFx || fxOpen ? 1 : 0.55 }}>
 							<Ico name="sparkles" size={20} />
 						</button>
 						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} title={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>
@@ -350,7 +355,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						{focalMm !== null && (
 							<label style={{ ...CHIP, width: '100%', maxWidth: 420, cursor: 'default', pointerEvents: 'auto' }}>
 								<Ico name="ctrl-focal" size={18} />
-								<input type="range" aria-label={t('viewer.focal')} min={Math.min(VIEWER_FOCAL_MM.min, focalMm)} max={Math.max(VIEWER_FOCAL_MM.max, focalMm)} step={1} value={focalMm} onChange={onFocal} style={{ flex: 1, minWidth: 0, touchAction: 'pan-x' }} />
+								<ViewerRange label={t('viewer.focal')} min={Math.min(VIEWER_FOCAL_MM.min, focalMm)} max={Math.max(VIEWER_FOCAL_MM.max, focalMm)} step={1} value={focalMm} onChange={onFocal} />
 								<span style={{ minWidth: 52, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{`${focalMm}mm`}</span>
 							</label>
 						)}
@@ -366,7 +371,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 									<MotionTrace start={ready} />
 								</button>
 							)}
-							{ready && table.button(phoneUpright)}
+							{ready && !error && table.button(phoneUpright)}
 						</div>}
 					</div>}
 				</>
@@ -380,7 +385,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
 			{shows && project && onClose && (
 				<div style={{ position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 16 + SHAPE_BAR_HEIGHT + 16 : 16}px)`, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
-					{table.offered && !canTilt && <button type="button" onClick={() => send('table')} style={CHIP}><Ico name="table" size={18} />{t('viewer.table.button')}</button>}
+					{table.sendsOut && <button type="button" onClick={() => send('table')} style={CHIP}><Ico name="table" size={18} />{t('viewer.table.button')}</button>}
 					<button ref={sendRef} type="button" onClick={() => send('look')} style={CHIP}><Ico name="qr-code" size={18} />{t('viewer.send.button')}</button>
 				</div>
 			)}

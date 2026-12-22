@@ -1,16 +1,18 @@
 // «Ponerlo en la mesa» (v3.32.0): who is offered it, the link that carries it to another device and the file Apple's viewer
 // opens. The pixels, the camera and WebXR are not here: they need a browser (REFERENCE.md §8, «The table»).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isTableLaunch, opensQuickLook, tableWay } from '../src/utils/tableLaunch';
-import { readTablePick } from '../src/utils/tablePick';
+import { betterBrowser, isTableLaunch, opensQuickLook, tableWay } from '../src/utils/tableLaunch';
+import { rememberedUnder, rememberUnder, readTablePick } from '../src/utils/tablePick';
 import { packDior, unpackDior, type Parcel } from '../src/utils/sendDior';
-import { keepSharedDior, readSharedDior } from '../src/utils/sharedDior';
+import { forgetSharedDior, keepSharedChoice, keepSharedDior, readSharedDior } from '../src/utils/sharedDior';
 import { isReceiveLaunch, receiveLinkUrl, receiveRoomOf } from '../src/utils/sendDior';
 import { newSendRoom } from '../src/utils/sendLink';
 import { readEntry } from '../src/utils/sendWindow';
 import { usdzOf } from '../src/components/strata/table/usdzZip';
 import { buildUsdz } from '../src/components/strata/table/usdz';
 import { LOOP, moteAt, motesOf, wiggleAt, WIGGLE_FPS } from '../src/components/strata/table/tableFx';
+import { standing } from '../src/components/strata/table/tablePlans';
+import type { DiorProject } from '../src/components/strata/canvas/diorRender';
 import type { Layout } from '../src/components/strata/table/tableLayout';
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -45,6 +47,75 @@ describe('who is offered the table', () => {
 		expect(await on(PIXEL)).toBeNull();
 		expect(await on('Mozilla/5.0 (Linux; Android 14; Quest 3) OculusBrowser/38.0', yes)).toBeNull();
 		expect(await on('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0', yes)).toBeNull();
+	});
+});
+
+describe('where the table cannot open (v3.32.5)', () => {
+	const at = (userAgent: string, platform = 'iPhone', maxTouchPoints = 5) => betterBrowser({ userAgent, platform, maxTouchPoints });
+	it('another browser of the same device can: said with its name; where none would, nothing is promised', () => {
+		expect(at('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 400.0')).toBe('safari');
+		expect(at('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Instagram 400.0', 'MacIntel')).toBe('safari');
+		expect(at('Mozilla/5.0 (Linux; Android 16; Pixel 8a Build/X; wv) Chrome/158.0 Mobile Safari/537.36 Instagram 400.0', 'Linux')).toBe('chrome');
+		expect(at('Mozilla/5.0 (Android 16; Mobile; rv:150.0) Gecko/150.0 Firefox/150.0', 'Linux')).toBe('chrome');
+		// Chrome itself on a phone without ARCore, and a computer.
+		expect(at('Mozilla/5.0 (Linux; Android 10; K) Chrome/158.0 Mobile Safari/537.36', 'Linux')).toBeNull();
+		expect(at('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/158.0', 'Win32', 10)).toBeNull();
+		expect(at('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', 'MacIntel', 0)).toBeNull();
+	});
+});
+
+describe('what was chosen is there the next time (v3.32.5)', () => {
+	const kept = new Map<string, string>();
+	const local = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } };
+	afterEach(() => { kept.clear(); vi.unstubAllGlobals(); });
+
+	it('the device keeps what was changed under the drawing, and only that', () => {
+		vi.stubGlobal('localStorage', local);
+		const usual = { shadow: true, marks: true, spread: 1 };
+		expect(rememberedUnder()).toEqual(usual);
+		// Somebody sent it without shadow; here only the marks were taken off.
+		rememberUnder({ ...usual, shadow: false }, { shadow: false, marks: false, spread: 1 });
+		expect(rememberedUnder()).toEqual({ ...usual, marks: false });
+		rememberUnder({ ...usual, marks: false }, { ...usual, marks: false, spread: 3 });
+		expect(rememberedUnder()).toEqual({ shadow: true, marks: false, spread: 3 });
+	});
+
+	it('a browser that keeps nothing, or kept something else, opens as usual', () => {
+		expect(rememberedUnder()).toEqual({ shadow: true, marks: true, spread: 1 });
+		vi.stubGlobal('localStorage', local);
+		for (const raw of ['{', '7', 'null', '{"marks":"no"}', '{"spread":9}']) { kept.set('diorame-table', raw); expect(rememberedUnder()).toEqual({ shadow: true, marks: true, spread: 1 }); }
+	});
+
+	it('a drawing that arrived comes back after a reload as it was left; another one does not take its choice', async () => {
+		const slot = new Map<string, Response>();
+		const storage = { open: async () => ({ put: async (k: string, r: Response) => { slot.set(k, r); }, match: async (k: string) => slot.get(k)?.clone(), delete: async (k: string) => slot.delete(k) }) } as unknown as CacheStorage;
+		const bytes = new TextEncoder().encode('{}').buffer as ArrayBuffer, look = { focalMm: null, framing: null, table: null };
+		const left = { grunge: false, wiggle: true, particles: false, shadow: true, marks: false, spread: 2 };
+		await keepSharedChoice(left, storage);
+		expect(slot.size).toBe(0);
+		await keepSharedDior(bytes, look, storage);
+		expect(await readSharedDior(storage)).toMatchObject({ kind: 'file', choice: null });
+		void keepSharedChoice({ ...left, spread: 0 }, storage);
+		await keepSharedChoice(left, storage);
+		expect(await readSharedDior(storage)).toMatchObject({ kind: 'file', table: null, choice: left });
+		await keepSharedDior(bytes, look, storage);
+		expect(await readSharedDior(storage)).toMatchObject({ kind: 'file', choice: null });
+		await keepSharedChoice(left, storage);
+		await forgetSharedDior(storage);
+		expect(slot.size).toBe(0);
+	});
+});
+
+describe('how many layers would stand (v3.32.5)', () => {
+	const stroke = (zIndex: number, x = 0) => ({ id: `${zIndex}`, zIndex, color: '#000000', brushThickness: 4, points: [[0, 0], [100, 0], [100, 80], [0, 80]].map(([a, b]) => ({ x: x + a, y: b })) });
+	const of = (rest: object) => standing({ totalLayers: 3, shapes: [stroke(0), stroke(-150), stroke(-300, 5000)], ...rest } as unknown as DiorProject);
+	it('neither a hidden one nor one left out by the frame; none in an empty drawing', () => {
+		expect(of({})).toBe(3);
+		expect(of({ hiddenLayers: [1] })).toBe(2);
+		expect(of({ hiddenLayers: [0, 1, 2] })).toBe(0);
+		expect(of({ format: { type: 'custom', orientation: 'landscape', rect: { x: -10, y: -10, w: 400, h: 300 } } })).toBe(2);
+		expect(of({ shapes: [] })).toBe(0);
+		expect(standing({ shapes: 7 } as unknown as DiorProject)).toBe(0);
 	});
 });
 

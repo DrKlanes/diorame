@@ -6,6 +6,7 @@
 // send and every time a window opens, never in between (closing a window drops nothing: it may only be reloading).
 import { createStore, delMany, entries, get, set } from 'idb-keyval';
 import { PARCEL_VERSION, type Parcel } from './sendDior';
+import { readTablePick, type TablePick } from './tablePick';
 
 /** `waitMs`: how long a window waits for the viewer to leave the drawing (packing a large one takes a few seconds). */
 export const SEND_WINDOW = { param: 'enviar', keep: 4, days: 1, features: 'popup,width=420,height=820', waitMs: 60_000 } as const;
@@ -31,7 +32,10 @@ const KEY = /^[A-Za-z0-9]{22}$/;
 // Beside each entry, the time it was left (v3.31.65): a window waiting for a newer entry asks for this number every
 // 300 ms, not for the whole packed drawing it already has.
 const stampOf = (key: string) => `${key}~at`;
-const isStamp = (k: IDBValidKey) => typeof k === 'string' && k.endsWith('~at');
+// And, once something is changed in the viewer with the code already up, what goes to the table (v3.32.5): the drawing is not
+// packed again for that.
+const pickOf = (key: string) => `${key}~pick`;
+const isStamp = (k: IDBValidKey) => typeof k === 'string' && /~(at|pick)$/.test(k);
 export const isSendWindowLaunch = (search: string): boolean => new URLSearchParams(search).has(SEND_WINDOW.param);
 export const sendWindowUrl = (origin: string, pathname: string, key: string, at: number) => `${origin}${pathname}?${SEND_WINDOW.param}#${key}~${at}`;
 /** The window's key and the time of the entry it was opened for; null when the address is not one this file made. */
@@ -83,9 +87,9 @@ export async function pruneSends(key: string, now: number, shelf?: SendShelf): P
 		const kept = all.filter(([k]) => !isStamp(k)).map(([k, v]) => ({ k, at: readEntry(v)?.at ?? -1 })).sort((a, b) => b.at - a.at);
 		const since = now - SEND_WINDOW.days * 86_400_000;
 		const gone = kept.filter((e, i) => e.k !== key && (i >= SEND_WINDOW.keep || e.at < since)).map(e => e.k);
-		// The time of an entry goes with it, and so does one whose entry is not there.
+		// What is beside an entry goes with it, and so does one whose entry is not there.
 		const stay = new Set<IDBValidKey>([key, ...kept.map(e => e.k).filter(k => !gone.includes(k))]);
-		gone.push(...all.map(([k]) => k).filter(k => isStamp(k) && !stay.has(String(k).slice(0, -3))));
+		gone.push(...all.map(([k]) => k).filter(k => isStamp(k) && !stay.has(String(k).slice(0, String(k).lastIndexOf('~')))));
 		if (gone.length > 0) await shelf.delMany(gone);
 	} catch { /* storage refused: nothing to drop either */ }
 }
@@ -101,4 +105,16 @@ export async function takeSend(key: string, at: number, shelf?: SendShelf): Prom
 	} catch {
 		return null;
 	}
+}
+
+/** Leaves what goes to the table for the window `key`, changed after its drawing was sent there. Never throws. */
+export async function shelvePick(key: string, table: TablePick, at: number, shelf?: SendShelf): Promise<void> {
+	try { await (shelf ?? shelfOf()).set(pickOf(key), { at, table }); } catch { /* the window serves what it had */ }
+}
+/** The one left after the entry of `at`; null when the entry's own is the last. Never throws. */
+export async function takePick(key: string, at: number, shelf?: SendShelf): Promise<TablePick | null> {
+	try {
+		const left = await (shelf ?? shelfOf()).get(pickOf(key)) as { at?: unknown; table?: unknown } | undefined;
+		return typeof left?.at === 'number' && left.at >= at ? readTablePick(left.table) : null;
+	} catch { return null; }
 }

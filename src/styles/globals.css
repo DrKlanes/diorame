@@ -258,6 +258,18 @@ html {
   .viewer-motion-gleam { display: none; }
 }
 
+/* The sliders of the diorama viewer and of the table (v3.32.5, viewer/ViewerRange.tsx): white on glass, 44 px to take hold of. */
+.viewer-range {
+  -webkit-appearance: none; appearance: none;
+  flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-x;
+  --track: linear-gradient(to right, #fff calc(11px + (100% - 22px) * var(--share)), rgba(255, 255, 255, 0.28) 0);
+}
+.viewer-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--track); }
+.viewer-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track); }
+.viewer-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45); }
+.viewer-range::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45); }
+.viewer-range:focus-visible { outline: 2px solid #fff; outline-offset: -6px; border-radius: 22px; }
+
 @keyframes ico-pulse {
   0%, 100% { opacity: 0.6; }
   50%       { opacity: 1;   }

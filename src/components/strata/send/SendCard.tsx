@@ -9,6 +9,7 @@ import { useTranslation } from '../../../i18n';
 import { handOverLink } from '../../../utils/handOverLink';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { receiveLinkUrl, SEND_SUPPORTED, type Parcel } from '../../../utils/sendDior';
+import type { TablePick } from '../../../utils/tablePick';
 import { offerDior, type OfferState } from './sendRoom';
 import { keepsSecondWindow } from './sendInWindow';
 import { QrCode } from './QrCode';
@@ -23,6 +24,8 @@ export type SendCardProps = {
 	room: string;
 	/** The drawing, packed; null while it is being packed. */
 	parcel: Parcel | 'tooBig' | null;
+	/** What goes to the table now, when it can change with the card up (offerDior). Read once for each parcel. */
+	latest?: () => Promise<TablePick | null>;
 	/** To go on a table (v3.32.0): it says so, and so does the link. */
 	table?: boolean;
 	/** The card's own window (SendWindow.tsx) or a panel over the viewer: it says how long the code works. */
@@ -32,11 +35,11 @@ export type SendCardProps = {
 	onSending?: (sending: boolean) => void;
 };
 
-export default function SendCard({ room, parcel, table = false, inWindow, onClose, onSending }: SendCardProps) {
+export default function SendCard({ room, parcel, latest, table = false, inWindow, onClose, onSending }: SendCardProps) {
 	const { t, language } = useTranslation();
 	const [state, setState] = useState<OfferState>({ phase: 'waiting' });
 	const ready = parcel !== null && parcel !== 'tooBig' ? parcel : null;
-	useEffect(() => (ready ? offerDior(room, ready, setState) : undefined), [room, ready]);
+	useEffect(() => (ready ? offerDior(room, ready, setState, latest) : undefined), [room, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 	const sending = state.phase === 'sending' ? state.progress : null;
 	useEffect(() => { onSending?.(sending !== null); }, [sending !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -64,7 +67,7 @@ export default function SendCard({ room, parcel, table = false, inWindow, onClos
 		return () => window.clearTimeout(back);
 	}, [handed]);
 	const handOver = async () => {
-		const how = await handOverLink({ url: link, text: t('viewer.send.shareText') }, canShare);
+		const how = await handOverLink({ url: link, text: t(table ? 'viewer.table.shareText' : 'viewer.send.shareText') }, canShare);
 		setHanded(how === 'copied' || how === 'failed' ? how : null);
 	};
 
@@ -93,7 +96,7 @@ export default function SendCard({ room, parcel, table = false, inWindow, onClos
 			{ready && <p style={SMALL}>{t(inWindow ? 'viewer.send.window' : touch ? 'viewer.send.stay' : 'viewer.send.whileOpen')}</p>}
 			{ready && <p style={SMALL}>{t('viewer.send.size', { size: (ready.meta.bytes / 1048576).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</p>}
 			<p style={SMALL}>{t('viewer.send.private')}</p>
-			<p style={SMALL}>{t('viewer.send.planB')}</p>
+			<p style={SMALL}>{t(table ? 'viewer.table.planB' : 'viewer.send.planB')}</p>
 		</div>
 	);
 }

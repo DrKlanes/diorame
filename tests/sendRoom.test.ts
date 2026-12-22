@@ -34,6 +34,21 @@ describe('the drawing crosses', () => {
 		pc.stop();
 	});
 
+	it('takes what was chosen for the table after it was packed, asked for each device (v3.32.5)', async () => {
+		const table = { grunge: true, wiggle: true, particles: true, shadow: true, marks: true, spread: 1 };
+		let now: typeof table | null = null;
+		const stop = offerDior(ROOM, parcel, () => undefined, async () => now);
+		const first = phone();
+		await until(() => over(first));
+		expect(first.last()).toMatchObject({ phase: 'done', focalMm: 35, framing: FRAMING });
+		expect((first.last() as { table?: unknown }).table ?? null).toBeNull();
+		now = { ...table, marks: false, spread: 3 };
+		const second = phone();
+		await until(() => over(second));
+		expect(second.last()).toMatchObject({ phase: 'done', focalMm: 35, framing: FRAMING, table: now });
+		stop();
+	});
+
 	it('the phone that scanned before the computer was ready still gets it', async () => {
 		const ph = phone();
 		await pass(5 * SECONDS);
