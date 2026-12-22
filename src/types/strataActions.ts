@@ -63,7 +63,7 @@ export type Action =
 	| { type: 'REQUEST_EXPORT'; payload: ExportType }
 	| { type: 'FINISH_EXPORT' }
 	| { type: 'CLEAR_CANVAS' }
-	| { type: 'LOAD_PROJECT'; payload: LegacyProjectPayload }
+	| { type: 'LOAD_PROJECT'; payload: LegacyProjectPayload; unsaved?: boolean } // unsaved: work recovered from the autosave
 	| { type: 'SET_LAYER_SELECTED'; payload: boolean }
 	| { type: 'TOGGLE_LAYER_VISIBILITY'; payload: number }
 	| { type: 'TOGGLE_3D_LOCK'; payload: number }
