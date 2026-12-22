@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { toast } from 'sonner@2.0.3';
-import { useRegisterSW } from 'virtual:pwa-register/react';
+import { useRegisterSW } from '../platform/updates';
 import { useTranslation } from '../i18n';
 import { registerShareWorker } from '../utils/shareWorker';
 

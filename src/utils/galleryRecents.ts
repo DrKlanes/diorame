@@ -4,6 +4,7 @@ import { renderDiorThumb } from './galleryThumbs';
 import { GALLERY_MAX_BYTES } from './diorThumbCore';
 import { readStoredImage, toStoredImage, isStoredImage, type StoredImage } from './storedImage';
 import { canOverwriteFiles, type ProjectFileHandle } from './projectFile';
+import { platform } from '../platform';
 
 // Gallery «Recientes» (v3.27.0): the last MAX_RECENTS .dior opened or saved, by ANY path (gallery, «Abrir archivo…»,
 // drop, OS launch, save, save as), in IndexedDB ('diorame-gallery' / 'kv', key 'recents'). One array, newest first.
@@ -48,21 +49,32 @@ export function subscribeRecents(cb: () => void): () => void {
 	return () => { listeners.delete(cb); };
 }
 
-/** What IndexedDB holds per entry: the thumbnail as bytes (a Blob in lists written before v3.31.42). */
-type StoredEntry = Omit<RecentEntry, 'thumb'> & { thumb: StoredImage | Blob | null };
+/**
+ * What IndexedDB holds per entry: the thumbnail as bytes (a Blob in lists written before v3.31.42) and the file as the
+ * platform keeps it (the browser's own handle on the web).
+ */
+type StoredEntry = Omit<RecentEntry, 'thumb' | 'handle'> & { thumb: StoredImage | Blob | null; handle?: unknown };
 
 const stored = new WeakMap<Blob, Promise<StoredImage>>();
 const storedOf = (blob: Blob) => { let p = stored.get(blob); if (!p) { p = toStoredImage(blob); stored.set(blob, p); } return p; };
 
 async function persist(list: RecentEntry[]): Promise<void> {
-	const out: StoredEntry[] = await Promise.all(list.map(async e => ({ ...e, thumb: e.thumb ? await storedOf(e.thumb) : null })));
+	const out: StoredEntry[] = await Promise.all(list.map(async e => ({
+		...e,
+		thumb: e.thumb ? await storedOf(e.thumb) : null,
+		...(e.handle ? { handle: platform.files.toStored(e.handle) } : {}),
+	})));
 	await set(KEY, out, kv);
 }
 
 async function read(): Promise<RecentEntry[]> {
 	if (cache) return cache;
 	const raw = (await get<StoredEntry[]>(KEY, kv).catch(() => undefined)) ?? [];
-	cache = await Promise.all(raw.map(async e => ({ ...e, thumb: await readStoredImage(e.thumb) })));
+	cache = await Promise.all(raw.map(async ({ handle: kept, ...e }) => {
+		// A file the platform can no longer reach leaves a card without one: it opens the picker, like any other.
+		const handle = kept ? await platform.files.fromStored<ProjectFileHandle>(kept).catch(() => null) : null;
+		return { ...e, thumb: await readStoredImage(e.thumb), ...(handle ? { handle } : {}) };
+	}));
 	// A list from before v3.31.42: rewritten once with bytes, so Safari's files for those Blobs go away.
 	if (raw.some(e => e.thumb && !isStoredImage(e.thumb))) await persist(cache).catch(err => console.warn('[gallery] recents not migrated:', err));
 	return cache;

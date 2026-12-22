@@ -2,6 +2,7 @@ import { createStore, get, set, del } from 'idb-keyval';
 import { en } from '../i18n/dictionaries/en';
 import { es } from '../i18n/dictionaries/es';
 import type { ProjectFileHandle } from './projectFile';
+import { platform } from '../platform';
 
 // Gallery «Carpeta» (v3.27.0, Chromium desktop): a folder of .dior chosen once with showDirectoryPicker (readwrite),
 // its handle kept in IndexedDB ('diorame-gallery' / 'kv', key 'folder'). On a later visit the permission is 'prompt'
@@ -42,17 +43,18 @@ const FOLDER_KEY = 'folder';
 export const DISCARD_NAMES: readonly string[] = [es['gallery.discardFolder'], en['gallery.discardFolder']];
 export const DIOR_FILE = /\.dior(\.json)?$/i;
 
-type PickerWindow = Window & { showDirectoryPicker?: (o: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<DirHandle> };
-
-export const canPickFolder = () => typeof (window as PickerWindow).showDirectoryPicker === 'function';
+export const canPickFolder = () => platform.files.canPickFolder();
 
 export async function pickFolder(): Promise<DirHandle> {
-	const dir = await (window as PickerWindow).showDirectoryPicker!({ id: 'diorame-galeria', mode: 'readwrite' });
-	await set(FOLDER_KEY, dir, kv).catch(err => console.warn('[gallery] folder not remembered:', err));
+	const dir = await platform.files.pickFolder();
+	await set(FOLDER_KEY, platform.files.toStored(dir), kv).catch(err => console.warn('[gallery] folder not remembered:', err));
 	return dir;
 }
 
-export const savedFolder = async (): Promise<DirHandle | null> => (await get<DirHandle>(FOLDER_KEY, kv).catch(() => undefined)) ?? null;
+export const savedFolder = async (): Promise<DirHandle | null> => {
+	const stored = await get<unknown>(FOLDER_KEY, kv).catch(() => undefined);
+	return stored ? platform.files.fromStored<DirHandle>(stored) : null;
+};
 export const forgetFolder = () => del(FOLDER_KEY, kv).catch(() => {});
 
 /** 'granted' | 'prompt' | 'denied'. With `ask`, inside a user gesture: asks for it. */

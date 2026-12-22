@@ -5,6 +5,7 @@
 import type { ProjectFileHandle } from './projectFile';
 import { isSharedLaunch } from './sharedDior';
 import { isViewerAddress } from '../constants/viewerScenes';
+import { platform } from '../platform';
 
 export type LaunchedFile = { file: File; handle: ProjectFileHandle };
 
@@ -103,6 +104,6 @@ const reloaded = () => (performance.getEntriesByType?.('navigation')[0] as Perfo
 const session = () => { try { return window.sessionStorage; } catch { return undefined; } };
 
 export const launchHub = createLaunchHub(
-	() => (window as Window & { launchQueue?: LaunchQueue }).launchQueue,
+	() => platform.files.launchQueue(),
 	typeof window === 'undefined' ? undefined : createReplayGuard(reloaded(), session()),
 );

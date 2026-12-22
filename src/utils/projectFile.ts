@@ -1,5 +1,7 @@
 // Overwriting the same .dior (v3.21.0) — Chromium desktop only, through the File System Access API. Everywhere
 // else (iPad, Safari, Firefox) a save is a new download, and the UI must not promise otherwise.
+// The dialogs themselves come from the platform (platform/types.ts): the browser's pickers on the web.
+import { platform } from '../platform';
 
 type FileHandle = {
 	name: string;
@@ -9,30 +11,9 @@ type FileHandle = {
 	requestPermission?(d: { mode: 'readwrite' }): Promise<PermissionState>;
 };
 
-type PickerOptions = {
-	id?: string;
-	suggestedName?: string;
-	startIn?: FileHandle;
-	multiple?: boolean;
-	types?: { description: string; accept: Record<string, string[]> }[];
-};
-
-type FSWindow = Window & {
-	showSaveFilePicker?: (o: PickerOptions) => Promise<FileHandle>;
-	showOpenFilePicker?: (o: PickerOptions) => Promise<FileHandle[]>;
-};
-
 export type ProjectFileHandle = FileHandle;
 
-const fsWindow = () => window as FSWindow;
-
-// Cross-origin iframes have the functions but throw; the app is never framed, and a throw falls back to download.
-export const canOverwriteFiles = () =>
-	typeof fsWindow().showSaveFilePicker === 'function' && typeof fsWindow().showOpenFilePicker === 'function';
-
-const PICKER_TYPES = [{ description: 'Diorame', accept: { 'application/octet-stream': ['.dior'] } }];
-const OPEN_TYPES = [{ description: 'Diorame', accept: { 'application/octet-stream': ['.dior'], 'application/json': ['.json'] } }];
-const PICKER_ID = 'diorame-projects';
+export const canOverwriteFiles = () => platform.files.canOverwrite();
 
 // The file the current drawing is saved in. Tied to its projectId: a new canvas, a duplicate or another file
 // opened never inherit it. `name` is the project name the link was made with: a different name in the document
@@ -57,12 +38,11 @@ export const isAbortError = (err: unknown) => err instanceof DOMException && err
 // Must run inside the user's gesture (Chromium requires transient activation).
 // `startIn`: the linked file, so the dialog opens in its folder.
 export function pickSaveFile(suggestedName: string, startIn?: FileHandle): Promise<FileHandle> {
-	return fsWindow().showSaveFilePicker!({ id: PICKER_ID, suggestedName, types: PICKER_TYPES, ...(startIn ? { startIn } : {}) });
+	return platform.files.pickSave(suggestedName, startIn);
 }
 
-export async function pickOpenFile(): Promise<FileHandle | null> {
-	const handles = await fsWindow().showOpenFilePicker!({ id: PICKER_ID, multiple: false, types: OPEN_TYPES });
-	return handles[0] ?? null;
+export function pickOpenFile(): Promise<FileHandle | null> {
+	return platform.files.pickOpen();
 }
 
 // A handle from the open dialog or the OS (launchQueue) is read-only until the user allows writing.

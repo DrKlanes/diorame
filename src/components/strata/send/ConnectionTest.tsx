@@ -10,6 +10,7 @@ import { APP_VERSION } from '../../../constants/version';
 import { agentOf, newSendRoom, roomFromHash, rowLine, sendLinkUrl, sendReport, sendSummary, SEND_PLAN, type SendInfo } from '../../../utils/sendLink';
 import { runReceiver, runSender, type RunState } from './connectionRun';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
+import { platform } from '../../../platform';
 
 // `connection.type` (wifi, cellular…) exists on Android only; `effectiveType` is a speed class, not the network.
 function deviceInfo(): SendInfo {
@@ -77,7 +78,7 @@ export default function ConnectionTest() {
 		return () => window.removeEventListener('hashchange', restart);
 	}, []);
 
-	const link = useMemo(() => sendLinkUrl(window.location.origin, window.location.pathname, room), [room]);
+	const link = useMemo(() => { const page = platform.publicPage(); return sendLinkUrl(page.origin, page.pathname, room); }, [room]);
 	const qr = useMemo(() => (phone ? null : qrPath(link)), [phone, link]);
 	const over = state?.phase === 'done' || state?.phase === 'lost' || state?.phase === 'failed';
 	const report = state && sendReport({

@@ -16,6 +16,7 @@ import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
 import { CARD, RAISED, SMALL } from '../viewer/viewerStyles';
 import { CloseButton } from '../viewer/CloseButton';
+import { platform } from '../../../platform';
 
 const REST = { waiting: 'viewer.send.waiting', offline: 'viewer.send.offline', sent: 'viewer.send.sent', failed: 'viewer.send.failed' } as const;
 
@@ -52,7 +53,8 @@ export default function SendCard({ room, parcel, table = false, inWindow, onClos
 	const closeRef = useRef<HTMLButtonElement>(null);
 	useEffect(() => { closeRef.current?.focus(); }, []);
 
-	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room, table);
+	const page = platform.publicPage();
+	const link = receiveLinkUrl(page.origin, page.pathname, room, table);
 	// A phone or a tablet, whatever points at it (v3.31.63: an iPad with a trackpad was told «until you close this panel»):
 	// the same rule that keeps it from sending in a window of its own (sendInWindow.ts).
 	const [touch] = useState(() => !keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches));
