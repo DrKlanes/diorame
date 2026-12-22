@@ -81,6 +81,13 @@ describe('a touch on a slider', () => {
 		send('pointerdown', 68); browserMoves('60'); send('pointermove', 78); browserMoves('70'); send('pointerup', 78);
 		expect(el.sent).toEqual(['input 70', 'change 70']);
 	});
+	it('the palm resting while the Pencil drags does not end the drag', () => {
+		const pen = { pointerType: 'pen', isPrimary: true };
+		send('pointerdown', 28, 0, pen); send('pointermove', 48, 0, pen);
+		send('pointerdown', 98, 0, { pointerId: 2, isPrimary: true });
+		send('pointermove', 68, 0, pen); send('pointerup', 68, 0, pen);
+		expect(el.sent).toEqual(['input 40', 'input 60', 'change 60']);
+	});
 	it('a slider that shifts under the finger halfway does not jump', () => {
 		send('pointerdown', 28); send('pointermove', 48);
 		el.getBoundingClientRect = () => ({ left: 30, width: 116 });

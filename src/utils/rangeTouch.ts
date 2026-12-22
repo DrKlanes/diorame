@@ -28,7 +28,7 @@ export function installRangeTouch(doc: Document = document): void {
 	// moved it by itself, or React put it back on a value within bounds.
 	// `box`: where the slider was when the finger landed. «Mixto» loses its padlock halfway through a drag, and the pill with
 	// the slider in it shifts under the finger.
-	let held: { el: HTMLInputElement; box: { left: number; width: number }; id: number; x: number; y: number; drags: boolean; from: string; told: string | null } | null = null;
+	let held: { el: HTMLInputElement; box: { left: number; width: number }; id: number; type: string; x: number; y: number; drags: boolean; from: string; told: string | null } | null = null;
 	const own = (e: TouchEvent) => { if (held?.drags && e.cancelable) e.preventDefault(); };   // or the browser's own drag answers too
 	const moveTo = (x: number) => {
 		const { el } = held!;
@@ -49,10 +49,11 @@ export function installRangeTouch(doc: Document = document): void {
 	};
 
 	doc.addEventListener('pointerdown', e => {
-		if (held && e.isPrimary) letGo();   // its end never arrived; a second finger is not primary
+		// Its end never arrived: a second finger is not primary. The palm under the Pencil is, of another type, and ends nothing.
+		if (held && e.isPrimary && e.pointerType === held.type) letGo();
 		const el = e.target;
 		if (held || e.pointerType === 'mouse' || !(el instanceof HTMLInputElement) || el.type !== 'range' || el.disabled) return;
-		held = { el, box: el.getBoundingClientRect(), id: e.pointerId, x: e.clientX, y: e.clientY, drags: false, from: el.value, told: null };
+		held = { el, box: el.getBoundingClientRect(), id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, drags: false, from: el.value, told: null };
 		el.addEventListener('touchmove', own, { passive: false });
 	}, true);
 	doc.addEventListener('pointermove', e => {

@@ -1814,7 +1814,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.32.9)
+## Appendix C: Changelog Highlights (1.7.3 → 3.32.10)
+
+### 3.32.10 · Dos remates de la auditoría: la palma y el Pencil, y el ejemplo que llega tarde (23 dic 2026)
+- **La palma apoyada ya no corta el arrastre de un deslizador con el Pencil** (`utils/rangeTouch.ts`): llega como un dedo principal más, y solo un puntero del mismo tipo cierra el gesto anterior.
+- **La escena de ejemplo con red lenta** no sustituye a lo que se haya elegido en la bienvenida mientras llegaba («Continuar trabajo anterior», «Empezar a dibujar», otro archivo): se descarta (`useLoadExampleScene`, `stillWanted`).
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos).
+- **Files**: `App.tsx`, `components/strata/OnboardingOverlayConnected.tsx`, `hooks/useLoadExampleScene.ts`, `utils/rangeTouch.ts`, `tests/rangeTouch.test.ts`, `constants/version.ts`.
 
 ### 3.32.9 · El dibujo sin guardar de la última vez no se pierde sin preguntar (22 dic 2026)
 Cuatro huecos que ya estaban (reproducidos en v3.31.74 por la auditoría de esta serie). Hay un solo autoguardado: lo que se dibuje después ocupa su sitio.

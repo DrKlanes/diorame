@@ -176,7 +176,9 @@ function AppContent() {
   useMarkerPrewarm();
 
   const loadExample = async () => {
-    await loadExampleScene();
+    // On a slow network the welcome is still there meanwhile: whatever was chosen in it since then stands (v3.32.10).
+    const pending = getPendingWork();
+    if (!await loadExampleScene(() => launchRef.current.welcomeOpen && getPendingWork() === pending)) return;
     discardPendingWork();
     dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
     analytics.welcomeModal('load_example');
