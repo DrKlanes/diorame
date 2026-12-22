@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { drop, type TableScene } from './bakeTable';
 import { GRUNGE_STEP, LOOP, WIGGLE_FPS, grungePlace, moteAt, moteCount, motesOf, wiggleAt, type FxOf, type Mote } from './tableFx';
-import type { TablePick } from '../../../utils/tablePick';
+import { SPREADS, type TablePick } from '../../../utils/tablePick';
 import { layoutOf, type Layout } from './tableLayout';
 import { INKS, RISE, landingOf, marksOf, type Ink, type Patch } from './tableMarks';
 import { leanOf, shadowOf, type Lean } from './tableShadow';
@@ -39,7 +39,7 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 	const diorama = new THREE.Group(), stack = new THREE.Group(), cloud = new THREE.Group(), sheet = new THREE.Group(), landing = new THREE.Group();
 	diorama.add(stack, sheet); stack.add(cloud); scene.add(diorama);
 	const eye = new THREE.Vector3();
-	let pick = first, depth = TABLE_DEPTH, layout: Layout = layoutOf(drawing, TABLE_SIDE, depth), now = 0;
+	let pick = first, depth = TABLE_DEPTH * SPREADS[first.spread], layout: Layout = layoutOf(drawing, TABLE_SIDE, depth), now = 0;
 
 	const meshes = drawing.layers.map(l => {
 		const t = new THREE.CanvasTexture(l.canvas);

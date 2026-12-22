@@ -58,7 +58,7 @@ describe('the FX the diorama viewer plays', () => {
 	});
 
 	it('a drawing sent to the table opens with what the computer chose (v3.32.2): the viewer is its preview', () => {
-		const sent = { grunge: true, particles: false, wiggle: false, shadow: true, marks: false };
+		const sent = { grunge: true, particles: false, wiggle: false, shadow: true, marks: false, spread: 1 };
 		expect(viewerFxToOpen(NO_FX_PICK, { guest: true, calm: false, sent })).toEqual({ ...NO_FX_PICK, grunge: true });
 		expect(viewerFxToOpen(NO_FX_PICK, { guest: true, calm: true, sent })).toEqual(NO_FX_PICK);
 	});

@@ -1,6 +1,6 @@
 // The table on iPhone and iPad: a USDZ made here, in the browser, that Apple's AR Quick Look opens over the camera
 // (WebXR does not exist there). What is made is kept until another drawing or another choice of effects takes its place.
-import type { TablePick } from '../../../utils/tablePick';
+import { SPREADS, type TablePick } from '../../../utils/tablePick';
 import type { DiorProject } from '../canvas/diorRender';
 import { bakeTable, drop, release, type TableScene } from './bakeTable';
 import { fxOf, moteCount, motesOf } from './tableFx';
@@ -33,12 +33,13 @@ async function partsOf(project: DiorProject, wantsGrunge: boolean, isCurrent: ()
 
 async function tableUsdz(project: DiorProject, pick: TablePick, isCurrent: () => boolean): Promise<Blob> {
 	const { scene, files } = await partsOf(project, pick.grunge, isCurrent), { motes } = fxOf(project);
-	const stamp = pick.marks ? await stampPicture() : null, l = layoutOf(scene, TABLE_SIDE, TABLE_DEPTH);
+	// The spacing control goes with the marks (Moisés, v3.32.3): without them, the drawing alone, as far apart as was chosen.
+	const buttons = pick.marks && scene.layers.length > 1;
+	const stamp = pick.marks ? await stampPicture() : null, l = layoutOf(scene, TABLE_SIDE, buttons ? TABLE_DEPTH : TABLE_DEPTH * SPREADS[pick.spread]);
 	return buildUsdz(pick.grunge ? files : files.map(f => ({ ...f, dirt: [] })), l, {
 		wiggle: pick.wiggle, layerIndex: i => scene.layers[i].index,
 		motes: pick.particles ? motesOf(l, motes, moteCount(motes)) : [],
-		// The spacing control goes with the marks (Moisés, v3.32.3): without them, the drawing alone.
-		buttons: pick.marks && scene.layers.length > 1 && l.depth > 0,
+		buttons, opensAt: pick.spread,
 		marks: pick.marks, stamp: stamp ? await pairOf(stamp) : null,
 		shadow: pick.shadow ? k => shadowOf(scene, spreadBy(l, k), 512, leanOf(TABLE_TURN)) : null,
 	});

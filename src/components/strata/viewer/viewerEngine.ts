@@ -68,7 +68,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	let chosen: SentFraming | null = null;
 	let bakeId = 0, raf = 0, disposed = false, timer = 0, dirty = true, lastX = 9, lastY = 9, seenAngle = -1;
 	let frames = 0, fpsSince = performance.now(), lastFrame = performance.now();
-	let resting = false;
+	let resting = false, blank = true;   // blank: a new size emptied the canvas, and it is painted even at rest
 	const drag = { x: 0, y: 0 };
 	const stats = { fps: 0, worstGap: 0, drawMs: 0, drawMsMax: 0, draws: 0, bakes: 0, turns: 0, eyeX: 0, eyeY: 0 };
 
@@ -122,7 +122,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			opening = reopens;
 			if (place) { opened = true; view = bakedView = inPixels(next, place); } else bakedView = v;
 			stats.bakes++; landed = true;
-			canvas.width = w; canvas.height = h;
+			canvas.width = w; canvas.height = h; blank = true;
 			dirty = true;
 			if (turned) { detach.rebase(); events.onFramed?.(!atHome()); }
 			events.onBaked?.(next);
@@ -154,7 +154,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) stats.turns++; seenAngle = r.screenAngle; }
 		const eyeMoved = Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4;
 		const fxDue = fxRuntime.due(playing, now);
-		if (resting || !scene || !(dirty || eyeMoved || fxDue)) return;
+		if ((resting && !blank) || !scene || !(dirty || eyeMoved || fxDue)) return;
 		const t0 = performance.now();
 		const live = view.zoom / bakedView.zoom, shadowReach = Math.min(canvas.width, canvas.height) * 0.012;
 		const moved = view.zoom !== bakedView.zoom || view.x !== bakedView.x || view.y !== bakedView.y;
@@ -166,7 +166,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		stats.drawMsMax = Math.max(stats.drawMsMax, stats.drawMs);
 		stats.draws++;
 		if (eyeMoved) events.onMove?.();
-		lastX = ex; lastY = ey; dirty = false;
+		lastX = ex; lastY = ey; dirty = blank = false;
 	};
 
 	// Zooming out (v3.31.20): past the scene that fills the screen, down to the whole scene with air around it.

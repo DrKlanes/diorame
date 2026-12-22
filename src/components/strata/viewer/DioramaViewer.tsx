@@ -9,7 +9,7 @@ import { T, TYPE } from '../../../design-system/tokens';
 import { MotionTrace } from './MotionTrace';
 import { CAN_SHAPE, ratioOf, SHAPE_BAR_HEIGHT, ShapeBar, type ShapeKey } from './ShapeBar';
 import { CloseButton } from './CloseButton';
-import { FxMenu, useShortWindow, vignetteOf } from './viewerFxMenu';
+import { FxMenu, LOW_WINDOW, useShortWindow, vignetteOf } from './viewerFxMenu';
 import logoImg from 'figma:asset/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
@@ -74,6 +74,9 @@ type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shar
 // the scene's theme (v3.31.24): the editor's white bars in light, its dark ones in dark.
 const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
 
+// The picture behind the table's card: it says what is coming, and nothing more. The engine rests meanwhile, so it is blurred once.
+const HUSH = 'blur(10px)';
+
 // The narrowest upright phone where the logo, in the middle, clears three buttons on the right.
 const LOGO_ROOM = 410;
 
@@ -87,7 +90,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const windowRef = useRef<HTMLDivElement>(null);
-	const short = useShortWindow(windowRef);
+	const short = useShortWindow(windowRef), low = useShortWindow(windowRef, LOW_WINDOW);
 	const engineRef = useRef<ViewerEngine | null>(null);
 	const motionAsked = useRef(false);   // «Activar movimiento» was tapped and its outcome is not counted yet
 	// What to do with the drawing being opened once it is on screen: one that cannot be drawn is not kept for the next visit.
@@ -129,6 +132,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// «Ponerlo en la mesa» (v3.32.0, table/): this drawing over the camera; a computer sends it to a device that has one.
 	const applyFx = (next: ViewerFxPick) => { setFx(next); engineRef.current?.setFxPick(next); };
 	const table = useTable({ search, fx, onFx: applyFx, drawing: () => engineRef.current?.project ?? null, sends: !!project && !canTilt });
+	// On its way to the table (v3.32.4, Moisés): from the moment it lands until its card is closed, nothing else asks for attention.
+	const [landing, setLanding] = useState(false);
+	const hushed = table.isOpen || landing, shows = controls && !hushed;
 	const tableRef = useRef(table); tableRef.current = table;
 	useEffect(() => { engineRef.current?.rest(table.isOpen); }, [table.isOpen]);
 
@@ -142,6 +148,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS, mouseLooks: !canTilt }, {
 			onBaked: scene => {
 				setReady(true);
+				setLanding(false);
 				setDark(scene.dark);
 				// A new drawing starts with the FX of viewerFxToOpen; a bake at a new framing keeps what was chosen.
 				if (engine.loadCount !== seenLoad.current) {
@@ -162,6 +169,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			onError: () => {
 				if (engine.loadCount !== seenLoad.current && opening.current.wasKept) void forgetSharedDior();
 				setReady(true);
+				setLanding(false);
 				setError('viewer.error.open');
 			},
 			onFramed: moved => { setFramed(moved); if (moved) setMouseTaught(true); },
@@ -225,6 +233,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const show = async (bytes: () => ArrayBuffer | Promise<ArrayBuffer>, look: SentLook = OWN_LOOK, keep?: ArrayBuffer) => {
 		const mine = ++loads.current;
 		setReceiving(false);
+		setLanding(!!keep && tableRef.current.asked);
 		setError(null);
 		setReady(false);
 		try {
@@ -237,6 +246,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		} catch {
 			if (mine !== loads.current) return;
 			setReady(true);
+			setLanding(false);
 			setError('viewer.error.open');
 		}
 	};
@@ -287,7 +297,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		<div ref={rootRef} tabIndex={-1} style={{ position: 'fixed', inset: 0, zIndex: 10000, outline: 'none', background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
 		<div ref={windowRef} style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: T.viewer.ink }}>
-			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none' }} />
+			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none', filter: table.isOpen ? HUSH : undefined, transform: table.isOpen ? 'scale(1.08)' : undefined }} />
 			{/* Over the picture and under every control; it stays put while the picture moves */}
 			{vignette !== null && <div aria-hidden style={{ position: 'absolute', inset: 0, background: vignetteOf(vignette), pointerEvents: 'none' }} />}
 			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
@@ -304,7 +314,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					<button type="button" style={{ ...SOLID, height: 'auto', padding: '12px 18px' }} onClick={() => setError(null)}>{t(error)}</button>
 				</div>
 			)}
-			{controls && (
+			{shows && (
 				<>
 					{/* Same order and side as the editor's top bar: file on the left (open), the theme last on the right */}
 					<div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
@@ -318,12 +328,12 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 								<Ico name="maximize" size={18} />{!iconsOnly && t('viewer.resetFraming')}
 							</button>
 						)}
-						<button type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={{ ...ROUND, pointerEvents: 'auto', opacity: anyFx || fxOpen ? 1 : 0.55 }}>
+						{!receiving && <><button type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={{ ...ROUND, pointerEvents: 'auto', opacity: anyFx || fxOpen ? 1 : 0.55 }}>
 							<Ico name="sparkles" size={20} />
 						</button>
 						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} title={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>
 							<Ico name={dark ? 'sun' : 'moon'} size={20} />
-						</button>
+						</button></>}
 					</div>
 					{/* The FX whoever looks can turn on and off: they start as the drawing has them */}
 					{fxOpen && <FxMenu pick={fx} short={short} onToggle={toggleFx} table={table.under} />}
@@ -331,7 +341,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
 					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}
 					{/* Nothing to look into yet while a drawing is on its way: these would sit on the message (v3.31.50) */}
-					{!receiving && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
+					{!receiving && !(low && fxOpen && table.under) && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
 						{!sensorOn && (canTilt || !mouseTaught) && (
 							<span style={{ font: `500 13px ${TYPE.manrope}`, color: T.white, textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center', visibility: short && fxOpen ? 'hidden' : undefined }}>
 								{t(!canTilt ? 'viewer.mouse.hint' : status === 'denied' ? 'viewer.motion.denied' : refused ? 'viewer.motion.nodata' : 'viewer.motion.hint')}
@@ -364,11 +374,11 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		</div>
 		</div>
 			{/* The device to look through, at the foot of the screen's left side: on the surround when the window leaves it free */}
-			{controls && project && CAN_SHAPE && (
+			{shows && project && CAN_SHAPE && (
 				<ShapeBar shape={shape} onPick={pickShape} left={`calc(${edge('left')} + 12px)`} bottom={`calc(${edge('bottom')} + 16px)`} />
 			)}
 			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
-			{controls && project && onClose && (
+			{shows && project && onClose && (
 				<div style={{ position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 16 + SHAPE_BAR_HEIGHT + 16 : 16}px)`, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
 					{table.offered && !canTilt && <button type="button" onClick={() => send('table')} style={CHIP}><Ico name="table" size={18} />{t('viewer.table.button')}</button>}
 					<button ref={sendRef} type="button" onClick={() => send('look')} style={CHIP}><Ico name="qr-code" size={18} />{t('viewer.send.button')}</button>
