@@ -234,7 +234,7 @@ Riesgos, de mayor a menor:
 ## 8. Retomar
 
 - **Rama:** `ios`. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
-- **Hecho:** las seis fases escritas. `main` (v3.32.4) fusionada en `ios`.
+- **Hecho:** las seis fases escritas. `main` (v3.32.5) fusionada en `ios`.
 - **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasadas 51156154255 y 51160370851, la última en verde). Informe de cierre:
   `docs/informes/2026-12-22-ipad-app.md`.
 - **Siguiente paso:** tu iPad. La lista de 10 minutos está en el informe. Antes hay que instalarla (sección 7).
