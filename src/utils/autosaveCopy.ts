@@ -37,7 +37,7 @@ export function flushAutosaveCopy(): Promise<void> {
 	return next(() => copy.write(new Blob([JSON.stringify(data)], { type: 'application/json' })));
 }
 
-/** With the autosave: restored, dismissed or made unnecessary by a save. Nothing waiting is copied after this. */
+/** With the autosave: dismissed or made unnecessary by a save (restored work keeps both until it is saved). Nothing waiting is copied after this. */
 export function clearAutosaveCopy(): Promise<void> {
 	const copy = platform.autosaveCopy;
 	if (!copy) return queue;

@@ -90,7 +90,7 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 - **Un archivo que está en «Eliminado recientemente» no se escribe:** el permiso guardado sigue al archivo hasta la papelera. Swift lo da por inalcanzable y el siguiente Guardar pregunta dónde. **[POR CONFIRMAR]** en iPad.
 - **Los diálogos de archivos se abren por encima de lo que haya** (la hoja de compartir, por ejemplo); si se pedían debajo, no salían y guardar quedaba bloqueado hasta reiniciar la app. **[POR CONFIRMAR]** en iPad.
 - **Doble toque del Pencil:** obedece a lo que tengas elegido en Ajustes ▸ Apple Pencil. «Cambiar a la goma»: va a la goma y, desde la goma, vuelve a la herramienta anterior. «Cambiar a la última herramienta»: eso mismo. Las otras opciones del sistema (paleta de colores, atributos de tinta, un atajo, nada) no tienen equivalente en Diorame y no hacen nada. Solo en Dibujar y nunca a mitad de un trazo.
-- **Copia segura del autoguardado:** IndexedDB sigue siendo el autoguardado de siempre. La copia se escribe al salir la app de pantalla y, mientras se dibuja, como mucho cada 5 minutos y nunca durante un gesto (se engancha detrás de la escritura normal, que ya los evita). Solo se lee si IndexedDB está vacío. Se borra en los tres sitios donde se borra el autoguardado. Lleva las imágenes importadas dentro, así que con muchas fotos puede pesar decenas de MB: pendiente de medir en tu iPad.
+- **Copia segura del autoguardado:** IndexedDB sigue siendo el autoguardado de siempre. La copia se escribe al salir la app de pantalla y, mientras se dibuja, como mucho cada 5 minutos y nunca durante un gesto (se engancha detrás de la escritura normal, que ya los evita). Solo se lee si IndexedDB está vacío. Se borra donde se borra el autoguardado: al guardar y al descartarlo. Recuperar un dibujo no borra ninguno de los dos (v3.32.6): sigue sin guardar hasta que lo guardas. Lleva las imágenes importadas dentro, así que con muchas fotos puede pesar decenas de MB: pendiente de medir en tu iPad.
 - **Por debajo de 768 px de ancho sale la pantalla de «dispositivo pequeño»**, también si la app se usa en ventana estrecha (Slide Over, Stage Manager). Se deja así en esta ronda; anotado en `docs/ux-debt.md`.
 
 ## 5. Qué está probado y dónde
@@ -117,9 +117,9 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 | (reinicio de la app) | |
 | `storage-after-restart` | La marca sigue en IndexedDB y en localStorage. |
 | `files-after-restart` | Con lo que IndexedDB guardó se llega al mismo archivo (misma huella) y a la misma carpeta, y se puede escribir en ella. |
-| `autosave-copy-after-restart`, `autosave-copy-cleared` | La copia segura sobrevive al reinicio y desaparece al restaurar el autoguardado. |
+| `autosave-copy-after-restart`, `autosave-kept` | La copia segura sobrevive al reinicio y, tras recuperar el dibujo, siguen ahí el autoguardado y la copia (v3.32.6). |
 | `autosave-restored` | La bienvenida ofrece «Continuar el trabajo anterior» y el dibujo vuelve. |
-| `open-with` | El `.dior` de antes se entrega a la app como lo entrega «Abrir con Diorame»: se abre y toma el nombre del archivo. |
+| `open-with` | El `.dior` de antes se entrega a la app como lo entrega «Abrir con Diorame»: pregunta por el dibujo recuperado, que está sin guardar, se responde «Abrir igualmente», se abre y toma el nombre del archivo. |
 | `thumbnails` | Fase 5. Un `.dior` con su miniatura donde Diorame la escribe: el lector de Swift la encuentra y el sistema, preguntado como pregunta Archivos, devuelve una miniatura que solo la extensión puede hacer (aviso si el simulador no contesta). |
 | `pencil-double-tap` | Fase 5. Toques inventados (nadie tiene un Pencil en el simulador): goma y vuelta, con los dos ajustes del sistema. Dice que el camino de Swift a la herramienta funciona; el toque real, en tu iPad. |
 | `portrait` | La app gira a vertical. |
@@ -141,7 +141,7 @@ compila en el Mac de GitHub con todo el Swift y con la extensión de miniaturas,
 | Escena de ejemplo en Dibujar (1,9 s) y en Cine (la imagen se mueve) | **[VERIFICADO]**, con capturas |
 | Trazo con lápiz inventado | **[VERIFICADO]**, se ve en la captura |
 | Autoguardado en IndexedDB, y «Continuar el trabajo anterior» tras reiniciar | **[VERIFICADO]** |
-| Copia segura del autoguardado: escrita (5,7 MB), sigue tras reiniciar, se borra al restaurar | **[VERIFICADO]** |
+| Copia segura del autoguardado: escrita (5,7 MB), sigue tras reiniciar | **[VERIFICADO]** |
 | Miniaturas: el lector de Swift encuentra la imagen del archivo y el sistema devuelve una miniatura de 192 × 256 hecha por la extensión | **[VERIFICADO]** en simulador. Dentro de la app Archivos, **[POR CONFIRMAR]** |
 | Doble toque del Pencil (toque inventado): goma y vuelta, con los dos ajustes | **[VERIFICADO]** el camino; el toque real **[POR CONFIRMAR]** |
 | Super Riso: el motor se declara listo (11 s; 40 s en otra pasada, con la máquina más lenta) | **[VERIFICADO]** que arranca y que cambia la imagen: 40 niveles de diferencia y grano visible en la captura de la pasada 51160370851, ya sin el diálogo del vídeo delante. Su aspecto y su fluidez los juzgas tú en el iPad |
@@ -245,7 +245,7 @@ Riesgos, de mayor a menor:
 ## 8. Retomar
 
 - **Rama:** `ios`. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
-- **Hecho:** las seis fases escritas. `main` (v3.32.5) fusionada en `ios`.
+- **Hecho:** las seis fases escritas. `main` (v3.32.6) fusionada en `ios`. Arreglos de la revisión independiente del 22/12/2026 (guardado fallido, papelera, diálogos por encima; sección 4).
 - **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasadas 51156154255 y 51160370851, la última en verde). Informe de cierre:
   `docs/informes/2026-12-22-ipad-app.md`.
 - **Siguiente paso:** tu iPad. La lista de 10 minutos está en el informe. Antes hay que instalarla (sección 7).

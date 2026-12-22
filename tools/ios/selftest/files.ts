@@ -8,7 +8,7 @@ import { platform } from '../../../src/platform';
 import { writeProjectFile, type ProjectFileHandle } from '../../../src/utils/projectFile';
 import { discardEntry, renameEntry, walkFolder, GalleryOpError, type DirHandle } from '../../../src/utils/galleryFolder';
 import { dismiss, openFile, sandbox, shot, sleep, step, thumbnailOf, Warn } from './bridge';
-import { canvas, dialogs, hasText, label, waitFor } from './dom';
+import { byText, canvas, dialogs, hasText, label, waitFor } from './dom';
 import { realDeliver } from './video';
 
 const store = createStore('diorame-selftest-files', 'kv');
@@ -38,7 +38,7 @@ const entry = async (dir: DirHandle, name: string) => {
 
 export async function filesFirst(): Promise<void> {
 	let dir!: DirHandle;
-	if (!await step('files-folder', async () => { dir = await folder(true); return `«${dir.name}» · lists: ${await names(dir) || 'nothing'}`; })) return;
+	if (!await step('files-folder', async () => { dir = await folder(true); return `«${dir.name}» · lists: ${await names(dir) || 'nothing'}`; }, 120_000)) return; // the first call to the plugin took over 30 s on a slow machine (run 51168933813)
 
 	await step('files-write', async () => {
 		const example = await (await fetch(EXAMPLE)).blob();
@@ -139,12 +139,18 @@ export const thumbnails = () => step('thumbnails', async () => {
 	return `${kind} ${wanted} read from the file's start · the system's thumbnail, made by the extension: ${got.system}`;
 }, 60_000);
 
-/** The drawing written in run 1 handed to the app as the system hands a file: it must open, under the file's name. */
+/** The drawing written in run 1 handed to the app as the system hands a file: it must open, under the file's name.
+ * The drawing recovered just before is unsaved, so the app asks first (v3.32.6), and the answer is «Open anyway». */
 export async function openWith(): Promise<string> {
 	const { taken } = await openFile(`${OPENED}.dior`);
 	if (!taken) throw new Error('the app did not take the file');
 	const from = performance.now();
 	const named = () => hasText(OPENED) || [...document.querySelectorAll('input')].some(i => i.value === OPENED);
-	await waitFor(`the drawing open under the name «${OPENED}»`, () => dialogs().length === 0 && named(), 90_000, 250);
-	return `open in ${((performance.now() - from) / 1000).toFixed(1)} s, named after its file`;
+	const opened = () => dialogs().length === 0 && named();
+	const anyway = () => byText('button', label('modal.openUnsaved.anyway'));
+	await waitFor('the question about the unsaved drawing, or the drawing open', () => anyway() || opened(), 60_000);
+	const question = anyway();
+	question?.click();
+	await waitFor(`the drawing open under the name «${OPENED}»`, opened, 90_000, 250);
+	return `${question ? 'asked about the unsaved drawing first · ' : ''}open in ${((performance.now() - from) / 1000).toFixed(1)} s, named after its file`;
 }

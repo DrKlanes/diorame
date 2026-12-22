@@ -9,7 +9,7 @@ import { watchToasts } from './dom';
 import { autosaveWritten, drawStroke, loadExample, restoreAutosave, superRiso, superRisoOff, toCinema, pencilDoubleTap } from './flow';
 import { captureDownloads, exportVideo } from './video';
 import { filesAfterRestart, filesFirst, openWith, thumbnails } from './files';
-import { copyAfterRestart, copyGoneAfterRestore, copyWritten } from './copy';
+import { copyAfterRestart, copyWritten, keptAfterRestore } from './copy';
 
 const turn = (to: 'landscape' | 'portrait') => async () => {
 	const turned = await rotate(to);
@@ -52,7 +52,7 @@ async function second(): Promise<void> {
 	await copyAfterRestart();
 	await step('autosave-restored', restoreAutosave, 150_000);
 	await shot('restored');
-	await copyGoneAfterRestore();
+	await keptAfterRestore();
 	await step('open-with', openWith, 120_000);
 	await shot('opened');
 	await thumbnails();
