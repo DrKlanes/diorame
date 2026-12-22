@@ -1,10 +1,10 @@
 // The table (v3.32.0): a drawing in augmented reality, from the diorama viewer. What decides whether it is offered, and how
 // this device does it. No DOM of its own and nothing heavy: the viewer asks before loading anything (components/strata/table/).
 
-/** Shown to everybody. While false, only an address with `mesa` offers it (`/?mesa`, `/?ver&mesa`). */
-export const TABLE_PUBLIC: boolean = false;
+/** Shown to everybody (v3.32.1). At false, only an address with `mesa` offers it (`/?mesa`, `/?ver&mesa`): the way to take it back. */
+export const TABLE_PUBLIC: boolean = true;
 
-/** An address that asks for the table: Moisés's way in while it is hidden, and the link of a code scanned to go to it. */
+/** An address that asks for the table: the link of a code scanned to go to it. */
 export const isTableLaunch = (search: string): boolean => new URLSearchParams(search).has('mesa');
 
 /** `apple`: a USDZ in AR Quick Look. `android`: WebXR. */

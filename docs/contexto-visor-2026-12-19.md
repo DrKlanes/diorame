@@ -17,12 +17,12 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 - **Al girar el dispositivo** el encuadre se recoloca solo. Si se ha movido a mano, conserva el centro y la cantidad de dibujo a la vista.
 - **Logo de Diorame** arriba al centro, a 34 px. En móviles de menos de 410 px de ancho se oculta mientras está el botón «Encuadre inicial».
 
-## «Ponerlo en la mesa» (v3.32.0, 22 dic 2026): escondido, pendiente de probar
+## «Ponerlo en la mesa» (v3.32.0, 22 dic 2026): a la vista de todos desde v3.32.1
 
 - El dibujo en realidad aumentada, capa por capa, sobre una mesa de verdad. El visor es la vista previa y sus efectos viajan; fila nueva «Sombra en la mesa».
-- Se prueba con `mesa` en la dirección: `/?mesa` (editor) o `/?ver&mesa` (visor).
+- El botón sale en el visor donde se puede; en un ordenador, siempre, y lo manda al móvil.
 - iPhone y iPad en Safari o Chrome; Android en Chrome con ARCore; desde el ordenador, con el código de «Enviar al móvil». Gafas, fuera por ahora.
-- Lo que falta para enseñarlo: `docs/ux-debt.md`.
+- Lo que queda: `docs/ux-debt.md`.
 
 ## Las tres formas de enseñar un dibujo
 
@@ -69,7 +69,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 - [ ] Compartir → Diorame en el Pixel (primero con un dibujo sin importancia).
 - [ ] Con Diorame instalado y abierto en el ordenador, pulsar un enlace de recibir.
 - [ ] v3.31.66 en el móvil y el iPad: el mago y Verbena con el fondo fijado moviéndose poquísimo (en el PC, OK de Moisés el 21 dic).
-- [ ] v3.32.0, la mesa: en el iPad y en el Pixel con `/?ver&mesa`, y desde el ordenador con `/?mesa`.
+- [x] v3.32.0, la mesa: OK de Moisés el 22 dic («funciona de diez»).
 - [ ] Encuadre de `nazgul`: abrir `?ver=nazgul&tilt=1` en vertical y en apaisado, encuadrar y copiar las dos líneas «abre:».
 
 ## Decidido y descartado (no volver a proponer)
