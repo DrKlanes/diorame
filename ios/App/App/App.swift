@@ -10,7 +10,10 @@ struct CapacitorApp: App {
             CapacitorView()
                 .ignoresSafeArea()
                 .onOpenURL { url in
-                    SceneDelegateProxy.shared.handle(openURL: url)
+                    // A file («Open with Diorame») is kept for the page; a link stays Capacitor's.
+                    if !DioLaunches.shared.receive(url) {
+                        SceneDelegateProxy.shared.handle(openURL: url)
+                    }
                 }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     SceneDelegateProxy.shared.handle(userActivity: activity)

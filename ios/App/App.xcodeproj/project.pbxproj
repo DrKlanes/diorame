@@ -19,6 +19,10 @@
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		D10A00010000000000000A01 /* DioBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B01 /* DioBridgeViewController.swift */; };
 		D10A00010000000000000A02 /* DioSelfTestPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B02 /* DioSelfTestPlugin.swift */; };
+		D10A00010000000000000A03 /* DioFilesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B03 /* DioFilesPlugin.swift */; };
+		D10A00010000000000000A04 /* DioFileAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B04 /* DioFileAccess.swift */; };
+		D10A00010000000000000A05 /* DioLaunches.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B05 /* DioLaunches.swift */; };
+		D10A00010000000000000A06 /* DioAutosaveCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B06 /* DioAutosaveCopy.swift */; };
 		D10A00010000000000000A10 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B10 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
@@ -36,6 +40,10 @@
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		D10A00010000000000000B01 /* DioBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioBridgeViewController.swift; sourceTree = "<group>"; };
 		D10A00010000000000000B02 /* DioSelfTestPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioSelfTestPlugin.swift; sourceTree = "<group>"; };
+		D10A00010000000000000B03 /* DioFilesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioFilesPlugin.swift; sourceTree = "<group>"; };
+		D10A00010000000000000B04 /* DioFileAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioFileAccess.swift; sourceTree = "<group>"; };
+		D10A00010000000000000B05 /* DioLaunches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioLaunches.swift; sourceTree = "<group>"; };
+		D10A00010000000000000B06 /* DioAutosaveCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioAutosaveCopy.swift; sourceTree = "<group>"; };
 		D10A00010000000000000B11 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		D10A00010000000000000B12 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -78,6 +86,10 @@
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				D10A00010000000000000B01 /* DioBridgeViewController.swift */,
 				D10A00010000000000000B02 /* DioSelfTestPlugin.swift */,
+				D10A00010000000000000B03 /* DioFilesPlugin.swift */,
+				D10A00010000000000000B04 /* DioFileAccess.swift */,
+				D10A00010000000000000B05 /* DioLaunches.swift */,
+				D10A00010000000000000B06 /* DioAutosaveCopy.swift */,
 				D10A00010000000000000B10 /* InfoPlist.strings */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -176,6 +188,10 @@
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 				D10A00010000000000000A01 /* DioBridgeViewController.swift in Sources */,
 				D10A00010000000000000A02 /* DioSelfTestPlugin.swift in Sources */,
+				D10A00010000000000000A03 /* DioFilesPlugin.swift in Sources */,
+				D10A00010000000000000A04 /* DioFileAccess.swift in Sources */,
+				D10A00010000000000000A05 /* DioLaunches.swift in Sources */,
+				D10A00010000000000000A06 /* DioAutosaveCopy.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

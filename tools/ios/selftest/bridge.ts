@@ -13,6 +13,9 @@ type Native = {
 	read(o: { name: string }): Promise<{ exists: boolean; text?: string }>;
 	exists(o: { name: string }): Promise<{ exists: boolean }>;
 	rotate(o: { to: 'landscape' | 'portrait' }): Promise<{ width: number; height: number; refused?: string }>;
+	sandbox(o: { fresh: boolean }): Promise<{ bookmark: string; name: string }>;
+	openFile(o: { name: string }): Promise<{ taken: boolean }>;
+	dismiss(): Promise<{ shown: string }>;
 };
 const native = registerPlugin<Native>('DioSelfTest');
 
@@ -33,6 +36,12 @@ let shots = 0;
 
 export const info = (): Promise<Info> => native.info();
 export const rotate = (to: 'landscape' | 'portrait') => native.rotate({ to });
+/** A folder of the app's own standing in for one the user picks: the system's dialog cannot be pressed from here. */
+export const sandbox = (fresh: boolean) => native.sandbox({ fresh });
+/** A file of that folder handed to the app as «Open with Diorame» hands it. */
+export const openFile = (name: string) => native.openFile({ name });
+/** Closes what the system put over the page (the share sheet); '' if there was nothing. */
+export const dismiss = async () => (await native.dismiss()).shown;
 
 export function log(text: string): void {
 	const line = `[run ${run} +${((performance.now() - t0) / 1000).toFixed(1)}s] ${text}\n`;
@@ -83,7 +92,9 @@ export async function shot(name: string): Promise<void> {
 	await sleep(350);
 	const file = `r${run}-${String(++shots).padStart(2, '0')}-${name}`;
 	await native.write({ name: `shot-${file}.request`, text: '' });
-	for (let i = 0; i < 100; i++) {
+	// The first screenshots of a simulator just booted take the Mac more than 15 s (run 51147802883): a shot that is not
+	// waited for is taken a step late.
+	for (let i = 0; i < 400; i++) {
 		await sleep(150);
 		if ((await native.exists({ name: `shot-${file}.done` })).exists) return;
 	}

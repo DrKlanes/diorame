@@ -5,6 +5,7 @@ import Capacitor
 /// A plugin that lives in the app, and not in an npm package, is registered here by hand.
 class DioBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(DioFilesPlugin())
         #if DEBUG
         bridge?.registerPluginInstance(DioSelfTestPlugin())
         #endif

@@ -1,12 +1,15 @@
 // Self-test of the iPad app (docs/ipad-app.md). Entry of the page side: vite.ios.config.ts adds it to index.html in mode
 // `ios-test` only. It does nothing unless the app was started with DIORAME_SELFTEST=1 (tools/ios/selftest-run.sh).
-// Two runs of the app: the first checks the WebKit it runs in and walks through Draw, Cinema, the MP4 and Super Riso;
-// then the Mac closes the app and opens it again, and the second checks what must survive that.
+// Two runs of the app: the first checks the WebKit it runs in, the user's files (files.ts) and walks through Draw, Cinema,
+// the MP4 and Super Riso; then the Mac closes the app and opens it again, and the second checks what must survive that:
+// storage, the autosave, and the files reached again through what IndexedDB kept.
 import { finish, info, log, noteError, open, relaunch, rotate, shot, sleep, step, Warn, type Info } from './bridge';
 import { environment, readMarker, writeMarker } from './checks';
 import { watchToasts } from './dom';
 import { autosaveWritten, drawStroke, loadExample, restoreAutosave, superRiso, toCinema } from './flow';
 import { captureDownloads, exportVideo } from './video';
+import { filesAfterRestart, filesFirst, openWith } from './files';
+import { copyAfterRestart, copyGoneAfterRestore, copyWritten } from './copy';
 
 const turn = (to: 'landscape' | 'portrait') => async () => {
 	const turned = await rotate(to);
@@ -21,11 +24,13 @@ async function first(device: Info): Promise<void> {
 	await step('landscape', turn('landscape'));
 	await environment();
 	await writeMarker();
+	await filesFirst();
 	if (await step('example-in-draw', loadExample, 150_000)) {
 		await shot('draw');
 		await step('stroke', drawStroke);
 		await shot('stroke');
 		await step('autosave-written', autosaveWritten);
+		await copyWritten();
 		if (await step('cinema', toCinema)) {
 			await shot('cinema');
 			await step('video-mp4', exportVideo, 480_000);
@@ -40,8 +45,13 @@ async function first(device: Info): Promise<void> {
 async function second(): Promise<void> {
 	await step('landscape-after-restart', turn('landscape'));
 	await readMarker();
+	await filesAfterRestart();
+	await copyAfterRestart();
 	await step('autosave-restored', restoreAutosave, 150_000);
 	await shot('restored');
+	await copyGoneAfterRestore();
+	await step('open-with', openWith, 120_000);
+	await shot('opened');
 	await step('portrait', turn('portrait'));
 	await shot('portrait');
 }

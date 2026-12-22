@@ -47,12 +47,14 @@ export async function drawStroke(): Promise<string> {
 		bubbles: true, cancelable: true, composed: true, pointerId: 77, pointerType: 'pen', isPrimary: true,
 		button: type === 'pointermove' ? -1 : 0, buttons: down ? 1 : 0, pressure: down ? 0.5 : 0, clientX: x, clientY: y, width: 1, height: 1,
 	}));
-	const x0 = box.left + box.width * 0.3, x1 = box.left + box.width * 0.7, y0 = box.top + box.height * 0.5;
+	// On the paper above the hills: the example opens on its back layer, and a stroke lower down is drawn behind the rest
+	// (run 51147802883: committed, and not one pixel of it in sight).
+	const x0 = box.left + box.width * 0.3, x1 = box.left + box.width * 0.7, y0 = box.top + box.height * 0.17;
 	try {
 		send('pointerdown', x0, y0, true);
 		for (let i = 1; i <= 30; i++) {
 			await frame();
-			send('pointermove', x0 + (x1 - x0) * i / 30, y0 + Math.sin(i / 30 * Math.PI * 2) * box.height * 0.15, true);
+			send('pointermove', x0 + (x1 - x0) * i / 30, y0 + Math.sin(i / 30 * Math.PI * 2) * box.height * 0.06, true);
 		}
 		send('pointerup', x1, y0, false);
 	} finally { delete patched.setPointerCapture; }

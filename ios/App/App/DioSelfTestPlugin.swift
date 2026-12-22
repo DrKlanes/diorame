@@ -16,7 +16,10 @@ class DioSelfTestPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "append", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "read", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "exists", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "rotate", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "rotate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "sandbox", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "dismiss", returnType: CAPPluginReturnPromise)
     ]
 
     private var enabled: Bool { ProcessInfo.processInfo.environment["DIORAME_SELFTEST"] == "1" }
@@ -87,6 +90,39 @@ class DioSelfTestPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func exists(_ call: CAPPluginCall) {
         guard let url = file(call) else { return }
         call.resolve(["exists": FileManager.default.fileExists(atPath: url.path)])
+    }
+
+    /// A folder of the app's own that stands in for one the user would pick (the system's dialog cannot be pressed from a
+    /// test): its bookmark, as the dialog's answer carries it. Emptied on the first run, kept on the second.
+    private var sandboxFolder: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("selftest-files", isDirectory: true)
+    }
+
+    @objc func sandbox(_ call: CAPPluginCall) {
+        guard enabled else { call.reject("not available"); return }
+        do {
+            if call.getBool("fresh") == true { try? FileManager.default.removeItem(at: sandboxFolder) }
+            try FileManager.default.createDirectory(at: sandboxFolder, withIntermediateDirectories: true)
+            call.resolve(["bookmark": try DioFileAccess.bookmark(of: sandboxFolder), "name": sandboxFolder.lastPathComponent])
+        } catch { call.reject("sandbox failed: \(error.localizedDescription)") }
+    }
+
+    /// Hands a file of that folder to the app the way the system does for «Open with Diorame».
+    @objc func openFile(_ call: CAPPluginCall) {
+        guard enabled, let name = call.getString("name"), DioFileAccess.isPlainName(name) else { call.reject("not available"); return }
+        let url = sandboxFolder.appendingPathComponent(name)
+        guard FileManager.default.fileExists(atPath: url.path) else { call.reject("no such file"); return }
+        DispatchQueue.main.async { call.resolve(["taken": DioLaunches.shared.receive(url)]) }
+    }
+
+    /// Closes whatever the system has put over the page (the share sheet). Says whether there was something.
+    @objc func dismiss(_ call: CAPPluginCall) {
+        guard enabled else { call.reject("not available"); return }
+        DispatchQueue.main.async {
+            guard let host = self.bridge?.viewController, let shown = host.presentedViewController else { call.resolve(["shown": ""]); return }
+            let kind = String(describing: type(of: shown))
+            host.dismiss(animated: false) { call.resolve(["shown": kind]) }
+        }
     }
 
     /// Turns the interface: "landscape" or "portrait". The simulator in CI has no window to turn by hand.

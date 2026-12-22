@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, normalizePath, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import fs from 'node:fs';
@@ -9,6 +9,7 @@ import web from './vite.config';
 // `ios-test`, with the self-test the simulator runs). Same sources as the web, into build-ios/, which Capacitor copies
 // into the app. What differs from vite.config.ts:
 //  - no PWA plugin: no service worker, no precache, no update toast (the files are inside the app);
+//  - the platform seam takes its native side (src/platform/native/) in place of the web's;
 //  - the web-only files of public/ are left out;
 //  - nothing here is read by the web build, the tests or dior-render.js: vite.config.ts stays as it is.
 const WEB_ONLY = ['CNAME', 'share-sw.js', 'share-target.js', 'compartir', 'manifest.webmanifest'];
@@ -38,17 +39,24 @@ const withSelfTest = (): Plugin => ({
 	},
 });
 
+// The app's side of the platform seam (src/platform/): what platform/index.ts and platform/updates.ts take from
+// platform/web/ comes from the file of the same name in platform/native/ instead.
+const PLATFORM_DIR = normalizePath(path.resolve(__dirname, 'src/platform'));
+
+const withNativePlatform = (): Plugin => ({
+	name: 'diorame-ios-native-platform',
+	enforce: 'pre',
+	resolveId(source, importer) {
+		if (!importer || !source.startsWith('./web/') || path.posix.dirname(normalizePath(importer.split('?')[0])) !== PLATFORM_DIR) return null;
+		return this.resolve(`./native/${source.slice('./web/'.length)}`, importer, { skipSelf: true });
+	},
+});
+
 const OUT_DIR = 'build-ios';
 
 export default defineConfig(({ mode }) => ({
-	plugins: [react(), tailwindcss(), withoutWebOnlyFiles(OUT_DIR), ...(mode === 'ios-test' ? [withSelfTest()] : [])],
-	resolve: {
-		...web.resolve,
-		alias: {
-			...(web.resolve?.alias as Record<string, string>),
-			'virtual:pwa-register/react': path.resolve(__dirname, './src/platform/native/pwaRegisterStub.ts'),
-		},
-	},
+	plugins: [withNativePlatform(), react(), tailwindcss(), withoutWebOnlyFiles(OUT_DIR), ...(mode === 'ios-test' ? [withSelfTest()] : [])],
+	resolve: web.resolve,
 	build: {
 		target: 'esnext',
 		outDir: OUT_DIR,

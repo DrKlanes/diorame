@@ -1,8 +1,11 @@
 // Self-test (bridge.ts): the MP4 of Cinema, exported through the app's own menu, and the file it hands over.
 import { log, saveBinary, shot, sleep, Warn } from './bridge';
 import { byLabel, byText, dialogs, hasText, label, toastSince, waitFor } from './dom';
+import { platform } from '../../../src/platform';
 
 type Download = { name: string; blob: Blob; at: number };
+/** The platform's own way out, as it was before the test kept the files for itself. */
+export let realDeliver: ((blob: Blob, filename: string) => void) | null = null;
 export const downloads: Download[] = [];
 
 /**
@@ -10,6 +13,13 @@ export const downloads: Download[] = [];
  * and a blob link clicked inside the app's web view has nowhere to go until the native share sheet exists.
  */
 export function captureDownloads(): void {
+	// In the app every file goes out through the platform (the share sheet). The test keeps it instead: it needs the
+	// bytes, and a sheet of the system's over the page cannot be closed by pressing. files.ts shows the real sheet once.
+	realDeliver = platform.output.deliver;
+	platform.output.deliver = (blob, name) => {
+		downloads.push({ name, blob, at: performance.now() });
+		log(`file kept instead of shared: ${name} · ${blob.type} · ${blob.size} bytes`);
+	};
 	const made = new Map<string, Blob>();
 	const create = URL.createObjectURL.bind(URL);
 	const revoke = URL.revokeObjectURL.bind(URL);
@@ -27,6 +37,9 @@ export function captureDownloads(): void {
 		log(`download kept: ${this.download} · ${blob.type} · ${blob.size} bytes`);
 	};
 }
+
+// 150 frames at 1280 px. Run 51147802883 waited 7 minutes with the progress at frame 7 of 150.
+const LIMIT_MS = 150_000;
 
 /** Length and size as a <video> element reads them: the file plays here, not only "looks like an MP4". */
 function probe(blob: Blob): Promise<string> {
@@ -63,11 +76,20 @@ export async function exportVideo(): Promise<string> {
 		go.click();
 		await sleep(1500);
 		if (dialogs().length) await shot('video-progress');
+		// How far the app's own progress got, and when it last moved: «slow» and «stopped at frame 7» are not the same news.
+		let progress = '', movedAt = performance.now();
 		const file = await waitFor('the MP4', () => {
 			if (toastSince(since, label('toast.export.video.errorTitle'))) throw new Error('the app said: Could not create the video');
 			if (toastSince(since, label('toast.export.video.canceled'))) throw new Error('the app said: Video canceled');
+			const now = dialogs().map(d => d.textContent?.match(/\d+\s*\/\s*\d+/)?.[0]).find(Boolean) ?? progress;
+			if (now !== progress) { progress = now; movedAt = performance.now(); }
 			return downloads.find(d => d.at >= since);
-		}, 420_000, 300);
+		}, LIMIT_MS, 300).catch(async e => {
+			await shot('video-stopped');
+			byText('button', label('modal.timelapse.cancel'))?.click();
+			await sleep(1500);
+			throw new Error(`${e instanceof Error ? e.message : String(e)} · the app's progress said «${progress || 'nothing'}» and last moved ${((performance.now() - movedAt) / 1000).toFixed(0)} s before giving up`);
+		});
 		const head = new Uint8Array(await file.blob.slice(0, 12).arrayBuffer());
 		const brand = String.fromCharCode(...head.subarray(4, 8));
 		if (brand !== 'ftyp') throw new Error(`the file does not start like an MP4 (${brand})`);

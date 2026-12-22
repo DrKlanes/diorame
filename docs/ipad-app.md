@@ -24,7 +24,8 @@ hacer en iPad: archivos de verdad, compartir, miniaturas en Archivos.
 |---|---|
 | `capacitor.config.json` | Nombre, identificador y carpeta de la web que se mete en la app (`build-ios/`). |
 | `vite.ios.config.ts` | La compilación de la web para la app. Igual que la de siempre, pero sin service worker, sin avisos de versión nueva y sin los archivos que solo sirven a la web (`CNAME`, manifiesto, compartir). No toca `vite.config.ts`. |
-| `src/platform/native/pwaRegisterStub.ts` | Lo que la app recibe en lugar del registro del service worker: nada que registrar, nunca hay «versión nueva». |
+| `src/platform/` | La costura entre Diorame y el sitio donde corre. El código de la app pregunta a un solo objeto, `platform`, todo lo que cambia entre un navegador y el iPad: diálogos de archivos, permisos que se guardan, por dónde sale un archivo exportado, la copia segura del autoguardado, si hay avisos de versión nueva. Dos versiones: `web/` (lo de siempre, movido tal cual) y `native/` (la app). Se elige al compilar. |
+| `ios/App/App/DioFilesPlugin.swift`, `DioFileAccess.swift`, `DioLaunches.swift`, `DioAutosaveCopy.swift` | El plugin propio de archivos: abrir, guardar encima, guardar como, carpeta (listar, renombrar, mover a descartados), compartir, «Abrir con Diorame» y la copia segura del autoguardado. |
 | `ios/` | El proyecto de Xcode. `App/App/` tiene el arranque (plantilla de Capacitor), el icono, la pantalla de inicio, los permisos (`Info.plist`, textos en español e inglés) y los plugins propios. |
 | `ios/App/App/DioBridgeViewController.swift` | Donde se registran los plugins propios de la app. |
 | `ios/App/App/DioSelfTestPlugin.swift` | Ayuda de la autoprueba. Solo existe en la compilación de pruebas (Debug) y no hace nada si la app no se abre con `DIORAME_SELFTEST=1`. |
@@ -69,6 +70,18 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
   el código que ejecutan) y no se arregla regenerando referencias. Si algún día se quiere probar en un Mac con
   procesador Apple, esto saldrá.
 - **Solo iPad** (`TARGETED_DEVICE_FAMILY = 2`), las cuatro orientaciones.
+- **La web se entera de la app por una sola costura (`src/platform/`) y se elige al compilar**, no al ejecutar: en el paquete de la web no entra nada de Capacitor (comprobado en cada cierre: ningún archivo de `build/` lo menciona). Los commits del lado web van aparte de los nativos, para poder fusionarlos solos.
+- **Un archivo del usuario es, para la app, un «sitio»: el permiso que dio el sistema al elegirlo (bookmark) más la ruta hacia abajo si lo elegido fue una carpeta.** Cada operación lleva su sitio; Swift abre el permiso, hace esa operación de forma coordinada (para que iCloud Drive y otros proveedores se enteren) y lo cierra. No hay «sesión» que se pierda si iOS mata la página por memoria. En IndexedDB se guarda como datos planos y se reconstruye al leer; si el sitio ya no abre, se olvida, igual que hace la web con un permiso caducado.
+- **Los archivos grandes no cruzan el puente enteros.** Leer: Swift copia el archivo a la carpeta temporal de la app y la página lo lee por dirección local. Escribir: trozos de 1,5 MB a un archivo temporal que sustituye al original de una vez al final. Si algo falla a mitad, el original queda como estaba.
+- **«Guardar como» crea primero el archivo vacío donde tú digas** (diálogo del sistema) y luego escribe en él como en cualquier otro. Es lo que da un permiso que dura sobre un archivo nuevo. Efecto: si se cancela después de elegir sitio, puede quedar un archivo vacío.
+- **El plugin no sabe borrar archivos del usuario.** «Descartar» los mueve a la carpeta de descartados de la galería, como en la web. Lo conservador.
+- **Renombrar un archivo abierto suelto no se puede hasta que la app lo encuentra dentro de la carpeta de trabajo** (iOS no deja renombrar con el permiso de un archivo suelto). Es el mismo comportamiento que ya tiene la web.
+- **La carpeta de la app se ve en Archivos** («En mi iPad ▸ Diorame»): un sitio obvio donde guardar sin elegir carpeta. Por eso la copia segura del autoguardado NO va ahí, sino en la carpeta interna de la app (no se ve, sí entra en las copias de seguridad del iPad).
+- **Las exportaciones salen por la hoja de compartir del sistema** (Guardar en Archivos, Guardar imagen, AirDrop...). El aviso de «exportado» de la app sale al abrirse la hoja, no al terminar de guardar: la web tampoco sabe si la descarga se completó.
+- **«Super Riso ↗» en la app:** no se puede abrir otra ventana y hablarle, así que ofrece compartir el `.dior` y abrir el Lab en Safari (dos botones en un aviso).
+- **«Enviar al móvil»** construye su enlace con `https://diorame.dumaker.com`, no con la dirección interna de la app.
+- **Analítica apagada en la app.**
+- **Copia segura del autoguardado:** IndexedDB sigue siendo el autoguardado de siempre. La copia se escribe al salir la app de pantalla y, mientras se dibuja, como mucho cada 5 minutos y nunca durante un gesto (se engancha detrás de la escritura normal, que ya los evita). Solo se lee si IndexedDB está vacío. Se borra en los tres sitios donde se borra el autoguardado. Lleva las imágenes importadas dentro, así que con muchas fotos puede pesar decenas de MB: pendiente de medir en tu iPad.
 - **Por debajo de 768 px de ancho sale la pantalla de «dispositivo pequeño»**, también si la app se usa en ventana estrecha (Slide Over, Stage Manager). Se deja así en esta ronda; anotado en `docs/ux-debt.md`.
 
 ## 5. Qué está probado y dónde
@@ -88,28 +101,56 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 | `video-mp4` | Exportar ▸ Vídeo ▸ Exportar vídeo, 1280 px: sale un MP4 de verdad, y un `<video>` lo lee (aviso si falla). |
 | `super-riso` | Se enciende Super Riso y su motor dice que está listo, sin apagarse solo. |
 | (reinicio de la app) | |
+| `files-folder`, `files-write` | Fase 3. Una carpeta que la app crea para la prueba hace de «carpeta elegida» (los diálogos del sistema no se pueden pulsar desde una prueba). Se escribe en ella un `.dior` real y se vuelve a leer: mismo tamaño y misma huella. |
+| `files-save-over` | Guardar encima del mismo archivo: más largo, más corto, vacío y otra vez. |
+| `files-rename`, `files-discard` | Renombrar (y que se niegue si el nombre ya existe) y mover a descartados, con las funciones de la galería. |
+| `share-sheet` | Una exportación de verdad: sale la hoja de compartir del sistema (captura) y se cierra. |
+| `autosave-copy` | Fase 4. La copia segura del autoguardado existe y lleva el dibujo. |
+| (reinicio de la app) | |
 | `storage-after-restart` | La marca sigue en IndexedDB y en localStorage. |
+| `files-after-restart` | Con lo que IndexedDB guardó se llega al mismo archivo (misma huella) y a la misma carpeta, y se puede escribir en ella. |
+| `autosave-copy-after-restart`, `autosave-copy-cleared` | La copia segura sobrevive al reinicio y desaparece al restaurar el autoguardado. |
 | `autosave-restored` | La bienvenida ofrece «Continuar el trabajo anterior» y el dibujo vuelve. |
+| `open-with` | El `.dior` de antes se entrega a la app como lo entrega «Abrir con Diorame»: se abre y toma el nombre del archivo. |
 | `portrait` | La app gira a vertical. |
 
-Estado: **[POR CONFIRMAR] hasta la primera pasada en GitHub.** Los resultados reales se apuntan en «Retomar».
+**Resultado de la primera pasada completa (51147802883, 22/12/2026, simulador iPad Pro 13" M5, iPadOS 27.2).** La
+app compila en el Mac de GitHub, arranca, y sale el `.ipa` sin firmar. Solo cubre la fase 1:
+
+| Paso | Resultado |
+|---|---|
+| Contexto seguro, `randomUUID`, WebGL2 (GPU de Apple, texturas de 8192), worker, 15 letras, 5 texturas | **[VERIFICADO]** |
+| Escena de ejemplo en Dibujar (1,8 s en cargar) y en Cine (la imagen se mueve) | **[VERIFICADO]**, con capturas |
+| Autoguardado en IndexedDB (0,1 s) y, tras reiniciar la app, «Continuar el trabajo anterior» devuelve el dibujo | **[VERIFICADO]** |
+| IndexedDB y localStorage sobreviven al reinicio | **[VERIFICADO]** |
+| Super Riso: el motor se declara listo en 9,1 s | **[VERIFICADO]** que arranca; la prueba no vio cambiar la imagen (midió con el progreso del vídeo encima): sin juicio visual |
+| Trazo con lápiz inventado | Se dibujó (se ve en la captura de Cine), pero la prueba miraba una zona tapada por otras capas y dio aviso. Corregido el sitio del trazo para la pasada siguiente |
+| MP4 | **Aviso, no «roto».** WebKit acepta H.264 (`isConfigSupported`), la exportación empieza y se queda en el fotograma 7 de 150 durante 7 minutos. El simulador no tiene el codificador por hardware del iPad: **[POR CONFIRMAR] en tu iPad**. La prueba ahora espera 150 s, apunta en qué fotograma se paró y cancela |
+| Girar a horizontal | Aviso: iPadOS 27 no deja que una app en ventana cambie de orientación por código. Toda la prueba corre en vertical (1032 × 1376). No afecta al uso real |
+
+Las tres primeras capturas de esa pasada salieron un paso tarde (el Mac tardó más de 15 s en hacerlas con el
+simulador recién arrancado); la prueba ahora las espera. Los pasos de archivos y de la copia segura (fases 3 y 4) se
+estrenan en la pasada siguiente: **[POR CONFIRMAR]** hasta entonces.
+
+**Pruebas en este equipo (`npm test`)**: `tests/platform.test.ts` (la web pide cada diálogo igual que antes de la costura),
+`tests/platformNative.test.ts` (los archivos de la app contra un plugin de mentira: lo que vuelve de IndexedDB se
+reconstruye, escritura en trozos, fallo a mitad, renombrar, descartar) y `tests/autosaveCopy.test.ts` (cuándo se
+escribe, se lee y se borra la copia segura). Ninguna prueba anterior se ha tocado.
 
 **Web** (en este equipo, en cada cierre de fase): `npm run typecheck`, `npm test`, `npm run build`. Además, comparación
 archivo a archivo del `build/` de la rama contra el de `main`.
 
 **Lo que el simulador no puede decir** (pendiente de tu iPad): Apple Pencil (presión, inclinación, latencia, palma),
-fluidez al dibujar, memoria con escenas grandes, el codificador de vídeo real, iCloud Drive, los selectores de archivos
-del sistema y el comportamiento al pasar a segundo plano con poca memoria.
+fluidez al dibujar, memoria con escenas grandes, el codificador de vídeo real, los diálogos de archivos del sistema
+(abrir, guardar como, elegir carpeta), una carpeta de iCloud Drive o de otro proveedor, «Abrir con Diorame» desde la app
+Archivos (la prueba entra un paso más adentro), si el sistema deja sustituir el archivo de una vez o escribe encima, lo
+que tarda la galería en listar una carpeta con muchos dibujos (cada miniatura lee su archivo entero) y el
+comportamiento al pasar a segundo plano con poca memoria.
 
 ## 6. Pendiente de esta ronda
 
-Por fases, en orden: (2) capa `platform` en la web, sin cambio visible; (3) archivos nativos con plugin propio en Swift
-(abrir, guardar encima, guardar como, carpeta, permisos que duran, «Abrir con Diorame», compartir); (4) copia del
-autoguardado en archivo; (5) miniaturas de `.dior` en Archivos y doble toque del Pencil, si hay margen; (6) flujo de
-firma y TestFlight escrito y desactivado, y fusión de `main` en `ios`.
-
-En esta fase 1 las exportaciones todavía no salen de la app: la autoprueba recoge el archivo antes de que WebKit lo
-reciba. La salida real (hoja de compartir) llega en la fase 3.
+Hechas las fases 1 a 4. Quedan: (5) miniaturas de `.dior` en Archivos y doble toque del Pencil, si hay margen; (6) flujo
+de firma y TestFlight escrito y desactivado, y fusión de `main` en `ios`.
 
 ## 7. Instalar en un iPad
 
@@ -119,8 +160,11 @@ desde Windows, con sus riesgos.
 ## 8. Retomar
 
 - **Rama:** `ios`, desde `main` v3.32.3. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
-- **Hecho:** fase 1 escrita (esqueleto, compilación propia, autoprueba, flujo de GitHub).
-- **Siguiente:** mirar la primera pasada de `ios.yml`, arreglar lo que falle, apuntar aquí los resultados reales y las
-  capturas, y seguir con la fase 2.
-- **Ojo:** si `cap sync` en GitHub deja un `Package.swift` distinto del que está en el repo, viene en el artefacto como
-  `Package.swift.generated`: se copia al repo para que quede igual.
+- **Hecho:** fases 1 a 4 escritas. Fase 1 probada en simulador (sección 5). Fases 3 y 4: pruebas de este equipo en
+  verde; el Swift nuevo (`DioFilesPlugin`, `DioFileAccess`, `DioLaunches`, `DioAutosaveCopy`) **no se ha compilado
+  todavía**: lo dirá la pasada de este push.
+- **Siguiente:** mirar esa pasada (compilación del Swift y los pasos `files-*`, `share-sheet`, `autosave-copy*`,
+  `open-with`), arreglar en un solo commit lo que salga, y seguir con las fases 5 y 6.
+- **`Package.swift`:** el del repo es ya el que genera `cap sync` en el Mac (apunta a `symlinks/capacitor-ios`, que
+  crea el propio `cap sync`). Si una pasada vuelve a traer `Package.swift.generated` en el artefacto, es que cambió:
+  se copia al repo.
