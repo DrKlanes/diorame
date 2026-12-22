@@ -27,6 +27,9 @@ hacer en iPad: archivos de verdad, compartir, miniaturas en Archivos.
 | `src/platform/` | La costura entre Diorame y el sitio donde corre. El código de la app pregunta a un solo objeto, `platform`, todo lo que cambia entre un navegador y el iPad: diálogos de archivos, permisos que se guardan, por dónde sale un archivo exportado, la copia segura del autoguardado, si hay avisos de versión nueva. Dos versiones: `web/` (lo de siempre, movido tal cual) y `native/` (la app). Se elige al compilar. |
 | `ios/App/App/DioFilesPlugin.swift`, `DioFileAccess.swift`, `DioLaunches.swift`, `DioAutosaveCopy.swift` | El plugin propio de archivos: abrir, guardar encima, guardar como, carpeta (listar, renombrar, mover a descartados), compartir, «Abrir con Diorame» y la copia segura del autoguardado. |
 | `ios/` | El proyecto de Xcode. `App/App/` tiene el arranque (plantilla de Capacitor), el icono, la pantalla de inicio, los permisos (`Info.plist`, textos en español e inglés) y los plugins propios. |
+| `ios/App/DioThumbnails/` | Segunda pieza de la app (una «extensión»): hace que los `.dior` enseñen su dibujo en la app Archivos. |
+| `ios/App/App/DioPencilPlugin.swift` | El doble toque del Apple Pencil. |
+| `.github/workflows/ios-testflight.yml` | El flujo de firma y envío a TestFlight. **Escrito sin cuenta de Apple, nunca ejecutado y desactivado** (sección 7). |
 | `ios/App/App/DioBridgeViewController.swift` | Donde se registran los plugins propios de la app. |
 | `ios/App/App/DioSelfTestPlugin.swift` | Ayuda de la autoprueba. Solo existe en la compilación de pruebas (Debug) y no hace nada si la app no se abre con `DIORAME_SELFTEST=1`. |
 | `tools/ios/selftest/` | La autoprueba, lado página: maneja la app pulsando sus botones reales y apunta resultados. Solo viaja en la compilación `ios-test`. |
@@ -81,6 +84,9 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 - **«Super Riso ↗» en la app:** no se puede abrir otra ventana y hablarle, así que ofrece compartir el `.dior` y abrir el Lab en Safari (dos botones en un aviso).
 - **«Enviar al móvil»** construye su enlace con `https://diorame.dumaker.com`, no con la dirección interna de la app.
 - **Analítica apagada en la app.**
+- **Ojo con la carpeta de la app en Archivos:** lo que se guarde en «En mi iPad ▸ Diorame» vive dentro de la app. Si se borra la app, se borra con ella. Para dibujos que importan: iCloud Drive u otra carpeta. Pesa sobre todo con la firma gratuita de 7 días (sección 7).
+- **Miniaturas en Archivos:** la extensión lee solo el principio del archivo (512 KB como mucho), donde Diorame escribe la miniatura. Consecuencia para el formato: `meta` tiene que seguir siendo lo primero del `.dior` (hoy lo es; no se ha tocado el formato). Un `.dior` antiguo, sin miniatura, sigue con el icono liso; al volver a guardarlo ya la lleva.
+- **Doble toque del Pencil:** obedece a lo que tengas elegido en Ajustes ▸ Apple Pencil. «Cambiar a la goma»: va a la goma y, desde la goma, vuelve a la herramienta anterior. «Cambiar a la última herramienta»: eso mismo. Las otras opciones del sistema (paleta de colores, atributos de tinta, un atajo, nada) no tienen equivalente en Diorame y no hacen nada. Solo en Dibujar y nunca a mitad de un trazo.
 - **Copia segura del autoguardado:** IndexedDB sigue siendo el autoguardado de siempre. La copia se escribe al salir la app de pantalla y, mientras se dibuja, como mucho cada 5 minutos y nunca durante un gesto (se engancha detrás de la escritura normal, que ya los evita). Solo se lee si IndexedDB está vacío. Se borra en los tres sitios donde se borra el autoguardado. Lleva las imágenes importadas dentro, así que con muchas fotos puede pesar decenas de MB: pendiente de medir en tu iPad.
 - **Por debajo de 768 px de ancho sale la pantalla de «dispositivo pequeño»**, también si la app se usa en ventana estrecha (Slide Over, Stage Manager). Se deja así en esta ronda; anotado en `docs/ux-debt.md`.
 
@@ -112,6 +118,8 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 | `autosave-copy-after-restart`, `autosave-copy-cleared` | La copia segura sobrevive al reinicio y desaparece al restaurar el autoguardado. |
 | `autosave-restored` | La bienvenida ofrece «Continuar el trabajo anterior» y el dibujo vuelve. |
 | `open-with` | El `.dior` de antes se entrega a la app como lo entrega «Abrir con Diorame»: se abre y toma el nombre del archivo. |
+| `thumbnails` | Fase 5. Un `.dior` con su miniatura donde Diorame la escribe: el lector de Swift la encuentra y el sistema, preguntado como pregunta Archivos, devuelve una miniatura que solo la extensión puede hacer (aviso si el simulador no contesta). |
+| `pencil-double-tap` | Fase 5. Toques inventados (nadie tiene un Pencil en el simulador): goma y vuelta, con los dos ajustes del sistema. Dice que el camino de Swift a la herramienta funciona; el toque real, en tu iPad. |
 | `portrait` | La app gira a vertical. |
 
 **Resultado de la primera pasada completa (51147802883, 22/12/2026, simulador iPad Pro 13" M5, iPadOS 27.2).** La
@@ -149,22 +157,70 @@ comportamiento al pasar a segundo plano con poca memoria.
 
 ## 6. Pendiente de esta ronda
 
-Hechas las fases 1 a 4. Quedan: (5) miniaturas de `.dior` en Archivos y doble toque del Pencil, si hay margen; (6) flujo
-de firma y TestFlight escrito y desactivado, y fusión de `main` en `ios`.
+Hechas las seis fases. Lo que queda es lo que no se puede hacer sin iPad ni cuenta: la prueba en tu iPad (lista en el
+informe, `docs/informes/`) y la primera ejecución del flujo de firma.
 
 ## 7. Instalar en un iPad
 
-Se escribe al cerrar la ronda (informe en `docs/informes/`): TestFlight con cuenta de pago, y firma gratuita de 7 días
-desde Windows, con sus riesgos.
+Dos caminos. **Ninguno de los dos está probado por mí**: no hay cuenta de Apple ni iPad en esta ronda. Los pasos son
+los conocidos de cada herramienta; lo que pueda haber cambiado va marcado **[POR CONFIRMAR]**.
+
+### A. TestFlight, con cuenta de pago (el camino serio)
+
+Cuesta 99 USD al año. La app queda instalada 90 días por cada envío y se actualiza sola desde TestFlight.
+
+1. Darte de alta en el Apple Developer Program (developer.apple.com/programs). Puede tardar de unas horas a dos días.
+2. En App Store Connect ▸ Apps ▸ «+»: crear la app «Diorame» con el identificador `com.dumaker.diorame`.
+3. En App Store Connect ▸ Usuarios y acceso ▸ Integraciones ▸ Claves de equipo: crear una clave con el papel «App
+   Manager». Descarga el archivo `.p8` (solo deja una vez) y apunta el «Key ID» y el «Issuer ID». El «Team ID» (10
+   caracteres) está en developer.apple.com ▸ Membership.
+4. En GitHub ▸ el repo ▸ Settings ▸ Secrets and variables ▸ Actions: cuatro secretos (`APPLE_TEAM_ID`, `ASC_KEY_ID`,
+   `ASC_ISSUER_ID`, `ASC_KEY_P8` con el texto entero del `.p8`) y una variable, `IOS_SIGNING_READY` = `true`.
+   **Esos datos no se pegan en ningún chat ni entran en el repo.**
+5. La rama `ios` tiene que estar fusionada en `main`: GitHub solo enseña el botón de un flujo manual si el flujo está
+   en la rama principal.
+6. GitHub ▸ Actions ▸ «iPad app to TestFlight» ▸ Run workflow.
+7. En App Store Connect ▸ TestFlight: añadirte como probador interno. En el iPad: instalar la app TestFlight del App
+   Store, entrar con tu Apple ID e instalar Diorame. El envío tarda entre 5 y 30 minutos en aparecer.
+
+Riesgos: el flujo no ha corrido nunca, así que lo normal es que la primera pasada falle en algún detalle de firma y
+haya que corregirlo (una sesión corta, con el registro de la pasada delante). Apple puede pedir antes aceptar
+contratos o rellenar datos de la app.
+
+### B. Firma gratuita de 7 días, desde Windows
+
+Sin pagar, con un Apple ID normal y una herramienta de terceros que firma e instala por cable. La más usada en Windows
+es Sideloadly; AltStore hace lo mismo. **[POR CONFIRMAR] que la versión actual siga funcionando así con iPadOS 27.**
+
+1. GitHub ▸ Actions ▸ última pasada verde de «iPad app» ▸ descargar el artefacto `ipad-unsigned-ipa` y descomprimirlo:
+   dentro está `Diorame-<versión>-<n>-unsigned.ipa`.
+2. Instalar la herramienta en el PC. Suele pedir tener iTunes e iCloud instalados desde la web de Apple (no los de
+   Microsoft Store) **[POR CONFIRMAR]**.
+3. Conectar el iPad por cable y aceptar «Confiar en este ordenador».
+4. Arrastrar el `.ipa` a la herramienta, escribir un Apple ID y pulsar instalar.
+5. En el iPad: Ajustes ▸ General ▸ VPN y gestión de dispositivos ▸ confiar en ese Apple ID. Y Ajustes ▸ Privacidad y
+   seguridad ▸ Modo de desarrollador ▸ activar (reinicia el iPad).
+
+Riesgos, de mayor a menor:
+
+- **La contraseña del Apple ID se escribe en una herramienta que no es de Apple.** Lo prudente es un Apple ID aparte,
+  hecho para esto, y no el tuyo personal.
+- **Caduca a los 7 días.** La app deja de abrirse hasta volver a firmarla desde el PC. Si se firma encima sin borrar
+  la app, lo de dentro se conserva. **Si se borra la app se pierde lo que viva dentro de ella**: el autoguardado, su
+  copia segura y los dibujos guardados en «En mi iPad ▸ Diorame». Con este camino, guardar en iCloud Drive.
+- Las cuentas gratuitas tienen topes: 3 apps instaladas a la vez y 10 identificadores nuevos por semana. La extensión
+  de miniaturas cuenta como un identificador más. Si la herramienta se queja de la extensión, tiene una opción para
+  quitar las extensiones: se pierden las miniaturas en Archivos y nada más.
+- La herramienta cambia el identificador de la app (le añade el de tu equipo). No debería afectar a «Abrir con
+  Diorame» ni al tipo `.dior` **[POR CONFIRMAR]**.
+- No sirve para repartir la app a otras personas.
 
 ## 8. Retomar
 
-- **Rama:** `ios`, desde `main` v3.32.3. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
-- **Hecho:** fases 1 a 4 escritas. Fase 1 probada en simulador (sección 5). Fases 3 y 4: pruebas de este equipo en
-  verde; el Swift nuevo (`DioFilesPlugin`, `DioFileAccess`, `DioLaunches`, `DioAutosaveCopy`) **no se ha compilado
-  todavía**: lo dirá la pasada de este push.
-- **Siguiente:** mirar esa pasada (compilación del Swift y los pasos `files-*`, `share-sheet`, `autosave-copy*`,
-  `open-with`), arreglar en un solo commit lo que salga, y seguir con las fases 5 y 6.
-- **`Package.swift`:** el del repo es ya el que genera `cap sync` en el Mac (apunta a `symlinks/capacitor-ios`, que
-  crea el propio `cap sync`). Si una pasada vuelve a traer `Package.swift.generated` en el artefacto, es que cambió:
-  se copia al repo.
+- **Rama:** `ios`. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
+- **Hecho:** las seis fases escritas. `main` (v3.32.4) fusionada en `ios`.
+- **Probado en simulador:** la fase 1 (sección 5). Las fases 3, 4 y 5 se estrenan en la pasada de este push: sus
+  resultados se apuntan en la sección 5 y en el informe (`docs/informes/`).
+- **Sin probar y dicho:** el flujo de firma (`ios-testflight.yml`), y todo lo que solo dice un iPad (sección 5).
+- **`Package.swift`:** el del repo es el que genera `cap sync` en el Mac. Cada pasada lo deja en el artefacto como
+  `Package.swift.generated`: si un día difiere del repo (al subir Capacitor o añadir un plugin de npm), se copia.

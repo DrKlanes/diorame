@@ -23,6 +23,7 @@ type Plugin = NativeFiles & {
 };
 
 const native = registerPlugin<Plugin>('DioFiles');
+const pencil = registerPlugin<{ addListener(event: 'doubleTap', listener: (tap: { action?: string }) => void): Promise<PluginListenerHandle> }>('DioPencil');
 const files: Files = { native, urlOf: path => Capacitor.convertFileSrc(path) };
 
 /** Where the web is published: what a link for another device points at (the app's own address means nothing outside it). */
@@ -92,6 +93,15 @@ export const platform: Platform = {
 			return res.ok ? res.blob() : null;
 		},
 		clear: () => native.dropCopy(),
+	},
+
+	pencil: {
+		onDoubleTap(listener) {
+			const handle = pencil.addListener('doubleTap', tap => {
+				if (tap.action === 'eraser' || tap.action === 'previous') listener(tap.action);
+			});
+			return () => { void handle.then(h => h.remove()); };
+		},
 	},
 
 	output: {

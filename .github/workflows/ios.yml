@@ -145,6 +145,7 @@ jobs:
           test -d ci-out/App.xcarchive/Products/Applications/App.app
           mkdir -p ci-out/Payload
           cp -R ci-out/App.xcarchive/Products/Applications/App.app ci-out/Payload/
+          ls ci-out/Payload/App.app/PlugIns
           (cd ci-out && zip -qry "ipa/Diorame-$APP_VERSION-$GITHUB_RUN_NUMBER-unsigned.ipa" Payload)
           ls -lh ci-out/ipa
 

@@ -1,0 +1,105 @@
+# The iPad app, signed and sent to TestFlight (docs/ipad-app.md, section 7).
+#
+# NOT TESTED. Written without an Apple Developer account: it has never run. Expect to correct it on its first run.
+# DISABLED twice over: it only starts by hand (the «Run workflow» button, which GitHub shows only once this file is on
+# the default branch), and its one job is skipped unless the repository variable IOS_SIGNING_READY is «true».
+#
+# What it needs, all of it in the repository's settings (Secrets and variables ▸ Actions), nothing in the code:
+#   variable IOS_SIGNING_READY = true
+#   secret   APPLE_TEAM_ID     the 10 characters of the team (developer.apple.com ▸ Membership)
+#   secret   ASC_KEY_ID        the id of an App Store Connect API key (Users and Access ▸ Integrations ▸ Team keys),
+#   secret   ASC_ISSUER_ID     the issuer id shown on that same page,
+#   secret   ASC_KEY_P8        and the whole text of the .p8 file that is downloaded once when the key is made.
+# The key needs the role «App Manager» or «Admin»: Xcode makes the certificate and the two profiles itself (the app,
+# com.dumaker.diorame, and its thumbnail extension, com.dumaker.diorame.thumbnails). Before the first run the app has
+# to exist in App Store Connect with the bundle id com.dumaker.diorame.
+# No Apple ID password is ever asked for or stored.
+name: iPad app to TestFlight (disabled, untested)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    if: ${{ vars.IOS_SIGNING_READY == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Version of the app
+        run: |
+          VERSION=$(node -p "require('fs').readFileSync('src/constants/version.ts', 'utf8').match(/APP_VERSION = '([0-9.]+)'/)[1]")
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Diorame $VERSION, build $GITHUB_RUN_NUMBER"
+
+      - name: Page of the app, as it ships
+        run: |
+          npm run build:ios
+          npx cap sync ios
+
+      - name: The App Store Connect key, on this machine only
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          chmod 600 "$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Signed archive
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            archive | grep -E "error|warning: unre|BUILD|^\*\*|ARCHIVE|Sign" || true
+          test -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app"
+
+      - name: To TestFlight
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: The key leaves this machine
+        if: ${{ always() }}
+        run: rm -rf "$RUNNER_TEMP/asc"

@@ -23,7 +23,12 @@
 		D10A00010000000000000A04 /* DioFileAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B04 /* DioFileAccess.swift */; };
 		D10A00010000000000000A05 /* DioLaunches.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B05 /* DioLaunches.swift */; };
 		D10A00010000000000000A06 /* DioAutosaveCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B06 /* DioAutosaveCopy.swift */; };
+		D10A00010000000000000A07 /* DioPencilPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B07 /* DioPencilPlugin.swift */; };
 		D10A00010000000000000A10 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = D10A00010000000000000B10 /* InfoPlist.strings */; };
+		D10A00020000000000000F01 /* ThumbnailProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00020000000000000E02 /* ThumbnailProvider.swift */; };
+		D10A00020000000000000F02 /* DioThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00020000000000000E04 /* DioThumbnail.swift */; };
+		D10A00020000000000000F03 /* DioThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10A00020000000000000E04 /* DioThumbnail.swift */; };
+		D10A00020000000000000F04 /* DioThumbnails.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D10A00020000000000000E01 /* DioThumbnails.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,9 +49,38 @@
 		D10A00010000000000000B04 /* DioFileAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioFileAccess.swift; sourceTree = "<group>"; };
 		D10A00010000000000000B05 /* DioLaunches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioLaunches.swift; sourceTree = "<group>"; };
 		D10A00010000000000000B06 /* DioAutosaveCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioAutosaveCopy.swift; sourceTree = "<group>"; };
+		D10A00010000000000000B07 /* DioPencilPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioPencilPlugin.swift; sourceTree = "<group>"; };
 		D10A00010000000000000B11 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		D10A00010000000000000B12 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		D10A00020000000000000E01 /* DioThumbnails.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DioThumbnails.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D10A00020000000000000E02 /* ThumbnailProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThumbnailProvider.swift; sourceTree = "<group>"; };
+		D10A00020000000000000E03 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D10A00020000000000000E04 /* DioThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DioThumbnail.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		D10A00020000000000000A01 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D10A00020000000000000D01;
+			remoteInfo = DioThumbnails;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D10A00020000000000000B04 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D10A00020000000000000F04 /* DioThumbnails.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		504EC3011FED79650016851F /* Frameworks */ = {
@@ -57,6 +91,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D10A00020000000000000B02 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -64,6 +105,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				D10A00020000000000000C01 /* DioThumbnails */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -72,6 +114,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				D10A00020000000000000E01 /* DioThumbnails.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -90,6 +133,7 @@
 				D10A00010000000000000B04 /* DioFileAccess.swift */,
 				D10A00010000000000000B05 /* DioLaunches.swift */,
 				D10A00010000000000000B06 /* DioAutosaveCopy.swift */,
+				D10A00010000000000000B07 /* DioPencilPlugin.swift */,
 				D10A00010000000000000B10 /* InfoPlist.strings */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -98,6 +142,16 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		D10A00020000000000000C01 /* DioThumbnails */ = {
+			isa = PBXGroup;
+			children = (
+				D10A00020000000000000E02 /* ThumbnailProvider.swift */,
+				D10A00020000000000000E04 /* DioThumbnail.swift */,
+				D10A00020000000000000E03 /* Info.plist */,
+			);
+			path = DioThumbnails;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -110,10 +164,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				D10A00020000000000000B04 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D10A00020000000000000A02 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -122,6 +178,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D10A00020000000000000D01 /* DioThumbnails */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D10A00020000000000000D04 /* Build configuration list for PBXNativeTarget "DioThumbnails" */;
+			buildPhases = (
+				D10A00020000000000000B01 /* Sources */,
+				D10A00020000000000000B02 /* Frameworks */,
+				D10A00020000000000000B03 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DioThumbnails;
+			productName = DioThumbnails;
+			productReference = D10A00020000000000000E01 /* DioThumbnails.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -135,6 +208,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					D10A00020000000000000D01 = {
+						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -157,6 +234,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				D10A00020000000000000D01 /* DioThumbnails */,
 			);
 		};
 /* End PBXProject section */
@@ -172,6 +250,13 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				D10A00010000000000000A10 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10A00020000000000000B03 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -192,10 +277,29 @@
 				D10A00010000000000000A04 /* DioFileAccess.swift in Sources */,
 				D10A00010000000000000A05 /* DioLaunches.swift in Sources */,
 				D10A00010000000000000A06 /* DioAutosaveCopy.swift in Sources */,
+				D10A00010000000000000A07 /* DioPencilPlugin.swift in Sources */,
+				D10A00020000000000000F03 /* DioThumbnail.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10A00020000000000000B01 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D10A00020000000000000F01 /* ThumbnailProvider.swift in Sources */,
+				D10A00020000000000000F02 /* DioThumbnail.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D10A00020000000000000A02 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D10A00020000000000000D01 /* DioThumbnails */;
+			targetProxy = D10A00020000000000000A01 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
@@ -369,6 +473,51 @@
 			};
 			name = Release;
 		};
+		D10A00020000000000000D02 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = DioThumbnails/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dumaker.diorame.thumbnails;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		D10A00020000000000000D03 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = DioThumbnails/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dumaker.diorame.thumbnails;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -386,6 +535,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D10A00020000000000000D04 /* Build configuration list for PBXNativeTarget "DioThumbnails" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10A00020000000000000D02 /* Debug */,
+				D10A00020000000000000D03 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -5,7 +5,7 @@ import { SUPER_RISO_DEFAULTS } from '../../../src/constants/superRiso';
 import { getSuperRiso } from '../../../src/components/strata/canvas/superRiso/flag';
 import { failureEpoch, isSuperRisoSessionOff } from '../../../src/components/strata/canvas/superRiso/failure';
 import { isSuperRisoPreparing } from '../../../src/components/strata/canvas/superRiso/preparing';
-import { shot, sleep, Warn } from './bridge';
+import { shot, sleep, Warn, pencilTap } from './bridge';
 import { byLabel, byText, canvas, dialogs, differs, label, look, toasts, toastSince, waitFor } from './dom';
 
 /** Said in localStorage by run 1 for run 2: there is an autosave to come back to. */
@@ -119,4 +119,25 @@ export async function restoreAutosave(): Promise<string> {
 	await waitFor('the drawing of before on the canvas', () => dialogs().length === 0 && !!canvas() && look().spread > DRAWN, 90_000, 250);
 	await sleep(800);
 	return `back · spread ${look().spread.toFixed(1)}`;
+}
+
+/**
+ * The Pencil's double tap, made up: the plugin is told «a tap came, and Settings say eraser / previous». It says the way
+ * from Swift to the tool works; whether a real Pencil's tap arrives is for the iPad.
+ */
+export async function pencilDoubleTap(): Promise<string> {
+	const eraser = label('bottombar.draw.tool.eraser');
+	await waitFor('the drawing tools', () => byLabel(eraser), 20_000);
+	const on = () => byLabel(eraser)?.getAttribute('aria-pressed') === 'true';
+	if (on()) throw new Warn('the eraser was already the tool');
+	const expect = async (what: string, wanted: boolean) => { await waitFor(what, () => on() === wanted, 5_000); };
+	await pencilTap('eraser');
+	await expect('the eraser after a double tap set to «eraser»', true);
+	await pencilTap('eraser');
+	await expect('the tool before the eraser after a second double tap', false);
+	await pencilTap('previous');
+	await expect('the eraser again after a double tap set to «previous»', true);
+	await pencilTap('previous');
+	await expect('the drawing tool again', false);
+	return 'made-up taps: eraser and back, with both settings';
 }

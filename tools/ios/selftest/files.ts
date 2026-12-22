@@ -7,8 +7,8 @@ import { createStore, get, set } from 'idb-keyval';
 import { platform } from '../../../src/platform';
 import { writeProjectFile, type ProjectFileHandle } from '../../../src/utils/projectFile';
 import { discardEntry, renameEntry, walkFolder, GalleryOpError, type DirHandle } from '../../../src/utils/galleryFolder';
-import { dismiss, openFile, sandbox, shot, sleep, step, Warn } from './bridge';
-import { dialogs, hasText, label, waitFor } from './dom';
+import { dismiss, openFile, sandbox, shot, sleep, step, thumbnailOf, Warn } from './bridge';
+import { canvas, dialogs, hasText, label, waitFor } from './dom';
 import { realDeliver } from './video';
 
 const store = createStore('diorame-selftest-files', 'kv');
@@ -114,6 +114,30 @@ export const filesAfterRestart = () => step('files-after-restart', async () => {
 	if (await (await fresh.getFile()).text() !== KEPT) throw new Error('a file written after the restart does not read back');
 	return `${back.name} · ${back.size} bytes, identical · the folder lists it and takes a new file`;
 }, 90_000);
+
+/**
+ * A .dior with its picture where Diorame writes it (`meta` first, `thumbnail` in it), made here from the canvas on screen
+ * with the encoder of this WebKit: the Swift reader must find it, and the system, asked as Files asks, must give a
+ * thumbnail of its own, which only the extension can make. Not seen here: the thumbnail inside the Files app.
+ */
+export const thumbnails = () => step('thumbnails', async () => {
+	const sheet = canvas();
+	if (!sheet) throw new Warn('no canvas to make a picture from');
+	const small = document.createElement('canvas');
+	const fit = 256 / Math.max(sheet.width, sheet.height);
+	small.width = Math.round(sheet.width * fit); small.height = Math.round(sheet.height * fit);
+	small.getContext('2d')!.drawImage(sheet, 0, 0, small.width, small.height);
+	const picture = small.toDataURL('image/webp', 0.8);
+	const kind = picture.slice(5, picture.indexOf(';'));
+	const dir = await folder(false);
+	const handle = await dir.getFileHandle('with-thumbnail.dior', { create: true });
+	await writeProjectFile(handle, new Blob([JSON.stringify({ meta: { projectId: 'selftest', formatVersion: 2, shapeCount: 0, thumbnail: picture }, shapes: [] })]));
+	const got = await thumbnailOf('with-thumbnail.dior');
+	const wanted = `${small.width}x${small.height}`;
+	if (got.read !== wanted) throw new Error(`the app's reader found «${got.read || 'nothing'}» in a file that carries a ${wanted} ${kind}`);
+	if (!got.system) throw new Warn(`the reader finds the ${wanted} ${kind}, but the system gave no thumbnail (${got.error || 'no reason given'}): the extension did not answer in the simulator`);
+	return `${kind} ${wanted} read from the file's start · the system's thumbnail, made by the extension: ${got.system}`;
+}, 60_000);
 
 /** The drawing written in run 1 handed to the app as the system hands a file: it must open, under the file's name. */
 export async function openWith(): Promise<string> {

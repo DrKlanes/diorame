@@ -6,6 +6,7 @@ import Capacitor
 class DioBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(DioFilesPlugin())
+        bridge?.registerPluginInstance(DioPencilPlugin())
         #if DEBUG
         bridge?.registerPluginInstance(DioSelfTestPlugin())
         #endif

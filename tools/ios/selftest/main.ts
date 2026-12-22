@@ -6,9 +6,9 @@
 import { finish, info, log, noteError, open, relaunch, rotate, shot, sleep, step, Warn, type Info } from './bridge';
 import { environment, readMarker, writeMarker } from './checks';
 import { watchToasts } from './dom';
-import { autosaveWritten, drawStroke, loadExample, restoreAutosave, superRiso, toCinema } from './flow';
+import { autosaveWritten, drawStroke, loadExample, restoreAutosave, superRiso, toCinema, pencilDoubleTap } from './flow';
 import { captureDownloads, exportVideo } from './video';
-import { filesAfterRestart, filesFirst, openWith } from './files';
+import { filesAfterRestart, filesFirst, openWith, thumbnails } from './files';
 import { copyAfterRestart, copyGoneAfterRestore, copyWritten } from './copy';
 
 const turn = (to: 'landscape' | 'portrait') => async () => {
@@ -52,6 +52,8 @@ async function second(): Promise<void> {
 	await copyGoneAfterRestore();
 	await step('open-with', openWith, 120_000);
 	await shot('opened');
+	await thumbnails();
+	await step('pencil-double-tap', pencilDoubleTap, 40_000);
 	await step('portrait', turn('portrait'));
 	await shot('portrait');
 }

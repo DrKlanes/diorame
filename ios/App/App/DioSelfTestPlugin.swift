@@ -1,5 +1,6 @@
 #if DEBUG
 import UIKit
+import QuickLookThumbnailing
 import Capacitor
 
 /// Support for the self-test the simulator runs in CI (tools/ios/selftest-run.sh, tools/ios/selftest/). Debug builds only:
@@ -19,7 +20,9 @@ class DioSelfTestPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "rotate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sandbox", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openFile", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "dismiss", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "dismiss", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pencilTap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "thumbnail", returnType: CAPPluginReturnPromise)
     ]
 
     private var enabled: Bool { ProcessInfo.processInfo.environment["DIORAME_SELFTEST"] == "1" }
@@ -123,6 +126,30 @@ class DioSelfTestPlugin: CAPPlugin, CAPBridgedPlugin {
             let kind = String(describing: type(of: shown))
             host.dismiss(animated: false) { call.resolve(["shown": kind]) }
         }
+    }
+
+    /// The thumbnail of a file of the test's folder, twice: read by the app's own reader (DioThumbnail), and asked of the
+    /// system the way Files asks, which only answers with a real thumbnail if the extension produced one.
+    @objc func thumbnail(_ call: CAPPluginCall) {
+        guard enabled, let name = call.getString("name"), DioFileAccess.isPlainName(name) else { call.reject("not available"); return }
+        let url = sandboxFolder.appendingPathComponent(name)
+        var out: [String: Any] = ["read": "", "system": "", "error": ""]
+        if let data = DioThumbnail.picture(of: url), let image = UIImage(data: data) {
+            out["read"] = "\(Int(image.size.width))x\(Int(image.size.height))"
+        }
+        let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 256, height: 256), scale: 1, representationTypes: .thumbnail)
+        QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { made, error in
+            if let made { out["system"] = "\(Int(made.uiImage.size.width))x\(Int(made.uiImage.size.height))" }
+            if let error { out["error"] = error.localizedDescription }
+            call.resolve(out)
+        }
+    }
+
+    /// A double tap of the Pencil nobody made, as if Settings said `action` ("eraser" or "previous").
+    @objc func pencilTap(_ call: CAPPluginCall) {
+        guard enabled else { call.reject("not available"); return }
+        NotificationCenter.default.post(name: DioPencilPlugin.simulated, object: call.getString("action") ?? "eraser")
+        call.resolve()
     }
 
     /// Turns the interface: "landscape" or "portrait". The simulator in CI has no window to turn by hand.

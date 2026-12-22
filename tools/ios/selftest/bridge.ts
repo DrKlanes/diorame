@@ -16,6 +16,8 @@ type Native = {
 	sandbox(o: { fresh: boolean }): Promise<{ bookmark: string; name: string }>;
 	openFile(o: { name: string }): Promise<{ taken: boolean }>;
 	dismiss(): Promise<{ shown: string }>;
+	pencilTap(o: { action: 'eraser' | 'previous' }): Promise<void>;
+	thumbnail(o: { name: string }): Promise<{ read: string; system: string; error: string }>;
 };
 const native = registerPlugin<Native>('DioSelfTest');
 
@@ -40,6 +42,10 @@ export const rotate = (to: 'landscape' | 'portrait') => native.rotate({ to });
 export const sandbox = (fresh: boolean) => native.sandbox({ fresh });
 /** A file of that folder handed to the app as «Open with Diorame» hands it. */
 export const openFile = (name: string) => native.openFile({ name });
+/** A file of the test's folder: its thumbnail as the app's reader finds it, and as the system gives it (the extension). */
+export const thumbnailOf = (name: string) => native.thumbnail({ name });
+/** A double tap of the Pencil nobody made, as if the system's setting were `action`. */
+export const pencilTap = (action: 'eraser' | 'previous') => native.pencilTap({ action });
 /** Closes what the system put over the page (the share sheet); '' if there was nothing. */
 export const dismiss = async () => (await native.dismiss()).shown;
 
