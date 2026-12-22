@@ -12,12 +12,12 @@ const CELL: CSSProperties = {
 	borderRadius: 999, color: T.white, background: 'transparent', cursor: 'pointer',
 };
 
-/** `menu`: under a column of chips, the words over the pill; if not, beside it. `style`: what holds it. */
-export function SpreadPicker({ spread, onPick, menu = false, style }: { spread: number; onPick: (spread: number) => void; menu?: boolean; style?: CSSProperties }) {
+/** `menu`: under a column of chips, the words over the pill; if not, beside it. */
+export function SpreadPicker({ spread, onPick, menu = false }: { spread: number; onPick: (spread: number) => void; menu?: boolean }) {
 	const { t } = useTranslation();
 	return (
-		<div role="group" aria-label={t('viewer.table.spread')} style={{ display: 'flex', ...(menu ? { flexDirection: 'column', gap: 8 } : { alignItems: 'center', gap: 12 }), color: T.white, font: `600 13px ${TYPE.manrope}`, ...style }}>
-			<span style={menu ? { padding: '0 10px' } : undefined}>{t(menu ? 'viewer.table.spread.menu' : 'viewer.table.spread.brief')}</span>
+		<div role="group" aria-label={t('viewer.table.spread')} style={{ display: 'flex', ...(menu ? { flexDirection: 'column', gap: 6 } : { alignItems: 'center', gap: 12 }), color: T.white, font: `600 13px ${TYPE.manrope}` }}>
+			<span style={menu ? { padding: '0 10px' } : undefined}>{t('viewer.table.spread.brief')}</span>
 			<div style={{ display: 'flex', flex: menu ? undefined : 1, borderRadius: 999, background: T.viewer.raised }}>
 				{SPREADS.map((_, i) => (
 					<button key={i} type="button" aria-pressed={spread === i} aria-label={t(NAMES[i])} title={t(NAMES[i])} onClick={() => onPick(i)} style={spread === i ? { ...CELL, color: T.viewer.ink, background: T.white } : CELL}>

@@ -3,7 +3,8 @@
 // (blocked): the viewer shows its panel instead. A window that never got its drawing is closed and `onFail` runs; one
 // already serving keeps serving what it had.
 import { packDior } from '../../../utils/sendDior';
-import { SEND_WINDOW, sendWindowUrl, shelveSend } from '../../../utils/sendWindow';
+import { SEND_WINDOW, sendWindowUrl, shelvePick, shelveSend } from '../../../utils/sendWindow';
+import type { TablePick } from '../../../utils/tablePick';
 import type { SentLook } from '../../../utils/viewerFraming';
 
 /** Windows that got a drawing once; and for each window, its last press: an earlier one that finishes packing later
@@ -42,4 +43,9 @@ export function sendInWindow(send: { key: string; room: string; project: unknown
 			onFail();
 		});
 	return true;
+}
+
+/** What goes to the table changed in the viewer: the window that is already up hands over the new one (v3.32.5). */
+export function changeSent(key: string | null, table: TablePick): void {
+	if (key && latest.has(key)) void shelvePick(key, table, Date.now());
 }

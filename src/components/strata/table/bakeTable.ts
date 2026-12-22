@@ -3,9 +3,9 @@
 // fixed in 3D stands in its place like the rest.
 import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
-import { getLayerBoundingBox } from '../canvas/transformUtils';
 import { layerCanvas, layerIndexOf as indexOf } from '../viewer/layerCanvas';
-import type { AppState, Shape } from '../../../types/strataTypes';
+import type { AppState } from '../../../types/strataTypes';
+import { plansOf } from './tablePlans';
 
 /** x, y, w, h: the bitmap's place in the drawing (drawing units, y down). index: 0 = the back layer. */
 export type TableLayer = { index: number; canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number };
@@ -13,7 +13,6 @@ export type TableScene = { layers: TableLayer[]; box: { x: number; y: number; w:
 
 /** The message of the error a drawing with no visible ink gives. */
 export const NOTHING = 'nothing to stand';
-const PAD = 24;               // drawing units around a layer's box: stroke width and ink texture
 const MAX_SIDE = 2048;        // AR Quick Look's comfortable texture side
 const BUDGET = 16_000_000;    // pixels, all layers together
 
@@ -22,17 +21,7 @@ export async function bakeTable(project: DiorProject, isCurrent: () => boolean =
 	await decodeImages(state.images);
 	const shapesByZ = byZ(state.shapes);
 	const sortedZs = [...shapesByZ.keys()].sort((a, b) => b - a);
-	const clip = state.format?.rect ?? null;   // a Formato frame is the drawing's edge: nothing beyond it stands on the table
-
-	const plans: { z: number; x: number; y: number; w: number; h: number }[] = [];
-	for (const z of sortedZs) {
-		if (state.hiddenLayers.includes(indexOf(z))) continue;
-		const bb = getLayerBoundingBox(shapesByZ.get(z) as Shape[]);
-		if (!bb) continue;
-		let x0 = bb.minX - PAD, y0 = bb.minY - PAD, x1 = bb.maxX + PAD, y1 = bb.maxY + PAD;
-		if (clip) { x0 = Math.max(x0, clip.x); y0 = Math.max(y0, clip.y); x1 = Math.min(x1, clip.x + clip.w); y1 = Math.min(y1, clip.y + clip.h); }
-		if (x1 - x0 >= 1 && y1 - y0 >= 1) plans.push({ z, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-	}
+	const plans = plansOf(state, shapesByZ, sortedZs);
 	if (!plans.length) throw new Error(NOTHING);
 	// Small layers (a bee, a figure) get more pixels per centimetre than a background: up close they are what one looks at.
 	const base = Math.sqrt(budget / plans.reduce((s, p) => s + p.w * p.h, 0));

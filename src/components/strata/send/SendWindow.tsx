@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { T } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
-import { entryToServe, pruneSends, sendStillComing, sendWindowOf, takeSend, type SendEntry } from '../../../utils/sendWindow';
+import { entryToServe, pruneSends, sendStillComing, sendWindowOf, takePick, takeSend, type SendEntry } from '../../../utils/sendWindow';
 import { SendCard } from './sendLazy';
 import { CARD, CARD_ROOM } from '../viewer/viewerStyles';
 import { CloseButton } from '../viewer/CloseButton';
@@ -59,7 +59,7 @@ export default function SendWindow() {
 	return (
 		<main style={{ position: 'fixed', inset: 0, background: T.viewer.ink }}>
 			<div style={CARD_ROOM}>
-				{entry ? <SendCard room={entry.room} parcel={entry.parcel} table={table} inWindow onClose={close} onSending={setSending} /> : (
+				{entry ? <SendCard room={entry.room} parcel={entry.parcel} table={table} inWindow latest={async () => (asked ? takePick(asked.key, entry.at) : null)} onClose={close} onSending={setSending} /> : (
 					<div key={gone ? 'gone' : 'wait'} role={gone ? 'alert' : 'status'} style={{ ...CARD, flexDirection: 'row', alignItems: 'center' }}>
 						<span style={{ flex: 1 }}>{t(gone ? 'viewer.send.gone' : 'viewer.send.preparing')}</span>
 						<CloseButton onClick={close} />

@@ -8,6 +8,7 @@ import type { MessageAction, Room } from 'trystero';
 import { SEND_TIMES } from '../../../utils/sendLink';
 import { unpackDior, type Parcel, type Unpacked } from '../../../utils/sendDior';
 import { anyRelayOpen, enter, type SendWay } from './sendWays';
+import type { TablePick } from '../../../utils/tablePick';
 import type { SentLook } from '../../../utils/viewerFraming';
 
 /** How long without a single relay before the computer says there is no way to be found. */
@@ -32,8 +33,9 @@ const wait = (ms: number) => new Promise<void>(done => { setTimeout(done, ms); }
  *  device was served; the code is still good for another one, or for the same one again. */
 export type OfferState = { phase: 'waiting' | 'offline' | 'sent' | 'failed' } | { phase: 'sending'; progress: number };
 
-/** The computer: every device that comes into the room gets the drawing. Returns how to leave. */
-export function offerDior(roomId: string, parcel: Parcel, onState: (state: OfferState) => void): () => void {
+/** The computer: every device that comes into the room gets the drawing. `latest`: what goes to the table, if it changed after
+ *  the drawing was packed (v3.32.5); asked for each device. Returns how to leave. */
+export function offerDior(roomId: string, parcel: Parcel, onState: (state: OfferState) => void, latest?: () => Promise<TablePick | null>): () => void {
 	const rooms = (['nostr', 'trackers'] as const).map(way => enter(way, roomId)).filter(room => room !== null);
 	if (rooms.length === 0) { onState({ phase: 'offline' }); return () => undefined; }
 	/** Who is being served, and how far along. A device has another id in each way, so it counts as two. */
@@ -56,7 +58,8 @@ export function offerDior(roomId: string, parcel: Parcel, onState: (state: Offer
 		say();
 		const left = new Promise<false | null>(done => { leavers.set(peerId, done); });
 		const answered = new Promise<boolean>(done => { acks.set(peerId, done); });
-		const delivered = file.send(parcel.bytes, { target: peerId, metadata: parcel.meta, onProgress: progress => { if (going.has(peerId)) { going.set(peerId, progress); say(); } } })
+		const changed = latest ? await latest() : null, metadata = changed ? { ...parcel.meta, table: changed } : parcel.meta;
+		const delivered = file.send(parcel.bytes, { target: peerId, metadata, onProgress: progress => { if (going.has(peerId)) { going.set(peerId, progress); say(); } } })
 			// «Sent» is the other side saying it has the drawing whole, not the last byte leaving here.
 			.then(() => Promise.race([answered, wait(ACK_MS).then(() => false)]), () => false);
 		const ok = await Promise.race([delivered, left]);

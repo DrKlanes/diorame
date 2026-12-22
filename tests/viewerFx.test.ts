@@ -63,6 +63,12 @@ describe('the FX the diorama viewer plays', () => {
 		expect(viewerFxToOpen(NO_FX_PICK, { guest: true, calm: true, sent })).toEqual(NO_FX_PICK);
 	});
 
+	it('reopened after a reload, a drawing plays what it was left with, whatever sent it and whatever the system asks (v3.32.5)', () => {
+		const sent = { grunge: true, particles: true, wiggle: true, shadow: true, marks: true, spread: 1 }, left = { ...sent, wiggle: false };
+		for (const calm of [true, false]) expect(viewerFxToOpen(null, { guest: true, calm, sent, left })).toEqual({ grunge: true, particles: true, wiggle: false, vignette: false });
+		expect(viewerFxToOpen(null, { guest: true, calm: false, left: null })).toEqual({ grunge: true, particles: true, wiggle: true, vignette: false });
+	});
+
 	it('none of them opens on for whoever asks the system for less motion', () => {
 		for (const guest of [true, false]) expect(viewerFxToOpen({ grunge: true, particles: true, wiggle: true, vignette: true }, { guest, calm: true })).toEqual(NO_FX_PICK);
 	});

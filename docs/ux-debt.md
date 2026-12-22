@@ -75,7 +75,9 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 
 A la vista de todos desde v3.32.1, tras probarlo Moisés en la app («funciona de diez», 22 dic 2026). Plan y decisiones: REFERENCE.md §8, «The table».
 
-- **v3.32.2 a v3.32.4 sin probar en aparato:** quitar las marcas (en iPhone y iPad, con el mando) y la sombra, que sin el mando la animación arranque sola, y que lo elegido en el ordenador llegue. También, la separación elegida antes de la cámara y la tarjeta sola, con el dibujo desenfocado detrás (coste sin medir).
+- **v3.32.2 a v3.32.5 sin probar en aparato:** quitar las marcas (en iPhone y iPad, con el mando) y la sombra, que sin el mando la animación arranque sola, y que lo elegido en el ordenador llegue. También, la separación elegida antes de la cámara y la tarjeta sola, con el dibujo desenfocado detrás (coste sin medir). De v3.32.5: el botón «Abrir en Safari» desde Instagram (el esquema `x-safari-` no está documentado por Apple), y que la cámara de Android vuelva con el tamaño que tenía.
+- **La tarjeta sale siempre antes de la cámara en iPhone y iPad (v3.32.5):** lo decidió el coordinador, no Moisés. Para volver a abrir la cámara sola: `CARD_FIRST.apple = false` (`table/TableHost.tsx`).
+- **Propuestas de la auditoría de experiencia sin decidir (22 dic 2026):** B, C y D de su informe; no se han hecho.
 - **Aparatos:** su prueba no detalla cuáles. Sin constancia de haber visto este código en un iPhone.
 - **Mesa lisa en Android:** en una mesa blanca el dibujo baila, porque el móvil no encuentra a qué agarrarse. Se avisa antes de ponerlo; el umbral del aviso está sin calibrar en el Pixel.
 - **Contexto WebGL en Android:** si el sistema lo retira, la cámara se cierra y se vuelve al visor, sin decir por qué.
