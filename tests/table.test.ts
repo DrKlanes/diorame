@@ -66,7 +66,7 @@ describe('from the computer to the table', () => {
 	});
 
 	// v3.32.2: the marks could not be taken off, and nothing chosen on the computer reached the table.
-	const PICK = { grunge: false, wiggle: true, particles: false, shadow: true, marks: false };
+	const PICK = { grunge: false, wiggle: true, particles: false, shadow: true, marks: false, spread: 3 };
 	it('what the computer chose arrives with the drawing, and outlives a reload', async () => {
 		const p = await packDior({ shapes: [] }, { focalMm: null, framing: null, table: PICK }) as Parcel, got = await unpackDior(p.bytes, p.meta);
 		if (!got.ok) throw new Error(got.why);
@@ -81,6 +81,12 @@ describe('from the computer to the table', () => {
 		const p = await packDior({ shapes: [] }) as Parcel;
 		expect(await unpackDior(p.bytes, p.meta)).toMatchObject({ ok: true, table: null });
 		for (const raw of [null, 7, 'marks', [], {}, { ...PICK, marks: 'no' }, { ...PICK, shadow: undefined }]) expect(readTablePick(raw)).toBeNull();
+	});
+
+	it('one from before the spacing could be chosen, or with one that does not exist, stands as it always did (v3.32.4)', () => {
+		const { spread, ...before } = PICK;
+		expect(readTablePick({ ...before, spread })?.spread).toBe(3);
+		for (const raw of [before, { ...before, spread: 4 }, { ...before, spread: -1 }, { ...before, spread: 1.5 }, { ...before, spread: '2' }]) expect(readTablePick(raw)).toEqual({ ...before, spread: 1 });
 	});
 });
 
@@ -108,7 +114,7 @@ describe('the file for Apple', () => {
 		planes: [{ layer: 0, cx: 0, cy: 0.15, z: -0.1, w: 0.45, h: 0.3 }, { layer: 1, cx: 0.05, cy: 0.1, z: 0.1, w: 0.2, h: 0.2 }],
 	};
 	const pic = (n: number) => new Blob([new Uint8Array(n)]);
-	const PLAIN = { wiggle: false, motes: [], buttons: false, marks: false, stamp: null, shadow: null, layerIndex: (i: number) => i };
+	const PLAIN = { wiggle: false, motes: [], buttons: false, opensAt: 1, marks: false, stamp: null, shadow: null, layerIndex: (i: number) => i };
 
 	it('the scene first, then a picture for each layer, and every picture the scene names', async () => {
 		const files = await read(await buildUsdz([{ color: pic(10), alpha: null, dirt: [] }, { color: pic(20), alpha: pic(5), dirt: [] }], LAYOUT, PLAIN));
@@ -125,6 +131,21 @@ describe('the file for Apple', () => {
 	it('without the marks nothing of them is left (v3.32.2)', async () => {
 		const files = await read(await buildUsdz([{ color: pic(10), alpha: null, dirt: [] }, { color: pic(20), alpha: pic(5), dirt: [] }], LAYOUT, PLAIN));
 		expect(new TextDecoder().decode(files[0].data)).not.toMatch(/Marcas|Sello/);
+	});
+
+	it('the spacing control opens at the chosen one: ring, layers and the one shadow on show (v3.32.4)', async () => {
+		const canvas = () => ({ width: 1, height: 1, getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(4) }), putImageData: () => {}, fillRect: () => {} }), toBlob: (done: (b: Blob) => void) => done(pic(3)) });
+		vi.stubGlobal('document', { createElement: canvas });
+		const shadow = () => ({ canvas: canvas() as unknown as HTMLCanvasElement, x: 0, z: 0, w: 0.4, d: 0.3 });
+		const usda = async (opensAt: number) => new TextDecoder().decode((await read(await buildUsdz([{ color: pic(10), alpha: null, dirt: [] }, { color: pic(20), alpha: null, dirt: [] }], LAYOUT, { ...PLAIN, buttons: true, opensAt, shadow })))[0].data);
+		const at = (s: string, name: string) => s.match(new RegExp(`def Xform "${name}"[^=]*= \\(([^)]*)\\)`))![1];
+		for (const i of [0, 1, 2, 3]) {
+			const s = await usda(i);
+			expect(at(s, 'Elegido')).toBe(at(s, `Sitio${i}`));
+			for (const layer of [0, 1]) expect(at(s, `Capa${layer}`)).toBe(at(s, `Meta${i}_${layer}`));
+			const shown = [0, 1, 2, 3].filter(j => /rotateXYZ = \(0, 0, 0\)/.test(s.slice(s.indexOf(`def Xform "Sombra${j}"`)).split('uniform')[0]));
+			expect(shown).toEqual([i]);
+		}
 	});
 
 	it('with wiggle it plays one closed loop', async () => {

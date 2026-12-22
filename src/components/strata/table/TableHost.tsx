@@ -3,6 +3,7 @@
 // (`arrived`), a card asks for one. Everything heavy is loaded from here on (three.js only for Android).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';
+import { T } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
 import type { TableWay } from '../../../utils/tableLaunch';
@@ -15,6 +16,7 @@ import type { ArHint, ArTable } from './arTable';
 import { NOTHING } from './bakeTable';
 import { prepareAppleTable } from './appleTable';
 import { TableOverlay } from './TableOverlay';
+import { SpreadPicker } from './SpreadPicker';
 import { TableFxButtons } from './TableFxButtons';
 
 export type TableHostProps = {
@@ -39,6 +41,7 @@ export default function TableHost({ project, pick, onPick, way, arrived, onClose
 	// camera must not open by itself from the tap that changed it.
 	const [asking, setAsking] = useState(arrived);
 	const chosen = useRef(pick); chosen.current = pick;
+	const [tuning, setTuning] = useState(false);      // «Ajustes»: closed to begin with, one button is what matters (v3.32.4)
 	const [hint, setHint] = useState<ArHint>('look');
 	const [bare, setBare] = useState(false);          // the controls put away by a tap
 	const [measures, setMeasures] = useState({ size: 0, spread: 0 });
@@ -91,19 +94,20 @@ export default function TableHost({ project, pick, onPick, way, arrived, onClose
 	// Apple's file is written with the choice inside; Android takes it when the camera opens.
 	}, [attempt, way === 'apple' ? JSON.stringify(pick) : '']); // eslint-disable-line react-hooks/exhaustive-deps
 
+	const card = useRef<HTMLDivElement>(null);
+	useEffect(() => { card.current?.focus(); }, []);
 	const failed = phase === 'making' || phase === 'ready' || phase === 'open' ? null : WORDS[phase];
 	const change = (next: TablePick) => { onPick(next); table.current?.setPick(next); if (way === 'apple') setPhase('making'); };
 	return (
 		<>
 			{phase !== 'open' && (
-				<div role="dialog" aria-modal="true" aria-label={t('viewer.table.button')} style={{ ...CARD_ROOM, zIndex: 2 }}>
+				<div ref={card} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('viewer.table.button')} style={{ ...CARD_ROOM, zIndex: 2, outline: 'none', background: T.viewer.backdrop }}>
 					<div style={CARD}>
 						<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
 							<strong role={failed ? 'alert' : 'status'} style={{ flex: 1, fontSize: failed ? 14 : 17 }}>{t(failed ?? (arrived ? 'viewer.table.arrived' : phase === 'making' ? 'viewer.table.making' : 'viewer.table.ready'))}</strong>
 							{!arrived && <CloseButton onClick={onClose} />}
 						</div>
 						{!failed && asking && <span>{t('viewer.table.where')}</span>}
-						{!failed && asking && <div role="group" aria-label={t('viewer.fx')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><TableFxButtons apple={way === 'apple'} pick={pick} onPick={change} on={CHOSEN} off={UNCHOSEN} /></div>}
 						{!failed && asking && (
 							<button type="button" disabled={phase !== 'ready'} onClick={() => void open()} style={{ ...SOLID, opacity: phase === 'ready' ? 1 : 0.55 }}>
 								<Ico name="table" size={18} />{t(phase === 'ready' ? 'viewer.table.button' : 'viewer.table.making')}
@@ -112,7 +116,18 @@ export default function TableHost({ project, pick, onPick, way, arrived, onClose
 						{phase === 'camera' && <button type="button" onClick={() => void open()} style={SOLID}>{t('viewer.receive.retry')}</button>}
 						{phase === 'failed' && <button type="button" onClick={() => { setPhase('making'); setAttempt(a => a + 1); }} style={SOLID}>{t('viewer.receive.retry')}</button>}
 						{phase === 'unavailable' && <ReloadButton />}
-						{arrived && <button type="button" onClick={onClose} style={RAISED}>{t('viewer.table.justLook')}</button>}
+						<div style={{ display: 'flex', gap: 8 }}>
+							{!failed && asking && (
+								<button type="button" aria-expanded={tuning} onClick={() => setTuning(o => !o)} style={{ ...RAISED, flex: 1 }}>
+									{t('viewer.table.settings')}<Ico name={tuning ? 'chevron-up' : 'chevron-down'} size={16} />
+								</button>
+							)}
+							{arrived && <button type="button" onClick={onClose} style={{ ...RAISED, flex: 1 }}>{t('viewer.table.justLook')}</button>}
+						</div>
+						{!failed && asking && tuning && <>
+							<div role="group" aria-label={t('viewer.fx')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><TableFxButtons apple={way === 'apple'} pick={pick} onPick={change} on={CHOSEN} off={UNCHOSEN} /></div>
+							<SpreadPicker spread={pick.spread} onPick={spread => change({ ...pick, spread })} />
+						</>}
 						{!failed && <span style={SMALL}>{t('viewer.table.private')}</span>}
 					</div>
 				</div>

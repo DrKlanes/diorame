@@ -1,14 +1,11 @@
 // The separation control that stands on the table in Apple's viewer (usdz.ts), and what a tap on it does.
+import { SPREADS } from '../../../utils/tablePick';
 import type { Layout } from './tableLayout';
 import { LOOP } from './tableFx';
 import type { Marks } from './tableMarks';
 import { away, solid, xform, type Flat, type Paint, type Solid, type Vec } from './usdzParts';
 
-/** Separations offered on the table, times the one it opens with. The front layer stays; the rest move away from it. */
-export const SPREADS = [0.35, 1, 2, 3.2];
-/** The one it opens with. */
-export const CHOSEN = 1;
-/** The same layout with its layers k times as far from the front one. */
+/** The same layout with its layers k times as far from the front one, which stays. */
 export function spreadBy(l: Layout, k: number): Layout {
 	const front = Math.max(...l.planes.map(p => p.z));
 	return { ...l, planes: l.planes.map(p => ({ ...p, z: front - (front - p.z) * k })) };
@@ -37,8 +34,8 @@ function cards(i: number, c: number): { paint: Paint; at: Flat; up: number }[] {
 	});
 }
 /** A tap on a cell sends every layer to that separation, the ring to that cell, and brings that separation's shadow.
- *  `alive`: what has an animation of its own. */
-export function buttons(l: Layout, root: string, marks: Marks | null, shadow: boolean, alive: string[]): string {
+ *  `opensAt`: the one it opens with. `alive`: what has an animation of its own. */
+export function buttons(l: Layout, root: string, marks: Marks | null, shadow: boolean, opensAt: number, alive: string[]): string {
 	const side = Math.max(l.width, l.height), c = Math.min(0.05, Math.max(0.024, side * 0.068)), pad = c * 0.08, N = SPREADS.length, H = c + pad * 2, W = c * N + pad * 2;
 	const tilt = Math.PI / 6, C = Math.cos(tilt), S = Math.sin(tilt), edge = c * 0.025, v = H / 2 + edge;
 	const z0 = Math.max(...l.planes.map(p => p.z)) + side * 0.09 + H + (marks && marks.half < side * 0.32 ? side * 0.1 : 0);
@@ -54,7 +51,7 @@ export function buttons(l: Layout, root: string, marks: Marks | null, shadow: bo
 	const back = (k: number) => Math.min(...spreadBy(l, k).planes.map(p => p.z));
 	const parts = [
 		...SPREADS.map((_, i) => xform(`Mando${i}`, mid(i), cell(i))),
-		xform('Elegido', mid(CHOSEN), ring),
+		xform('Elegido', mid(opensAt), ring),
 		...SPREADS.flatMap((k, i) => [xform(`Sitio${i}`, mid(i)), ...(marks ? [xform(`Meta${i}_Fondo`, [0, 0, back(k)])] : []), ...spreadBy(l, k).planes.map(p => xform(`Meta${i}_${p.layer}`, [0, l.height / 2, p.z]))]),
 		...(shadow ? [away('SombraSi', false), away('SombraNo', true)] : []),
 	];

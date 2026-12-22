@@ -337,6 +337,15 @@ export const ICONS: Record<string, string> = {
 		'<path d="M12 3L18 6L12 9L6 6Z"/><path d="M6 9.5L12 12.5L18 9.5"/><path d="M3 16H21M5.5 16V21M18.5 16V21"/>',
 	'table-shadow':
 		'<circle cx="9" cy="9" r="5.5"/><ellipse cx="14.5" cy="18.5" rx="7" ry="2.2" fill="currentColor" fill-opacity="0.35"/>',
+	// How far apart the layers stand on the table, seen from the side: the four of the control on the table itself (v3.32.4)
+	'spread-0':
+		'<g stroke="none" fill="currentColor"><path d="M7.5 6.2L11.3 4.8V17.8L7.5 19.2Z" fill-opacity="0.45"/><path d="M10.1 6.2L13.9 4.8V17.8L10.1 19.2Z" fill-opacity="0.7"/><path d="M12.7 6.2L16.5 4.8V17.8L12.7 19.2Z" fill-opacity="1"/></g>',
+	'spread-1':
+		'<g stroke="none" fill="currentColor"><path d="M5.7 6.2L9.5 4.8V17.8L5.7 19.2Z" fill-opacity="0.45"/><path d="M10.1 6.2L13.9 4.8V17.8L10.1 19.2Z" fill-opacity="0.7"/><path d="M14.5 6.2L18.3 4.8V17.8L14.5 19.2Z" fill-opacity="1"/></g>',
+	'spread-2':
+		'<g stroke="none" fill="currentColor"><path d="M3.9 6.2L7.7 4.8V17.8L3.9 19.2Z" fill-opacity="0.45"/><path d="M10.1 6.2L13.9 4.8V17.8L10.1 19.2Z" fill-opacity="0.7"/><path d="M16.3 6.2L20.1 4.8V17.8L16.3 19.2Z" fill-opacity="1"/></g>',
+	'spread-3':
+		'<g stroke="none" fill="currentColor"><path d="M2.1 6.2L5.9 4.8V17.8L2.1 19.2Z" fill-opacity="0.45"/><path d="M10.1 6.2L13.9 4.8V17.8L10.1 19.2Z" fill-opacity="0.7"/><path d="M18.1 6.2L21.9 4.8V17.8L18.1 19.2Z" fill-opacity="1"/></g>',
 	'image':
 		`<rect width="18" height="18" x="3" y="3" rx="2"/>` +
 		`<circle cx="9" cy="9" r="2"/>` +

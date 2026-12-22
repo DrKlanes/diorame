@@ -27,16 +27,18 @@ import { blobOf, greyOf } from './tableTextures';
 import { drop } from './bakeTable';
 import { usdzOf } from './usdzZip';
 import { FPS, away, cast, chart, coat, greyId, linear, material, mesh, mote, n, plain, poseKeys, printed, samples, stampMesh, wiggleKeys, xform } from './usdzParts';
-import { CHOSEN, SPREADS, buttons } from './usdzSpread';
+import { SPREADS } from '../../../utils/tablePick';
+import { buttons, spreadBy } from './usdzSpread';
 
-export type UsdzExtras = { wiggle: boolean; motes: Mote[]; buttons: boolean; /** Crop marks and the rest that is printed on the table; the symbol's stamp, when its picture could be loaded. */
+export type UsdzExtras = { wiggle: boolean; motes: Mote[]; /** The control that spreads the layers, and which of SPREADS it opens with. */
+	buttons: boolean; opensAt: number; /** Crop marks and the rest that is printed on the table; the symbol's stamp, when its picture could be loaded. */
 	marks: boolean; stamp: { color: Blob; alpha: Blob } | null; shadow: ((k: number) => Shadow) | null; layerIndex: (layer: number) => number };
 
 export async function buildUsdz(files: readonly LayerFiles[], l: Layout, x: UsdzExtras): Promise<Blob> {
 	const side = Math.max(l.width, l.height), dirty = files.some(f => f.dirt.length), moves = x.wiggle || dirty || x.motes.length > 0;
 	const shadows = x.shadow ? (x.buttons ? SPREADS.map(x.shadow) : [x.shadow(1)]) : [];
 	const marks = x.marks ? marksOf(l) : null;
-	const back = Math.min(...l.planes.map(p => p.z));
+	const opens = x.buttons ? spreadBy(l, SPREADS[x.opensAt]) : l, back = Math.min(...opens.planes.map(p => p.z));
 	const zs = l.planes.map(p => p.z).sort((a, b) => a - b), step = Math.min(0.004, ...zs.slice(1).map((z, i) => z - zs[i]).filter(d => d > 0)), gap = Math.max(0.0002, step * 0.25 * SPREADS[0]);
 	// The ink and, a hair in front, its grunge: they wiggle together.
 	const sheet = (p: Placed) => mesh(p, l) + files[p.layer].dirt.map((_, pose) => `
@@ -48,7 +50,7 @@ ${coat(p, l, pose, gap)}
 		}`).join('');
 	// Without the control the file is a plain one. With it, the scene structure Quick Look expects for taps.
 	const root = x.buttons ? '/Diorama/Scenes/Scene' : '/Diorama';
-	const body = `${l.planes.map(p => `	def Xform "Capa${p.layer}"
+	const body = `${opens.planes.map(p => `	def Xform "Capa${p.layer}"
 	{
 		double3 xformOp:translate = (0, ${n(l.height / 2)}, ${n(p.z)})
 		uniform token[] xformOpOrder = ["xformOp:translate"]
@@ -61,9 +63,9 @@ ${coat(p, l, pose, gap)}
 ${marks ? printed(marks.tick, -l.height / 2) : ''}
 	}`).join('\n')}
 ${x.motes.length ? xform('Motas', [0, 0, 0], x.motes.map(mote).join('\n')) : ''}
-${shadows.map((s, i) => away(`Sombra${i}`, x.buttons && i !== CHOSEN, cast(s, i))).join('\n')}
+${shadows.map((s, i) => away(`Sombra${i}`, x.buttons && i !== x.opensAt, cast(s, i))).join('\n')}
 ${marks ? xform('MarcasFrente', [0, 0, 0], printed(marks.front) + (x.stamp ? '\n' + stampMesh(marks.stamp) : '')) + '\n' + xform('MarcasFondo', [0, 0, back], printed(marks.back)) : ''}
-${x.buttons ? buttons(l, root, marks, shadows.length > 0, [...(x.wiggle || dirty ? l.planes.map(p => `Capa${p.layer}/Wiggle`) : []), ...(x.motes.length ? ['Motas'] : [])]) : ''}`;
+${x.buttons ? buttons(l, root, marks, shadows.length > 0, x.opensAt, [...(x.wiggle || dirty ? l.planes.map(p => `Capa${p.layer}/Wiggle`) : []), ...(x.motes.length ? ['Motas'] : [])]) : ''}`;
 	const usda = `#usda 1.0
 (
 	customLayerData = {
