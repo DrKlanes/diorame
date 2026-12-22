@@ -37,7 +37,7 @@ One click and what you drew far stays far.
 - Effects you can combine: depth of field (with an automatic focus sweep), pixel art, film grain, fog, glow, lens distortion, grunge, particles and more.
 - **Video rendered frame by frame**, up to 4K on desktop. Or **Record take**: move the camera by hand and get your take back as a video.
 
-![Cinema mode](docs/media/cinema-mode.jpg)
+![Cinema mode](docs/media/cinema-mode.webp)
 
 ## Super Riso
 
