@@ -23,6 +23,8 @@ export type SendCardProps = {
 	room: string;
 	/** The drawing, packed; null while it is being packed. */
 	parcel: Parcel | 'tooBig' | null;
+	/** To go on a table (v3.32.0): it says so, and so does the link. */
+	table?: boolean;
 	/** The card's own window (SendWindow.tsx) or a panel over the viewer: it says how long the code works. */
 	inWindow: boolean;
 	onClose: () => void;
@@ -30,7 +32,7 @@ export type SendCardProps = {
 	onSending?: (sending: boolean) => void;
 };
 
-export default function SendCard({ room, parcel, inWindow, onClose, onSending }: SendCardProps) {
+export default function SendCard({ room, parcel, table = false, inWindow, onClose, onSending }: SendCardProps) {
 	const { t, language } = useTranslation();
 	const [state, setState] = useState<OfferState>({ phase: 'waiting' });
 	const ready = parcel !== null && parcel !== 'tooBig' ? parcel : null;
@@ -50,7 +52,7 @@ export default function SendCard({ room, parcel, inWindow, onClose, onSending }:
 	const closeRef = useRef<HTMLButtonElement>(null);
 	useEffect(() => { closeRef.current?.focus(); }, []);
 
-	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room);
+	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room, table);
 	// A phone or a tablet, whatever points at it (v3.31.63: an iPad with a trackpad was told «until you close this panel»):
 	// the same rule that keeps it from sending in a window of its own (sendInWindow.ts).
 	const [touch] = useState(() => !keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches));
@@ -70,11 +72,11 @@ export default function SendCard({ room, parcel, inWindow, onClose, onSending }:
 		: parcel === null ? t('viewer.send.preparing')
 		: parcel === 'tooBig' ? t('viewer.send.tooBig')
 		: state.phase === 'sending' ? t('viewer.send.sending')
-		: t(REST[state.phase]);
+		: t(table && state.phase === 'waiting' ? 'viewer.table.scan' : REST[state.phase]);
 	return (
 		<div style={CARD}>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-				<strong style={{ flex: 1, fontSize: 17 }}>{t('viewer.send.button')}</strong>
+				<strong style={{ flex: 1, fontSize: 17 }}>{t(table ? 'viewer.table.button' : 'viewer.send.button')}</strong>
 				<CloseButton ref={closeRef} onClick={onClose} />
 			</div>
 			{ready && <QrCode text={link} label={t('viewer.send.qrAlt')} />}

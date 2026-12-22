@@ -2,12 +2,11 @@
 // a frame of the viewer is only a handful of drawImage calls. The render is the DRAW PNG's (drawSnapshot.ts, transparent
 // background) with every other layer hidden — «Capas (ZIP)»'s route — at the size the layer has on the phone's screen.
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
-import { DRAW_FOCAL_LENGTH } from '../../../constants/renderConstants';
 import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
-import { createDrawSnapshotSession } from '../canvas/drawSnapshot';
 import { backgroundBaseColor } from '../canvas/drawBackground';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
+import { layerCanvas, layerIndexOf } from './layerCanvas';
 import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
 import { ORBIT_DISTANCE, headOnFraming, orbitFraming, sanitizeCinemaStage } from '../../../utils/orbitView';
 import type { AppState, Shape } from '../../../types/strataTypes';
@@ -70,8 +69,6 @@ const INK_PAD = 48;                  // drawing units around a layer's box: stro
 const WIGGLE_PAD = 5;
 const MAX_SIDE = 4096;
 const MAX_GROW = 1.15;
-
-const layerIndexOf = (z: number) => Math.round(Math.abs(z / BASE_DEPTH_STEP));
 
 function softShadow(src: HTMLCanvasElement): HTMLCanvasElement {
 	const c = document.createElement('canvas');
@@ -243,28 +240,8 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 		const ppu = full * shrink;
 		const W = Math.max(1, Math.round((x1 - x0) * ppu)), H = Math.max(1, Math.round((y1 - y0) * ppu));
 
-		// DRAW's projection with the camera at 0 shrinks this layer by k (transformPoint.ts): the region is given in those
-		// coordinates, and renderScale S brings it to W pixels — the same arithmetic as renderDior.
-		const k = DRAW_FOCAL_LENGTH / (DRAW_FOCAL_LENGTH + z);
-		const S = W / ((x1 - x0) * k);
-		const w = (W + 0.5) / S, h = (H + 0.5) / S;
-		const session = createDrawSnapshotSession({
-			state: {
-				...state,
-				hiddenLayers: [...new Set([...state.hiddenLayers, ...visible.map(layerIndexOf).filter(i => i !== l.index)])],
-				drawingPan: { x: -w / 2 - x0 * k, y: -h / 2 - y0 * k },
-			},
-			shapesByZ, sortedZs,
-			camera: { x: 0, y: 0, z: 0, rotation: 0 },
-			w, h,
-			paperImg: null, risoGrain: null, grungeImg: null, particles: [], noiseCanvas: null, shapePattern: null,
-			getActiveZ: (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP,
-		}, S, 'transparent');
-		const canvas = document.createElement('canvas');
-		canvas.width = W; canvas.height = H;
+		const canvas = layerCanvas({ state, shapesByZ, sortedZs }, z, visible.map(layerIndexOf).filter(i => i !== l.index), { x: x0, y: y0, w: x1 - x0 }, W, H);
 		const ctx = canvas.getContext('2d')!;
-		ctx.drawImage(session.render(), 0, 0);
-		session.release();
 
 		// Spike's own haze, not CINEMA's fog: far layers lean towards the paper.
 		if (o.fog > 0 && !l.locked && sMax > sMin) {

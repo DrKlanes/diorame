@@ -74,6 +74,15 @@ export type DioramEventMap = {
 	'envio-ok': Record<string, never>;
 	'envio-fallo': { why: 'lost' | 'damaged' | 'newer' | 'noRoom' | 'unsupported' };
 	'envio-timeout': { cause: 'nat' | 'relays' | 'nobody' };
+	/**
+	 * «Ponerlo en la mesa» (v3.32.0), la realidad aumentada del visor. abierta: se abrió la cámara, y por qué camino (`apple`:
+	 * iPhone y iPad; `android`). puesta: el dibujo llegó a estar sobre la mesa; solo Android lo sabe, en Apple la cámara es del
+	 * sistema. fallo: `empty` (sin capas visibles), `making` (no se pudo preparar), `camera` (no se pudo abrir), `unavailable`
+	 * (faltaba el trozo de la app) o `unsupported` (llegó con el código a un dispositivo sin realidad aumentada).
+	 */
+	'mesa-abierta': { way: 'apple' | 'android' };
+	'mesa-puesta': Record<string, never>;
+	'mesa-fallo': { why: 'empty' | 'making' | 'camera' | 'unavailable' | 'unsupported' };
 
 	/** Primer trazo de la sesión. EVENTO CLAVE: mide activación real. */
 	first_stroke: { tool: string; seconds_to_first_stroke: number };

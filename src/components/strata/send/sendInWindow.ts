@@ -21,7 +21,7 @@ export function keepsSecondWindow(nav: { userAgent: string; maxTouchPoints: numb
 	return !(/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1);
 }
 
-export function sendInWindow(send: { key: string; room: string; project: unknown; look: SentLook }, onFail: () => void): boolean {
+export function sendInWindow(send: { key: string; room: string; project: unknown; look: SentLook; table?: boolean }, onFail: () => void): boolean {
 	const at = Date.now();
 	// Same name for the same viewer: pressed again, the window it opened before takes the drawing again (new framing).
 	const win = window.open(sendWindowUrl(window.location.origin, window.location.pathname, send.key, at), `diorame-send-${send.key}`, SEND_WINDOW.features);
@@ -32,7 +32,7 @@ export function sendInWindow(send: { key: string; room: string; project: unknown
 	const p = send.project as { projectName?: unknown };
 	const name = typeof p?.projectName === 'string' && p.projectName.trim() ? p.projectName.trim() : null;
 	void packDior(send.project, send.look)
-		.then(parcel => latest.get(send.key) !== at || shelveSend(send.key, { room: send.room, at, name, parcel }))
+		.then(parcel => latest.get(send.key) !== at || shelveSend(send.key, { room: send.room, at, name, parcel, table: send.table }))
 		.catch(() => false)
 		.then(kept => {
 			if (latest.get(send.key) !== at) return;

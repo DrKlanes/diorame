@@ -85,6 +85,17 @@ export const analytics = {
 		track('envio-timeout', { cause });
 	},
 
+	/** «Ponerlo en la mesa»: la cámara abierta, el dibujo puesto (solo Android lo sabe) o por qué no pudo ser. */
+	tableOpened(way: DioramEventMap['mesa-abierta']['way']): void {
+		track('mesa-abierta', { way });
+	},
+	tablePlaced(): void {
+		track('mesa-puesta', {});
+	},
+	tableFailed(why: DioramEventMap['mesa-fallo']['why']): void {
+		track('mesa-fallo', { why });
+	},
+
 	mobileVideoOpened(lang: string): void {
 		track('mobile_video_opened', { lang });
 	},

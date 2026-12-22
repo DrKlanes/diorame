@@ -11,7 +11,7 @@ import { CARD_ROOM } from '../viewer/viewerStyles';
 
 /** `project`: the drawing as the viewer shows it. `look`: the lens and the framing it is being looked at with, for the phone to open on.
  *  `room`: the viewer's, one for as long as it is open (v3.31.55): the panel closed and opened again gives the same link. */
-export default function SendPanel({ room, project, look, onClose }: { room: string; project: unknown; look: SentLook; onClose: () => void }) {
+export default function SendPanel({ room, project, look, table = false, onClose }: { room: string; project: unknown; look: SentLook; table?: boolean; onClose: () => void }) {
 	const { t } = useTranslation();
 	const [parcel, setParcel] = useState<Parcel | 'tooBig' | null>(null);
 	const [sending, setSending] = useState(false);
@@ -26,9 +26,9 @@ export default function SendPanel({ room, project, look, onClose }: { room: stri
 
 	// A press outside closes it, but not half-way through a transfer: that would cut it.
 	return (
-		<div role="dialog" aria-modal="true" aria-label={t('viewer.send.button')} onPointerDown={e => { if (e.target === e.currentTarget && !sending) onClose(); }}
+		<div role="dialog" aria-modal="true" aria-label={t(table ? 'viewer.table.button' : 'viewer.send.button')} onPointerDown={e => { if (e.target === e.currentTarget && !sending) onClose(); }}
 			style={{ ...CARD_ROOM, zIndex: 2, background: T.viewer.backdrop }}>
-			<SendCard room={room} parcel={parcel} inWindow={false} onClose={onClose} onSending={setSending} />
+			<SendCard room={room} parcel={parcel} table={table} inWindow={false} onClose={onClose} onSending={setSending} />
 		</div>
 	);
 }

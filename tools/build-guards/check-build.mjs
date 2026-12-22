@@ -82,6 +82,7 @@ export const OFF_SHELL_PAGES = [{ chunk: /^ConnectionTest-[^/]+\.js$/, address: 
  *  `from`: the only chunk that may ask for it (or, with `through`, for those): the one `told` is built into. */
 export const OUT_OF_CACHE = [
 	{ chunk: /^trystero(-torrent)?-[^/]+\.js$/, through: /^(SendPanel|ReceiveDior|SendCard)-[^/]+\.js$/, from: /^sendLazy-/, told: 'src/components/strata/send/sendLazy.tsx' },
+	{ chunk: /^arTable-[^/]+\.js$/, from: /^TableHost-/, told: 'src/components/strata/table/TableHost.tsx' },
 	{ chunk: /^psdCompose-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
 	{ chunk: /^psdRead\.worker-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
 ];

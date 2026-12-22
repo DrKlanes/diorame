@@ -68,6 +68,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	let chosen: SentFraming | null = null;
 	let bakeId = 0, raf = 0, disposed = false, timer = 0, dirty = true, lastX = 9, lastY = 9, seenAngle = -1;
 	let frames = 0, fpsSince = performance.now(), lastFrame = performance.now();
+	let resting = false;
 	const drag = { x: 0, y: 0 };
 	const stats = { fps: 0, worstGap: 0, drawMs: 0, drawMsMax: 0, draws: 0, bakes: 0, turns: 0, eyeX: 0, eyeY: 0 };
 
@@ -153,7 +154,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) stats.turns++; seenAngle = r.screenAngle; }
 		const eyeMoved = Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4;
 		const fxDue = fxRuntime.due(playing, now);
-		if (!scene || !(dirty || eyeMoved || fxDue)) return;
+		if (resting || !scene || !(dirty || eyeMoved || fxDue)) return;
 		const t0 = performance.now();
 		const live = view.zoom / bakedView.zoom, shadowReach = Math.min(canvas.width, canvas.height) * 0.012;
 		const moved = view.zoom !== bakedView.zoom || view.x !== bakedView.x || view.y !== bakedView.y;
@@ -205,6 +206,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	return {
 		stats,
 		drag,
+		get project() { return project; },
 		get scene() { return scene; },
 		get whole() { return whole; },
 		get view() { return view; },
@@ -248,6 +250,9 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		get loadCount() { return loadCount; },
 		/** Which FX play (utils/viewerFx.ts). None until asked: the measuring page (?tilt=1) keeps its baseline. */
 		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; },
+		/** Draws nothing while the table is up (v3.32.0): Chrome encodes a canvas (toBlob) in the page's free time, and with the
+		 *  effects repainting it waited over a second for each of the table's pictures. */
+		rest(on: boolean) { resting = on; dirty = true; },
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
 		/**

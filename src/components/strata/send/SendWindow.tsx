@@ -53,13 +53,13 @@ export default function SendWindow() {
 		window.setTimeout(() => { setEntry(null); setNext(null); setAsked(null); }, 300);
 	};
 
-	const name = entry?.name;
-	useEffect(() => { document.title = name ? t('viewer.send.windowTitle', { name }) : t('viewer.send.button'); }, [name, t]);
+	const name = entry?.name, table = entry?.table === true;
+	useEffect(() => { document.title = name ? t(table ? 'viewer.table.windowTitle' : 'viewer.send.windowTitle', { name }) : t(table ? 'viewer.table.button' : 'viewer.send.button'); }, [name, table, t]);
 
 	return (
 		<main style={{ position: 'fixed', inset: 0, background: T.viewer.ink }}>
 			<div style={CARD_ROOM}>
-				{entry ? <SendCard room={entry.room} parcel={entry.parcel} inWindow onClose={close} onSending={setSending} /> : (
+				{entry ? <SendCard room={entry.room} parcel={entry.parcel} table={table} inWindow onClose={close} onSending={setSending} /> : (
 					<div key={gone ? 'gone' : 'wait'} role={gone ? 'alert' : 'status'} style={{ ...CARD, flexDirection: 'row', alignItems: 'center' }}>
 						<span style={{ flex: 1 }}>{t(gone ? 'viewer.send.gone' : 'viewer.send.preparing')}</span>
 						<CloseButton onClick={close} />

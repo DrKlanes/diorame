@@ -47,6 +47,9 @@ GoatCounter no admite parámetros: un evento es solo un nombre,
 | `app_envio-ok` | — | — |
 | `app_envio-fallo/<why>` | `lost`, `damaged`, `newer`, `noRoom`, `unsupported` | — |
 | `app_envio-timeout/<cause>` | `nat`, `relays`, `nobody` | — |
+| `app_mesa-abierta/<way>` | `apple`, `android` | — |
+| `app_mesa-puesta` | — | — |
+| `app_mesa-fallo/<why>` | `empty`, `making`, `camera`, `unavailable`, `unsupported` | — |
 | `app_viewer_motion/<status>` | `granted`, `denied`, `nodata`, `unsupported` | — |
 | `app_exception/<fatal o error>/<clase>` | gravedad y clase (`TypeError`…, u `other`) | `description`, versión, modo, herramienta, dispositivo, PWA |
 | `app_session_depth/<reached>` | `bounced`, `drew`, `exported` | `strokes`, `layers`, `exported`, `seconds` |
@@ -95,6 +98,9 @@ Los nombres de esta sección son los internos (`DioramEventMap`) y sus parámetr
 | `envio-ok` | `send/ReceiveDior.tsx` | No | Un dibujo de «Enviar al móvil» llegó entero (v3.31.50; antes, `viewer_received/done`). Los tres los cuenta solo el que recibe, uno por intento, sin nada del dibujo ni de la sala. **Tasa de fallos** = (`envio-fallo` + `envio-timeout`) / los tres |
 | `envio-fallo` | `send/ReceiveDior.tsx` | No | Se encontraron y no acabó bien, o no podía empezar: `lost` (se cortó), `damaged`, `newer` (el paquete es de una versión más nueva), `noRoom` (enlace sin sala), `unsupported` (navegador antiguo) |
 | `envio-timeout` | `send/ReceiveDior.tsx` | No | No encontró al que envía: `nat` (los relés los presentaron y no pudieron conectarse: **lo único que arreglaría un TURN**), `relays` (ningún relé contestó: si sube de golpe, **relés caídos**; también cuenta un móvil sin conexión), `nobody` (ni lo uno ni lo otro: casi siempre, el panel del ordenador ya cerrado). Trystero tarda 23 s en decir `nat`: una presentación que llega tarde se cuenta como `nobody` |
+| `mesa-abierta` | `table/TableHost.tsx` | No | (v3.32.0) «Ponerlo en la mesa» abrió la cámara, y por qué camino: `apple` (iPhone y iPad) o `android` |
+| `mesa-puesta` | `table/TableHost.tsx` | No | (v3.32.0) El dibujo llegó a estar sobre la mesa; se cuenta al cerrar la cámara. Solo Android: en Apple la cámara es del sistema y no lo dice |
+| `mesa-fallo` | `table/TableHost.tsx` | No | (v3.32.0) `empty` (sin capas visibles), `making` (no se pudo preparar), `camera` (no se abrió), `unavailable` (faltaba el trozo de la app), `unsupported` (llegó con el código a un dispositivo sin realidad aumentada) |
 | `viewer_motion` | `viewer/DioramaViewer.tsx` («Activar movimiento») | No | Cómo acabó pedir el sensor, una vez por pulsación (se lee del estado del sensor, no de la promesa: v3.31.33): `granted` con la primera lectura, `nodata` si el permiso se da y no llegan datos, `denied`, `unsupported`. Cuánta gente llega a inclinar |
 | `mobile_video_opened` | `MobileBlockScreenV2.tsx` | No | Pulsó «Ver cómo funciona» (vídeo de presentación en su idioma) |
 | `mobile_landing_opened` | `MobileBlockScreenV2.tsx` | No | Pulsó «Conocer Diorame» (diorame.com/es|en) |

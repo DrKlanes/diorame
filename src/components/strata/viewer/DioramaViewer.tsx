@@ -29,6 +29,7 @@ import { createWakeKeeper } from './wakeKeeper';
 import { CHIP, ROUND, SOLID } from './viewerStyles';
 import { ReceiveDior, SendPanel } from '../send/sendLazy';
 import { keepsSecondWindow, sendInWindow } from '../send/sendInWindow';
+import { useTable } from '../table/useTable';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { useCoversTheRest } from '../../../hooks/useCoversTheRest';
 import type { ViewerAddress } from '../../../utils/viewerOpen';
@@ -116,15 +117,19 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const iconsOnly = phoneUpright || shape === 'phone';
 	// «Enviar al móvil» (v3.31.49, send/): the computer shows a QR code over its own drawing; the phone that scans it
 	// opens this page asked to receive, and waits for the drawing instead of loading the example.
-	const [sendOpen, setSendOpen] = useState(false);
+	const [sendOpen, setSendOpen] = useState<'look' | 'table' | null>(null);
 	const [sendRoom] = useState(() => newSendRoom());
 	// A computer sends from a window of its own, and the editor stays free (v3.31.57); a phone or a tablet, from the panel.
 	const [sendKey] = useState(() => (keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches) ? newSendRoom() : null));
 	// The lens and the framing it is being looked at with, for the phone to open on.
 	const sentLook = (): SentLook => ({ focalMm, framing: engineRef.current?.sentFraming ?? null });
-	const send = () => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: sentLook() }, () => setSendOpen(true))) setSendOpen(true); };
+	const send = (what: 'look' | 'table') => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: sentLook(), table: what === 'table' }, () => setSendOpen(what))) setSendOpen(what); };
 	const sendRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(search));
+	// «Ponerlo en la mesa» (v3.32.0, table/): this drawing over the camera; a computer sends it to a device that has one.
+	const table = useTable(search, fx, () => engineRef.current?.project ?? null);
+	const tableRef = useRef(table); tableRef.current = table;
+	useEffect(() => { engineRef.current?.rest(table.isOpen); }, [table.isOpen]);
 
 	useEffect(() => {
 		let disposed = false;
@@ -147,6 +152,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					// The address stops naming the room.
 					const { keep } = opening.current;
 					opening.current = {};
+					if (keep && tableRef.current.offered) tableRef.current.arrive();
 					// Not over the editor: its page is the drawing underneath.
 					if (keep && !address) void keepSharedDior(keep.json, keep.look).then(kept => { if (kept) window.history.replaceState(null, '', SHARED_DIOR.action); });
 				}
@@ -254,10 +260,10 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 
 	useEffect(() => {
 		if (!onClose) return;
-		const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (sendOpen) { setSendOpen(false); sendRef.current?.focus(); } else onClose(); };
+		const onKey = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; if (table.isOpen) table.close(); else if (sendOpen) { setSendOpen(null); sendRef.current?.focus(); } else onClose(); };
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [onClose, sendOpen]);
+	}, [onClose, sendOpen, table.isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Another shape: the window is laid out first, then the drawing opens in it as it would on that device.
 	useEffect(() => {
@@ -317,7 +323,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						</button>
 					</div>
 					{/* The FX whoever looks can turn on and off: they start as the drawing has them */}
-					{fxOpen && <FxMenu pick={fx} short={short} onToggle={toggleFx} />}
+					{fxOpen && <FxMenu pick={fx} short={short} onToggle={toggleFx} tableShadow={table.shadow} />}
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
 					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
 					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}
@@ -347,6 +353,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 									<MotionTrace start={ready} />
 								</button>
 							)}
+							{ready && table.button(phoneUpright)}
 						</div>}
 					</div>}
 				</>
@@ -359,11 +366,13 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			)}
 			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
 			{controls && project && onClose && (
-				<button ref={sendRef} type="button" onClick={send} style={{ ...CHIP, position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 16 + SHAPE_BAR_HEIGHT + 16 : 16}px)` }}>
-					<Ico name="qr-code" size={18} />{t('viewer.send.button')}
-				</button>
+				<div style={{ position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 16 + SHAPE_BAR_HEIGHT + 16 : 16}px)`, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
+					{table.offered && !canTilt && <button type="button" onClick={() => send('table')} style={CHIP}><Ico name="table" size={18} />{t('viewer.table.button')}</button>}
+					<button ref={sendRef} type="button" onClick={() => send('look')} style={CHIP}><Ico name="qr-code" size={18} />{t('viewer.send.button')}</button>
+				</div>
 			)}
-			{sendOpen && project && <SendPanel room={sendRoom} project={project} look={sentLook()} onClose={() => setSendOpen(false)} />}
+			{sendOpen && project && <SendPanel room={sendRoom} project={project} look={sentLook()} table={sendOpen === 'table'} onClose={() => setSendOpen(null)} />}
+			{table.screen}
 		</div>
 	);
 }

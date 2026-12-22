@@ -1,0 +1,14 @@
+// The table in a chunk of its own, loaded when it is asked for (v3.32.0). One that cannot be loaded (Diorame was updated with
+// this tab open, or there is no network) says so and offers to reload, as «Enviar al móvil» does (send/sendLazy.tsx).
+import { lazy, Suspense, type ComponentType } from 'react';
+import { SendUnavailable } from '../send/sendLazy';
+import { useTranslation } from '../../../i18n';
+import { CARD_ROOM, CHIP } from '../viewer/viewerStyles';
+import type { TableHostProps } from './TableHost';
+
+const Host = lazy<ComponentType<TableHostProps>>(() => import('./TableHost').catch(() => ({ default: ({ onClose }: TableHostProps) => <SendUnavailable onClose={onClose} /> })));
+function Coming() {
+	const { t } = useTranslation();
+	return <div style={{ ...CARD_ROOM, zIndex: 2 }}><span role="status" style={{ ...CHIP, margin: 'auto', cursor: 'default' }}>{t('viewer.table.making')}</span></div>;
+}
+export const TableHost = (props: TableHostProps) => <Suspense fallback={<Coming />}><Host {...props} /></Suspense>;

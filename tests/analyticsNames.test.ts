@@ -29,6 +29,12 @@ describe('goatEventName', () => {
 		expect(goatEventName('envio-timeout', { cause: 'nat' })).toBe('app_envio-timeout/nat');
 	});
 
+	it('la mesa (v3.32.0): abierta y por dónde, puesta, o por qué no', () => {
+		expect(goatEventName('mesa-abierta', { way: 'apple' })).toBe('app_mesa-abierta/apple');
+		expect(goatEventName('mesa-puesta', {})).toBe('app_mesa-puesta');
+		expect(goatEventName('mesa-fallo', { why: 'camera' })).toBe('app_mesa-fallo/camera');
+	});
+
 	it('no envía el evento duplicado', () => {
 		expect(goatEventName('mobile_gate_shown', { lang: 'es' })).toBeNull();
 	});

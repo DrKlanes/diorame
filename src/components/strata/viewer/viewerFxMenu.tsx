@@ -36,7 +36,8 @@ export const useShortWindow = (ref: RefObject<HTMLElement | null>) => {
 	return short;
 };
 
-export function FxMenu({ pick, short, onToggle }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void }) {
+/** `tableShadow`: the shadow on the table (table/useTable.tsx), on the devices that have one; the viewer itself draws none. */
+export function FxMenu({ pick, short, onToggle, tableShadow }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; tableShadow: { on: boolean; toggle: () => void } | null }) {
 	const { t } = useTranslation();
 	return (
 		<div style={{ position: 'absolute', top: 64, right: 12, pointerEvents: 'auto', display: 'grid', gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: 8 }}>
@@ -45,6 +46,11 @@ export function FxMenu({ pick, short, onToggle }: { pick: ViewerFxPick; short: b
 					<Ico name={c.icon} size={18} />{t(c.label)}
 				</button>
 			))}
+			{tableShadow && (
+				<button type="button" aria-pressed={tableShadow.on} onClick={tableShadow.toggle} style={{ ...(tableShadow.on ? SOLID : CHIP), justifyContent: 'flex-start' }}>
+					<Ico name="table-shadow" size={18} />{t('viewer.table.shadow')}
+				</button>
+			)}
 		</div>
 	);
 }

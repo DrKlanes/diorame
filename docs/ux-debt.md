@@ -62,6 +62,21 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan, y en un dispositivo con sensor que sale `granted` (hasta v3.31.33 no se enviaba nunca); no se mide cuánto tiempo se mira ni si se usan los FX.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
 
+## «Ponerlo en la mesa» (v3.32.0): lo que queda
+
+Escondido hasta que Moisés lo pruebe y dé su OK. Plan y decisiones: REFERENCE.md §8, «The table».
+
+- **Para enseñarlo a todo el mundo:** `TABLE_PUBLIC = true` (`utils/tableLaunch.ts`), el texto de Privacidad (la cámara la abre el dispositivo, Diorame no ve ni guarda la imagen; los tres eventos `mesa-*`), la landing, y retirar la página de prueba `/mesa/` de diorame.com.
+- **Sin probar en aparato con este código:** iPhone, iPad (Safari y Chrome), Pixel, y el paso del ordenador al móvil hasta la mesa. El prototipo sí pasó en iPad.
+- **Mesa lisa en Android:** en una mesa blanca el dibujo baila, porque el móvil no encuentra a qué agarrarse. Se avisa antes de ponerlo; el umbral del aviso está sin calibrar en el Pixel.
+- **Contexto WebGL en Android:** si el sistema lo retira, la cámara se cierra y se vuelve al visor, sin decir por qué.
+- **iPhone y iPad no dicen si el dibujo llegó a ponerse** (la cámara es de Apple): `mesa-puesta` solo cuenta Android.
+- **Recargar el móvil después de recibir** pierde la dirección con `mesa`, y con ella el botón, mientras siga escondido.
+- **App de iPad (Capacitor):** Quick Look no se abre desde una página dentro de una app; hace falta un plugin nativo, con el mismo USDZ.
+- **Sin pruebas automáticas de la cámara ni de los píxeles de la mesa:** `tests/table.test.ts` cubre la puerta de entrada, el enlace y el archivo.
+
+---
+
 ## Riesgos abiertos de Super Riso y de carga (v3.26.116–3.26.117)
 
 **Estado:** documentados, sin programar.

@@ -31,6 +31,7 @@
     "react-dom": "^18.3.1",
     "sonner": "^2.0.3",
     "tailwind-merge": "*",
+    "three": "0.188.0",
     "trystero": "0.27.0",
     "tw-animate-css": "^1.3.8",
     "uqr": "0.1.3"
@@ -41,6 +42,7 @@
     "@types/node": "^20.10.0",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
+    "@types/three": "0.188.0",
     "@vitejs/plugin-react": "^4.7.0",
     "tailwindcss": "4.1.12",
     "typescript": "^7.0.2",

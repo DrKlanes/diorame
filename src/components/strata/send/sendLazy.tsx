@@ -9,7 +9,7 @@ import type { SendCardProps } from './SendCard';
 import { CARD, CARD_ROOM, RAISED } from '../viewer/viewerStyles';
 import { CloseButton } from '../viewer/CloseButton';
 
-function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void; onOpenFile?: () => void }) {
+export function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void; onOpenFile?: () => void }) {
 	const { t } = useTranslation();
 	return (
 		<div style={{ ...CARD_ROOM, zIndex: 2 }}>
@@ -26,7 +26,7 @@ function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void; onOpen
 	);
 }
 
-type PanelProps = { room: string; project: unknown; look: SentLook; onClose: () => void };
+type PanelProps = { room: string; project: unknown; look: SentLook; table?: boolean; onClose: () => void };
 type ReceiverProps = { room: string | null; onDrawing: (json: ArrayBuffer, look: SentLook) => void; onOpenFile: () => void };
 const Panel = lazy<ComponentType<PanelProps>>(() => import('./SendPanel').catch(() => ({ default: SendUnavailable })));
 const Card = lazy<ComponentType<SendCardProps>>(() => import('./SendCard').catch(() => ({ default: ({ onClose }: SendCardProps) => <SendUnavailable onClose={onClose} /> })));

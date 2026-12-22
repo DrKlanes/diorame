@@ -10,8 +10,8 @@ import { PARCEL_VERSION, type Parcel } from './sendDior';
 /** `waitMs`: how long a window waits for the viewer to leave the drawing (packing a large one takes a few seconds). */
 export const SEND_WINDOW = { param: 'enviar', keep: 4, days: 1, features: 'popup,width=420,height=820', waitMs: 60_000 } as const;
 
-/** What a window serves. `at`: when it was left here (also in its address: an older entry is not the one asked for). */
-export type SendEntry = { room: string; at: number; name: string | null; parcel: Parcel | 'tooBig' };
+/** What a window serves. `table`: to go on a table (v3.32.0), not to be looked at. `at`: when it was left here (also in its address: an older entry is not the one asked for). */
+export type SendEntry = { room: string; at: number; name: string | null; parcel: Parcel | 'tooBig'; table?: boolean };
 /** Where entries are kept: IndexedDB in the browser, a map in the tests. */
 export type SendShelf = {
 	get(key: string): Promise<unknown>;
@@ -54,10 +54,11 @@ export function readEntry(raw: unknown): SendEntry | null {
 	const e = raw as Record<string, unknown>;
 	if (typeof e.room !== 'string' || !KEY.test(e.room) || typeof e.at !== 'number' || !Number.isFinite(e.at)) return null;
 	const name = typeof e.name === 'string' ? e.name.slice(0, 120) : null;
-	if (e.parcel === 'tooBig') return { room: e.room, at: e.at, name, parcel: 'tooBig' };
+	const table = e.table === true ? { table: true } : {};
+	if (e.parcel === 'tooBig') return { room: e.room, at: e.at, name, parcel: 'tooBig', ...table };
 	const p = e.parcel as Partial<Parcel> | null;
 	if (!p || !(p.bytes instanceof Uint8Array) || !p.meta || typeof p.meta !== 'object' || p.meta.v !== PARCEL_VERSION || p.meta.bytes !== p.bytes.length) return null;
-	return { room: e.room, at: e.at, name, parcel: p as Parcel };
+	return { room: e.room, at: e.at, name, parcel: p as Parcel, ...table };
 }
 
 /** Leaves an entry for the window `key`, and drops the old ones. False when the browser keeps nothing. */

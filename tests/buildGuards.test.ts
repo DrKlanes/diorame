@@ -97,7 +97,11 @@ describe('build guard · what the precached shell asks for', () => {
 	const CHUNKS: Record<string, string> = {
 		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./psdCompose-C9.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
 		'react-Dp8UUQdH.js': 'export{e as r}',
-		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";import{S}from"./sendLazy-Lz.js";',
+		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";import{S}from"./sendLazy-Lz.js";const T=()=>import("./TableHost-J5.js");',
+		// v3.32.0: «Ponerlo en la mesa»; only its Android side, with three.js, is out.
+		'TableHost-J5.js': 'const A=()=>import("./arTable-Bz.js");',
+		'arTable-Bz.js': 'import{t}from"./three-Dz.js";',
+		'three-Dz.js': 'export{t}',
 		// v3.31.57: the lazy parts of «Enviar al móvil» in a chunk of their own, shared with the window that sends.
 		'sendLazy-Lz.js': 'const S=()=>import("./SendPanel-gh.js"),R=()=>import("./ReceiveDior-CM.js"),C=()=>import("./SendCard-Sc.js");export{S}',
 		'SendWindow-W1.js': 'import{S}from"./sendLazy-Lz.js";',
@@ -113,7 +117,7 @@ describe('build guard · what the precached shell asks for', () => {
 		'psdRead.worker-vz.js': 'self.onmessage=0',
 		'ConnectionTest-CU.js': 'import{j}from"./trystero-torrent-tJ.js";',
 	};
-	const OUT = ['trystero-BS.js', 'trystero-torrent-tJ.js', 'psdCompose-C9.js', 'psdRead.worker-vz.js', 'ConnectionTest-CU.js'];
+	const OUT = ['trystero-BS.js', 'trystero-torrent-tJ.js', 'psdCompose-C9.js', 'psdRead.worker-vz.js', 'ConnectionTest-CU.js', 'arTable-Bz.js', 'three-Dz.js'];
 	const HTML = '<link rel="stylesheet" crossorigin href="/assets/index-E_x.css"><script type="module" crossorigin src="/assets/index-D0GM4I7b.js"></script><link rel="modulepreload" crossorigin href="/assets/react-Dp8UUQdH.js">';
 	// The denylists as Workbox wrote them: v3.31.46, and v3.31.47. The word is also a cache's name further on.
 	const DENY_3_31_46 = String.raw`/\/welcome-videos\//,/\/tour\/video\//`;
@@ -172,10 +176,13 @@ describe('build guard · what the precached shell asks for', () => {
 	});
 	it('every import() and worker of a source that says it tells the failure is caught where it is asked', () => {
 		const source = (file: string) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/send/sendLazy.tsx', 'src/utils/psdImport.ts']);
+		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/send/sendLazy.tsx', 'src/components/strata/table/TableHost.tsx', 'src/utils/psdImport.ts']);
 		const lazy = source('src/components/strata/send/sendLazy.tsx');
 		expect(lazy.match(/import\('[^']+'\)/g)).toHaveLength(3);
 		expect(lazy.match(/import\('[^']+'\)\.catch\(/g)).toHaveLength(3);
+		const table = source('src/components/strata/table/TableHost.tsx');
+		expect(table.match(/import\('[^']+'\)/g)).toEqual(["import('./arTable')"]);
+		expect(table.match(/import\('[^']+'\)\.catch\(\(\) => \{ throw new Error\('unavailable'\); \}\)/g)).toHaveLength(1);
 		const psd = source('src/utils/psdImport.ts');
 		expect(psd.match(/await loadReader\(\)/g)).toHaveLength(2);
 		expect(psd.match(/try \{[^}]*await loadReader\(\);[^}]*\} catch \{ return \{ kind: 'unavailable' \}; \}/g)).toHaveLength(2);

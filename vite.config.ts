@@ -20,7 +20,7 @@
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1; arTable and three (v3.32.0): the table on Android, only once it is asked for
           // «Compartir → Diorame» (v3.31.45): the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
@@ -138,6 +138,8 @@
             // «Enviar al móvil» (v3.31.49): Trystero under a name of its own, so the precache can leave it out (globIgnores).
             // It only works with network, and it imports nothing of the app: its file name does not change with a deploy.
             if (/\/node_modules\/@trystero-p2p\/torrent\//.test(id)) return 'trystero-torrent';
+            // The table on Android (v3.32.0): three.js, out of the precache as well, with a name that a deploy does not change.
+            if (/\/node_modules\/three\//.test(id)) return 'three';
             if (/\/node_modules\/(trystero|@trystero-p2p|@noble)\//.test(id)) return 'trystero';
           },
         },
