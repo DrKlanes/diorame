@@ -133,15 +133,15 @@ class DioSelfTestPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func thumbnail(_ call: CAPPluginCall) {
         guard enabled, let name = call.getString("name"), DioFileAccess.isPlainName(name) else { call.reject("not available"); return }
         let url = sandboxFolder.appendingPathComponent(name)
-        var out: [String: Any] = ["read": "", "system": "", "error": ""]
+        var read = ""
         if let data = DioThumbnail.picture(of: url), let image = UIImage(data: data) {
-            out["read"] = "\(Int(image.size.width))x\(Int(image.size.height))"
+            read = "\(Int(image.size.width))x\(Int(image.size.height))"
         }
+        let found = read
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 256, height: 256), scale: 1, representationTypes: .thumbnail)
         QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { made, error in
-            if let made { out["system"] = "\(Int(made.uiImage.size.width))x\(Int(made.uiImage.size.height))" }
-            if let error { out["error"] = error.localizedDescription }
-            call.resolve(out)
+            let system = made.map { "\(Int($0.uiImage.size.width))x\(Int($0.uiImage.size.height))" } ?? ""
+            call.resolve(["read": found, "system": system, "error": error?.localizedDescription ?? ""])
         }
     }
 

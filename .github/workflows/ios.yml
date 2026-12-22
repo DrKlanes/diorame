@@ -83,7 +83,7 @@ jobs:
           mkdir -p "$OUT"
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO -IDEBuildingContinueBuildingAfterErrors=YES \
             MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             build 2>&1 | tee "$OUT/xcodebuild-simulator.log" | grep -E "error|warning: unre|BUILD|^\*\*|Compiling|Linking|CodeSign" || true
           test -d "$DERIVED/Build/Products/Debug-iphonesimulator/App.app"
