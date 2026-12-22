@@ -23,7 +23,7 @@ const WHY = {
 } as const;
 
 /** `room`: the one the link names; null when the link lost it. `onDrawing`: the JSON of a .dior and the lens and the framing it was sent with. */
-export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: string | null; onDrawing: (json: ArrayBuffer, look: SentLook) => void; onOpenFile: () => void }) {
+export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: string | null; onDrawing: (json: ArrayBuffer, look: SentLook) => void; onOpenFile?: () => void }) {
 	const { t } = useTranslation();
 	const cannot: Why | null = !SEND_SUPPORTED ? 'unsupported' : room === null ? 'noRoom' : null;
 	const [phone] = useState(isPhone);
@@ -68,7 +68,7 @@ export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: str
 						: failed !== 'noRoom' && failed !== 'unsupported' && <button type="button" onClick={() => setAttempt(n => n + 1)} style={SOLID}>{t('viewer.receive.retry')}</button>}
 					{phone
 						? <button type="button" onClick={() => window.location.assign(`${window.location.pathname}?ver`)} style={RAISED}>{t('viewer.receive.example')}</button>
-						: <button type="button" onClick={onOpenFile} style={RAISED}>{t('viewer.open')}</button>}
+						: onOpenFile && <button type="button" onClick={onOpenFile} style={RAISED}>{t('viewer.open')}</button>}
 				</div>
 			</div>
 		</div>

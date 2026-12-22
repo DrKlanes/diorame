@@ -10,6 +10,17 @@ export type ParallaxOptics = { focalLength: number; viewZoomOffset: number; laye
 export type ParallaxLayerIn = { index: number; locked: boolean };
 export type ParallaxLayer = { index: number; locked: boolean; scale: number; opacity: number };
 
+/**
+ * The optics a file is shown with in the viewer (v3.32.7). CINEMA's separation slider goes down to 0, where every layer
+ * has the same scale: nothing can slip past anything and the viewer stands dead still. Shown with the least separation
+ * instead: the travel is a share of the window whatever the separation, so the smallest one already moves in full and
+ * leaves the picture as CINEMA has it. Only for showing: the file and CINEMA keep their 0.
+ */
+export function viewerOptics(s: Omit<ParallaxOptics, 'cameraZ'>): Omit<ParallaxOptics, 'cameraZ'> {
+	const min = VIEWER_PARALLAX.minSpacing, f = s.layerSpacingFactor;
+	return { focalLength: s.focalLength, viewZoomOffset: s.viewZoomOffset, layerSpacingFactor: Math.abs(f) >= min ? f : f < 0 ? -min : min };
+}
+
 /** CINEMA's camera Z when it looks at the scene head-on (the centre of Arc, Zoom, Crane and Truck). */
 export function restCameraZ(totalLayers: number, poiZ: number | null): number {
 	const centerZ = poiZ !== null ? poiZ * CINEMATIC_DEPTH_MULTIPLIER : ((totalLayers - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;

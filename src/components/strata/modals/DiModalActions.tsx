@@ -105,13 +105,15 @@ export function DestructiveAction({ children, onClick, disabled }: ActionProps) 
 	);
 }
 
-export function TertiaryAction({ children, onClick, disabled }: ActionProps) {
+/** `cancel`: the way out that changes nothing — an `alert` starts with the focus here. */
+export function TertiaryAction({ children, onClick, disabled, cancel }: ActionProps & { cancel?: boolean }) {
 	const { dark } = useDiModalContext();
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
 			onClick={onClick}
 			disabled={disabled}
+			data-di-cancel={cancel ? 'true' : undefined}
 			onMouseEnter={() => setHovered(true)}
 			onMouseLeave={() => setHovered(false)}
 			style={{

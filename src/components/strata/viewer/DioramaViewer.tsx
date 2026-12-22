@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseDior, type DiorProject } from '../canvas/diorRender';
 import { Ico } from '../../../design-system';
-import { T, TYPE } from '../../../design-system/tokens';
+import { T, TYPE, Z_INDEX } from '../../../design-system/tokens';
 import { MotionTrace } from './MotionTrace';
 import { CAN_SHAPE, ratioOf, SHAPE_BAR_HEIGHT, ShapeBar, type ShapeKey } from './ShapeBar';
 import { CloseButton } from './CloseButton';
@@ -69,8 +69,9 @@ const HUSH = 'blur(10px)';
 const LOGO_ROOM = 410;
 
 /** `project`: the drawing to show (the editor's own, v3.31.25); without one, what the address names: the page's, or the
- *  link the editor was handed (`address`, v3.31.60). Read once, on opening. */
-export default function DioramaViewer({ onClose, project = null, focalLength = null, address = null }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null; address?: ViewerAddress | null }) {
+ *  link the editor was handed (`address`, v3.31.60). Read once, on opening. `overEditor` (v3.32.7): the editor is underneath
+ *  and opens the files, so there is no «open» in here; `busy`: it is taking its time with one. */
+export default function DioramaViewer({ onClose, project = null, focalLength = null, address = null, overEditor = false, busy = false }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null; address?: ViewerAddress | null; overEditor?: boolean; busy?: boolean }) {
 	const { t } = useTranslation();
 	const { search, hash } = address ?? window.location;
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -273,7 +274,8 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key !== 'Escape') return;
+			// A question over the viewer («Cambios sin guardar») answers its own keys.
+			if (e.key !== 'Escape' || [...document.querySelectorAll('[aria-modal="true"]')].some(m => !rootRef.current?.contains(m))) return;
 			if (table.isOpen) table.close();
 			else if (sendOpen) { setSendOpen(null); sendRef.current?.focus(); }
 			else if (fxOpen) { setFxOpen(false); fxRef.current?.focus(); }
@@ -299,7 +301,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
 	return (
-		<div ref={rootRef} tabIndex={-1} style={{ position: 'fixed', inset: 0, zIndex: 10000, outline: 'none', background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+		<div ref={rootRef} tabIndex={-1} style={{ position: 'fixed', inset: 0, zIndex: Z_INDEX.viewer, outline: 'none', background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
 		<div ref={windowRef} style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: T.viewer.ink }}>
 			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none', filter: table.isOpen ? HUSH : undefined, transform: table.isOpen ? 'scale(1.08)' : undefined }} />
@@ -308,12 +310,12 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
 			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />
 			<input ref={fileRef} type="file" accept={diorAccept()} style={{ display: 'none' }} onChange={openFile} />
-			{!ready && (
+			{(!ready || busy) && (
 				<div style={{ position: 'absolute', left: 0, right: 0, top: '46%', textAlign: 'center', pointerEvents: 'none' }}>
 					<span style={{ ...CHIP, cursor: 'default' }}>{t('viewer.loading')}</span>
 				</div>
 			)}
-			{receiving && <ReceiveDior room={receiveRoomOf(hash)} onDrawing={onReceived} onOpenFile={() => fileRef.current?.click()} />}
+			{receiving && <ReceiveDior room={receiveRoomOf(hash)} onDrawing={onReceived} onOpenFile={overEditor ? undefined : () => fileRef.current?.click()} />}
 			{error && (
 				<div style={{ position: 'absolute', left: 16, right: 16, top: '46%', textAlign: 'center' }}>
 					<button type="button" style={{ ...SOLID, height: 'auto', padding: '12px 18px' }} onClick={() => setError(null)}>{t(error)}</button>
@@ -324,9 +326,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					{/* Same order and side as the editor's top bar: file on the left (open), the theme last on the right */}
 					<div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
 						{onClose && <CloseButton onClick={onClose} style={{ pointerEvents: 'auto' }} />}
-						<button type="button" aria-label={t('viewer.open')} title={t('viewer.open')} onClick={() => fileRef.current?.click()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
+						{!overEditor && <button type="button" aria-label={t('viewer.open')} title={t('viewer.open')} onClick={() => fileRef.current?.click()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
 							<Ico name="open" size={18} />{!iconsOnly && t('viewer.open')}
-						</button>
+						</button>}
 						<span style={{ flex: 1 }} />
 						{framed && (
 							<button type="button" aria-label={t('viewer.resetFraming')} title={t('viewer.resetFraming')} onClick={() => engineRef.current?.resetFraming()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>

@@ -29,7 +29,7 @@ import { isPsdFile } from './utils/psdImport';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
-import { isViewerOpen, openViewerAt, setViewerOpen, useViewer } from './utils/viewerOpen';
+import { isViewerOpen, openViewerAt, setViewerOpen, showDrawingInViewer, useViewer } from './utils/viewerOpen';
 import { pauseLiveViewWhileCovered } from './components/strata/canvas/idleGuard';
 import { orbitTake } from './components/strata/canvas/orbitTake';
 import { ViewerBoundary } from './components/strata/viewer/ViewerBoundary';
@@ -40,7 +40,7 @@ import { dropAllowed } from './utils/fileDropGate';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 function AppContent() {
-  const { state, dispatch } = useStrata();
+  const { state, dispatch, getState } = useStrata();
   // The CINEMA video (v3.29.9) shows the timelapse's progress modal once its frames start (until then, a Super Riso wait
   // shows in ExportProgressV2).
   const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
@@ -97,18 +97,28 @@ function AppContent() {
   const { handleLoadProject } = useSaveLoad();
   const launchRef = useRef({ handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t });
   launchRef.current = { handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t };
+  // A file from outside is in (launched or dropped). With the diorama viewer up (v3.32.7) it goes on to show it, once the
+  // new state is in: before, it loaded behind and nothing changed on screen.
+  const [landed, setLanded] = useState(0);
+  const onLanded = () => {
+    if (launchRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
+    setLanded(n => n + 1);
+  };
+  useEffect(() => { if (landed > 0 && isViewerOpen()) showDrawingInViewer(getState()); }, [landed]);
+  // The viewer hides the welcome, so the two never count together. It is no dialog itself.
+  const noDialogInTheWay = () => dropAllowed({
+    exporting: dropRef.current.exporting,
+    openModals: document.querySelectorAll('[aria-modal="true"]').length,
+    welcomeOpen: dropRef.current.welcomeOpen && !isViewerOpen(),
+    galleryOpen: isGalleryOpen(),
+  });
   // A viewer link handed to this window (v3.31.60). It waits for what it would spoil: an export or a take (the viewer stops
   // the view being recorded), or a dialog, which would go on answering the keyboard under it (utils/fileDropGate.ts).
   const [viewerLink, setViewerLink] = useState<URL | null>(null);
   useEffect(() => {
     if (!viewerLink) return;
     const open = () => {
-      if (orbitTake.getStatus().recording || !dropAllowed({
-        exporting: dropRef.current.exporting,
-        openModals: document.querySelectorAll('[aria-modal="true"]').length,
-        welcomeOpen: dropRef.current.welcomeOpen && !isViewerOpen(),
-        galleryOpen: isGalleryOpen(),
-      })) return false;
+      if (orbitTake.getStatus().recording || !noDialogInTheWay()) return false;
       setViewerLink(null);
       openFromOutside(() => openViewerAt(viewerLink));
       return true;
@@ -120,14 +130,13 @@ function AppContent() {
   useEffect(() => launchHub.subscribe({
     one: ({ file, handle }, isCurrent) => {
       // With the gallery open (v3.27.0) it closes first: the file opens as if chosen on a card.
-      openFromOutside(() => launchRef.current.handleLoadProject(file, handle, () => {
-        if (launchRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-      }, isCurrent));
+      openFromOutside(() => launchRef.current.handleLoadProject(file, handle, onLanded, isCurrent));
     },
     // Varios a la vez (v3.27.1): la galería los enseña en «Abiertos» y no abre ninguno.
     many: launched => {
       dropPendingOpen();
       setTourOpen(false);
+      setViewerOpen(false); // the gallery is the editor's: under the viewer nobody would see it
       showLaunchedFiles(launched);
     },
     // A .dior shared to the app while this window was open (v3.31.45): the file does not arrive, the drawing here stays.
@@ -151,6 +160,7 @@ function AppContent() {
       // opened as a project (the first file).
       const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f));
       if (pictures.length) {
+        setViewerOpen(false); // they come in as layers, and that is seen in the editor
         openFromOutside(() => {
           if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
           void importPictures(pictures);
@@ -158,16 +168,9 @@ function AppContent() {
         return;
       }
       const file = files[0];
-      openFromOutside(() => launchRef.current.handleLoadProject(file, null, () => {
-        if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-      }));
+      openFromOutside(() => launchRef.current.handleLoadProject(file, null, onLanded));
     },
-    () => dropAllowed({
-      exporting: dropRef.current.exporting,
-      openModals: document.querySelectorAll('[aria-modal="true"]').length + (isViewerOpen() ? 1 : 0),
-      welcomeOpen: dropRef.current.welcomeOpen,
-      galleryOpen: isGalleryOpen(),
-    }),
+    noDialogInTheWay,
   );
 
   // Mantener el autosave actualizado cada 30s cuando isDirty
@@ -238,7 +241,7 @@ function AppContent() {
       />
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       {/* The diorama viewer over the editor (v3.31.16, from the welcome): it reads no state; closing it brings the welcome back. */}
-      {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer key={viewerTimes} project={viewerProject} focalLength={viewerFocalLength} address={viewerAddress} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
+      {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer key={viewerTimes} project={viewerProject} focalLength={viewerFocalLength} address={viewerAddress} overEditor busy={openingSlow} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />
       <ImageAdjustHost dark={state.isDarkMode} />
       <ExportProgressV2

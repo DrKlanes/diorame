@@ -41,7 +41,7 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Encuadre de reposo.** Solo la escena de ejemplo abre encuadrada (valores de Moisés en el código, v3.31.18: uno apaisado y uno vertical, elegido al cargar; desde v3.31.60 girar el dispositivo pasa de uno a otro). Un `.dior` sin marco de Formato abre centrado en la tinta y cubre la pantalla; con marco, abre en él (punto siguiente). No usa el marco de Formato de Cine (`cinemaFormat`) aunque el dibujo lo tenga. Tampoco se guarda el encuadre que el espectador elige.
 - **Marco de Formato (v3.31.21; guía retirada en v3.31.23).** El visor abre en el marco de Formato del `.dior`, sobre el plano de convergencia. La «Guía del visor» se quitó: Moisés no la entendía; la referencia es el marco. Decidido por Moisés (15 dic 2026): el visor llena siempre la pantalla y recorta el marco por el centro si la forma no coincide. Queda: un archivo con marcos distintos en Dibujar y Cine usa el de Dibujar; sin probar en dispositivo.
 - **Giro del dispositivo con el visor abierto: hecho en v3.31.60.** Sin tocar el encuadre, pasa al de apertura de la otra orientación; encuadrado a mano, el mismo punto en el centro y la misma cantidad de dibujo a la vista, y al volver queda como estaba. Queda el veredicto de Moisés girando un móvil de verdad [POR CONFIRMAR].
-- **Foco bajo el visor: hecho en v3.31.60** (lo que queda debajo es `inert`; los diálogos van aparte, en `body`, y por eso un enlace lanzado espera a que se cierren). **Avisos tapados: no pasaba** — los toasts van por encima del visor (z-index 999999999 frente a 10000) [VERIFICADO en pantalla]; la nota de v3.31.28 era errónea.
+- **Foco bajo el visor: hecho en v3.31.60** (lo que queda debajo es `inert`; los diálogos van aparte, en `body`, y por eso un enlace lanzado espera a que se cierren). **Avisos tapados: no pasaba** — los toasts van por encima del visor (z-index 999999999 frente a 990; 10000 hasta v3.32.6) [VERIFICADO en pantalla]; la nota de v3.31.28 era errónea.
 - **Horneados largos.** Solo hay un rótulo «Preparando el diorama…». Sin medir en un `.dior` grande en teléfono; el `.dior` se abre en el hilo principal (`parseDior`), no en el worker del editor.
 - **`prefers-reduced-motion`.** El sensor ya empieza apagado para todos (hay que tocar «Activar movimiento»); no hay ningún trato aparte.
 - **Sin datos de sensor.** El botón desaparece y el texto cambia; no hay icono de reintento discreto ni activación automática en Android.
@@ -61,6 +61,12 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Plano quieto entre dos capas (v3.31.34): pendiente de veredicto en dispositivo.** Cambia el reparto del paralaje calibrado en v3.31.8–14 (el frente se mueve más). Si no convence, la alternativa es el hueco de delante (la capa más cercana casi quieta) o bajar `amplitude`.
 - **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan, y en un dispositivo con sensor que sale `granted` (hasta v3.31.33 no se enviaba nunca); no se mide cuánto tiempo se mira ni si se usan los FX.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
+
+## Modo Diorama con separación a 0 y un solo dibujo (v3.32.7): lo que queda
+
+- **Los tres deslizadores de Cine (focal, distancia y separación entre capas) no tienen nombre:** ni texto, ni tooltip, ni `aria-label`; solo un icono y el valor, sobre 60 px. Un toque en el extremo izquierdo del tercero, o Inicio con él enfocado, deja la separación a 0 sin decirlo y sin paso de deshacer: es el único camino conocido por el que un dibujo llega a 0. Ponerles nombre: propuesto, a la espera de Moisés.
+- **El visor como página propia no recibe archivos de fuera:** con la app instalada en la dirección `?ver`, un `.dior` abierto desde el sistema no hace nada, y uno arrastrado lo trata el navegador. Se abre con su botón «Abrir tu .dior».
+- **Sin probar con la app instalada de verdad:** abrir desde el sistema se probó simulando el lanzamiento en Chromium.
 
 ## «Ponerlo en la mesa» (v3.32.0): lo que queda
 

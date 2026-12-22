@@ -3,11 +3,8 @@ import { DiPill, DiVSep } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
-import { buildAutosaveData } from '../../../utils/diorPayload';
 import { isTouchDevice } from '../../../utils/formatExport';
-import { setViewerOpen } from '../../../utils/viewerOpen';
-import { viewerLens } from '../../../utils/viewerLens';
-import { BASE_DEPTH_STEP } from '../../../constants/layers';
+import { canShowDiorama, showDrawingInViewer } from '../../../utils/viewerOpen';
 import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 
 export function ModeSwitchPill({ dark }: { dark: boolean }) {
@@ -46,13 +43,12 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 			{/* «Diorama» (v3.31.25): the drawing as it is now, in the viewer. On a computer too (v3.31.43): there the mouse looks. */}
 			<DiActionButton
 				name="tablet"
-				onClick={() => setViewerOpen(true, buildAutosaveData(getState()), viewerLens({ drawing: state.mode === 'drawing', cinematicType: state.cinematicType, focalLength: state.focalLength }))}
+				onClick={() => showDrawingInViewer(getState())}
 				dark={dark}
 				label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
 				tooltip={t(isTouchDevice() ? 'topbar.mode.dioramaTooltip' : 'topbar.mode.dioramaTooltipDesktop')}
 				ariaLabel={t('topbar.mode.diorama')}
-				// Nothing to show: no ink on a visible layer. Not in the flipbook either: its layers are frames, not depth.
-				disabled={state.isAnimationMode || !state.shapes.some(s => !state.hiddenLayers.includes(Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP))))}
+				disabled={!canShowDiorama(state)}
 			/>
 			<DiVSep dark={dark} />
 			<DiActionButton
