@@ -232,7 +232,7 @@ export function FXPanel() {
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{TEXTURE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
-								isActive={px[fxKey]} dark={dark}
+								isActive={!!px[fxKey]} dark={dark}
 								onToggle={() => toggleFx(fxKey)}
 								level={level} valueKey={valueKey}
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
@@ -243,7 +243,7 @@ export function FXPanel() {
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{LENS_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
-								isActive={px[fxKey]} dark={dark}
+								isActive={!!px[fxKey]} dark={dark}
 								onToggle={() => toggleFx(fxKey)}
 								level={level} valueKey={valueKey}
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
@@ -254,7 +254,7 @@ export function FXPanel() {
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{ATMOSPHERE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
-								isActive={px[fxKey]} dark={dark}
+								isActive={!!px[fxKey]} dark={dark}
 								onToggle={() => toggleFx(fxKey)}
 								level={level} valueKey={valueKey}
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />

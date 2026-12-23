@@ -57,6 +57,8 @@ export const initialState: AppState = {
 		pixelArtDepth: 4, // Default color depth (4 levels = 64 colors)
 		pixelArtDither: 0, // Default dither (0 = Clean/None)
 		grungeIntensity: 0.5,
+		livingInk: 2.5,
+		livingInkRate: 12,
 		superRiso: SUPER_RISO_DEFAULTS,
 	},
 	postProcessingEnabled: {
@@ -72,6 +74,7 @@ export const initialState: AppState = {
 		riso: false,
 		pixelArt: false,
 		grunge: false,
+		livingInk: false,
 		superRiso: false,
 	},
 	fxMasterEnabled: true, // Master toggle for all FX (defaults ON)

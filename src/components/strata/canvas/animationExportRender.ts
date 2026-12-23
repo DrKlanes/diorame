@@ -25,6 +25,8 @@ export type AnimationExportRenderOptions = {
 	noiseCanvas: HTMLCanvasElement | null;                 // snapshot of noiseCanvasRef.current
 	shapePattern: CanvasPattern | null;                   // snapshot of shapePatternRef.current
 	getActiveZ: (layerIndex: number) => number;
+	/** A single-frame render (drawSnapshot.ts): the seconds its clock shows. Absent = 0. What «Tinta viva» and the DoF sweep read. */
+	seconds?: number;
 };
 
 /**

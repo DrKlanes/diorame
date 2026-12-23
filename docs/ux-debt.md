@@ -9,6 +9,18 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## «Tinta viva» (rama `tinta-viva`, sin publicar): lo que queda
+
+Fase 1 de 5 cerrada: el motor, sin interfaz. Contrato, decisiones y números en `docs/tinta-viva.md`.
+
+- **Sin fila en el panel de FX todavía** (fase 2). El efecto solo se enciende desde un archivo o desde `tools/living-ink`.
+- **Exportaciones a medio hacer** (fase 3). El vídeo y «Grabar toma» ya reciben el reloj del fotograma; GIF y secuencia PNG pintan cada fotograma con el reloj a cero, y el PNG de «Alta calidad» también: con el efecto encendido saldrían con la tinta parada en el instante cero. Los bucles están probados con las cuentas, no con fotogramas exportados.
+- **Sin el veredicto de Moisés** (fase 4): ni el movimiento, ni la fuerza por defecto, ni el umbral de lo fino (2,5 a 5 px en pantalla).
+- **Super Riso con el efecto encendido: sin medir.** Está avisado de que la imagen cambia con cada paso de la tinta; en los equipos que afinan la imagen cuando nada se mueve, eso los hará afinar de nuevo a cada paso. Coste y aspecto, por mirar.
+- **Fluidez en la app viva con la cámara en marcha: sin medir** (lo medido es el render de un fotograma, alternando con y sin efecto). **iPad: sin probar.**
+- **Diorama y la mesa no llevan el efecto,** por contrato. Un dibujo con Tinta viva enviado al móvil se ve con la tinta quieta.
+- **Trazos que no se animan aunque sean Ink:** los toques de un solo punto y los que ya no conservan su contorno de Ink (no deberían existir; se pintan como siempre).
+
 ## «Espacio»: cada capa a su profundidad (v3.33.0): lo que queda
 
 Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md §6 «Depth positions».
