@@ -76,7 +76,7 @@ export const en: Dictionary = {
 	'topbar.video.max': 'Max',
 	'topbar.video.max.tooltip': 'The largest size this browser can record with this framing: {size} px',
 	'topbar.timelapse.unsupported': 'This browser cannot encode H.264 video: the timelapse is not available here.',
-	// CINEMA video rendered frame by frame (v3.29.9)
+	// CINEMA video rendered frame by frame
 	'topbar.video.hint': 'Rendered frame by frame: no dropped frames, at export quality',
 	'topbar.video.loops': 'Loops',
 	'topbar.video.quality': 'Quality',
@@ -184,7 +184,7 @@ export const en: Dictionary = {
 	'bottombar.draw.toolOptions.scaleProportional': 'Scale proportionally',
 	'bottombar.draw.toolOptions.scaleUnify': 'Unify thickness',
 
-	// Animation player (moved to topbar)
+	// Animation player
 	'topbar.anim.toggle':        'Animation mode',
 	'topbar.anim.play':          'Play',
 	'topbar.anim.pause':         'Pause',
@@ -236,6 +236,7 @@ export const en: Dictionary = {
 	'fx.texture.grain.tooltip': 'Grain',
 	'fx.texture.grunge.label': 'Grunge',
 	'fx.texture.grunge.tooltip': 'Grunge',
+	'fx.texture.grunge.loading': 'Downloading the Grunge texture…',
 	'fx.texture.riso.label': 'Riso',
 	'fx.texture.riso.tooltip': 'Riso',
 
@@ -313,7 +314,7 @@ export const en: Dictionary = {
 	'fx.superRiso.fullQuality': 'Always full quality',
 	'fx.superRiso.previewNotice': 'Demanding effect: on this device the live preview in motion runs at reduced resolution. Exports are always full quality.',
 	'fx.superRiso.noWebgl2': 'Super Riso needs WebGL2, which this browser or device does not support.',
-	// Stencil (v3.20.0)
+	// Stencil
 	'fx.superRiso.stencil.style.banksy': 'Banksy on cardboard',
 	'fx.superRiso.stencil.style.canvas': 'Clean canvas',
 	'fx.superRiso.stencil.style.wall': 'Portrait on a wall',
@@ -395,7 +396,7 @@ export const en: Dictionary = {
 	'fx.superRiso.stencil.fam.violet': 'Violets and blues',
 	'fx.superRiso.stencil.fam.green': 'Greens',
 	'fx.superRiso.stencil.fam.earth': 'Earths',
-	// Fotocopia (v3.19.0)
+	// Fotocopia
 	'fx.superRiso.technique': 'Technique',
 	'fx.superRiso.technique.riso': 'Riso',
 	'fx.superRiso.technique.xerox': 'Photocopy',
@@ -868,7 +869,7 @@ export const en: Dictionary = {
 	'toast.share.lost': 'The shared file did not arrive because Diorame was already open. Drop the file on this window to open it.',
 	'viewer.error.shared': 'The shared file did not arrive. Open it with the open button. Tap to dismiss.',
 
-	// "Send to phone" (v3.31.49)
+	// "Send to phone"
 	'viewer.send.button': 'Send to phone',
 	'viewer.send.qrAlt': 'QR code to open this drawing on another device',
 	'viewer.send.preparing': 'Preparing the drawing…',
@@ -911,7 +912,7 @@ export const en: Dictionary = {
 	'viewer.receive.example': 'See an example',
 	'viewer.receive.planB': 'You can also move the .dior file to this device and open it here.',
 
-	// «Ponerlo en la mesa» (v3.32.0)
+	// «Ponerlo en la mesa»
 	'viewer.table.button': 'Put it on your table',
 	'viewer.table.brief': 'On your table',
 	'viewer.table.windowTitle': 'Put it on your table · {name}',
@@ -1084,6 +1085,12 @@ export const en: Dictionary = {
 	'toast.save.successTitle': 'Project saved',
 	'toast.save.successDesc': '{filename}',
 	'toast.save.errorTitle': 'Failed to save',
+	'toast.autosave.failedTitle': 'Autosave is not working',
+	'toast.autosave.failedDesc': 'Save your drawing to a file so you don’t lose your changes',
+	'toast.grunge.failedTitle': 'Grunge could not be downloaded',
+	'toast.grunge.failedDesc': 'Check your connection. It will try again by itself.',
+	'toast.export.grungeMissingTitle': 'Export canceled',
+	'toast.export.grungeMissingDesc': 'The Grunge texture is missing and the file would come out without the effect. Check your connection.',
 	'toast.superRiso.opening': 'Opening in Super Riso Lab…',
 	'toast.superRiso.openingDesc': 'Your scene opens in another tab',
 	'toast.superRiso.opened': 'Opened in Super Riso',

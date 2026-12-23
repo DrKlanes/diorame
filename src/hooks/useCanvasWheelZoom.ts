@@ -4,11 +4,10 @@ import { isFlatView } from '../utils/flatView';
 import type { Action } from '../types/strataActions';
 
 /**
- * Wheel zoom of the main canvas (extracted from StrataCanvas.tsx, refactor phase 6, v3.26.49):
+ * Wheel zoom of the main canvas:
  * in DRAW, zoom about the cursor with the world-space pan clamp; in CINEMA orbit, the view zoom
  * offset. A native non-passive listener because React's onWheel is passive and could not
- * preventDefault the page scroll. StrataCanvas calls it at the same point the inline effect sat,
- * so effect order is unchanged.
+ * preventDefault the page scroll.
  */
 export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
 	canvasRef: RefObject<HTMLCanvasElement>;
@@ -16,14 +15,13 @@ export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
 	dispatch: Dispatch<Action>;
 	MAX_PAN: number;
 }): void {
-	// Wheel Listener for Zoom
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
 
 		const onWheel = (e: WheelEvent) => {
 			// Support wheel zoom in both Drawing mode and Orbit (Free View) mode
-			// The flat view (v3.26.74) zooms as in DRAW: it falls through to the drawing-mode branch.
+			// The flat view zooms as in DRAW: it falls through to the drawing-mode branch.
 			if (state.mode !== 'drawing' && !isFlatView(state) && !(state.mode === 'cinematic' && state.cinematicType === 'orbit')) return;
 			e.preventDefault();
 
@@ -35,7 +33,6 @@ export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
 				return;
 			}
 
-			// Drawing mode zoom
 			const rect = canvas.getBoundingClientRect();
 			const cx = rect.width / 2;
 			const cy = rect.height / 2;
@@ -52,7 +49,7 @@ export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
 			let newPanX = screenX - ((screenX - currentPan.x) / currentZoom) * newZoom;
 			let newPanY = screenY - ((screenY - currentPan.y) / currentZoom) * newZoom;
 
-			// World-space clamp (v3.25.5): the view centre stays within ±MAX_PAN world units at any zoom.
+			// World-space clamp: the view centre stays within ±MAX_PAN world units at any zoom.
 			newPanX = Math.max(-MAX_PAN * newZoom, Math.min(MAX_PAN * newZoom, newPanX));
 			newPanY = Math.max(-MAX_PAN * newZoom, Math.min(MAX_PAN * newZoom, newPanY));
 
@@ -64,5 +61,6 @@ export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
 
 		canvas.addEventListener('wheel', onWheel, { passive: false });
 		return () => canvas.removeEventListener('wheel', onWheel);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- the canvas ref and MAX_PAN never change; from `state`, only the fields read here
 	}, [state.mode, state.cinematicType, state.drawingZoom, state.drawingPan, state.viewZoomOffset, dispatch]);
 }

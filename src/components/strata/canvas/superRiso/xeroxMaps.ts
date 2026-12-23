@@ -7,10 +7,10 @@
 //   export   computed synchronously from the export frame, every frame (GIF / sequence included).
 //   live     computed at once when what they depend on changes (markers, mode, gaps, seed); otherwise the last result
 //            is reused and refreshed at most every THROTTLE_MS, only if the image changed, from a copy of the frame.
-//            v3.29.4: that refresh is computed in a worker (xeroxMaps.worker.ts, same core: xeroxMapsCore.ts); up to v3.29.3
-//            it ran in an idle callback on the main thread, 65–117 ms each ~300 ms in motion on desktop (340 ms with the CPU
-//            ×4): Fotocopia stuttered with the camera moving. The main thread only reads the small copy (getImageData) and
-//            puts the result into canvases. ?srdebug=1&srmapsync=1: the old main-thread refresh, to compare.
+//            That refresh is computed in a worker (xeroxMaps.worker.ts, same core: xeroxMapsCore.ts): on
+//            the main thread it takes 65–117 ms each ~300 ms in motion on desktop (340 ms with the CPU ×4), and Fotocopia
+//            stutters with the camera moving. The main thread only reads the small copy (getImageData) and
+//            puts the result into canvases. ?srdebug=1&srmapsync=1: refresh on the main thread, to compare.
 //            Colour itself is identified in the XID shader each frame: only orientation and gaps lag.
 // version(): bumps with every new live result; frame.ts puts it in the key so held / refined frames pick it up.
 
@@ -64,9 +64,9 @@ function inWorker(px: Pixels, w: number, h: number, o: MapOpts): Promise<Reply> 
 
 /** srdebug overlay (perfOverlay.ts): main-thread ms of each live refresh, worker ms, and when each one finished. */
 export const mapsStats = { main: [] as number[], worker: [] as number[], at: [] as number[], mode: () => workerOk ? (bitmapOk ? 'worker, lectura en el worker' : 'worker') : 'hilo principal' };
-// v3.29.5: the worker also READS the copy (an ImageBitmap of the stage drawn on its OffscreenCanvas): on the iPad (v3.29.4) the main
+// The worker also READS the copy (an ImageBitmap of the stage drawn on its OffscreenCanvas): on the iPad the main
 // thread still paid 33–39 ms per refresh, mostly getImageData waiting for the GPU. A worker without OffscreenCanvas 2D answers
-// noOffscreen and the next refreshes read on the main thread again (v3.29.4).
+// noOffscreen and the next refreshes read on the main thread again.
 let bitmapOk = typeof createImageBitmap === 'function' && typeof OffscreenCanvas !== 'undefined';
 const note = (arr: number[], v: number) => { arr.push(v); if (arr.length > 60) arr.shift(); };
 

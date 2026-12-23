@@ -1,4 +1,4 @@
-// What a .dior may say, field by field (v3.31.50): LOAD_PROJECT reads files that can come from someone else («Enviar al
+// What a .dior may say, field by field: LOAD_PROJECT reads files that can come from someone else («Enviar al
 // móvil», «Compartir → Diorame»). Anything Diorame itself ever wrote passes through untouched.
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 

@@ -1,7 +1,7 @@
 import type { AppState } from '../../../types/strataTypes';
 import type { OrbitState } from './cinematicCamera';
 
-// «Grabar toma» of the Órbita camera (v3.31.0): while the artist moves the camera and adjusts the scene, this records what the
+// «Grabar toma» of the Órbita camera: while the artist moves the camera and adjusts the scene, this records what the
 // live view shows — the orbit pose after its smoothing, and the app state of each frame — with no pixels. At the end the take
 // goes to the CINEMA video (cinemaVideo.ts), which renders it frame by frame at export quality: no cursor, no UI, no dropped
 // frames. Only reads the live refs (StrataCanvas registers them); never writes them, never touches the render loop.

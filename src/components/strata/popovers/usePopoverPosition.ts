@@ -33,7 +33,6 @@ export function usePopoverPosition(
 		const popoverHeight = popoverRef.current?.offsetHeight ?? ESTIMATED_HEIGHT;
 		const popoverWidth  = popoverRef.current?.offsetWidth  ?? 240;
 
-		// Resolve placement
 		let resolvedPlacement: 'top' | 'bottom';
 		if (placement === 'auto') {
 			const spaceBelow = window.innerHeight - anchorRect.bottom;
@@ -45,12 +44,10 @@ export function usePopoverPosition(
 			resolvedPlacement = placement;
 		}
 
-		// Calculate top
 		const top = resolvedPlacement === 'bottom'
 			? anchorRect.bottom + offset
 			: anchorRect.top - offset - popoverHeight;
 
-		// Calculate left based on align
 		let left: number;
 		if (align === 'center') {
 			left = anchorRect.left + anchorRect.width / 2 - popoverWidth / 2;
@@ -60,7 +57,6 @@ export function usePopoverPosition(
 			left = anchorRect.left;
 		}
 
-		// Clamp to viewport
 		left = Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - popoverWidth - VIEWPORT_MARGIN));
 
 		setPosition({ top, left, resolvedPlacement });

@@ -1,4 +1,4 @@
-// Phone viewer spike (v3.31.6): the page behind ?tilt=1. Not a product screen: an instrument to answer, on a real phone,
+// Phone viewer spike: the page behind ?tilt=1. Not a product screen: an instrument to answer, on a real phone,
 // whether tilting it feels like looking into a box (docs/mobile-parallax-investigacion.md §12, phase 0). It mounts
 // outside the editor (no StrataProvider: it never touches the autosave), bakes the example scene and moves it with the
 // motion sensor, or with a drag where there is none. Every knob comes from the URL; the HUD shows what to report back.
@@ -122,7 +122,7 @@ export default function TiltSpike() {
 		// Tilting far makes Android turn the screen, which re-lays the scene mid-gesture. Chrome only locks the
 		// orientation in full screen; where either is missing (iPhone) the page stays as it is.
 		// Not on iPhone / iPad: Safari cannot lock the orientation, and going full screen there hid the permission
-		// dialog (the request stayed pending until leaving full screen; Moisés' iPad, v3.31.8).
+		// dialog (the request stayed pending until leaving full screen; Moisés' iPad).
 		const type = window.screen.orientation?.type;
 		const lockTo = (window.screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock;
 		const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

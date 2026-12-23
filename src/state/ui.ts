@@ -1,10 +1,9 @@
 // The app around the drawing: the welcome modal and the onboarding, sounds (the preference is persisted by
 // soundManager), hiding the UI, dark mode (saved with the project, so it dirties it), and the export request the
-// canvas answers. No undo step. Out of StrataContext.tsx (v3.26.36, refactor phase 3B), moved as it was.
+// canvas answers. No undo step.
 import { setSoundsEnabled as setSoundsManagerEnabled, persistSoundsPreference, playSound } from '../utils/soundManager';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function toggleWelcomeModal(state: AppState): AppState {
 	return { ...state, isWelcomeModalOpen: !state.isWelcomeModalOpen };

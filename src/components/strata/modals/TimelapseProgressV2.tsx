@@ -1,11 +1,11 @@
 import React, { useSyncExternalStore } from 'react';
-import { DiModal } from './index';
+import { DiModal } from './DiModal';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { timelapseProgress } from '../canvas/timelapseProgress';
 
-// ── TimelapseProgressV2 (v3.25.19) ────────────────────────────────────────────
+// ── TimelapseProgressV2 ────────────────────────────────────────────
 // Real progress of «Timelapse (vídeo)»: work done (%), frames done / total, time left, and Cancel (a visible button: on a tablet
 // there is no Esc). The backdrop does not close it and Esc does nothing: an accidental tap must not throw away a
 // minute of encoding.
@@ -20,7 +20,7 @@ export function TimelapseProgressV2({ open, dark }: TimelapseProgressV2Props) {
 	const progress = useSyncExternalStore(timelapseProgress.subscribe, timelapseProgress.get);
 	const done = progress?.done ?? 0;
 	const total = progress?.total ?? 0;
-	// v3.25.20: bar and time left from the engine's work model (shapes rendered), not from the frame count.
+	// Bar and time left from the engine's work model (shapes rendered), not from the frame count.
 	const pct = Math.floor((progress?.fraction ?? 0) * 100);
 	const leftS = progress?.etaMs != null && done < total ? Math.max(1, Math.ceil(progress.etaMs / 1000)) : null;
 	const muted = dk(dark, T.muted, T.textDarkMuted) as string;

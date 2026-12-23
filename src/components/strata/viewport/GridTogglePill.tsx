@@ -1,4 +1,3 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';
 import { useTheme } from '../../../design-system/useTheme';
@@ -19,7 +18,7 @@ export function GridTogglePill() {
 	return (
 		<DiActionButton
 			name="guide"
-			onClick={() => dispatch({ type: 'TOGGLE_GRID' } as any)}
+			onClick={() => dispatch({ type: 'TOGGLE_GRID' })}
 			dark={dark}
 			active={state.gridEnabled}
 			activeStyle="wash"

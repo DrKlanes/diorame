@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { DiPill, DiVSep, DiActionButton } from '../../../design-system';
 import { T, RADIUS, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
@@ -56,7 +56,7 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 				<DiVSep dark={dark} />
 
 				<DiActionButton name="new"  onClick={handleNew}         dark={dark} tooltip={t('topbar.file.new')} />
-				{/* Open = the gallery panel (v3.27.0); the classic picker is its «Abrir archivo…» */}
+				{/* Open = the gallery panel; the classic picker is its «Abrir archivo…» */}
 				<DiActionButton name="open" onClick={() => setGalleryOpen(true)} dark={dark} tooltip={t('topbar.file.open')} shortcut="Ctrl+O" />
 				{/* Split button: Save + menu are one control */}
 				<div ref={saveMenuRef} style={{ display: 'flex', alignItems: 'center', height: 30, borderRadius: RADIUS.iconBtn, boxShadow: `inset 0 0 0 1px ${dk(dark, T.border, T.borderDark)}` }}>

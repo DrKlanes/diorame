@@ -1,4 +1,4 @@
-// «The layer has visible ink» (v3.27.9): what Draw Inside and Draw Behind need to paint on. Not «has shapes»: a layer
+// «The layer has visible ink»: what Draw Inside and Draw Behind need to paint on. Not «has shapes»: a layer
 // whose every stroke was erased keeps its shapes (the erasers are shapes too) and shows nothing.
 // Without erasers the answer is free (its shapes ARE the ink). With them, one reduced paint of the layer decides it,
 // and the answer is cached per layer: it is asked only when the layer's shapes change (a stroke, undo / redo, a layer

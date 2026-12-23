@@ -1,5 +1,5 @@
-// The diorama viewer's gestures (v3.31.15): one finger looks, two frame. Pointer events only, no React.
-// A mouse (v3.31.43) looks by moving, with no button pressed, and frames by dragging: it has no second finger. Only where
+// The diorama viewer's gestures: one finger looks, two frame. Pointer events only, no React.
+// A mouse looks by moving, with no button pressed, and frames by dragging: it has no second finger. Only where
 // the host says so (`mouseLooks`: a computer without a touch screen); elsewhere a mouse is one more finger, as before.
 
 export type ViewerFraming = { zoom: number; x: number; y: number };

@@ -15,7 +15,7 @@ interface ToolOptionsPanelProps {
 export function ToolOptionsPanel({ dark }: ToolOptionsPanelProps) {
 	const { state, dispatch } = useStrata();
 	const { t, language } = useTranslation();
-	// «Mixto» (v3.26.23): the active layer holds brush strokes of more than one thickness.
+	// «Mixto»: the active layer holds brush strokes of more than one thickness.
 	const range = useMemo(() => layerThicknessRange(state.shapes, state.currentLayerIndex), [state.shapes, state.currentLayerIndex]);
 
 	if (state.mode !== 'drawing') return null;
@@ -26,7 +26,7 @@ export function ToolOptionsPanel({ dark }: ToolOptionsPanelProps) {
 	const labelColor = dk(dark, T.muted, T.textDarkMuted) as string;
 	const trackBg = dk(dark, T.border, T.trackDark) as string;
 	const isMixed = !!range?.mixed;
-	// Proportional scale (v3.26.25): on a «Mixto» layer with the lock closed, the slider multiplies every
+	// Proportional scale: on a «Mixto» layer with the lock closed, the slider multiplies every
 	// stroke by k instead of unifying them. A gesture already open stays proportional to its end, even if
 	// the layer stops reading as mixed halfway (two strokes that round to the same number when small).
 	const gesture = state.brushScaleGesture;
@@ -102,13 +102,13 @@ export function ToolOptionsPanel({ dark }: ToolOptionsPanelProps) {
 				// One undo step per gesture: the NATIVE change event is the end of the gesture for
 				// mouse, touch, pen and keyboard alike (React's onChange fires per tick). pointerup
 				// alone missed the keyboard, and an uncommitted restyle slipped into the next
-				// stroke's snapshot — undoing that stroke reverted the thickness (v3.26.3).
+				// stroke's snapshot — undoing that stroke reverted the thickness.
 				// A second commit is a no-op.
 				ref={(el) => { if (el) el.onchange = () => dispatch({ type: 'COMMIT_BRUSH_THICKNESS' }); }}
 				onPointerUp={() => dispatch({ type: 'COMMIT_BRUSH_THICKNESS' })}
 				style={{
 					width: 80,
-					height: 36,   // the track is drawn 3 px high; the rest is for the finger (v3.32.8)
+					height: 36,   // the track is drawn 3 px high; the rest is for the finger
 					appearance: 'none',
 					WebkitAppearance: 'none',
 					// Mixed: the layer's range, min to max, as a soft band on the track.

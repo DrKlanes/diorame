@@ -32,10 +32,6 @@ export function setSoundsEnabled(enabled: boolean): void {
 	soundsEnabled = enabled;
 }
 
-export function getSoundsEnabled(): boolean {
-	return soundsEnabled;
-}
-
 function pickVariant(type: SoundType, count: number): number {
 	if (count === 1) return 0;
 
@@ -110,7 +106,6 @@ export function playSound(type: SoundType): void {
 			});
 		}
 	} catch {
-		// Silenciar
 	}
 }
 
@@ -132,6 +127,5 @@ export function persistSoundsPreference(enabled: boolean): void {
 	try {
 		localStorage.setItem(STORAGE_KEY, String(enabled));
 	} catch {
-		// Silenciar
 	}
 }

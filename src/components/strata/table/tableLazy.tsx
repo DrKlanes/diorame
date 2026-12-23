@@ -1,4 +1,4 @@
-// The table in a chunk of its own, loaded when it is asked for (v3.32.0). One that cannot be loaded (Diorame was updated with
+// The table in a chunk of its own, loaded when it is asked for. One that cannot be loaded (Diorame was updated with
 // this tab open, or there is no network) says so and offers to reload, as «Enviar al móvil» does (send/sendLazy.tsx).
 import { lazy, Suspense, type ComponentType } from 'react';
 import { SendUnavailable } from '../send/sendLazy';

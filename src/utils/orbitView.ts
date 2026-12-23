@@ -1,4 +1,4 @@
-// The pose of CINEMA's Órbita camera as a project keeps it (v3.31.36). The live pose is a ref of StrataCanvas that the
+// The pose of CINEMA's Órbita camera as a project keeps it. The live pose is a ref of StrataCanvas that the
 // gestures write and the render loop smooths (cinematicCamera.ts); until now nothing saved it, so a drawing opened with
 // the pose of the session, or the resting one, whatever it was saved with. Pure, except the stage holder at the end.
 import { frameOnStage, stageFitView } from './formatGate';
@@ -47,13 +47,13 @@ export function orbitPivotShift(cam: { x: number; y: number }, poi: { x: number;
 
 /**
  * The part of the scene CINEMA showed: its size, and its centre from the stage's, in logical px (= projection units).
- * v3.31.41: `live`, saved with CINEMA on screen (not while drawing); `seen`, saved in «Plana», the rectangle of the
+ * `live`, saved with CINEMA on screen (not while drawing); `seen`, saved in «Plana», the rectangle of the
  * drawing its camera showed there, in the frame's plane.
  */
 export type CinemaWindow = { w: number; h: number; x: number; y: number; live?: boolean; seen?: Rect | null };
 
 /**
- * How the viewer frames a drawing left in any other 3D preset (v3.31.41): they all move around, or fly from, the camera
+ * How the viewer frames a drawing left in any other 3D preset: they all move around, or fly from, the camera
  * that looks at the scene head-on (cinematicCamera.ts: Zoom stays on it; Arc, Crane and Truck swing around it), and from
  * there CINEMA draws stage centre + (world − camera) × scale, the viewer's own projection. So: that camera, and the
  * window CINEMA showed. The presets that fly through the layers have no framing of their own: they open on this one too.

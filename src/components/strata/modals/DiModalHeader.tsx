@@ -1,4 +1,3 @@
-import React from 'react';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useDiModalContext } from './DiModalContext';
 import { DiModalCloseButton } from './DiModalCloseButton';

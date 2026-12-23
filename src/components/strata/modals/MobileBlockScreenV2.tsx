@@ -1,6 +1,6 @@
 import React from 'react';
-import logoImg from 'figma:asset/logo-symbol-ui.png';
-import { toast } from 'sonner@2.0.3';
+import logoImg from '../../../assets/logo-symbol-ui.png';
+import { toast } from 'sonner';
 import { Ico } from '../../../design-system';
 import { DiButton } from '../../../design-system/DiButton';
 import { T, TYPE, RADIUS } from '../../../design-system/tokens';
@@ -12,7 +12,7 @@ import { analytics } from '../../../analytics/analytics';
 import { PRESENTATION_URL } from '../../../constants/videos';
 import { PrivacyNotice } from './PrivacyNotice';
 
-// The diorama viewer (v3.31.15): what a phone CAN do with a .dior. Its own chunk, fetched on the tap.
+// The diorama viewer: what a phone CAN do with a .dior. Its own chunk, fetched on the tap.
 const DioramaViewer = React.lazy(() => import('../viewer/DioramaViewer'));
 
 // Same pill geometry as the DiModal *ActionLg buttons (Welcome): RADIUS.pill, 44px, 18px padding, 13/600.
@@ -62,7 +62,7 @@ const THEME_CSS = `
 // ── MobileBlockScreenV2 ───────────────────────────────────────────────────────
 // No props — terminal component. Renders before ThemeProvider.
 // Uses prefers-color-scheme CSS for theming; no framer-motion.
-// CTAs (v3.26.0): send the link to a tablet/desktop (Web Share, clipboard fallback), watch the video, open the landing.
+// CTAs: send the link to a tablet/desktop (Web Share, clipboard fallback), watch the video, open the landing.
 // Wrapped by LanguageProvider in main.tsx → useTranslation is available even on mobile path.
 
 export function MobileBlockScreenV2() {
@@ -120,7 +120,6 @@ export function MobileBlockScreenV2() {
 						}}
 					/>
 
-					{/* Wordmark */}
 					<div style={{
 						fontFamily:    "'Manrope', sans-serif",
 						fontWeight:    700,
@@ -137,7 +136,6 @@ export function MobileBlockScreenV2() {
 						<Ico name="monitor" size={52} color={T.purple} />
 					</div>
 
-					{/* Primary message */}
 					<p style={{
 						margin:     0,
 						fontFamily: "'Manrope', sans-serif",
@@ -148,7 +146,6 @@ export function MobileBlockScreenV2() {
 						{t('modal.mobile.primary')}
 					</p>
 
-					{/* Secondary message */}
 					<p
 						className="mbs-muted"
 						style={{
@@ -163,7 +160,6 @@ export function MobileBlockScreenV2() {
 						{t('modal.mobile.secondary')}
 					</p>
 
-					{/* Actions */}
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 320, marginTop: 28 }}>
 						<DiButton variant="brand" className="w-full h-11 px-[18px] has-[>svg]:px-[18px] scale-100 hover:scale-100 hover:bg-[#9a0ff9] hover:opacity-90" style={{ ...CTA_STYLE, height: 56 }} onClick={() => setViewing(true)}>
 							<Ico name="view-mode" size={18} />

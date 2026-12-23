@@ -8,12 +8,9 @@ import { twoTouchMetrics, threeTouchCenter, hasTapMoved, canStartPinch, tapGestu
  * The touch handlers of the canvas: two-finger tap (undo), three-finger tap (redo) and pinch in
  * DRAW; pan, rotate and pinch in CINEMA orbit.
  *
- * Moved out of StrataCanvas (handlers sprint, v3.26.61). The four handlers below are the text
- * that was written inside the component, character for character — same branches, same order of
- * ref writes and dispatches. What they closed over arrives in `env` (canvas/handlerEnv.ts): the
- * state of the render that created them and the component's refs, read at event time as before.
- * StrataCanvas calls this once per render, where the handlers were defined, and binds the four
- * functions to the same canvas props. No effect and no listener is registered here.
+ * What they read from the component arrives in `env` (canvas/handlerEnv.ts): the state of the render that
+ * created them and the component's refs, read at event time. StrataCanvas calls this once per render and
+ * binds them to the canvas props. No effect and no listener is registered here.
  *
  * Maths and thresholds: canvas/touchGestures.ts. A pinch whose centre stays still is read as a
  * two-finger tap — current behaviour, pinned by tests/handlers.characterization.test.ts.
@@ -23,7 +20,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 
 	const handleTouchStart = (e: React.TouchEvent) => {
 		if (state.textSession.isActive) return;
-		// Support both drawing mode and orbit (free view) mode; the flat view (v3.26.74) takes DRAW's gestures.
+		// Support both drawing mode and orbit (free view) mode; the flat view takes DRAW's gestures.
 		if (state.mode === 'drawing' || isFlatView(state)) {
 			// Protect Pen Drawing: If we are already drawing with a pen, ignore touch gestures (palm rejection)
 			if (isDrawingRef.current && drawingPointerTypeRef.current === 'pen') return;
@@ -48,7 +45,6 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 				// gesture cancels it for the same reason it cancels the drag above — this
 				// was never the tap the table thought it was.
 				pendingDeselectRef.current = false;
-				// Maths extracted to canvas/touchGestures.ts
 				const { dist, cx, cy } = twoTouchMetrics(e.touches[0], e.touches[1]);
 				drawingPointerTypeRef.current = null; // Clear to prevent orphan touch strokes
 				gestureRef.current = {
@@ -118,7 +114,6 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 	const handleTouchMove = (e: React.TouchEvent) => {
 		if (state.mode === 'drawing' || isFlatView(state)) {
 			if (e.touches.length === 2) {
-				// Thresholds and pinch maths extracted to canvas/touchGestures.ts
 				if (!gestureRef.current.tapMoved) {
 					const { cx, cy } = twoTouchMetrics(e.touches[0], e.touches[1]);
 					if (hasTapMoved(gestureRef.current.startCenter, cx, cy)) {
@@ -153,7 +148,6 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 			e.preventDefault();
 
 			if (e.touches.length === 1) {
-				// Single touch: Pan camera (maths extracted to canvas/touchGestures.ts)
 				const pan = orbitTouchPan(gestureRef.current, e.touches[0]);
 				orbitRef.current.panOffsetX = pan.panOffsetX;
 				orbitRef.current.panOffsetY = pan.panOffsetY;
@@ -166,7 +160,6 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 				orbitRef.current.targetAzimuth = rotation.targetAzimuth;
 				orbitRef.current.targetElevation = rotation.targetElevation;
 
-				// Pinch zoom
 				if (gestureRef.current.isPinching && gestureRef.current.startDist > 0) {
 					dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: orbitPinchZoomOffset(gestureRef.current, dist) });
 				}
@@ -179,7 +172,6 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 			if (e.touches.length === 0) {
 				const { tapMoved, tapStartTime, tapTouchCount } = gestureRef.current;
 				if (!tapMoved && !state.textSession.isActive) {
-					// Decision extracted to canvas/touchGestures.ts
 					const tap = tapGestureAction(tapTouchCount, Date.now() - tapStartTime);
 					if (tap === 'UNDO') {
 						gestureRef.current.tapStartTime = 0;
@@ -222,7 +214,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 		}
 	};
 
-	const handleTouchCancel = (e: React.TouchEvent) => {
+	const handleTouchCancel = () => {
 		pinchEndTimestampRef.current = Date.now();
 		gestureRef.current.isPinching = false;
 		gestureRef.current.isOrbitTouch = false;

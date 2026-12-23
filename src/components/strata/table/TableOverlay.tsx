@@ -30,7 +30,7 @@ export const TableOverlay = forwardRef<HTMLDivElement, Props>(function TableOver
 	const { t, language } = useTranslation();
 	const [fxOpen, setFxOpen] = useState(false), [more, setMore] = useState(false), [read, setRead] = useState(false);
 	const inner = useRef<HTMLDivElement>(null), short = useShortWindow(inner);
-	// Said once each time the camera opens, and the menu stays as it was left (v3.32.5): a phone gets lost for a moment often.
+	// Said once each time the camera opens, and the menu stays as it was left: a phone gets lost for a moment often.
 	const saying = useRef(0);
 	useEffect(() => { if (shown && hint === 'on') saying.current ||= window.setTimeout(() => setRead(true), READ_MS); }, [shown, hint]);
 	useEffect(() => {

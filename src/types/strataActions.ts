@@ -1,10 +1,10 @@
-// The reducer's action union, and the payload LOAD_PROJECT reads. Out of StrataContext.tsx (v3.26.13,
-// refactor phase 2c). Types only: nothing in this file exists at runtime.
+// The reducer's action union, and the payload LOAD_PROJECT reads. Types only: nothing in this file exists at runtime.
 import type {
 	Shape, LayerTransform, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
 	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
 	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle, ImageAsset, Point, OrbitView,
 } from './strataTypes';
+import type { SavedFields } from '../utils/diorPayload';
 import type { SuperRisoPatch } from '../constants/superRiso';
 
 // LOAD_PROJECT's payload is JSON.parse() of a saved .dior file (or an
@@ -29,6 +29,8 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 	tool?: ToolType | 'line';  // pre-rename tool value
 	lineMode?: BrushMode;      // pre-rename key for brushMode
 	currentLineThickness?: number; // pre-rename key for currentBrushThickness
+	meta?: unknown;            // .dior v2: projectMeta under its name in the file
+	cinemaFormat?: unknown;    // CINEMA's frame: otherFormat under its name in the file
 };
 
 export type Action =
@@ -124,7 +126,7 @@ export type Action =
 	| { type: 'FLIP_LAYER'; payload: { layerIndex: number; direction: 'horizontal' | 'vertical'; centerX: number; centerY: number } }
 	| { type: 'TOGGLE_PALETTE_APPLY_TO_ALL' }
 	| { type: 'MARK_CLEAN' }
-	| { type: 'PROJECT_SAVED'; payload: ProjectMeta }
+	| { type: 'PROJECT_SAVED'; payload: ProjectMeta; saved?: SavedFields } // saved: what the file holds; without it, the drawing as it is now
 	| { type: 'DUPLICATE_PROJECT'; payload: { projectName: string } }
 	| { type: 'SET_SOUNDS_ENABLED'; payload: boolean }
 	| { type: 'TOGGLE_ANIMATION_MODE' }

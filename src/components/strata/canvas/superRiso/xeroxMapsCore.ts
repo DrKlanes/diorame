@@ -1,7 +1,7 @@
-// Super Riso · Fotocopia — the zone maps' arithmetic, without the DOM (v3.29.4): xeroxMaps.ts reads the pixels and makes the
+// Super Riso · Fotocopia — the zone maps' arithmetic, without the DOM: xeroxMaps.ts reads the pixels and makes the
 // canvases; this runs on the main thread (exports, the first live map) or in xeroxMaps.worker.ts (live refreshes in motion).
-// The body is the lab's regionMaps ported 1:1 (v3.26.104 / Lab v23.18), moved here unchanged except for its inputs and outputs:
-// RGBA arrays instead of ImageData / canvases. Same code in both threads: the same bytes (checked against v3.29.3).
+// The body is the lab's regionMaps ported 1:1 (Lab v23.18), unchanged except for its inputs and outputs:
+// RGBA arrays instead of ImageData / canvases. Same code in both threads: the same bytes.
 
 import { oklab, hex2rgb, rng, type RGB } from './inks';
 
@@ -18,7 +18,7 @@ export const mapSize = (W0: number, H0: number, fill: boolean): [number, number]
 	return [Math.max(8, Math.round(W0 * sc)), Math.max(8, Math.round(H0 * sc))];
 };
 
-/** oklab of the byte colour (r, g, b), memoised for one map (v3.31.0): a drawing has few colours and the CINEMA video computes
+/** oklab of the byte colour (r, g, b), memoised for one map: a drawing has few colours and the CINEMA video computes
  *  the map on every frame. The same function on the same bytes: the same doubles. */
 const oklabMemo = () => {
 	const cache = new Map<number, RGB>(); let lastKey = -1, last: RGB = [0, 0, 0];

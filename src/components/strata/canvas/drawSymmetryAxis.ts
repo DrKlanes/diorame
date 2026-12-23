@@ -16,9 +16,9 @@ export const drawSymmetryAxis = (
 	panX: number,
 ): void => {
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
-	ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)'; // Subtle blue
+	ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)';
 	ctx.lineWidth = 1;
-	ctx.setLineDash([5, 5]); // Dashed line
+	ctx.setLineDash([5, 5]);
 
 	// Center line accounting for pan
 	const centerX = (w / 2) + panX;
@@ -27,5 +27,5 @@ export const drawSymmetryAxis = (
 	ctx.moveTo(centerX, 0);
 	ctx.lineTo(centerX, h);
 	ctx.stroke();
-	ctx.setLineDash([]); // Reset line dash
+	ctx.setLineDash([]);
 };

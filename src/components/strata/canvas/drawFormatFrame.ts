@@ -1,7 +1,7 @@
 import type { Rect } from '../../../utils/formatFrame';
 
 /**
- * DRAW format guide (v3.25.5): dims what falls outside the frame and outlines it. Live overlay only —
+ * DRAW format guide: dims what falls outside the frame and outlines it. Live overlay only —
  * renderFrame calls it inside the !skipCinematicOverlays block, so no export or re-render ever carries it.
  *
  * `rect` is the frame already in the active layer's plane (frameInView, utils/formatFrame.ts), where the DRAW

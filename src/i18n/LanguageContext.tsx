@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 import type { Language, LanguageContextValue } from './types';
 import { getInitialLanguage, persistLanguage } from './detectLanguage';
 

@@ -13,7 +13,7 @@ const TITLE: Readonly<Record<SuperRisoSettings['technique'], string>> = {
 };
 
 // Super Riso — while a technique compiles for the first time in this browser (canvas/superRiso/preparing.ts; Lab v23.31), CINEMA
-// keeps painting without the effect and the canvas wait covers it (v3.26.116; a toast until the candidate was reviewed). Only while
+// keeps painting without the effect and the canvas wait covers it (a toast until the candidate was reviewed). Only while
 // the effect would really be on screen: Super Riso on, FX on, CINEMA. Turning it off or leaving CINEMA removes the veil at once.
 export function SuperRisoPreparing() {
 	const { state } = useStrata();

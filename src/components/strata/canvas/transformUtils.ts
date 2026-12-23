@@ -63,7 +63,6 @@ const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: numbe
 		// An imported picture paints its real pixels (its transparent margins do not count as ink); until it is decoded,
 		// its quad below stands in for it.
 	} else if (localPoints.length > 0) {
-		// Stroke rendering
 		if (s.isEraser) {
 			tempCtx.globalCompositeOperation = 'destination-out';
 			tempCtx.fillStyle = '#000000';
@@ -93,7 +92,7 @@ const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: numbe
 const BOUNDS_MAX_AREA = 4096 * 4096;
 const BOUNDS_MAX_SIDE = 32767;
 
-// A quick measure (the box of the whole scene, v3.31.72) reads at most this many pixels per layer: ~1 px in 1000 of its side.
+// A quick measure (the box of the whole scene) reads at most this many pixels per layer: ~1 px in 1000 of its side.
 const QUICK_MAX_AREA = 1024 * 1024;
 
 const boxOf = (minX: number, minY: number, maxX: number, maxY: number) => ({

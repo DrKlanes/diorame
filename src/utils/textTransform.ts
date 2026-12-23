@@ -50,7 +50,7 @@ export const bakeTextTransform = (
 };
 
 /**
- * The text props after FLIP_LAYER: a true reflection (v3.17.56), glyphs mirrored like any drawing
+ * The text props after FLIP_LAYER: a true reflection, glyphs mirrored like any drawing
  * on the layer, so a drawInside shape inside the text still fits. Alignment stays: the matrix
  * mirrors the whole block. Texts flipped the old way (rotation negated, align swapped) are data
  * like any other and open unchanged.

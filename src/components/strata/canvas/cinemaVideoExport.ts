@@ -1,4 +1,4 @@
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
@@ -21,13 +21,13 @@ type TFunction = (key: string, params?: TranslationParams) => string;
 /** What the menu chose (CinemaVideoSection): set before REQUEST_EXPORT 'video', consumed by the export. */
 export type CinemaVideoRequest = {
 	long: number; fps: number; duration: number; loops: number; start: VideoStart; framing: VideoFraming; quality: VideoQuality;
-	/** Pixel art (v3.30.11): the clip is the view (or the frame) × this whole factor, not `long`. */
+	/** Pixel art: the clip is the view (or the frame) × this whole factor, not `long`. */
 	pixelFactor?: number;
-	/** «Grabar toma» (v3.31.0, orbitTake.ts): the artist's take; the clip lasts the take. */
+	/** «Grabar toma» (orbitTake.ts): the artist's take; the clip lasts the take. */
 	take?: OrbitTake;
 };
 
-/** Flat view with a frame (v3.29.16): the clip is the Formato frame or the view, like the PNG's «Encuadre». */
+/** Flat view with a frame: the clip is the Formato frame or the view, like the PNG's «Encuadre». */
 export type VideoFraming = 'format' | 'view';
 
 let _next: CinemaVideoRequest | null = null;
@@ -37,7 +37,7 @@ export function setNextCinemaVideo(request: CinemaVideoRequest): void {
 }
 
 /**
- * «Vídeo» of CINEMA (v3.29.9): the clip rendered frame by frame (cinemaVideo.ts) into an MP4, with the progress modal of the
+ * «Vídeo» of CINEMA: the clip rendered frame by frame (cinemaVideo.ts) into an MP4, with the progress modal of the
  * timelapse (kind 'video') and the screen kept awake. Whatever happens — done, canceled, failed — the lock is released, the
  * progress closes and onFinish runs. `missedSuperRiso`: Super Riso failed on a frame → no file (SuperRisoHealth says why).
  */

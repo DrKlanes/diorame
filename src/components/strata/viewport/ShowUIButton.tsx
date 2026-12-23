@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';

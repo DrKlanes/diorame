@@ -2,7 +2,8 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useStrata, BASE_DEPTH_STEP } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
@@ -34,7 +35,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 	const isEmpty = !state.shapes.some(s => s.zIndex === zIndex && !s.isEraser);
 	const isActive = index === state.currentLayerIndex;
 	const isHidden = state.hiddenLayers.includes(index);
-	const isLocked3D = state.locked3DLayers.includes(index); // TODO: replace with anchor/pin icon
+	const isLocked3D = state.locked3DLayers.includes(index);
 
 	const animFrames = state.isAnimationMode ? getAnimationFrames(state) : null;
 	const framePos = animFrames ? animFrames.indexOf(index) : -1;
@@ -59,13 +60,11 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 
 	const selectThisLayer = () => {
 		if (isDragging) return;
-		dispatch({ type: 'SET_CURRENT_LAYER', payload: index } as any);
+		dispatch({ type: 'SET_CURRENT_LAYER', payload: index });
 	};
 
 	// Enter/Space select the layer, mirroring DiSelectorOption's handleKeyDown. Reachable
-	// at all now that the row is properly focusable (tabIndex/role below) — v3.17.14's
-	// removed onKeyDown was dead code specifically BECAUSE the row could never take focus,
-	// not because activating-by-keyboard was the wrong idea.
+	// because the row is focusable (tabIndex/role below).
 	const handleKeyDown = (e: React.KeyboardEvent) => {
 		if (e.key === 'Enter' || e.key === ' ') {
 			e.preventDefault();
@@ -192,7 +191,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				<button
 					title={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
 					aria-label={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
-					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: index } as any); }}
+					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: index }); }}
 					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}
 					style={{
@@ -219,7 +218,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				<button
 					title={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
 					aria-label={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
-					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_3D_LOCK', payload: index } as any); }}
+					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_3D_LOCK', payload: index }); }}
 					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}
 					style={{

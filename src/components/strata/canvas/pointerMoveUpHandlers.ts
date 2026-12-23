@@ -15,13 +15,10 @@ import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShap
  * the capture, confirm a pending deselect, end a pan, commit TRANSFORM_LAYER / MOVE_LAYER, and
  * turn the samples into a shape after the finger micro-stroke filter.
  *
- * Moved out of StrataCanvas (handlers sprint, v3.26.63). The two handlers below are the text that
- * was written inside the component, character for character — same guards, same order of ref
- * writes, dispatches and cleanup (the flags are still cleared AFTER the points are processed).
- * What they closed over arrives in `env` (canvas/handlerEnv.ts): the state of the render that
- * created them and the component's refs, read at event time as before. StrataCanvas calls this
- * once per render, where the handlers were defined, and binds them to the same canvas props.
- * No effect and no listener is registered here. Nothing here touches the live stroke's timing:
+ * What they read from the component arrives in `env` (canvas/handlerEnv.ts): the state of the render that
+ * created them and the component's refs, read at event time. StrataCanvas calls this once per render and
+ * binds them to the canvas props. No effect and no listener is registered here.
+ * The flags are cleared AFTER the points are processed. Nothing here touches the live stroke's timing:
  * the render loop still reads currentPointsRef / isDrawingRef on its own schedule.
  *
  * Maths and decisions: canvas/pointerMath.ts, canvas/moveGizmoInteraction.ts, canvas/gizmoCursor.ts,
@@ -47,7 +44,6 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			}
 
 			// In Orbit mode with middle button, use vertical movement for zoom
-			// (maths of both branches extracted to canvas/pointerMath.ts)
 			if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
 				dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: orbitDragZoomOffset(gestureRef.current.startZoom, dy) });
 				return;
@@ -58,7 +54,7 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			return;
 		}
 
-		// --- Transform Logic --- (math extracted to canvas/moveGizmoInteraction.ts)
+		// --- Transform Logic ---
 		// isDrawingRef gates this on a gesture actually being in flight. isActive alone was
 		// not enough: an orphaned transform made every pointermove drag the layer with no
 		// pointer pressed at all (measured: 260x220px from a bare hover). The two are written
@@ -100,7 +96,7 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			return;
 		}
 
-		// --- Move gizmo hover cursor --- (mapping extracted to canvas/gizmoCursor.ts)
+		// --- Move gizmo hover cursor ---
 		// Runs ONLY when no drag is in flight: during a transform the cursor stays pinned
 		// to the mode grabbed at pointerdown, so it cannot flicker mid-resize. Falls
 		// through without returning — every path below is reached exactly as before.
@@ -132,7 +128,6 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			const activeZ = getActiveZ(state.currentLayerIndex);
 			const FL = state.focalLength;
 			const camZ = state.camera.z;
-			// Maths extracted to canvas/pointerMath.ts
 			const { worldX, worldY } = clientToWorld(e.clientX, e.clientY, rect, currentZoom, currentPan, FL, camZ, activeZ);
 
 			if (state.tool === 'move' && moveRef.current) {
@@ -148,12 +143,10 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			const lastPoint = currentPointsRef.current[currentPointsRef.current.length - 1];
 			if (!lastPoint) return;
 
-			// Apply Organic Wiggle
 			let finalX = worldX;
 			let finalY = worldY;
 
 			if (state.isOrganicMode && (state.tool === 'blob' || state.tool === 'eraser')) {
-				// Maths extracted to canvas/pointerMath.ts
 				const wiggled = organicWiggle(organicPhaseRef.current, worldX, worldY, lastPoint);
 				organicPhaseRef.current = wiggled.phase;
 				finalX = wiggled.finalX;
@@ -161,7 +154,6 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			}
 
 			const dist = Math.hypot(finalX - lastPoint.x, finalY - lastPoint.y);
-			// Disable pressure sensitivity as requested
 			const fixedPressure = 0.5;
 
 			// Increase threshold to reduce number of points and improve performance
@@ -174,7 +166,6 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			// Shift + Drag = Orbit (rotate around center)
 			// Normal Drag = Pan camera (move X, Y)
 			// Alt + Drag = Elevation control
-
 
 			// Maths extracted to canvas/pointerMath.ts. Written onto the same object, field by field.
 			Object.assign(orbitRef.current, orbitPointerDrag(orbitRef.current, e.movementX, e.movementY, e.shiftKey, e.altKey));
@@ -214,7 +205,6 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 				drawingPointerTypeRef.current = null;
 				if (transformRef.current.isActive) {
 					const ct = transformRef.current.currentTransform;
-					// Only dispatch if significant change (guard extracted to module)
 					if (isSignificantTransform(ct)) {
 						// Payload built in canvas/moveGizmoInteraction.ts
 						const payload = transformLayerPayload(state.currentLayerIndex, ct, transformRef.current.centerX, transformRef.current.centerY);
@@ -247,7 +237,6 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 						tapQuickShapePerfect(env);
 						return;
 					}
-				// Extracted to canvas/commitStroke.ts
 				const { shapeOriginal, shapeMirrored } = buildStrokeShapes(currentPointsRef.current, state, getActiveZ(state.currentLayerIndex));
 				if (quickShapeHand) {
 					// The shape, and one undo step behind it the stroke as drawn (pairs with symmetry).

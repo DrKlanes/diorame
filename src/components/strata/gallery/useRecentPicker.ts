@@ -5,7 +5,7 @@ import { diorAccept } from '../../../utils/appleTouch';
 import { rememberOpenedFiles } from '../../../hooks/useGalleryOpen';
 import { planPick } from './recentPick';
 
-// The Files picker behind a recent with no handle (v3.27.10). Chromium desktop keeps its own single-file dialog (it links
+// The Files picker behind a recent with no handle. Chromium desktop keeps its own single-file dialog (it links
 // the handle, so «Guardar» overwrites): `pickSingle`. Anywhere else the picker takes several .dior, opens the one named
 // like the card and remembers them all (rememberOpenedFiles). Each caller renders `<input {...inputProps} />` and opens
 // through its own loader (`load`, which ends in useSaveLoad.handleLoadProject).

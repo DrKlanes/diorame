@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 
 /**
- * A screen laid over the app (v3.31.60, the diorama viewer): while it is up, its siblings are `inert` — Tab and a screen
+ * A screen laid over the app (the diorama viewer): while it is up, its siblings are `inert` — Tab and a screen
  * reader stay in it instead of walking the controls underneath. Closed with the keyboard, the focus goes back to what
  * opened it; closed with a pointer, it stays where the person put it. What already was inert is left alone. With no
  * siblings (the viewer's own page) it does nothing.

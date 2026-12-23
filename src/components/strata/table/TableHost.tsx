@@ -1,4 +1,4 @@
-// «Ponerlo en la mesa» (v3.32.0), from the press to the camera: makes what the table needs and opens it. A camera only opens
+// «Ponerlo en la mesa», from the press to the camera: makes what the table needs and opens it. A camera only opens
 // from a recent tap: when the making takes longer than that, or when the drawing has just arrived from a computer
 // (`arrived`), a card asks for one. Everything heavy is loaded from here on (three.js only for Android).
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
@@ -43,7 +43,7 @@ const WORDS = {
 } as const;
 
 /** Where the card comes up before the camera even when a tap could open it at once. On iPhone and iPad it is the last moment to
- *  choose, and the camera has no words of ours: with the card, one button always does the same (v3.32.5, the audit's proposal;
+ *  choose, and the camera has no words of ours: with the card, one button always does the same (the audit's proposal;
  *  the coordinator's decision, not Moisés's: at false the camera opens by itself again when the drawing is quick to make). */
 const CARD_FIRST: Record<TableWay, boolean> = { apple: true, android: false };
 
@@ -55,7 +55,7 @@ export default function TableHost({ project, layered, pick, onPick, way, arrived
 	// camera must not open by itself from the tap that changed it.
 	const [asking, setAsking] = useState(arrived || (way !== null && CARD_FIRST[way]));
 	const chosen = useRef(pick); chosen.current = pick;
-	const [tuning, setTuning] = useState(false);      // «Ajustes»: closed to begin with, one button is what matters (v3.32.4)
+	const [tuning, setTuning] = useState(false);      // «Ajustes»: closed to begin with, one button is what matters
 	const [hint, setHint] = useState<ArHint>('look');
 	const [bare, setBare] = useState(false);          // the controls put away by a tap
 	const [real, setReal] = useState({ size: 0, spread: 0 });

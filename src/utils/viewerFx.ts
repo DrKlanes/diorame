@@ -2,11 +2,11 @@ import type { AppState } from '../types/strataTypes';
 import type { TablePick } from './tablePick';
 
 /**
- * The FX the diorama viewer plays over its baked layers (v3.31.30): the ones that need no layer rasterized again and at
+ * The FX the diorama viewer plays over its baked layers: the ones that need no layer rasterized again and at
  * most one full-screen pass per frame (cost on a phone's GPU: not measured yet, docs/mobile-parallax-investigacion.md §14). They are the drawing's own (what its FX panel holds, master switch included): the artist sets the look in
  * CINEMA, and the viewer only offers to turn them off. Everything else in the panel is left out: fog (Moisés: no haze),
  * what needs a full-screen pass per layer (glow, DoF, chroma) and the looks with their own engine (Super Riso, pixel art).
- * The vignette (v3.31.71) costs no pass of its own: it is a still layer over the window (viewer/DioramaViewer.tsx).
+ * The vignette costs no pass of its own: it is a still layer over the window (viewer/DioramaViewer.tsx).
  */
 export type ViewerFx = {
 	/** Grunge overlay: the drawing's intensity, 0–1 (the viewer draws it at CINEMA's lightest level whatever it is). */
@@ -21,7 +21,7 @@ export type ViewerFx = {
 
 export const NO_VIEWER_FX: ViewerFx = { grunge: null, particles: null, wiggle: null, vignette: null };
 
-/** Which of them play. The viewer starts with viewerFxToOpen's and lets whoever looks change them (v3.31.34). */
+/** Which of them play. The viewer starts with viewerFxToOpen's and lets whoever looks change them. */
 export type ViewerFxPick = { grunge: boolean; particles: boolean; wiggle: boolean; vignette: boolean };
 export const NO_FX_PICK: ViewerFxPick = { grunge: false, particles: false, wiggle: false, vignette: false };
 // What a guest opens with: the vignette waits to be asked for, so the links already shared look as they did.
@@ -39,9 +39,9 @@ export function viewerFxPickOf(state: FxSource): ViewerFxPick {
 const movingOf = (p: TablePick): ViewerFxPick => ({ grunge: p.grunge, particles: p.particles, wiggle: p.wiggle, vignette: false });
 
 /** The FX a drawing opens with. `guest`: on a phone or a tablet, not from its own editor (a link, a file, the example): the
- *  three that move or weather it, whatever the drawing has on (v3.31.56, Moisés: it catches the eye). `calm`: the system asks
- *  for less motion. The vignette always opens off (v3.31.71). `sent`: what a computer chose for the table (v3.32.2): the
- *  viewer is its preview. `left`: how this drawing was left here before the page was reloaded (v3.32.5): as it was, whatever else. */
+ *  three that move or weather it, whatever the drawing has on (Moisés: it catches the eye). `calm`: the system asks
+ *  for less motion. The vignette always opens off. `sent`: what a computer chose for the table: the
+ *  viewer is its preview. `left`: how this drawing was left here before the page was reloaded: as it was, whatever else. */
 export const viewerFxToOpen = (own: ViewerFxPick | null, on: { guest: boolean; calm: boolean; sent?: TablePick | null; left?: TablePick | null }): ViewerFxPick =>
 	on.left ? movingOf(on.left) : on.calm ? NO_FX_PICK : on.sent ? movingOf(on.sent) : on.guest ? GUEST_FX_PICK : own ? { ...own, vignette: false } : NO_FX_PICK;
 
@@ -49,7 +49,7 @@ export const viewerFxToOpen = (own: ViewerFxPick | null, on: { guest: boolean; c
 export function viewerFxWith(state: FxSource, pick: ViewerFxPick): ViewerFx {
 	const p = state.postProcessing;
 	// Turned on here, off in the drawing: the strength it holds was never looked at (the example's 10 % is not seen), so at
-	// least the panel's middle one (v3.31.56).
+	// least the panel's middle one.
 	const own = viewerFxPickOf(state), least = own.particles ? 0 : 0.5;
 	return {
 		grunge: pick.grunge ? p.grungeIntensity ?? 0.5 : null,

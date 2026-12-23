@@ -3,9 +3,7 @@ import React, { FC } from 'react';
 interface WordmarkProps {
 	/** Optional font size (CSS value: px, em, rem, or number→px). Inherits from parent if omitted. */
 	size?: string | number;
-	/** Optional className for extra customization */
 	className?: string;
-	/** Optional inline style overrides */
 	style?: React.CSSProperties;
 }
 

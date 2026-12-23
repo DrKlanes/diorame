@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { T, TYPE, RADIUS, dk } from './tokens';
 import { EnhancedTooltip } from '../components/ui/enhanced-tooltip';
 

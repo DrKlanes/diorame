@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { DiModal } from './index';
+import { useEffect, useState } from 'react';
+import { DiModal } from './DiModal';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
@@ -8,7 +8,7 @@ import { useSavePrompt, setSavePrompt } from '../../../hooks/useSavePrompt';
 import { useOpenPrompt, setOpenPrompt, setAfterSave } from '../../../hooks/useOpenPrompt';
 import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
 
-// The save flow's questions (v3.21.0): empty canvas, name of an untitled drawing, name of a duplicate.
+// The save flow's questions: empty canvas, name of an untitled drawing, name of a duplicate.
 // Mounted once (ControlsV2); the flow itself lives in useSaveLoad.
 export function SaveDialogsV2({ dark }: { dark: boolean }) {
 	const { state } = useStrata();
@@ -26,6 +26,7 @@ export function SaveDialogsV2({ dark }: { dark: boolean }) {
 		if (!nameOpen) return;
 		const current = state.projectName === UNTITLED_PROJECT_SENTINEL ? t('topbar.file.untitledProject') : state.projectName;
 		setName(isDuplicate ? t('modal.duplicate.defaultName', { name: current }) : '');
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- seeds the field when it opens, never while the person types
 	}, [nameOpen, isDuplicate]);
 
 	const close = () => { setSavePrompt(null); setAfterSave(null); };

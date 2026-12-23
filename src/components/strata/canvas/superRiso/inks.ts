@@ -21,7 +21,6 @@ export const DIORAME_RISO: readonly InkEntry[] = [
 ];
 export const CMYK_RISO: readonly InkEntry[] = [["Fluorescent Pink","#ff48b0"],["Yellow","#ffe800"],["Medium Blue","#3255a4"],["Black","#000000"]];
 
-// ── color
 export const hex2rgb = (h: string): RGB => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16) / 255) as RGB; };
 const rgb2hex = (c: RGB): string => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 const s2l = (v: number) => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);

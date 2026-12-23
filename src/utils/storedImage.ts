@@ -1,4 +1,4 @@
-// Thumbnails go into IndexedDB as bytes, never as Blob (v3.31.42). Safari stores a Blob in IndexedDB as a file of its own
+// Thumbnails go into IndexedDB as bytes, never as Blob. Safari stores a Blob in IndexedDB as a file of its own
 // and hands back Blobs that point at those files; when a record holding Blobs is written again — and «Recientes» rewrites
 // its whole list on every open and save — WebKit mixes those files up: on the iPad every recent showed the thumbnail of the
 // drawing opened last (WebKit bugs 240216 and 282093, still open). An ArrayBuffer is stored inline in the record, so there

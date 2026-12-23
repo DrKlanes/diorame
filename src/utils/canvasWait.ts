@@ -1,4 +1,4 @@
-// Canvas wait (v3.26.116): «what you are looking at is not ready yet». One store for every wait of this kind, so React and
+// Canvas wait: «what you are looking at is not ready yet». One store for every wait of this kind, so React and
 // non-React code can raise one; the host (components/strata/viewport/CanvasWaitHost.tsx) shows the MOST RECENT one, never two.
 // Communication rule (REFERENCE.md §3): canvas not ready for > 1 s → canvas wait; an event that does not block what you look at
 // → toast; long task with measurable progress and Cancel → progress modal; a decision → modal.

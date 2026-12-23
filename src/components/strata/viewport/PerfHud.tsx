@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
 import { AUTOSAVE_KEY } from '../../../utils/pendingWork';
 import { renderStats, IDLE_SKIP_ENABLED } from '../canvas/idleGuard';
@@ -43,7 +43,7 @@ export function PerfHud() {
 	const shapesRef = useRef(state.shapes.length);
 	shapesRef.current = state.shapes.length;
 	const [stats, setStats] = useState<Stats>({ fps: null, p95: null, gaps: 0, worst: 0, rps: null });
-	// renders/s (v3.25.10): renderFrame calls per second, from idleGuard's counter. ~0 at rest in DRAW with idle-skip.
+	// renders/s: renderFrame calls per second, from idleGuard's counter. ~0 at rest in DRAW with idle-skip.
 	const renders = useRef<{ t: number; n: number }[]>([]);
 	const samples = useRef<{ t: number; dt: number }[]>([]);
 	const gaps = useRef({ count: 0, worst: 0 });

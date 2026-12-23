@@ -1,7 +1,8 @@
-// DRAW / HQ snapshot renders, extracted from exportHandlers.ts (v3.22.0) so a module can render a project
+// DRAW / HQ snapshot renders, apart from exportHandlers.ts so a module can render a project
 // without the export UI: dior-render.ts imports this file, and exportHandlers.ts pulls in sonner, whose CSS is
 // injected into the page on import.
-import { renderFrame, type RenderContext } from './renderPipeline';
+import type { RenderContext } from './renderContext';
+import { renderFrame } from './renderPipeline';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
 import type { ExportBackground, Shape } from '../../../types/strataTypes';
@@ -9,7 +10,7 @@ import type { ExportBackground, Shape } from '../../../types/strataTypes';
 /** What a render paints: the layers' shapes by z (each in paint order) and the z order. */
 export type SnapshotScene = { shapesByZ: Map<number, Shape[]>; sortedZs: number[] };
 
-/** Renders the same framing many times into the same canvases (v3.25.17, timelapse). */
+/** Renders the same framing many times into the same canvases (timelapse). */
 export type SnapshotSession = {
 	render: (scene?: SnapshotScene) => { canvas: HTMLCanvasElement; layers: HTMLCanvasElement };
 	/** Frees the canvases' bitmaps (iPad memory). The session is unusable afterwards. */
@@ -29,9 +30,9 @@ export type SnapshotSession = {
  * texture (`shapePattern`, Math.random). renderScale=S makes the pipeline dimension the raster to S·w × S·h while
  * keeping the framing identical.
  *
- * A session keeps its canvases and refs between renders (v3.25.17, timelapse): the resize branch fires on the first
- * render only, and later ones reuse its texture and buffers. Since v3.25.18 also with a fractional w·S
- * (renderRectSnapshot's half pixel): before, that branch fired on every render and re-created the texture.
+ * A session keeps its canvases and refs between renders (timelapse): the resize branch fires on the first
+ * render only, and later ones reuse its texture and buffers. A fractional w·S (renderRectSnapshot's half
+ * pixel) must not fire that branch again: it would re-create the texture on every render.
  * One render of a fresh session is exactly what renderSnapshot always did.
  */
 export const createSnapshotSession = (

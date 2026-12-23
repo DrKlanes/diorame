@@ -1,12 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { T, TYPE, RADIUS, Z_INDEX, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { DiModalContext } from './DiModalContext';
 import { PrimaryActionLg, SecondaryActionLg } from './DiModalActions';
 import { useTranslation } from '../../../i18n';
-
-// ── Types ─────────────────────────────────────────────────────────────────────
 
 interface OnboardingOverlayV2Props {
 	open:          boolean;
@@ -16,8 +14,6 @@ interface OnboardingOverlayV2Props {
 }
 
 type CardData = { icon: string; titleKey: string; descKey: string };
-
-// ── Card data ─────────────────────────────────────────────────────────────────
 
 const DRAW_CARDS: CardData[] = [
 	{ icon: 'blob',   titleKey: 'modal.onboarding.card.blob.title',   descKey: 'modal.onboarding.card.blob.desc'   },
@@ -36,14 +32,10 @@ const ANIMATE_CARDS: CardData[] = [
 	{ icon: 'bounce', titleKey: 'modal.onboarding.card.animation.title', descKey: 'modal.onboarding.card.animation.desc' },
 ];
 
-// ── Animation variants ────────────────────────────────────────────────────────
-
 const overlayVariants = {
 	hidden:  { opacity: 0, transition: { duration: 0.20, ease: 'easeOut' as const } },
 	visible: { opacity: 1, transition: { duration: 0.25, ease: 'easeOut' as const } },
 };
-
-// ── Internal sub-components ───────────────────────────────────────────────────
 
 function OnboardingCard({ icon, titleKey, descKey, dark }: CardData & { dark: boolean }) {
 	const { t } = useTranslation();
@@ -138,8 +130,6 @@ function CardSection({ labelKey, cards, dark, badgeKey, centered }: {
 	);
 }
 
-// ── OnboardingOverlayV2 ───────────────────────────────────────────────────────
-
 export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: OnboardingOverlayV2Props) {
 	const { t } = useTranslation();
 	const [isLoadingExample, setIsLoadingExample] = useState(false);
@@ -179,7 +169,6 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 						pointerEvents: 'auto',
 					}}>
 
-						{/* Header */}
 						<div style={{ textAlign: 'center', marginBottom: 32 }}>
 							<div style={{
 								fontFamily:    TYPE.panelHeader.family,

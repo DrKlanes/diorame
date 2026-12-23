@@ -67,7 +67,7 @@ export const computeCinematicTick = (
 	let focusLayerIndex: number | null = null;
 
 	if (cinematicType === 'flat') {
-		// Flat front view (v3.26.71): static. The render projects it through DRAW's camera (utils/flatView.ts), never this one.
+		// Flat front view: static. The render projects it through DRAW's camera (utils/flatView.ts), never this one.
 	} else if (cinematicType === 'forward') {
 		nc.z -= spd; nc.x = poiX + Math.sin(t)*50; nc.y = poiY + Math.cos(t*0.7)*50;
 		if (nc.z < maxD - 1000) nc.z = 500;
@@ -82,7 +82,6 @@ export const computeCinematicTick = (
 		if (nc.z < maxD - 1000) nc.z = 500;
 	} else if (cinematicType === 'twist') {
 		nc.z -= spd*1.2; nc.x = poiX; nc.y = poiY; nc.rotation = Math.sin(t*0.5)*0.5;
-		// Add subtle zoom in/out
 		nc.z += Math.sin(t*0.25) * 400;
 		if (nc.z < maxD - 1000) nc.z = 500;
 	} else if (cinematicType === 'arc') {
@@ -92,7 +91,6 @@ export const computeCinematicTick = (
 		orbitState.azimuth += (orbitState.targetAzimuth - orbitState.azimuth)*0.1;
 		orbitState.elevation += (orbitState.targetElevation - orbitState.elevation)*0.1;
 
-		// Calculate orbit position around center
 		const cd = 1200;
 		const orbitX = cd * Math.sin(orbitState.azimuth) * Math.cos(orbitState.elevation);
 		const orbitY = cd * Math.sin(orbitState.elevation);
@@ -141,7 +139,6 @@ export const computeCinematicTick = (
 		const BREATH_AMPLITUDE_FRAC = 0.05; // ≈5% apparent-scale swing at each layer
 		const BREATH_FREQ = 0.5;            // breathing carrier speed (slow)
 		const FRAMING_Z_OFFSET = 1200;      // fallback offset for the n===0 (no waypoints) degenerate case only
-		// -------------------------
 
 		// Real framing scale for a waypoint: the clamped apparent scale k = layerScale that
 		// makes the layer (logical width 2·radius) fill TARGET_FILL_RATIO of canvasDim.
@@ -266,7 +263,6 @@ export const computeCinematicTick = (
 		const tremorY = Math.cos(t2 * 1.2) * 0.5 + Math.sin(t2 * 2.3) * 0.4;
 		const tremorZ = Math.sin(t2 * 1.5) * 0.5;
 
-		// Combined noise
 		const shakeX = (swayX + tremorX) * baseIntensity;
 		const shakeY = (swayY + tremorY) * baseIntensity;
 		const shakeZ = (swayX * 1.5 + tremorZ) * baseIntensity;

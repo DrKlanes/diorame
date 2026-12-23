@@ -1,12 +1,12 @@
 import { dataUrlToBlob } from './dataUrl';
 
-// Gallery (v3.27.0): what a .dior's card needs, read from the file without touching the app. Runs in the gallery worker
+// Gallery: what a .dior's card needs, read from the file without touching the app. Runs in the gallery worker
 // (workers/diorThumb.worker.ts); the same function runs on the main thread only if the worker cannot start.
 // The thumbnail is the one the save embeds (meta.thumbnail, canvas/projectThumbnail.ts: 256 px long side), so it is
 // never upscaled: only a larger one is brought down to THUMB_MAX.
 
 export const THUMB_MAX = 400;
-// Largest .dior the app opens (and the gallery reads): 50 MB until v3.30.9, 150 MB since, as ten imported pictures can
+// Largest .dior the app opens (and the gallery reads): ten imported pictures can
 // pass 50 MB on their own (a photo is ~5 MB as base64 PNG). The file is read and parsed off the main thread.
 export const GALLERY_MAX_BYTES = 150 * 1024 * 1024;
 

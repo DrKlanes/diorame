@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { StrokeKeyEvent } from '../components/strata/canvas/strokeKeyHandler';
 
 /**
- * Binds the keyboard of a stroke in flight (canvas/strokeKeyHandler.ts, v3.26.111) to the document, bubbling:
+ * Binds the keyboard of a stroke in flight (canvas/strokeKeyHandler.ts) to the document, bubbling:
  * after the document listeners of modals and popovers, before the window listeners of the shortcuts. The handler is
  * rebuilt every render with that render's state; the listeners stay bound and call the latest one. A lost window is
  * a released Shift (its keyup goes elsewhere).

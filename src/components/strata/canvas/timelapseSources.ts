@@ -6,14 +6,14 @@ import type { Shape } from '../../../types/strataTypes';
 import { seededRandom } from '../../../utils/seededRandom';
 
 /**
- * Where the timelapse's frames come from (v3.25.20). Both paint frame k (the shapes with appearance rank < k) and say
+ * Where the timelapse's frames come from. Both paint frame k (the shapes with appearance rank < k) and say
  * in advance how much shape work each frame costs, so the progress and the time left follow the work, not the frames.
  *
- * full:    the whole scene re-rendered through one rect session (the v3.25.17 path; work = k shapes per repaint).
+ * full:    the whole scene re-rendered through one rect session (work = k shapes per repaint).
  * layered: a cache per layer. A layer is re-rendered — alone, through one transparent session, as «Capas (ZIP)» renders
  *          each layer — only when its own set of visible shapes changed; the frame stacks the cached layers back to front
- *          with source-over (what renderFrame does on its buffer: Capas ZIP stacked = the transparent PNG, 0 px since
- *          v3.25.11) and transfers the stack onto a background drawn once, with renderFrame's own operation (multiply
+ *          with source-over (what renderFrame does on its buffer: Capas ZIP stacked = the transparent PNG, 0 px)
+ *          and transfers the stack onto a background drawn once, with renderFrame's own operation (multiply
  *          in light, source-over in dark). Work = the shapes of the layers that changed.
  * Every render runs under the export's seed: the ink texture is made by the first one, as in the PNG.
  */

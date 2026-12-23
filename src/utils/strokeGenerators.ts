@@ -9,7 +9,6 @@ export const generateTaperedStroke = (points: {x:number, y:number}[], maxThickne
 
     for (let i = 0; i < totalLength; i++) {
         const curr = points[i];
-        // Determine direction
         let dirX = 0, dirY = 0;
         if (i === 0) {
             const next = points[i + 1];
@@ -191,7 +190,7 @@ const _crCentripetal = (p0: {x:number,y:number} | undefined, p1: {x:number,y:num
 	const b1 = lerp(a1, a2, 0, t2), b2 = lerp(a2, a3, t1, t3);
 	return lerp(b1, b2, t1, t2);
 };
-// Densify (v3.26.4): the in-between points of a long span lie on the curve through the ORIGINAL
+// Densify: the in-between points of a long span lie on the curve through the ORIGINAL
 // points, not on the chord — a fast stroke's sparse samples used to come out as straight facets
 // that the (deliberately light) smoothing below cannot round. Same segLen, same count per span:
 // spans ≤ segLen get nothing inserted, so slow strokes stay byte-identical.
@@ -217,13 +216,13 @@ const _inkSmoothPass = (pts: {x:number,y:number}[], w: number) => {
 };
 
 // The seed a stroke's noise is drawn with when it carries none of its own: a hash of its coordinates.
-// A stroke stores it (Shape.inkSeed, v3.26.22) so that moving, flipping or resizing it and then
+// A stroke stores it (Shape.inkSeed) so that moving, flipping or resizing it and then
 // re-styling it gives the same pattern, not a new one.
 export const inkSeedFor = (points: {x:number,y:number}[]): number => _spineSeed(points);
 
 export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean): {x:number,y:number}[] => {
 	if (points.length < 2) return points;
-	// A stroke flipped after it was drawn (Shape.inkMirrored, v3.26.22). The noise is laid along the line's
+	// A stroke flipped after it was drawn (Shape.inkMirrored). The noise is laid along the line's
 	// normal, and a mirror turns the normal over: the same seed on the flipped spine would put the wobble and
 	// the edge bumps on the other side. So it is drawn as the mirror image of its own mirror.
 	if (mirrored) {
@@ -250,8 +249,6 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 	const arcLen: number[] = new Array(spine.length);
 	arcLen[0] = 0;
 	for (let i = 1; i < spine.length; i++) { const adx = spine[i].x-spine[i-1].x, ady = spine[i].y-spine[i-1].y; arcLen[i] = arcLen[i-1]+Math.hypot(adx,ady); }
-	const totalArc = arcLen[spine.length-1] || 1;
-	// Build outline
 	const halfBase = thickness / 2;
 	const leftSide: {x:number,y:number}[] = [];
 	const rightSide: {x:number,y:number}[] = [];

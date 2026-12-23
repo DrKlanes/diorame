@@ -1,5 +1,6 @@
 import React from 'react';
-import { useStrata, PostProcessingSettings, PostProcessingEnabled } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import type { PostProcessingSettings, PostProcessingEnabled } from '../../../types/strataTypes';
 import { Ico, DiMiniSlider, DiSegmentControl } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { DiActionButton } from '../../../design-system';
@@ -22,12 +23,11 @@ const DEPTH_LABEL_MAP: Record<number, string> = {
 	16: 'fx.depth.original',
 };
 
-// ── Types ────────────────────────────────────────────────────────────
 type DiscreteOption = { value: number; labelKey: string };
 type CompositeOption = { value: 'circle' | 'square' | 'stroke'; labelKey: string };
 
 // ── Particle size presets ─────────────────────────────────────────────
-// value = scale of the particle radius. 1 is the size particles always had (v3.30.8 added the smaller ones and one bigger).
+// value = scale of the particle radius. 1 is the default size.
 const PARTICLE_SIZES: readonly DiscreteOption[] = [
 	{ value: 0.4,  labelKey: 'fx.particles.size.fine' },
 	{ value: 0.65, labelKey: 'fx.particles.size.small' },
@@ -48,7 +48,6 @@ const formatBipolar = (v: number) => {
 	return snapped > 0 ? `+${snapped.toFixed(2)}` : snapped.toFixed(2);
 };
 
-// ── Props ────────────────────────────────────────────────────────────
 interface FXRowProps {
 	fxKey: keyof PostProcessingEnabled;
 	iconName: string;

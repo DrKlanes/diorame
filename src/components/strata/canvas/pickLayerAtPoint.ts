@@ -11,9 +11,8 @@ import { textMatrix } from '../../../utils/textTransform';
  * different depth — and under perspective that is a different place in the world.
  * Deterministic and still useless.
  *
- * NOT the hit-test removed in v3.17.18. That one searched for the nearest shape in XY
- * using world coordinates that were themselves wrong. This un-projects CORRECTLY per
- * layer first, and asks afterwards.
+ * The order matters: un-project per layer first, ask afterwards. Searching for the nearest shape in one shared
+ * XY uses world coordinates that are wrong for every layer but one.
  *
  * The caller owns the un-projection: it passes a `worldAt(layerIndex)` closure so this
  * module stays free of camera and projection concerns.

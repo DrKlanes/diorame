@@ -16,7 +16,9 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 | **Stack** | React 18 + TypeScript + Vite 6 + Tailwind CSS 4 + Canvas 2D API |
 | **Dev** | `npm run dev` → puerto 3000 |
 | **Build** | `npm run build` — siempre verificar antes de hacer commit |
+| **Lint** | `npm run lint` (Oxlint, `.oxlintrc.json`): 0 avisos; bloquea el deploy |
 | **Tests** | `npm test` (Vitest, ~1,5 s) — reducer y generadores de trazo en Node; ver «Verificación» |
+| **E2E** | `npm run build` y `npm run e2e` (Playwright, Chromium, ~30 s) — abre la app construida y la usa: `e2e/`. En el CI, `checks.yml`; bloquea el deploy |
 
 ---
 
@@ -34,9 +36,9 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 
 ### Reglas doradas
 
-1. **StrataCanvas.tsx: ya no está congelado, con núcleo protegido** — Disciplina normal en los handlers; GO explícito solo para el núcleo. Ver «Tocar StrataCanvas.tsx». ~850 líneas (sprint de handlers v3.26.53–3.26.65, `docs/handlers-sprint-report.md`, y la retirada de H12): los handlers de puntero y táctil viven en `canvas/touchHandlers.ts`, `canvas/pointerDownHandler.ts` y `canvas/pointerMoveUpHandlers.ts` (fábricas sin hooks, llamadas una vez por render desde el componente con `handlerEnv`), y su lógica pura en `canvas/touchGestures.ts`, `canvas/pointerMath.ts`, `canvas/cinemaFraming.ts` y `canvas/moveGizmoInteraction.ts`. Las reglas de «Tocar StrataCanvas.tsx» valen igual para esos módulos: son los mismos handlers. La fase 6 había sacado `canvas/commitStroke.ts`, `useCanvasWheelZoom` y `useSpacePan` (v3.26.47–3.26.50).
-2. **Máximo 400 líneas por archivo** — Si un archivo nuevo se acerca al límite, dividirlo antes de continuar. Excepciones documentadas: `renderPipeline.ts` como orquestador de frame (aceptado en v3.0.0; tamaño vivo en REFERENCE.md §12), los diccionarios `src/i18n/dictionaries/{en,es}.ts` (~1180 y ~1140 líneas: son datos tipados con `Dictionary`, sin lógica que partir; partirlos solo dispersaría las claves), `design-system/icons.ts` (~400: datos, un trazado SVG por icono más el catálogo; v3.30.5) y `types/strataTypes.ts` (~410: solo tipos). **Deuda abierta, sin exención:** `StrataCanvas.tsx` (~850: refs, efectos — el de exportación repite cinco veces el mismo snapshot —, `resetGestureState`, núcleo RAF y JSX) y `canvas/postProcessing.ts` (~415; el DoF salió a `canvas/dofBlur.ts` en v3.30.4).
-3. **Tabs para indentación** — El codebase usa tabs (normalizado en v3.26.11). Nunca mezclar spaces. Quedan con espacios, heredados y sin tocar: `types/strataTypes.ts`, `App.tsx`, `main.tsx`, `components/ui/{button,ripple-button,enhanced-tooltip}.tsx`, `components/figma/ImageWithFallback.tsx`, `utils/strokeGenerators.ts` (mixto; sus referencias golden están protegidas) y el GLSL de `canvas/superRiso/shaders*.ts`. En ellos, respetar la indentación que ya tienen; un commit solo de espacios sería un refactor aparte.
+1. **StrataCanvas.tsx: ya no está congelado, con núcleo protegido** — Disciplina normal en los handlers; GO explícito solo para el núcleo. Ver «Tocar StrataCanvas.tsx». ~790 líneas (sprint de handlers v3.26.53–3.26.65, `docs/handlers-sprint-report.md`, y la retirada de H12): los handlers de puntero y táctil viven en `canvas/touchHandlers.ts`, `canvas/pointerDownHandler.ts` y `canvas/pointerMoveUpHandlers.ts` (fábricas sin hooks, llamadas una vez por render desde el componente con `handlerEnv`), y su lógica pura en `canvas/touchGestures.ts`, `canvas/pointerMath.ts`, `canvas/cinemaFraming.ts` y `canvas/moveGizmoInteraction.ts`. Las reglas de «Tocar StrataCanvas.tsx» valen igual para esos módulos: son los mismos handlers. La fase 6 había sacado `canvas/commitStroke.ts`, `useCanvasWheelZoom` y `useSpacePan` (v3.26.47–3.26.50).
+2. **Máximo 400 líneas por archivo** — Si un archivo nuevo se acerca al límite, dividirlo antes de continuar. Excepciones documentadas: los diccionarios `src/i18n/dictionaries/{en,es}.ts` (~1180 y ~1140 líneas: son datos tipados con `Dictionary`, sin lógica que partir; partirlos solo dispersaría las claves), `design-system/icons.ts` (~400: datos, un trazado SVG por icono más el catálogo; v3.30.5) y `types/strataTypes.ts` (~410: solo tipos). **Deuda abierta, sin exención:** `StrataCanvas.tsx` (~790: refs, efectos, `resetGestureState`, núcleo RAF y JSX) y `canvas/postProcessing.ts` (~415; el DoF salió a `canvas/dofBlur.ts` en v3.30.4).
+3. **Tabs para indentación** — El codebase usa tabs (normalizado en v3.26.11). Nunca mezclar spaces. Quedan con espacios, heredados y sin tocar: `types/strataTypes.ts`, `App.tsx`, `main.tsx`, `components/ui/{button,ripple-button,enhanced-tooltip}.tsx`, `utils/strokeGenerators.ts` (mixto; sus referencias golden están protegidas) y el GLSL de `canvas/superRiso/shaders*.ts`. En ellos, respetar la indentación que ya tienen; un commit solo de espacios sería un refactor aparte.
 4. **No abstracciones especulativas** — Tres líneas similares son mejores que una abstracción prematura.
 
 ### Dónde poner código nuevo
@@ -45,7 +47,7 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 |---|---|
 | Constantes / datos puros | `src/constants/<name>.ts` |
 | Utilidades / helpers | `src/utils/<name>.ts` |
-| Lógica del reducer (las acciones de un mismo asunto) | `src/state/<name>.ts` — una función por acción; el `switch` vive en `state/appReducer.ts` (desde v3.26.38) y delega con una línea por `case`. `StrataContext.tsx` solo tiene Provider, `useStrata` (la interfaz: sin zoom ni pan, y con `getState()` para los manejadores), `useStrataLive` (solo lo que pinta la vista, v3.31.67) y re-exports: un módulo sin React importa de `state/` y `constants/`, nunca del contexto (`dior-render.js` no lleva React desde v3.26.39) |
+| Lógica del reducer (las acciones de un mismo asunto) | `src/state/<name>.ts` — una función por acción; el `switch` vive en `state/appReducer.ts` (desde v3.26.38) y delega con una línea por `case`. `StrataContext.tsx` solo tiene Provider, `useStrata` (la interfaz: sin zoom ni pan, y con `getState()` para los manejadores), `useStrataLive` (solo lo que pinta la vista, v3.31.67) y cuatro re-exports para `tests/` (`appReducer`, `initialState`, `MAX_LAYERS`, `MAX_HISTORY_STEPS`): un módulo sin React importa de `state/` y `constants/`, nunca del contexto (`dior-render.js` no lleva React desde v3.26.39) |
 | Lógica de canvas modular | `src/components/strata/canvas/<Name>.ts` |
 | Hooks React | `src/hooks/use<Name>.ts` |
 | Sub-componentes UI | `src/components/strata/<Name>.tsx` |
@@ -55,13 +57,14 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 ### Convenciones generales
 
 - **Ningún texto visible sin las dos claves** (v3.26.114): todo lo que se lee en pantalla — texto, tooltips, `aria-label`, `alt`, placeholders, toasts, diálogos, nombres de tecla — vive en `i18n/dictionaries/en.ts` **y** `es.ts` y se pinta con `t()`. Lo vigila `tests/i18nParity.test.ts` en cada `npm test` (y en el CI): paridad de claves y `{parámetros}`, claves citadas que no existen, claves que nadie usa, texto literal en cualquier archivo de `src/`, `err.message` en un toast, números formateados con el idioma del navegador y valores ES idénticos al EN. Un test en rojo se arregla con las dos claves; una excepción se añade a las listas del propio test **solo** para lo que no debe traducirse (marca, nombre propio, valor de código, instrumento de desarrollo), con su motivo. Los atajos se escriben en inglés (`Shift+D`) y se muestran con `localizeShortcut()`. En ES los presets y las herramientas se nombran como en su botón (`Narrativa`, no `Storytelling`). Lo que el control no ve: REFERENCE.md §10 «Tests»
-- Toasts: usar `sonner@2.0.3`
+- Toasts: usar `sonner`
 - Descargas de archivo: siempre vía `downloadBlob()` (`src/utils/downloadBlob.ts`) — blob URL + anchor insertado en el DOM + revoke diferido. Nunca `toDataURL` + `<a>.click()` desacoplado ni `revokeObjectURL` síncrono: iPadOS WebKit los descarta en silencio con toast de falso éxito (v3.11.1)
-- Imágenes raster dentro del bundle: `figma:asset/<nombre>.png`, resuelto por un alias explícito en `vite.config.ts` hacia `src/assets/` (hoy `texture-paper`, `texture-grunge` y `logo-symbol`): una imagen nueva necesita su alias. Lo que se sirve tal cual (iconos, vídeos, texturas de Super Riso, ejemplos) va en `public/`.
+- Imágenes raster dentro del bundle: un `import` relativo de `src/assets/` (hoy `texture-paper`, `texture-grunge` y `logo-symbol`). Lo que se sirve tal cual (iconos, vídeos, texturas de Super Riso, ejemplos) va en `public/`.
 - No hay SVGs importados: los iconos son datos en `design-system/icons.ts` y se pintan con `Ico`
 - Arrays, paletas y matrices de datos readonly: preferir tipos `readonly` (`as const` o `Readonly<>`)
 - **Altura de los paneles laterales (columna derecha): `rightPanelInsets()` de `src/utils/panelLayout.ts` es la fuente única** (banda libre entre el TopBar y la barra inferior, safe-area incluido; `useIsCameraBarCompact` da el alto de la CameraBar). Nunca `maxHeight: calc(var(--app-h) − N)` ni `vh` fijos: en 1180×820 el FXPanel con `vh − 80` pisaba Exportar y la CameraBar (v3.20.3)
 - **`isDirty` y persistencia (v3.20.5–3.20.7):** toda acción del USUARIO que cambie un campo que se guarda (`.dior` y autoguardado) marca `isDirty`, también cuando es una selección pura sin paso de undo (v3.26.8). Excepción decidida: elegir herramienta (`SET_TOOL`) y navegar entre capas no ensucian — cambian dónde está el usuario, no el dibujo, aunque el archivo lleve la herramienta y el par de grosor de la capa activa. La lista completa de excepciones, con su motivo, es `tests/isDirty.test.ts`: una acción nueva que cambie el `.dior` sin ensuciar lo hace fallar; el campo nuevo se añade en UN sitio, `buildDiorFields` (`utils/diorPayload.ts`: la lista que comparten el `.dior` y el autoguardado desde v3.26.19), y a su lector, `LOAD_PROJECT` (`state/loadProject.ts`). **Nunca la animación**: el tick de CINEMA escribe `cameraRef`, no despacha; una acción despachada desde el RAF dejaría el autoguardado disparándose sin parar. Los despachos de inicialización automática (`INIT_CINEMA_VIEW`) no ensucian. Las escrituras programadas del autoguardado no corren durante un gesto (pointer/touch/rueda): el clon estructurado de la escena es síncrono (35–50 ms en escritorio); no añadir trabajo síncrono pesado en el camino de la interacción
+- **Guardar va en serie (`utils/saveQueue.ts`):** todo lo que escriba un `.dior` pasa por `performSave`, que pide archivo y permiso dentro del gesto y escribe en su turno (`inTurn`), leyendo el dibujo EN ese momento con `getState()`. Dos escrituras a la vez del mismo archivo acaban en cualquier orden
 - **Excepción decidida (v3.27.0): el nombre del proyecto al abrir desde un archivo es el nombre del archivo** (`diorNameFromFile`: sin extensión ni fecha de descarga), no el guardado dentro; lo decide `useSaveLoad.applyProject`, no el reducer. Un archivo renombrado (galería o Explorador) abre con su nombre nuevo y el siguiente «Guardar» lo escribe dentro. Autoguardado y ejemplo conservan el suyo. Fijado en `tests/diorName.test.ts`
 - **Al cargar un proyecto, los valores guardados mandan y los defaults solo rellenan huecos, campo a campo — y los huecos se rellenan EN `LOAD_PROJECT`, nunca con el estado vivo** (v3.20.10–3.20.11). Es el patrón de toda inicialización futura (vistas, cámara, ajustes): nunca «todo o nada», nunca pisar un valor que el fichero trae, y nunca caer a `state.*` para un campo ausente (se filtraría el valor del proyecto anterior: un fichero antiguo guardado antes de tocar nada heredaba la cámara de otro). Los defaults viven en un único sitio (`CINEMA_VIEW_DEFAULTS`, `constants/cinemaView.ts`); lo que un proyecto nuevo aún no ha elegido se escribe como default al guardar (`cinemaViewForSave`), no como marcador del estado inicial. Antes un proyecto abierto perdía su cámara al entrar en CINEMA y la escena de ejemplo su preset *yoyo*
 - **Export HQ (`renderScale` = S): todo valor en píxeles de dispositivo del pipeline se multiplica por S** (radios de blur, offsets, amplitudes, celdas de textura: `createNoise(..., cell)`). El render a 2× debe ser la misma impresión con más resolución, no una más fina. Con S = 1 el resultado queda byte-idéntico: demostrarlo con `Math.random` sembrado y un hash de los píxeles (misma página, mismo procedimiento, código anterior vs nuevo)
@@ -72,7 +75,7 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 2. Crear archivo nuevo siguiendo la tabla anterior
 3. Importar en StrataCanvas reemplazando el código inline
 4. Verificar que compila y el comportamiento es idéntico
-5. Dejar un comentario de una línea en el punto de extracción: `// Extracted to <filename>`
+5. Sin comentarios de mudanza (`// Extracted to …`, `// Moved to …`): el `import` ya lo dice y el historial es de git. Un comentario explica un porqué o una trampa; si solo repite el código, o cuenta de dónde vino, sobra
 
 ### Editar archivos con tabs
 
@@ -166,21 +169,15 @@ Ahí están documentados: el árbol de `src/components/strata/` (Core + átomos 
 
 ### Tokens (`tokens.ts`)
 
-`tokens.ts` tiene dos capas. La que usa casi toda la UI son los valores crudos: `T` (colores de marca, de modo claro y de modo oscuro; ~50 archivos lo importan), `TYPE`, `SPACE`, `RADIUS`, `SHADOW`, `BLUR`, `Z_INDEX`, y el helper `dk(dark, claro, oscuro)` que elige por tema. `diTokens` es la segunda capa: un objeto `as const` con 35+ claves Tailwind, y hoy solo lo importan `DiBadge`, `DiDivider`, `DiSlider` y `DiToggleSlider`. Los componentes reciben `dark` como prop (o lo leen con `useTheme()`); no hay un `uiTheme` que se pase hacia abajo.
-
-Categorías de `diTokens`: superficies (`bgPanel`, `bgAlt`), bordes (`border`, `borderSubtle`), texto (`textPrimary`, `textMuted`, `textSubtle`), interacción (`hoverAlt`), sliders/toggles, spinners, brand, dialog, layers (`layerBgActive`, `layerBorderActive`), segmentos.
+`tokens.ts` son valores crudos: `T` (colores de marca, de modo claro y de modo oscuro; ~50 archivos lo importan), `TYPE`, `SPACE`, `RADIUS`, `SHADOW`, `BLUR`, `Z_INDEX`, y el helper `dk(dark, claro, oscuro)` que elige por tema. Los componentes reciben `dark` como prop (o lo leen con `useTheme()`); no hay un `uiTheme` que se pase hacia abajo.
 
 ### Primitivas Di*
 
 | Componente | Propósito |
 |---|---|
 | `DiButton` | Button con variantes: default, ghost, icon, brand |
-| `DiIconButton` | Icon button con `EnhancedTooltip` integrado |
 | `DiSlider` | Label + valor formateado + range input |
-| `DiToggleSlider` | Checkbox toggle + label + valor + range + `children` opcional |
 | `DiPanel` | Contenedor de superficie |
-| `DiDivider` | Separador horizontal/vertical |
-| `DiBadge` | Status pill con icono opcional |
 | `DiActionButton` | Botón icono con props `disabled` y `danger`. Su `tooltip` es también su nombre para lectores de pantalla; `active` solo en interruptores (se anuncia como encendido / apagado, v3.31.74). Sustituye al IconBtn legacy. Usado en LayersPanel V2, top bar pills, y bottom bars. (Añadido en 9.8) |
 | `DiChip` | Chip seleccionable con muestra de color opcional y tooltip (estilos y papeles de Super Riso). (Añadido en 3.18.0) |
 | `DiInkLoader` | La hoja de desregistro del Super Riso Lab (`#dioLoad`): tres tintas riso que entran en registro y vuelven. Colores en `T.loader`; `failed` (quieta, desregistrada, al 55 %), `scale`. Es el dibujo de la espera de lienzo (`CanvasWaitHost`); no se usa suelto para otras esperas. (Añadido en 3.26.116) |
@@ -203,8 +200,7 @@ Categorías de `diTokens`: superficies (`bgPanel`, `bgAlt`), bordes (`border`, `
 ## Sistema de color (`src/constants/palette.ts`)
 
 - `PALETTE_PRIMARY` / `PALETTE_ALTERNATIVE`: 24 colores cada una, **fijas e inmutables** (filosofía Riso)
-- `FIXED_PALETTE` / `ALTERNATIVE_PALETTE` se derivan con `.map(c => c.hex)` — retrocompatibilidad total. Viven en `constants/palette.ts` desde v3.26.14 (`StrataContext.tsx` las re-exporta)
-- `DARK_COLORS`: Set derivado de `isDark: true` en ambas paletas — usado en `SwatchGrid.tsx`/`ColorPalette.tsx` para el ring de contraste en swatches seleccionados
+- `FIXED_PALETTE` / `ALTERNATIVE_PALETTE` se derivan con `.map(c => c.hex)` — retrocompatibilidad total. Viven en `constants/palette.ts` y se importan de ahí
 - `GRADIENT_DEFAULTS`: `{ angle: 90, intensity: 0.2, gradType: 'solid' }` — único fallback para `layerGradParams`
 
 ---
@@ -276,7 +272,9 @@ NEAR_CLIP           = 50         // clipping mínimo de capa en proyección 3D
 
 **REGLA — dónde se prueba en el navegador (Moisés, 25/11/2026):** las pruebas de navegador se hacen SIEMPRE en un perfil desechable o en el servidor de desarrollo local; nunca en el navegador real de Moisés ni contra su diorame.dumaker.com con su sesión. El autoguardado de Diorame guarda un solo slot, así que una prueba puede sobrescribir su trabajo, y el Lab recuerda el último estilo. Si una verificación en producción es imprescindible: perfil limpio.
 
-**Tests (`tests/`, Vitest, v3.26.7):** `npm test` antes de cerrar cualquier cambio en el reducer, en las utilidades de estado (`utils/layerBrush.ts`, `mergeLayers.ts`, `diorPayload.ts`…), en `strokeGenerators.ts` o en cualquier texto de la interfaz (paridad ES / EN, `i18nParity.test.ts`). Desde v3.26.9 también corren en el CI (`.github/workflows/deploy.yml`) como paso bloqueante, tras el typecheck y antes del build: un test en rojo no se despliega. Ejecutan el reducer y los generadores REALES en Node; no cubren píxeles, WebGL ni gestos (eso siguen siendo los arneses de `tools/`). Qué cubre cada archivo: REFERENCE.md §10 «Tests».
+**Tests (`tests/`, Vitest, v3.26.7):** `npm test` antes de cerrar cualquier cambio en el reducer, en las utilidades de estado (`utils/layerBrush.ts`, `mergeLayers.ts`, `diorPayload.ts`…), en `strokeGenerators.ts` o en cualquier texto de la interfaz (paridad ES / EN, `i18nParity.test.ts`). Desde v3.26.9 también corren en el CI (`.github/workflows/checks.yml`, que `deploy.yml` llama antes de publicar) como paso bloqueante, tras el typecheck y antes del build: un test en rojo no se despliega. Ejecutan el reducer y los generadores REALES en Node; no cubren píxeles, WebGL ni gestos (eso siguen siendo los arneses de `tools/`). Qué cubre cada archivo: REFERENCE.md §10 «Tests».
+
+**Pruebas de extremo a extremo (`e2e/`, Playwright, v3.32.14):** abren la build en un Chromium limpio y usan la app con clics y teclas: dibujar, guardar y reabrir; deshacer y rehacer; capas; recuperar lo no guardado; dibujar mientras se guarda y guardar dos veces seguidas; la escena de ejemplo en Cine; el PNG; exportar con Grunge con la red lenta o caída. Buscan los controles por su nombre accesible en español: cambiar un texto de un botón obliga a tocarlas, y es a propósito. Corren en cada pull request y en cada push a `main` antes de publicar (`.github/workflows/checks.yml`, trabajo `checks` de `deploy.yml`): en rojo no se despliega. Un fallo que solo se ve usando la app se arregla con su prueba aquí, que debe fallar sin el arreglo. No cubren iPad ni el aspecto.
 
 - **Handlers del lienzo (v3.26.53):** `tests/handlers.characterization.test.ts` ejecuta el texto de los handlers del árbol de trabajo (`tools/handlers-golden/harness.mjs`) contra 194 gestos guionizados a v3.26.117 (14 `flat/*` y 51 `quickshape/*` entre ellos; el total lo da `tests/fixtures/handlers.golden.json`). La base se congeló con el código de v3.26.52 y cada tanda posterior, con el de la versión anterior a su cambio. Tras tocar un handler o su lógica: `npm test` y la matriz de escritorio (`tools/handlers-golden/desktop-matrix.js`, `await __handlersMatrix()`, viewport fijo y `rAF` vivo). Un escenario nuevo se añade en un commit de test aparte y se regenera con `--rev` del código anterior al cambio, comprobando que los previos salen idénticos. No cubren iPad.
 - **Regla dura — los tests de `tests/` no se modifican en un commit de refactor.** Un refactor mueve código sin cambiar comportamiento, así que la suite tiene que pasar tal cual estaba. **Si un refactor obliga a tocar un test, PARA y repórtalo:** o el refactor cambió comportamiento, o el test estaba atado a un detalle de implementación; decide Moisés, no el commit.
@@ -374,7 +372,7 @@ Verificadas midiendo en escritorio (RTX 5070 Ti, Chrome) y en un iPad (Safari 27
 3. Esperar confirmación explícita
 4. Implementar en pasos pequeños
 5. **Sincronizar REFERENCE.md §10** — si el commit añade, elimina o renombra un archivo `.ts`/`.tsx`, o cambia sustancialmente lo que hace, actualizar su fila en REFERENCE.md §10 **en el mismo commit**. Conteos de línea siempre como `~NNN` aproximado, nunca exacto.
-6. `npm run build` para verificar
+6. `npm run typecheck`, `npm run lint`, `npm test` y `npm run build` para verificar
 7. `git add <archivos específicos>` + `git commit` + tag anotado (`git tag -a vX.Y.Z -m "..."`)
 
 **Staging:** Siempre archivos específicos por nombre. Nunca `git add -A` o `git add .`.

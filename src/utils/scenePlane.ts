@@ -1,4 +1,4 @@
-// «Todas las capas» of the Move tool (v3.31.72): one transform given in the plane of the ACTIVE layer, taken to the plane
+// «Todas las capas» of the Move tool: one transform given in the plane of the ACTIVE layer, taken to the plane
 // of every other layer. DRAW projects a layer at r = F / (F + z − activeZ) about the world origin (transformPoint.ts;
 // camera.z follows the active layer, whose own r is 1), so what is a point q on screen is q / r in that layer: the same
 // rotation and scale with the centre and the shift divided by r. The composition in DRAW moves as one drawing, exactly,

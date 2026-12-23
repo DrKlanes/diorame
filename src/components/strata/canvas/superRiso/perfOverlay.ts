@@ -89,7 +89,7 @@ export function showResult(text: string): void {
 	resultEl.append(ta, row);
 }
 
-/** v3.29.4: Fotocopia's CPU maps (xeroxMaps.ts), last 5 s: ms on the main thread and in the worker, and refreshes per second. */
+/** Fotocopia's CPU maps (xeroxMaps.ts), last 5 s: ms on the main thread and in the worker, and refreshes per second. */
 function mapsLine(): string {
 	const now = performance.now(), n = mapsStats.at.filter(t => now - t < 5000).length;
 	const st = (a: number[]) => { const r = a.slice(-15); if (!r.length) return '–'; const s = [...r].sort((x, y) => x - y); return `p50 ${f(s[s.length >> 1], 0)} máx ${f(s[s.length - 1], 0)}`; };

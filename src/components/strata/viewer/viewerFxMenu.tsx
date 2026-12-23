@@ -1,4 +1,4 @@
-// The diorama viewer's «Effects» menu (v3.31.71, out of DioramaViewer.tsx), with what it needs to fit a low window and
+// The diorama viewer's «Effects» menu, with what it needs to fit a low window and
 // the look of the vignette, which is the one FX the screen paints itself.
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { Ico } from '../../../design-system';
@@ -24,7 +24,7 @@ export const vignetteOf = (amount: number) => `radial-gradient(ellipse farthest-
 
 // A window shorter than this (a phone sideways) has no room for the FX in a column above the bottom controls: two by two.
 const SHORT_WINDOW = 500;
-/** With the table's rows the menu reaches the bottom controls in any window shorter than this: they wait until it closes (v3.32.4). */
+/** With the table's rows the menu reaches the bottom controls in any window shorter than this: they wait until it closes. */
 export const LOW_WINDOW = 630;
 export const useShortWindow = (ref: RefObject<HTMLElement | null>, limit = SHORT_WINDOW) => {
 	const [short, setShort] = useState(false);
@@ -47,7 +47,7 @@ const UNDER_CHOICES = [
 	{ key: 'marks', icon: 'format-frame', label: 'viewer.table.fx.marks' },
 ] as const;
 
-// They have a box of their own with its name (v3.32.5): what is over it is seen here, what is in it only on the table.
+// They have a box of their own with its name: what is over it is seen here, what is in it only on the table.
 const UNDER_BOX: CSSProperties = { gridColumn: '1 / -1', display: 'grid', color: T.white, background: T.viewer.glass, backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer };
 
 // A phone sideways with the browser's bars on: what does not fit is scrolled to.

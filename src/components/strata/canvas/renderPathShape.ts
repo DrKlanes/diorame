@@ -4,7 +4,7 @@ import { renderUniformLineShape } from './renderUniformLineShape';
 import { renderEraserShape } from './renderEraserShape';
 import { renderRegularFillShape } from './renderRegularFillShape';
 
-// Shape outline projection without an object per point (v3.25.6): one scratch projection, a pool of point
+// Shape outline projection without an object per point: one scratch projection, a pool of point
 // objects that only grows, and the array handed to the painters, holding references into the pool. Painting
 // is synchronous and one shape at a time (paintShapeRun never re-enters a shape), so one set is enough.
 const proj: Projection = { x: 0, y: 0, scale: 0, opacity: 0 };
@@ -24,7 +24,7 @@ export type PathShapeParams = {
 };
 
 /**
- * Paints one non-text shape of a layer (v3.25.13, out of renderLayerBody.ts verbatim — the caller orchestrates,
+ * Paints one non-text shape of a layer (the caller orchestrates,
  * this module is pure apart from drawing into layerCtx): projects the outline, applies the pixel-art snap, and
  * dispatches to the uniform-line / eraser / tapered-dot / regular-fill painters.
  *
@@ -46,7 +46,7 @@ export function renderPathShape(
 	const { isPixelArt, pSize, S, viewZoom } = params;
 	const currentPoints = points;
 
-	// Path Handling (v3.25.6: no object per point). The projected points live in a pool reused across
+	// Path Handling (no object per point). The projected points live in a pool reused across
 	// shapes and frames; `projectedPoints` holds references to the first n of them. Uniform lines paint
 	// their spine (renderUniformLineShape) and only ever read the outline's length and opacity, so the
 	// outline is not projected for them: opacity is the layer's, the same at every point.
@@ -75,7 +75,7 @@ export function renderPathShape(
 	if (!(n > 1 && minOp > 0.01)) return false;
 
 	// Option A: a brush tap is skipped entirely in Pixel Art View Mode (avoids artifacts). Decided BEFORE touching
-	// the context (v3.25.15): it used to return after setting globalAlpha = minOp, which then leaked into the layer's
+	// the context: it used to return after setting globalAlpha = minOp, which then leaked into the layer's
 	// pixel-art copy, the next layer and the next frame. It still counts as layer content, as before.
 	const isBrushTap = isPixelArt && !isUniformLine && !shape.isEraser && shape.points.length <= 3 && projectedPoints.length > 0;
 	if (isBrushTap) return true;
@@ -119,7 +119,6 @@ export function renderPathShape(
 	}
 
 	if (isUniformLine) {
-		// Extracted to canvas/renderUniformLineShape.ts
 		renderUniformLineShape(
 			layerCtx,
 			shape,
@@ -137,7 +136,6 @@ export function renderPathShape(
 			},
 		);
 	} else if (shape.isEraser) {
-		// Extracted to canvas/renderEraserShape.ts
 		renderEraserShape(layerCtx, renderPoints, useStraightLines);
 	} else if (isTaperedDot) {
 		// Tapered tap: render as round dot — zero-length stroke with lineCap='round'.
@@ -162,7 +160,6 @@ export function renderPathShape(
 		layerCtx.lineTo(px, py);
 		layerCtx.stroke();
 	} else {
-		// Extracted to canvas/renderRegularFillShape.ts
 		renderRegularFillShape(
 			layerCtx,
 			shape,

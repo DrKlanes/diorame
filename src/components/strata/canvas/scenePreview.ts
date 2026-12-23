@@ -1,11 +1,11 @@
 import { onLayerPlane } from '../../../utils/scenePlane';
 import type { Projection } from './transformPoint';
-import type { TransformRefState } from './renderPipeline';
+import type { TransformRefState } from './renderContext';
 
 type ProjectInto = (x: number, y: number, out: Projection) => void;
 
 /**
- * Live preview of a «Todas las capas» drag (v3.31.72): the layer's projection with the scene's transform in front of it.
+ * Live preview of a «Todas las capas» drag: the layer's projection with the scene's transform in front of it.
  * The painters project the committed points through it, so strokes, text, pictures and merged groups all follow with no
  * copy of any point (mapping them shape by shape, as moveTransformPreview does for one layer, cost three times a pan on
  * a whole scene). Same map as transformShape (state/layerTransform.ts), thickness included, so nothing jumps on release.

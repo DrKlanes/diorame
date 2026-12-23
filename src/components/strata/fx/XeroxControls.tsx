@@ -1,4 +1,4 @@
-import React, { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { DiMiniSlider, DiSegmentControl, DiChip } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';

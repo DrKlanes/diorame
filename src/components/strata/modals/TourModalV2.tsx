@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DiModal } from './index';
+import { DiModal } from './DiModal';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { INTERFACE_TOUR_SRC, INTERFACE_TOUR_CAPTIONS, INTERFACE_TOUR_COVER } from '../../../constants/videos';

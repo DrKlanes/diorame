@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { useStrata, PostProcessingEnabled, PostProcessingSettings } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import type { PostProcessingEnabled, PostProcessingSettings } from '../../../types/strataTypes';
 import { DiPill, DiPanel, DiActionButton, Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk, SPACE } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { FXRow } from './FXRow';
 import { SuperRisoBlock } from './SuperRisoBlock';
 import { isWebGL2Available } from '../canvas/superRiso/flag';
@@ -108,6 +109,40 @@ function FXMasterBtn({ dark, active, onClick }: { dark: boolean; active: boolean
 	);
 }
 
+const PillHSep = ({ dark }: { dark: boolean }) => (
+	<div style={{
+		width: 22,
+		height: 1,
+		backgroundColor: dk(dark, T.border, T.borderDark),
+		alignSelf: 'center',
+		flexShrink: 0,
+	}} />
+);
+
+const PanelHSep = ({ dark }: { dark: boolean }) => (
+	<div style={{
+		width: '100%',
+		height: 1,
+		backgroundColor: dk(dark, T.border, T.borderDark),
+		flexShrink: 0,
+		margin: '3px 0',
+	}} />
+);
+
+const GroupLabel = ({ dark, label }: { dark: boolean; label: string }) => (
+	<span style={{
+		fontFamily: TYPE.numericValue.family,
+		fontWeight: TYPE.numericValue.weight,
+		fontSize: TYPE.numericValue.size,
+		color: dk(dark, T.muted, T.textDarkMuted),
+		letterSpacing: '0.05em',
+		padding: '3px 10px 1px',
+		display: 'block',
+	}}>
+		{label}
+	</span>
+);
+
 export function FXPanel() {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
@@ -124,7 +159,7 @@ export function FXPanel() {
 	if (state.isUIHidden) return null;
 
 	const { fxMasterEnabled } = state;
-	// After an engine failure Super Riso shows off for the session while the project keeps its setting (failure.ts, v3.27.6).
+	// After an engine failure Super Riso shows off for the session while the project keeps its setting (failure.ts).
 	const px = superRisoSessionOff ? { ...state.postProcessingEnabled, superRiso: false } : state.postProcessingEnabled;
 	const snap = state.postProcessingSnapshot;
 	const hasSnapshot = snap !== null;
@@ -156,42 +191,7 @@ export function FXPanel() {
 		catch {}
 	};
 
-	const mutedColor = dk(dark, T.muted, T.textDarkMuted) as string;
 	const insets = rightPanelInsets(isCameraBarCompact ? CAMERA_BAR_HEIGHT.compact : CAMERA_BAR_HEIGHT.wide, isStandalone);
-
-	const PillHSep = () => (
-		<div style={{
-			width: 22,
-			height: 1,
-			backgroundColor: dk(dark, T.border, T.borderDark),
-			alignSelf: 'center',
-			flexShrink: 0,
-		}} />
-	);
-
-	const PanelHSep = () => (
-		<div style={{
-			width: '100%',
-			height: 1,
-			backgroundColor: dk(dark, T.border, T.borderDark),
-			flexShrink: 0,
-			margin: '3px 0',
-		}} />
-	);
-
-	const GroupLabel = ({ label }: { label: string }) => (
-		<span style={{
-			fontFamily: TYPE.numericValue.family,
-			fontWeight: TYPE.numericValue.weight,
-			fontSize: TYPE.numericValue.size,
-			color: mutedColor,
-			letterSpacing: '0.05em',
-			padding: '3px 10px 1px',
-			display: 'block',
-		}}>
-			{label}
-		</span>
-	);
 
 	if (isExpanded) {
 		return (
@@ -199,7 +199,6 @@ export function FXPanel() {
 			// centred in it and never taller than it. Only the panel takes pointer events.
 			<div style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, right: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
 				<DiPanel dark={dark} width={248} radius={RADIUS.panel} padding="10px" style={{ gap: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
-					{/* Header */}
 					<div style={{ display: 'flex', alignItems: 'center', marginBottom: 4, flexShrink: 0 }}>
 						<span style={{
 							fontFamily: TYPE.panelHeader.family,
@@ -227,10 +226,9 @@ export function FXPanel() {
 							<DiActionButton name="chevron-right" onClick={() => toggle(false)} dark={dark} tooltip={t('fx.panel.collapse')} />
 						</div>
 					</div>
-					<PanelHSep />
+					<PanelHSep dark={dark} />
 					<div className="di-panel-scroll" style={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0 }}>
-					{/* Texture */}
-					<GroupLabel label={t('fx.group.texture')} />
+					<GroupLabel dark={dark} label={t('fx.group.texture')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{TEXTURE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
@@ -240,9 +238,8 @@ export function FXPanel() {
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
 						))}
 					</div>
-					<PanelHSep />
-					{/* Lens */}
-					<GroupLabel label={t('fx.group.lens')} />
+					<PanelHSep dark={dark} />
+					<GroupLabel dark={dark} label={t('fx.group.lens')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{LENS_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
@@ -252,9 +249,8 @@ export function FXPanel() {
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
 						))}
 					</div>
-					<PanelHSep />
-					{/* Atmosphere */}
-					<GroupLabel label={t('fx.group.atmosphere')} />
+					<PanelHSep dark={dark} />
+					<GroupLabel dark={dark} label={t('fx.group.atmosphere')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{ATMOSPHERE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
@@ -264,9 +260,8 @@ export function FXPanel() {
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
 						))}
 					</div>
-					<PanelHSep />
-					{/* Super Riso */}
-					<GroupLabel label={t('fx.group.superRiso')} />
+					<PanelHSep dark={dark} />
+					<GroupLabel dark={dark} label={t('fx.group.superRiso')} />
 					<SuperRisoBlock dark={dark} isActive={px.superRiso} onToggle={() => toggleFx('superRiso')} />
 					</div>
 				</DiPanel>
@@ -274,32 +269,31 @@ export function FXPanel() {
 		);
 	}
 
-	// Collapsed pill
 	return (
 		<div style={{ position: 'absolute', top: '50%', right: SPACE.edge, transform: 'translateY(-50%)', zIndex: 50 }}>
 			<DiPill dark={dark} padding="8px 0" gap={2}
 				style={{ flexDirection: 'column', width: 40, height: 'auto' } as React.CSSProperties}
 			>
 				<FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />
-				<PillHSep />
+				<PillHSep dark={dark} />
 				<DiActionButton name="chevron-left" onClick={() => toggle(true)} dark={dark} tooltip={t('fx.panel.expand')} />
 				<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, width: 40, opacity: hasSnapshot ? 0.5 : 1 }}>
-				<PillHSep />
+				<PillHSep dark={dark} />
 				<DiActionButton name="fx-grain"     onClick={fxClick('grain')} dark={dark} active={snap ? snap.grain : px.grain}  tooltip={t('fx.texture.grain.tooltip')} />
 				<DiActionButton name="fx-grunge"    onClick={fxClick('grunge')} dark={dark} active={snap ? snap.grunge : px.grunge} tooltip={t('fx.texture.grunge.tooltip')} />
 				<DiActionButton name="fx-riso"      onClick={fxClick('riso')} dark={dark} active={snap ? snap.riso : px.riso}   tooltip={t('fx.texture.riso.tooltip')} />
-				<PillHSep />
+				<PillHSep dark={dark} />
 				<DiActionButton name="fx-vignette"   onClick={fxClick('vignette')} dark={dark} active={snap ? snap.vignette : px.vignette}            tooltip={t('fx.lens.vignette.tooltip')} />
 				<DiActionButton name="fx-chroma"     onClick={fxClick('chromaticAberration')} dark={dark} active={snap ? snap.chromaticAberration : px.chromaticAberration} tooltip={t('fx.lens.chromaticAb.tooltip')} />
 				<DiActionButton name="fx-distortion" onClick={fxClick('distortion')} dark={dark} active={snap ? snap.distortion : px.distortion}          tooltip={t('fx.lens.distortion.tooltip')} />
 				<DiActionButton name="fx-glow"       onClick={fxClick('glow')} dark={dark} active={snap ? snap.glow : px.glow}                tooltip={t('fx.lens.glow.tooltip')} />
 				<DiActionButton name="fx-dof"        onClick={fxClick('dof')} dark={dark} active={snap ? snap.dof : px.dof}                 tooltip={t('fx.lens.dof.tooltip')} />
-				<PillHSep />
+				<PillHSep dark={dark} />
 				<DiActionButton name="fx-fog"       onClick={fxClick('fog')} dark={dark} active={snap ? snap.fog : px.fog}       tooltip={t('fx.atmosphere.fog.tooltip')} />
 				<DiActionButton name="fx-particles" onClick={fxClick('particles')} dark={dark} active={snap ? snap.particles : px.particles} tooltip={t('fx.atmosphere.particles.tooltip')} />
 				<DiActionButton name="fx-wiggle"    onClick={fxClick('wiggle')} dark={dark} active={snap ? snap.wiggle : px.wiggle}    tooltip={t('fx.atmosphere.wiggle.tooltip')} />
 				<DiActionButton name="fx-pixel"     onClick={fxClick('pixelArt')} dark={dark} active={snap ? snap.pixelArt : px.pixelArt}  tooltip={t('fx.atmosphere.pixelArt.tooltip')} />
-				<PillHSep />
+				<PillHSep dark={dark} />
 				<DiActionButton name="fx-super-riso" onClick={fxClick('superRiso')} dark={dark} active={snap ? snap.superRiso : px.superRiso} tooltip={t('fx.superRiso.tooltip')} />
 				</div>
 			</DiPill>

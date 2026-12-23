@@ -1,4 +1,4 @@
-// The slider of the diorama viewer and of the table (v3.32.5): white over the glass of its chip. The browser's own came in blue.
+// The slider of the diorama viewer and of the table: white over the glass of its chip. The browser's own came in blue.
 import type { CSSProperties } from 'react';
 
 type Props = { label: string; said?: string; min: number; max: number; step: number; value: number; onChange: (value: number) => void };

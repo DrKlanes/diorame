@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import path from 'path';
 import app from './vite.config';
 
-// Second build of `npm run build` (v3.26.91): https://diorame.dumaker.com/dior-render.js, the .dior renderer the Super Riso
+// Second build of `npm run build`: https://diorame.dumaker.com/dior-render.js, the .dior renderer the Super Riso
 // Lab imports cross-origin (contract: src/dior-render.ts, REFERENCE.md §8). ONE self-contained file at a fixed name: no
 // import of a hashed chunk, so a copy cached by the browser or the CDN keeps working after the next deploy deletes the
 // old chunks. Its only external files are the paper texture and the text fonts (assets/ with content hashes, the same

@@ -45,7 +45,7 @@
 	const url = (c) => c.toDataURL('image/png');
 
 	window.__portLab = async ({ lab: lv = 'v23.32', W = 960, seed = 1, set = 'v23.32' } = {}) => {
-		const E = await mod(SR + 'engine.ts'), Tx = await mod(SR + 'textures.ts'), XP = await mod(SR + 'xeroxParams.ts'), XM = await mod(SR + 'xeroxMaps.ts'), MK = await mod(SR + 'xeroxMarkers.ts');
+		const E = await mod(SR + 'engine.ts'), Tx = await mod(SR + 'textures.ts'), XP = await mod(SR + 'xeroxParams.ts'), MK = await mod(SR + 'xeroxMarkers.ts');
 		const SP = await mod(SR + 'stencilParams.ts'), SS = await mod(SR + 'stencilScene.ts');
 		const K = await mod('/src/constants/superRiso.ts'), X = await mod('/src/constants/superRisoXerox.ts'), STC = await mod('/src/constants/superRisoStencil.ts'), C = await mod('/src/components/strata/StrataContext.tsx');
 		const L = await lab(lv);

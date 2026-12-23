@@ -1,10 +1,10 @@
 import type { TimelapseProgressInfo } from './timelapse';
 
-// Progress of the running timelapse (v3.25.19): a tiny external store the progress modal reads with
+// Progress of the running timelapse: a tiny external store the progress modal reads with
 // useSyncExternalStore — the export runs outside React (timelapseExport.ts), frame by frame.
-// v3.25.20: the fraction and the time left come from the engine's work model (shapes rendered, not frames).
+// The fraction and the time left come from the engine's work model (shapes rendered, not frames).
 
-// v3.29.9: the CINEMA video (cinemaVideoExport.ts) reports through the same store; `kind` picks the modal's title.
+// The CINEMA video (cinemaVideoExport.ts) reports through the same store; `kind` picks the modal's title.
 export type ProgressKind = 'timelapse' | 'video';
 export type TimelapseProgressState = TimelapseProgressInfo & { canceling: boolean; kind: ProgressKind };
 

@@ -11,7 +11,8 @@ import {
 	SortableContext,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { useStrata, BASE_DEPTH_STEP, MAX_LAYERS } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import { BASE_DEPTH_STEP, MAX_LAYERS } from '../../../constants/layers';
 import { analytics } from '../../../analytics/analytics';
 import { DiPill, DiPanel, DiActionButton } from '../../../design-system';
 import { LayerRow } from './LayerRow';
@@ -26,6 +27,16 @@ import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 
 const STORAGE_KEY = 'diorame-layers-expanded';
+
+const HSep = ({ dark }: { dark: boolean }) => (
+	<div style={{
+		width: 22,
+		height: 1,
+		backgroundColor: dk(dark, T.border, T.borderDark),
+		alignSelf: 'center',
+		flexShrink: 0,
+	}} />
+);
 
 export function LayersPanel() {
 	const { state, dispatch } = useStrata();
@@ -60,7 +71,7 @@ export function LayersPanel() {
 	const canDelete = totalLayers > 1;
 	const canDuplicate = !activeLayerEmpty && totalLayers < MAX_LAYERS;
 	const canImport = !isPlaybackLocked && canAddImage(state);
-	// The active layer's top picture: the panel's «Remove background and trim» works on it (v3.30.2).
+	// The active layer's top picture: the panel's «Remove background and trim» works on it.
 	const activeImage = isPlaybackLocked ? undefined : state.shapes.filter(s => s.type === 'image' && s.zIndex === currentZIndex).pop()?.id;
 
 	const toggle = (expanded: boolean) => {
@@ -68,16 +79,6 @@ export function LayersPanel() {
 		try { localStorage.setItem(STORAGE_KEY, String(expanded)); }
 		catch {}
 	};
-
-	const HSep = () => (
-		<div style={{
-			width: 22,
-			height: 1,
-			backgroundColor: dk(dark, T.border, T.borderDark),
-			alignSelf: 'center',
-			flexShrink: 0,
-		}} />
-	);
 
 	const mutedColor = dk(dark, T.muted, T.textDarkMuted) as string;
 	const borderColor = dk(dark, T.border, T.borderDark) as string;
@@ -92,7 +93,6 @@ export function LayersPanel() {
 					gap={2}
 					style={{ flexDirection: 'column', width: 40, height: 'auto' } as React.CSSProperties}
 				>
-					{/* Badge N/total */}
 					<div style={{
 						display: 'flex',
 						alignItems: 'baseline',
@@ -119,39 +119,39 @@ export function LayersPanel() {
 							/{totalLayers}
 						</span>
 					</div>
-					<HSep />
+					<HSep dark={dark} />
 					{/* Chevron expand — top position */}
 					<DiActionButton name="chevron-left"
 						onClick={() => toggle(true)}
 						dark={dark} tooltip={t('layers.panel.expand')} disabled={isPlaybackLocked} />
-					<HSep />
+					<HSep dark={dark} />
 					<DiActionButton
 						name={isCurrentHidden ? 'eye-off' : 'eye'}
-						onClick={() => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: currentLayerIndex } as any)}
+						onClick={() => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: currentLayerIndex })}
 						dark={dark}
 						active={isCurrentHidden}
 						tooltip={t(isCurrentHidden ? 'layers.action.show' : 'layers.action.hide')}
 						disabled={isPlaybackLocked}
 					/>
 					<DiActionButton name="duplicate"
-						onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: currentLayerIndex } as any)}
+						onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: currentLayerIndex })}
 						dark={dark} tooltip={t('layers.action.duplicate')} disabled={isPlaybackLocked || !canDuplicate} />
 					<DiActionButton name="merge-down"
 						onClick={mergeDown}
 						dark={dark} tooltip={t('layers.action.mergeDown')} shortcut="Shift+M" disabled={isPlaybackLocked || !canMerge} />
 					<DiActionButton name="trash"
-						onClick={() => dispatch({ type: 'DELETE_CURRENT_LAYER' } as any)}
+						onClick={() => dispatch({ type: 'DELETE_CURRENT_LAYER' })}
 						dark={dark} tooltip={t('layers.action.delete')} disabled={isPlaybackLocked || !canDelete} danger={true} />
-					<HSep />
+					<HSep dark={dark} />
 					<DiActionButton name="arrow-up"
-						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex + 1 } } as any)}
+						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex + 1 } })}
 						dark={dark} tooltip={t('layers.action.moveUp')} disabled={isPlaybackLocked || isAtTop} />
 					<DiActionButton name="arrow-down"
-						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex - 1 } } as any)}
+						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex - 1 } })}
 						dark={dark} tooltip={t('layers.action.moveDown')} disabled={isPlaybackLocked || isAtBottom} />
-					<HSep />
+					<HSep dark={dark} />
 					<DiActionButton name="plus"
-						onClick={() => { dispatch({ type: 'ADD_LAYER' } as any); analytics.layerAdded(totalLayers + 1); }}
+						onClick={() => { dispatch({ type: 'ADD_LAYER' }); analytics.layerAdded(totalLayers + 1); }}
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
 					<ImportImageButton dark={dark} disabled={!canImport} />
 					<AdjustImageButton dark={dark} shapeId={activeImage} />
@@ -184,7 +184,7 @@ export function LayersPanel() {
 		dispatch({
 			type: 'MOVE_LAYER_TO',
 			payload: { fromIndex: fromSlot.slotIndex, toIndex: toSlot.slotIndex },
-		} as any);
+		});
 	};
 
 	return (
@@ -214,7 +214,7 @@ export function LayersPanel() {
 					</span>
 					<ImportImageButton dark={dark} disabled={!canImport} />
 					<DiActionButton name="plus"
-						onClick={() => { dispatch({ type: 'ADD_LAYER' } as any); analytics.layerAdded(totalLayers + 1); }}
+						onClick={() => { dispatch({ type: 'ADD_LAYER' }); analytics.layerAdded(totalLayers + 1); }}
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
 					<DiActionButton name="chevron-right"
 						onClick={() => toggle(false)}
@@ -291,7 +291,6 @@ export function LayersPanel() {
 					}} />
 				</div>
 
-				{/* Bottom actions */}
 				<div style={{
 					display: 'flex',
 					gap: 2,
@@ -302,19 +301,19 @@ export function LayersPanel() {
 				}}>
 					<AdjustImageButton dark={dark} shapeId={activeImage} />
 					<DiActionButton name="duplicate"
-						onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: currentLayerIndex } as any)}
+						onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: currentLayerIndex })}
 						dark={dark} tooltip={t('layers.action.duplicate')} disabled={isPlaybackLocked || !canDuplicate} />
 					<DiActionButton name="merge-down"
 						onClick={mergeDown}
 						dark={dark} tooltip={t('layers.action.mergeDown')} shortcut="Shift+M" disabled={isPlaybackLocked || !canMerge} />
 					<DiActionButton name="arrow-up"
-						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex + 1 } } as any)}
+						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex + 1 } })}
 						dark={dark} tooltip={t('layers.action.moveUp')} disabled={isPlaybackLocked || isAtTop} />
 					<DiActionButton name="arrow-down"
-						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex - 1 } } as any)}
+						onClick={() => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: currentLayerIndex, toIndex: currentLayerIndex - 1 } })}
 						dark={dark} tooltip={t('layers.action.moveDown')} disabled={isPlaybackLocked || isAtBottom} />
 					<DiActionButton name="trash"
-						onClick={() => dispatch({ type: 'DELETE_CURRENT_LAYER' } as any)}
+						onClick={() => dispatch({ type: 'DELETE_CURRENT_LAYER' })}
 						dark={dark} tooltip={t('layers.action.delete')} disabled={isPlaybackLocked || !canDelete} danger={true} />
 				</div>
 			</DiPanel>

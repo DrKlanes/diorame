@@ -5,7 +5,7 @@ import type { ProjectFileHandle } from '../../../utils/projectFile';
 import { stemOf } from '../../../utils/galleryFolder';
 import { thumbKey } from '../../../utils/galleryThumbs';
 
-// One card of the gallery (v3.27.0), whichever tab it comes from.
+// One card of the gallery, whichever tab it comes from.
 export type GalleryTab = 'recent' | 'folder' | 'opened';
 export type GallerySort = 'new' | 'old' | 'name';
 

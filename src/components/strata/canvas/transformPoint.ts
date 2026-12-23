@@ -43,10 +43,10 @@ export type FrameProjectionParams = {
 	distortionK: number;
 	cinematicType: string;
 	shake: { x: number; y: number };
-	// Flat front view only (v3.26.80): CINEMA's lens distortion applied after DRAW's projection, about this centre and
+	// Flat front view only: CINEMA's lens distortion applied after DRAW's projection, about this centre and
 	// half-size (utils/flatView.ts, flatDistortFrame). Absent / null everywhere else: DRAW's arithmetic is untouched.
 	flatDistort?: { cx: number; cy: number; hx: number; hy: number; k: number } | null;
-	// 3D Formato gate (v3.29.20): the lens is centred on the frame, this point of the pre-zoom plane (utils/formatGate.ts,
+	// 3D Formato gate: the lens is centred on the frame, this point of the pre-zoom plane (utils/formatGate.ts,
 	// formatDistortOrigin). Absent / null: centred on the camera axis, the arithmetic of always.
 	distortOrigin?: { x: number; y: number } | null;
 };
@@ -95,7 +95,7 @@ export const createTransformPoint = (
 };
 
 /**
- * The same projection as createTransformPoint, written into `out` instead of a new object (v3.25.6): the
+ * The same projection as createTransformPoint, written into `out` instead of a new object: the
  * layer loop projects every point of every shape every frame, and one object per point was pure garbage.
  * The arithmetic is the original, expression for expression, so the result is bit-identical.
  */
@@ -113,7 +113,7 @@ export const createProjectInto = (
 		out.y = frame.centerYScreen + (sy * frame.viewZoom) + frame.viewPan.y;
 		out.scale = sDraw * frame.viewZoom;
 		out.opacity = 1;
-		// Flat front view (v3.26.80): CINEMA's lens distortion, f = 1 + k·r², on the point DRAW's projection placed, about the
+		// Flat front view: CINEMA's lens distortion, f = 1 + k·r², on the point DRAW's projection placed, about the
 		// Formato frame (or the viewport). With k < 0 (barrel) r² is capped at 1/(3|k|), where r·(1 + k·r²) stops growing:
 		// beyond it CINEMA's formula folds — far vertices cross the centre and land inside the frame, which DRAW-scale geometry
 		// reaches (no perspective shrink, zoom, a small frame). Inside that radius it is CINEMA's function exactly

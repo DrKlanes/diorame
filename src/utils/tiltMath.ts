@@ -24,7 +24,7 @@ export function orientationMatrix(alpha: number, beta: number, gamma: number): M
  *
  * It is the rotation from `ref` to `now` written as one turn about one axis (rotation vector), split by device axis:
  * the part about the long axis is the sideways tilt, the part about the short axis the up-down tilt, and the part
- * about the screen's normal (a steering-wheel twist) is dropped. Following the screen normal instead (v3.31.6–7) was
+ * about the screen's normal (a steering-wheel twist) is dropped. Following the screen normal instead was
  * wrong for the commonest gesture: a phone held leaning back and turned left-right draws a cone with its normal, so
  * the sideways tilt saturated and an up-down tilt nobody made grew in its place.
  */

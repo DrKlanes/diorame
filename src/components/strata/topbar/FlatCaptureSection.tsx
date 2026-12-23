@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { setNextPNGQuality, type CaptureQuality, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
@@ -26,7 +26,7 @@ interface FlatCaptureSectionProps {
 }
 
 /**
- * The «Captura» block of the export popover in the flat front view (CINEMA «Plana», v3.26.75;
+ * The «Captura» block of the export popover in the flat front view (CINEMA «Plana»;
  * docs/flat-view-proposal.md §3): DRAW's framings Formato (the frame at a preset size, when there is one) and Vista
  * (the screen, ×1 / HQ), with the FX, always on the paper — no background choice. «Dibujo completo» and «Capas (ZIP)»
  * stay in DRAW. Sizes are remembered under the same key as DRAW's, as `flat:<framing>`.
@@ -75,7 +75,7 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 			options.push({ id: q, label, size: `${vs.width} × ${vs.height} px`, disabled: false, title: label, description: '', run: () => onViewCapture(q) });
 		}
 	}
-	// «Redes» (v3.31.73), last so the default stays: the same framing as a JPEG of up to 1440 px (utils/socialExport.ts).
+	// «Redes», last so the default stays: the same framing as a JPEG of up to 1440 px (utils/socialExport.ts).
 	const seen = flatExportState(getState());
 	const seenBox = mode === 'format' && seen.format ? frameInView(seen.format, flatViewCamera(seen).z, seen.isAnimationMode) : state.viewportSize;
 	if (seenBox.w > 0 && seenBox.h > 0) {

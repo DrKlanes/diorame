@@ -5,12 +5,12 @@ import { DiButton } from '../design-system/DiButton';
 import { T, TYPE } from '../design-system/tokens';
 import { reloadOrStay } from '../utils/reloadFresh';
 
-// Error boundary raíz (v3.26.68). Ante un error de render: `exception` con fatal: true y una pantalla
+// Error boundary raíz. Ante un error de render: `exception` con fatal: true y una pantalla
 // mínima. NO toca el autoguardado (vive en IndexedDB y este componente no lo lee ni lo escribe): tras
 // recargar, el modal de bienvenida ofrece «Continuar trabajo anterior». El tema sale de
 // prefers-color-scheme (el estado del tema vive en el reducer, que es justo lo que pudo romperse).
-// v3.31.48: «Recargar» activates a newer version first if there is one (`reloadFresh`). A plain reload brought back the
-// precached shell, the same version that had just failed, and this screen has no update toast to get out of it.
+// «Recargar» activates a newer version first if there is one (`reloadFresh`). A plain reload brings back the
+// precached shell, the same version that has just failed, and this screen has no update toast to get out of it.
 
 function ErrorFallback() {
 	const { t } = useTranslation();

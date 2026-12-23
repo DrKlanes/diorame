@@ -2,7 +2,7 @@ import type { OpenedFile } from '../../../hooks/useGalleryOpen';
 import { canOverwriteFiles } from '../../../utils/projectFile';
 import type { GalleryItem } from './galleryItems';
 
-// Opening a recent that has no handle (v3.27.10: iPad, where the browser cannot reopen a file by itself). The card asks the
+// Opening a recent that has no handle (iPad, where the browser cannot reopen a file by itself). The card asks the
 // Files picker for one or several .dior; the one named like the card opens, and every one chosen stays in memory for the
 // session (the same list as «Abiertos»), so the next card of a file already chosen opens straight away. Pure: the
 // platform decision is made by the callers; the hook that owns the <input> is useRecentPicker.ts.

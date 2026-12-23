@@ -1,4 +1,4 @@
-// «Enviar al móvil», the connection test (v3.31.44): the page behind ?conexion=1. Not a product screen: an instrument
+// «Enviar al móvil», the connection test: the page behind ?conexion=1. Not a product screen: an instrument
 // to answer, on real devices and real networks, how often a computer and a phone find each other through public relays
 // and how fast a file crosses (docs/mobile-parallax-investigacion.md §15). Outside the editor (no StrataProvider: it
 // never touches the autosave). Without a room after the # it is the computer: it makes one and shows it as a QR code;

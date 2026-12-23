@@ -1,11 +1,11 @@
 import { bakeTextTransform } from '../../../utils/textTransform';
 import type { Point, Shape } from '../../../types/strataTypes';
-import type { TransformRefState } from './renderPipeline';
+import type { TransformRefState } from './renderContext';
 
 /**
- * Live Move preview of one shape of the active layer (v3.25.13, out of renderLayerBody.ts verbatim). Mirrors the
+ * Live Move preview of one shape of the active layer. Mirrors the
  * TRANSFORM_LAYER reducer's per-axis bake so the live preview matches the committed result exactly (no jump on
- * release). Text deforms too (v3.17.56), through the same bakeTextTransform the reducer commits.
+ * release). Text deforms too, through the same bakeTextTransform the reducer commits.
  *
  * @returns the moved points, and the shape to paint (text: with its baked transform; otherwise the shape itself)
  */

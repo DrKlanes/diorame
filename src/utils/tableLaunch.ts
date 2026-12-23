@@ -1,7 +1,7 @@
-// The table (v3.32.0): a drawing in augmented reality, from the diorama viewer. What decides whether it is offered, and how
+// The table: a drawing in augmented reality, from the diorama viewer. What decides whether it is offered, and how
 // this device does it. No DOM of its own and nothing heavy: the viewer asks before loading anything (components/strata/table/).
 
-/** Shown to everybody (v3.32.1). At false, only an address with `mesa` offers it (`/?mesa`, `/?ver&mesa`): the way to take it back. */
+/** Shown to everybody. At false, only an address with `mesa` offers it (`/?mesa`, `/?ver&mesa`): the way to take it back. */
 export const TABLE_PUBLIC: boolean = true;
 
 /** An address that asks for the table: the link of a code scanned to go to it. */
@@ -29,7 +29,7 @@ export async function tableWay(): Promise<TableWay | null> {
 }
 
 /**
- * The browser that could, on a device whose browser cannot (v3.32.5): a page opened inside Instagram, or Firefox on Android.
+ * The browser that could, on a device whose browser cannot: a page opened inside Instagram, or Firefox on Android.
  * null where changing it would not help. Asked only when tableWay said no.
  */
 export function betterBrowser(nav: { userAgent: string; platform: string; maxTouchPoints: number }): 'safari' | 'chrome' | null {

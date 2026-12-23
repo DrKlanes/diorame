@@ -2,15 +2,14 @@ import { fitViewToRect, frameInView, toFramePlane, type Rect } from './formatFra
 import { isFlatView, flatViewCamera } from './flatView';
 import type { AppState } from '../types/strataTypes';
 
-// Formato in CINEMA's 3D presets. v3.29.10: the canvas itself is sized to a gate with the frame's proportion, centred in
-// the stage. v3.29.17 (Moisés: «como en Dibujar»): the gate IS the frame where DRAW and Plana draw it on screen (same
+// Formato in CINEMA's 3D presets. The canvas itself is sized to a gate, and the gate IS the frame where DRAW and Plana draw it on screen (same
 // format.rect, zoom and pan), so it can be moved, resized with the handles and fitted to the view like there. The scene
 // stays registered to the whole stage: the projection is centre + world·scale + viewPan, and renderFrame adds the shift
 // below to viewPan, so a gate off centre crops that part of the full view instead of re-centring it. Live view, FX and
 // every CINEMA export render the same picture by construction, and the FX only run on the frame's pixels. DRAW never
 // gets a gate.
 //
-// Plana (v3.29.22, Moisés: the frame «anclado», as in the presets): the same gate, placed with DRAW's view kept in
+// Plana (Moisés: the frame «anclado», as in the presets): the same gate, placed with DRAW's view kept in
 // `flatFrameView`, while drawingZoom / drawingPan become Plana's own camera — relative to the gate's centre, so the
 // navigation handlers work unchanged on the gate canvas and renderFrame adds no shift. Zoom and drag move the picture
 // inside a fixed frame; leaving Plana gives DRAW its view back (state/drawView.ts). The exports read what the camera
@@ -61,7 +60,7 @@ export function stageFitView(state: GateState, view: View, stage: { w: number; h
 }
 
 /**
- * The state every Plana export reads (v3.29.22): what the camera shows inside the frame becomes the frame (in the drawing's
+ * The state every Plana export reads: what the camera shows inside the frame becomes the frame (in the drawing's
  * plane), and the gate is off, so the PNG and the video frame it exactly as before. Any other state comes back as it is.
  */
 export function flatExportState<S extends GateState>(state: S): S {
@@ -85,7 +84,7 @@ export function gateStageFit(state: GateState, stage: { w: number; h: number }):
 }
 
 /**
- * Where CINEMA's lens distortion is centred with the gate (v3.29.20): the frame's centre, in the projection's pre-zoom
+ * Where CINEMA's lens distortion is centred with the gate: the frame's centre, in the projection's pre-zoom
  * plane (the one `transformPoint` distorts). The render shifts the scene by `formatGateShift`, so the frame's centre is
  * the point that shift brings to the canvas centre. Null without a gate: the camera axis, as always.
  */

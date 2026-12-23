@@ -1,12 +1,13 @@
 import { useRef, useCallback } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { del } from 'idb-keyval';
 import { AUTOSAVE_KEY, askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork } from '../utils/pendingWork';
 import { playSound } from '../utils/soundManager';
 import { useStrata } from '../components/strata/StrataContext';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
-import { buildDiorData } from '../utils/diorPayload';
+import { inTurn, savesWaiting } from '../utils/saveQueue';
+import { buildDiorData, isStillAsSaved } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
 import { downloadBlob } from '../utils/downloadBlob';
@@ -34,12 +35,12 @@ export function useSaveLoad() {
 	// rename: new name = new file, the original is never touched). Elsewhere: a download named "<name> (<date time>).dior".
 	const performSave = useCallback(async (intent: 'save' | 'saveAs', requestedName: string) => {
 		let name = requestedName;
-		const full = getState(); // with the drawing view: the file keeps the window CINEMA shows (cinemaWindow)
-		const meta = state.projectMeta;
+		const requested = getState();
+		const { projectId } = requested.projectMeta;
 		let handle: ProjectFileHandle | null = null;
 		if (canOverwriteFiles()) {
 			try {
-				const link = getProjectFileLink(meta.projectId);
+				const link = getProjectFileLink(projectId);
 				const overwrite = intent === 'save' && link && link.name === name ? link.handle : null;
 				// The dialog first, inside the user's gesture: the thumbnail and the payload come after.
 				handle = overwrite && await hasWritePermission(overwrite)
@@ -51,45 +52,58 @@ export function useSaveLoad() {
 				handle = null;
 			}
 		}
-		// The name typed in the dialog wins (v3.22.2): the field and the file agree, so the next save overwrites.
-		if (handle && handle.name !== getProjectFileLink(meta.projectId)?.handle.name) {
+		// The name typed in the dialog wins: the field and the file agree, so the next save overwrites.
+		if (handle && handle.name !== getProjectFileLink(projectId)?.handle.name) {
 			const typed = diorNameFromFile(handle.name);
 			if (typed && typed !== name) { name = typed; dispatch({ type: 'SET_PROJECT_NAME', payload: name }); }
 		}
-		const now = new Date();
-		const nextMeta: ProjectMeta = { ...meta, version: meta.version + 1, updatedAt: now.toISOString() };
-		const fileMeta: DiorFileMeta = {
-			formatVersion: DIOR_FORMAT_VERSION, ...nextMeta,
-			shapeCount: state.shapes.length,
-			thumbnail: await renderProjectThumbnail(),
-		};
-		const data = buildDiorData(full, name, fileMeta);
-		try {
-			const blob = new Blob([JSON.stringify(data)], { type: DIOR_MIME });
-			let filename: string;
-			if (handle) {
-				await writeProjectFile(handle, blob);
-				setProjectFileLink(meta.projectId, handle, name);
-				filename = handle.name;
-			} else {
-				filename = `${projectFileStem(name, now)}.dior`;
-				downloadBlob(blob, filename);
+		// Linked before it is written: «Guardar» again meanwhile goes to the same file, without another dialog.
+		if (handle) setProjectFileLink(projectId, handle, name);
+
+		await inTurn(async () => {
+			try {
+				let thumbnail = await renderProjectThumbnail();
+				// Read now, not when it was asked for: after waiting for another save, the file gets the drawing as it is.
+				// With the drawing view: the file keeps the window CINEMA shows (cinemaWindow).
+				let full = getState();
+				// Another drawing was opened meanwhile: this save is of the one it was asked for.
+				if (full.projectMeta.projectId !== projectId) { full = requested; thumbnail = null; }
+				const now = new Date();
+				const nextMeta: ProjectMeta = { ...full.projectMeta, version: full.projectMeta.version + 1, updatedAt: now.toISOString() };
+				const fileMeta: DiorFileMeta = { formatVersion: DIOR_FORMAT_VERSION, ...nextMeta, shapeCount: full.shapes.length, thumbnail };
+				const data = buildDiorData(full, name, fileMeta);
+				const blob = new Blob([JSON.stringify(data)], { type: DIOR_MIME });
+				let filename: string;
+				if (handle) {
+					await writeProjectFile(handle, blob);
+					// Again: a failed save before this one may have undone the link.
+					if (getState().projectMeta.projectId === projectId && !getProjectFileLink(projectId)) setProjectFileLink(projectId, handle, name);
+					filename = handle.name;
+				} else {
+					filename = `${projectFileStem(name, now)}.dior`;
+					downloadBlob(blob, filename);
+				}
+				// Gallery «Recientes»: every save, with the file's handle where there is one; only where a card can reopen its file.
+				if (recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: thumbnail, projectId });
+				toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
+				playSound('success');
+				dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
+				// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
+				const current = getState();
+				const upToDate = current.projectMeta.projectId === projectId && isStillAsSaved(data, current);
+				if (upToDate && !getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
+				analytics.projectSaved();
+				if (savesWaiting()) return; // «Guardar antes» is answered by the last one
+				const next = takeAfterSave();
+				if (next) { if (upToDate) next(); else askBeforeOpening(next); }
+			} catch (err) {
+				console.warn('[save] failed:', err);
+				if (!savesWaiting()) setAfterSave(null);
+				if (handle && getProjectFileLink(projectId)?.handle === handle) setProjectFileLink(projectId, null);
+				toast.error(t('toast.save.errorTitle'), { description: t('common.pleaseRetry') });
 			}
-			// Gallery «Recientes» (v3.27.0): every save, with the file's handle where there is one; only where a card can reopen its file (v3.31.61).
-			if (recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: fileMeta.thumbnail, projectId: meta.projectId });
-			toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
-			playSound('success');
-			dispatch({ type: 'PROJECT_SAVED', payload: nextMeta });
-			if (!getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
-			analytics.projectSaved();
-			takeAfterSave()?.();
-		} catch (err) {
-			console.warn('[save] failed:', err);
-			setAfterSave(null);
-			if (handle) setProjectFileLink(meta.projectId, null);
-			toast.error(t('toast.save.errorTitle'), { description: t('common.pleaseRetry') });
-		}
-	}, [state, dispatch, getState, t]);
+		});
+	}, [dispatch, getState, t]);
 
 	// Before writing: an empty canvas asks first, and a drawing without a name gets one.
 	const startSave = useCallback((intent: 'save' | 'saveAs', emptyConfirmed = false) => {
@@ -125,30 +139,30 @@ export function useSaveLoad() {
 		try {
 			// Decided here, not in the reducer, so the linked file knows its projectId.
 			const meta = readProjectMeta(json.meta) ?? createProjectMeta();
-			// The file's name wins over the one saved inside it (v3.27.0): a file renamed in the gallery or in the
+			// The file's name wins over the one saved inside it: a file renamed in the gallery or in the
 			// Explorer opens under its new name, and the next «Guardar» writes that name into it. Without the extension
 			// and the date of a download, so a dated copy opens as its drawing. No file (autosave, example) → the saved one.
 			const fileName = file ? diorNameFromFile(file.name) : '';
 			const payload = fileName ? { ...json, meta, projectName: fileName } : { ...json, meta };
 			dispatch({ type: 'LOAD_PROJECT', payload });
-			discardPendingWork(); // only here once the user answered so (v3.32.9)
+			discardPendingWork(); // only here once the user answered so
 			const loadedName = typeof payload.projectName === 'string' ? payload.projectName.slice(0, 100) : '';
 			setProjectFileLink(meta.projectId, handle && isDiorFile(handle.name) ? handle : null, loadedName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : loadedName);
-			// What was loaded, not what the file listed: a shape that cannot be drawn is left out (v3.26.20).
+			// What was loaded, not what the file listed: a shape that cannot be drawn is left out.
 			const n = readable;
 			const skipped = total - n;
 			if (skipped > 0) console.warn(`[load] ${skipped} shape(s) could not be read and were left out`);
 			const desc = n === 1 ? t('toast.load.successDescOne', { n }) : t('toast.load.successDesc', { n });
 			toast.success(t('toast.load.successTitle'), { description: desc, duration: 2000 });
-			// Said on screen too (v3.26.22), and for longer: part of the file did not make it.
+			// Said on screen too, and for longer: part of the file did not make it.
 			if (skipped > 0) toast.warning(t('toast.load.skippedTitle'), { description: t(skipped === 1 ? 'toast.load.skippedDescOne' : 'toast.load.skippedDesc', { n: skipped }), duration: 8000 });
-			// Pictures whose pixels the file no longer carries (v3.30.2): an app older than v3.30 opened and saved it, and
+			// Pictures whose pixels the file no longer carries: an app older than v3.30 opened and saved it, and
 			// dropped the `images` field. LOAD_PROJECT leaves those shapes out; say so instead of losing them in silence.
 			const pics = json.images && typeof json.images === 'object' ? json.images : {};
 			const lost = Array.isArray(json.shapes) ? json.shapes.filter((s: any) => s?.type === 'image' && !pics[s?.image?.id]).length : 0;
 			if (lost > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
 			analytics.projectLoaded();
-			// Gallery «Recientes» (v3.27.0): whatever path the file came by (gallery, picker, drop, OS launch); only where a card can reopen its file (v3.31.61).
+			// Gallery «Recientes»: whatever path the file came by (gallery, picker, drop, OS launch); only where a card can reopen its file.
 			if (file && recentsAvailable()) void recordRecent({ name: file.name, size: file.size, lastModified: file.lastModified, handle, thumbDataUrl: json.meta?.thumbnail, projectId: meta.projectId, file });
 			onLoaded?.();
 		} catch (err) {
@@ -159,9 +173,9 @@ export function useSaveLoad() {
 
 	// `handle`: the file on disk (Chromium open dialog, or the OS through launchQueue). A real .dior stays
 	// linked, so "Guardar" writes over it; any other load unlinks. Open, OS launch and drop all end here: the file is
-	// validated FIRST (an invalid one never asks anything); then, with unsaved changes, the user decides (v3.25.3).
-	// `isCurrent` (OS launch, v3.27.1): false once a newer launch arrived while this file was being read.
-	// Read, parsed and validated off the main thread (v3.27.4, utils/diorLoader.ts), with the canvas wait up meanwhile.
+	// validated FIRST (an invalid one never asks anything); then, with unsaved changes, the user decides.
+	// `isCurrent` (OS launch): false once a newer launch arrived while this file was being read.
+	// Read, parsed and validated off the main thread (utils/diorLoader.ts), with the canvas wait up meanwhile.
 	// Another load started before this one lands drops it: nothing is asked, nothing is opened, no toast.
 	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean) => {
 		if (file.size > GALLERY_MAX_BYTES) {
@@ -211,7 +225,7 @@ export function useSaveLoad() {
 		startSave('save');
 	}, [startSave]);
 
-	// `onPicked` (gallery, v3.27.0): a file was chosen in the dialog, before it loads (the panel closes then).
+	// `onPicked` (gallery): a file was chosen in the dialog, before it loads (the panel closes then).
 	// `onLoaded`: as in handleLoadProject (the gallery closes the welcome with it). The input path (iPad) has its own onChange.
 	const triggerFileSelect = useCallback((onPicked?: () => void, onLoaded?: () => void) => {
 		if (!canOverwriteFiles()) { fileInputRef.current?.click(); return; }

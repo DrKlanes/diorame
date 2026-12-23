@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 
-// Pieces of the export popover (ExportPill and DrawCaptureSection), out of ExportPill.tsx in v3.25.12.
+// Pieces of the export popover (ExportPill and DrawCaptureSection).
 
 // ── Group header — non-interactive section label inside the popover ────────────
 
@@ -65,7 +65,6 @@ export function ExportGroupRow({ title, dark, expanded, onToggle }: ExportGroupR
 			}}>
 				{title}
 			</span>
-			{/* Chevron */}
 			<svg
 				width={12} height={12}
 				viewBox="0 0 12 12"

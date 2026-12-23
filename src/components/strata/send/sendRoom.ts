@@ -1,4 +1,4 @@
-// «Enviar al móvil» (v3.31.49): the room where the computer hands the drawing to the phone. The two find each other
+// «Enviar al móvil»: the room where the computer hands the drawing to the phone. The two find each other
 // through public servers (sendWays.ts) and then talk directly, device to device, encrypted (WebRTC): those servers see
 // their addresses and the room's name in hash, never the drawing. No server of Diorame's. No React.
 // Measured before building (27 meetings of 27 on Moisés's devices, 16 dic 2026): docs/mobile-parallax-investigacion.md §15.
@@ -34,7 +34,7 @@ const wait = (ms: number) => new Promise<void>(done => { setTimeout(done, ms); }
 export type OfferState = { phase: 'waiting' | 'offline' | 'sent' | 'failed' } | { phase: 'sending'; progress: number };
 
 /** The computer: every device that comes into the room gets the drawing. `latest`: what goes to the table, if it changed after
- *  the drawing was packed (v3.32.5); asked for each device. Returns how to leave. */
+ *  the drawing was packed; asked for each device. Returns how to leave. */
 export function offerDior(roomId: string, parcel: Parcel, onState: (state: OfferState) => void, latest?: () => Promise<TablePick | null>): () => void {
 	const rooms = (['nostr', 'trackers'] as const).map(way => enter(way, roomId)).filter(room => room !== null);
 	if (rooms.length === 0) { onState({ phase: 'offline' }); return () => undefined; }
@@ -96,7 +96,7 @@ export function offerDior(roomId: string, parcel: Parcel, onState: (state: Offer
 	};
 }
 
-/** Why nobody came, for the count of failures (v3.31.50) and, since v3.31.59, for the message. `nat`: the phone was
+/** Why nobody came, for the count of failures and for the message. `nat`: the phone was
  *  introduced to another device (the computer, or another phone with the same code) and they could not connect, the case only a TURN server would fix (Trystero's `peer-connect-failed`). `relays`: no relay
  *  ever answered. `nobody`: neither of those; the computer's panel closed, most of the times. Trystero takes 23 s to say
  *  `peer-connect-failed` [checked in core 0.27.0]: an introduction that comes late in the wait is counted as `nobody`. */

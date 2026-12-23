@@ -1,4 +1,5 @@
-import { renderFrame, type RenderContext } from './renderPipeline';
+import type { RenderContext } from './renderContext';
+import { renderFrame } from './renderPipeline';
 import { computeCinematicTick, CINEMATIC_DEPTH_MULTIPLIER, type OrbitState } from './cinematicCamera';
 import { createMp4Writer, timelapseCodec, type Mp4Rate, type Mp4Writer } from './timelapseEncode';
 import { getAnimationFrames } from '../../../utils/animationFrames';
@@ -10,7 +11,7 @@ import type { Rect } from '../../../utils/formatFrame';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { takeAt, type OrbitTake } from './orbitTake';
 
-// CINEMA video rendered frame by frame (v3.29.9, docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
+// CINEMA video rendered frame by frame (docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
 // in its own canvases and refs, on a virtual clock — no dropped frames, Super Riso at export quality, any size — encoded
 // to H.264 MP4 through the timelapse's writer. renderFrame is not touched: the camera tick at its end reads Date.now(), so
 // for the length of each (synchronous) render Date.now() answers the virtual time of the frame.
@@ -20,14 +21,14 @@ export const VIDEO_RATES: readonly number[] = [30, 60];
 export const VIDEO_LONG_SIDES: readonly number[] = [1280, 1920, 3840];
 export const VIDEO_LOOPS: readonly number[] = [1, 3, 6];
 
-/** «Calidad» (v3.30.11): «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate); «Redes»
- * (v3.31.73), what Instagram takes: a fixed bitrate and the size of utils/socialExport.ts. */
+/** «Calidad»: «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate); «Redes»,
+ * what Instagram takes: a fixed bitrate and the size of utils/socialExport.ts. */
 export type VideoQuality = 'standard' | 'max' | 'social';
 
 /** «Redes»: under the 25 Mbit/s Meta publishes, with room for an encoder that overshoots. */
 export const SOCIAL_BITRATE = 20e6;
 
-/** Pixel-art sizes (v3.30.11): the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
+/** Pixel-art sizes: the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
 export const PIXEL_VIDEO_FACTORS: readonly number[] = [1, 2, 3, 4];
 
 /** Where the camera starts: the beginning of its move (the same file every time) or where the live view is now. */
@@ -46,11 +47,11 @@ export type CinemaVideoOptions = {
 	start: VideoStart;
 	live: LiveCameraClock;
 	quality: VideoQuality;
-	/** Pixel art (v3.30.11): the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
+	/** Pixel art: the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
 	scale?: number;
-	/** Flat view, «Encuadre: Formato» (v3.29.16): the frame in the active plane (frameInView); width × height has its aspect. */
+	/** Flat view, «Encuadre: Formato»: the frame in the active plane (frameInView); width × height has its aspect. */
 	rect?: Rect;
-	/** «Grabar toma» (v3.31.0, orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
+	/** «Grabar toma» (orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
 	 * and `loops` are ignored, the clip lasts the take. */
 	take?: OrbitTake;
 	signal?: AbortSignal;
@@ -58,7 +59,7 @@ export type CinemaVideoOptions = {
 };
 
 /**
- * The orbit the clip starts from (v3.30.11). Órbita has no move to start from: its pose IS the user's (drag, pan), so both
+ * The orbit the clip starts from. Órbita has no move to start from: its pose IS the user's (drag, pan), so both
  * «Desde el inicio» and «Desde ahora» take the live one, settled on its target (the live view eases towards it; a still
  * camera would otherwise drift for its first frames). The other presets ignore the orbit. Before, «Desde el inicio» reset
  * Órbita to the default pose (azimuth 0, elevation 0.2, no pan): the video was another camera than the one on screen.
@@ -80,7 +81,7 @@ export function videoSize(w: number, h: number, long: number): { width: number; 
 }
 
 /**
- * The largest long side in [lo, hi] whose size (this aspect) `encodes` (v3.29.24), or null if none does. H.264 caps a frame
+ * The largest long side in [lo, hi] whose size (this aspect) `encodes`, or null if none does. H.264 caps a frame
  * at ~9.4 Mpx (36 864 macroblocks, levels 5.1–5.2): 3840 × 2160 fits, a taller 3840 × 2716 does not. Binary search on even sides.
  */
 export async function largestVideoLong(w: number, h: number, lo: number, hi: number, encodes: (width: number, height: number) => Promise<boolean>): Promise<number | null> {
@@ -115,7 +116,7 @@ export const videoBitrate = (width: number, height: number, fps: number): number
 
 /**
  * Rate control of each «Calidad». Estándar: videoBitrate, variable. Máxima: H.264 QP 18 (16 is Mediabunny's «very high»:
- * ~75 Mbit/s at 1280 × 960, v3.29.9) where the encoder offers constant quality; elsewhere 1.2 bits per pixel and frame held
+ * ~75 Mbit/s at 1280 × 960) where the encoder offers constant quality; elsewhere 1.2 bits per pixel and frame held
  * constant, up to 120 Mbit/s on desktop and 40 on touch devices (the MP4 is assembled in RAM: 30 s ≈ 150 MB on an iPad).
  */
 export function videoRate(quality: VideoQuality, width: number, height: number, fps: number, touch: boolean): Mp4Rate {
@@ -161,7 +162,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const pixel = document.createElement('canvas');
 	pixel.width = 1; pixel.height = 1;
 	// Pixel art: the art-pixel buffer gets NO context here. processPixelArt asks for willReadFrequently, as in the live
-	// view, and that must be its first context: read through a GPU context (v3.30.11 did), Chrome ends up creating every
+	// view, and that must be its first context: read through a GPU context, Chrome ends up creating every
 	// later 2D canvas of the page on the CPU until reload (the next export took 4× as long) and the bytes read differ
 	// from the live view's. Measured: docs/ux-debt.md, «Velocidad del vídeo de CINE».
 	// The encoder reads a 1:1 copy, never a canvas the pipeline renders into (timelapse.ts, measured in Chrome).

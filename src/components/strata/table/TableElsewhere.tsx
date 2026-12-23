@@ -1,4 +1,4 @@
-// A drawing sent to go on a table, opened inside an app that has no camera to give (Instagram's own browser, v3.32.5): the
+// A drawing sent to go on a table, opened inside an app that has no camera to give (Instagram's own browser): the
 // same link, in the browser that can. The computer still has it to give for as long as its code is up.
 import { useState } from 'react';
 import { Ico } from '../../../design-system';

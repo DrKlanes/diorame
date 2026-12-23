@@ -1,4 +1,3 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { DiPanel } from '../../../design-system';

@@ -1,9 +1,6 @@
 import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HANDHELD, PALETTE_STYLIZED } from '../pixelArtPalettes';
 
-// Bayer cell (y % 4) * 4 + (x % 4), flat.
-const BAYER_FLAT: readonly number[] = BAYER_MATRIX_4X4.flat();
-
-// Fixed-palette fast path (v3.31.0): the answer for a colour under one Bayer cell never changes while depth and dither
+// Fixed-palette fast path: the answer for a colour under one Bayer cell never changes while depth and dither
 // stay, so it is remembered in a direct-mapped table (key: cell << 24 | r << 16 | g << 8 | b, value: palette index).
 // A miss runs the very same search as before; the table only skips repeating it.
 const MEMO_BITS = 18;
@@ -13,10 +10,10 @@ let memoFor = '';
 
 /**
  * Quantises the art pixels in place (RGBA, straight alpha, `sw` × `sh`): ordered dither, palette / levels by depth, and
- * the alpha made binary by the same Bayer matrix. Pure: no canvas. v3.31.0: one pass instead of two, pixels that end
+ * the alpha made binary by the same Bayer matrix. Pure: no canvas. One pass: pixels that end
  * transparent are not mapped (their colour never reaches the canvas, which stores premultiplied alpha) and the
- * fixed-palette search is remembered per colour; every opaque pixel gets the bytes it got before
- * (tests/pixelArtQuantize.test.ts keeps the old loop as the reference).
+ * fixed-palette search is remembered per colour. The reference is the plain two-pass loop, kept in
+ * tests/pixelArtQuantize.test.ts: same bytes for every opaque pixel.
  */
 export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, pixelArtDepth: number, pixelArtDither: number, palette: string[]): void {
 	const bayerMatrix4x4 = BAYER_MATRIX_4X4;
@@ -54,7 +51,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 		mode = 'original';
 	}
 
-	// Helper: Find closest palette color
 	const getClosest = (r: number, g: number, b: number, pal: readonly number[][]) => {
 		let minD = Infinity, best = pal[0];
 		for (let i = 0; i < pal.length; i++) {
@@ -100,7 +96,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 				else { d[i + 3] = 0; continue; }
 			}
 
-			// 1. Get Original Color
 			let r = d[i], g = d[i + 1], b = d[i + 2];
 
 			if (fast) {
@@ -124,7 +119,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 				continue;
 			}
 
-			// 2. Apply Dithering (Noise before mapping)
 			if (row) {
 				const baseScale = mode === '1bit' ? 64 : ((mode === 'palette' || mode === 'original') ? 32 : qStep);
 				const dScale = (baseScale * 0.4) * ditherAmount;
@@ -135,7 +129,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 				b = Math.max(0, Math.min(255, b + noise));
 			}
 
-			// 3. Map Color
 			if (mode === 'original') {
 				if (ditherAmount > 0 && userPaletteRGB && userPaletteRGB.length > 0) {
 					const r0 = d[i], g0 = d[i + 1], b0 = d[i + 2];
@@ -204,7 +197,7 @@ export const processPixelArt = (
 // all afterwards, so it waits for the GPU once and not once per layer (pixelArtBatch.ts).
 
 // willReadFrequently, and it must stay the FIRST context this canvas is asked for: the buffer is read every layer of
-// every frame. Read through a GPU context instead (v3.30.11 did, in the video), Chrome ends up creating every later
+// every frame. Read through a GPU context instead, Chrome ends up creating every later
 // 2D canvas of the page on the CPU until reload — the second video export took 4× the first — and the bytes read are
 // not the live view's (docs/ux-debt.md, «Velocidad del vídeo de CINE»).
 const bufferCtx = (pixelCanvas: HTMLCanvasElement) => pixelCanvas.getContext('2d', { willReadFrequently: true })!;

@@ -4,15 +4,15 @@ import { DiSegmentControl } from '../../../design-system/DiSegmentControl';
 import { useTranslation } from '../../../i18n';
 import type { GallerySort, GalleryTab } from './galleryItems';
 
-// Gallery controls (v3.27.0): Recientes | Carpeta (Abiertos without showDirectoryPicker), search, order, and the
-// classic picker on the right. Without Recientes (v3.31.61) a lone tab is not shown.
+// Gallery controls: Recientes | Carpeta (Abiertos without showDirectoryPicker), search, order, and the
+// classic picker on the right. Without Recientes a lone tab is not shown.
 interface GalleryToolbarProps {
 	dark: boolean;
 	tab: GalleryTab;
 	/** «Recientes» exists here (utils/galleryRecents.ts, recentsAvailable) */
 	withRecent: boolean;
 	secondTab: 'folder' | 'opened';
-	/** «Abiertos» beside «Carpeta», once an OS launch brought several files (v3.27.1) */
+	/** «Abiertos» beside «Carpeta», once an OS launch brought several files */
 	withOpened: boolean;
 	onTab: (t: GalleryTab) => void;
 	query: string;

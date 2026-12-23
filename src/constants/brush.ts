@@ -8,17 +8,16 @@
  * Changing this range never touches stored geometry: shape.points is baked once and
  * replayed as-is, never regenerated on load.
  *
- * MAX was 100 through v3.17.39. Lowered to 70 (v3.17.40): the ceiling was rarely
+ * MAX is 70 (it was 100): the ceiling was rarely
  * reached in practice, and a 100px stroke on a canvas that is itself ~1280px wide
  * (default zoom) is disproportionate — see docs/ux-debt.md if that reasoning needs
  * revisiting later.
  */
 export const BRUSH_THICKNESS_MIN = 1;
 export const BRUSH_THICKNESS_MAX = 70;
-export const BRUSH_THICKNESS_STEP = 1;
 
 /**
- * Slider control curve (v3.17.41).
+ * Slider control curve.
  *
  * The <input type="range"> no longer holds the thickness value directly — it holds a
  * PHYSICAL POSITION on its own 0-100 scale, converted to/from real thickness by

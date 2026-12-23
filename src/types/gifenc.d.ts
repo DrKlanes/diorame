@@ -1,4 +1,4 @@
-// Ambient types for `gifenc` (v1.0.3), which ships no typings and has no
+// Ambient types for `gifenc`, which ships no typings and has no
 // @types/gifenc on npm. Without this, noImplicitAny rejects the import in
 // canvas/gifHandler.ts (TS7016).
 //

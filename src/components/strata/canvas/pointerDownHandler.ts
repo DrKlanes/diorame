@@ -2,7 +2,7 @@ import { clearQuickShape } from './quickShapeGesture';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { CanvasPointerInput } from '../../../types/strataTypes';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { getLayerBoundingBox } from './transformUtils';
 import { hitTestGizmo, decideMoveSelection } from './moveGizmoInteraction';
 import { clientToWorld } from './pointerMath';
@@ -15,14 +15,9 @@ import { isFlatView } from '../../../utils/flatView';
  * in DRAW the text tool, the Move tool's selection table and gizmo grab, and the first sample of
  * a stroke.
  *
- * Moved out of StrataCanvas (handlers sprint, v3.26.62). The handler below is the text that was
- * written inside the component, character for character — same early returns, same
- * preventDefault and pointer capture, same order of ref writes and dispatches. What it closed
- * over arrives in `env` (canvas/handlerEnv.ts): the state of the render that created it and the
- * component's refs, read at event time as before. StrataCanvas calls this once per render, where
- * the handler was defined; the canvas binds it as its onPointerDown prop (the native pen listener
- * that also bound it was removed in v3.26.69, H12).
- * No effect and no listener is registered here.
+ * What it reads from the component arrives in `env` (canvas/handlerEnv.ts): the state of the render that
+ * created it and the component's refs, read at event time. StrataCanvas calls this once per render and
+ * binds it to the canvas onPointerDown. No effect and no listener is registered here.
  *
  * Maths and decisions: canvas/pointerMath.ts, canvas/cinemaFraming.ts, canvas/moveGizmoInteraction.ts.
  */
@@ -56,12 +51,12 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 				// fields below and nothing else. Replacing the object dropped every orbit
 				// and tap field — an accidental side effect of the literal, never a
 				// decision. A mouse click has no business erasing the trace of a touch
-				// gesture. (v3.17.11)
+				// gesture.
 				gestureRef.current = {
 					...gestureRef.current,
 					isPinching: false,
 					startDist: 0,
-					startZoom: state.viewZoomOffset, // Store starting zoom offset
+					startZoom: state.viewZoomOffset,
 					startPan: { x: 0, y: 0 },
 					startCenter: { x: e.clientX, y: e.clientY }
 				};
@@ -104,7 +99,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 			return;
 		}
 
-		// Flat front view (v3.26.74, decision D3): nothing is drawn in CINEMA, so a plain drag (mouse, finger, Pencil)
+		// Flat front view (decision D3): nothing is drawn in CINEMA, so a plain drag (mouse, finger, Pencil)
 		// pans like the middle button — same refs, same pointermove branch, same pointerup teardown. A pointer that lands
 		// while a pan is already running (a palm under the Pencil) does not re-seed it. No POI: there is no camera to aim.
 		if (isFlatView(state)) {
@@ -127,7 +122,6 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 		const cx = rect.width / 2;
 		const cy = rect.height / 2;
 
-		// Calculate World Coordinates (maths extracted to canvas/pointerMath.ts)
 		const pointerX = e.clientX - rect.left; // Top-Left (for Gizmo Hit Test)
 		const pointerY = e.clientY - rect.top;
 
@@ -141,7 +135,6 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 
 		if (state.mode === 'cinematic') {
 			const now = Date.now();
-			// Test and framing extracted to canvas/cinemaFraming.ts
 			if (isDoubleClick(now, lastClickTimeRef.current, pointerX, pointerY, lastClickPosRef.current)) {
 				const { framed, framedZ } = frameCinemaPoint({ state, optics: drawnFrameRef.current, pointerX, pointerY, cx, cy });
 				lastClickTimeRef.current = 0;
@@ -176,7 +169,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 				return;
 			}
 			if (state.tool === 'move') {
-				// --- Selection decision (v3.17.8) ---
+				// --- Selection decision ---
 				//                | inside the box        | outside
 				//   selected     | drag (as before)      | deselect, do NOT move
 				//   deselected   | select AND drag, one gesture | no-op
@@ -190,7 +183,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 				// deselect there, so the legacy path runs untouched.
 				const handles = transformHandlesRef.current;
 				const wasSelected = state.isLayerSelected;
-				// The table itself (conditions) extracted to canvas/moveGizmoInteraction.ts
+				// The decision table: canvas/moveGizmoInteraction.ts
 				const selection = decideMoveSelection(pointerX, pointerY, handles, wasSelected);
 				if (selection === 'deselect-on-release') {
 					// Deselecting is a TAP, and at pointerdown we cannot yet know
@@ -221,7 +214,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 				setIsDrawing(true);
 				drawingPointerTypeRef.current = e.pointerType;
 
-				// Gizmo Interaction — extracted to canvas/moveGizmoInteraction.ts
+				// Gizmo Interaction
 				// Same visibility rule as above: a gesture that began on a deselected layer
 				// is always a plain 'move', never a handle grab.
 				const mode = wasSelected ? hitTestGizmo(pointerX, pointerY, handles) : 'move';

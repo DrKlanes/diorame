@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { setNextPNGQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
@@ -34,7 +34,7 @@ const readSizes = (): Record<string, string> => {
 };
 
 export type DrawFraming = 'format' | 'view' | 'drawing';
-// The timelapse is not an output of «Captura» since v3.29.0: it has its own row under «Movimiento» (ExportPill).
+// The timelapse is not an output of «Captura»: it has its own row under «Movimiento» (ExportPill).
 export type DrawOutput = 'png' | 'layers';
 
 interface DrawCaptureSectionProps {
@@ -53,9 +53,9 @@ interface DrawCaptureSectionProps {
 }
 
 /**
- * The DRAW «Captura» block of the export popover (out of ExportPill.tsx in v3.25.12, no behaviour change):
+ * The DRAW «Captura» block of the export popover:
  * Salida (PNG / Capas ZIP), Fondo, Encuadre (Formato / Vista / Dibujo completo) and the sizes of each.
- * The choices themselves live in ExportPill so they survive folding the block (as before the split).
+ * The choices themselves live in ExportPill so they survive folding the block.
  */
 export function DrawCaptureSection({
 	dark, open, output, onOutput, background, onBackground, framing, onFraming, onViewCapture, close,
@@ -79,15 +79,17 @@ export function DrawCaptureSection({
 	// Formato exists only with a frame: without one the menu's default ('format') reads as Vista.
 	const mode = framing === 'format' && !format ? 'view' : framing;
 
-	// «Dibujo completo» (v3.25.9): the box of the visible ink in the live projection, measured only while that
+	// «Dibujo completo»: the box of the visible ink in the live projection, measured only while that
 	// mode is on screen (getLayerBoundingBox paints each layer to measure its ink).
 	const drawingBox = useMemo(
 		() => (open && mode === 'drawing' ? drawingBounds(state) : null),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- only the fields that move the measured box: measuring paints every layer
 		[open, mode, state.shapes, state.hiddenLayers, state.camera.z, state.currentLayerIndex,
 			state.layerSpacingFactor, state.isAnimationMode, state.locked3DLayers],
 	);
 	const [sizePrefs, setSizePrefs] = useState<Record<string, string>>(readSizes);
-	const layerCount = useMemo(() => (layers && open ? exportedLayerCount(state) : 0), // eslint-disable-line react-hooks/exhaustive-deps
+	const layerCount = useMemo(() => (layers && open ? exportedLayerCount(state) : 0),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- only the fields that change which layers are exported
 		[layers, open, state.shapes, state.hiddenLayers, state.isAnimationMode, state.currentLayerIndex, state.locked3DLayers]);
 
 	const handleDrawingCapture = (long: number) => {

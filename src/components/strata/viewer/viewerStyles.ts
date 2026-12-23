@@ -1,4 +1,4 @@
-// The diorama viewer's buttons (v3.31.49: out of DioramaViewer.tsx, shared with «Enviar al móvil», send/).
+// The diorama viewer's buttons (shared with «Enviar al móvil», send/).
 import type { CSSProperties } from 'react';
 import { BLUR, RADIUS, T, TYPE } from '../../../design-system/tokens';
 

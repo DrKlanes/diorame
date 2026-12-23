@@ -1,5 +1,5 @@
-import React from 'react';
-import { useStrata, GRADIENT_DEFAULTS } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import { GRADIENT_DEFAULTS } from '../../../constants/palette';
 import { DiSegmentControl, DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 
@@ -12,7 +12,7 @@ export function PaletteHeader({ dark }: PaletteHeaderProps) {
 	const { t } = useTranslation();
 
 	const handlePaletteChange = (v: 'primary' | 'alternative') => {
-		dispatch({ type: 'SET_ACTIVE_PALETTE', payload: v } as any);
+		dispatch({ type: 'SET_ACTIVE_PALETTE', payload: v });
 	};
 
 	// Map 3-state (flat / grad+solid / grad+fade) to segment value
@@ -23,11 +23,11 @@ export function PaletteHeader({ dark }: PaletteHeaderProps) {
 
 	const handleModeChange = (v: PaletteSegmentMode) => {
 		if (v === 'flat') {
-			dispatch({ type: 'SET_PALETTE_MODE', payload: 'flat' } as any);
+			dispatch({ type: 'SET_PALETTE_MODE', payload: 'flat' });
 			return;
 		}
-		dispatch({ type: 'SET_PALETTE_MODE', payload: 'grad' } as any);
-		dispatch({ type: 'SET_PALETTE_GRADIENT_TYPE', payload: v === 'gradient' ? 'solid' : 'fade' } as any);
+		dispatch({ type: 'SET_PALETTE_MODE', payload: 'grad' });
+		dispatch({ type: 'SET_PALETTE_GRADIENT_TYPE', payload: v === 'gradient' ? 'solid' : 'fade' });
 	};
 
 	return (
@@ -40,7 +40,7 @@ export function PaletteHeader({ dark }: PaletteHeaderProps) {
 					labelSize={9}
 					active={state.paletteApplyToAllActive}
 					activeStyle="wash"
-					onClick={() => dispatch({ type: 'TOGGLE_PALETTE_APPLY_TO_ALL' } as any)}
+					onClick={() => dispatch({ type: 'TOGGLE_PALETTE_APPLY_TO_ALL' })}
 					dark={dark}
 					tooltip={t('palette.applyToAll.tooltip')}
 					iconSize={14}

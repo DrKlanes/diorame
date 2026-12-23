@@ -37,7 +37,7 @@ export const T = {
 	// The light stage of the Super Riso Lab (its page behind the sheet): the canvas wait's veil in light mode; dark uses `stage`
 	stageLight: '#d9d9d7',
 
-	// DiInkLoader (v3.26.116): the Lab's misregistration sheet (#dioLoad) — paper, three riso inks and the sheet's shadows
+	// DiInkLoader: the Lab's misregistration sheet (#dioLoad) — paper, three riso inks and the sheet's shadows
 	loader: {
 		paper:       '#f3eee4',
 		inkPink:     '#ff48b0',
@@ -48,7 +48,7 @@ export const T = {
 		sheen:       'rgba(255,255,255,.35)',
 	},
 
-	// The diorama viewer and «Enviar al móvil» (v3.31.50): dark glass over the drawing, the same in both themes
+	// The diorama viewer and «Enviar al móvil»: dark glass over the drawing, the same in both themes
 	viewer: {
 		glass:    'rgba(20, 20, 20, 0.72)',     // buttons over the picture
 		card:     'rgba(20, 20, 20, 0.92)',     // a message, or a panel
@@ -129,7 +129,7 @@ export const SHADOW = {
 	surface:   '0 2px 16px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.06)',
 	modal:     '0 24px 64px -16px rgba(0,0,0,0.24), 0 8px 24px -8px rgba(0,0,0,0.16)',
 	modalDark: '0 24px 64px -16px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)',
-	knob:      '0 1px 3px rgba(0,0,0,0.25)',   // the Formato handles' knobs (v3.29.7)
+	knob:      '0 1px 3px rgba(0,0,0,0.25)',   // the Formato handles' knobs
 } as const;
 
 // ──────────────────────────────────────────────────────────────────
@@ -137,13 +137,13 @@ export const SHADOW = {
 // ──────────────────────────────────────────────────────────────────
 export const Z_INDEX = {
 	canvasWait:     20,   // the canvas wait's veil: over the canvas (and the playback blocker at 1), under every panel (≥ 50)
-	formatHandles:  55,   // the Formato handles (v3.29.0), only while editing: over the side panels (50), under the bars' overlays (60)
-	formatBar:      60,   // the Formato handles' bar (v3.29.7): the bars' overlays level, over the handles (55)
-	takePill:      110,   // the «Grabar toma» pill (v3.31.0): over the bars and ShowUIButton (100), under onboarding
+	formatHandles:  55,   // the Formato handles, only while editing: over the side panels (50), under the bars' overlays (60)
+	formatBar:      60,   // the Formato handles' bar: the bars' overlays level, over the handles (55)
+	takePill:      110,   // the «Grabar toma» pill: over the bars and ShowUIButton (100), under onboarding
 	onboarding:    800,
 	toast:         900,
 	popover:       950,
-	viewer:        990,   // the diorama viewer (v3.32.7; it was 10000): over the editor and its popovers, under the questions and the drop hint
+	viewer:        990,   // the diorama viewer: over the editor and its popovers, under the questions and the drop hint
 	modalBackdrop: 999,
 	modal:        1000,
 } as const;
@@ -156,65 +156,3 @@ export const Z_INDEX = {
 export function dk<L, D>(dark: boolean, lightVal: L, darkVal: D): L | D {
 	return dark ? darkVal : lightVal;
 }
-
-// ──────────────────────────────────────────────────────────────────
-// DEPRECATED — kept for backward-compat during migration.
-// Existing components still reference diTokens; do NOT remove until
-// Phase 8 (cleanup). New components use T / TYPE / SPACE / RADIUS / dk().
-// ──────────────────────────────────────────────────────────────────
-export const diTokens = {
-	// --- Superficies ---
-	bg:         "bg-white/95",
-	bgAlt:      "bg-white/90",
-	bgPanel:    "bg-white/90",
-	bgPanelAlt: "bg-white/80",
-
-	// --- Bordes y separadores ---
-	border:       "border-slate-200",
-	borderSubtle: "border-slate-200/50",
-	divider:      "bg-slate-200",
-
-	// --- Texto ---
-	text:       "text-slate-900",
-	textMuted:  "text-slate-600",
-	textSubtle: "text-slate-400",
-	iconColor:  "text-slate-700",
-
-	// --- Interacción ---
-	hover:    "hover:bg-slate-50",
-	hoverAlt: "hover:bg-slate-100",
-
-	// --- Controles (sliders, toggles, badges) ---
-	sliderBg:         "bg-slate-200",
-	sliderAccent:     "accent-slate-900",
-	badgeBg:          "bg-slate-100",
-	toggleBg:         "bg-slate-100",
-	toggleHoverBg:    "hover:bg-white",
-	toggleActiveText: "text-slate-900",
-	toggleActiveBg:   "bg-slate-900",
-
-	// --- Selectores segmentados en paneles (estilo claro) ---
-	segmentActiveBg:  "bg-white",
-	segmentHoverBg:   "hover:bg-white/50",
-	segmentHoverText: "hover:text-slate-900",
-
-	// --- Capa activa (LayersPanel) ---
-	layerBgActive:     "bg-blue-50",
-	layerBorderActive: "border-blue-400",
-
-	// --- Spinners ---
-	spinnerBorder: "border-slate-400",
-	spinnerTop:    "border-t-slate-900",
-
-	// --- Brand colors ---
-	brandPurple:      "#9a0ff9",
-	brandPurpleHover: "#8a0fe0",
-
-	// --- Dialog de complejidad ---
-	dialogText:         "#353535",
-	dialogTextMuted:    "#666666",
-	dialogProceedBg:    "rgb(3,2,19)",
-	dialogProceedHover: "#1d293d",
-} as const;
-
-export type DiTokens = typeof diTokens;

@@ -10,3 +10,7 @@ dist/
 # Stress scenes (tools/draw-stress), generated locally
 tools/draw-stress/out/
 tools/quickshape/out/
+
+# Playwright
+test-results/
+playwright-report/

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner@2.0.3';
-import { DiModal } from './index';
+import { toast } from 'sonner';
+import { DiModal } from './DiModal';
 import { DiActionButton, DiSlider } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
@@ -20,7 +20,7 @@ const EDGES = [
 const CHECKER = 'repeating-conic-gradient(rgba(127,127,127,0.18) 0% 25%, transparent 0% 50%) 0 0 / 14px 14px';
 
 /**
- * Background panel of an imported picture (v3.30.2, loaded on demand by ImageAdjustHost): tolerance of the automatic
+ * Background panel of an imported picture (loaded on demand by ImageAdjustHost): tolerance of the automatic
  * background removal, the edges it starts from, enclosed gaps, loose specks and trim to the drawing, with a live preview of a small copy. «Apply»
  * cuts the full picture from its original pixels (utils/imageImport.ts) in one undo step.
  */

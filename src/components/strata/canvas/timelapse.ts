@@ -7,7 +7,7 @@ import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { AppState } from '../../../types/strataTypes';
 
 /**
- * DRAW timelapse (v3.25.17; UI v3.25.19; per-layer cache, rates and work-based progress v3.25.20). The drawing is rebuilt
+ * DRAW timelapse. The drawing is rebuilt
  * offline from its shapes, not recorded: frame i shows the first k(i) shapes in appearance order (timelapseSchedule.ts),
  * each one whole, painted by a frame source (timelapseSources.ts: a cache per layer, or the full re-render) and handed
  * to the H.264 encoder. A frame whose k did not change is encoded again without repainting.
@@ -43,10 +43,10 @@ export type TimelapseOptions = {
 	background: TimelapseBackground;
 	/** Seconds over which the shapes appear; the hold comes after. */
 	duration: number;
-	/** Frames per second of the MP4 (v3.25.20: 15 by default — Diorame's stepped look — or 30). */
+	/** Frames per second of the MP4 (15 by default — Diorame's stepped look — or 30). */
 	fps?: number;
 	holdSeconds?: number;
-	/** v3.25.20: the per-layer cache (default). false = the full re-render of every repaint (the v3.25.17 path, kept to compare). */
+	/** The per-layer cache (default). false = the full re-render of every repaint (kept to compare). */
 	layerCache?: boolean;
 	signal?: AbortSignal;
 	onProgress?: (p: TimelapseProgressInfo) => void;
@@ -57,7 +57,7 @@ export type TimelapseOptions = {
 };
 
 /**
- * Progress by WORK, not by frames (v3.25.20): late frames paint far more shapes than early ones, so a frame count
+ * Progress by WORK, not by frames: late frames paint far more shapes than early ones, so a frame count
  * runs fast and then crawls. Each repaint's time is fitted online (least squares) as a·shapes + b·renders + c (renders =
  * layers re-rendered, each with its fixed cost; c = stacking the frame), and each frame adds the measured mean of
  * copy + encode. `fraction` and `etaMs` come from that same model over the frames planned ahead (etaMs null until fitted).

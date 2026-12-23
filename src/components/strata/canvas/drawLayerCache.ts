@@ -1,9 +1,9 @@
 import type { AppState, Shape } from '../../../types/strataTypes';
 import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
-import type { PerFrameComputed, RenderContext } from './renderPipeline';
+import type { PerFrameComputed, RenderContext } from './renderContext';
 
 /**
- * Layer cache of the live DRAW loop (v3.31.68, GO Moisés). While a stroke grows only the active layer changes, yet
+ * Layer cache of the live DRAW loop (GO Moisés). While a stroke grows only the active layer changes, yet
  * every frame repainted every shape of every layer. What does not change is kept as pictures of the canvas's size:
  *   - below: the layers under the active one, already stacked;
  *   - above: each layer over it on its own (stacked together they would round translucent pixels differently);
@@ -120,7 +120,7 @@ export function paintLayersCached(
 ): boolean {
 	if (rc.skipCinematicOverlays || rc.renderZsOverride || (rc.renderScale ?? 1) !== 1) return false; // an export: leave the live pictures alone
 	const s = rc.state;
-	// Dragging «Todas las capas» (v3.31.72): every layer is painted transformed, no picture applies. They are kept: a drag
+	// Dragging «Todas las capas»: every layer is painted transformed, no picture applies. They are kept: a drag
 	// that ends in nothing (Escape, a second finger) leaves them good.
 	if (s.moveAllLayers && s.tool === 'move' && rc.transformState.isActive) return false;
 	if (!drawLayerCacheFlag.on || s.mode !== 'drawing' || s.isAnimationMode) {

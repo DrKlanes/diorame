@@ -1,6 +1,6 @@
 import { readableShapes } from './readableShapes';
 
-// Reading a .dior off the main thread (v3.27.4). Pure: the worker (workers/diorLoad.worker.ts) runs it, the tests run it
+// Reading a .dior off the main thread. Pure: the worker (workers/diorLoad.worker.ts) runs it, the tests run it
 // in Node, and utils/diorLoader.ts runs it on the main thread only when no worker can start.
 // The text is parsed and validated here; the project then crosses to the page in PIECES. One message with the whole
 // project is deserialised in a single task (64 ms for a 21 MB file, as long as parsing it there); shapes cut by number of

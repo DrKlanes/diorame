@@ -1,4 +1,4 @@
-// «Enviar al móvil», the connection test (v3.31.44): one stay in one room, measured. The two devices find each other
+// «Enviar al móvil», the connection test: one stay in one room, measured. The two devices find each other
 // through public relays (Trystero) and then talk directly, device to device, encrypted (WebRTC). No React.
 // Without a room password the key that hides the handshake from the relays comes from the room's name, which is the
 // secret of the link: a relay only ever sees its hash [checked in @trystero-p2p/core 0.27.0, crypto.mjs `genKey`].

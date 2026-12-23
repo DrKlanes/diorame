@@ -1,5 +1,3 @@
-// Render constants extracted from StrataCanvas.tsx
-
 /** Number of floating particles in cinematic mode */
 export const PARTICLE_COUNT = 700;
 
@@ -34,7 +32,7 @@ export const RENDER_THROTTLE_MS = 8;
 /**
  * Focal length used for the 2D drawing-mode projection (gizmo, layer
  * scale calc, etc.). Higher value = flatter perspective. One layer
- * (150 z) apart: F / (F + 150) ≈ −1.5 % at 10000 (v3.25.29); until
+ * (150 z) apart: F / (F + 150) ≈ −1.5 % at 10000; until
  * then 5000 (≈ −3 %, the value first hardcoded in StrataCanvas).
  * CINEMA does not use it (its focal length is state.focalLength).
  */

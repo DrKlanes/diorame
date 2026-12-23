@@ -56,7 +56,7 @@ const tonesCache = new Map<string, number[]>();
 /** What the cached thresholds were measured on (live): the scene, the camera and when. */
 let tonesOf: { scene: unknown; cam: number[] | null; at: number } | null = null;
 
-// ── Rest detection (the user's camera: SuperRisoInput.motion; animations never block it, v3.20.15) ──────────────────────────────────────
+// ── Rest detection (the user's camera: SuperRisoInput.motion; animations never block it) ──────────────────────────────────────
 type Sig = readonly number[] | undefined;
 let lastCam: number[] | null = null, camSince = 0;
 const camOf = (m: Sig) => m ? [...m] : null;

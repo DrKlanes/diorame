@@ -1,4 +1,4 @@
-// The viewer's FX at draw time (v3.31.30; which ones and why: utils/viewerFx.ts). All of them work on the baked layers:
+// The viewer's FX at draw time (which ones and why: utils/viewerFx.ts). All of them work on the baked layers:
 // nothing here rasterizes a stroke again.
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { PARTICLE_COUNT } from '../../../constants/renderConstants';

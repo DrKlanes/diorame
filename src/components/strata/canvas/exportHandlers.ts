@@ -1,4 +1,4 @@
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
@@ -17,11 +17,12 @@ import { pauseLiveViewForEncode } from './idleGuard';
 import { frameInView } from '../../../utils/formatFrame';
 import { socialImage, socialJpeg } from '../../../utils/socialExport';
 import type { AnimationExportRenderOptions } from './animationExportRender';
+import type { Action } from '../../../types/strataActions';
 import type { AppMode, ExportBackground } from '../../../types/strataTypes';
 
 // ─── PNG Export quality singleton ────────────────────────────────────────────────────────
 // Set from UI before triggering REQUEST_EXPORT. Reset to 'device' after each export.
-// 'social' (v3.31.73, CINEMA only): «Redes», a JPEG up to 1440 px wide with the framing on screen (utils/socialExport.ts).
+// 'social' (CINEMA only): «Redes», a JPEG up to 1440 px wide with the framing on screen (utils/socialExport.ts).
 export type CaptureQuality = 'device' | 'hq' | 'social';
 let _nextPNGQuality: CaptureQuality = 'device';
 
@@ -37,7 +38,7 @@ export function setNextPNGBackground(background: ExportBackground): void {
 	_nextPNGBackground = background;
 }
 
-// DRAW only, v3.25.7: «Encuadre: Formato» — the PNG is the format frame at this size (px). null = the view
+// DRAW only: «Encuadre: Formato» — the PNG is the format frame at this size (px). null = the view
 // (device / HQ as before). Set from the UI before REQUEST_EXPORT; reset after each export.
 let _nextPNGFormatSize: { width: number; height: number } | null = null;
 
@@ -45,7 +46,7 @@ export function setNextPNGFormatSize(size: { width: number; height: number } | n
 	_nextPNGFormatSize = size;
 }
 
-// DRAW only, v3.25.9: «Encuadre: Dibujo completo» — the PNG is the box of all the visible ink (drawingBounds) with
+// DRAW only: «Encuadre: Dibujo completo» — the PNG is the box of all the visible ink (drawingBounds) with
 // this long side (px). null = not this mode. Set from the UI before REQUEST_EXPORT; reset after each export.
 let _nextPNGDrawingLongSide: number | null = null;
 
@@ -53,7 +54,7 @@ export function setNextPNGDrawingLongSide(long: number | null): void {
 	_nextPNGDrawingLongSide = long;
 }
 
-// DRAW only, v3.25.11: «Capas (ZIP)» — the same framing and size, one transparent PNG per layer, zipped.
+// DRAW only: «Capas (ZIP)» — the same framing and size, one transparent PNG per layer, zipped.
 let _nextPNGLayersZip = false;
 
 export function setNextPNGLayersZip(on: boolean): void {
@@ -67,8 +68,6 @@ export function setNextPNGLayersZip(on: boolean): void {
  */
 type TFunction = (key: string, params?: TranslationParams) => string;
 
-// renderSnapshot — extracted to drawSnapshot.ts
-
 const renderSnapshotAtScale = (
 	options: AnimationExportRenderOptions,
 	scale: number,
@@ -77,18 +76,16 @@ const renderSnapshotAtScale = (
 // 2× clamped so the physical size never exceeds MAX_DIMENSION.
 const hqScale = (options: AnimationExportRenderOptions): number => viewScale(options.w, options.h, 'hq');
 
-// renderDrawSnapshot — extracted to drawSnapshot.ts
-
 /**
  * Exports the current canvas frame as a PNG file.
  *
  * CINEMA —
  * device: upscales the live canvas to device pixels (legacy behavior, unchanged).
  * hq:     re-renders the whole scene at 2× through the pipeline (true detail).
- * social: the same re-render at the scale of «Redes», saved as a JPEG (v3.31.73; the flat view too, both framings).
+ * social: the same re-render at the scale of «Redes», saved as a JPEG (the flat view too, both framings).
  * DRAW —  always a re-render (see renderDrawSnapshot): device = ×1, hq = ×2, same framing,
  *         with the background chosen via setNextPNGBackground.
- * Flat front view (CINEMA «Plana», v3.26.75) — DRAW's framings Vista and Formato, re-rendered like DRAW (the live
+ * Flat front view (CINEMA «Plana») — DRAW's framings Vista and Formato, re-rendered like DRAW (the live
  *         canvas carries the Formato frame overlay) through DRAW's camera, always on the paper: the FX live on it (the
  *         post-transfer ones are lost on solid/transparent; Super Riso has no alpha).
  */
@@ -118,13 +115,13 @@ export const exportAsPNG = (
 	const format = (isDraw || isFlat) && formatSize ? options.state.format : null;
 	// The flat view frames through DRAW's camera; the snapshot's camera is the CINEMA tick's.
 	const framed = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => (isFlat ? { ...o, camera: flatViewCamera(o.state) } : o);
-	// Super Riso failed while rendering (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
+	// Super Riso failed while rendering: no file without the effect; the notice is SuperRisoHealth's.
 	const missedSuperRiso = watchSuperRisoExport();
 	let resumeLiveView = () => {};
 	try {
 		let src: HTMLCanvasElement;
 		// DRAW: the framing resolved once into a render function — the single PNG calls it once; «Capas (ZIP)»
-		// calls it once per layer (v3.25.11), so both share framing, size and projection by construction.
+		// calls it once per layer, so both share framing, size and projection by construction.
 		let renderDraw: LayerRender | null = null;
 		if (isDraw && drawingLong) {
 			// Measured again here, from the same state the menu measured: the export never trusts a stale box.
@@ -229,7 +226,7 @@ export const exportAsPNG = (
  */
 const STATIC_RECORD_MS = 6000;
 
-// v3.29.9: the length chosen in the menu for the live recording (CinemaVideoSection's fallback where no H.264 encoder
+// The length chosen in the menu for the live recording (CinemaVideoSection's fallback where no H.264 encoder
 // exists). Consumed by the next exportAsMP4 of a static scene; null = STATIC_RECORD_MS, as before.
 let _nextRecordingMs: number | null = null;
 
@@ -237,7 +234,7 @@ export function setNextRecordingSeconds(seconds: number): void {
 	_nextRecordingMs = seconds * 1000;
 }
 
-// v3.29.9: an explicit bitrate. Without it the browser chose one too low for the riso grain, which changes every frame.
+// An explicit bitrate. Without it the browser chose one too low for the riso grain, which changes every frame.
 const RECORD_BITS_PER_SECOND = 16_000_000;
 
 /**
@@ -251,11 +248,9 @@ const ANIMATION_SETTLE_MS = 80;
 /**
  * Animation recording context. When provided, exportAsMP4 records the live
  * flipbook for `loops` complete cycles instead of a fixed-length static clip.
- * dispatch is kept loosely typed so this pure module stays decoupled from the
- * reducer's Action union.
  */
 export type AnimationRecordOptions = {
-	dispatch: (action: { type: string; payload?: unknown }) => void;
+	dispatch: (action: Action) => void;
 	framerate: number;       // fps preset (4 | 6 | 8)
 	frameCount: number;      // number of real animation frames in the sequence
 	firstFrameIndex: number; // layer index of the first frame (for a clean loop start)
@@ -281,7 +276,7 @@ export type AnimationRecordOptions = {
  *
  * onFinish is called inside recorder.onstop (async) and on error.
  *
- * `watchSuperRiso` (v3.27.8, superRiso/exportWait.ts): the recording is of the live canvas, so if Super Riso fails while it
+ * `watchSuperRiso` (superRiso/exportWait.ts): the recording is of the live canvas, so if Super Riso fails while it
  * lasts the rest would go out without the effect — the recording stops there and no file is written (the notice is
  * SuperRisoHealth's). It returns «stop watching».
  */

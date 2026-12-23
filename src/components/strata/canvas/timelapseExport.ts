@@ -1,4 +1,4 @@
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
@@ -34,7 +34,7 @@ export async function keepScreenAwake(): Promise<WakeLockLike | null> {
 }
 
 /**
- * «Timelapse (vídeo)» (v3.25.19): the DRAW drawing rebuilt stroke by stroke into an MP4 (timelapse.ts), with the
+ * «Timelapse (vídeo)»: the DRAW drawing rebuilt stroke by stroke into an MP4 (timelapse.ts), with the
  * framing, size and background chosen in the menu. Real progress and cancel through timelapseProgress (the modal);
  * screen wake lock while it runs. Whatever happens — done, canceled, failed — the lock is released, the progress
  * closes and onFinish runs; renderTimelapse itself cancels the encoder and frees its canvases.

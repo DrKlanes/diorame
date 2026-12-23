@@ -1,5 +1,5 @@
 // The DoF row, expanded: intensity, the focus mode (Free / Lock / Sweep) and the mode's control — the Z plane, the
-// locked layer, or the time on each layer of the sweep (canvas/dofSweep.ts). Out of FXRow.tsx in v3.30 with «Barrido».
+// locked layer, or the time on each layer of the sweep (canvas/dofSweep.ts).
 import React from 'react';
 import { useStrata } from '../StrataContext';
 import { Ico, DiMiniSlider, DiSegmentControl, DiActionButton } from '../../../design-system';

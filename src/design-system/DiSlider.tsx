@@ -1,6 +1,5 @@
 import React from 'react';
 import { cn } from '../components/ui/utils';
-import { diTokens } from './tokens';
 
 interface DiSliderProps {
 	label: React.ReactNode;
@@ -20,7 +19,7 @@ export function DiSlider({
 }: DiSliderProps) {
 	return (
 		<div className={cn("flex flex-col gap-2", className)}>
-			<div className={cn("flex justify-between items-center text-xs font-medium", diTokens.textMuted)}>
+			<div className={"flex justify-between items-center text-xs font-medium text-slate-600"}>
 				<span className="flex items-center gap-1">{label}</span>
 				<span>{formattedValue}</span>
 			</div>
@@ -33,8 +32,7 @@ export function DiSlider({
 				disabled={disabled}
 				onChange={(e) => onChange(parseFloat(e.target.value))}
 				className={cn(
-					"w-full h-1 rounded-lg appearance-none cursor-pointer",
-					diTokens.sliderBg, diTokens.sliderAccent,
+					"w-full h-1 rounded-lg appearance-none cursor-pointer bg-slate-200 accent-slate-900",
 					disabled && "opacity-50 cursor-not-allowed"
 				)}
 			/>

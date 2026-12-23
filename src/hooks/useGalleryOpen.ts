@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ProjectFileHandle } from '../utils/projectFile';
 
-// Whether the gallery panel (components/strata/gallery/GalleryPanel.tsx, v3.27.0) is open. Shared like useOpenPrompt:
+// Whether the gallery panel (components/strata/gallery/GalleryPanel.tsx) is open. Shared like useOpenPrompt:
 // the Open button (DocumentPill) and Ctrl/Cmd+O (useKeyboardShortcuts) open it; the panel is mounted once (ControlsV2).
 let open = false;
 const listeners = new Set<() => void>();
@@ -20,7 +20,7 @@ export function useGalleryOpen(): boolean {
 
 export const isGalleryOpen = (): boolean => open;
 
-/** «Abiertos»: the .dior chosen this session where no folder can be kept, and (v3.27.1) the ones of an OS launch with
+/** «Abiertos»: the .dior chosen this session where no folder can be kept, and the ones of an OS launch with
  *  several files, which keep their handle (opening one links it for «Guardar»). `launch` counts those launches: the
  *  panel goes to that tab on each. */
 export type OpenedFile = { file: File; handle?: ProjectFileHandle };
@@ -37,7 +37,7 @@ export function addOpenedFiles(files: readonly File[]): void {
 	listeners.forEach(l => l());
 }
 
-/** Files chosen from a recent without a handle (v3.27.10): kept for the session, one entry per name (the newest wins). */
+/** Files chosen from a recent without a handle: kept for the session, one entry per name (the newest wins). */
 export function rememberOpenedFiles(files: readonly File[]): void {
 	const names = new Set(files.map(f => f.name));
 	opened = { ...opened, files: [...opened.files.filter(o => !names.has(o.file.name)), ...files.map(file => ({ file }))] };
@@ -51,7 +51,7 @@ export function showLaunchedFiles(files: readonly OpenedFile[]): void {
 	listeners.forEach(l => l());
 }
 
-/** A file arriving from outside the gallery (drop, OS launch, v3.27.0): the gallery closes, as if that file had been
+/** A file arriving from outside the gallery (drop, OS launch): the gallery closes, as if that file had been
  *  chosen on a card, and the file goes to the loader. The welcome hidden under it closes through the loader's onLoaded. */
 export function openFromOutside(load: () => void): void {
 	setGalleryOpen(false);

@@ -1,9 +1,8 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { DiPill, DiVSep } from '../../../design-system';
 import { DiActionButton } from '../../../design-system';
 import { ToolBtn, BrushModeButton } from './_shared';
-import type { ToolType } from '../StrataContext';
+import type { ToolType } from '../../../types/strataTypes';
 import { useLayerInk } from '../../../hooks/useLayerInk';
 import { useTranslation } from '../../../i18n';
 import { MoveSceneButtons } from './MoveSceneButtons';
@@ -13,7 +12,8 @@ interface DrawingToolbarProps { dark: boolean; }
 type ModifierConfig = {
 	iconName: string;
 	field: keyof ModifierFields;
-	actionType: string;
+	actionType: 'TOGGLE_SYMMETRY' | 'TOGGLE_DRAW_INSIDE' | 'TOGGLE_DRAW_BEHIND' | 'TOGGLE_ORGANIC_MODE'
+		| 'TOGGLE_BLOB_SMOOTHING' | 'TOGGLE_QUICKSHAPE' | 'TOGGLE_QUICKSHAPE_PERFECT';
 	tooltipKey: string;
 };
 
@@ -110,13 +110,13 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 			</div>
 			{/* VSep estructural: siempre visible, comunica que la zona derecha es expansible */}
 			<DiVSep dark={dark} />
-			{/* Block 2: Modifier zone — minWidth 222 = 7 mods x 30 + 6 gaps x 2 (Blob, since «Forma perfecta» v3.26.111): the pill keeps one width for every tool */}
+			{/* Block 2: Modifier zone — minWidth 222 = 7 mods x 30 + 6 gaps x 2 (Blob, with «Forma perfecta»): the pill keeps one width for every tool */}
 			<div style={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 222, flexShrink: 0, opacity: isPlaybackLocked ? 0.3 : undefined, pointerEvents: isPlaybackLocked ? 'none' : undefined }}>
 				{hasModifiers && modifiers.map(mod => (
 					<DiActionButton
 						key={mod.field}
 						name={mod.iconName}
-						onClick={() => dispatch({ type: mod.actionType } as any)}
+						onClick={() => dispatch({ type: mod.actionType })}
 						dark={dark}
 						active={modifierFields[mod.field]}
 						activeStyle="wash"

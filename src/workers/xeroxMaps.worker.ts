@@ -1,8 +1,8 @@
 import { regionCore, type MapOpts } from '../components/strata/canvas/superRiso/xeroxMapsCore';
 
-// Fotocopia's zone maps off the main thread (v3.29.4): the live refreshes in motion (xeroxMaps.ts). Same core as the main
+// Fotocopia's zone maps off the main thread: the live refreshes in motion (xeroxMaps.ts). Same core as the main
 // thread. Started with new Worker(new URL(...), { type: 'module' }).
-// v3.29.5: either the RGBA copy (d) or an ImageBitmap of it (bmp), read here over white exactly as xeroxMaps.readPixels does.
+// Either the RGBA copy (d) or an ImageBitmap of it (bmp), read here over white exactly as xeroxMaps.readPixels does.
 type Request = { id: number; d?: Uint8ClampedArray; bmp?: ImageBitmap; w: number; h: number; o: MapOpts };
 
 const scope = self as unknown as {

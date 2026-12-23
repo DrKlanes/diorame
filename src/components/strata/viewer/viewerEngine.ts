@@ -1,4 +1,4 @@
-// The diorama viewer's engine (v3.31.15), shared by the product screen (DioramaViewer) and the measuring page
+// The diorama viewer's engine, shared by the product screen (DioramaViewer) and the measuring page
 // (TiltSpike): bakes a project's layers, draws them moved by the eye — the motion sensor plus a drag — and keeps the
 // framing (zoom, pan, lens). No React, and it dispatches nothing: a canvas, a frame loop that draws only on change.
 import type { DiorProject } from '../canvas/diorRender';
@@ -23,7 +23,7 @@ export type ViewerSettings = {
 	/** A computer without a touch screen: the mouse looks by moving and frames by dragging (`viewerGestures.ts`). */
 	mouseLooks?: boolean;
 };
-// Chosen by Moisés on a Pixel 8a and an iPad (v3.31.8–3.31.14): the front nearly still, the back moves; no haze, no shadows.
+// Chosen by Moisés on a Pixel 8a and an iPad: the front nearly still, the back moves; no haze, no shadows.
 export const VIEWER_DEFAULTS: Readonly<ViewerSettings> = {
 	...VIEWER_PARALLAX, cover: true, zoom: 1, shadow: false, fog: 0, maxDpr: 2, maxZoom: VIEWER_MAX_ZOOM,
 };
@@ -45,7 +45,7 @@ export type ViewerEvents = {
 const WHOLE_SCENE: ViewerOpening = { zoom: 1, x: 0.5, y: 0.5 };
 
 const SHARP_BUDGET = 160 * 1048576, WHOLE_BUDGET = 64 * 1048576;
-/** A bake that fails (a device out of canvas memory) is tried again at half the bytes, down to this (v3.31.64). */
+/** A bake that fails (a device out of canvas memory) is tried again at half the bytes, down to this. */
 const LEAST_BUDGET = SHARP_BUDGET / 4;
 const REST: ViewerFraming = { zoom: 1, x: 0, y: 0 };
 
@@ -95,7 +95,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		const dpr = Math.min(window.devicePixelRatio || 1, settings.maxDpr);
 		const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
 		if (first) opening = opensOn(w / h);
-		// The device turned, or the window changed (v3.31.60): as the drawing opens on the new shape, or, framed by hand, the
+		// The device turned, or the window changed: as the drawing opens on the new shape, or, framed by hand, the
 		// same point in the middle and as much of the drawing in sight (utils/viewerFraming.ts).
 		const turned = !first && scene !== null && (w !== canvas.width || h !== canvas.height);
 		const reopens = turned ? opensOn(w / h) : opening;
@@ -169,7 +169,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		lastX = ex; lastY = ey; dirty = blank = false;
 	};
 
-	// Zooming out (v3.31.20): past the scene that fills the screen, down to the whole scene with air around it.
+	// Zooming out: past the scene that fills the screen, down to the whole scene with air around it.
 	const minZoom = () => {
 		if (!scene) return 1;
 		const contain = Math.min(canvas.width / scene.inkW, canvas.height / scene.inkH);
@@ -250,13 +250,13 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		get loadCount() { return loadCount; },
 		/** Which FX play (utils/viewerFx.ts). None until asked: the measuring page (?tilt=1) keeps its baseline. */
 		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; },
-		/** Draws nothing while the table is up (v3.32.0): Chrome encodes a canvas (toBlob) in the page's free time, and with the
+		/** Draws nothing while the table is up: Chrome encodes a canvas (toBlob) in the page's free time, and with the
 		 *  effects repainting it waited over a second for each of the table's pictures. */
 		rest(on: boolean) { resting = on; dirty = true; },
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
 		/**
-		 * The canvas took another shape (the viewer's device window, v3.31.43): the drawing opens again as it opens there,
+		 * The canvas took another shape (the viewer's device window): the drawing opens again as it opens there,
 		 * with the lens, the theme and the FX there were. The old shape is not left stretched on screen meanwhile.
 		 */
 		reframe() {

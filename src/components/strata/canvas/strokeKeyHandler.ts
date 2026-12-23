@@ -1,4 +1,4 @@
-// The keyboard while a stroke is in flight (v3.26.111, docs/quickshape-investigacion.md §3.2). Listened for on the
+// The keyboard while a stroke is in flight (docs/quickshape-investigacion.md §3.2). Listened for on the
 // document, bubbling (hooks/useStrokeKeys.ts), so it runs BEFORE the window listeners of the app's shortcuts
 // (useKeyboardShortcuts, useSpacePan, the gizmo's Escape) and AFTER the document listeners of modals and popovers.
 //
@@ -6,7 +6,7 @@
 // - Esc while a QuickShape is snapped: the stroke goes back to the hand (cancelQuickShape). Any other Esc passes on
 //   untouched: the gizmo drag's cancel and everything else keep doing what they did.
 // - Every other keydown while isDrawing: stopped here — undo / redo, tool and modifier shortcuts do not act and are
-//   not queued. Measured before this guard (v3.26.110): B mid-stroke committed the brush stroke as a blob, M dropped
+//   not queued. Measured before this guard: B mid-stroke committed the brush stroke as a blob, M dropped
 //   it, E after a snap committed the shape as an eraser, Ctrl+Z undid the previous stroke and the stroke in flight
 //   then wiped its redo.
 import type { CanvasHandlerEnv } from './handlerEnv';

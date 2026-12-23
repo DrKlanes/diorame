@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
@@ -13,7 +13,7 @@ import { useRecentPicker } from '../gallery/useRecentPicker';
 import { opensFromFiles } from '../gallery/recentPick';
 import { fromRecent, displayName, relativeDate, type GalleryItem } from '../gallery/galleryItems';
 
-// «Recientes» row of the welcome (v3.27.2): the last WELCOME_RECENTS files, from the same store and the same thumbnail
+// «Recientes» row of the welcome: the last WELCOME_RECENTS files, from the same store and the same thumbnail
 // cache as the gallery's Recientes tab. Opening goes through the gallery's own action (useGalleryActions.openItem) and the
 // single loader (useSaveLoad.handleLoadProject): same validation, same «unsaved changes» question, same toasts.
 

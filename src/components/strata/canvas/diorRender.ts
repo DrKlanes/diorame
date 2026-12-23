@@ -1,4 +1,4 @@
-// A Diorame project (.dior) drawn outside the app (v3.22.0): what the Super Riso Lab imports from
+// A Diorame project (.dior) drawn outside the app: what the Super Riso Lab imports from
 // https://diorame.dumaker.com/dior-render.js (entry: src/dior-render.ts). The drawing as the DRAW PNG export draws it
 // (drawSnapshot.ts: the same pipeline, paper background, no FX, no editing aids), re-rendered at the size asked for.
 //
@@ -9,7 +9,7 @@
 // Nothing here mounts the app or registers a service worker. What it adds to the page: the drawing fonts
 // (document.fonts), which canvas text needs.
 import { decodeImages } from '../../../utils/imageAssets';
-import paperUrl from 'figma:asset/texture-paper.png';
+import paperUrl from '../../../assets/texture-paper.webp';
 import interUrl from '@fontsource/inter/files/inter-latin-700-normal.woff2?url';
 import courierUrl from '@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?url';
 import cinzelUrl from '@fontsource/cinzel/files/cinzel-latin-700-normal.woff2?url';
@@ -144,7 +144,7 @@ export async function parseDior(buffer: ArrayBuffer): Promise<DiorProject> {
 }
 
 /** Size in px of the DRAW PNG at 1× of the frame: the ink of the visible layers plus the margin. Throws Error('vacío').
- *  x0, y0 (v3.23.0): where its corner falls in DRAW coordinates (zoom 1), to place a `drawView` from the app. */
+ *  x0, y0: where its corner falls in DRAW coordinates (zoom 1), to place a `drawView` from the app. */
 export function frameOf(project: DiorProject): { width: number; height: number; x0: number; y0: number } {
 	const { width, height, x0, y0 } = frame(project);
 	return { width, height, x0, y0 };
@@ -154,13 +154,13 @@ export function frameOf(project: DiorProject): { width: number; height: number; 
 const seeded = seededRandom;
 
 /** The drawing (no Super Riso, no UI) with the project's background: `view` (frameOf coordinates, null = all) at width px.
- *  The ink texture has a fixed seed of its own since v3.28.5 (seed 1, canvasUtils.createInkTexture): the same in every
+ *  The ink texture has a fixed seed of its own (seed 1, canvasUtils.createInkTexture): the same in every
  *  call, with or without `seed`, and the same as in Diorame's live view and exports. `seed` (Super Riso Lab v23.36, L-7)
  *  still seeds Math.random around the synchronous draw for anything else that may read it, restored at once. */
 export async function renderDior(project: DiorProject, { width, view, seed }: { width: number; view?: DiorView | null; seed?: number }): Promise<HTMLCanvasElement> {
 	const state = stateOf(project);
 	const f = frame(project);
-	// Imported pictures (v3.30.0) are decoded before the synchronous draw, like the paper and the fonts.
+	// Imported pictures are decoded before the synchronous draw, like the paper and the fonts.
 	const [paperImg] = await Promise.all([loadPaper(), loadFonts(state.shapes), decodeImages(state.images)]);
 	const v = view ?? { x: 0, y: 0, w: f.width, h: f.height };
 	if (!(v.w > 0 && v.h > 0 && width >= 1)) throw new Error('encuadre no válido');

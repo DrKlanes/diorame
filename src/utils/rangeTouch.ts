@@ -1,4 +1,4 @@
-// A finger or the Pencil on any slider of the app (v3.32.8). Safari on iPad and iPhone only answers a touch that starts on
+// A finger or the Pencil on any slider of the app. Safari on iPad and iPhone only answers a touch that starts on
 // the handle (WebKit, SliderThumbElement::handleTouchStart): on the track nothing moves, and the slider reads as broken.
 // Here the whole slider answers, as it does with a mouse: a tap goes to that point, a sideways drag follows the finger.
 // A drag that starts up or down is the panel's scroll (`touch-action: pan-y`, globals.css) and changes no value.

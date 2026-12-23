@@ -1,7 +1,7 @@
-// The DoF blur (applyDoFBlur, out of postProcessing.ts in v3.30.4) with the picture's edges extended («clamp to edge»). A canvas blur samples transparent pixels beyond the
+// The DoF blur (applyDoFBlur) with the picture's edges extended («clamp to edge»). A canvas blur samples transparent pixels beyond the
 // canvas, so every blurred layer faded towards the edges: a lighter band around the picture, as wide as the blur, that
 // the multiply onto the paper showed as a pale frame — and the chromatic aberration, which scales two channels up from
-// the centre, coloured it (Moisés, v3.30.4: a glowing frame around the Formato gate, in the exports too). The scene goes
+// the centre, coloured it (a glowing frame around the Formato gate, in the exports too). The scene goes
 // on beyond the frame, so the blur now reads the edge pixels repeated outwards: the source is copied into a canvas with
 // a margin of 2σ on each side (what the kernel still reads beyond it is ~2 %, a level or two at the edge), the margin
 // filled by stretching the outer row / column / corner pixel, and the blurred result is drawn back at −margin. With the

@@ -47,7 +47,7 @@ export function shouldIgnoreGlobalKey(
 	// Space and Enter ARE how the browser presses a focused button, link or option.
 	// Scoped to those two keys on purpose: letters and Cmd-combos do not activate
 	// controls, and blocking them would break Cmd+Z for anyone who just clicked a UI
-	// button. (v3.17.14)
+	// button.
 	const isActivationKey = e.key === ' ' || e.key === 'Enter';
 	const isInteractiveControl = activeEl instanceof HTMLElement && (
 		activeEl.tagName === 'BUTTON' ||
@@ -64,7 +64,7 @@ export function shouldIgnoreGlobalKey(
 }
 
 /**
- * Undo / redo from the keyboard (v3.27.3). Z with Shift is redo, Z without it undoes: with Shift `e.key` is 'Z', so the
+ * Undo / redo from the keyboard. Z with Shift is redo, Z without it undoes: with Shift `e.key` is 'Z', so the
  * key is lowered (not `e.code`, which would break AZERTY / QWERTZ) and Shift is read apart. Ctrl/Cmd+Y still redoes.
  */
 export function historyShortcut(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>): 'UNDO' | 'REDO' | null {

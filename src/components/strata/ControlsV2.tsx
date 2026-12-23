@@ -1,11 +1,11 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTheme } from '../../design-system/useTheme';
-import { useStrata, BASE_DEPTH_STEP } from './StrataContext';
+import { useStrata } from './StrataContext';
+import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useSaveLoad } from '../../hooks/useSaveLoad';
 import { useExportFlow } from '../../hooks/useExportFlow';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { DiPill } from '../../design-system';
-import { useTranslation } from '../../i18n';
 import { TopBar } from './topbar/TopBar';
 import { BottomBar } from './bottombar/BottomBar';
 import { LayersPanel } from './layers/LayersPanel';
@@ -32,7 +32,7 @@ import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
 // BottomBar bottom = max(12px, env(safe-area-inset-bottom, 0px) + 12px)
 // Overlay = BottomBar bottom + 40px (toolbar height) + 8px (gap)
 //         = env(safe-area-inset-bottom, 0px) + 60px
-// On desktop env() resolves to 0px → equivalent to previous 60px.
+// On desktop env() resolves to 0px → 60px.
 // On iPad it adds the home-indicator inset so overlays stay above the bar.
 const OVERLAY_BOTTOM = 'calc(env(safe-area-inset-bottom, 0px) + 60px)';
 
@@ -42,12 +42,12 @@ const OVERLAY_BOTTOM = 'calc(env(safe-area-inset-bottom, 0px) + 60px)';
  * isUIHidden is enforced at root level: all atoms are unmounted together.
  * A persistent mini-button at bottom-right allows reactivating UI when hidden.
  *
- * Also hosts 2 global side-effects (from legacy Controls.tsx):
+ * Also hosts 2 global side-effects:
  *   1) useKeyboardShortcuts — all global keyboard shortcuts
  *   2) mode-change effect — camera reset + first-view init when entering cinematic
  *      (first-view defaults only for a new project: `cinemaViewInitialized`)
  *
- * Note: useSaveLoad and useExportFlow are also instantiated by FileControlsPill
+ * Note: useSaveLoad and useExportFlow are also instantiated by DocumentPill
  * internally. Light duplication is intentional and harmless (both hooks rely on
  * useStrata context, not local state). May be hoisted in a future housekeeping pass.
  *
@@ -57,7 +57,6 @@ const OVERLAY_BOTTOM = 'calc(env(safe-area-inset-bottom, 0px) + 60px)';
 export function ControlsV2() {
 	const { dark } = useTheme();
 	const { state, dispatch } = useStrata();
-	const { t } = useTranslation();
 
 	// Side-effect 0: warn on unsaved changes (registers/unregisters with isDirty)
 	useBeforeUnload();
@@ -67,7 +66,6 @@ export function ControlsV2() {
 
 	const isPlaybackLocked = state.isAnimationMode && state.isAnimationPlaying;
 
-	// Side-effect 1: global keyboard shortcuts
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
 	const { handleExportRequest } = useExportFlow();
 	useKeyboardShortcuts({ handleExportRequest, handleSaveProject, handleSaveProjectAs });
@@ -88,9 +86,9 @@ export function ControlsV2() {
 			const activeZ = state.currentLayerIndex * -BASE_DEPTH_STEP;
 			dispatch({ type: 'UPDATE_CAMERA', payload: { x: 0, y: 0, z: activeZ, rotation: 0 } });
 		}
-	}, [state.mode, state.currentLayerIndex, dispatch]);
+	}, [state.mode, state.currentLayerIndex, state.cinemaViewInitialized, dispatch]);
 
-	// Side-effect 4: the drawing canvas size in the state (v3.25.5), so RESET_DRAWING_VIEW can fit the format
+	// Side-effect 4: the drawing canvas size in the state, so RESET_DRAWING_VIEW can fit the format
 	// frame from any caller (pill, Space tap, after a load). The canvas is mounted before ControlsV2 (App.tsx).
 	useEffect(() => {
 		const el = document.querySelector<HTMLElement>('[data-drawing-canvas]');
@@ -108,7 +106,7 @@ export function ControlsV2() {
 			{/* Wrapper applies pointer-events: none during active drag → panels become pass-through */}
 			{!state.isUIHidden && (
 				<div style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
-					{/* TopBar — absolute top-12, three slots. FileControlsPill in draw, SnapshotRecordPill in view */}
+					{/* TopBar — absolute top-12, three slots */}
 					<TopBar />
 
 					{/* BottomBar — absolute bottom-12 center. DrawingToolbar in draw, CameraBar in view */}
@@ -119,7 +117,6 @@ export function ControlsV2() {
 
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
 					<ColorPalette />
-
 
 					{/* ViewPills — fixed left-8 bottom-8, drawing mode only. Single DiPill: GridToggle · Format · ResetView */}
 					{state.mode === 'drawing' && (

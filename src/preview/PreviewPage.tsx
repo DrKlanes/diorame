@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Ico, DiPill, DiVSep, DiMiniSlider, DiSegmentControl, DiPanel, ICONS, ICON_SECTIONS } from '../design-system';
 import { T, TYPE, dk } from '../design-system/tokens';
 import { StrataProvider, useStrata } from '../components/strata/StrataContext';
@@ -50,7 +50,6 @@ function PreviewPageContent() {
 			fontFamily: TYPE.manrope,
 			color: headingColor,
 		}}>
-			{/* Header */}
 			<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 32 }}>
 				<h1 style={{ fontSize: 24, fontWeight: 700, margin: 0 }}>
 					Diorame Design System v2 — Preview
@@ -66,7 +65,7 @@ function PreviewPageContent() {
 				</div>
 			</div>
 
-			{/* ── SECTION 1: Primitives ── */}
+			{/* ── Primitives ── */}
 			<Section title="Primitives" dark={dark} bg={sectionBg} border={sectionBorder}>
 
 				<Subsection title="DiPill — flex container" dark={dark}>
@@ -149,7 +148,7 @@ function PreviewPageContent() {
 
 			</Section>
 
-			{/* ── SECTION 1a: Drawing Toolbar ── */}
+			{/* ── Drawing Toolbar ── */}
 			<Section title="Drawing Toolbar (live)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Clickea cada herramienta para ver los modificadores condicionales.
@@ -168,7 +167,7 @@ function PreviewPageContent() {
 				</div>
 			</Section>
 
-			{/* ── SECTION 1c: Camera Bar zones (isolated) ── */}
+			{/* ── Camera Bar zones (isolated) ── */}
 			<Section title="Camera Bar zones (isolated)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Zonas de la Camera Bar. Conectadas al store global.
@@ -211,7 +210,7 @@ function PreviewPageContent() {
 				</Subsection>
 			</Section>
 
-			{/* ── SECTION 1d: Camera Bar (responsive) ── */}
+			{/* ── Camera Bar (responsive) ── */}
 			<Section title="Camera Bar (responsive)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Wrapper completo. Desktop: pill única. Tablet (&lt;1100px): dos pills apiladas.
@@ -228,7 +227,7 @@ function PreviewPageContent() {
 				</div>
 			</Section>
 
-			{/* ── SECTION 1e: Bottom Bar (live) ── */}
+			{/* ── Bottom Bar (live) ── */}
 			<Section title="Bottom Bar (live)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Cambia de modo desde la TopBar live (draw-mode / view-mode) para ver DrawingToolbar ↔ CameraBar.
@@ -245,7 +244,7 @@ function PreviewPageContent() {
 				</div>
 			</Section>
 
-{/* ── SECTION 1e3: Tool Options Panel (live) ── */}
+{/* ── Tool Options Panel (live) ── */}
 			<Section title="Tool Options Panel (live)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Visible solo con tool=line. Selecciona la herramienta Brush en la Drawing Toolbar para activarla.
@@ -262,10 +261,10 @@ function PreviewPageContent() {
 				</div>
 			</Section>
 
-			{/* ── SECTION 1e4: Text Session Panel (live) ── */}
+			{/* ── Text Session Panel (live) ── */}
 			<TextSessionPreviewSection dark={dark} subtleColor={subtleColor} sectionBg={sectionBg} sectionBorder={sectionBorder} />
 
-			{/* ── SECTION 1f: Color Palette (live) ── */}
+			{/* ── Color Palette (live) ── */}
 			<Section title="Color Palette (live)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Visible solo en modo drawing. Cambia Primary/Alt, Flat/Solid/Fade, sliders de ángulo e intensidad. Selecciona swatches.
@@ -282,16 +281,15 @@ function PreviewPageContent() {
 				</div>
 			</Section>
 
-			{/* ── SECTION 1g: Layers Panel (live) ── */}
+			{/* ── Layers Panel (live) ── */}
 			<LayersPreviewSection dark={dark} subtleColor={subtleColor} sectionBg={sectionBg} sectionBorder={sectionBorder} />
 
-			{/* ── SECTION 1h: FX Panel (live) ── */}
+			{/* ── FX Panel (live) ── */}
 			<FXPreviewSection dark={dark} subtleColor={subtleColor} sectionBg={sectionBg} sectionBorder={sectionBorder} />
 
 			<PreviewModalsSection dark={dark} headingColor={headingColor} subtleColor={subtleColor} sectionBg={sectionBg} sectionBorder={sectionBorder} />
 
-
-			{/* ── SECTION 1i: Reset View Pill (live) ── */}
+			{/* ── Reset View Pill (live) ── */}
 			<Section title="Reset View Pill (live)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Visible solo en modo drawing. <code>position: fixed</code>, bottom-left del viewport. Resetea drawingZoom y drawingPan.
@@ -302,7 +300,7 @@ function PreviewPageContent() {
 				</p>
 			</Section>
 
-			{/* ── SECTION 1b: Top Bar ── */}
+			{/* ── Top Bar ── */}
 			<Section title="Top Bar (live)" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 12px 0' }}>
 					Conectado al store global — el toggle de tema afecta toda la página.
@@ -319,10 +317,10 @@ function PreviewPageContent() {
 				</div>
 			</Section>
 
-			{/* ── SECTION 1l: Integrated UI V2 ── */}
+			{/* ── Integrated UI V2 ── */}
 			<IntegratedUIPreviewSection dark={dark} subtleColor={subtleColor} sectionBg={sectionBg} sectionBorder={sectionBorder} />
 
-			{/* ── SECTION 2: Icon Gallery ── */}
+			{/* ── Icon Gallery ── */}
 			<Section title={`Icons (${Object.keys(ICONS).length} total)`} dark={dark} bg={sectionBg} border={sectionBorder}>
 
 				{Object.entries(ICON_SECTIONS).map(([title, names]) => (

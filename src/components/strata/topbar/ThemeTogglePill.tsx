@@ -1,4 +1,3 @@
-import React from 'react';
 import { DiPill } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { useTranslation } from '../../../i18n';

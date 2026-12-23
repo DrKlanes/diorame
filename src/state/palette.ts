@@ -1,15 +1,13 @@
 // The palette of the document: flat or gradient per layer (or for all layers at once), the gradient's angle,
 // intensity and type, the ink set (primary / alternative: the shapes are remapped by index), and the chosen colour.
 // Mode and ink set follow the hybrid undo contract (CLAUDE.md): with shapes to repaint, one undo step; without, a
-// stamp on the current snapshot. A gradient drag is one step, on release. Out of StrataContext.tsx (v3.26.28,
-// refactor phase 3B), moved as it was.
+// stamp on the current snapshot. A gradient drag is one step, on release.
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { GRADIENT_DEFAULTS, FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
 import { playSound } from '../utils/soundManager';
 import { pushHistory, createSnapshot, patchCurrentSnapshot } from './history';
 import type { AppState, LayerGradParams } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function setPaletteMode(state: AppState, action: Extract<Action, { type: 'SET_PALETTE_MODE' }>): AppState {
 	playSound('click');
@@ -127,7 +125,6 @@ export function setActivePalette(state: AppState, action: Extract<Action, { type
 	// Map shapes to new palette colors based on index
 	let anyRemapped = false;
 	const newShapes = state.shapes.map(shape => {
-		// Find index in OLD palette
 		const idx = oldPalette.indexOf(shape.color);
 
 		// If color exists in old palette and we have a corresponding color in new palette

@@ -1,4 +1,4 @@
-// Super Riso — the live engine's context watch (lazy chunk side). Out of applySuperRiso.ts (v3.27.4), which is at its size limit.
+// Super Riso — the live engine's context watch (lazy chunk side).
 // A canvas can be replaced (recreateEngine): a listener of a stale canvas does nothing.
 
 import type { GLCanvas } from './engine';

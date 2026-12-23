@@ -2,7 +2,7 @@
 //   prep → XLUM → (blur + XGEN) × generations → XDIRT → solids ¼ → [colour: XID → (marker: XEDGE → blur 1:1) → mask blur → XCOLOR] → XCOMP → SCAN
 // Same targets at ¼ resolution as the lab. Diorame renders the whole frame at once: uOff = 0, uImg = target size.
 // Its own programs and targets are created on the first Fotocopia render (a Riso-only session never pays for them).
-// Lab v23.41 (v3.28.1): and only the programs of the MEDIUM in use — the hand colour is one program per medium (FS_XCOLOR_M /
+// Lab v23.41: and only the programs of the MEDIUM in use — the hand colour is one program per medium (FS_XCOLOR_M /
 // FS_XCOLOR_W) and B/W compiles neither, nor XID / XEDGE.
 
 import { FS_XLUM, FS_XGEN, FS_XID, FS_XEDGE, FS_XCOLOR_M, FS_XCOLOR_W, FS_XCOMP, FS_XDIRT } from './shadersXerox';
@@ -115,7 +115,7 @@ export function createXerox(H: XeroxHost) {
 				FE = src;
 			}
 			// The ¼ mask blur: the watercolour reads it (the lab's .3 floor); for the marker it is identity only, with the 1.5-texel
-			// floor of v3.20.1 kept as the lab keeps it (nothing visible reads it since v23.6).
+			// floor kept as the lab keeps it (nothing visible reads it since v23.6).
 			const sg = P.hand === 1 ? Math.max(1.5, .8 * pxmm / 4) : Math.max(.3, P.sloppy * pxmm / 4);
 			bl('mask H', X.xq2, S.qtmp, 1, 0, sg); bl('mask V', S.qtmp, X.xq1, 0, 1, sg);
 			const FT = FE || X.xq1;

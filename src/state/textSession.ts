@@ -1,11 +1,9 @@
 // The text session: the text being typed on the canvas before it becomes a shape. Starting, updating and cancelling
-// leave no trace in the history; committing adds the text shape (one undo step) unless it is empty. Out of
-// StrataContext.tsx (v3.26.31, refactor phase 3B), moved as it was.
+// leave no trace in the history; committing adds the text shape (one undo step) unless it is empty.
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState, Shape } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function startTextSession(state: AppState, action: Extract<Action, { type: 'START_TEXT_SESSION' }>): AppState {
 	return {
@@ -45,7 +43,7 @@ export function commitTextSession(state: AppState): AppState {
 		text: state.textSession.content,
 		font: state.textSession.font,
 		align: state.textSession.align,
-		fontSize: 40, // Base font size
+		fontSize: 40,
 		rotation: 0,
 		isDrawInside: false,
 		isDrawBehind: false,

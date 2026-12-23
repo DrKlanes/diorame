@@ -83,6 +83,7 @@ export function useLayersDiscoveryTooltip() {
 		setAlreadySeen(true);
 		try { localStorage.setItem(LAYERS_TOOLTIP_SEEN_KEY, 'true'); } catch { /* no persiste, no rompe */ }
 		analytics.layersTooltipShown(state.shapes.length, Math.round(elapsedSeconds));
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- the shape count only goes in the event; it must not run again per stroke
 	}, [
 		alreadySeen, wasReturningUser, state.mode, state.isDrawing,
 		state.isWelcomeModalOpen, state.isOnboardingVisible, state.isExporting,
@@ -90,7 +91,7 @@ export function useLayersDiscoveryTooltip() {
 	]);
 
 	// Se desvanece solo a los TOOLTIP_VISIBLE_SECONDS de abrirse. Dibujar
-	// mientras está visible ya NO lo cierra (v3.17.33) — el auto-cierre al
+	// mientras está visible ya NO lo cierra — el auto-cierre al
 	// primer trazo garantizaba que nadie lo leyera: el tooltip aparece
 	// mientras el usuario dibuja, así que el siguiente trazo lo mataba antes
 	// de que levantara la vista.
@@ -98,7 +99,6 @@ export function useLayersDiscoveryTooltip() {
 		if (!isOpen) return;
 		const id = setTimeout(() => dismiss('timeout'), TOOLTIP_VISIBLE_SECONDS * 1000);
 		return () => clearTimeout(id);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [isOpen]);
 
 	// Si añade una capa mientras está visible, se va solo: ya cumplió su
@@ -107,7 +107,6 @@ export function useLayersDiscoveryTooltip() {
 		if (isOpenRef.current && state.totalLayers > 1) {
 			dismiss('layer_added');
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state.totalLayers]);
 
 	function dismiss(method: LayersTooltipDismissMethod) {

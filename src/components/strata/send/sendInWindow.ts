@@ -1,4 +1,4 @@
-// The viewer's «Enviar al móvil» on a computer (v3.31.57): opens the window first (a browser only lets a press open one,
+// The viewer's «Enviar al móvil» on a computer: opens the window first (a browser only lets a press open one,
 // and only at once), then packs the drawing and leaves it for it (utils/sendWindow.ts). False when no window opened
 // (blocked): the viewer shows its panel instead. A window that never got its drawing is closed and `onFail` runs; one
 // already serving keeps serving what it had.
@@ -45,7 +45,7 @@ export function sendInWindow(send: { key: string; room: string; project: unknown
 	return true;
 }
 
-/** What goes to the table changed in the viewer: the window that is already up hands over the new one (v3.32.5). */
+/** What goes to the table changed in the viewer: the window that is already up hands over the new one. */
 export function changeSent(key: string | null, table: TablePick): void {
 	if (key && latest.has(key)) void shelvePick(key, table, Date.now());
 }

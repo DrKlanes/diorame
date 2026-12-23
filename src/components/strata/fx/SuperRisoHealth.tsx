@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { useStrata } from '../StrataContext';
 import { useTranslation } from '../../../i18n';
 import { getSuperRisoFailure, setSuperRisoSessionOff, subscribeSuperRisoFailure, switchOffSuperRisoForSession, type SuperRisoFailureKind } from '../canvas/superRiso/failure';
@@ -14,7 +14,7 @@ const REASON: Readonly<Record<SuperRisoFailureKind, string>> = {
 // Super Riso — when the engine fails (canvas/superRiso/failure.ts: a program that does not compile or link, a WebGL context
 // lost for good, textures or code that did not arrive), the effect is switched off for the SESSION (failure.ts: panel, canvas and
 // exports show it off; the state and so the saved file keep the user's setting, nothing turns «unsaved», nothing clicks) and a toast
-// says why, with «Reactivar» to try again from scratch (v3.27.4 switched it off in the state with TOGGLE_FX; v3.27.6 not any more).
+// says why, with «Reactivar» to try again from scratch.
 // A failure while Super Riso is not on needs no notice: taking it is enough for the next activation to start afresh.
 export function SuperRisoHealth() {
 	const { state } = useStrata();

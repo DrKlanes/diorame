@@ -10,7 +10,6 @@
 // (uKind, uCh) go up with uniform1iv.
 import { HEADX, OKLAB, MRT } from './shadersCommon';
 
-
 // SCUT: la plantilla de cada capa. Fuente simplificada (desenfocada al tamaño mínimo de corte) → umbral o zona de color,
 // desregistro por capa (cada plantilla se coloca a mano), filo de cuchilla irregular y puentes (cortes que sujetan las islas).
 export const FS_SCUT = HEADX+OKLAB+MRT+`

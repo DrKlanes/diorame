@@ -55,7 +55,6 @@ export const renderRegularFillShape = (
 	const renderMode = opts.layerRenderModes?.[shapeLayerIndex] || 'flat';
 
 	if (renderMode === 'grad' && !shape.isEraser) {
-		// Gradient logic simplified
 		let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 		for(let k=0; k<projectedPoints.length; k++) {
 			const px = projectedPoints[k].x, py = projectedPoints[k].y;
@@ -64,7 +63,6 @@ export const renderRegularFillShape = (
 		}
 		const cx = (minX + maxX)/2, cy = (minY + maxY)/2;
 
-		// Use per-layer gradient params
 		const gradParams = opts.layerGradParams?.[shapeLayerIndex] || GRADIENT_DEFAULTS;
 		const ang = (gradParams.angle * Math.PI) / 180;
 

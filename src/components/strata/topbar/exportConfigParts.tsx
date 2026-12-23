@@ -3,7 +3,7 @@ import { DiButton } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { isKeyboardFocus } from '../../../utils/inputModality';
 
-// Pieces of the DRAW «Captura» configuration (v3.25.21): inside a section with settings everything is a setting, and
+// Pieces of the DRAW «Captura» configuration: inside a section with settings everything is a setting, and
 // one primary button at the end starts the export, with a summary line under it.
 
 const helperStyle = (dark: boolean): React.CSSProperties => ({
@@ -25,7 +25,7 @@ interface ExportPrimaryProps {
 	disabled?: boolean;
 	dark: boolean;
 	onExport: () => void;
-	/** A second action under the main one (v3.31.0, «Grabar toma»): outlined instead of filled. */
+	/** A second action under the main one («Grabar toma»): outlined instead of filled. */
 	secondary?: boolean;
 }
 

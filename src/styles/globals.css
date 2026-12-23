@@ -194,7 +194,7 @@ html {
 }
 
 /* Ripple effect animation */
-/* DiInkLoader (v3.26.116): each riso ink goes from its misregistered offset to registered (the Lab's #dioLoad «dioReg»).
+/* DiInkLoader: each riso ink goes from its misregistered offset to registered (the Lab's #dioLoad «dioReg»).
    --a is the ink's screen angle; the element's own transform is the offset. */
 @keyframes di-ink-reg {
   to { transform: translate(0, 0) rotate(var(--a)); }
@@ -225,7 +225,7 @@ html {
   }
 }
 
-/* Diorama viewer, «Activar movimiento» (v3.31.37): a stroke runs round the button twice when it appears, then goes.
+/* Diorama viewer, «Activar movimiento»: a stroke runs round the button twice when it appears, then goes.
    Finite on purpose: nothing keeps moving over the scene. The lengths are the outline's, in px (MotionTrace.tsx). */
 @keyframes viewer-motion-trace {
   0%   { stroke-dashoffset: var(--trace-from); opacity: 0; }
@@ -238,7 +238,7 @@ html {
   opacity: 0;
   animation: viewer-motion-trace 1.1s cubic-bezier(0.6, 0, 0.25, 1) 0.6s 2 both;
 }
-/* With it (v3.31.54), a gleam crosses the button twice, between its white and its words. The gradient moves, not the
+/* With it, a gleam crosses the button twice, between its white and its words. The gradient moves, not the
    box: a moving child clipped by a round parent is where Safari has shown its corners. */
 @keyframes viewer-motion-gleam {
   0%        { background-position: 100% 0; }
@@ -258,7 +258,7 @@ html {
   .viewer-motion-gleam { display: none; }
 }
 
-/* Every slider (v3.32.8, utils/rangeTouch.ts): sideways is the slider's, up and down the panel's scroll. */
+/* Every slider (utils/rangeTouch.ts): sideways is the slider's, up and down the panel's scroll. */
 input[type="range"] { touch-action: pan-y; }
 /* DiMiniSlider's own input: unseen, over the drawn track. Its handle measures what the drawn one does (`--thumb`), and the
    input sticks out half of it at each end, so what is touched is what is seen. */
@@ -266,7 +266,7 @@ input[type="range"] { touch-action: pan-y; }
 .di-mini-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; }
 .di-mini-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; }
 
-/* The sliders of the diorama viewer and of the table (v3.32.5, viewer/ViewerRange.tsx): white on glass, 44 px to take hold of. */
+/* The sliders of the diorama viewer and of the table (viewer/ViewerRange.tsx): white on glass, 44 px to take hold of. */
 .viewer-range {
   -webkit-appearance: none; appearance: none;
   flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: none; --thumb: 22px;
@@ -315,7 +315,7 @@ input[type="range"] { touch-action: pan-y; }
    every system cursor uses to stay legible on any background. The two layers are
    drawn dark-first and light-on-top, so the widths (4.0 / 2.0) leave 1px of black
    showing on each side; swapping the colors inverts the cursor and stops matching
-   the OS, which is exactly the bug fixed in v3.17.1. Deliberately neutral rather
+   the OS. Deliberately neutral rather
    than matching Diorame's hand-drawn icon style: it sits pixel-to-pixel next to the
    OS cursors, and Windows and macOS do not draw theirs alike, so belonging to
    neither reads better than imitating one. Hotspot centered (12 12), native
@@ -353,7 +353,7 @@ input[type="range"] { touch-action: pan-y; }
   scrollbar-color: rgba(128, 128, 128, 0.3) transparent;
 }
 
-/* Focus ring for keyboard-navigable listbox rows (LayerRow, v3.17.30). Deliberately
+/* Focus ring for keyboard-navigable listbox rows (LayerRow). Deliberately
    :focus-visible, not :focus: the browser decides whether the focus was a Tab/arrow-key
    move or a mouse click, so this never fires on a plain click — no JS needed to tell the
    two apart, and no preventDefault-on-mousedown trick like the immediate-action buttons
@@ -365,9 +365,9 @@ input[type="range"] { touch-action: pan-y; }
   outline-offset: -2px;
 }
 
-/* App root height (v3.17.70).
-   Standalone PWA: static 100vh — dvh fluctuates there (v3.10.9: Bug A) and position:fixed breaks
-   after backgrounding (Bug B), so this stays exactly as in v3.10.9.
+/* App root height.
+   Standalone PWA: static 100vh — dvh fluctuates there (Bug A) and position:fixed breaks
+   after backgrounding (Bug B): do not change it.
    Browser tab (Safari with bars): 100vh is the height WITHOUT the bars, so a 100vh root overflows
    by the bar height and cuts everything anchored to the bottom. 100dvh is the visible height.
    --app-h exposes the same value to panels that size themselves from the viewport. */
@@ -376,7 +376,7 @@ input[type="range"] { touch-action: pan-y; }
   .app-root--browser { --app-h: 100dvh; height: 100dvh; }
 }
 
-/* Ko-fi note inside the 5th / 25th export toast (v3.28.8): the active layer row's tint (LayerRow: T.purple10 light, T.purple20 dark).
+/* Ko-fi note inside the 5th / 25th export toast: the active layer row's tint (LayerRow: T.purple10 light, T.purple20 dark).
    The toast has no theme prop of its own: Sonner marks the theme on its list. */
 .di-kofi-note { background: rgba(154, 15, 249, 0.10); }
 [data-sonner-theme="dark"] .di-kofi-note { background: rgba(154, 15, 249, 0.22); }

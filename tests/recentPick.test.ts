@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const toastFn = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }));
 vi.mock('react', () => ({ useCallback: (f: unknown) => f, useSyncExternalStore: () => undefined }));
-vi.mock('sonner@2.0.3', () => ({ toast: toastFn }));
+vi.mock('sonner', () => ({ toast: toastFn }));
 vi.mock('../src/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k, language: 'en' }) }));
 vi.mock('../src/utils/galleryRecents', () => ({ removeRecent: vi.fn(), recentIdsFor: vi.fn(), renameRecents: vi.fn() }));
 vi.mock('../src/utils/galleryThumbs', () => ({ thumbKey: (...a: unknown[]) => a.join(':') }));

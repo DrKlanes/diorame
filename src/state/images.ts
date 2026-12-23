@@ -1,4 +1,4 @@
-// Imported pictures (v3.30.0): a picture is a shape of type 'image' on a layer (its 4 corners in `points`), and its
+// Imported pictures: a picture is a shape of type 'image' on a layer (its 4 corners in `points`), and its
 // pixels live once in AppState.images, outside the history. Adding one is one undo step; so is removing its background,
 // which swaps the picture the shape points at (the old one stays in the map, so undo brings it back). The .dior and the
 // autosave keep only the pictures some shape uses (referencedImages).
@@ -35,7 +35,7 @@ export function addImage(state: AppState, action: Extract<Action, { type: 'ADD_I
 }
 
 /**
- * Several pictures at once (v3.30.9), in the order given (bottom first): each one on its own layer, the first on the
+ * Several pictures at once, in the order given (bottom first): each one on its own layer, the first on the
  * active layer if it is empty; those that no longer find a free layer are left out. One undo step for all.
  */
 export function addImages(state: AppState, action: Extract<Action, { type: 'ADD_IMAGES' }>): AppState {
@@ -47,7 +47,7 @@ export function addImages(state: AppState, action: Extract<Action, { type: 'ADD_
 export function replaceImage(state: AppState, action: Extract<Action, { type: 'REPLACE_IMAGE' }>): AppState {
 	const { shapeId, id, asset, inks, points } = action.payload;
 	if (!state.shapes.some(s => s.id === shapeId && s.type === 'image')) return state;
-	// `points`: a cut that also trimmed the picture to its visible box moves its corners in (v3.30.2).
+	// `points`: a cut that also trimmed the picture to its visible box moves its corners in.
 	const corners = points && points.length === 4 ? points : null;
 	const shapes = state.shapes.map(s => (s.id === shapeId ? { ...s, color: inks[0]?.[0] ?? s.color, image: { id, inks }, ...(corners ? { points: corners } : {}) } : s));
 	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot({ ...state, shapes }));
@@ -75,7 +75,7 @@ const isInks = (v: any): boolean => Array.isArray(v) && v.every((e: any) => Arra
 	&& typeof e[0] === 'string' && /^#[0-9a-f]{6}$/i.test(e[0]) && Number.isFinite(e[1]) && e[1] >= 0);
 
 // Merged layers can hold several each, so more than MAX_IMAGES is possible; a file with hundreds is not a drawing, and each
-// one costs its decoded pixels (v3.31.50).
+// one costs its decoded pixels.
 const MAX_FILE_IMAGES = MAX_IMAGES * 4;
 
 /**

@@ -1,8 +1,8 @@
-// "Export › Super Riso ↗" (v3.23.0): hands the open drawing to the Super Riso Lab in another tab. Protocol (REFERENCE.md §8):
+// "Export › Super Riso ↗": hands the open drawing to the Super Riso Lab in another tab. Protocol (REFERENCE.md §8):
 // Lab → opener {type:'superriso:ready'} (every load, and the answer to Diorame's {type:'superriso:ping'}, which does NOT reload
 // the tab); Diorame → Lab {type:'superriso:image', data, mime, name, drawView}; Lab → Diorame {type:'superriso:received'}.
 // Since Lab v23.11 the Lab also sends {type:'superriso:loading'} while it starts (at once and every 2 s): the wait for 'ready'
-// follows that heartbeat instead of a fixed time (v3.26.88).
+// follows that heartbeat instead of a fixed time.
 // Every postMessage names the Lab's exact origin, never '*'.
 import type { AppState } from '../types/strataTypes';
 

@@ -1,6 +1,7 @@
-import { renderFrame, type RenderContext, type TransformRefState } from './renderPipeline';
+import type { RenderContext, TransformRefState } from './renderContext';
+import { renderFrame } from './renderPipeline';
 import { getAnimationFrames } from '../../../utils/animationFrames';
-import type { AppState, Shape, Point } from '../../../types/strataTypes';
+import type { AppState, Shape } from '../../../types/strataTypes';
 import type { Particle } from './renderParticles';
 import type { OrbitState } from './cinematicCamera';
 import type { GizmoHandles } from './drawGizmo';
@@ -15,8 +16,8 @@ export type AnimationExportRenderOptions = {
 	shapesByZ: Map<number, Shape[]>;                       // snapshot of shapesByZRef.current
 	sortedZs: number[];                                    // snapshot of sortedZsRef.current
 	camera: { x: number; y: number; z: number; rotation: number }; // snapshot of cameraRef.current
-	w: number;                                             // containerRef width
-	h: number;                                             // containerRef height
+	w: number;
+	h: number;
 	paperImg: HTMLImageElement | null;
 	risoGrain: HTMLCanvasElement | null;
 	grungeImg: HTMLImageElement | null;

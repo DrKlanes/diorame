@@ -1,7 +1,6 @@
 // The layer stack: moving between layers ([ / ], the layer panel), adding one above the active layer, deleting the
 // active one, and the layer panel's per-row switches (selected, hidden, 3D lock). Adding and deleting shift every
-// per-layer record with the shapes and are one undo step; navigating and the switches are not. Out of
-// StrataContext.tsx (v3.26.26, refactor phase 3B), moved as it was.
+// per-layer record with the shapes and are one undo step; navigating and the switches are not.
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { resolveLayerBrush } from '../utils/layerBrush';
@@ -11,10 +10,8 @@ import { pushHistory, createSnapshot } from './history';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
-
 export function nextLayer(state: AppState): AppState {
 	if (state.currentLayerIndex < state.totalLayers - 1) {
-		// Just move to next existing layer
 		const nextIndex = state.currentLayerIndex + 1;
 		const newZ = nextIndex * -BASE_DEPTH_STEP;
 		const hasShapesInNewLayer = state.shapes.some(s => s.zIndex === newZ);
@@ -67,7 +64,7 @@ export function nextLayer(state: AppState): AppState {
 			paletteApplyToAllSnapshot: newApplySnapshot,
 			currentBrushThickness: state.currentBrushThickness,
 			brushMode: state.brushMode,
-			// Like ADD_LAYER: the new layer owns the active layer's pair from the start (v3.26.22).
+			// Like ADD_LAYER: the new layer owns the active layer's pair from the start.
 			layerBrushSettings: { ...state.layerBrushSettings, [nextIndex]: { thickness: state.currentBrushThickness, mode: state.brushMode } },
 			isDirty: true,
 		};
@@ -136,7 +133,7 @@ export function addLayer(state: AppState): AppState {
 	const newGradP       = state.paletteApplyToAllActive ? propagatedParams : GRADIENT_DEFAULTS;
 	newRenderModes[newLayerIndex] = newPaletteMode;
 	newGradParams[newLayerIndex]  = { ...newGradP };
-	// The new layer starts with the active layer's pair (v3.26.22). Until then its slot kept, after the
+	// The new layer starts with the active layer's pair. Until then its slot kept, after the
 	// shift above, the pair of the layer that used to be at this position.
 	newBrushSettings[newLayerIndex] = { thickness: state.currentBrushThickness, mode: state.brushMode };
 
@@ -189,7 +186,7 @@ export function setLayerSelected(state: AppState, action: Extract<Action, { type
 
 export function setCurrentLayer(state: AppState, action: Extract<Action, { type: 'SET_CURRENT_LAYER' }>): AppState {
 	const targetIndex = action.payload;
-	// Choosing the active layer while Move holds the whole scene goes back to that layer (v3.31.72).
+	// Choosing the active layer while Move holds the whole scene goes back to that layer.
 	if (targetIndex === state.currentLayerIndex) return state.moveAllLayers ? { ...state, moveAllLayers: false } : state;
 	if (targetIndex < 0 || targetIndex >= state.totalLayers) return state;
 	playSound('click');
@@ -216,7 +213,6 @@ export function deleteCurrentLayer(state: AppState): AppState {
 	const layerToDelete = state.currentLayerIndex;
 	const targetZ = layerToDelete * -BASE_DEPTH_STEP;
 
-	// Remove shapes in this layer
 	let newShapes = state.shapes.filter(s => s.zIndex !== targetZ);
 
 	// Shift layers below up (if any) - Actually in Strata layers are fixed slots, but we might want to shift content?
@@ -237,7 +233,6 @@ export function deleteCurrentLayer(state: AppState): AppState {
 		});
 	}
 
-	// Adjust locked/hidden arrays
 	const newHidden = state.hiddenLayers
 		.filter(i => i !== layerToDelete)
 		.map(i => i > layerToDelete ? i - 1 : i);
@@ -246,7 +241,6 @@ export function deleteCurrentLayer(state: AppState): AppState {
 		.filter(i => i !== layerToDelete)
 		.map(i => i > layerToDelete ? i - 1 : i);
 
-	// Adjust properties
 	const newRenderModes = { ...state.layerRenderModes };
 	const newGradParams = { ...state.layerGradParams };
 	const newBrushSettings = { ...state.layerBrushSettings };
@@ -260,7 +254,6 @@ export function deleteCurrentLayer(state: AppState): AppState {
 	delete newGradParams[state.totalLayers - 1];
 	delete newBrushSettings[state.totalLayers - 1];
 
-	// Determine new current layer
 	const newCurrentLayer = Math.min(state.currentLayerIndex, state.totalLayers - 2);
 
 	// Sync global settings with new current layer

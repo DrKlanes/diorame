@@ -11,7 +11,7 @@ export type ParallaxLayerIn = { index: number; locked: boolean };
 export type ParallaxLayer = { index: number; locked: boolean; scale: number; opacity: number };
 
 /**
- * The optics a file is shown with in the viewer (v3.32.7). CINEMA's separation slider goes down to 0, where every layer
+ * The optics a file is shown with in the viewer. CINEMA's separation slider goes down to 0, where every layer
  * has the same scale: nothing can slip past anything and the viewer stands dead still. Shown with the least separation
  * instead: the travel is a share of the window whatever the separation, so the smallest one already moves in full and
  * leaves the picture as CINEMA has it. Only for showing: the file and CINEMA keep their 0.
@@ -53,7 +53,7 @@ export type Parallax = {
 	eMax: number;
 	/**
 	 * Shift of a layer on the projection plane for an eye at (ex, ey), each in −1…1. A layer fixed in 3D moves a fixed
-	 * small share of the scene's largest travel (v3.31.66): towards the back's side if it would sit behind the plane that
+	 * small share of the scene's largest travel: towards the back's side if it would sit behind the plane that
 	 * stays still, towards the front's if in front. Nothing in the viewer stands dead still.
 	 */
 	offset(layer: ParallaxLayer, ex: number, ey: number): { x: number; y: number };
@@ -94,7 +94,7 @@ export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: Para
 }
 
 /**
- * The scale of the plane that stays still (v3.31.34): never on a layer, always halfway between two neighbours. A layer
+ * The scale of the plane that stays still: never on a layer, always halfway between two neighbours. A layer
  * on the plane, or close to it, does not move at all between a back that recedes and a front that comes forward, and
  * reads as stuck (Moisés, the bee of the example scene: at 70 % of the range of scales it sat 1.5 % from the plane).
  * `convergence` picks the gap by the layers' order, not by their scale, so the plane keeps its two neighbours whatever
@@ -113,7 +113,7 @@ export function stillPlaneScale(convergence: number, scales: readonly number[]):
 export type ParallaxBox = { x: number; y: number; w: number; h: number };
 
 /**
- * The Formato frame on the viewer's projection plane (v3.31.21): the frame is the window, so it sits on the plane that
+ * The Formato frame on the viewer's projection plane: the frame is the window, so it sits on the plane that
  * stays still (scale `s0`). What lies behind shows more than the frame and moves; what lies in front shows less. The
  * viewer projects every layer about `centre` (the point of interest, or the origin).
  */

@@ -346,7 +346,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 
 Arreglado en v3.26.88–3.26.91 y Lab v23.11 (`docs/session-report-2026-11-25.md`, números en `tools/load-timing/README.md`). Queda:
 
-- **Las texturas de papel y grunge pesan 20 MB y se bajan en cada primera carga.** Son JPEG con extensión `.png` (`src/assets/texture-paper.png` 5000×3333, 7,1 MB; `texture-grunge.png` 5760×4320, 12,8 MB), se piden al montar `StrataCanvas` y compiten con todo lo demás; en una pestaña privada del iPad, cada vez. El grunge solo lo usan los FX de CINEMA. Reducirlas o aplazarlas cambia píxeles (pixcheck) o el momento en que se ven: decisión visual de Moisés y núcleo de `StrataCanvas` (carga de texturas). No se tocó.
+- ~~**Las texturas de papel y grunge pesan 20 MB y se bajan en cada primera carga.**~~ Cerrada en v3.32.13: el papel es un WebP de 2,2 MB del mismo tamaño (antes 7,5) y el grunge (13,4 MB) se pide la primera vez que el proyecto tiene el efecto. **Probado y descartado:** el grunge a la mitad de resolución (3 MB); en vivo no se nota, pero en «Alta calidad» pierde el polvo fino.
 - ~~El motor de Super Riso de la app compila sus programas en serie~~ — portado en v3.26.95 (Lab v23.11: compilar en paralelo, comprobar al usar). Medido en frío (`tools/load-timing/srstart.mjs --cold`): activar Super Riso 1,04 → 0,72 s. REFERENCE.md §14, trampa 11. **Queda:**
   - ~~**Fotocopia en frío tarda ~11–13 s en mostrar el efecto**~~ — acortado en v3.28.1 (rotulador ~5,6 s, B/N 0,3 s) y, en escritorio, escondido en v3.29.3 (rotulador precalentado: 0,16 s si se elige pasados ~15 s de abrir la app). Texto original: **Fotocopia en frío tarda ~11–13 s en mostrar el efecto** (escritorio, ANGLE/Direct3D). Desde v3.26.116 **ya no congela la página** (la vista sigue sin el efecto bajo la espera de lienzo; antes, 6,8–8,2 s bloqueada), pero el efecto aparece a los 10,6–12,7 s: el nuevo `FS_XCOLOR` compila en ~9 s (5,6 s el anterior). En las sesiones siguientes del mismo perfil, 0,17–0,23 s. Lo que lo acortaría es cambiar `FS_XCOLOR` para que el compilador de D3D no lo despliegue tanto (bucles), y eso es un cambio de shader: primero en el Lab, validado por Moisés, luego port 1:1. Esconderlo compilándolo al crear el motor se probó en v3.26.95 y se descartó (trampa 11). Sin medir en el iPad (Metal compila distinto) [POR CONFIRMAR].
   - **El Lab v23.11 podría tener la misma trampa de caché** con sus programas de Fotocopia y Stencil, que lanza al arrancar y no usa hasta que se cambia de técnica: no medido en el Lab [POR CONFIRMAR] (medir con `labstages.mjs` dos sesiones seguidas sobre el mismo perfil y cambiando a Fotocopia).
@@ -1299,7 +1299,11 @@ el changelog (REFERENCE.md, Apéndice C) y en la historia de git. Sin agenda.
 - **Progreso real de las exportaciones.** `modals/ExportProgressV2.tsx` sigue pintando una curva asintótica simulada; solo el
   timelapse tiene progreso real.
 - **Cancelar una exportación en curso.** Solo el timelapse tiene «Cancelar».
-- **`StrataCanvas.tsx` por encima de 400 líneas** (849). Los handlers ya salieron (v3.26.53–3.26.65); la deuda está anotada en
-  CLAUDE.md, regla dorada 2.
+- **`StrataCanvas.tsx` por encima de 400 líneas** (~790). Los handlers ya salieron (v3.26.53–3.26.65) y `renderFrame` está partido
+  (v3.32.15). Queda dentro el efecto de exportación (~100 líneas, zona normal: es lo siguiente que puede salir), los efectos de
+  carga y el bucle RAF (núcleo, solo con GO). Aplazado a propósito el 23 dic 2026. CLAUDE.md, regla dorada 2.
+- **Comentarios en dos idiomas.** La mayoría está en inglés; unos 30 archivos de `src/` y parte de los de configuración los tienen
+  en español. No afecta a la app. Aplazado el 23 dic 2026: se unifica en inglés en una tanda solo de comentarios, comprobando como
+  en v3.32.14 y v3.32.16 que el código sin comentarios queda idéntico. Lo nuevo, en inglés.
 - **Tipo `Layer` unificado** (riesgo medio): no existe en `types/strataTypes.ts`.
 - **Lanzamiento en Instagram / X** (no técnico): cuando haya 3–5 piezas de muestra. Sin confirmar si sigue en pie.

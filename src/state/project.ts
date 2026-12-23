@@ -1,19 +1,20 @@
 // The project as a document: saved or not (MARK_CLEAN, PROJECT_SAVED), its name, a duplicate (new identity, the old
 // one kept as its origin), and a new blank canvas (CLEAR_CANVAS: new identity, every setting back to its default,
-// history reset). Opening a file is loadProject.ts. Out of StrataContext.tsx (v3.26.37, refactor phase 3B), moved as
-// it was.
+// history reset). Opening a file is loadProject.ts.
 import { initialState } from '../constants/initialState';
 import { createProjectMeta } from '../utils/projectMeta';
+import { isStillAsSaved } from '../utils/diorPayload';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function markClean(state: AppState): AppState {
 	return { ...state, isDirty: false };
 }
 
 export function projectSaved(state: AppState, action: Extract<Action, { type: 'PROJECT_SAVED' }>): AppState {
-	return { ...state, projectMeta: action.payload, isDirty: false };
+	// Another drawing was opened while the file was being written: this save is not its own.
+	if (action.saved && action.payload.projectId !== state.projectMeta.projectId) return state;
+	return { ...state, projectMeta: action.payload, isDirty: state.isDirty && !!action.saved && !isStillAsSaved(action.saved, state) };
 }
 
 export function setProjectName(state: AppState, action: Extract<Action, { type: 'SET_PROJECT_NAME' }>): AppState {

@@ -4,7 +4,7 @@ import { readAutosave } from './autosaveImages';
 
 export const AUTOSAVE_KEY = 'diorame-autosave-v1';
 
-// The unsaved drawing of the last session, found in the autosave when the app opens and offered by the welcome (v3.32.9).
+// The unsaved drawing of the last session, found in the autosave when the app opens and offered by the welcome.
 // There is one autosave: whatever is drawn next takes its place. So nothing that starts another drawing goes ahead until
 // the user has answered what to do with this one, and the autosave does not write meanwhile (useAutoSave).
 let work: any = null;

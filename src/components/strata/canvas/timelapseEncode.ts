@@ -1,17 +1,17 @@
-// Timelapse video encoding (v3.25.17): WebCodecs H.264 through Mediabunny's MP4 muxer. Mediabunny is imported on
+// Timelapse video encoding: WebCodecs H.264 through Mediabunny's MP4 muxer. Mediabunny is imported on
 // demand (its own chunk), never at app start. No H.264 encoder → no timelapse (no VP9/WebM fallback in v1).
 
-// Default rate (v3.25.20): 15 fps, Diorame's stepped look; 30 is the other choice (TIMELAPSE_RATES).
+// Default rate: 15 fps, Diorame's stepped look; 30 is the other choice (TIMELAPSE_RATES).
 export const TIMELAPSE_FPS = 15;
 
 // H.264 levels ≥ 4.0 (byte of the codec string, max macroblocks per frame, max macroblocks per second, max bitrate of the
-// High profile in bit/s: MaxBR × 1.25, spec table A-1 — v3.30.11, «Calidad: Máxima» asks more than level 4.0's 25 Mbit/s).
+// High profile in bit/s: MaxBR × 1.25, spec table A-1 — «Calidad: Máxima» asks more than level 4.0's 25 Mbit/s).
 const LEVELS: readonly [string, number, number, number][] = [
 	['28', 8192, 245760, 25e6],    // 4.0 — 1920 × 1080 at 30 fps
 	['2a', 8704, 522240, 62.5e6],  // 4.2
 	['32', 22080, 589824, 168.75e6], // 5.0 — 1920 × 1920 at 30 fps
 	['33', 36864, 983040, 300e6],  // 5.1
-	['34', 36864, 2073600, 300e6], // 5.2 (v3.29.24) — the same frame cap, twice the rate: ~3540 × 2656 at 30 fps, 4K at 60 fps
+	['34', 36864, 2073600, 300e6], // 5.2 — the same frame cap, twice the rate: ~3540 × 2656 at 30 fps, 4K at 60 fps
 ];
 
 /** Codec strings to try, High then Main profile, at the lowest level (≥ 4.0) that holds this size, rate and bitrate. */
@@ -43,8 +43,8 @@ export type Mp4Writer = {
 
 /**
  * Rate control of an explicit-quality writer (CINEMA video). `quantizer` (H.264 QP, lower = better): constant quality where
- * the encoder offers it, with `bitrate` as the fallback; `constant`: the fallback bitrate is held, not undershot (v3.30.11:
- * Chrome's variable mode wrote 1.7 Mbit/s for the 12 requested on a pixel-art clip).
+ * the encoder offers it, with `bitrate` as the fallback; `constant`: the fallback bitrate is held, not undershot (Chrome's
+ * variable mode wrote 1.7 Mbit/s for the 12 requested on a pixel-art clip).
  */
 export type Mp4Rate = { bitrate: number; quantizer?: number; constant?: boolean };
 
@@ -57,7 +57,7 @@ export async function createMp4Writer(canvas: HTMLCanvasElement, codec: string, 
 	const source = new CanvasSource(canvas, {
 		codec: 'avc',
 		fullCodecString: codec,
-		// CINEMA video (v3.29.9): an explicit bitrate. Its riso grain changes every frame: quality-driven encoding (measured with
+		// CINEMA video: an explicit bitrate. Its riso grain changes every frame: quality-driven encoding (measured with
 		// QUALITY_VERY_HIGH, Chrome) wrote 47 MB for 5 s at 1280 × 960 — 30 s of iPad video would not fit in its memory. The timelapse stays as it was.
 		quality: rate ? new Quality({ bitrate: rate.bitrate, quantizer: rate.quantizer, bitrateMode: rate.constant ? 'constant' : 'variable' }) : QUALITY_HIGH,
 		latencyMode: 'quality',

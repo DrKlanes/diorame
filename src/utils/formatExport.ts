@@ -1,7 +1,7 @@
 import type { DrawFormat, FormatOrientation, PresetFormatType } from '../types/strataTypes';
 import { orientationFor } from './formatFrame';
 
-// DRAW PNG of the format frame (v3.25.7): output sizes per format and the largest raster this device may make.
+// DRAW PNG of the format frame: output sizes per format and the largest raster this device may make.
 
 export type FormatPreset = {
 	id: string;
@@ -27,7 +27,7 @@ const SCREEN: Readonly<Record<Exclude<PresetFormatType, 'A'>, readonly [string, 
 	'1:1': [['1080', 1080, 1080], ['2048', 2048, 2048], ['4096', 4096, 4096]],
 };
 
-/** The sizes offered for a frame: its type's (presets), or by long side for a «custom» frame (v3.29.0), whose
+/** The sizes offered for a frame: its type's (presets), or by long side for a «custom» frame, whose
  *  short side follows the frame's own aspect, like «Dibujo completo». */
 export function framePresets(format: DrawFormat): FormatPreset[] {
 	if (format.type !== 'custom') return formatPresets(format.type, format.orientation);
@@ -46,7 +46,7 @@ export function formatPresets(type: PresetFormatType, orientation: FormatOrienta
 	return SCREEN[type].map(([name, s, l]) => make(name, name, s, l));
 }
 
-// «Dibujo completo» (v3.25.9): output sizes by long side; the short side follows the box's own aspect.
+// «Dibujo completo»: output sizes by long side; the short side follows the box's own aspect.
 export const DRAWING_LONG_SIDES: readonly number[] = [2048, 3000, 4096];
 
 export function sizeForLongSide(rect: { w: number; h: number }, long: number): { width: number; height: number } {

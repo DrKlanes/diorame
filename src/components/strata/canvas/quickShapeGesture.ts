@@ -1,4 +1,4 @@
-// QuickShape on the canvas (v3.26.110, docs/quickshape-investigacion.md §2.2–2.3, §3.1): a stroke of Brush or Blob
+// QuickShape on the canvas (docs/quickshape-investigacion.md §2.2–2.3, §3.1): a stroke of Brush or Blob
 // held still at its end becomes a straight line, a rectangle or an ellipse, and while still held it can be adjusted.
 //
 // A held mouse sends no pointermove, so stillness needs a timer: every pointermove that leaves a small radius
@@ -14,11 +14,11 @@
 // (ADD_QUICKSHAPE: one undo gives the hand back). The state dies with the stroke: pointerdown, pointerup,
 // resetGestureState and the 2/3-finger branch of the touch handlers clear it.
 //
-// Perfect form and Esc (v3.26.111, third GO, same pattern as the timer): while snapped, Shift held (or the «Forma
+// Perfect form and Esc (third GO, same pattern as the timer): while snapped, Shift held (or the «Forma
 // perfecta» switch) shows the shape perfect — square, circle, line at 15° — on top of the adjustment, and Esc gives
 // the stroke back as drawn. Both rewrite currentPointsRef from a key event (canvas/strokeKeyHandler.ts).
 //
-// Tap after the release (v3.26.117): the release of a snapped shape that did not come out perfect keeps its perfect
+// Tap after the release: the release of a snapped shape that did not come out perfect keeps its perfect
 // form ready (`perfectAfter`), and a one-finger tap within QUICKSHAPE_TAP_PERFECT_MS — the finger micro-stroke the
 // app already discarded — makes the committed shape perfect (PERFECT_QUICKSHAPE). A finger during the Pencil stroke
 // cannot do it: on iPad, WebKit delivers no touch while the Pencil is on the screen (measured on Safari and Chrome).
@@ -74,7 +74,7 @@ const quickShapeApplies = (state: AppState) =>
 /**
  * The shape as shown now: the snap, adjusted by the pointer's displacement, and perfect while Shift or the switch
  * says so. Until a pointermove replaces it, `pointer` IS `grab` (the same object): the snap is shown as it was
- * recognized, not run through the adjustment, exactly as before v3.26.111.
+ * recognized, not run through the adjustment.
  */
 const currentShape = (qs: QuickShapeGesture, state: AppState): QuickShape => {
 	const shape = qs.pointer && qs.grab && qs.pointer !== qs.grab ? adjustQuickShape(qs.shape!, qs.grab, qs.pointer) : qs.shape!;

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { DiPill, DiActionButton } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { useExportFlow } from '../../../hooks/useExportFlow';
@@ -8,7 +8,6 @@ import { ComplexSceneModalV2 } from '../modals/ComplexSceneModalV2';
 import { setNextPNGQuality, type CaptureQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
-// v3.25.12: the popover pieces and the DRAW «Captura» block live in their own files (no behaviour change).
 import { ExportGroupHeader, ExportGroupRow, ExportSeparator } from './exportMenuParts';
 import { DrawCaptureSection, readPngBackground, savePngBackground, type DrawFraming, type DrawOutput } from './DrawCaptureSection';
 import { FlatCaptureSection } from './FlatCaptureSection';
@@ -17,8 +16,6 @@ import { CinemaVideoSection } from './CinemaVideoSection';
 import { isFlatView } from '../../../utils/flatView';
 import { fitsInstagram, socialImage } from '../../../utils/socialExport';
 import { ExportHelper } from './exportConfigParts';
-
-// ── Main component ────────────────────────────────────────────────────────────
 
 interface ExportPillProps { dark: boolean; }
 
@@ -40,12 +37,12 @@ export function ExportPill({ dark }: ExportPillProps) {
 	const [sub, setSub] = useState<'capture' | 'timelapse' | 'video' | 'gif' | null>(null);
 	const exportBtnRef = useRef<HTMLDivElement>(null);
 	const [pngBackground, setPngBackground] = useState<ExportBackground>(readPngBackground);
-	// «Encuadre» (v3.25.7): Formato by default whenever the menu opens with a frame on the canvas.
+	// «Encuadre»: Formato by default whenever the menu opens with a frame on the canvas.
 	const [framing, setFraming] = useState<DrawFraming>('format');
 
 	const isCinematic = state.mode === 'cinematic';
 	const isAnim = state.isAnimationMode;
-	// «Redes» of the 3D presets' «Captura» (v3.31.73): the view, which with Formato is the frame.
+	// «Redes» of the 3D presets' «Captura»: the view, which with Formato is the frame.
 	const view = state.viewportSize;
 	const social = socialImage(view.w || 1, view.h || 1, state.fxMasterEnabled && state.postProcessingEnabled.pixelArt);
 
@@ -53,7 +50,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 	const toggleSub = (key: 'capture' | 'timelapse' | 'video' | 'gif') =>
 		setSub(s => s === key ? null : key);
 
-	// «Salida» (v3.25.11, DRAW): one PNG, or «Capas (ZIP)» = one transparent PNG per layer, same framing and size.
+	// «Salida» (DRAW): one PNG, or «Capas (ZIP)» = one transparent PNG per layer, same framing and size.
 	const [output, setOutput] = useState<DrawOutput>('png');
 	const layers = !isCinematic && output === 'layers';
 	const drawBackground = (): ExportBackground => (layers ? 'transparent' : pngBackground);
@@ -74,7 +71,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 		close();
 	};
 
-	// Video (DRAW, anim): set loops then MP4. CINEMA's video has its own section (CinemaVideoSection, v3.29.9).
+	// Video (DRAW, anim): set loops then MP4. CINEMA's video has its own section (CinemaVideoSection).
 	const handleVideoAnim = (loops: number) => {
 		dispatch({ type: 'SET_ANIMATION_EXPORT_LOOPS', payload: loops });
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'mp4' });
@@ -88,7 +85,6 @@ export function ExportPill({ dark }: ExportPillProps) {
 		close();
 	};
 
-	// PNG sequence
 	const handlePngSeq = () => {
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'png-sequence' });
 		close();
@@ -174,7 +170,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 							onSelect={handleSuperRiso}
 						/>
 
-						{/* «Movimiento» (v3.29.0): the timelapse lives here, as a video, with the row pattern of CINEMA's Vídeo and GIF.
+						{/* «Movimiento»: the timelapse lives here, as a video, with the row pattern of CINEMA's Vídeo and GIF.
 						    Its Encuadre is the one «Captura» uses (shared state, resolved: no Formato without a frame). */}
 						<ExportSeparator dark={dark} />
 						<ExportGroupHeader label={t('topbar.export.group.motion')} dark={dark} />
@@ -256,7 +252,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 						<ExportSeparator dark={dark} />
 						<ExportGroupHeader label={t('topbar.export.group.motion')} dark={dark} />
 
-						{/* v3.29.9: the clip rendered frame by frame, with its settings (length, start, rate, size). */}
+						{/* The clip rendered frame by frame, with its settings (length, start, rate, size). */}
 						<ExportGroupRow
 							title={t('topbar.record.video')}
 							dark={dark}

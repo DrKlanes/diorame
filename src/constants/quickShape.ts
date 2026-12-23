@@ -1,4 +1,4 @@
-// QuickShape (v3.26.110, docs/quickshape-investigacion.md): hold the stroke still at its end and it becomes a
+// QuickShape (docs/quickshape-investigacion.md): hold the stroke still at its end and it becomes a
 // straight line, a rectangle or an ellipse, adjustable while still held. Knobs to calibrate by eye — not final values.
 
 /** How long the pointer has to stay still before the stroke is recognized (ms). */
@@ -6,7 +6,7 @@ export const QUICKSHAPE_PAUSE_MS = 500;
 /** "Still" = the pointer stays within this radius of where it stopped (CSS px of the screen). */
 export const QUICKSHAPE_STILL_RADIUS_PX = 6;
 /**
- * A one-finger tap this soon after releasing a snapped shape makes it perfect (v3.26.117): on iPad, WebKit delivers no
+ * A one-finger tap this soon after releasing a snapped shape makes it perfect: on iPad, WebKit delivers no
  * finger while the Pencil touches the screen, so the finger comes after the release. Measured release → tap's lift.
  */
 export const QUICKSHAPE_TAP_PERFECT_MS = 1500;
@@ -23,7 +23,7 @@ export const QUICKSHAPE_SQUARE_TOLERANCE = 0.06;
 /** Perfect: an ellipse whose axes differ by at most this fraction becomes a circle. */
 export const QUICKSHAPE_CIRCLE_TOLERANCE = 0.08;
 
-// Blob closes every stroke with the chord end → start (v3.26.113). These apply only when that chord is all that closes
+// Blob closes every stroke with the chord end → start. These apply only when that chord is all that closes
 // it (the ends are neither near each other nor overshot): a «U» held still is a rectangle.
 /** The chord is a rectangle's fourth side only if parallel to the opposite side within this angle… */
 export const QUICKSHAPE_BLOB_SIDE_PARALLEL_DEG = 10;
@@ -34,7 +34,7 @@ export const QUICKSHAPE_BLOB_SIDE_SQUARE_DEG = 15;
 /** An ellipse only if the chord is at most this fraction of the closed outline (stroke + chord). */
 export const QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD = 0.25;
 
-/** Perfect form (Shift held, or the «Forma perfecta» switch, v3.26.111): a line is laid on a multiple of this angle. */
+/** Perfect form (Shift held, or the «Forma perfecta» switch): a line is laid on a multiple of this angle. */
 export const QUICKSHAPE_PERFECT_LINE_STEP_DEG = 15;
 
 /** The «Formas al mantener» switch: a UI preference of this browser, never in the .dior nor in the history. */
@@ -50,7 +50,7 @@ export const writeQuickShapeEnabled = (on: boolean): void => {
 	try { window.localStorage.setItem(QUICKSHAPE_STORAGE_KEY, String(on)); } catch (_) { /* not remembered this time */ }
 };
 
-/** The «Forma perfecta» switch (v3.26.111): every recognized shape comes out perfect, as with Shift held. Off by default. */
+/** The «Forma perfecta» switch: every recognized shape comes out perfect, as with Shift held. Off by default. */
 export const QUICKSHAPE_PERFECT_STORAGE_KEY = 'diorame-quickshape-perfect';
 
 export const readQuickShapePerfect = (): boolean => {

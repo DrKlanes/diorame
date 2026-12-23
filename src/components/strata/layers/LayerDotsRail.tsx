@@ -31,7 +31,7 @@ export function LayerDotsRail({ inline = false }: LayerDotsRailProps) {
 				const isActive = i === currentLayerIndex;
 				const isHidden = hiddenLayers.includes(i);
 				const isLocked = locked3DLayers.includes(i);
-				// «Todas las capas» of Move (v3.31.72): the whole strip is what is being moved.
+				// «Todas las capas» of Move: the whole strip is what is being moved.
 				const dotBgColor = isActive || (state.moveAllLayers && state.tool === 'move')
 					? T.purple
 					: dk(dark, T.border, T.borderDark) as string;
@@ -39,7 +39,7 @@ export function LayerDotsRail({ inline = false }: LayerDotsRailProps) {
 				return (
 					<button
 						key={i}
-						onClick={() => dispatch({ type: 'SET_CURRENT_LAYER', payload: i } as any)}
+						onClick={() => dispatch({ type: 'SET_CURRENT_LAYER', payload: i })}
 						// Immediate action — no focus retention. See DiActionButton.
 						onMouseDown={(e) => e.preventDefault()}
 						aria-label={t('layers.row.goTo', { n: i + 1 })}

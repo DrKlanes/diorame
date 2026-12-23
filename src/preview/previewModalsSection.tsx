@@ -1,9 +1,9 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { T, TYPE, dk } from '../design-system/tokens';
 import { DiModal, WelcomeModalV2, ClearCanvasAlertV2, ComplexSceneModalV2, ExportProgressV2, OnboardingOverlayV2, MobileBlockScreenV2 } from '../components/strata/modals';
 import type { ExportType } from '../components/strata/modals';
 import { DiSelectorPopover, DiSelectorOption } from '../components/strata/popovers';
-import { Section, Subsection, LabelledItem } from './previewHelpers';
+import { Section } from './previewHelpers';
 
 export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionBg, sectionBorder }: {
 	dark: boolean; headingColor: string; subtleColor: string; sectionBg: string; sectionBorder: string;
@@ -54,7 +54,7 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 
 	return (
 		<>
-			{/* ── SECTION 1j: DiModal ── */}
+			{/* ── DiModal ── */}
 			<Section title="DiModal — compound component" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 16px 0' }}>
 					3 variantes: <strong>dialog</strong> (dismiss con Esc/backdrop), <strong>alert</strong> (solo botones, sin Esc), <strong>banner</strong> (top-center, dismiss con Esc).
@@ -98,7 +98,6 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 					</button>
 				</div>
 
-				{/* Dialog variant */}
 				<DiModal open={dialogOpen} onClose={() => setDialogOpen(false)} dark={dark} variant="dialog" size="md">
 					<DiModal.Header title="Guardar cambios" />
 					<DiModal.Body>
@@ -111,7 +110,6 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 					</DiModal.Footer>
 				</DiModal>
 
-				{/* Alert variant */}
 				<DiModal open={alertOpen} onClose={() => setAlertOpen(false)} dark={dark} variant="alert" size="sm">
 					<DiModal.Header title="Borrar capa" showClose={false} />
 					<DiModal.Body>
@@ -123,7 +121,6 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 					</DiModal.Footer>
 				</DiModal>
 
-				{/* Banner variant */}
 				<DiModal open={bannerOpen} onClose={() => setBannerOpen(false)} dark={dark} variant="banner" size="md">
 					<DiModal.Header title="Exportación completada" />
 					<DiModal.Body>
@@ -134,7 +131,6 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 					</DiModal.Footer>
 				</DiModal>
 
-				{/* WelcomeModal v2 */}
 				<WelcomeModalV2
 					open={welcomeOpen}
 					onClose={() => setWelcomeOpen(false)}
@@ -142,7 +138,6 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 					dark={dark}
 				/>
 
-				{/* ClearCanvasAlert v2 */}
 				<ClearCanvasAlertV2
 					open={clearCanvasOpen}
 					onClose={() => setClearCanvasOpen(false)}
@@ -150,7 +145,6 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 					dark={dark}
 				/>
 
-				{/* ComplexScene dialog v2 */}
 				<ComplexSceneModalV2
 					open={complexSceneOpen}
 					onClose={() => setComplexSceneOpen(false)}
@@ -160,14 +154,12 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 					dark={dark}
 				/>
 
-				{/* ExportProgress banner v2 */}
 				<ExportProgressV2
 					open={exportProgressType !== null}
 					exportType={exportProgressType ?? 'png'}
 					dark={dark}
 				/>
 
-				{/* OnboardingOverlay v2 */}
 				<OnboardingOverlayV2
 					open={onboardingOpen}
 					onClose={() => setOnboardingOpen(false)}
@@ -201,7 +193,7 @@ export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionB
 				)}
 			</Section>
 
-			{/* ── SECTION 1k: DiSelectorPopover ── */}
+			{/* ── DiSelectorPopover ── */}
 			<Section title="DiSelectorPopover" dark={dark} bg={sectionBg} border={sectionBorder}>
 				<p style={{ fontSize: 11, color: subtleColor, margin: '0 0 16px 0' }}>
 					Popover anclado al trigger. Placement auto (detecta espacio arriba/abajo). Cierra con Esc, click-outside, o al seleccionar. Flechas + Tab navegan opciones.

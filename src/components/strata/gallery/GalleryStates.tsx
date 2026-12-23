@@ -5,7 +5,7 @@ import { Ico } from '../../../design-system/Ico';
 import { DiModal } from '../modals';
 import { useTranslation } from '../../../i18n';
 
-// The gallery's states without cards (v3.27.0): empty tabs, the folder to choose or to reopen, and the walk under way.
+// The gallery's states without cards: empty tabs, the folder to choose or to reopen, and the walk under way.
 
 const center: React.CSSProperties = {
 	display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14,

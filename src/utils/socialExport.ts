@@ -1,4 +1,4 @@
-// «Redes» (v3.31.73): sizes and files that Instagram and other networks take. The framing is never touched: the
+// «Redes»: sizes and files that Instagram and other networks take. The framing is never touched: the
 // size follows the aspect of what is on screen (the Formato frame or the view), and an aspect a network would crop only gets
 // a notice. Reference limits (Meta, ig-user/media, 21 Dec 2026): video 23–60 fps, 1920 columns, 25 Mbit/s, 300 MB; image
 // JPEG, 1440 columns, 8 MB.

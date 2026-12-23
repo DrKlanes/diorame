@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import type { TranslationParams } from '../../../i18n';
 import { countExport } from '../../../utils/exportMilestone';
 import { KOFI_URL } from '../../../constants/kofi';
@@ -8,7 +8,7 @@ import { Ico } from '../../../design-system';
 
 type Translate = (key: string, params?: TranslationParams) => string;
 
-// The success toast of every export (v3.28.8), so that the export counter lives in one place. At the 5th and
+// The success toast of every export, so that the export counter lives in one place. At the 5th and
 // 25th export the same toast adds a small panel (the active layer's tint and corner, `.di-kofi-note` in
 // globals.css for light / dark) with one line and a «Ko-fi» link (a tap works: no hover), and stays longer.
 export function exportSuccessToast(t: Translate, title: string, description: string, duration: number): void {

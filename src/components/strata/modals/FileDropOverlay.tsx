@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from '../../../i18n';
 import { T, TYPE, RADIUS, BLUR, Z_INDEX, dk } from '../../../design-system/tokens';
 

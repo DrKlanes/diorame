@@ -1,7 +1,7 @@
 import { renderDrawSnapshot } from './drawSnapshot';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 
-// Thumbnail embedded in the .dior (meta.thumbnail, v3.21.0): for Diorame's own future gallery and the Super
+// Thumbnail embedded in the .dior (meta.thumbnail): for Diorame's own future gallery and the Super
 // Riso Lab — the OS never sees it. The DRAW view rendered from the shapes, like the DRAW PNG, at the framing a
 // project opens with (zoom 1, no pan), so it does not depend on where the user was looking when saving.
 

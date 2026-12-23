@@ -1,4 +1,4 @@
-// The window the drawing is looked at through (v3.31.43; out of DioramaViewer.tsx in v3.31.60): the screen itself, or the
+// The window the drawing is looked at through: the screen itself, or the
 // shape of a device, to see from a computer what a phone or a tablet crops. Offered with the editor's own drawing (the
 // «Diorama» button): whoever opens a link looks at it on the screen they have.
 import { Ico } from '../../../design-system';

@@ -82,18 +82,19 @@ const rewriteImports = (source) => {
 	for (const m of source.matchAll(/^import\s+(.+?)\s+from\s+['"](.+?)['"];?$/gm)) {
 		const [, clause, spec] = m;
 		if (spec === 'react') { out.push('const useCallback = (f: any, _deps?: any) => f;'); continue; }
-		if (spec === 'sonner@2.0.3') { out.push('const toast = __stubs.toast;'); continue; }
+		if (spec === 'sonner') { out.push('const toast = __stubs.toast;'); continue; }
 		if (spec.endsWith('/analytics/analytics')) { out.push('const analytics = __stubs.analytics;'); continue; }
 		// The real one rasterises the layer on a canvas and scans its pixels: no canvas in Node.
 		// Its result is an INPUT of the Move pointerdown (box centre), so a geometric box stands in.
 		if (spec === './canvas/transformUtils') { out.push('const getLayerBoundingBox = __stubs.getLayerBoundingBox;'); continue; }
 		if (spec === './StrataContext') {
-			// The Provider pulls React in. The handlers only read the constant, which lives here.
+			// The Provider pulls React in. The handlers need nothing from it; up to v3.32.13 the constant came with it.
+			if (/^\{\s*useStrata(?:Live)?\s*\}$/.test(clause)) continue;
 			if (!/^\{\s*useStrata(?:Live)?\s*,\s*BASE_DEPTH_STEP\s*\}$/.test(clause)) throw new Error(`Unexpected import from StrataContext: ${clause}`);
 			out.push(`import { BASE_DEPTH_STEP } from ${JSON.stringify(join(ROOT, 'src/constants/layers.ts'))};`);
 			continue;
 		}
-		if (!spec.startsWith('.')) continue; // figma:asset/… — never used by a handler; a use would fail the bundle
+		if (!spec.startsWith('.')) continue; // a package: never used by a handler; a use would fail the bundle
 		out.push(`import ${clause} from ${JSON.stringify(join(COMPONENT_DIR, spec))};`);
 	}
 	return out.join('\n');
@@ -103,7 +104,7 @@ const rewriteImports = (source) => {
 const standIns = {
 	name: 'handlers-golden-stand-ins',
 	setup(b) {
-		b.onResolve({ filter: /^sonner@2\.0\.3$|[\\/]analytics[\\/]analytics$|[\\/]transformUtils$/ }, () => ({ path: join(ROOT, 'tools', 'handlers-golden', 'stubs.ts') }));
+		b.onResolve({ filter: /^sonner$|[\\/]analytics[\\/]analytics$|[\\/]transformUtils$/ }, () => ({ path: join(ROOT, 'tools', 'handlers-golden', 'stubs.ts') }));
 	},
 };
 

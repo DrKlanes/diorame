@@ -1,11 +1,11 @@
-// Super Riso — exports wait for the technique without blocking (v3.27.4). Free of WebGL: the export side imports it statically.
+// Super Riso — exports wait for the technique without blocking. Free of WebGL: the export side imports it statically.
 // An export frame runs on its own engine and uses its programs at once (exportEngine.ts). If they are still compiling — the
 // export was launched while the technique was being prepared, or right after Super Riso was switched on — that first use
 // waited for the whole compile with the page frozen: measured cold on the dev server, Fotocopia, export 1.5 s after choosing
 // it: ONE main-thread task of 8.2–11.3 s, and the progress modal could not even paint.
 // Here the export asks instead (Engine.ready() polls, it never waits), every POLL_MS, and runs when the answer is yes. The
 // export progress modal says what it is waiting for and can cancel (modals/ExportProgressV2.tsx).
-// v3.27.8: the video (MP4) records the live canvas instead of rendering frames, and waits the same way — launched while the
+// The video (MP4) records the live canvas instead of rendering frames, and waits the same way — launched while the
 // technique compiled, its first seconds went out without the effect. While it records, watchSuperRisoRecording() below.
 
 import type { AppState } from '../../../../types/strataTypes';
@@ -85,7 +85,7 @@ export function whenSuperRisoExportReady(state: FxState, go: () => void, onCance
 }
 
 /**
- * The FX an export renders with are those of the click on «Exportar» (v3.28.4), not those of the moment its frames are
+ * The FX an export renders with are those of the click on «Exportar», not those of the moment its frames are
  * rendered: the wait above can last seconds with the FX panel usable, and a change made meanwhile went into the file.
  * Only the FX fields are pinned; the rest of the state is read when the export runs, as before, next to the scene refs it
  * has to agree with. Nothing changed meanwhile: the live state itself, untouched.

@@ -23,7 +23,7 @@ export function useCanvasWait(active: boolean, spec: CanvasWaitSpec & { endAtOnc
 		if (!active) return;
 		handle.current = startCanvasWait(view());
 		return () => { handle.current?.end({ atOnce: !!latest.current.endAtOnce }); handle.current = null; };
-	}, [active]);   // eslint-disable-line react-hooks/exhaustive-deps
+	}, [active]);
 
-	useEffect(() => { handle.current?.update(view()); }, [title, hint, failed, labels, endAtOnce]);   // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => { handle.current?.update(view()); }, [title, hint, failed, labels, endAtOnce]);
 }

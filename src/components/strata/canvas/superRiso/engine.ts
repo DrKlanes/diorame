@@ -50,7 +50,7 @@ export type Engine = {
 	present(): void;
 	/** 1×1 readPixels of the canvas: returns once the GPU has finished the last render. */
 	finish(): void;
-	/** Releases the context. The engine of each export is destroyed after its last frame (v3.28.3, exportEngine.ts). */
+	/** Releases the context. The engine of each export is destroyed after its last frame (exportEngine.ts). */
 	destroy(): void;
 	/** Lab v23.31 whenReady, as a poll: issues the technique's programs if they were never issued and says, WITHOUT blocking,
 	 *  whether all of them finished compiling (COMPLETION_STATUS_KHR). Without KHR_parallel_shader_compile: always true (the
@@ -59,7 +59,7 @@ export type Engine = {
 	ready(tech?: 'riso' | 'xerox' | 'stencil', hand?: number, ...modes: RenderOpts[]): boolean;
 	/** Forces the separation LUT to be rebuilt on the next render (diagnostics). */
 	invalidateLut(): void;
-	/** Frees the frame-size targets (the persistent export engine between exports, v3.26.116); programs and fixed textures stay. */
+	/** Frees the frame-size targets (the persistent export engine between exports); programs and fixed textures stay. */
 	trim(): void;
 };
 
@@ -118,15 +118,15 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	// at creation, Fotocopia's / Stencil's at their first render) one program after another; now a batch compiles in parallel
 	// (KHR_parallel_shader_compile where available). Same GLSL, same programs, same errors (thrown at first use).
 	// Do NOT issue Fotocopia's / Stencil's programs at creation, as the Lab does: a program whose parallel link ends long before
-	// its first use did not reach Chrome's shader disk cache (measured, v3.26.95), so the NEXT session paid FS_XCOLOR again (~4 s).
+	// its first use did not reach Chrome's shader disk cache (measured), so the NEXT session paid FS_XCOLOR again (~4 s).
 	// Lab v23.31: with the extension the engine can ask whether a program finished compiling without waiting for it
 	// (COMPLETION_STATUS_KHR): ready(tech) below. The live view keeps painting without the effect meanwhile (applySuperRiso).
 	const PAR = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
-	// v3.27.7: with the extension and the cache warmer (shaderCache.ts), compile() only NOTES the program; ready() issues it when
-	// the warmer is done with its sources, and the link then comes out of the GPU process's memory (~0.2 s). Issued at once, as
-	// up to v3.27.6, the page and the warmer compiled FS_XCOLOR at the same time: the effect came 2–4 s later the first time.
+	// With the extension and the cache warmer (shaderCache.ts), compile() only NOTES the program; ready() issues it when
+	// the warmer is done with its sources, and the link then comes out of the GPU process's memory (~0.2 s). Issued at once,
+	// the page and the warmer compile FS_XCOLOR at the same time, and the effect comes 2–4 s later the first time.
 	// Without the extension or the warmer, or at a first use that comes earlier (a render nobody asked ready() for, an export
-	// that gave up waiting), the programs are issued on the spot: the blocking first use, as before.
+	// that gave up waiting), the programs are issued on the spot: the blocking first use.
 	const held = new Set<() => void>();
 	function compile(fs: string): Program {
 		const p = gl!.createProgram()!, sh: WebGLShader[] = [];
@@ -161,7 +161,7 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	const variant = (src: string) => { let p = variants.get(src); if (!p) { p = compile(src); variants.set(src, p); } return p; };
 	const fresh: [fs: string, emit: () => void][] = [];   // programs whose sources ready() has not handed to the cache warmer yet (shaderCache.ts)
 	let warming = 0;              // cache-warmer batches still compiling: ready() asks the GPU process nothing meanwhile
-	// Lab v23.41 (v3.28.1): a program is compiled the first time it is asked for (PR.xxx), not at creation, so the cache warmer
+	// Lab v23.41: a program is compiled the first time it is asked for (PR.xxx), not at creation, so the cache warmer
 	// gets one technique at a time: a session that opens in Fotocopia or Stencil compiles only prep, blur and scan of these ten.
 	// riso() asks for the ten at once (ready('riso') and every Riso render), so they still compile in parallel.
 	const SRC = { fill: FS_FILL, sep0: FS_SEP0, lut: FS_LUT, prep: FS_PREP, sep: FS_SEP, blur: FS_BLUR, screen: FS_SCREEN, spread: FS_SPREAD, compose: FS_COMPOSE, scan: FS_SCAN };
@@ -169,7 +169,7 @@ export function createEngine(canvas: GLCanvas, assets: EngineAssets, opts: Engin
 	const PR = new Proxy({} as Record<keyof typeof SRC, Program>, { get: (_, k) => made[k as keyof typeof SRC] ??= compile(SRC[k as keyof typeof SRC]) });
 	const riso = () => (Object.keys(SRC) as (keyof typeof SRC)[]).map(k => PR[k]);
 	// Every status query is a synchronous round trip to the GPU process, and that process translates each batch of shaders on
-	// its own thread before it can answer: measured cold (v3.26.116), the first COMPLETION_STATUS_KHR after issuing Riso waited
+	// its own thread before it can answer: measured cold, the first COMPLETION_STATUS_KHR after issuing Riso waited
 	// 275 ms, 500 ms in all. A fence answers without a round trip (WebGL 2 updates sync objects between tasks): ready() asks
 	// nothing until the GPU process has gone past the batch, and the per-program polls that follow are cheap.
 	let fence: WebGLSync | null = null;

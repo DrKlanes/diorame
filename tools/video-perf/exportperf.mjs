@@ -52,7 +52,7 @@ const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const appUrl = process.argv[2] || 'http://localhost:3000/';
 const pre = arg('--pre', ''), each = arg('--each', ''), repeat = +arg('--repeat', 3);
-const dior = arg('--dior', null), label = arg('--label', 'run'), shotDir = arg('--shot', null), hashOut = arg('--hash', null);
+const label = arg('--label', 'run'), shotDir = arg('--shot', null), hashOut = arg('--hash', null);
 const [VW, VH] = arg('--viewport', '1366x1024').split('x').map(Number);
 const dumpDir = arg('--dump', null), query = arg('--query', '');
 const prefs = arg('--prefs', null), inject = arg('--inject', null), timeoutMin = +arg('--timeout', 20);

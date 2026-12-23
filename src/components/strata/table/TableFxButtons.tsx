@@ -1,4 +1,4 @@
-// What goes to the table, on or off (v3.32.2): over Android's camera, and on the card before it, which is the last chance on
+// What goes to the table, on or off: over Android's camera, and on the card before it, which is the last chance on
 // iPhone and iPad (the camera is Apple's and has none of these).
 import type { CSSProperties } from 'react';
 import { Ico } from '../../../design-system';

@@ -102,7 +102,6 @@ export const renderLiveStroke = (
 		}
 		layerCtx.globalCompositeOperation = 'source-over';
 	}
-	// Mirror Stroke
 	if (isSymmetryEnabled) {
 		let mirrorTotalScale = 0;
 		const mirPoints = currentPoints.map(p => {

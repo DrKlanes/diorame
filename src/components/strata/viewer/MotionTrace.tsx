@@ -5,12 +5,12 @@ import { T } from '../../../design-system/tokens';
 const OUT = 2;
 
 /**
- * «Here I am» (v3.31.37): a stroke in the brand's purple runs round the button it is put in, twice, when it appears,
+ * «Here I am»: a stroke in the brand's purple runs round the button it is put in, twice, when it appears,
  * then goes (globals.css: viewer-motion-trace). The button must be `position: relative` and a pill.
- * v3.31.54: people still missed it. With the stroke, a purple gleam crosses the button twice, under its words, and neither
- * starts until `start`: they used to run while the drawing was still being prepared, with nobody looking yet. Once only:
+ * With the stroke, a purple gleam crosses the button twice, under its words, and neither
+ * starts until `start`: while the drawing is still being prepared nobody is looking yet. Once only:
  * `start` going off and on again (the drawing baked anew) does not repeat them.
- * v3.31.40: the outline is measured and its lengths go to the CSS in px. Nothing here leans on `pathLength` or on CSS
+ * The outline is measured and its lengths go to the CSS in px. Nothing here leans on `pathLength` or on CSS
  * sizes for an SVG shape, which the button's first audience (Safari on iPhone and iPad) could not be checked for.
  */
 export function MotionTrace({ start }: { start: boolean }) {

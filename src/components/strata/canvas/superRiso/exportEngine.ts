@@ -2,23 +2,22 @@
 // engine's textures nor leaves its result in the live canvas. Always synchronous, always at the full level (decision 5), on
 // their own flatten canvas.
 //
-// v3.26.116: ONE export engine, kept for the session. Up to v3.26.115 each export created a WebGL context and destroyed it at
-// its last frame; its compile hit the program cache the live view had filled with its blocking first use. Since the live view
-// waits for its programs without blocking (engine.ready, Lab v23.31), nothing fills that cache within the session: the first
-// export of a technique in a browser that never compiled it blocked for the whole compile (~15 s measured on the dev server).
-// Now the export engine is created and its programs issued in the background once the live view has the technique ready
+// ONE export engine, kept for the session. The live view waits for its programs without blocking (engine.ready, Lab
+// v23.31), so nothing fills the program cache within the session: an export that compiled by itself would block for the whole
+// compile the first time a browser meets a technique (~15 s measured on the dev server). So the export engine is
+// created and its programs issued in the background once the live view has the technique ready
 // (prewarmExport, from applySuperRiso: after, so the two compiles do not compete — measured: issued at the same time as the live
 // view's it was not done any earlier, the GPU process ran about two heavy batches at once), and between exports it only keeps its
 // programs and fixed textures (Engine.trim frees the frame-size targets). An export that starts before its programs are done
 // still waits for them (the blocking first use): it is never exported without the effect.
-// v3.27.4: that wait no longer freezes the page — the export handlers ask exportReady() until it is true before rendering
+// That wait does not freeze the page — the export handlers ask exportReady() until it is true before rendering
 // (exportWait.ts). The blocking first use stays as the last resort (no KHR_parallel_shader_compile, or the wait gave up).
-// v3.27.4: a frame that cannot carry the effect (a program that does not compile, a lost context, no textures) reports it
+// A frame that cannot carry the effect (a program that does not compile, a lost context, no textures) reports it
 // (failure.ts, `inExport`): the export handler does not write the file, and the UI says why.
-// v3.28.3: a NEW engine (its own WebGL context) for every export, destroyed after its last frame. An engine reused between
+// A NEW engine (its own WebGL context) for every export, destroyed after its last frame. An engine reused between
 // exports changes its own output on native Direct3D 11 with NVIDIA (REFERENCE.md §14, «The persistent export engine drifts»):
 // measured in Chrome, the same frame 10 times on the kept engine gave 2–6 different fingerprints, and 1 on a new engine per
-// render. The engine kept for the session (v3.26.116) is still there, but it never renders: it issues the programs in the
+// render. The engine kept for the session is still there, but it never renders: it issues the programs in the
 // background and answers exportReady(), so the programs of the engine of each export come out of the GPU process's memory
 // (§14, trap 11) — measured, ~20–30 ms more per export.
 //   PNG HQ: no exportFrame → one frame, one engine.

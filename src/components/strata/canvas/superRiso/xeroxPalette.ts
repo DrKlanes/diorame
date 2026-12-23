@@ -31,7 +31,7 @@ export function setXeroxPalette(v: XeroxPaletteView): void {
 	listeners.forEach(cb => cb());
 }
 
-// ── Stencil (v3.20.0): the same kind of store for the templates the engine is painting ──────────────
+// ── Stencil: the same kind of store for the templates the engine is painting ──────────────
 /** A template row: its spray colour and kind (0 tone, 1 colour zone, 2 black, 3 accent). */
 export type StencilRow = { hex: string; kind: number };
 let sView: readonly StencilRow[] | null = null, sSig = '';

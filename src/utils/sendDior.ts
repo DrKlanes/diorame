@@ -1,4 +1,4 @@
-// «Enviar al móvil» (v3.31.49): the drawing as a parcel — what leaves the computer and what the phone makes of it —
+// «Enviar al móvil»: the drawing as a parcel — what leaves the computer and what the phone makes of it —
 // and the link of the QR code. No DOM, no network: the room is components/strata/send/sendRoom.ts.
 // The drawing travels compressed (gzip): a .dior is JSON, and on mobile data every megabyte is seconds (the example
 // scene goes from 5,5 MB to 1,6; measured 16 dic 2026, docs/mobile-parallax-investigacion.md §15).
@@ -24,9 +24,9 @@ export type ParcelMeta = {
 	raw: number;
 	/** The lens the computer is looking through, so the phone opens on the same one. */
 	focalMm: number | null;
-	/** And the framing, when it is not the one the drawing opens with (v3.31.51; absent in a parcel from before). */
+	/** And the framing, when it is not the one the drawing opens with (absent in a parcel from an older version). */
 	framing?: SentFraming | null;
-	/** And what it takes to the table (v3.32.2; absent in a parcel from before). */
+	/** And what it takes to the table (absent in a parcel from an older version). */
 	table?: TablePick | null;
 };
 export type Parcel = { bytes: Uint8Array<ArrayBuffer>; meta: ParcelMeta };
@@ -78,9 +78,9 @@ export async function unpackDior(bytes: unknown, meta: unknown): Promise<Unpacke
 }
 
 /** The link of the QR code: the viewer's page, asked to receive. `conexion` is what keeps it off the service worker's
- *  precached shell (vite.config.ts, navigateFallbackDenylist: it has matched since v3.31.47): the phone always runs the
+ *  precached shell (vite.config.ts, navigateFallbackDenylist): the phone always runs the
  *  published version, never one it kept from an earlier visit. The room goes after the #: it never leaves the browser.
- *  `table` (v3.32.0): to be put on a table on landing (utils/tableLaunch.ts reads it). */
+ *  `table`: to be put on a table on landing (utils/tableLaunch.ts reads it). */
 export const receiveLinkUrl = (origin: string, pathname: string, room: string, table = false) => `${origin}${pathname}?ver&conexion=recibir${table ? '&mesa' : ''}#${room}`;
 export const isReceiveLaunch = (search: string): boolean => {
 	const params = new URLSearchParams(search);

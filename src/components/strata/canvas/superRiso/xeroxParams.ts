@@ -101,7 +101,7 @@ function xBase(x: XeroxSettings) {
  * scanner softness and noise: panel.resolutionParams). Style `fine` overrides go on top, as in the lab.
  */
 export function xeroxParams(x: XeroxSettings, frameW: number, resolution: number): Partial<XeroxEngineParams> {
-	// scanBlur: the lab's .06 mm of sheet (v3.26.100), not the shared Resolution softness (1 → .65 px, v3.19.2): with the toner now
+	// scanBlur: the lab's .06 mm of sheet, not the shared Resolution softness (1 → .65 px): with the toner now
 	// antialiased (lab v23.15), ~.7 px of scanner blur on top turned the grain into soft blobs — «a coarse screen» at ~4.7 px/mm.
 	// The scanner NOISE still follows Resolution. «Escaneado» (Lab v23.40) moves both from there; at its default, nothing changes.
 	const rp = resolutionParams(resolution, frameW);
