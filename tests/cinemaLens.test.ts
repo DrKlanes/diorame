@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { appReducer, initialState } from '../src/components/strata/StrataContext';
+import { orbitDragZoomOffset } from '../src/components/strata/canvas/pointerMath';
+import { FOCAL_MM_RANGE, LONG_LENS_FL, LONG_LENS_MM, VIEW_ZOOM_RANGE } from '../src/constants/cinemaView';
+import { distanceRange, distanceReach, effectsFocalLength, fogDepth, mmToSlider, sliderToMm } from '../src/utils/cinemaLens';
+import { flToMm, mmToFl } from '../src/utils/cinematic';
+
+const MM = Array.from({ length: FOCAL_MM_RANGE.max - FOCAL_MM_RANGE.min + 1 }, (_, i) => FOCAL_MM_RANGE.min + i);
+
+describe('the long lenses of CINEMA', () => {
+	it('up to 300 mm nothing changes: the same travel, and fog and DoF with the lens as it is', () => {
+		expect(mmToFl(LONG_LENS_MM)).toBe(LONG_LENS_FL);
+		for (const mm of MM.filter(v => v <= LONG_LENS_MM)) {
+			expect(distanceReach(mmToFl(mm))).toBe(1);
+			expect(distanceRange(mmToFl(mm))).toEqual(VIEW_ZOOM_RANGE);
+			expect(effectsFocalLength(mmToFl(mm), 'arc')).toBe(mmToFl(mm));
+		}
+	});
+
+	it('the distance frames as wide at 800 mm as at 300', () => {
+		// Scale of the plane 1200 ahead of the camera's own distance, as Arc and Órbita stand.
+		const scale = (mm: number) => mmToFl(mm) / (mmToFl(mm) - 1200 - distanceRange(mmToFl(mm)).min);
+		expect(scale(800)).toBeLessThan(scale(300));
+	});
+
+	it('fog and DoF stay as at 300 mm past it, except in the Zoom preset, which sweeps its own lens', () => {
+		expect(effectsFocalLength(mmToFl(800), 'arc')).toBe(LONG_LENS_FL);
+		expect(effectsFocalLength(40000, 'zoom')).toBe(40000);
+	});
+
+	it('the fog of a scene framed whole is the same at 800 mm as at 300, and pinned layers keep theirs', () => {
+		const far = (mm: number) => { const d = distanceRange(mmToFl(mm)).min; return fogDepth(mmToFl(mm), 'arc', -900 - d, d); };
+		expect(far(800)).toBe(far(300));
+		expect(fogDepth(mmToFl(240), 'arc', 700, -5000)).toBe(mmToFl(240) + 700);
+		expect(fogDepth(mmToFl(800), 'arc', -450, 0)).toBe(LONG_LENS_FL - 450);
+	});
+
+	it('a shorter lens brings the distance back inside its travel; a value of its own is not touched', () => {
+		const at = (mm: number, viewZoomOffset: number) => ({ ...initialState, focalLength: mmToFl(mm), viewZoomOffset });
+		const to = (mm: number, s: typeof initialState) => appReducer(s, { type: 'SET_FOCAL_LENGTH', payload: mmToFl(mm) }).viewZoomOffset;
+		expect(to(300, at(800, distanceRange(mmToFl(800)).max))).toBe(VIEW_ZOOM_RANGE.max);
+		expect(to(24, at(800, distanceRange(mmToFl(800)).min))).toBe(VIEW_ZOOM_RANGE.min);
+		expect(to(50, at(800, -2500))).toBe(-2500);
+		expect(to(800, at(300, -2500))).toBe(-2500);
+	});
+
+	it('the gestures of Órbita reach the limits of the lens', () => {
+		expect(orbitDragZoomOffset(0, 1e6, mmToFl(300))).toBe(VIEW_ZOOM_RANGE.min);
+		expect(orbitDragZoomOffset(0, 1e6, mmToFl(800))).toBe(distanceRange(mmToFl(800)).min);
+	});
+
+	it('the slider ends at 24 and 800 mm, and one step always moves the lens', () => {
+		expect([sliderToMm(0), sliderToMm(100)]).toEqual([24, 800]);
+		for (const mm of MM) {
+			const shown = Math.round(mmToSlider(mm));
+			if (shown < 100) expect(sliderToMm(shown + 1)).toBeGreaterThan(mm);
+			if (shown > 0) expect(sliderToMm(shown - 1)).toBeLessThan(mm);
+			expect(flToMm(mmToFl(mm))).toBe(mm);
+		}
+	});
+});

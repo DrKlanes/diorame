@@ -161,7 +161,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 				orbitRef.current.targetElevation = rotation.targetElevation;
 
 				if (gestureRef.current.isPinching && gestureRef.current.startDist > 0) {
-					dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: orbitPinchZoomOffset(gestureRef.current, dist) });
+					dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: orbitPinchZoomOffset(gestureRef.current, dist, state.focalLength) });
 				}
 			}
 		}

@@ -65,7 +65,7 @@ function getRisoPlusTexture(): HTMLCanvasElement | null {
 
 /**
  * Applies exponential depth fog to a layer canvas.
- * @param depth  FL + layerAvgZ — pre-calculated by the caller.
+ * @param depth  How far the layer is (utils/cinemaLens.ts, fogDepth) — pre-calculated by the caller.
  */
 export const applyFog = (
 	layerCtx: CanvasRenderingContext2D,

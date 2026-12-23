@@ -14,5 +14,13 @@ export const CINEMA_VIEW_DEFAULTS: {
 	cinematicType: 'forward',
 };
 
-// The camera's distance (viewZoomOffset): the limits of its slider, and of the pinch and the wheel on a preset.
+// The lens slider of CINEMA, in mm.
+export const FOCAL_MM_RANGE = { min: 24, max: 800 } as const;
+
+// The lens (mm and focalLength units) up to which the camera's distance keeps its first range, and fog and DoF read
+// the lens as it is. It was the slider's limit until v3.33.3: below it nothing changes.
+export const LONG_LENS_MM = 300;
+export const LONG_LENS_FL = 4800;
+
+// The camera's distance (viewZoomOffset) with a lens of up to LONG_LENS_MM; utils/cinemaLens.ts gives it for any lens.
 export const VIEW_ZOOM_RANGE = { min: -5000, max: 2000 } as const;

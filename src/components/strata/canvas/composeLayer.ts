@@ -10,7 +10,9 @@ export type ComposeLayerOpts = {
 	shapePattern: CanvasPattern | null;
 	isPixelArt: boolean;
 	fxEnabled: boolean;
+	/** The lens for the DoF (utils/cinemaLens.ts, effectsFocalLength) and the depth for the fog (fogDepth). */
 	FL: number;
+	fogDepth: number;
 	layerAvgZ: number;
 	fxFocusDist: number;
 	isDarkMode: boolean;
@@ -95,7 +97,7 @@ export const composeLayerStart = (layerCtx: CanvasRenderingContext2D, opts: Comp
 	}
 
 	if (opts.fxEnabled && opts.postProcessingEnabled.fog) {
-		applyFog(layerCtx, opts.w, opts.h, opts.postProcessing.fog, opts.isDarkMode, opts.FL + opts.layerAvgZ);
+		applyFog(layerCtx, opts.w, opts.h, opts.postProcessing.fog, opts.isDarkMode, opts.fogDepth);
 	}
 };
 
