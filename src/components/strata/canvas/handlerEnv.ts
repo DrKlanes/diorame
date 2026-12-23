@@ -1,7 +1,7 @@
 import type React from 'react';
 import type { AppState, Point, GestureState } from '../../../types/strataTypes';
 import type { Action } from '../../../types/strataActions';
-import type { TransformRefState, DrawnFrameOptics } from './renderPipeline';
+import type { TransformRefState, DrawnFrameOptics } from './renderContext';
 import type { OrbitState } from './cinematicCamera';
 import type { GizmoHandles } from './drawGizmo';
 import type { TransformMode } from './moveGizmoInteraction';

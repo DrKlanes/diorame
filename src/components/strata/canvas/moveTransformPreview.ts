@@ -1,6 +1,6 @@
 import { bakeTextTransform } from '../../../utils/textTransform';
 import type { Point, Shape } from '../../../types/strataTypes';
-import type { TransformRefState } from './renderPipeline';
+import type { TransformRefState } from './renderContext';
 
 /**
  * Live Move preview of one shape of the active layer (v3.25.13, out of renderLayerBody.ts verbatim). Mirrors the

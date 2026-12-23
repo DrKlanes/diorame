@@ -37,7 +37,8 @@ import { useTranslation } from '../../i18n';
 import { moveBox, flipAction, centerAction } from './canvas/sceneBox';
 import type { TransformMode } from './canvas/moveGizmoInteraction';
 import { getAnimationFrames } from '../../utils/animationFrames';
-import { renderFrame, type RenderContext, type TransformRefState, type DrawnFrameOptics } from './canvas/renderPipeline';
+import type { DrawnFrameOptics, RenderContext, TransformRefState } from './canvas/renderContext';
+import { renderFrame } from './canvas/renderPipeline';
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './canvas/cinematicCamera';
 import { useFormatGate } from '../../hooks/useFormatGate';
@@ -378,6 +379,21 @@ export const StrataCanvas = () => {
 
 	const getActiveZ = (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP;
 
+	// What any render away from the live loop needs, photographed now: the exports and the thumbnail add the state and their particles.
+	const sceneInputs = useCallback((canvas: HTMLCanvasElement) => ({
+		shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
+		sortedZs: sortedZsRef.current,
+		camera: { ...cameraRef.current },
+		w: containerRef.current?.clientWidth ?? canvas.width,
+		h: containerRef.current?.clientHeight ?? canvas.height,
+		paperImg: paperImgRef.current,
+		risoGrain: risoGrainRef.current,
+		grungeImg: grungeImgRef.current,
+		noiseCanvas: noiseCanvasRef.current,
+		shapePattern: shapePatternRef.current,
+		getActiveZ,
+	}), []);
+
 	// --- Export Handling ---
 	useEffect(() => {
 		if (!state.exportRequest) return;
@@ -397,18 +413,8 @@ export const StrataCanvas = () => {
 			// (device quality ignores these and upscales the live canvas bitmap.)
 			const pngOptions = {
 				state: exportState(),
-				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
-				sortedZs: sortedZsRef.current,
-				camera: { ...cameraRef.current },
-				w: containerRef.current?.clientWidth ?? canvas.width,
-				h: containerRef.current?.clientHeight ?? canvas.height,
-				paperImg: paperImgRef.current,
-				risoGrain: risoGrainRef.current,
-				grungeImg: grungeImgRef.current,
+				...sceneInputs(canvas),
 				particles: particlesRef.current.map(p => ({ ...p })), // a copy: the render moves particles
-				noiseCanvas: noiseCanvasRef.current,
-				shapePattern: shapePatternRef.current,
-				getActiveZ,
 			};
 			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
 		};
@@ -416,18 +422,8 @@ export const StrataCanvas = () => {
 			// Same snapshot as the PNG; the video is rendered off the live loop (canvas/timelapseExport.ts, v3.25.19).
 			exportAsTimelapse({
 				state: stateRef.current,
-				shapesByZ: shapesByZRef.current,
-				sortedZs: sortedZsRef.current,
-				camera: { ...cameraRef.current },
-				w: containerRef.current?.clientWidth ?? canvas.width,
-				h: containerRef.current?.clientHeight ?? canvas.height,
-				paperImg: paperImgRef.current,
-				risoGrain: risoGrainRef.current,
-				grungeImg: grungeImgRef.current,
+				...sceneInputs(canvas),
 				particles: particlesRef.current,
-				noiseCanvas: noiseCanvasRef.current,
-				shapePattern: shapePatternRef.current,
-				getActiveZ,
 			}, state.projectName, onFinish, t);
 		}
 		if (state.exportRequest === 'svg' || state.exportRequest === 'svgz') {
@@ -452,18 +448,8 @@ export const StrataCanvas = () => {
 			// Snapshot all inputs so the frame-by-frame renderer is decoupled from the RAF.
 			const exportOptions = {
 				state: exportState(),
-				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
-				sortedZs: sortedZsRef.current,
-				camera: { ...cameraRef.current },
-				w: containerRef.current?.clientWidth ?? canvas.width,
-				h: containerRef.current?.clientHeight ?? canvas.height,
-				paperImg: paperImgRef.current,
-				risoGrain: risoGrainRef.current,
-				grungeImg: grungeImgRef.current,
+				...sceneInputs(canvas),
 				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
-				noiseCanvas: noiseCanvasRef.current,
-				shapePattern: shapePatternRef.current,
-				getActiveZ,
 			};
 			renderAnimationFrames(exportOptions).then(frames =>
 				missedSuperRiso() ? onFinish() : exportAsPNGSequence(frames, state.projectName, onFinish, t, state.mode)
@@ -473,18 +459,8 @@ export const StrataCanvas = () => {
 			// Same snapshot pattern as png-sequence; exportAsGIF uses the same infrastructure.
 			const exportOptions = {
 				state: exportState(),
-				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
-				sortedZs: sortedZsRef.current,
-				camera: { ...cameraRef.current },
-				w: containerRef.current?.clientWidth ?? canvas.width,
-				h: containerRef.current?.clientHeight ?? canvas.height,
-				paperImg: paperImgRef.current,
-				risoGrain: risoGrainRef.current,
-				grungeImg: grungeImgRef.current,
+				...sceneInputs(canvas),
 				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
-				noiseCanvas: noiseCanvasRef.current,
-				shapePattern: shapePatternRef.current,
-				getActiveZ,
 			};
 			renderAnimationFrames(exportOptions).then(frames =>
 				missedSuperRiso() ? onFinish() : exportAsGIF(frames, {
@@ -501,18 +477,8 @@ export const StrataCanvas = () => {
 			// camera's clock and orbit, only read, for a clip that starts where the view is now.
 			exportAsCinemaVideo({
 				state: exportState(),
-				shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
-				sortedZs: sortedZsRef.current,
-				camera: { ...cameraRef.current },
-				w: containerRef.current?.clientWidth ?? canvas.width,
-				h: containerRef.current?.clientHeight ?? canvas.height,
-				paperImg: paperImgRef.current,
-				risoGrain: risoGrainRef.current,
-				grungeImg: grungeImgRef.current,
+				...sceneInputs(canvas),
 				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
-				noiseCanvas: noiseCanvasRef.current,
-				shapePattern: shapePatternRef.current,
-				getActiveZ,
 			}, {
 				accumulatedTime: accumulatedTimeRef.current,
 				accumulatedHandheldTime: accumulatedHandheldTimeRef.current,
@@ -530,20 +496,10 @@ export const StrataCanvas = () => {
 		if (!canvas) return null;
 		return {
 			state: stateRef.current,
-			shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
-			sortedZs: sortedZsRef.current,
-			camera: { ...cameraRef.current },
-			w: containerRef.current?.clientWidth ?? canvas.width,
-			h: containerRef.current?.clientHeight ?? canvas.height,
-			paperImg: paperImgRef.current,
-			risoGrain: risoGrainRef.current,
-			grungeImg: grungeImgRef.current,
+			...sceneInputs(canvas),
 			particles: particlesRef.current,
-			noiseCanvas: noiseCanvasRef.current,
-			shapePattern: shapePatternRef.current,
-			getActiveZ,
 		};
-	}), []);
+	}), [sceneInputs]);
 
 	// «Grabar toma» of Órbita (v3.31.0, canvas/orbitTake.ts): reads the live orbit and state each frame, never writes them.
 	useEffect(() => registerOrbitTakeSource(() => ({ orbit: orbitRef.current, state: stateRef.current })), []);

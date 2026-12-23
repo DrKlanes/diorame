@@ -1,4 +1,5 @@
-import { renderFrame, type RenderContext, type TransformRefState } from './renderPipeline';
+import type { RenderContext, TransformRefState } from './renderContext';
+import { renderFrame } from './renderPipeline';
 import { getAnimationFrames } from '../../../utils/animationFrames';
 import type { AppState, Shape } from '../../../types/strataTypes';
 import type { Particle } from './renderParticles';

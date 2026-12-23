@@ -1,4 +1,4 @@
-import type { RenderContext } from './renderPipeline';
+import type { RenderContext } from './renderContext';
 import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
 import { timelapseProgress } from './timelapseProgress';
 

@@ -14,7 +14,7 @@ import { composeLayer, composeLayerStart, composeLayerEnd, type ComposeLayerOpts
 import type { PixelArtBatch } from './pixelArtBatch';
 import type { LayerBase } from './drawLayerCache';
 import { paintShapeRun } from './renderShapeRun';
-import type { RenderContext, PerFrameComputed } from './renderPipeline';
+import type { RenderContext, PerFrameComputed } from './renderContext';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
 import { formatGateApplies } from '../../../utils/formatGate';
 import { scenePlaneScale } from '../../../utils/scenePlane';

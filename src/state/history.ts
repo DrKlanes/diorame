@@ -76,9 +76,8 @@ export function patchCurrentSnapshot(
 	return newHistory;
 }
 
-export function undo(state: AppState): AppState {
-	if (state.historyIndex <= 0) return state;
-	const newIndex = state.historyIndex - 1;
+/** Goes to the step `newIndex`. Undo and redo differ only in the step they cross: `side` is the end of it they land on. */
+function travelTo(state: AppState, newIndex: number, crossed: HistorySnapshot, side: 'before' | 'after'): AppState {
 	const snapshot = state.history[newIndex];
 
 	// Preserve current layer UNLESS totalLayers changed (layer creation/deletion)
@@ -92,7 +91,7 @@ export function undo(state: AppState): AppState {
 	// Hybrid restore: document-property selectors (brush settings, palette) come
 	// from the snapshot so canvas and selector never desync — snapshots are
 	// consistent (post-change pairs) and pure selections last-writer-win onto the
-	// current snapshot, so undoing a plain stroke never moves a selector. Pure
+	// current snapshot, so crossing a plain stroke never moves a selector. Pure
 	// view state (hiddenLayers, locked3DLayers) is not in the snapshot at all.
 	// Brush pairs: only the layers whose strokes this step restyled move.
 	const layerBrushSettings = restoreLayerBrushSettings(state, snapshot);
@@ -119,59 +118,19 @@ export function undo(state: AppState): AppState {
 		historyIndex: newIndex,
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
-		// The Formato handles' steps: undoing one puts back the frame from before the gesture.
-		...formatStep(state, state.history[state.historyIndex].formatChange, 'before'),
-		...poiStep(state, state.history[state.historyIndex].poiChange, 'before'),
+		...formatStep(state, crossed.formatChange, side),
+		...poiStep(state, crossed.poiChange, side),
 		isDirty: true,
 	};
 }
 
+export function undo(state: AppState): AppState {
+	if (state.historyIndex <= 0) return state;
+	return travelTo(state, state.historyIndex - 1, state.history[state.historyIndex], 'before');
+}
+
 export function redo(state: AppState): AppState {
 	if (state.historyIndex >= state.history.length - 1) return state;
-	const newIndex = state.historyIndex + 1;
-	const snapshot = state.history[newIndex];
-
-	// Preserve current layer UNLESS totalLayers changed (layer creation/deletion)
-	// If totalLayers changed, clamp currentLayerIndex to valid range
-	const layerIndexToUse = snapshot.totalLayers !== state.totalLayers
-		? Math.min(state.currentLayerIndex, snapshot.totalLayers - 1)
-		: state.currentLayerIndex;
-
-	const currentLayerZ = layerIndexToUse * -BASE_DEPTH_STEP;
-	const hasShapesInCurrentLayer = snapshot.shapes.some(s => s.zIndex === currentLayerZ);
-	// Hybrid restore: document-property selectors (brush settings, palette) come
-	// from the snapshot so canvas and selector never desync — snapshots are
-	// consistent (post-change pairs) and pure selections last-writer-win onto the
-	// current snapshot, so redoing a plain stroke never moves a selector. Pure
-	// view state (hiddenLayers, locked3DLayers) is not in the snapshot at all.
-	// Brush pairs: only the layers whose strokes this step restyled move.
-	const layerBrushSettings = restoreLayerBrushSettings(state, snapshot);
-	const restoredBrush = layerBrushSettings[layerIndexToUse]
-		|| { thickness: state.currentBrushThickness, mode: state.brushMode };
-
-	return {
-		...state,
-		shapes: snapshot.shapes,
-		totalLayers: snapshot.totalLayers,
-		currentLayerIndex: layerIndexToUse,
-		camera: { ...state.camera, z: layerIndexToUse * -BASE_DEPTH_STEP, rotation: 0 },
-		layerRenderModes: snapshot.layerRenderModes,
-		paletteMode: snapshot.layerRenderModes[layerIndexToUse] || 'flat',
-		layerGradParams: snapshot.layerGradParams,
-		layerBrushSettings,
-		activePaletteId: snapshot.activePaletteId,
-		palette: snapshot.activePaletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE,
-		currentBrushThickness: restoredBrush.thickness,
-		brushMode: restoredBrush.mode,
-		hiddenLayers: remapLayerIndices(state.hiddenLayers, state.shapes, snapshot.shapes, snapshot.totalLayers),
-		locked3DLayers: remapLayerIndices(state.locked3DLayers, state.shapes, snapshot.shapes, snapshot.totalLayers),
-		postProcessing: { ...state.postProcessing, focusTargetLayer: remapFocusLayer(state.postProcessing.focusTargetLayer, state.shapes, snapshot.shapes, snapshot.totalLayers) },
-		historyIndex: newIndex,
-		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
-		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
-		// The Formato handles' steps: redoing one puts back the frame the gesture left.
-		...formatStep(state, snapshot.formatChange, 'after'),
-		...poiStep(state, snapshot.poiChange, 'after'),
-		isDirty: true,
-	};
+	const next = state.historyIndex + 1;
+	return travelTo(state, next, state.history[next], 'after');
 }

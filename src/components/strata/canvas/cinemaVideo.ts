@@ -1,4 +1,5 @@
-import { renderFrame, type RenderContext } from './renderPipeline';
+import type { RenderContext } from './renderContext';
+import { renderFrame } from './renderPipeline';
 import { computeCinematicTick, CINEMATIC_DEPTH_MULTIPLIER, type OrbitState } from './cinematicCamera';
 import { createMp4Writer, timelapseCodec, type Mp4Rate, type Mp4Writer } from './timelapseEncode';
 import { getAnimationFrames } from '../../../utils/animationFrames';

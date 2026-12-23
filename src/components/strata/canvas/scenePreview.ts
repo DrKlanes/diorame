@@ -1,6 +1,6 @@
 import { onLayerPlane } from '../../../utils/scenePlane';
 import type { Projection } from './transformPoint';
-import type { TransformRefState } from './renderPipeline';
+import type { TransformRefState } from './renderContext';
 
 type ProjectInto = (x: number, y: number, out: Projection) => void;
 

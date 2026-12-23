@@ -1,7 +1,8 @@
 // DRAW / HQ snapshot renders, apart from exportHandlers.ts so a module can render a project
 // without the export UI: dior-render.ts imports this file, and exportHandlers.ts pulls in sonner, whose CSS is
 // injected into the page on import.
-import { renderFrame, type RenderContext } from './renderPipeline';
+import type { RenderContext } from './renderContext';
+import { renderFrame } from './renderPipeline';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
 import type { ExportBackground, Shape } from '../../../types/strataTypes';

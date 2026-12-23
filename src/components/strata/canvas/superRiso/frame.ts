@@ -4,7 +4,7 @@
 import type { AnyParams, RenderOpts } from './engine';
 import type { Shape, SuperRisoSettings, XeroxSettings } from '../../../../types/strataTypes';
 import type { StencilEngineParams } from './stencilParams';
-import type { ExportFrame } from '../renderPipeline';
+import type { ExportFrame } from '../renderContext';
 import { backgroundBaseColor } from '../drawBackground';
 import { hex2rgb, type PickedInks, type RGB } from './inks';
 import { fromPanel } from './panel';

@@ -6,7 +6,7 @@ import { unprojectCinematicPoint, referencePlaneZ } from './unprojectPoint';
 import { pickLayerAtPoint } from './pickLayerAtPoint';
 import { formatDistortOrigin, formatGateShift } from '../../../utils/formatGate';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
-import type { DrawnFrameOptics } from './renderPipeline';
+import type { DrawnFrameOptics } from './renderContext';
 
 /**
  * The CINEMA double click: whether a click completes one, and which world point it frames.

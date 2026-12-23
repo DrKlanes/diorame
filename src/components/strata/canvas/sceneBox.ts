@@ -4,7 +4,7 @@ import { frameInView, visibleWorldRect, type Rect } from '../../../utils/formatF
 import type { AppState, LayerTransform, Shape } from '../../../types/strataTypes';
 import type { Action } from '../../../types/strataActions';
 import { getLayerBoundingBox } from './transformUtils';
-import type { TransformRefState } from './renderPipeline';
+import type { TransformRefState } from './renderContext';
 
 export type MoveBox = NonNullable<TransformRefState['layerBB']>;
 

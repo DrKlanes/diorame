@@ -1,6 +1,6 @@
 import type { AppState, Shape } from '../../../types/strataTypes';
 import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
-import type { PerFrameComputed, RenderContext } from './renderPipeline';
+import type { PerFrameComputed, RenderContext } from './renderContext';
 
 /**
  * Layer cache of the live DRAW loop (v3.31.68, GO Moisés). While a stroke grows only the active layer changes, yet

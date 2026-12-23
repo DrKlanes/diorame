@@ -1,4 +1,5 @@
-import { renderFrame, type RenderContext } from './renderPipeline';
+import type { RenderContext } from './renderContext';
+import { renderFrame } from './renderPipeline';
 import { formatGateApplies, formatGateOf } from '../../../utils/formatGate';
 import { isFlatView } from '../../../utils/flatView';
 
