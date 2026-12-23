@@ -2,7 +2,7 @@ import { useTheme } from '../../../design-system/useTheme';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { ModeSwitchPill } from './ModeSwitchPill';
 import { ThemeTogglePill } from './ThemeTogglePill';
-import { AnimationPlayerUI } from './AnimationPlayerUI';
+import { AnimationPlayerUI, AnimationRow } from './AnimationPlayerUI';
 import { DocumentPill } from './DocumentPill';
 import { ExportPill } from './ExportPill';
 
@@ -11,8 +11,9 @@ import { ExportPill } from './ExportPill';
  *
  * Left  (auto):  DocumentPill — transversal, both modes.
  *                new / open / save / name / info + undo/redo (DRAW only).
- * Center (1fr):  ModeSwitchPill + AnimationPlayerUI — unchanged.
+ * Center (1fr):  ModeSwitchPill + AnimationPlayerUI.
  * Right  (auto): ExportPill (contextual per mode) + ThemeTogglePill.
+ * Second row:    AnimationRow, in animation mode where its controls do not fit in the first.
  *
  * Grid prevents center group from overlapping left/right cells on any screen
  * width, fixing the tablet overlap issue without conditional pill positions.
@@ -55,6 +56,8 @@ export function TopBar() {
 				<ExportPill dark={dark} />
 				<ThemeTogglePill dark={dark} />
 			</div>
+
+			<AnimationRow />
 		</div>
 	);
 }

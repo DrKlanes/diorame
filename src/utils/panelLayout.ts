@@ -18,9 +18,10 @@ export const CAMERA_BAR_HEIGHT = { wide: 40, compact: 88 } as const;
  * `top` / `bottom` CSS values for an absolutely positioned wrapper that spans the free band on the
  * right edge. `bottomBarHeight` is the height of whatever sits at the bottom edge (a bar; 0 = none).
  * `isStandalone`: the TopBar adds the iOS safe-area inset to its top padding in an installed PWA.
+ * `secondRow`: the TopBar has the animation controls in a row below (`useIsAnimationBarStacked`), for what goes under it.
  */
-export function rightPanelInsets(bottomBarHeight: number, isStandalone: boolean): { top: string; bottom: string } {
-	const top = SPACE.edge + TOP_BAR_PILL_HEIGHT + PANEL_GAP;
+export function rightPanelInsets(bottomBarHeight: number, isStandalone: boolean, secondRow = false): { top: string; bottom: string } {
+	const top = SPACE.edge + (TOP_BAR_PILL_HEIGHT + PANEL_GAP) * (secondRow ? 2 : 1);
 	const bottom = SPACE.edge + bottomBarHeight + PANEL_GAP;
 	return {
 		top: isStandalone ? `calc(env(safe-area-inset-top, 0px) + ${top}px)` : `${top}px`,

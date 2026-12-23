@@ -13,7 +13,8 @@ import { isWebGL2Available } from '../canvas/superRiso/flag';
 import { setSuperRisoSessionOff } from '../canvas/superRiso/failure';
 import { useSuperRisoSessionOff } from '../../../hooks/useSuperRisoSessionOff';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
-import { useIsCameraBarCompact } from '../../../hooks/useIsCameraBarCompact';
+import { useIsCameraBarCompact, useIsCameraBarNarrow } from '../../../hooks/useIsCameraBarCompact';
+import { useIsAnimationBarStacked } from '../../../hooks/useTopBarRoom';
 import { rightPanelInsets, CAMERA_BAR_HEIGHT } from '../../../utils/panelLayout';
 
 const STORAGE_KEY = 'diorame-fx-expanded';
@@ -153,6 +154,8 @@ export function FXPanel() {
 	});
 	const isStandalone = useIsStandalone();
 	const isCameraBarCompact = useIsCameraBarCompact();
+	// Only on an upright tablet does the panel reach under the row of the animation controls.
+	const underAnimationRow = useIsAnimationBarStacked() && useIsCameraBarNarrow();
 	const superRisoSessionOff = useSuperRisoSessionOff();
 
 	if (state.mode !== 'cinematic') return null;
@@ -191,7 +194,7 @@ export function FXPanel() {
 		catch {}
 	};
 
-	const insets = rightPanelInsets(isCameraBarCompact ? CAMERA_BAR_HEIGHT.compact : CAMERA_BAR_HEIGHT.wide, isStandalone);
+	const insets = rightPanelInsets(isCameraBarCompact ? CAMERA_BAR_HEIGHT.compact : CAMERA_BAR_HEIGHT.wide, isStandalone, underAnimationRow && state.isAnimationMode);
 
 	if (isExpanded) {
 		return (
