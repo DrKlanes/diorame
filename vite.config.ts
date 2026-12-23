@@ -20,7 +20,7 @@
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.png', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1; arTable and three (v3.32.0): the table on Android, only once it is asked for
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1; arTable and three (v3.32.0): the table on Android, only once it is asked for
           // «Compartir → Diorame» (v3.31.45): the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
@@ -61,11 +61,11 @@
               handler: 'NetworkOnly',
             },
             {
-              // Texturas grandes (papel/grunge) bundleadas con hash: /assets/texture-paper-XXXX.png
+              // Texturas grandes (papel/grunge) bundleadas con hash: /assets/texture-paper-XXXX.webp
               // y texture-grunge-XXXX.png. El navegador las pide vía new Image().src → el SW
               // intercepta. CacheFirst: tras la 1ª carga ONLINE quedan disponibles OFFLINE.
               // Inmutables (hash en el nombre) → cambio de textura = nueva URL, sin staleness.
-              urlPattern: /\/assets\/texture-(paper|grunge)-[\w-]+\.png$/,
+              urlPattern: /\/assets\/texture-(paper|grunge)-[\w-]+\.(png|webp)$/,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'diorame-textures',
@@ -111,7 +111,7 @@
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
       alias: {
         'sonner@2.0.3': 'sonner',
-        'figma:asset/texture-paper.png': path.resolve(__dirname, './src/assets/texture-paper.png'),
+        'figma:asset/texture-paper.webp': path.resolve(__dirname, './src/assets/texture-paper.webp'),
         'figma:asset/texture-grunge.png': path.resolve(__dirname, './src/assets/texture-grunge.png'),
         'figma:asset/logo-symbol.png': path.resolve(__dirname, './src/assets/logo-symbol.png'),
         // 360 px copy of logo-symbol.png (1992 px, 1.6 MB) for the UI: shown at ≤ 120 px wide (v3.26.89)

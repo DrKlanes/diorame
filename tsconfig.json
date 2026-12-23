@@ -45,7 +45,7 @@
       "class-variance-authority@0.7.1": ["./node_modules/class-variance-authority"],
       "@radix-ui/react-tooltip@1.1.8": ["./node_modules/@radix-ui/react-tooltip"],
       "@radix-ui/react-slot@1.1.2": ["./node_modules/@radix-ui/react-slot"],
-      "figma:asset/texture-paper.png": ["./src/assets/texture-paper.png"],
+      "figma:asset/texture-paper.webp": ["./src/assets/texture-paper.webp"],
       "figma:asset/texture-grunge.png": ["./src/assets/texture-grunge.png"],
       "figma:asset/logo-symbol.png": ["./src/assets/logo-symbol.png"]
     }

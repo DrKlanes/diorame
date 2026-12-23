@@ -13,7 +13,7 @@ import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from
 import { createParticles } from './canvas/renderParticles';
 import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
 import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
-import paperTexture from "figma:asset/texture-paper.png";
+import paperTexture from "figma:asset/texture-paper.webp";
 import grungeTexture from "figma:asset/texture-grunge.png";
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
@@ -115,7 +115,8 @@ export const StrataCanvas = () => {
 
 	const paperImgRef = useRef<HTMLImageElement | null>(null);
 	const risoGrainRef = useRef<HTMLCanvasElement | null>(null);
-	const grungeImgRef = useRef<HTMLImageElement | null>(null); // New Grunge Overlay
+	const grungeImgRef = useRef<HTMLImageElement | null>(null);
+	const grungeAskedRef = useRef(false);
 
 	// Shared Canvas Buffers (Reused to avoid GC thrashing)
 	const offscreenCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -381,13 +382,17 @@ export const StrataCanvas = () => {
 		return () => observer.disconnect();
 	}, []);
 
-	// Load Grunge Texture
+	// Grunge texture: asked for the first time the project has the effect on, never at start-up (it weighs 13 MB).
+	// A failed download is asked for again the next time the effect is turned on.
 	useEffect(() => {
+		if (!state.postProcessingEnabled.grunge || grungeAskedRef.current) return;
+		grungeAskedRef.current = true;
 		const img = new Image();
 		img.crossOrigin = "Anonymous";
-		img.src = grungeTexture;
 		img.onload = () => { grungeImgRef.current = img; };
-	}, []);
+		img.onerror = () => { grungeAskedRef.current = false; };
+		img.src = grungeTexture;
+	}, [state.postProcessingEnabled.grunge]);
 
 	// --- Helpers ---
 	const getActiveZ = (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP;

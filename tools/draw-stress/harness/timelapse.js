@@ -13,7 +13,7 @@
 		F: await import('/src/components/strata/canvas/formatSnapshot.ts'),
 	});
 	const seeded = (seed) => { let s = seed | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-	const paper = new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/src/assets/texture-paper.png'; });
+	const paper = new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '/src/assets/texture-paper.webp'; });
 	// A flat paper (v3.25.18): the paper code path (main canvas, background, multiply transfer) with an image whose resampling is
 	// exact. The real 5000 × 3333 texture is NOT a pixel oracle in Chrome: two one-shot PNG renders of the same scene and seed,
 	// before and after another export, differed by up to 61 levels on 557 000 px (the browser's decode/raster state of a scaled

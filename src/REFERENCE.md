@@ -1815,7 +1815,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.32.12)
+## Appendix C: Changelog Highlights (1.7.3 → 3.32.13)
+
+### 3.32.13 · La primera visita baja unos 19 MB menos (23 dic 2026)
+- **Papel:** el mismo tamaño (5000×3333) en WebP: 7,5 → 2,2 MB. En el PNG de la escena de ejemplo la diferencia no pasa de 4/255 (media 0,3). También lo usa `dior-render.js` (el Lab).
+- **Grunge:** el mismo archivo de siempre (13,4 MB), pero se pide la primera vez que el proyecto tiene el efecto encendido, no al abrir la app. Si la descarga falla, se reintenta al volver a encenderlo. Aspecto idéntico. Con red lenta, la primera vez el efecto tarda en aparecer.
+- REFERENCE.md §10 sync: N/A (sin archivos `.ts` nuevos).
+- **Files**: `assets/texture-paper.webp`, `StrataCanvas.tsx`, `canvas/diorRender.ts`, `vite.config.ts`, `tsconfig.json`, `tools/draw-stress/harness/timelapse.js`, `constants/version.ts`.
 
 ### 3.32.12 · Lo que se dibuja mientras se guarda ya no se da por guardado, y el autoguardado avisa si falla (23 dic 2026)
 - **Un trazo hecho mientras se escribía el archivo** (disco lento, carpeta en la nube) no entraba en él, pero el dibujo quedaba como guardado y sin autoguardado: al cerrar no avisaba. Ahora `PROJECT_SAVED` lleva lo que se escribió (`saved`) y solo limpia `isDirty` si el dibujo sigue igual (`isStillAsSaved`, `utils/diorPayload.ts`; la herramienta y lo que es del equipo no cuentan). Si cambió, el autoguardado se conserva y «Guardar antes» vuelve a preguntar en vez de abrir encima. Si entre medias se abrió otro dibujo, el guardado no le toca.

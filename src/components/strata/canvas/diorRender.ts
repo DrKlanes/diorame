@@ -9,7 +9,7 @@
 // Nothing here mounts the app or registers a service worker. What it adds to the page: the drawing fonts
 // (document.fonts), which canvas text needs.
 import { decodeImages } from '../../../utils/imageAssets';
-import paperUrl from 'figma:asset/texture-paper.png';
+import paperUrl from 'figma:asset/texture-paper.webp';
 import interUrl from '@fontsource/inter/files/inter-latin-700-normal.woff2?url';
 import courierUrl from '@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?url';
 import cinzelUrl from '@fontsource/cinzel/files/cinzel-latin-700-normal.woff2?url';
