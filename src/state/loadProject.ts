@@ -214,6 +214,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		moveAllLayers: false,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
+		otherView: null,
 		flatFrameView: null,
 		gateView: null,
 		flatCamera: null,

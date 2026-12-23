@@ -1,7 +1,7 @@
 import { test, expect, type App } from './app';
 
-// The view of Dibujar is the artist's: zoom and position come back from Cine exactly as they were left, whatever Cine
-// needed to show its own Formato frame. Read as a person would notice it: two strokes made at the same place of the
+// The view of Dibujar is the artist's: zoom and position come back from Cine exactly as they were left, whatever was
+// moved in Cine or Cine needed to show its own Formato frame. Read as a person would notice it: two strokes made at the same place of the
 // screen, one before Cine and one after, must be the same stroke in the drawing.
 const mark = (app: App) => app.stroke([600, 380], [760, 440]);
 
@@ -80,9 +80,29 @@ for (const [device, viewport] of Object.entries({ 'a desktop': { width: 1366, he
 				await chooseFrame(app, 'Libre');
 			});
 			await trip(middleDrag);
+			// Plana without a frame: it opens on what Dibujar showed, and once moved it is Cine's own, found again next time.
+			const flat = async () => {
+				await app.button(/^Plana/).click();
+				await app.page.waitForTimeout(400);
+				return app.page.locator('[data-drawing-canvas]').evaluate((c: HTMLCanvasElement) => c.toDataURL());
+			};
+			let moved = '';
+			await trip(async () => {
+				const opened = await flat();
+				await app.stroke([600, 380], [660, 420]);
+				await app.page.mouse.wheel(0, 100);
+				moved = await flat();
+				expect(moved).not.toBe(opened);
+			});
+			await app.button('Deshacer').click();
+			await app.button('Cine').click();
+			expect(await flat()).toBe(moved);
+			await app.button('Dibujar').click();
+			await app.canvasInReach();
+			await mark(app);
 
 			const { shapes } = await app.save('vista') as unknown as { shapes: { points: { x: number; y: number }[] }[] };
-			expect(shapes).toHaveLength(12);
+			expect(shapes).toHaveLength(14);
 			const [first, ...rest] = shapes.map(s => [s.points[0], s.points[s.points.length - 1]]);
 			for (const stroke of rest) for (const i of [0, 1]) {
 				expect(stroke[i].x).toBeCloseTo(first[i].x, 3);

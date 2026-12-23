@@ -1,8 +1,9 @@
 // v3.33.1 (Moisés: «al retornar a draw, el dibujo cambia a una posición diferente a la que había dejado»): the zoom and pan
-// of DRAW are the artist's. CINEMA places a frame that DRAW does not show whole with a view of its own (`gateView`).
+// of DRAW are the artist's. v3.33.2: DRAW and CINEMA have a view each, as each has its frame.
 import { describe, expect, it } from 'vitest';
 import { base, run, diorOf } from './helpers/fixtures';
 import { flatExportState, flatGateCamera, formatGateOf, frameViewOf, gateStageFit, stageFitView } from '../src/utils/formatGate';
+import { cinemaWindow, setCinemaStage } from '../src/utils/orbitView';
 import type { AppState, DrawFormat } from '../src/types/strataTypes';
 
 const stage = { w: 1180, h: 820 };
@@ -51,9 +52,37 @@ describe('la vista de Dibujar no la toca Cine', () => {
 		expect(run(c, toCinema).gateView).toEqual(c.gateView);
 	});
 
-	it('Plana sin marco sigue compartiendo la vista con Dibujar (docs/flat-view-proposal.md, D4)', () => {
-		const s = run({ ...drawing(), otherFormat: null, cinematicType: 'flat' }, toCinema, { type: 'SET_DRAWING_ZOOM', payload: { zoom: 1.5, pan: { x: 7, y: 8 } } }, toDraw);
-		expect(viewOf(s)).toEqual({ zoom: 1.5, pan: { x: 7, y: 8 } });
+	it('Plana sin marco abre con la vista de Dibujar y, una vez movida, cada modo conserva la suya', () => {
+		const own = { zoom: 1.5, pan: { x: 7, y: 8 } }, other = { zoom: 0.8, pan: { x: -90, y: 12 } };
+		const plana = run({ ...drawing(), otherFormat: null, cinematicType: 'flat' }, toCinema);
+		expect(viewOf(plana)).toEqual(detail);
+		const back = run(plana, { type: 'SET_DRAWING_ZOOM', payload: own }, toDraw);
+		expect(viewOf(back)).toEqual(detail);
+		const again = run(back, { type: 'SET_DRAWING_ZOOM', payload: other }, toCinema);
+		expect(viewOf(again)).toEqual(own);
+		expect(viewOf(run(again, toDraw))).toEqual(other);
+		expect(viewOf(run(again, toDraw, toCinema))).toEqual(own);
+	});
+
+	it('mientras no se mueva la de Cine, sigue a la de Dibujar', () => {
+		const other = { zoom: 0.8, pan: { x: -90, y: 12 } };
+		const s = run({ ...drawing(), otherFormat: null, cinematicType: 'flat' }, toCinema, toDraw, { type: 'SET_DRAWING_ZOOM', payload: other }, toCinema);
+		expect(viewOf(s)).toEqual(other);
+	});
+
+	it('vaciar el lienzo desde Cine deja las dos vistas en el centro', () => {
+		const s = run(enter(drawing()), { type: 'CLEAR_CANVAS' }, { type: 'SET_CINEMATIC_TYPE', payload: 'flat' }, { type: 'SET_DRAWING_ZOOM', payload: { zoom: 2, pan: { x: 5, y: 5 } } }, toDraw);
+		expect(viewOf(s)).toEqual({ zoom: 1, pan: { x: 0, y: 0 } });
+	});
+
+	it('la ventana de Cine que se guarda dibujando es la que Cine abriría: la suya si la tiene', () => {
+		setCinemaStage(stage.w, stage.h);
+		try {
+			const moved = run(drawing(), toCinema, { type: 'SET_CINEMATIC_TYPE', payload: 'flat' }, { type: 'SET_DRAWING_ZOOM', payload: { zoom: 0.6, pan: { x: 40, y: 10 } } }, { type: 'SET_CINEMATIC_TYPE', payload: 'arc' });
+			const { live, ...inCinema } = cinemaWindow(moved)!;
+			expect(live).toBe(true);
+			expect(cinemaWindow(run(moved, toDraw))).toEqual(inCinema);
+		} finally { setCinemaStage(0, 0); }
 	});
 
 	it('ni ensucia el proyecto ni viaja en el .dior', () => {
