@@ -238,7 +238,7 @@ A PNG, JPG or WebP comes in as part of a layer (stop-motion wiggle: each picture
 - **CINEMA Mode**: Perspective projection, full parallax based on layer depth
 - **Layer Spacing Factor**: Adjustable multiplier (0.00-2.00) to compress/expand depth; value of 0 produces a flat 2D visualization
 
-### Depth positions · «Espacio» (branch `espacio`, v3.33.0)
+### Depth positions · «Espacio» (v3.33.0)
 
 Each layer has a **depth position**: a number from 0 (back) to 9 (front), with decimals, and by default its own index. It lets two layers stand far apart without empty layers between them (the cap of 10 layers stays). Contract, decisions and open tasks: `docs/espacio.md`.
 
