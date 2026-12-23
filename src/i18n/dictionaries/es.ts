@@ -589,8 +589,6 @@ export const es: Dictionary = {
 	'espacio.close': 'Cerrar Espacio',
 	'espacio.spread': 'Repartir',
 	'espacio.spread.tooltip': 'Devuelve todas las capas a su sitio',
-	'espacio.back': 'Fondo',
-	'espacio.front': 'Frente',
 	'espacio.hint.drag': 'Arrastra una capa',
 	'espacio.hint.reset': 'Doble toque: a su sitio',
 	'espacio.readout': 'Capa {n} · {p}',

@@ -610,8 +610,6 @@ export const en: Dictionary = {
 	'espacio.close': 'Close Space',
 	'espacio.spread': 'Spread out',
 	'espacio.spread.tooltip': 'Put every layer back in its place',
-	'espacio.back': 'Back',
-	'espacio.front': 'Front',
 	'espacio.hint.drag': 'Drag a layer',
 	'espacio.hint.reset': 'Double tap: back in place',
 	'espacio.readout': 'Layer {n} · {p}',

@@ -24,11 +24,6 @@ const MARKS = Array.from({ length: MAX_LAYER_POSITION + 1 }, (_, i) => i);
 // A mark of the rail is a tick across it: the unit vector square to the rail.
 const RAIL_LENGTH = Math.hypot(RAIL_STEP.x, RAIL_STEP.y);
 const TICK = { x: RAIL_STEP.y / RAIL_LENGTH, y: -RAIL_STEP.x / RAIL_LENGTH };
-const END_LABEL = {
-	position: 'absolute', textAlign: 'right', pointerEvents: 'none', whiteSpace: 'nowrap', lineHeight: '14px',
-	fontFamily: TYPE.panelHeader.family, fontSize: TYPE.panelHeader.size, fontWeight: 600,
-	letterSpacing: TYPE.panelHeader.letterSpacing, textTransform: TYPE.panelHeader.textTransform,
-} as const;
 const MOVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
 
 type Drag = { index: number; pointerId: number; x: number; y: number; from: number; moved: boolean; last: number };
@@ -167,9 +162,6 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 						return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={i === currentLayerIndex ? T.purple : line} strokeWidth={1} style={{ transition: dragging === i ? 'none' : still ? 'none' : 'all 0.18s ease-out' }} />;
 					})}
 				</svg>
-				{/* The two ends of the rail, named where they are: captions, in the small capitals of a panel's title. */}
-				<span style={{ ...END_LABEL, color: dk(dark, T.muted, T.textDarkMuted), left: 0, width: from.x + 12, top: from.y - BADGE / 2 - 20 }}>{t('espacio.back')}</span>
-				<span style={{ ...END_LABEL, color: dk(dark, T.muted, T.textDarkMuted), left: 0, width: to.x - BADGE / 2 - 6, top: to.y - 7 }}>{t('espacio.front')}</span>
 
 				{positions.map((p, i) => {
 					const at = sheetCorner(p);
