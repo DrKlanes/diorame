@@ -235,7 +235,7 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 
 ### Después de «Espacio» · Arrastrar el encuadre en los presets (rama `encuadre`, 23 dic 2026)
 
-Tarea aparte, en su rama, salida de `eef5f225`. Pendiente de la prueba de Moisés.
+Tarea aparte, en su rama, salida de `eef5f225`. Probada por Moisés el 23 dic 2026 en PC y en tableta: «se siente genial», el desplazamiento y el zoom.
 
 - [x] Un dedo, Pencil o ratón (izquierdo o central, cursor de mano) desplazan la cámara en paralelo a la pantalla; el preset sigue.
 - [x] Dos dedos desplazan y acercan a la vez (sustituye a «dos dedos que viajan juntos no hacen nada»).
@@ -245,7 +245,8 @@ Tarea aparte, en su rama, salida de `eef5f225`. Pendiente de la prueba de Moisé
 - [x] Tope, mínimo de distancia, cámara rotada, de uno a dos dedos sin salto, pixel art sin temblor.
 - [x] Narrativa no hace nada; Plana igual; Libre igual salvo el sentido de su pellizco y su rueda (commit aparte).
 - [x] Ayuda de «Centrar vista» y aviso de las primeras veces, en los dos idiomas.
-- [ ] Probado por Moisés con la mano (iPad, Pencil, ratón).
+- [x] Probado por Moisés con la mano, en PC y en tableta (23 dic 2026).
+- [ ] **Abierto por Moisés al probarlo: ¿sobra el doble toque?** Ver `docs/ux-debt.md`. No se ha quitado.
 
 **Decisiones propias de esta tarea:**
 
