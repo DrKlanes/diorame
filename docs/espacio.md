@@ -7,7 +7,7 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** 5, los ajustes de Moisés. Hecha su decisión final sobre dónde vive la ventana (apartado «Dónde vive la ventana», más abajo); se espera a que la pruebe en el PC y en el iPad. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Fase en curso:** 5, los ajustes de Moisés. Hecha su decisión final sobre dónde vive la ventana (apartado «Dónde vive la ventana», más abajo) y, tras probarla, el ojo por capa y la pestaña de Degradado y Fade; se espera a que lo pruebe en el PC y en el iPad. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
 - **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2». Diorama y mesa: «Cómo se comprobó la fase 3».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
@@ -127,6 +127,7 @@ Sustituye a la colocación de la fase 2 y a las opciones del informe que se le d
 - **Hojas de cristal.** Casi transparentes, para que se vea el dibujo de las de detrás. Al coger una capa, las de delante se aclaran: así se ve una capa tapada.
 - **Capas juntas.** Sus números se separan a lo largo del carril, lo justo para verse todos, cada uno con una línea fina a su hoja. Un primer intento (apartarlos hacia un lado) tapaba números con cuatro capas juntas y se descartó.
 - **Oculta, fijada, vacía.** Oculta: hoja tenue, ojo tachado y número con borde discontinuo. Fijada en 3D: chincheta en la hoja; se arrastra igual (su posición cuenta para su propio plano). Vacía: contorno discontinuo.
+- **Un ojo por capa y una pestaña para Degradado y Fade (decisión de Moisés, 23 dic 2026).** Las pidió tras probar la ventana y eligió sobre un tablero de cuatro variantes montadas en el componente real. El ojo va a la izquierda de cada número: es lo único que hay a ese lado, así que hereda gratis la separación de los números cuando hay capas juntas; gris suave, y tachado y oscuro en la capa apagada. Zona de toque de 28 × 20 px: el alto lo limita el paso del carril (20 px por posición). La pestaña va por fuera de la esquina de arriba a la derecha de la hoja, inclinada con ella, y lleva la inicial del nombre que la paleta da al modo (D o F; en inglés G o F): solo Degradado y Fade, porque plano es lo normal y la vacía ya se ve. Estilo: el de la etiqueta de la lista de capas (`LayerRow`), violeta de marca sobre lavado violeta, en píldora, con papel debajo para que no se transparenten las de detrás. Descartadas al verlas: la píldora dentro de la hoja (pisa el dibujo), la letra junto al número (no se sabe de cuál es) y una muestra de color en vez de letra (a ese tamaño no se distingue degradado de fade). **Pega conocida:** con capas muy juntas las pestañas se apilan y solo se lee la de delante. Piezas: `espacio/EspacioMarks.tsx`.
 - **Qué enseña cada hoja.** Toda la tinta de todas las capas, o el marco de Formato si lo hay. Hasta la primera revisión era la vista de Dibujar a zoom 1; Moisés vio que así no salía lo dibujado fuera de la vista inicial, que es parte del lenguaje de Diorame. A cambio, en un dibujo muy extendido cada capa se ve más pequeña. **Validado por Moisés el 23 dic 2026** sobre el tablero antes/después.
 - **Pulsable frente a informativo (ajuste tras la revisión de Moisés).** Lo que se pulsa lleva icono; lo que informa es texto gris sin icono. «Repartir» es un `DiActionButton` con icono; «Fondo» y «Frente» se quitan (decisión de Moisés: se descubre con el uso; el boceto del encargo los llevaba); el carril es una regla con marcas, no puntos; abajo solo la pista. El icono de «Repartir» es el de separación de la mesa (`spread-1`). **Validado por Moisés el 23 dic 2026**, con «Fondo» y «Frente» fuera.
 - **Teclado.** Abajo y Derecha llevan la capa hacia el frente, que es hacia donde corre el carril; Arriba e Izquierda, hacia el fondo. Un paso de deshacer por tanda de teclas.
@@ -199,15 +200,17 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - [x] Las hojas enseñan toda la tinta (validado).
 - [x] Pulsable frente a informativo; sin «Fondo» ni «Frente» (validado).
 - [x] Decisión final de ubicación: deshacer y rehacer en Cine; píldora de Cine abajo a la izquierda y ventana encima; en Dibujar, la ventana junto a la píldora de capas; chincheta en la ventana; el cambio de orden se ve.
-- [ ] Que Moisés lo pruebe en el PC y en el iPad.
+- [x] Ojo por capa junto al número y pestaña D / F en la hoja (variante A del tablero, con el estilo de la etiqueta de la lista).
+- [ ] Que Moisés lo pruebe en el PC y en el iPad. En iPad, en especial: que el ojo se acierte con el dedo sin mover la capa de al lado.
 - [ ] Al fusionar: versión, tag y la nota para `contexto-producto.md`.
 
 #### Qué ofrecía la lista desplegada y dónde queda (fuera del modo animación)
 - **Elegir capa:** en la ventana, un toque en la hoja o en el número. Sigue.
 - **Subir y bajar, duplicar, acoplar, borrar, añadir, importar imagen, ojo:** en la píldora, sobre la capa elegida. Siguen.
 - **Reordenar arrastrando una fila a cualquier puesto, de un gesto:** se pierde. Ahora son las flechas, de puesto en puesto.
-- **Ojo y chincheta de una capa sin elegirla, de un toque:** se pierde. Ahora hay que elegirla antes (dos toques): el ojo está en la píldora y la chincheta en la ventana.
-- **Etiqueta del modo de color de cada capa** (Plano, Degradado, Fade, Vacía): sin sitio. La ventana solo distingue la vacía.
+- **Ojo de una capa sin elegirla, de un toque:** vuelve. Cada número de la ventana lleva su ojo.
+- **Chincheta de una capa sin elegirla, de un toque:** se pierde. Hay que elegirla antes (dos toques): la chincheta está en la ventana, para la capa elegida.
+- **Etiqueta del modo de color de cada capa** (Plano, Degradado, Fade, Vacía): vuelve en corto. Degradado y Fade llevan su pestaña con la inicial; plano no lleva nada y la vacía se ve por su contorno.
 - **Nombre «Capa n» y recuento «n/10»:** queda el número en la ventana y el «n/total» de la píldora; los lectores de pantalla siguen oyendo «Capa n».
 - **Teclado:** en la lista, las flechas iban de fila en fila y Enter elegía. En la ventana se llega a cada capa con Tab, Enter o Espacio la elige, y las flechas mueven su profundidad. No hay flechas para saltar de capa en capa.
 - **Lectores de pantalla:** la lista era una lista de opciones con la elegida marcada; la ventana es un grupo de controles deslizantes, uno por capa, con su posición.

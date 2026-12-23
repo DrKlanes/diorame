@@ -372,6 +372,11 @@ input[type="range"] { touch-action: pan-y; }
   outline: 2px solid rgb(154, 15, 249);
   outline-offset: 2px;
 }
+.di-espacio-eye { outline: none; }
+.di-espacio-eye:focus-visible {
+  outline: 2px solid rgb(154, 15, 249);
+  outline-offset: -2px;
+}
 
 /* App root height.
    Standalone PWA: static 100vh — dvh fluctuates there (Bug A) and position:fixed breaks

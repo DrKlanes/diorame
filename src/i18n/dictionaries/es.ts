@@ -596,6 +596,8 @@ export const es: Dictionary = {
 	'espacio.layer.hidden': 'oculta',
 	'espacio.layer.pinned': 'fijada',
 	'espacio.layer.empty': 'vacía',
+	'espacio.layer.hide': 'Ocultar capa {n}',
+	'espacio.layer.show': 'Mostrar capa {n}',
 
 	// ═══════════════════════════════════════════════
 	// PALETTE

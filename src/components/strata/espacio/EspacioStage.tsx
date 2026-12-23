@@ -11,11 +11,13 @@ import {
 	badgeSpots, railPoint, sheetCorner, sheetSize, snapPosition, travelToPositions,
 } from '../../../utils/espacioGeometry';
 import type { LayerThumbs } from '../../../hooks/useLayerThumbs';
+import { EYE, KindTab, LayerEye, colourKind } from './EspacioMarks';
 
 // The stage of «Espacio»: the rail with its ten marks, one sheet per layer standing on it with the layer's own
 // drawing, and the layers' numbers on the rail. A sheet or a number is dragged along the rail (pointer events: finger,
 // Pencil and mouse alike); a number is also a slider for the keyboard. A drag is SET_LAYER_POSITION while it lasts and
 // one COMMIT_LAYER_POSITIONS at the end (one undo step); a tap goes to the layer, a double tap puts it back.
+// The marks (EspacioMarks): an eye beside each number, and a tab on the sheet of a layer in gradient or fade.
 
 // px a pointer may wander and still be a tap: a finger and a Pencil never land and lift on the same pixel.
 const DRAG_SLOP = { mouse: 4, touch: 10 };
@@ -204,6 +206,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 					const picture = pictures.thumbs[i];
 					// The layers in front of the one in hand let it be seen.
 					const aside = held !== null && i > held;
+					const kind = colourKind(state, i, !empty);
 					return (
 						<div
 							key={i}
@@ -217,6 +220,15 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 								height: sheet.h,
 								transform: `skewY(${SHEET_SKEW_DEG}deg)`,
 								transformOrigin: 'bottom left',
+								opacity: (hidden ? 0.4 : 1) * (aside ? 0.22 : 1),
+								transition: dragging === i ? 'opacity 0.15s' : glide,
+								cursor: dragging === i ? 'grabbing' : 'grab',
+							}}
+						>
+							{/* The glass clips the drawing; the tab hangs outside it. */}
+							<div style={{
+								position: 'absolute',
+								inset: 0,
 								boxSizing: 'border-box',
 								borderRadius: 3,
 								overflow: 'hidden',
@@ -225,18 +237,16 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 								outline: active ? `1.5px solid ${T.purple}` : `1px ${empty ? 'dashed' : 'solid'} ${line}`,
 								outlineOffset: -1,
 								boxShadow: active ? '0 6px 18px rgba(154, 15, 249, 0.30)' : 'none',
-								opacity: (hidden ? 0.4 : 1) * (aside ? 0.22 : 1),
-								transition: dragging === i ? 'opacity 0.15s' : glide,
-								cursor: dragging === i ? 'grabbing' : 'grab',
-							}}
-						>
-							{picture && <SheetPicture source={picture} w={sheet.w} h={sheet.h} />}
-							{(hidden || pinned) && (
-								<div style={{ position: 'absolute', top: 2, left: 2, display: 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none' }}>
-									{hidden && <Ico name="eye-off" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
-									{pinned && <Ico name="pin" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
-								</div>
-							)}
+							}}>
+								{picture && <SheetPicture source={picture} w={sheet.w} h={sheet.h} />}
+								{(hidden || pinned) && (
+									<div style={{ position: 'absolute', top: 2, left: 2, display: 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none' }}>
+										{hidden && <Ico name="eye-off" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
+										{pinned && <Ico name="pin" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
+									</div>
+								)}
+							</div>
+							{kind && <KindTab dark={dark} name={t(`palette.segment.${kind}`)} />}
 						</div>
 					);
 				})}
@@ -245,73 +255,83 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 					const at = railPoint(spots[i]);
 					const active = i === currentLayerIndex, hidden = hiddenLayers.includes(i), pinned = locked3DLayers.includes(i);
 					const range = positionRange(state.layerPositions, totalLayers, i);
+					const kind = colourKind(state, i, pictures.inked[i]);
 					const notes = [
 						hidden ? t('espacio.layer.hidden') : null,
 						pinned ? t('espacio.layer.pinned') : null,
 						!pictures.inked[i] ? t('espacio.layer.empty') : null,
+						kind ? t(`palette.segment.${kind}`) : null,
 					].filter(Boolean);
 					return (
-						<button
-							key={i}
-							type="button"
-							role="slider"
-							data-espacio-layer={i}
-							aria-label={t('layers.row.name', { n: i + 1 })}
-							// The layer the pill's buttons and the brush act on.
-							aria-current={active || undefined}
-							aria-orientation="vertical"
-							aria-valuemin={range.min}
-							aria-valuemax={range.max}
-							aria-valuenow={p}
-							aria-valuetext={[t('espacio.layer.position', { p: formatPosition(p) }), ...notes].join(', ')}
-							{...pointer(i)}
-							onKeyDown={keyDown(i)}
-							onKeyUp={keyUp}
-							onFocus={() => onHeld(i)}
-							onBlur={() => { commitKeys(); if (!dragRef.current) onHeld(null); }}
-							onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !dragRef.current) onHeld(i); }}
-							onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !dragRef.current && document.activeElement !== e.currentTarget) onHeld(null); }}
-							// A press takes no focus (DiActionButton): Tab still reaches it.
-							onMouseDown={(e) => e.preventDefault()}
-							className="di-espacio-number"
-							style={{
-								position: 'absolute',
-								left: at.x - TOUCH / 2,
-								top: at.y - TOUCH / 2,
-								width: TOUCH,
-								height: TOUCH,
-								padding: 0,
-								border: 'none',
-								background: 'none',
-								display: 'flex',
-								alignItems: 'center',
-								justifyContent: 'center',
-								zIndex: held === i ? 3 : active ? 2 : 1,
-								transition: dragging === i ? 'none' : glide,
-								cursor: dragging === i ? 'grabbing' : 'grab',
-								touchAction: 'none',
-							}}
-						>
-							<span style={{
-								width: BADGE,
-								height: BADGE,
-								boxSizing: 'border-box',
-								borderRadius: '50%',
-								border: active ? 'none' : `1px ${hidden ? 'dashed' : 'solid'} ${line}`,
-								backgroundColor: active ? T.purple : dk(dark, T.white, T.panelDarkOpaque),
-								color: active ? T.white : dk(dark, T.dark, T.textDark),
-								fontFamily: TYPE.badge.family,
-								fontWeight: TYPE.badge.weight,
-								fontSize: 10,
-								lineHeight: 1,
-								display: 'flex',
-								alignItems: 'center',
-								justifyContent: 'center',
-								boxShadow: held === i ? `0 0 0 3px ${dk(dark, T.purple10, T.purple20)}` : 'none',
-							}}>
-								{i + 1}
-							</span>
-						</button>
+						<React.Fragment key={i}>
+							<button
+								type="button"
+								role="slider"
+								data-espacio-layer={i}
+								aria-label={t('layers.row.name', { n: i + 1 })}
+								// The layer the pill's buttons and the brush act on.
+								aria-current={active || undefined}
+								aria-orientation="vertical"
+								aria-valuemin={range.min}
+								aria-valuemax={range.max}
+								aria-valuenow={p}
+								aria-valuetext={[t('espacio.layer.position', { p: formatPosition(p) }), ...notes].join(', ')}
+								{...pointer(i)}
+								onKeyDown={keyDown(i)}
+								onKeyUp={keyUp}
+								onFocus={() => onHeld(i)}
+								onBlur={() => { commitKeys(); if (!dragRef.current) onHeld(null); }}
+								onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !dragRef.current) onHeld(i); }}
+								onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !dragRef.current && document.activeElement !== e.currentTarget) onHeld(null); }}
+								// A press takes no focus (DiActionButton): Tab still reaches it.
+								onMouseDown={(e) => e.preventDefault()}
+								className="di-espacio-number"
+								style={{
+									position: 'absolute',
+									left: at.x - TOUCH / 2,
+									top: at.y - TOUCH / 2,
+									width: TOUCH,
+									height: TOUCH,
+									padding: 0,
+									border: 'none',
+									background: 'none',
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+									zIndex: held === i ? 3 : active ? 2 : 1,
+									transition: dragging === i ? 'none' : glide,
+									cursor: dragging === i ? 'grabbing' : 'grab',
+									touchAction: 'none',
+								}}
+							>
+								<span style={{
+									width: BADGE,
+									height: BADGE,
+									boxSizing: 'border-box',
+									borderRadius: '50%',
+									border: active ? 'none' : `1px ${hidden ? 'dashed' : 'solid'} ${line}`,
+									backgroundColor: active ? T.purple : dk(dark, T.white, T.panelDarkOpaque),
+									color: active ? T.white : dk(dark, T.dark, T.textDark),
+									fontFamily: TYPE.badge.family,
+									fontWeight: TYPE.badge.weight,
+									fontSize: 10,
+									lineHeight: 1,
+									display: 'flex',
+									alignItems: 'center',
+									justifyContent: 'center',
+									boxShadow: held === i ? `0 0 0 3px ${dk(dark, T.purple10, T.purple20)}` : 'none',
+								}}>
+									{i + 1}
+								</span>
+							</button>
+							<LayerEye
+								dark={dark}
+								hidden={hidden}
+								label={t(hidden ? 'espacio.layer.show' : 'espacio.layer.hide', { n: i + 1 })}
+								onToggle={() => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: i })}
+								style={{ left: at.x - EYE.gap - EYE.w, top: at.y - EYE.h / 2, zIndex: 1, transition: dragging === i ? 'none' : glide }}
+							/>
+						</React.Fragment>
 					);
 				})}
 			</div>

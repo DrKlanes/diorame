@@ -185,6 +185,44 @@ test('in Dibujar Espacio is the layer panel unfolded: beside the pill, whose but
 	await expect(window_(app)).toBeHidden();
 });
 
+test('the eye beside a number hides that layer without going to it, and a gradient or a fade carries its tab', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 350], [500, 380]);
+	await app.button('Añadir capa').click();
+	await app.stroke([320, 450], [520, 480]);
+	await app.button(OPEN).click();
+	const hide = window_(app).getByRole('button', { name: 'Ocultar capa 1', exact: true });
+	const show = window_(app).getByRole('button', { name: 'Mostrar capa 1', exact: true });
+	const tabs = app.page.locator('[data-espacio-kind]');
+
+	// The eye of a layer that is not the chosen one: it goes off, the chosen layer and its place stay.
+	const lit = await app.canvas.screenshot();
+	await hide.click();
+	await expect(show).toBeVisible();
+	await expect(layer(app, 2)).toHaveAttribute('aria-current', 'true');
+	await expect(layer(app, 1)).toHaveAttribute('aria-valuetext', /oculta/);
+	expect(await positionOf(app, 1)).toBe(0);
+	await expect.poll(async () => (await app.canvas.screenshot()).equals(lit)).toBe(false);
+	await show.click();
+	await expect(hide).toBeVisible();
+	await expect(layer(app, 1)).not.toHaveAttribute('aria-valuetext', /oculta/);
+
+	// Flat colour is the rule and carries nothing; a gradient and a fade carry the initial of their name.
+	await expect(tabs).toHaveCount(0);
+	await app.page.getByText('Degradado', { exact: true }).click();
+	await expect(tabs).toHaveText(['D']);
+	await expect(layer(app, 2)).toHaveAttribute('aria-valuetext', /Degradado/);
+	await app.page.getByText('Fade', { exact: true }).click();
+	await expect(tabs).toHaveText(['F']);
+	await app.page.getByText('Plano', { exact: true }).click();
+	await expect(tabs).toHaveCount(0);
+
+	// In Cine too, where there is no layer pill to do it.
+	await app.button('Cine').click();
+	await window_(app).getByRole('button', { name: 'Ocultar capa 2', exact: true }).click();
+	await expect(window_(app).getByRole('button', { name: 'Mostrar capa 2', exact: true })).toBeVisible();
+});
+
 test('in animation mode the layer panel unfolds into its list, not into Espacio', async ({ app }) => {
 	await app.startDrawing();
 	await app.stroke([300, 350], [500, 380]);
