@@ -26,7 +26,7 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 		'topbar.file.svg', 'topbar.snapshot.output.png',
 		'toast.save.successDesc', 'fx.depth.1bit', 'fx.depth.cga', 'fx.depth.8color',
 		'fx.superRiso.inks.cmyk', 'fx.panel.header', 'fx.superRiso.xerox.lpi', 'fx.superRiso.xerox.angleDeg',
-		'gallery.card.meta', 'layers.row.frame',
+		'gallery.card.meta',
 	] },
 	{ reason: 'product, technique, tool and font names', keys: [
 		'topbar.export.superRiso', 'fx.group.superRiso', 'fx.superRiso.label', 'fx.superRiso.tooltip',
@@ -40,7 +40,7 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 		'topbar.anim.playbackPingpong', 'bottombar.view.preset.zoom', 'fx.texture.grunge.label', 'fx.texture.grunge.tooltip',
 		'fx.lens.dof.label', 'fx.atmosphere.stopMotion.label', 'fx.atmosphere.pixelArt.label', 'fx.atmosphere.pixelArt.tooltip',
 		'fx.atmosphere.wiggle.tooltip', 'fx.superRiso.style.lofi', 'fx.superRiso.stencil.spray', 'fx.subcontrol.dither',
-		'fx.depth.retro', 'fx.depth.hiColor', 'fx.depth.pocket', 'layers.badge.grad', 'layers.badge.fade',
+		'fx.depth.retro', 'fx.depth.hiColor', 'fx.depth.pocket',
 		'palette.segment.alt', 'palette.segment.fade',
 	] },
 	{ reason: 'same word in both languages', keys: [

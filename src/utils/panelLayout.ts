@@ -27,3 +27,10 @@ export function rightPanelInsets(bottomBarHeight: number, isStandalone: boolean)
 		bottom: `calc(env(safe-area-inset-bottom, 0px) + ${bottom}px)`,
 	};
 }
+
+/** How far down its band a window of this height sits to share the layer pill's centre, which is the screen's: never
+ *  out of the band, so when what is below grows (the palette) the window gives way upwards. */
+export function bandDrop(band: HTMLElement, height: number): number {
+	const screen = (band.offsetParent as HTMLElement | null)?.clientHeight ?? window.innerHeight;
+	return Math.max(0, Math.min(screen / 2 - band.offsetTop - height / 2, band.clientHeight - height));
+}

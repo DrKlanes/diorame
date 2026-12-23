@@ -1,17 +1,19 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
 import { Ico } from '../../../design-system';
-import { T, TYPE, dk } from '../../../design-system/tokens';
+import { T, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { MAX_LAYER_POSITION, positionList, positionRange } from '../../../utils/layerDepth';
 import {
-	BADGE, KEY_STEP, RAIL_STEP, SHEET_SKEW_DEG, STAGE,
+	KEY_STEP, RAIL_STEP, SHEET_SKEW_DEG, STAGE,
 	badgeSpots, railPoint, sheetCorner, sheetSize, snapPosition, travelToPositions,
 } from '../../../utils/espacioGeometry';
+import { getAnimationFrames } from '../../../utils/animationFrames';
 import type { LayerThumbs } from '../../../hooks/useLayerThumbs';
-import { EYE, KindMark, LayerEye, colourKind } from './EspacioMarks';
+import { SheetPicture } from './SheetPicture';
+import { EYE, KindMark, LayerEye, LayerNumber, colourKind } from './EspacioMarks';
 
 // The stage of «Espacio»: the rail with its ten marks, one sheet per layer standing on it with the layer's own
 // drawing, and the layers' numbers on the rail. A sheet or a number is dragged along the rail (pointer events: finger,
@@ -41,18 +43,6 @@ interface EspacioStageProps {
 	held: number | null;
 	onHeld: (index: number | null) => void;
 	formatPosition: (p: number) => string;
-}
-
-function SheetPicture({ source, w, h }: { source: HTMLCanvasElement; w: number; h: number }) {
-	const ref = useRef<HTMLCanvasElement>(null);
-	// Before the paint: a sheet that takes another's picture (layers changing places) never shows the old one.
-	useLayoutEffect(() => {
-		const canvas = ref.current;
-		if (!canvas || source.width === 0) return;
-		canvas.width = source.width; canvas.height = source.height;
-		canvas.getContext('2d')?.drawImage(source, 0, 0);
-	}, [source]);
-	return <canvas ref={ref} style={{ width: w, height: h, display: 'block', pointerEvents: 'none' }} />;
 }
 
 export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPosition }: EspacioStageProps) {
@@ -104,6 +94,13 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 	const [dragging, setDragging] = useState<number | null>(null);
 	const [snapped, setSnapped] = useState<number | null>(null);
 
+	// In a paused animation only one frame is on the canvas: moving another one goes to it, or nothing would be seen to
+	// move. While it plays every frame comes by, and a pinned layer is in all of them.
+	const showFrame = (index: number) => {
+		if (!state.isAnimationMode || state.isAnimationPlaying || index === currentLayerIndex) return;
+		if (getAnimationFrames(state).includes(index)) dispatch({ type: 'SET_CURRENT_LAYER', payload: index });
+	};
+
 	const down = (index: number) => (e: React.PointerEvent<HTMLElement>) => {
 		if (e.pointerType === 'mouse' && e.button !== 0) return;
 		if (dragRef.current) return;
@@ -116,7 +113,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 		if (!d || d.pointerId !== e.pointerId) return;
 		const dx = e.clientX - d.x, dy = e.clientY - d.y;
 		if (!d.moved && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? DRAG_SLOP.mouse : DRAG_SLOP.touch)) return;
-		if (!d.moved) { d.moved = true; setDragging(d.index); }
+		if (!d.moved) { d.moved = true; setDragging(d.index); showFrame(d.index); }
 		const target = snapPosition(d.from + travelToPositions(dx, dy, scale));
 		if (target === d.last) return;
 		d.last = target;
@@ -176,6 +173,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 		if (target === null) return;
 		e.preventDefault(); e.stopPropagation();
 		keyPendingRef.current = true;
+		showFrame(index);
 		dispatch({ type: 'SET_LAYER_POSITION', payload: { layerIndex: index, position: target } });
 	};
 	// A key held down repeats keydown: the step of undo is one, when it is let go (or the focus leaves).
@@ -298,25 +296,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 									touchAction: 'none',
 								}}
 							>
-								<span style={{
-									width: BADGE,
-									height: BADGE,
-									boxSizing: 'border-box',
-									borderRadius: '50%',
-									border: active ? 'none' : `1px ${hidden ? 'dashed' : 'solid'} ${line}`,
-									backgroundColor: active ? T.purple : dk(dark, T.white, T.panelDarkOpaque),
-									color: active ? T.white : dk(dark, T.dark, T.textDark),
-									fontFamily: TYPE.badge.family,
-									fontWeight: TYPE.badge.weight,
-									fontSize: 10,
-									lineHeight: 1,
-									display: 'flex',
-									alignItems: 'center',
-									justifyContent: 'center',
-									boxShadow: held === i ? `0 0 0 3px ${dk(dark, T.purple10, T.purple20)}` : 'none',
-								}}>
-									{i + 1}
-								</span>
+								<LayerNumber dark={dark} n={i + 1} active={active} hidden={hidden} halo={held === i} />
 								{kind && <KindMark dark={dark} name={t(`palette.segment.${kind}`)} style={{ left: TOUCH / 2 + 4, top: 0 }} />}
 							</button>
 							<LayerEye

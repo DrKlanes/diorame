@@ -7,17 +7,41 @@ import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
-import { getAnimationFrames } from '../../../utils/animationFrames';
+import { SHEET_ASPECT } from '../../../utils/espacioGeometry';
+import { KindMark, LayerNumber, colourKind } from '../espacio/EspacioMarks';
+import { SheetPicture } from '../espacio/SheetPicture';
 
 interface LayerRowProps {
 	index: number;
 	dark: boolean;
 	sortableId: string;
+	/** The frame it is, from 0; -1: not a frame (pinned, hidden or empty). */
+	frame: number;
+	picture: HTMLCanvasElement | null;
+	/** width / height of the pictures. */
+	aspect: number;
 }
+
+/** The box a row's picture fits in. */
+const PICTURE = { w: 40, h: 28 } as const;
+const markButton: React.CSSProperties = {
+	width: 24,
+	height: 28,
+	border: 'none',
+	background: 'transparent',
+	cursor: 'pointer',
+	display: 'flex',
+	alignItems: 'center',
+	justifyContent: 'center',
+	padding: 0,
+	borderRadius: 4,
+	flexShrink: 0,
+};
 
 const SPRING = { type: 'spring' as const, stiffness: 500, damping: 35, mass: 0.8 };
 
-export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
+/** A row of the frame list (FrameList): the layer's number, its picture, the frame it is, its eye and its pin. */
+export function LayerRow({ index, dark, sortableId, frame, picture, aspect }: LayerRowProps) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
 
@@ -37,26 +61,21 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 	const isHidden = state.hiddenLayers.includes(index);
 	const isLocked3D = state.locked3DLayers.includes(index);
 
-	const animFrames = state.isAnimationMode ? getAnimationFrames(state) : null;
-	const framePos = animFrames ? animFrames.indexOf(index) : -1;
-	const notFrameReason = animFrames && !isEmpty && framePos === -1
-		? t(isHidden ? 'layers.row.frame.hidden' : 'layers.row.frame.pinned')
-		: null;
+	const isFrame = frame !== -1;
+	// What a layer that is not a frame is, said in the frame's place; its help says why.
+	const label = isFrame ? t('layers.row.frame', { n: frame + 1 })
+		: t(isEmpty ? 'layers.row.empty' : isHidden ? 'layers.row.hidden' : 'layers.row.background');
+	const reason = isFrame || isEmpty ? undefined : t(isHidden ? 'layers.row.frame.hidden' : 'layers.row.frame.pinned');
 
-	const renderMode = state.layerRenderModes[index] ?? 'flat';
-	const gradType = state.layerGradParams[index]?.gradType ?? 'solid';
-	const colorMode = isEmpty
-		? 'Empty'
-		: renderMode === 'grad'
-			? (gradType === 'fade' ? 'Fade' : 'Grad')
-			: 'Flat';
+	const kind = colourKind(state, index, !isEmpty);
+	const a = Math.min(SHEET_ASPECT.max, Math.max(SHEET_ASPECT.min, aspect));
+	const h = Math.min(PICTURE.h, Math.round(PICTURE.w / a)), w = Math.round(h * a);
 
 	const textColor = dk(dark, T.dark, T.textDark) as string;
 	const mutedColor = dk(dark, T.muted, T.textDarkMuted) as string;
-	const borderColor = dk(dark, T.border, T.borderDark) as string;
-
-	const nameColor = isActive ? T.purple : (isEmpty ? mutedColor : textColor);
-	const nameOpacity = isActive && isEmpty ? 0.6 : 1;
+	const line = dk(dark, T.border, T.borderDark) as string;
+	const pinLabel = t(isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim');
+	const eyeLabel = t(isHidden ? 'layers.action.show' : 'layers.action.hide');
 
 	const selectThisLayer = () => {
 		if (isDragging) return;
@@ -77,12 +96,6 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 		}
 	};
 
-	const badgeIsFilled = !isEmpty;
-	const badgeBg = badgeIsFilled
-		? dk(dark, T.purple10, T.purple20) as string
-		: dk(dark, 'rgba(0,0,0,0.04)', 'rgba(255,255,255,0.06)') as string;
-	const badgeColor = badgeIsFilled ? T.purple : mutedColor;
-
 	return (
 		<motion.div
 			ref={setNodeRef}
@@ -99,20 +112,20 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 			onKeyDown={handleKeyDown}
 			role="option"
 			aria-selected={isActive}
-			aria-label={t('layers.row.name', { n: index + 1 })}
+			aria-label={`${t('layers.row.name', { n: index + 1 })}, ${label}`}
 			tabIndex={0}
 			className="di-layer-row"
 			style={{
 				width: '100%',
-				padding: '5px 6px 5px 4px',
+				height: 34,
+				padding: '0 4px',
 				background: isActive ? dk(dark, T.purple10, T.purple20) : 'transparent',
 				border: 'none',
 				borderRadius: RADIUS.iconBtn,
-				boxShadow: isActive ? `inset 2px 0 0 ${T.purple}` : 'none',
 				cursor: 'pointer',
 				display: 'flex',
 				alignItems: 'center',
-				gap: 4,
+				gap: 8,
 				opacity: isDragging ? 0.5 : (isHidden ? 0.5 : 1),
 				boxSizing: 'border-box',
 				flexShrink: 0,
@@ -130,7 +143,8 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				style={{
 					display: 'flex',
 					alignItems: 'center',
-					padding: '2px 0',
+					padding: '8px 0',
+					marginRight: -4,
 					cursor: isDragging ? 'grabbing' : 'grab',
 					opacity: 0.4,
 					flexShrink: 0,
@@ -140,106 +154,57 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				<Ico name="drag" size={14} color={mutedColor} />
 			</span>
 
-			{/* Z-axis position dot */}
-			<div style={{
-				width: 6,
-				height: 6,
-				borderRadius: '50%',
-				backgroundColor: isActive ? T.purple : borderColor,
-				flexShrink: 0,
-			}} />
-
-			<span style={{
-				fontFamily: TYPE.controlLabel.family,
-				fontWeight: TYPE.controlLabel.weight,
-				fontSize: TYPE.controlLabel.size,
-				color: nameColor,
-				opacity: nameOpacity,
-				flexShrink: 0,
-				flex: 1,
-				textAlign: 'left',
-			}}>
-				{t('layers.row.name', { n: index + 1 })}
+			<span style={{ position: 'relative', flexShrink: 0 }}>
+				<LayerNumber dark={dark} n={index + 1} active={isActive} hidden={isHidden} />
+				{kind && <KindMark dark={dark} name={t(`palette.segment.${kind}`)} style={{ left: 14, top: -5 }} />}
 			</span>
 
-			<div style={{ display: 'flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-				{animFrames && !isEmpty && (
-					<span title={notFrameReason ?? undefined} style={{
-						fontFamily: TYPE.numericValue.family,
-						fontWeight: TYPE.numericValue.weight,
-						fontSize: 10,
-						color: framePos === -1 ? mutedColor : T.purple,
-						opacity: framePos === -1 ? 0.7 : 1,
-						padding: '0 4px',
-					}}>
-						{framePos === -1 ? '–' : t('layers.row.frame', { n: framePos + 1 })}
-					</span>
-				)}
+			<span style={{ width: PICTURE.w, flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
 				<span style={{
-					fontFamily: TYPE.sora,
-					fontWeight: 500,
-					fontSize: 10,
-					color: badgeColor,
-					backgroundColor: badgeBg,
-					padding: '2px 8px',
-					borderRadius: 999,
-					letterSpacing: '0.3px',
+					width: w,
+					height: h,
+					borderRadius: 3,
+					overflow: 'hidden',
+					backgroundColor: dk(dark, 'rgba(120,120,120,0.08)', 'rgba(255,255,255,0.07)'),
+					outline: isActive ? `1.5px solid ${T.purple}` : `1px ${isEmpty ? 'dashed' : 'solid'} ${line}`,
+					outlineOffset: -1,
 				}}>
-					{t(`layers.badge.${colorMode.toLowerCase()}`)}
+					{picture && <SheetPicture source={picture} w={w} h={h} />}
 				</span>
+			</span>
 
+			<span title={reason} style={{
+				fontFamily: TYPE.controlLabel.family,
+				fontWeight: isActive ? 600 : TYPE.controlLabel.weight,
+				fontSize: TYPE.controlLabel.size,
+				color: !isFrame ? mutedColor : isActive ? T.purple : textColor,
+				flex: 1,
+				minWidth: 0,
+				textAlign: 'left',
+				whiteSpace: 'nowrap',
+			}}>
+				{label}
+			</span>
+
+			<div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
 				<button
-					title={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
-					aria-label={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
+					title={eyeLabel}
+					aria-label={eyeLabel}
 					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: index }); }}
 					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}
-					style={{
-						width: 20,
-						height: 20,
-						border: 'none',
-						background: 'transparent',
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						padding: 0,
-						borderRadius: 4,
-						flexShrink: 0,
-					}}
+					style={{ ...markButton, opacity: isHidden ? 1 : 0.55 }}
 				>
-					<Ico
-						name={isHidden ? 'eye-off' : 'eye'}
-						size={13}
-						color={isHidden ? mutedColor : textColor}
-					/>
+					<Ico name={isHidden ? 'eye-off' : 'eye'} size={13} color={isHidden ? textColor : mutedColor} />
 				</button>
-
 				<button
-					title={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
-					aria-label={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
+					title={pinLabel}
+					aria-label={pinLabel}
 					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_3D_LOCK', payload: index }); }}
-					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}
-					style={{
-						width: 20,
-						height: 20,
-						border: 'none',
-						background: 'transparent',
-						cursor: 'pointer',
-						display: 'flex',
-						alignItems: 'center',
-						justifyContent: 'center',
-						padding: 0,
-						borderRadius: 4,
-						flexShrink: 0,
-					}}
+					style={{ ...markButton, opacity: isLocked3D ? 1 : 0.55 }}
 				>
-					<Ico
-						name={isLocked3D ? 'pin' : 'pin-off'}
-						size={13}
-						color={isLocked3D ? T.purple : mutedColor}
-					/>
+					<Ico name={isLocked3D ? 'pin' : 'pin-off'} size={13} color={isLocked3D ? T.purple : mutedColor} />
 				</button>
 			</div>
 		</motion.div>
