@@ -20,7 +20,7 @@ Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md �
 - **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba antes de «Espacio»): guarda una profundidad, no un número de capa. Sin decidir.
 - **En «Plana» las posiciones no mueven el dibujo, pero sí su niebla y su DoF por capa** (leen la profundidad de Cine). Coherente con el contrato; a mirar si confunde.
 - **La ventana tapa la esquina izquierda del lienzo mientras está abierta** (296 px de ancho; a 820 × 1180, más de un tercio). Es su sitio decidido; se cierra con su botón o con la ×. No se puede mover ni encoger.
-- **Las miniaturas enseñan la vista de Dibujar a zoom 1** (o el marco de Formato), no toda la tinta: lo que una capa tenga fuera de esa vista no sale en su hoja. Con toda la tinta, en la escena de ejemplo cada capa quedaba diminuta.
+- **Las miniaturas enseñan toda la tinta** (o el marco de Formato): en un dibujo muy extendido cada capa se ve pequeña en su hoja, y un trazo suelto muy lejos encoge todas. No marcan qué parte se está viendo en pantalla.
 - **Diez capas juntas en un extremo:** los números caben y se leen, las hojas se confunden (se distinguen al coger una, que aclara las de delante). A mirar con un dibujo real.
 - **Dos botones para lo mismo en Dibujar** si el panel de capas se pliega y despliega: es un solo botón que cambia de sitio con el panel; en Cine hay otro. Los tres abren y cierran la misma ventana.
 - **Sin atajo de teclado** para abrir la ventana: los dos botones se alcanzan con Tab. Sin decidir.

@@ -20,7 +20,6 @@ const MARGIN = 0.04;
 const GRID = 32;        // the region moves in steps: one stroke a little past the edge does not repaint every layer
 const PIXELS = 2;       // bitmap pixels per CSS px of a sheet
 const DEFAULT_ASPECT = 4 / 3;
-const MIN_SEEN = 64;     // drawing units of ink the screen's own view must hold to be the region
 
 const sameShapes = (a: Shape[], b: Shape[]): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
 
@@ -54,9 +53,8 @@ export function useLayerThumbs(): LayerThumbs {
 		return kept;
 	}, [state.shapes, totalLayers]);
 
-	// What the sheets show: DRAW's Formato frame when there is one, else the ink with a margin, inside DRAW's own view.
+	// What the sheets show: DRAW's Formato frame when there is one, else all the ink with a margin.
 	const drawFormat = state.mode === 'drawing' ? state.format : state.otherFormat;
-	const viewW = Math.round(state.viewportSize.w / GRID) * GRID, viewH = Math.round(state.viewportSize.h / GRID) * GRID;
 	const boxesRef = useRef<{ shapes: Shape[]; box: ReturnType<typeof getLayerBoundingBox> }[]>([]);
 	const region = useMemo((): Box | null => {
 		if (drawFormat) return sheetRegion(drawFormat.rect);
@@ -71,17 +69,11 @@ export function useLayerThumbs(): LayerThumbs {
 		});
 		if (minX === Infinity) return null;
 		const m = MARGIN * Math.max(maxX - minX, maxY - minY);
-		let x0 = Math.floor((minX - m) / GRID) * GRID, y0 = Math.floor((minY - m) / GRID) * GRID;
-		let x1 = Math.ceil((maxX + m) / GRID) * GRID, y1 = Math.ceil((maxY + m) / GRID) * GRID;
-		// A drawing that runs far past the screen (room for CINEMA's camera) would leave every layer tiny on its sheet:
-		// no further than what DRAW shows at zoom 1, centred, unless that leaves next to nothing.
-		if (viewW > 0 && viewH > 0) {
-			const cx0 = Math.max(x0, -viewW / 2), cy0 = Math.max(y0, -viewH / 2);
-			const cx1 = Math.min(x1, viewW / 2), cy1 = Math.min(y1, viewH / 2);
-			if (cx1 - cx0 >= MIN_SEEN && cy1 - cy0 >= MIN_SEEN) { x0 = cx0; y0 = cy0; x1 = cx1; y1 = cy1; }
-		}
+		// Everything drawn, on every layer: drawing past the first view is part of the tool, and a sheet is its whole layer.
+		const x0 = Math.floor((minX - m) / GRID) * GRID, y0 = Math.floor((minY - m) / GRID) * GRID;
+		const x1 = Math.ceil((maxX + m) / GRID) * GRID, y1 = Math.ceil((maxY + m) / GRID) * GRID;
 		return sheetRegion({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-	}, [drawFormat, layers, viewW, viewH]);
+	}, [drawFormat, layers]);
 	const regionKey = region ? `${region.x},${region.y},${region.w},${region.h}` : '';
 
 	const [decoded, setDecoded] = useState(0);
