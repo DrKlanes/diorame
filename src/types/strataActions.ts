@@ -98,6 +98,10 @@ export type Action =
 	| { type: 'SET_POINT_OF_INTEREST'; payload: { x: number; y: number; z: number } }
 	| { type: 'SET_ORBIT_VIEW'; payload: OrbitView }
 	| { type: 'CLEAR_POINT_OF_INTEREST' }
+	| { type: 'SET_LAYER_POSITION'; payload: { layerIndex: number; position: number } }
+	| { type: 'COMMIT_LAYER_POSITIONS' }
+	| { type: 'RESET_LAYER_POSITION'; payload: number }
+	| { type: 'RESET_LAYER_POSITIONS' }
 	| { type: 'SET_CINEMATIC_SPEED'; payload: number }
 	| { type: 'INIT_CINEMA_VIEW'; payload: { focalLength: number; viewZoomOffset: number; layerSpacingFactor: number; cinematicType: CinematicType } }
 	| { type: 'TOGGLE_DRAW_BEHIND' }

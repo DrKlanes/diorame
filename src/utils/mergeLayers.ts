@@ -3,6 +3,7 @@ import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { isLayerEmpty } from './animationFrames';
 import { bakeTextTransform } from './textTransform';
 import { resolveLayerBrush, withInkSeed } from './layerBrush';
+import { withLayerRemoved } from './layerDepth';
 import type { AppState, UIState, HistorySnapshot, LayerGradParams, Point, Shape } from '../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../constants/layers';
 
@@ -119,6 +120,8 @@ export const mergeLayerDown = (
 		layerRenderModes,
 		layerGradParams,
 		layerBrushSettings,
+		// The merged layer stays where the one below stood; the ones above keep their places.
+		layerPositions: withLayerRemoved(state.layerPositions, state.totalLayers, a),
 		paletteApplyToAllSnapshot: snap && {
 			layerRenderModes: shiftRecord(snap.layerRenderModes, a),
 			layerGradParams: shiftRecord(snap.layerGradParams, a),

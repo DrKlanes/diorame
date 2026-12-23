@@ -5,6 +5,7 @@ import { BASE_DEPTH_STEP, MAX_HISTORY_STEPS } from '../constants/layers';
 import { FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
 import { restoreLayerBrushSettings } from '../utils/layerBrush';
 import { remapLayerIndices, remapFocusLayer } from '../utils/remapViewLayers';
+import { samePositions } from '../utils/layerDepth';
 import type { AppState, HistorySnapshot } from '../types/strataTypes';
 
 // A Formato handles step puts its frame back in the mode it was made in: the one on screen, or the
@@ -59,7 +60,8 @@ export function createSnapshot(state: AppState): HistorySnapshot {
 				...state.layerBrushSettings,
 				[state.currentLayerIndex]: { thickness: state.currentBrushThickness, mode: state.brushMode }
 			},
-		activePaletteId: state.activePaletteId
+		activePaletteId: state.activePaletteId,
+		...(state.layerPositions ? { layerPositions: state.layerPositions } : {}),
 	};
 }
 
@@ -103,10 +105,12 @@ function travelTo(state: AppState, newIndex: number, crossed: HistorySnapshot, s
 		shapes: snapshot.shapes,
 		totalLayers: snapshot.totalLayers,
 		currentLayerIndex: layerIndexToUse,
-		camera: { ...state.camera, z: layerIndexToUse * -BASE_DEPTH_STEP, rotation: 0 },
+		// CINEMA's camera is the preset's (state.camera stays as ControlsV2 left it on the way in): a step crossed there never moves it.
+		camera: state.mode === 'cinematic' ? state.camera : { ...state.camera, z: layerIndexToUse * -BASE_DEPTH_STEP, rotation: 0 },
 		layerRenderModes: snapshot.layerRenderModes,
 		paletteMode: snapshot.layerRenderModes[layerIndexToUse] || 'flat',
 		layerGradParams: snapshot.layerGradParams,
+		layerPositions: snapshot.layerPositions ?? null,
 		layerBrushSettings,
 		activePaletteId: snapshot.activePaletteId,
 		palette: snapshot.activePaletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE,
@@ -122,6 +126,27 @@ function travelTo(state: AppState, newIndex: number, crossed: HistorySnapshot, s
 		...poiStep(state, crossed.poiChange, side),
 		isDirty: true,
 	};
+}
+
+// In CINEMA the arrows and the keyboard cross only what is seen and made there: a layer placed in depth («Espacio»)
+// and CINEMA's own Formato frame. Any other step (a stroke, a deleted layer, DRAW's frame) stops them. `i` is the step
+// crossed: the one undone, or the one redone. It is the callers' rule (canUndo / canRedo), not the reducer's: Plana's
+// two-finger tap undoes whatever comes, as it always has (tests/handlers.characterization, flat/touch2/tap/undo).
+function crossedInCinema(history: HistorySnapshot[], i: number): boolean {
+	const step = history[i], before = history[i - 1];
+	if (step.formatChange) return (step.formatChange.mode ?? 'cinematic') === 'cinematic';
+	return step.shapes === before.shapes && step.totalLayers === before.totalLayers
+		&& !samePositions(step.layerPositions ?? null, before.layerPositions ?? null);
+}
+
+export function canUndo(state: Pick<AppState, 'history' | 'historyIndex' | 'mode'>): boolean {
+	if (state.historyIndex <= 0) return false;
+	return state.mode !== 'cinematic' || crossedInCinema(state.history, state.historyIndex);
+}
+
+export function canRedo(state: Pick<AppState, 'history' | 'historyIndex' | 'mode'>): boolean {
+	if (state.historyIndex >= state.history.length - 1) return false;
+	return state.mode !== 'cinematic' || crossedInCinema(state.history, state.historyIndex + 1);
 }
 
 export function undo(state: AppState): AppState {

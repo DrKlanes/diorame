@@ -3,6 +3,7 @@ import { useStrataLive } from './StrataContext';
 import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
+import { useCinemaPinch } from '../../hooks/useCinemaPinch';
 import { useSpacePan } from '../../hooks/useSpacePan';
 import { useOrbitPose } from '../../hooks/useOrbitPose';
 import { useStrokeKeys } from '../../hooks/useStrokeKeys';
@@ -17,6 +18,7 @@ import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
 import paperTexture from '../../assets/texture-paper.webp';
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
+import { depthPositions, depthZ } from '../../utils/layerDepth';
 import { toast } from 'sonner';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
 import { generateRisoGrain } from './canvas/postProcessing';
@@ -251,7 +253,8 @@ export const StrataCanvas = () => {
 
 	// Órbita's pose ↔ the project: hooks/useOrbitPose.ts
 	useOrbitPose(orbitRef, state.orbitView, state.mode === 'cinematic' && state.cinematicType === 'orbit', dispatch, containerRef);
-	useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN });
+	useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, dispatch, MAX_PAN });
+	useCinemaPinch({ canvasRef, state, stateRef, dispatch, drawnFrameRef, lastClickTimeRef });
 
 	// The orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
 	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.
@@ -312,8 +315,10 @@ export const StrataCanvas = () => {
 	// In the same pass we track the points bbox to derive radius (half the larger
 	// side) — a cheap size measure the motor uses for adaptive zoom per layer.
 	// Pinned (locked3D) layers are excluded as waypoints but still render fixed.
-	// Order back→front by layerIndex; z lives in cinematic (×depth-multiplier) space.
+	// Order back→front by layerIndex; z lives in cinematic (×depth-multiplier) space, at the layer's depth position
+	// («Espacio»): moving a layer moves its waypoint.
 	useEffect(() => {
+		const positions = depthPositions({ layerPositions: state.layerPositions, isAnimationMode: state.isAnimationMode });
 		const acc = new Map<number, { sx: number; sy: number; n: number; minX: number; maxX: number; minY: number; maxY: number }>();
 		state.shapes.forEach(s => {
 			const layerIndex = Math.round(-s.zIndex / BASE_DEPTH_STEP);
@@ -335,14 +340,14 @@ export const StrataCanvas = () => {
 			wps.push({
 				x: v.sx / v.n,
 				y: v.sy / v.n,
-				z: layerIndex * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER,
+				z: depthZ(positions, layerIndex * -BASE_DEPTH_STEP) * CINEMATIC_DEPTH_MULTIPLIER,
 				layerIndex,
 				radius: Math.max(v.maxX - v.minX, v.maxY - v.minY) / 2,
 			});
 		});
 		wps.sort((a, b) => a.layerIndex - b.layerIndex);
 		waypointsRef.current = wps;
-	}, [state.shapes, state.locked3DLayers]);
+	}, [state.shapes, state.locked3DLayers, state.layerPositions, state.isAnimationMode]);
 
 	// Fonts now self-hosted via @fontsource (imported in src/fonts.ts); no CDN <link> needed.
 

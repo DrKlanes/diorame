@@ -9,10 +9,14 @@ import { DiPill } from '../../design-system';
 import { TopBar } from './topbar/TopBar';
 import { BottomBar } from './bottombar/BottomBar';
 import { LayersPanel } from './layers/LayersPanel';
+import { EspacioPanel } from './espacio/EspacioPanel';
 import { ColorPalette } from './colorpalette/ColorPalette';
 import { ResetViewPill } from './viewport/ResetViewPill';
 import { GridTogglePill } from './viewport/GridTogglePill';
 import { FormatPill } from './viewport/FormatPill';
+import { POIPill } from './viewport/POIPill';
+import { useIsCameraBarNarrow } from '../../hooks/useIsCameraBarCompact';
+import { VIEW_PILL } from '../../utils/panelLayout';
 import { FXPanel } from './fx/FXPanel';
 import { ToolOptionsPanel } from './drawing/ToolOptionsPanel';
 import { TextSessionPanel } from './text/TextSessionPanel';
@@ -65,6 +69,7 @@ export function ControlsV2() {
 	useAnimationPlayback();
 
 	const isPlaybackLocked = state.isAnimationMode && state.isAnimationPlaying;
+	const isCameraBarNarrow = useIsCameraBarNarrow();
 
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
 	const { handleExportRequest } = useExportFlow();
@@ -115,6 +120,9 @@ export function ControlsV2() {
 					{/* LayersPanel — absolute top-72 right-12, drawing mode only */}
 					<LayersPanel />
 
+					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill */}
+					<EspacioPanel />
+
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
 					<ColorPalette />
 
@@ -131,6 +139,18 @@ export function ControlsV2() {
 								<FormatPill />
 								<ResetViewPill />
 							</DiPill>
+						</div>
+					)}
+
+					{/* CINEMA's view pill — the sister of DRAW's: Formato · Centrar vista · Espacio */}
+					{state.mode === 'cinematic' && (
+						<div style={{
+							position: 'fixed',
+							left: VIEW_PILL.edge,
+							bottom: isCameraBarNarrow ? `calc(env(safe-area-inset-bottom, 0px) + ${VIEW_PILL.raised}px)` : VIEW_PILL.edge,
+							zIndex: 50,
+						}}>
+							<POIPill />
 						</div>
 					)}
 

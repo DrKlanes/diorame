@@ -13,3 +13,6 @@ export const CINEMA_VIEW_DEFAULTS: {
 	layerSpacingFactor: 1.0,
 	cinematicType: 'forward',
 };
+
+// The camera's distance (viewZoomOffset): the limits of its slider, and of the pinch and the wheel on a preset.
+export const VIEW_ZOOM_RANGE = { min: -5000, max: 2000 } as const;

@@ -1,25 +1,41 @@
-import { useEffect, type Dispatch, type RefObject } from 'react';
+import { useEffect, type Dispatch, type MutableRefObject, type RefObject } from 'react';
 import type { AppState } from '../types/strataTypes';
 import { isFlatView } from '../utils/flatView';
 import type { Action } from '../types/strataActions';
+import type { DrawnFrameOptics } from '../components/strata/canvas/renderContext';
+import { distanceForScale, takesDistanceGesture, viewDepth, wheelScale } from '../components/strata/canvas/cinemaDistance';
 
 /**
  * Wheel zoom of the main canvas:
  * in DRAW, zoom about the cursor with the world-space pan clamp; in CINEMA orbit, the view zoom
- * offset. A native non-passive listener because React's onWheel is passive and could not
- * preventDefault the page scroll.
+ * offset; in the other CINEMA presets, the camera's distance (canvas/cinemaDistance.ts). A native
+ * non-passive listener because React's onWheel is passive and could not preventDefault the page scroll.
  */
-export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
+export function useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, dispatch, MAX_PAN }: {
 	canvasRef: RefObject<HTMLCanvasElement>;
 	state: Pick<AppState, 'mode' | 'cinematicType' | 'drawingZoom' | 'drawingPan' | 'viewZoomOffset'>;
+	stateRef: MutableRefObject<AppState>;
+	drawnFrameRef: MutableRefObject<DrawnFrameOptics | null>;
 	dispatch: Dispatch<Action>;
 	MAX_PAN: number;
 }): void {
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
+		// A trackpad sends its steps faster than this effect is bound again: the distance already asked for counts.
+		let askedDistance: number | null = null;
 
 		const onWheel = (e: WheelEvent) => {
+			if (takesDistanceGesture(state)) {
+				e.preventDefault();
+				const offset = askedDistance ?? stateRef.current.viewZoomOffset;
+				const next = distanceForScale(offset, viewDepth({ ...stateRef.current, viewZoomOffset: offset }, drawnFrameRef.current), wheelScale(e));
+				if (next !== offset) {
+					askedDistance = next;
+					dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: next });
+				}
+				return;
+			}
 			// Support wheel zoom in both Drawing mode and Orbit (Free View) mode
 			// The flat view zooms as in DRAW: it falls through to the drawing-mode branch.
 			if (state.mode !== 'drawing' && !isFlatView(state) && !(state.mode === 'cinematic' && state.cinematicType === 'orbit')) return;
@@ -61,6 +77,6 @@ export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
 
 		canvas.addEventListener('wheel', onWheel, { passive: false });
 		return () => canvas.removeEventListener('wheel', onWheel);
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- the canvas ref and MAX_PAN never change; from `state`, only the fields read here
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- the refs and MAX_PAN never change; from `state`, only the fields read here
 	}, [state.mode, state.cinematicType, state.drawingZoom, state.drawingPan, state.viewZoomOffset, dispatch]);
 }

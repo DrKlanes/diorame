@@ -5,6 +5,7 @@ import type { AppState } from '../../../types/strataTypes';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import { dofSweepAt, dofSweepHold, dofSweepLivePhase } from './dofSweep';
 import type { RenderContext } from './renderContext';
+import { depthPositions, positionOf } from '../../../utils/layerDepth';
 
 /** The `zoom` preset sweeps the focal length; every other view uses the one in the state. */
 export function frameFocalLength(state: AppState, accumulatedTime: number): number {
@@ -27,9 +28,11 @@ export function resolveFocus(
 	const { isCinematic, isFlat, FL, cameraZ, effectiveCameraZ } = view;
 	let fxFocusDist = isCinematic ? state.postProcessing.focusDist : 800;
 
-	// Distance from the camera to a layer's plane (a pinned 3D layer keeps its own distance).
+	// Distance from the camera to a layer's plane (a pinned 3D layer keeps its own distance). «Espacio»: the plane of
+	// its depth position, also for the fractional index of a focus pull.
+	const positions = isCinematic ? depthPositions(state) : null;
 	const layerFocusDist = (idx: number): number => {
-		const baseZ = idx * -BASE_DEPTH_STEP * state.layerSpacingFactor;
+		const baseZ = positionOf(positions, idx) * -BASE_DEPTH_STEP * state.layerSpacingFactor;
 		const isLocked3D = state.locked3DLayers.includes(idx);
 		const shapeZ = (!isCinematic || isLocked3D) ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER;
 		return shapeZ - (isLocked3D ? 0 : effectiveCameraZ);

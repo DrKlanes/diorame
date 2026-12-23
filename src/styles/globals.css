@@ -365,6 +365,19 @@ input[type="range"] { touch-action: pan-y; }
   outline-offset: -2px;
 }
 
+/* «Espacio»: the layers' numbers on the rail are sliders for the keyboard. The ring goes on the round number,
+   not on the button around it (a larger touch target). Same reasoning as the layer rows: :focus-visible. */
+.di-espacio-number { outline: none; }
+.di-espacio-number:focus-visible > span:first-child {
+  outline: 2px solid rgb(154, 15, 249);
+  outline-offset: 2px;
+}
+.di-espacio-eye { outline: none; }
+.di-espacio-eye:focus-visible {
+  outline: 2px solid rgb(154, 15, 249);
+  outline-offset: -2px;
+}
+
 /* App root height.
    Standalone PWA: static 100vh — dvh fluctuates there (Bug A) and position:fixed breaks
    after backgrounding (Bug B): do not change it.

@@ -92,6 +92,11 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'SET_HANDHELD_INTENSITY', action: { type: 'SET_HANDHELD_INTENSITY', payload: 'high' } },
 	{ label: 'SET_ORBIT_VIEW', action: { type: 'SET_ORBIT_VIEW', payload: { azimuth: 0.4, elevation: -0.1, panX: 30, panY: -12 } } },
 	{ label: 'SET_POINT_OF_INTEREST', action: { type: 'SET_POINT_OF_INTEREST', payload: { x: 1, y: 2, z: -150 } } },
+	// «Espacio»: a layer's depth position
+	{ label: 'SET_LAYER_POSITION', action: { type: 'SET_LAYER_POSITION', payload: { layerIndex: 2, position: 6.5 } } },
+	{ label: 'COMMIT_LAYER_POSITIONS', setup: [{ type: 'SET_LAYER_POSITION', payload: { layerIndex: 2, position: 6.5 } }], action: { type: 'COMMIT_LAYER_POSITIONS' } },
+	{ label: 'RESET_LAYER_POSITION', setup: [{ type: 'SET_LAYER_POSITION', payload: { layerIndex: 2, position: 6.5 } }, { type: 'COMMIT_LAYER_POSITIONS' }], action: { type: 'RESET_LAYER_POSITION', payload: 2 } },
+	{ label: 'RESET_LAYER_POSITIONS', setup: [{ type: 'SET_LAYER_POSITION', payload: { layerIndex: 1, position: 1.5 } }, { type: 'COMMIT_LAYER_POSITIONS' }], action: { type: 'RESET_LAYER_POSITIONS' } },
 	{ label: 'CLEAR_POINT_OF_INTEREST', setup: [{ type: 'SET_POINT_OF_INTEREST', payload: { x: 1, y: 2, z: -150 } }], action: { type: 'CLEAR_POINT_OF_INTEREST' } },
 	// DRAW view
 	{ label: 'SET_DRAWING_ZOOM', action: { type: 'SET_DRAWING_ZOOM', payload: { zoom: 2, pan: { x: 10, y: 20 } } } },

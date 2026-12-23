@@ -583,6 +583,22 @@ export const es: Dictionary = {
 	'layers.discoveryTooltip.title': 'Prueba las capas',
 	'layers.discoveryTooltip.body': 'Cada capa vive en un punto distinto del espacio 3D. Es lo que convierte tu dibujo en un diorama.',
 
+	// «Espacio»: la ventana que coloca las capas en profundidad
+	'espacio.title': 'Espacio',
+	'espacio.open': 'Espacio: coloca cada capa en profundidad',
+	'espacio.close': 'Cerrar Espacio',
+	'espacio.spread': 'Repartir',
+	'espacio.spread.tooltip': 'Devuelve todas las capas a su sitio',
+	'espacio.hint.drag': 'Arrastra una capa',
+	'espacio.hint.reset': 'Doble toque: a su sitio',
+	'espacio.readout': 'Capa {n} · {p}',
+	'espacio.layer.position': 'Posición {p} de 9',
+	'espacio.layer.hidden': 'oculta',
+	'espacio.layer.pinned': 'fijada',
+	'espacio.layer.empty': 'vacía',
+	'espacio.layer.hide': 'Ocultar capa {n}',
+	'espacio.layer.show': 'Mostrar capa {n}',
+
 	// ═══════════════════════════════════════════════
 	// PALETTE
 	// ═══════════════════════════════════════════════
@@ -704,7 +720,7 @@ export const es: Dictionary = {
 	'viewport.centerScene': 'Centrar escena',
 	'viewport.allLayers': 'Todas las capas · {n}',
 	'viewport.cinema.doubleTapHint': 'Doble toque para encuadrar',
-	'viewport.cinema.resetPoi': 'Quitar encuadre',
+	'viewport.cinema.centre': 'Centrar vista',
 	'viewport.cinema.storytellingHint': 'Narrativa sigue su propio recorrido',
 	'viewport.cinema.flatHint': 'Arrastra · pellizca para zoom',
 	'viewport.opening.title': 'Abriendo el dibujo…',

@@ -36,7 +36,7 @@ export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanva
 		if (fx?.particles) {
 			b.globalAlpha = 1;
 			const s = l.scale * g * fit * view.zoom, ox = W / 2 + view.x + (off.x - (cx * l.scale + scene.viewX) * g) * fit * view.zoom, oy = H / 2 + view.y + (off.y - (cy * l.scale + scene.viewY) * g) * fit * view.zoom;
-			fx.particles(b, l.index, (px, py) => ({ x: ox + px * s, y: oy + py * s, scale: s, opacity: l.opacity }));
+			fx.particles(b, l.position ?? l.index, (px, py) => ({ x: ox + px * s, y: oy + py * s, scale: s, opacity: l.opacity }));
 		}
 		// The light comes from where the eye is: the shadow falls away from it, and a little downwards at rest.
 		if (baked.shadow && !first && !scene.dark) {

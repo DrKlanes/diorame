@@ -5,10 +5,12 @@ import { CINEMATIC_DEPTH_MULTIPLIER } from '../components/strata/canvas/cinemati
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { NEAR_CLIP } from '../constants/renderConstants';
 import { VIEWER_PARALLAX } from '../constants/viewerParallax';
+import { depthSpan, depthZ, type LayerPositions } from './layerDepth';
 
 export type ParallaxOptics = { focalLength: number; viewZoomOffset: number; layerSpacingFactor: number; cameraZ: number };
-export type ParallaxLayerIn = { index: number; locked: boolean };
-export type ParallaxLayer = { index: number; locked: boolean; scale: number; opacity: number };
+/** `position`: the layer's depth position («Espacio», utils/layerDepth.ts), only while some layer is moved; absent = its own index. */
+export type ParallaxLayerIn = { index: number; locked: boolean; position?: number };
+export type ParallaxLayer = { index: number; locked: boolean; scale: number; opacity: number; position?: number };
 
 /**
  * The optics a file is shown with in the viewer. CINEMA's separation slider goes down to 0, where every layer
@@ -22,14 +24,14 @@ export function viewerOptics(s: Omit<ParallaxOptics, 'cameraZ'>): Omit<ParallaxO
 }
 
 /** CINEMA's camera Z when it looks at the scene head-on (the centre of Arc, Zoom, Crane and Truck). */
-export function restCameraZ(totalLayers: number, poiZ: number | null): number {
-	const centerZ = poiZ !== null ? poiZ * CINEMATIC_DEPTH_MULTIPLIER : ((totalLayers - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
+export function restCameraZ(totalLayers: number, poiZ: number | null, positions: LayerPositions = null): number {
+	const centerZ = poiZ !== null ? depthZ(positions, poiZ) * CINEMATIC_DEPTH_MULTIPLIER : ((depthSpan(positions, totalLayers) - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
 	return centerZ + 1200;
 }
 
 /** layerScale and layerOpacity as renderLayerBody.ts computes them in CINEMA (no animation); null behind the near clip. */
 export function layerScaleOf(layer: ParallaxLayerIn, o: ParallaxOptics): { scale: number; opacity: number } | null {
-	const baseZ = layer.index * -BASE_DEPTH_STEP * o.layerSpacingFactor;
+	const baseZ = (layer.position ?? layer.index) * -BASE_DEPTH_STEP * o.layerSpacingFactor;
 	const shapeZ = layer.locked ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER;
 	const camZ = layer.locked ? 0 : o.cameraZ + o.viewZoomOffset;
 	const d = o.focalLength + shapeZ - camZ;
@@ -70,7 +72,7 @@ export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: Para
 	const layers: ParallaxLayer[] = [];
 	for (const l of layersIn) {
 		const s = layerScaleOf(l, optics);
-		if (s) layers.push({ index: l.index, locked: l.locked, scale: s.scale, opacity: s.opacity });
+		if (s) layers.push(l.position === undefined ? { index: l.index, locked: l.locked, scale: s.scale, opacity: s.opacity } : { index: l.index, locked: l.locked, scale: s.scale, opacity: s.opacity, position: l.position });
 	}
 	const moving = layers.filter(l => !l.locked).map(l => l.scale);
 	const sMin = moving.length ? Math.min(...moving) : 1, sMax = moving.length ? Math.max(...moving) : 1;
@@ -82,7 +84,7 @@ export function buildParallax(layersIn: readonly ParallaxLayerIn[], optics: Para
 	const pinnedTravel = new Map<number, number>();
 	for (const l of layers) {
 		if (!l.locked) continue;
-		const natural = layerScaleOf({ index: l.index, locked: false }, optics);
+		const natural = layerScaleOf({ index: l.index, locked: false, position: l.position }, optics);
 		pinnedTravel.set(l.index, (natural && natural.scale < s0 ? 1 : -1) * pinnedShare * eMax * spread);
 	}
 	const travel = (layer: ParallaxLayer) => layer.locked ? pinnedTravel.get(layer.index) ?? 0 : eMax * (s0 - layer.scale);

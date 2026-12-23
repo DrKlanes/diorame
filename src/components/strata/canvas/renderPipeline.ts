@@ -4,6 +4,7 @@ import { getOnionGhostZs } from '../../../utils/animationFrames';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { formatDistortOrigin } from '../../../utils/formatGate';
 import { CINEMATIC_DEPTH_MULTIPLIER, computeCinematicTick } from './cinematicCamera';
+import { depthPositions, depthSpan, depthZ } from '../../../utils/layerDepth';
 import type { dofSweepAt } from './dofSweep';
 import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled } from './dofOverPrint';
 import { drawBackground } from './drawBackground';
@@ -77,7 +78,8 @@ function advanceCinema(rc: RenderContext, pfc: PerFrameComputed): void {
 		state.cinematicSpeed ?? 1.0,
 		state.cinematicType,
 		state.camera,
-		state.totalLayers,
+		// «Espacio»: the cameras travel the depth the layers take up, not their count (the same while none is moved).
+		depthSpan(depthPositions(state), state.totalLayers),
 		state.isHandheldEnabled,
 		state.handheldIntensity,
 		pfc.poiX, pfc.poiY, pfc.centerZ,
@@ -139,17 +141,21 @@ export function renderFrame(
 
 	const pSize = isPixelArt ? Math.max(2, state.postProcessing.pixelArtSize || 4) : 1;
 	const currentCamera = isFlat ? flatViewCamera(state) : { ...rc.cameraRef.current };
+	// «Espacio»: the layers' depth positions, for everything in this frame that measures a distance. Null (and every
+	// number below untouched) while no layer is moved, in DRAW and in animation mode.
+	const positions = isCinematic ? depthPositions(state) : null;
+	const poiDepth = positions && state.pointOfInterest ? { ...state.pointOfInterest, z: depthZ(positions, state.pointOfInterest.z) } : state.pointOfInterest;
 	const { viewZoomOffset } = quantizePixelArtCamera(
 		currentCamera,
 		state.viewZoomOffset,
 		isPixelArt && !isFlat, // the flat view's drawing must not jump (fx-in-draw.md §3)
 		isCinematic,
-		state.pointOfInterest,
+		poiDepth,
 		state.currentLayerIndex,
 		state.focalLength,
 		pSize,
 		logicalW,
-		rc.getActiveZ,
+		positions ? (i: number) => depthZ(positions, rc.getActiveZ(i)) : rc.getActiveZ,
 	);
 
 	const effectiveCameraZ = currentCamera.z + (isCinematic ? viewZoomOffset : 0);
@@ -194,7 +200,7 @@ export function renderFrame(
 	const poi = state.pointOfInterest;
 	const poiX = poi ? poi.x : 0;
 	const poiY = poi ? poi.y : 0;
-	const centerZ = poi ? poi.z * CINEMATIC_DEPTH_MULTIPLIER : ((state.totalLayers - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
+	const centerZ = poi ? depthZ(positions, poi.z) * CINEMATIC_DEPTH_MULTIPLIER : ((depthSpan(positions, state.totalLayers) - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
 	const isArcOrOrbit = (state.cinematicType === 'arc' || state.cinematicType === 'orbit') && isCinematic;
 	const dzCenter = isArcOrOrbit ? centerZ - effectiveCameraZ : 0;
 	const arcPivotScale = isArcOrOrbit ? FL / (FL + dzCenter) : 0;

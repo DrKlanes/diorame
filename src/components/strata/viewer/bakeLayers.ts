@@ -9,6 +9,7 @@ import { getLayerBoundingBox } from '../canvas/transformUtils';
 import { layerCanvas, layerIndexOf } from './layerCanvas';
 import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, viewerOptics, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
 import { ORBIT_DISTANCE, headOnFraming, orbitFraming, sanitizeCinemaStage } from '../../../utils/orbitView';
+import { positionOf } from '../../../utils/layerDepth';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
 export type BakedLayer = {
@@ -189,8 +190,14 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	// Saved with CINEMA on screen, every other 3D preset opens on CINEMA's window too, seen head-on
 	// (headOnFraming), and «Plana» on what its own camera showed, as a frame of the drawing (`seen`).
 	const shown = sanitizeCinemaStage(project.cinemaStage), flat = state.cinematicType === 'flat';
-	const restZ = restCameraZ(state.totalLayers, poi ? poi.z : null);
-	const inputs = [...boxes.keys()].map(z => ({ index: layerIndexOf(z), locked: state.locked3DLayers.includes(layerIndexOf(z)) }));
+	// «Espacio»: each layer at its depth position. The viewer always shows the layers as a stack, so it reads them
+	// whenever the file brings them; without them, every number below is what it was.
+	const positions = state.layerPositions;
+	const restZ = restCameraZ(state.totalLayers, poi ? poi.z : null, positions);
+	const inputs = [...boxes.keys()].map(z => {
+		const index = layerIndexOf(z), locked = state.locked3DLayers.includes(index);
+		return positions ? { index, locked, position: positionOf(positions, index) } : { index, locked };
+	});
 	const lens = viewerOptics(state);
 	let orbit = !shown || flat ? null : state.cinematicType === 'orbit' ? orbitFraming({ view: state.orbitView, poi, centerZ: restZ - ORBIT_DISTANCE, ...lens }, shown)
 		: shown.live ? headOnFraming({ x: poi ? poi.x : 0, y: poi ? poi.y : 0, z: restZ }, shown) : null;

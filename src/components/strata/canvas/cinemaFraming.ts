@@ -6,6 +6,7 @@ import { unprojectCinematicPoint, referencePlaneZ } from './unprojectPoint';
 import { pickLayerAtPoint } from './pickLayerAtPoint';
 import { formatDistortOrigin, formatGateShift } from '../../../utils/formatGate';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
+import { depthPositions, depthZ } from '../../../utils/layerDepth';
 import type { DrawnFrameOptics } from './renderContext';
 
 /**
@@ -101,6 +102,9 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 			pivotDY = (idealCamY - optics.pivotPoiY) * optics.arcPivotScale;
 		}
 	}
+	// «Espacio»: a plane is named by its layer-space z (what a point of interest keeps) and stands at the depth of
+	// its position.
+	const positions = depthPositions(state);
 	const unprojectOn = (referenceZ: number) => unprojectCinematicPoint({
 		screenX: pointerX - pivotDX, screenY: pointerY - pivotDY,
 		centerXScreen: cx, centerYScreen: cy,
@@ -108,7 +112,7 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 		focalLength: frameFocalLength,
 		viewZoomOffset: frameViewZoomOffset,
 		layerSpacingFactor: state.layerSpacingFactor,
-		referenceZ,
+		referenceZ: depthZ(positions, referenceZ),
 		viewZoom: 1,
 		// The 3D Formato gate: the render shifts the scene by this, so the un-projection does too.
 		viewPan: formatGateShift(state) ?? { x: 0, y: 0 },
@@ -128,7 +132,7 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 		candidates.push(i);
 	}
 	const dzOf = (i: number) =>
-		(i * -BASE_DEPTH_STEP) * state.layerSpacingFactor * CINEMATIC_DEPTH_MULTIPLIER - effCamZ;
+		depthZ(positions, i * -BASE_DEPTH_STEP) * state.layerSpacingFactor * CINEMATIC_DEPTH_MULTIPLIER - effCamZ;
 	candidates.sort((a, b) => dzOf(a) - dzOf(b));
 
 	const activeLayerZ = (i: number) => i * -BASE_DEPTH_STEP;
@@ -148,7 +152,7 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 		framed = { x: hit.x, y: hit.y };
 		framedZ = hit.z;
 	} else {
-		framedZ = referencePlaneZ(state.totalLayers, (i) => !isLayerEmpty(state, i), BASE_DEPTH_STEP);
+		framedZ = referencePlaneZ(state.totalLayers, (i) => !isLayerEmpty(state, i), BASE_DEPTH_STEP, positions);
 		framed = unprojectOn(framedZ);
 	}
 	return { framed, framedZ };

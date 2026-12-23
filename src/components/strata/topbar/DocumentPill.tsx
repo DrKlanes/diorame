@@ -13,6 +13,7 @@ import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { canOverwriteFiles, getProjectFileLink } from '../../../utils/projectFile';
 import { projectFileStem } from '../../../utils/projectMeta';
 import { ProjectNameButton } from './ProjectNameButton';
+import { canUndo, canRedo } from '../../../state/history';
 
 interface DocumentPillProps { dark: boolean; }
 
@@ -35,8 +36,6 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 		: link ? t('topbar.file.saveAsNew', { file: `${projectFileStem(docName)}.dior` })
 		: t('topbar.file.save');
 
-	const isDrawing = state.mode === 'drawing';
-
 	const handleNew = () => setClearCanvasOpen(true);
 	const handleClearConfirm = () => {
 		// The name first: renaming marks the project dirty and CLEAR_CANVAS resets that, so a new project starts clean.
@@ -46,8 +45,8 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 		setClearCanvasOpen(false);
 	};
 
-	const handleUndo = () => dispatch({ type: 'UNDO' });
-	const handleRedo = () => dispatch({ type: 'REDO' });
+	const handleUndo = () => { if (canUndo(state)) dispatch({ type: 'UNDO' }); };
+	const handleRedo = () => { if (canRedo(state)) dispatch({ type: 'REDO' }); };
 
 	return (
 		<>
@@ -69,14 +68,10 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 
 				<ProjectNameButton dark={dark} />
 
-				{/* Undo / Redo — DRAW only */}
-				{isDrawing && (
-					<>
-						<DiVSep dark={dark} />
-						<DiActionButton name="undo" onClick={handleUndo} dark={dark} tooltip={t('topbar.file.undo')} shortcut="Ctrl+Z" disabled={state.historyIndex <= 0} />
-						<DiActionButton name="redo" onClick={handleRedo} dark={dark} tooltip={t('topbar.file.redo')} shortcut="Ctrl+Shift+Z" disabled={state.historyIndex >= state.history.length - 1} />
-					</>
-				)}
+				{/* Undo / Redo: in CINEMA they cross only layer placements and its Formato frame (state/history.ts) */}
+				<DiVSep dark={dark} />
+				<DiActionButton name="undo" onClick={handleUndo} dark={dark} tooltip={t('topbar.file.undo')} shortcut="Ctrl+Z" disabled={!canUndo(state)} />
+				<DiActionButton name="redo" onClick={handleRedo} dark={dark} tooltip={t('topbar.file.redo')} shortcut="Ctrl+Shift+Z" disabled={!canRedo(state)} />
 			</DiPill>
 
 			<DiSelectorPopover anchorRef={saveMenuRef} open={saveMenuOpen} onClose={() => setSaveMenuOpen(false)} dark={dark} placement="bottom" align="start">

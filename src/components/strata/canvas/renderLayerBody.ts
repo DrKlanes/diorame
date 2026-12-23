@@ -18,6 +18,7 @@ import type { RenderContext, PerFrameComputed } from './renderContext';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
 import { formatGateApplies } from '../../../utils/formatGate';
 import { scenePlaneScale } from '../../../utils/scenePlane';
+import { depthPositions, depthZ } from '../../../utils/layerDepth';
 
 /**
  * ensureCanvas — lazy create + resize. Mirrored from the local helper in
@@ -126,7 +127,10 @@ export function renderLayer(
 	// CINEMA + animation mode + isAnimationFlatZ OFF → real depth, parallax lives.
 	// shapesByZ.get(z) above still uses the real z for shape lookup — only projection changes.
 	const isAnimFlat = currentState.isAnimationMode && (!projCinematic || currentState.isAnimationFlatZ);
-	const baseZ  = isAnimFlat ? 0 : z * currentState.layerSpacingFactor;
+	// «Espacio»: in CINEMA's 3D a layer stands at the depth of its position (zDepth; the same number as z while no
+	// layer is moved). DRAW and the flat view's geometry keep the layer's own plane.
+	const zDepth = depthZ(depthPositions(currentState), z);
+	const baseZ  = isAnimFlat ? 0 : (projCinematic ? zDepth : z) * currentState.layerSpacingFactor;
 	const shapeZ = isAnimFlat ? 0 : ((!projCinematic || isLocked3D) ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER);
 	const camX = isLocked3D ? 0 : currentCamera.x;
 	const camY = isLocked3D ? 0 : currentCamera.y;
@@ -164,7 +168,7 @@ export function renderLayer(
 		? dz
 		: currentState.isAnimationMode
 			? currentCamera.z - effectiveCameraZ
-			: z * currentState.layerSpacingFactor * (flatLocked ? 1 : CINEMATIC_DEPTH_MULTIPLIER) - (flatLocked ? 0 : effectiveCameraZ);
+			: zDepth * currentState.layerSpacingFactor * (flatLocked ? 1 : CINEMATIC_DEPTH_MULTIPLIER) - (flatLocked ? 0 : effectiveCameraZ);
 
 	const layerProjection: LayerProjectionParams = {
 		z,
@@ -221,7 +225,7 @@ export function renderLayer(
 			rc.particles,
 			transformPoint,
 			{
-				z,
+				z: projCinematic ? zDepth : z,
 				intensity: currentState.postProcessing.particles,
 				type: currentState.postProcessing.particleType,
 				size: currentState.postProcessing.particleSize ?? 1,

@@ -9,6 +9,38 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## «Espacio»: cada capa a su profundidad (v3.33.0): lo que queda
+
+Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md §6 «Depth positions».
+
+- **En el Diorama, al llevar capas muy al frente puede asomar una línea del fondo en el borde inferior.** El visor encuadra toda la tinta, y la capa de delante, más grande, llega más abajo que las demás. Ya pasa en `main` con capas vacías en medio (comprobado con la escena de ejemplo y sus capas de delante en 5, 7 y 9). Sin tocar: es el encuadre del visor.
+- **La mesa de verdad, sin probar** (cámara de iPhone, iPad o Android): solo su reparto en números.
+- **«Sin guardar» aunque la capa vuelva a su sitio.** Un arrastre marca el dibujo en cuanto mueve algo; si se suelta donde empezó no queda paso de deshacer, pero el aviso de sin guardar sigue. Decidido así para no añadir una excepción a `tests/isDirty.test.ts`; a revisar si molesta.
+- **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba antes de «Espacio»): guarda una profundidad, no un número de capa. Sin decidir.
+- **En «Plana» las posiciones no mueven el dibujo, pero sí su niebla y su DoF por capa** (leen la profundidad de Cine). Coherente con el contrato; a mirar si confunde.
+- **La ventana tapa parte del lienzo mientras está abierta** (298 px de ancho; a 820 × 1180, más de un tercio): en Dibujar junto a la píldora de capas, en Cine encima de la píldora de vista (decisión final de Moisés, 23 dic 2026). Se cierra con la flecha, con su botón o con la ×. No se puede mover ni encoger.
+- **Sin la lista desplegada fuera del modo animación se pierde:** reordenar arrastrando a cualquier puesto de un gesto (quedan las flechas, de uno en uno), la chincheta de una capa sin elegirla y el paso de capa en capa con las flechas del teclado. Lista completa: `docs/espacio.md`, «Qué ofrecía la lista desplegada». A decidir por Moisés si algo vuelve. (El ojo por capa y la marca de Degradado y Fade ya volvieron, 23 dic 2026.)
+- **El ojo de cada capa en la ventana tiene una zona de toque de 28 × 20 px**, por debajo de los 30 px del resto de botones: el alto lo limita el paso del carril. [POR CONFIRMAR en iPad que se acierta con el dedo.]
+- **El panel de capas ya no recuerda si estaba desplegado** entre visitas: arranca plegado, como la ventana.
+- **Deshacer en Cine se para en el primer paso que no es suyo.** Si después de colocar capas se dibuja un trazo, desde Cine ya no se llega a los pasos de colocar anteriores hasta deshacer el trazo en Dibujar. Es la regla pedida; a mirar si confunde.
+- **Los toques de dos y tres dedos en «Plana» deshacen y rehacen cualquier paso**, no solo los de Cine: es lo que hacían y lo fija una prueba anterior. Las flechas y el teclado sí siguen la regla de Cine también en «Plana».
+- **El aviso de sonner lleva «Close toast» en inglés** como nombre de su botón de cerrar (ya pasaba con todos los avisos; se ve ahora en los de Cine).
+- **Las miniaturas enseñan toda la tinta** (o el marco de Formato): en un dibujo muy extendido cada capa se ve pequeña en su hoja, y un trazo suelto muy lejos encoge todas. No marcan qué parte se está viendo en pantalla.
+- **Diez capas juntas en un extremo:** los números caben y se leen, las hojas se confunden (se distinguen al coger una, que aclara las de delante). A mirar con un dibujo real.
+- **La rueda de Cine, sin confirmar con un trackpad de verdad** (añadido de cierre, 23 dic 2026): comprobada con pasos de rueda enviados por el navegador de pruebas. El pellizco lo probó Moisés ese mismo día y pasa.
+- **En Libre, el pellizco y la rueda van al revés que en el resto** (ya pasaba; medido el 23 dic 2026): separar los dedos y girar la rueda hacia arriba alejan la cámara, y un tercio de gesto recorre toda la gama (`orbitPinchZoomOffset`, `useCanvasWheelZoom`). En Dibujar y, desde este añadido, en los demás presets, separar acerca. Arreglarlo es cambiar un signo y una escala, pero cambia una prueba ya fijada (`orbit/touch2/pinch/*`): decisión de Moisés.
+- **`cinema/forward/touch-is-ignored` (prueba de gestos) sigue en verde y su nombre ya no describe la app entera:** dice lo que hacen los manejadores táctiles del lienzo, que siguen sin hacer nada con un toque en un preset; el pellizco vive en `hooks/useCinemaPinch.ts`. Renombrarla es tocar una prueba ya fijada: decisión de Moisés.
+- **Los deslizadores atenuados de la cámara (Distancia en Narrativa, los tres en Plana) siguen alcanzables con el teclado:** se apagan con opacidad y sin puntero, no con `disabled` (ya pasaba en Plana y en modo animación).
+- **En Libre, cada movimiento de dedo deja en la consola «Unable to preventDefault inside passive event listener»** (ya pasaba): el `preventDefault` de `touchHandlers.ts` no tiene efecto. No rompe nada, porque el lienzo ya lleva `touch-action: none`.
+- **Dos botones para lo mismo en Dibujar** si el panel de capas se pliega y despliega: es un solo botón que cambia de sitio con el panel; en Cine hay otro. Los tres abren y cierran la misma ventana.
+- **Sin atajo de teclado** para abrir la ventana: los dos botones se alcanzan con Tab. Sin decidir.
+- **Partículas con capas muy juntas.** Cada capa pinta las partículas de una franja de un puesto de fondo: dos capas a menos de un puesto comparten franja y esas partículas salen dos veces, más marcadas. Leído en el código en la auditoría (`renderParticles.ts`), sin mirar en pantalla. A decidir si se nota.
+- **En «Plana», elegir otra capa en la ventana cambia un poco el tamaño del dibujo** (~1,5 % por capa): su cámara es la de Dibujar, que hace lo mismo al cambiar de capa.
+- **En modo oscuro, una capa de tinta negra casi no se ve en su hoja:** el fondo de la hoja es el del panel.
+- **Probado por Moisés en el iPad (23 dic 2026): la ventana y el pellizco.** Sin probar en un aparato: la mesa con cámara y la rueda con un trackpad.
+
+---
+
 ## Miniaturas de Recientes (v3.31.42 → v3.31.61): lo que queda
 
 - **iPad: cerrado quitando «Recientes» (v3.31.61, decisión de Moisés del 19 dic 2026).** Tras v3.31.42 el iPad volvió a enseñar miniaturas de otro dibujo, y tocar una tarjeta solo llevaba a Archivos para elegir el dibujo a ciegas. Ya no hay Recientes donde una tarjeta no puede reabrir su archivo (`recentsAvailable`: sin File System Access, o sea iPad, iPhone, Safari y Firefox; Chrome y Edge lo conservan, también Chrome en Android desde la 132), y la lista vieja se borra. Causa del nuevo cruce **sin medir** (no hizo falta): candidatas, las tarjetas cruzadas antes de v3.31.42 que se migraron tal cual, y que sin handle Recientes agrupa por `projectId` («Guardar como» lo conserva) y un archivo sin miniatura hereda la de la tarjeta anterior (`findSame` / `recordRecent`). Si Recientes vuelve a un navegador sin handles, medir esto antes.

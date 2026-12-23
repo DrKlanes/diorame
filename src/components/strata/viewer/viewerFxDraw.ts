@@ -22,8 +22,8 @@ const GRUNGE_STEP_MS = 350, WIGGLE_STEP_MS = 250, PARTICLES_FRAME_MS = 30, EDITO
 export type FrameFx = {
 	/** Shift of a layer, device px. */
 	wiggle: ((layerIndex: number) => { x: number; y: number }) | null;
-	/** Paints the particles that float at a layer's depth, with that layer's projection. */
-	particles: ((ctx: CanvasRenderingContext2D, layerIndex: number, project: (x: number, y: number) => { x: number; y: number; scale: number; opacity: number }) => void) | null;
+	/** Paints the particles that float at a layer's depth (its position: its index while none is moved), with that layer's projection. */
+	particles: ((ctx: CanvasRenderingContext2D, position: number, project: (x: number, y: number) => { x: number; y: number; scale: number; opacity: number }) => void) | null;
 };
 
 export function createViewerFxRuntime(onAsset: () => void) {
@@ -63,7 +63,7 @@ export function createViewerFxRuntime(onAsset: () => void) {
 					if (p.y > 1000) p.y -= 2000; else if (p.y < -1000) p.y += 2000;
 				}
 				lastParticles = now;
-				paint = (ctx, layerIndex, project) => { renderParticles(ctx, list, project, { z: layerIndex * -BASE_DEPTH_STEP, intensity: opts.intensity, type: opts.type, size: opts.size }); };
+				paint = (ctx, position, project) => { renderParticles(ctx, list, project, { z: position * -BASE_DEPTH_STEP, intensity: opts.intensity, type: opts.type, size: opts.size }); };
 			}
 			return {
 				wiggle: !wiggles ? null : layerIndex => { shapeWiggle(`layer-${layerIndex}`, wiggleFrame, WIGGLE_AMOUNT, 1, false, 1, shift, true); return shift; },

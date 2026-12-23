@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import {
 	DndContext,
 	DragEndEvent,
@@ -22,11 +22,10 @@ import { useLayersDiscoveryTooltip } from '../../../hooks/useLayersDiscoveryTool
 import { useMergeLayerDown } from '../../../hooks/useMergeLayerDown';
 import { canAddImage } from '../../../state/images';
 import { AdjustImageButton, ImportImageButton } from './ImportImageButton';
+import { setEspacioOpen, useEspacioOpen } from '../../../hooks/useEspacioOpen';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
-
-const STORAGE_KEY = 'diorame-layers-expanded';
 
 const HSep = ({ dark }: { dark: boolean }) => (
 	<div style={{
@@ -42,10 +41,12 @@ export function LayersPanel() {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
 	const { t } = useTranslation();
-	const [isExpanded, setIsExpanded] = useState(() => {
-		try { return localStorage.getItem(STORAGE_KEY) === 'true'; }
-		catch { return false; }
-	});
+	// Unfolded, the layer panel is «Espacio» (espacio/EspacioPanel.tsx, mounted by ControlsV2 beside this pill): the
+	// same open/closed as CINEMA's window. The list below is what it unfolds into in animation mode, where layers are
+	// frames and have no depth to stand in.
+	const isOpen = useEspacioOpen();
+	const isExpanded = isOpen && state.isAnimationMode;
+	const showsEspacio = isOpen && !state.isAnimationMode;
 	const anchorRef = useRef<HTMLDivElement>(null);
 	const { isOpen: tooltipOpen, dismiss: dismissTooltip } = useLayersDiscoveryTooltip();
 	const { canMerge, mergeDown } = useMergeLayerDown();
@@ -74,11 +75,7 @@ export function LayersPanel() {
 	// The active layer's top picture: the panel's «Remove background and trim» works on it.
 	const activeImage = isPlaybackLocked ? undefined : state.shapes.filter(s => s.type === 'image' && s.zIndex === currentZIndex).pop()?.id;
 
-	const toggle = (expanded: boolean) => {
-		setIsExpanded(expanded);
-		try { localStorage.setItem(STORAGE_KEY, String(expanded)); }
-		catch {}
-	};
+	const toggle = setEspacioOpen;
 
 	const mutedColor = dk(dark, T.muted, T.textDarkMuted) as string;
 	const borderColor = dk(dark, T.border, T.borderDark) as string;
@@ -120,10 +117,11 @@ export function LayersPanel() {
 						</span>
 					</div>
 					<HSep dark={dark} />
-					{/* Chevron expand — top position */}
-					<DiActionButton name="chevron-left"
-						onClick={() => toggle(true)}
-						dark={dark} tooltip={t('layers.panel.expand')} disabled={isPlaybackLocked} />
+					{/* Chevron expand — top position. It points at where the panel goes. */}
+					<DiActionButton name={showsEspacio ? 'chevron-right' : 'chevron-left'}
+						onClick={() => toggle(!showsEspacio)}
+						dark={dark} active={showsEspacio}
+						tooltip={t(showsEspacio ? 'layers.panel.collapse' : 'layers.panel.expand')} disabled={isPlaybackLocked} />
 					<HSep dark={dark} />
 					<DiActionButton
 						name={isCurrentHidden ? 'eye-off' : 'eye'}
@@ -156,7 +154,8 @@ export function LayersPanel() {
 					<ImportImageButton dark={dark} disabled={!canImport} />
 					<AdjustImageButton dark={dark} shapeId={activeImage} />
 				</DiPill>
-				<LayerDotsRail inline />
+				{/* The dots are the folded panel's quick view of the layers: with the window open it shows them, and takes their room. */}
+				{!showsEspacio && <LayerDotsRail inline />}
 			</div>
 			<LayersDiscoveryTooltip anchorRef={anchorRef} open={tooltipOpen} dark={dark} onDismiss={dismissTooltip} />
 			</>
@@ -261,7 +260,8 @@ export function LayersPanel() {
 							gap: 1,
 							borderLeft: `1px solid ${borderColor}`,
 							paddingLeft: 6,
-							maxHeight: 'calc(var(--app-h, 100vh) - 540px)',
+							// 584 = the panel's 420 plus everything in it but this list (header, the two rows under it, gaps).
+							maxHeight: 'calc(var(--app-h, 100vh) - 584px)',
 							overflowY: 'auto',
 						}}>
 						<DndContext
@@ -295,8 +295,6 @@ export function LayersPanel() {
 					display: 'flex',
 					gap: 2,
 					justifyContent: 'flex-end',
-					borderTop: `1px solid ${borderColor}`,
-					paddingTop: 6,
 					flexShrink: 0,
 				}}>
 					<AdjustImageButton dark={dark} shapeId={activeImage} />
