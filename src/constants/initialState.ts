@@ -31,6 +31,7 @@ export const initialState: AppState = {
 	drawingZoom: 1,
 	drawingPan: { x: 0, y: 0 },
 	flatFrameView: null,
+	gateView: null,
 	flatCamera: null,
 	isDarkMode: false,
 	layerSpacingFactor: 1.0,

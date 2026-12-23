@@ -15,7 +15,7 @@ import { toggleAnimationMode, setAnimationPlaying, setAnimationFramerate, setAni
 import { startTextSession, updateTextSession, commitTextSession, cancelTextSession } from './textSession';
 import { addShape, addShapes, addQuickShape, perfectQuickShapeShapes } from './shapes';
 import { setMode, updateCamera, setOrbitView, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
-import { setDrawingZoom, resetDrawingView, setFlatFrameView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
+import { setDrawingZoom, resetDrawingView, setFlatFrameView, setGateView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
 import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
 import { setLayerPosition, commitLayerPositions, resetLayerPosition, resetLayerPositions } from './layerPositions';
@@ -53,6 +53,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'COMMIT_PALETTE_GRADIENT': return commitPaletteGradient(state);
 		case 'RESET_DRAWING_VIEW': return resetDrawingView(state);
 		case 'SET_FLAT_FRAME_VIEW': return setFlatFrameView(state, action);
+		case 'SET_GATE_VIEW': return setGateView(state, action);
 		case 'SET_FORMAT': return setFormat(state, action);
 		case 'COMMIT_FORMAT_EDIT': return commitFormatEdit(state, action);
 		case 'SET_VIEWPORT_SIZE': return setViewportSize(state, action);

@@ -9,8 +9,9 @@ import { leaveFlatFrame } from './drawView';
 
 export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MODE' }>): AppState {
 	playSound('modeSwitch');
-	// DRAW and CINEMA have a frame each: `format` is always the one of the mode on screen.
-	const swap = action.payload !== state.mode ? { format: state.otherFormat, otherFormat: state.format } : {};
+	// DRAW and CINEMA have a frame each: `format` is always the one of the mode on screen. Where CINEMA had to place its
+	// own (`gateView`) stays in CINEMA: DRAW finds its zoom and pan as they were left.
+	const swap = action.payload !== state.mode ? { format: state.otherFormat, otherFormat: state.format, gateView: null } : {};
 	return leaveFlatFrame({ ...state, ...swap, mode: action.payload });
 }
 

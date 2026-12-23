@@ -328,6 +328,8 @@ export interface AppState {
   // Plana with a Formato frame: DRAW's view, kept while drawingZoom / drawingPan are Plana's own camera inside
   // the fixed frame (utils/formatGate.ts). Null otherwise. Never saved, never dirty: leaving Plana puts it back.
   flatFrameView: { zoom: number; pan: { x: number; y: number } } | null;
+  // CINEMA with a frame that DRAW's view does not show whole: the view that places the frame there, so DRAW's own is never touched (session only)
+  gateView: { zoom: number; pan: { x: number; y: number } } | null;
   flatCamera: { zoom: number; pan: { x: number; y: number } } | null; // Plana's camera left on leaving it, found again on return (session only)
   isDarkMode: boolean;    // Dark paper mode
   layerSpacingFactor: number; // Z-spacing multiplier for layers in VIEW mode (0.5 to 2.0, default 1.0)
