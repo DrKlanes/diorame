@@ -7,7 +7,7 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** 4 (enseñarla en el PC y parar). Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Fase en curso:** 4, enseñada y parada: se espera a lo que diga Moisés. Después, fase 5 (sus ajustes y el cierre). Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
 - **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2». Diorama y mesa: «Cómo se comprobó la fase 3».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
@@ -160,6 +160,15 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Sin probar:** la mesa con cámara de verdad.
 
 ### Fase 4 · Enseñarla en el PC y parar
+- [x] Una sola versión, en el servidor local (`npm run dev -- --open false`, `localhost:3000`).
+- [x] Lista corta de qué probar, en el mensaje a Moisés.
+- [x] Saber si se puede abrir en el iPad por la red de casa sin publicar: sí, pero solo por `https` (ver abajo).
+- [ ] Esperar su veredicto. **No se sigue sin él.**
+
+#### El iPad por la red de casa
+- **Por `http` y la IP del PC no funciona** (probado con un navegador de pruebas y un nombre que no es `localhost`): fuera de `localhost` el navegador no da `crypto.randomUUID` sin conexión segura, y la app ni empieza a dibujar («crypto.randomUUID is not a function»). Vale igual para `npm run dev -- --host`.
+- **Por `https` con un certificado hecho en el PC sí** (misma prueba: empezar, un trazo, abrir Espacio, mover una capa, Cine y Diorama, sin errores de la app). Se sirve la carpeta `build` tal cual, sin el trabajador de servicio, para que cada recarga traiga lo último. El servidor y el certificado son temporales y viven fuera del repo.
+- **Sin probar en un iPad de verdad.** Safari avisará de que el certificado no es de confianza y habrá que aceptarlo una vez; Windows preguntará si deja pasar a Node por el cortafuegos.
 
 ### Fase 5 · Cierre, después de los ajustes
 
