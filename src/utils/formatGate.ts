@@ -14,17 +14,22 @@ import type { AppState } from '../types/strataTypes';
 // navigation handlers work unchanged on the gate canvas and renderFrame adds no shift. Zoom and drag move the picture
 // inside a fixed frame; leaving Plana gives DRAW its view back (state/drawView.ts). The exports read what the camera
 // shows in the frame as a frame of the drawing (`flatExportState`), so every Plana export path works as before.
+//
+// DRAW's view may not show the frame whole (zoomed in on a detail, panned away): CINEMA then places it with a view of its
+// own, `gateView`, and never writes DRAW's: going back to DRAW finds the zoom and pan it was left with.
 
 type View = { zoom: number; pan: { x: number; y: number } };
 type GateState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'>
-	& { flatFrameView?: AppState['flatFrameView'] };
+	& { flatFrameView?: AppState['flatFrameView']; gateView?: AppState['gateView'] };
 
 /** The gate applies in CINEMA with a frame: the 3D presets always, Plana once it holds DRAW's view. */
 export const formatGateApplies = (state: Pick<AppState, 'mode' | 'cinematicType' | 'format'> & { flatFrameView?: AppState['flatFrameView'] }): boolean =>
 	state.mode === 'cinematic' && !!state.format && (!isFlatView(state) || !!state.flatFrameView);
 
-/** The DRAW view that places the frame on screen: DRAW's own, kept in Plana; drawingZoom / drawingPan elsewhere. */
+/** The view that places the frame on screen: `gateView` when CINEMA needed one, else DRAW's (kept in Plana; drawingZoom /
+ *  drawingPan elsewhere). */
 export function frameViewOf(state: GateState): View {
+	if (state.gateView) return state.gateView;
 	if (isFlatView(state) && state.flatFrameView) return state.flatFrameView;
 	return { zoom: state.drawingZoom || 1, pan: state.drawingPan || { x: 0, y: 0 } };
 }
@@ -44,15 +49,15 @@ export function formatGateShift(state: GateState): { x: number; y: number } | nu
 	return f ? { x: -(f.x + f.w / 2), y: -(f.y + f.h / 2) } : null;
 }
 
-/** Plana's camera that shows in the gate exactly what DRAW's `view` shows in the frame (entering Plana, «Centrar vista»). */
+/** Plana's camera that shows in the gate exactly what `view` shows in the frame (entering Plana, «Centrar vista»). */
 export function flatGateCamera(state: GateState, view: View): View {
-	const f = frameOnStage({ ...state, flatFrameView: view })!;
+	const f = frameOnStage({ ...state, gateView: view })!;
 	return { zoom: view.zoom, pan: { x: view.pan.x - (f.x + f.w / 2), y: view.pan.y - (f.y + f.h / 2) } };
 }
 
 /** `view`, or the fit that brings the frame whole inside the stage when it is not (gateStageFit). */
 export function stageFitView(state: GateState, view: View, stage: { w: number; h: number }): View {
-	const f = frameOnStage({ ...state, flatFrameView: view });
+	const f = frameOnStage({ ...state, gateView: view });
 	if (!f || !state.format) return view;
 	const x = stage.w / 2 + f.x, y = stage.h / 2 + f.y;
 	if (x >= 0 && y >= 0 && x + f.w <= stage.w && y + f.h <= stage.h) return view;
@@ -69,11 +74,11 @@ export function flatExportState<S extends GateState>(state: S): S {
 	const z = state.drawingZoom || 1;
 	const p = state.drawingPan || { x: 0, y: 0 };
 	const seen = { x: (-f.w / 2 - p.x) / z, y: (-f.h / 2 - p.y) / z, w: f.w / z, h: f.h / z };
-	return { ...state, flatFrameView: null, format: { ...state.format, rect: toFramePlane(seen, flatViewCamera(state).z, state.isAnimationMode) } };
+	return { ...state, flatFrameView: null, gateView: null, format: { ...state.format, rect: toFramePlane(seen, flatViewCamera(state).z, state.isAnimationMode) } };
 }
 
 /**
- * The DRAW view that brings the frame inside the stage (the «Ajustar a la vista» / «Centrar vista» fit), or null when the
+ * The view that brings the frame inside the stage (the «Ajustar a la vista» / «Centrar vista» fit), or null when the
  * gate does not apply or the frame is already whole on the stage. DRAW's zoom and pan are navigation: zoomed in to draw a
  * detail, the frame can be larger than the screen or off it, and in 3D that would be a huge canvas or no picture at all.
  */
