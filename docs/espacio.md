@@ -7,7 +7,7 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** cierre. Moisés dio luz verde a «Espacio» tal como está (23 dic 2026) y pidió un añadido: pellizcar en Cine cambia la distancia de la cámara (apartado «Añadido de cierre», más abajo). Hecho y subido. **No se fusiona ni se publica desde aquí:** lo revisa otra sesión y la publicación se hace allí. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Fase en curso:** cierre. Moisés dio luz verde a «Espacio» tal como está (23 dic 2026) y pidió un añadido: pellizcar en Cine cambia la distancia de la cámara (apartado «Añadido de cierre», más abajo). Hecho, subido y probado por Moisés («pasa perfecto»). **No se fusiona ni se publica desde aquí:** lo revisa otra sesión y la publicación se hace allí. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
 - **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2». Diorama y mesa: «Cómo se comprobó la fase 3».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
@@ -222,7 +222,7 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - [x] Rueda y trackpad, igual, en los mismos presets.
 - [x] Narrativa: la Distancia, atenuada y sin tocar (decisión de Moisés al probarlo: ahí el valor se movía y la imagen no).
 - [x] Pruebas nuevas (`tests/cinemaDistance.test.ts`, dos en `e2e/cinema.spec.ts`); ninguna anterior tocada.
-- [ ] Probarlo en un iPad y con un trackpad de verdad (Moisés).
+- [x] Probado por Moisés (23 dic 2026): «testado, pasa perfecto». Con un trackpad de verdad, sin confirmar.
 
 **Decisiones propias de este añadido:**
 
