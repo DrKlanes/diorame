@@ -1,5 +1,6 @@
 import { useEffect, type Dispatch, type MutableRefObject, type RefObject } from 'react';
 import type { AppState } from '../types/strataTypes';
+import { clampDistance, distanceReach } from '../utils/cinemaLens';
 import { isFlatView } from '../utils/flatView';
 import type { Action } from '../types/strataActions';
 import type { DrawnFrameOptics } from '../components/strata/canvas/renderContext';
@@ -29,7 +30,7 @@ export function useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, 
 			if (takesDistanceGesture(state)) {
 				e.preventDefault();
 				const offset = askedDistance ?? stateRef.current.viewZoomOffset;
-				const next = distanceForScale(offset, viewDepth({ ...stateRef.current, viewZoomOffset: offset }, drawnFrameRef.current), wheelScale(e));
+				const next = distanceForScale(offset, viewDepth({ ...stateRef.current, viewZoomOffset: offset }, drawnFrameRef.current), wheelScale(e), stateRef.current.focalLength);
 				if (next !== offset) {
 					askedDistance = next;
 					dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: next });
@@ -44,7 +45,8 @@ export function useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, 
 			// Handle Orbit (Free View) mode zoom differently
 			if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
 				const zoomStep = e.deltaY > 0 ? 100 : -100; // Move camera closer/farther
-				const newOffset = Math.min(Math.max(state.viewZoomOffset + zoomStep, -5000), 2000);
+				const { focalLength } = stateRef.current;
+				const newOffset = clampDistance(state.viewZoomOffset + zoomStep * distanceReach(focalLength), focalLength);
 				dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: newOffset });
 				return;
 			}

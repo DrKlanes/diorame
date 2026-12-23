@@ -45,7 +45,7 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 
 			// In Orbit mode with middle button, use vertical movement for zoom
 			if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
-				dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: orbitDragZoomOffset(gestureRef.current.startZoom, dy) });
+				dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: orbitDragZoomOffset(gestureRef.current.startZoom, dy, state.focalLength) });
 				return;
 			}
 
