@@ -8,8 +8,8 @@
 //   await __inkHash({ scene, ... })       SHA-256 of a frame (same frame, same result; off = the stroke of always)
 //   __inkHide()
 //
-// Options: scene 'tinta-gorda' | 'trama-fina' | 'tinta-600' | 'tinta-2000' | a URL; type (cinematicType, 'flat');
-// on (true), force (2.5), rate (12), t (seconds), zoom (1), pan, layer (0), scale (1), w, h, dark, fx (other FX on),
+// Options: scene 'tinta-gorda' | 'trama-fina' | 'muestra' | 'tinta-600' | 'tinta-2000' | a URL; type (cinematicType, 'flat');
+// on (true), force (1.9), mark (0.65), rate (12), t (seconds), zoom (1), pan, layer (0), scale (1), w, h, dark, fx (other FX on),
 // camera (3D presets), exportFrame is not here: loops are checked through the real exports.
 (() => {
 	const sha = async (px) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', px))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -38,7 +38,7 @@
 		...st, mode: 'cinematic', cinematicType: o.type ?? 'flat', fxMasterEnabled: true, isDarkMode: !!o.dark,
 		currentLayerIndex: o.layer ?? 0, drawingZoom: o.zoom ?? 1, drawingPan: o.pan ?? { x: 0, y: 0 }, isOnionSkinEnabled: false,
 		postProcessingEnabled: { ...Object.fromEntries(Object.keys(st.postProcessingEnabled).map(k => [k, false])), ...(o.fx ?? {}), livingInk: o.on ?? true },
-		postProcessing: { ...st.postProcessing, ...(o.pp ?? {}), livingInk: o.force ?? 2.5, livingInkRate: o.rate ?? 12 },
+		postProcessing: { ...st.postProcessing, ...(o.pp ?? {}), livingInk: o.force ?? 1.9, livingInkRate: o.rate ?? 12, livingInkMark: o.mark ?? 0.65 },
 		...(o.state ?? {}),
 	});
 	const optsOf = (st, o) => {
@@ -66,6 +66,9 @@
 		const st = stateOf(await load(C, o.scene ?? 'tinta-gorda'), o);
 		return D.renderSnapshot(optsOf(st, o), o.scale ?? 1).canvas;
 	};
+
+	// The frame's own canvas, for a page that lays it out itself (compare.html).
+	window.__inkFrame = frame;
 
 	window.__inkShow = async (o = {}) => {
 		const src = await frame(o);

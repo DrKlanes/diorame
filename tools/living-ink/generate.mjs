@@ -11,9 +11,9 @@ const tmp = join(outDir, '.scene.mjs');
 
 mkdirSync(outDir, { recursive: true });
 await build({ entryPoints: [join(here, 'scene.ts')], bundle: true, format: 'esm', platform: 'node', outfile: tmp, logLevel: 'warning' });
-const { thickScene, hatchScene, loadScene } = await import(pathToFileURL(tmp).href);
+const { thickScene, hatchScene, loadScene, sampleScene } = await import(pathToFileURL(tmp).href);
 
-for (const { name, data } of [thickScene(), hatchScene(), loadScene(600), loadScene(2000)]) {
+for (const { name, data } of [thickScene(), hatchScene(), sampleScene(), loadScene(600), loadScene(2000)]) {
 	const file = join(outDir, `${name}.dior`);
 	writeFileSync(file, JSON.stringify(data));
 	const pts = data.shapes.reduce((a, s) => a + s.points.length, 0);

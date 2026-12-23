@@ -17,9 +17,9 @@ const rng = (seed: number) => () => {
 const round = (pts: P[]) => pts.map(p => ({ x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 }));
 
 let count = 0;
-const ink = (original: P[], thickness: number, layer: number, color: string) => {
+const ink = (original: P[], thickness: number, layer: number, color: string, seed?: number) => {
 	const spine = round(original);
-	const inkSeed = inkSeedFor(spine);
+	const inkSeed = seed ?? inkSeedFor(spine);
 	return {
 		id: `ink-${count++}`,
 		points: round(generateInkStroke(spine, thickness, inkSeed)),
@@ -91,6 +91,28 @@ export function thickScene() {
 		ink(curve(t => ({ x: -470 + 320 * t, y: 190 + 26 * Math.sin(t * 14) }), 0, 1), 13, 2, b),
 	];
 	return file('tinta-gorda', shapes, 3, { layerRenderModes: { 0: 'grad' } });
+}
+
+// The drawing of the sample Moisés approved (muestra-sin-grano.html): its strokes, its curve through them, its seeds
+// and its thickness, moved to the centre of the app's sheet (the sample's canvas is 680 × 300). compare.html puts the
+// app and the sample side by side on it.
+const SAMPLE_DOG: number[][][] = [[[262,92],[275,55],[300,30],[350,22],[395,28],[425,60],[440,100]],[[440,100],[470,112],[505,140],[535,168]],[[262,92],[240,130],[225,175],[238,205],[275,200],[300,180],[308,130],[306,80]],[[306,80],[320,150],[350,195],[400,228],[455,245],[510,240],[535,205],[535,168]],[[372,98],[373,130]],[[395,98],[399,130]],[[530,168],[495,175],[475,205],[474,240]],[[240,130],[180,132],[115,152],[90,172],[86,220],[100,285]],[[134,285],[136,240],[200,246],[262,226],[272,285]],[[350,197],[348,240],[354,285]]];
+const sampleHash = (n: number) => { n = (n + 0x9e3779b9) | 0; n = Math.imul(n ^ (n >>> 16), 0x85ebca6b); n = Math.imul(n ^ (n >>> 13), 0xc2b2ae35); return (n ^ (n >>> 16)) >>> 0; };
+const sampleCurve = (k: number[][]): P[] => {
+	const o: number[][] = [];
+	for (let i = 0; i < k.length - 1; i++) {
+		const a = k[Math.max(0, i - 1)], b = k[i], c = k[i + 1], d = k[Math.min(k.length - 1, i + 2)];
+		for (let j = 0; j < 8; j++) {
+			const t = j / 8, f = (m: number) => .5 * (2 * b[m] + (c[m] - a[m]) * t + (2 * a[m] - 5 * b[m] + 4 * c[m] - d[m]) * t * t + (3 * b[m] - a[m] - 3 * c[m] + d[m]) * t * t * t);
+			o.push([f(0), f(1)]);
+		}
+	}
+	o.push(k[k.length - 1]);
+	return o.map(p => ({ x: p[0] - 340, y: p[1] - 150 }));
+};
+export function sampleScene(thickness = 8) {
+	count = 0;
+	return file('muestra', SAMPLE_DOG.map((k, i) => ink(sampleCurve(k), thickness, 0, '#222222', sampleHash(i * 91 + 7))), 1);
 }
 
 /** A fine hatch: two fields of thin parallel strokes crossed, with a few medium contours on top. */

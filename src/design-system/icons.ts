@@ -60,6 +60,8 @@ export const ICONS: Record<string, string> = {
 		`<path d="M4 8C6 7 7 9.5 9 9C11 8.5 11 6 13 6.5C15 7 15 9.5 17 9C19 8.5 20 7 21 8M4 14C5.5 13 7 16 9 15C11 14 11 12 13 12.5C15 13 16 15.5 18 15C19.5 14.5 20.5 13 21 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
 	'fx-wiggle':
 		`<path d="M3 12C4.5 9 6 15 7.5 12C9 9 10.5 15 12 12C13.5 9 15 15 16.5 12C18 9 19.5 15 21 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+	'fx-living-ink':
+		`<path d="M3 12C3 9.6 5 8.6 7.5 8.6C10 8.6 11 10.6 13 11.25L13 12.75C11 13.4 10 15.4 7.5 15.4C5 15.4 3 14.4 3 12Z" fill="currentColor" stroke="none"/><path d="M13 12H20.5M17.5 8.5L21 12L17.5 15.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 	'fx-grunge':
 		`<path d="M5 6L7 9M9 5L8 8M12 4L11 7M15 5L14 8M18 6L16 9M6 13L4 16M8 11L6 14M11 10L10 13M14 11L13 14M17 12L15 15M19 10L17 13M7 18L9 15M12 19L13 16M16 18L17 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
 	'fx-particles':
@@ -418,7 +420,7 @@ export const ICONS: Record<string, string> = {
 export const ICON_SECTIONS: Record<string, string[]> = {
 	'Navigation & Global': ['draw-mode', 'view-mode', 'hide-ui', 'sun', 'moon', 'chevron-left', 'chevron-right', 'chevron-up', 'chevron-down'],
 	'Export':              ['snapshot', 'record'],
-	'FX':                  ['fx-grain', 'fx-vignette', 'fx-chroma', 'fx-fog', 'fx-glow', 'fx-riso', 'fx-super-riso', 'fx-distortion', 'fx-wiggle', 'fx-grunge', 'fx-particles', 'fx-dof', 'fx-pixel'],
+	'FX':                  ['fx-grain', 'fx-vignette', 'fx-chroma', 'fx-fog', 'fx-glow', 'fx-riso', 'fx-super-riso', 'fx-distortion', 'fx-wiggle', 'fx-living-ink', 'fx-grunge', 'fx-particles', 'fx-dof', 'fx-pixel'],
 	'Camera Presets':      ['cam-flat', 'cam-forward', 'cam-spiral', 'cam-yoyo', 'cam-pulse', 'cam-twist', 'cam-arc', 'cam-crane', 'cam-truck', 'cam-orbit', 'cam-zoom', 'cam-storytelling'],
 	'Camera Controls':     ['ctrl-speed', 'ctrl-handshake', 'ctrl-handshake-off', 'ctrl-focal', 'ctrl-distance', 'ctrl-spacing', 'ctrl-dof-free', 'ctrl-dof-lock'],
 	'Drawing Tools':       ['brush', 'eraser', 'blob', 'text', 'move', 'symmetry', 'smooth', 'organic', 'draw-behind', 'draw-inside', 'rotate', 'pen', 'line-tapered', 'line-uniform', 'line-ink'],

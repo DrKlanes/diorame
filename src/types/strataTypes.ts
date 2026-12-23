@@ -173,6 +173,7 @@ export type PostProcessingSettings = {
     grungeIntensity: number; // 0 (Subtle), 0.5 (Medium), 1 (Intense)
     livingInk: number;  // «Tinta viva»: force, 0.5 to 3.5 (canvas/livingInkFrame.ts)
     livingInkRate: number; // «Tinta viva»: steps per second, 12 or 4; 0 = continuous
+    livingInkMark: number; // «Tamaño de la mancha»: 1 = the length of the marks an Ink stroke is drawn with
     superRiso: SuperRisoSettings;
 };
 

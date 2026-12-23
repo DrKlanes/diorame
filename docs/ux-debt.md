@@ -11,11 +11,14 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## «Tinta viva» (rama `tinta-viva`, sin publicar): lo que queda
 
-Fase 1 de 5 cerrada: el motor, sin interfaz. Contrato, decisiones y números en `docs/tinta-viva.md`.
+Fases 1 y 2 de 5 cerradas: el motor y la fila del panel. Contrato, decisiones y números en `docs/tinta-viva.md`.
 
-- **Sin fila en el panel de FX todavía** (fase 2). El efecto solo se enciende desde un archivo o desde `tools/living-ink`.
-- **Exportaciones a medio hacer** (fase 3). El vídeo y «Grabar toma» ya reciben el reloj del fotograma; GIF y secuencia PNG pintan cada fotograma con el reloj a cero, y el PNG de «Alta calidad» también: con el efecto encendido saldrían con la tinta parada en el instante cero. Los bucles están probados con las cuentas, no con fotogramas exportados.
-- **Sin el veredicto de Moisés** (fase 4): ni el movimiento, ni la fuerza por defecto, ni el umbral de lo fino (2,5 a 5 px en pantalla).
+- **Exportaciones a medio hacer** (fase 3). El vídeo y «Grabar toma» ya reciben el reloj del fotograma; GIF y secuencia PNG pintan cada fotograma con el reloj a cero, y el PNG de «Alta calidad» también: con el efecto encendido saldrían con la tinta parada en el instante cero.
+- **Sin el veredicto de Moisés** sobre el trazo liso (con el efecto encendido el grano desaparece; comparado con su muestra en `tools/living-ink/compare.html`), los valores por defecto (fuerza 1,9, mancha 0,65, velocidad 1,7) y el umbral de lo fino (2,5 a 5 px en pantalla).
+- **Un trazo estirado en una sola dirección cambia de grosor al encender el efecto.** El contorno guardado se estira con el tirador lateral y queda más gordo donde corre a través del estirón; el contorno liso usa el único grosor que guarda el trazo. Medido estirando ×2 a lo ancho un trazo de 20: se ve de 22 px en horizontal y 38 en vertical, y encendido mide 28 en los dos. Agrandar en proporción, girar y voltear coinciden. Lo decide Moisés: dejarlo así o leer del contorno guardado el grosor de cada tramo.
+- **Los trazos demasiado finos para animarse también se pintan lisos y parejos** mientras el efecto está encendido (a menos de 2,5 px en pantalla). Es lo que evita que el grano asome al entrar y salir; a mirar en la trama fina.
+- **La velocidad no tiene control:** es fija (1,7 de la muestra). Si hiciera falta, sería un cuarto control; el encargo pedía dos y ya hay tres.
+- **El archivo principal de la app está a 3 KB de su tope de 1 MB** (guardia del build). El motor va dentro porque el pintado es síncrono. El siguiente cambio que añada código al arranque, de esta rama o de otra, tendrá que sacar algo fuera.
 - **Super Riso con el efecto encendido: sin medir.** Está avisado de que la imagen cambia con cada paso de la tinta; en los equipos que afinan la imagen cuando nada se mueve, eso los hará afinar de nuevo a cada paso. Coste y aspecto, por mirar.
 - **Fluidez en la app viva con la cámara en marcha: sin medir** (lo medido es el render de un fotograma, alternando con y sin efecto). **iPad: sin probar.**
 - **Diorama y la mesa no llevan el efecto,** por contrato. Un dibujo con Tinta viva enviado al móvil se ve con la tinta quieta.

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Tinta viva · la app frente a la muestra</title>
+<!--
+	«Tinta viva» (docs/tinta-viva.md): the same strokes, with the same seed, thickness and values, painted by the app's
+	real render (left) and by the code of the sample Moisés approved, muestra-sin-grano.html, upper canvas (right), at
+	three frozen instants. If the app's edge has teeth and the sample's has not, it is not there yet.
+	Open it on the dev server: localhost:3000/tools/living-ink/compare.html (after node tools/living-ink/generate.mjs).
+	?force=1.9&mark=0.65&t=1,2.5,4 change the values. The sample moves all its strokes from one start; the app gives
+	each stroke its own start and pace (contract), so each stroke of the sample is given the app's advance.
+-->
+<style>
+	body { margin: 20px; font: 14px/1.4 system-ui, sans-serif; background: #fff; color: #222; }
+	h1 { font-size: 19px; margin: 0 0 4px; } p { margin: 0 0 14px; max-width: 980px; }
+	.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+	figure { margin: 0; } figcaption { font-size: 12px; color: #666; margin-bottom: 3px; }
+	canvas { display: block; width: 100%; background: #f4f1ea; border-radius: 8px; }
+	h2 { font-size: 15px; margin: 18px 0 6px; } #numbers { font-weight: 600; }
+</style>
+<h1>Tinta viva · la app frente a la muestra</h1>
+<p>Los mismos trazos, con la misma semilla, el mismo grosor y los mismos valores. A la izquierda, lo que pinta la app; a la derecha, el código de la muestra (lienzo de arriba de <i>muestra-sin-grano.html</i>). Tres instantes congelados y, debajo de cada uno, la cabeza ampliada. <span id="numbers">Calculando…</span></p>
+<div id="rows"></div>
+<script src="/tools/living-ink/harness.js"></script>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const F = +(q.get('force') ?? 1.9), Q = +(q.get('mark') ?? 0.65), times = (q.get('t') ?? '1,2.5,4').split(',').map(Number);
+const W = 680, H = 300, ZOOM = { x: 226, y: 12, w: 226, h: 100 };
+
+// ── The sample's own code, as it is in muestra-sin-grano.html (only `ph` comes from outside) ──
+function hash(n){n=(n+0x9e3779b9)|0;n=Math.imul(n^(n>>>16),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);return(n^(n>>>16))>>>0}
+function n2(s,i){return hash(s^(i*2654435761))/0xffffffff*2-1}
+function sn(s,x){var i=Math.floor(x),f=x-i,t=f*f*(3-2*f),a=n2(s,i);return a+(n2(s,i+1)-a)*t}
+function smooth(o,n){for(var k=0;k<n;k++)o=o.map(function(p,i){if(!i||i===o.length-1)return p;var q=o[i-1],r=o[i+1];return[p[0]*.7+(q[0]+r[0])*.15,p[1]*.7+(q[1]+r[1])*.15]});return o}
+function normals(sp,k){return sp.map(function(c,i){var a=sp[Math.max(0,i-k)],b=sp[Math.min(sp.length-1,i+k)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[-dy/l,dx/l]})}
+function arc(sp){var s=[0];for(var i=1;i<sp.length;i++)s[i]=s[i-1]+Math.hypot(sp[i][0]-sp[i-1][0],sp[i][1]-sp[i-1][1]);return s}
+function dense(pts,th){var seg=Math.max(th/5,1.5),o=[],i,j;for(i=0;i<pts.length-1;i++){var a=pts[i],b=pts[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/seg));for(j=0;j<n;j++)o.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}o.push(pts[pts.length-1]);return o}
+function widths(u,th,seed,F,Q){var w=u/(th*4*Q),p=u/(Math.max(th*5,35)*Q),h=th/2*Math.max(.12,1+F*(.22*sn(seed+4441,w)+.10*sn(seed+5557,w*2.2)));
+ return[h*Math.max(.3,1+F*(.15*sn(seed+7727,p)+.08*sn(seed+1123,p*2.5))),h*Math.max(.3,1+F*(.15*sn(seed+8839,p+.5)+.08*sn(seed+2237,p*2.5+.5)))]}
+function prep(s,th){var d=dense(s.p,th),A=smooth(d,6);s.A={c:A,n:normals(A,1),s:arc(A)}}
+function good(s,th,ph,F,Q){var g=s.A,L=[],R=[];g.c.forEach(function(p,i){var w=widths(g.s[i]-ph,th,s.s,F,Q),n=g.n[i];L.push([p[0]+n[0]*w[0],p[1]+n[1]*w[0]]);R.push([p[0]-n[0]*w[1],p[1]-n[1]*w[1]])});return[L,R]}
+function paint(c,o,col){var L=o[0],R=o[1],n=L.length;c.fillStyle=col;c.beginPath();L.forEach(function(p,i){i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])});for(var i=n-1;i>=0;i--)c.lineTo(R[i][0],R[i][1]);c.closePath();c.fill();
+ [0,n-1].forEach(function(i){c.beginPath();c.arc((L[i][0]+R[i][0])/2,(L[i][1]+R[i][1])/2,Math.hypot(L[i][0]-R[i][0],L[i][1]-R[i][1])/2,0,7);c.fill()})}
+// ── end of the sample's code ──
+
+const Lk = await import('/src/components/strata/canvas/livingInk.ts');
+const scene = await (await fetch('/tools/living-ink/out/muestra.dior')).json();
+const strokes = scene.shapes.map(sh => {
+	const base = Lk.inkBaseOf(sh);
+	const s = { p: sh.originalPoints.map(p => [p.x + W / 2, p.y + H / 2]), s: sh.inkSeed, th: sh.brushThickness, base, speed: Lk.inkSpeed(base, 0) };
+	prep(s, s.th);
+	return s;
+});
+const toLine = (p, line) => { let best = Infinity; for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], dx = c[0] - a[0], dy = c[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)); } return best; };
+// How toothed an edge is: how far each point strays from the middle of its two neighbours, on average (px of the sheet).
+const teeth = (side) => { let d = 0; for (let i = 1; i < side.length - 1; i++) d += Math.hypot(side[i - 1][0] + side[i + 1][0] - 2 * side[i][0], side[i - 1][1] + side[i + 1][1] - 2 * side[i][1]) / 2; return d / (side.length - 2); };
+
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const figure = (label, c) => { const f = document.createElement('figure'); f.innerHTML = `<figcaption>${label}</figcaption>`; f.appendChild(c); return f; };
+const zoomOf = (src) => { const c = canvas(ZOOM.w * 6, ZOOM.h * 6), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, ZOOM.x * 2, ZOOM.y * 2, ZOOM.w * 2, ZOOM.h * 2, 0, 0, c.width, c.height); return c; };
+const rows = document.getElementById('rows');
+let apart = 0, teethApp = 0, teethSample = 0, teethDrawn = 0, sides = 0;
+for (const t of times) {
+	// The app: the real render of the frame, at twice the size, cut to the sample's sheet.
+	const full = await window.__inkFrame({ scene: 'muestra', scale: 2, t, force: F, mark: Q, rate: 0 });
+	const app = canvas(W * 2, H * 2);
+	app.getContext('2d').drawImage(full, full.width / 2 - W, full.height / 2 - H, W * 2, H * 2, 0, 0, W * 2, H * 2);
+	// The sample: its code, each stroke advanced what the app advances it.
+	const sample = canvas(W * 2, H * 2), x = sample.getContext('2d');
+	x.setTransform(2, 0, 0, 2, 0, 0);
+	for (const s of strokes) {
+		const ph = s.base.phase0 + s.speed * t, o = good(s, s.th, ph, F, Q);
+		paint(x, o, '#222');
+		// The numbers: the app's outline of this stroke against the sample's, and the teeth of each.
+		const l = new Float32Array(s.base.m), r = new Float32Array(s.base.m), n = 2 * Lk.INK_CAP + 2 * s.base.m;
+		Lk.inkHalfWidths(s.base, s.speed * t, 0, F, Q, 0, l, r);
+		const out = Array.from({ length: n }, () => ({ x: 0, y: 0 }));
+		Lk.inkOutline(s.base, l, r, out);
+		const appL = out.slice(Lk.INK_CAP, Lk.INK_CAP + s.base.m).map(p => [p.x + W / 2, p.y + H / 2]);
+		const appR = out.slice(Lk.INK_CAP + s.base.m + Lk.INK_CAP).reverse().map(p => [p.x + W / 2, p.y + H / 2]);
+		for (const p of appL) apart = Math.max(apart, toLine(p, o[0]));
+		for (const p of appR) apart = Math.max(apart, toLine(p, o[1]));
+		teethApp += teeth(appL) + teeth(appR); teethSample += teeth(o[0]) + teeth(o[1]); sides += 2;
+	}
+	const head = document.createElement('h2');
+	head.textContent = `Instante ${t.toLocaleString('es')} s · fuerza ${F.toLocaleString('es')} · tamaño de la mancha ${Q.toLocaleString('es')} · grosor ${strokes[0].th}`;
+	const pair = document.createElement('div'), zoom = document.createElement('div');
+	pair.className = zoom.className = 'row';
+	pair.append(figure('La app (render real, Cine «Plana»)', app), figure('La muestra (su código)', sample));
+	zoom.append(figure('La app · cabeza ×3', zoomOf(app)), figure('La muestra · cabeza ×3', zoomOf(sample)));
+	rows.append(head, pair, zoom);
+}
+// The stroke as drawn (effect off), for scale: its stored outline has the grain.
+for (const sh of scene.shapes) { const m = (sh.points.length - 14) / 2, side = sh.points.slice(7, 7 + m).map(p => [p.x, p.y]); teethDrawn += teeth(side); }
+const f = (v) => v.toLocaleString('es', { maximumFractionDigits: 3 });
+document.getElementById('numbers').textContent = `Distancia máxima entre el borde de la app y el de la muestra: ${f(apart)} px de hoja (grosor ${strokes[0].th}). Dientes del borde (desvío medio de cada punto): app ${f(teethApp / sides)} px, muestra ${f(teethSample / sides)} px; el trazo quieto con su grano, ${f(teethDrawn / scene.shapes.length)} px.`;
+document.body.dataset.done = '1';
+</script>
+</html>

@@ -257,6 +257,8 @@ export const es: Dictionary = {
 	'fx.atmosphere.pixelArt.tooltip': 'Pixel Art',
 
 	'fx.atmosphere.wiggle.tooltip': 'Wiggle',
+	'fx.atmosphere.livingInk.label': 'Tinta viva',
+	'fx.atmosphere.livingInk.tooltip': 'Tinta viva',
 
 	// ═══════════════════════════════════════════════
 	// FX — UI
@@ -508,6 +510,14 @@ export const es: Dictionary = {
 	'fx.subcontrol.zPlane': 'Plano Z',
 	'fx.subcontrol.layer': 'Capa',
 	'fx.subcontrol.sweepHold': 'Tiempo por capa',
+	'fx.subcontrol.strength': 'Fuerza',
+	'fx.subcontrol.markSize': 'Tamaño de la mancha',
+	'fx.subcontrol.rhythm': 'Ritmo',
+	'fx.livingInk.continuous': 'Continua',
+	'fx.livingInk.continuous.tooltip': 'La tinta avanza sin saltos',
+	'fx.livingInk.perSecond': '{n} por segundo',
+	'fx.livingInk.rate.tooltip': 'Cambia de pose {n} veces por segundo',
+	'fx.livingInk.noInk': 'Este dibujo no tiene trazos de Tinta. Se hacen con el Pincel en modo Tinta.',
 
 	'fx.dof.free': 'Libre',
 	'fx.dof.lock': 'Fija',

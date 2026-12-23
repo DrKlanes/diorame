@@ -14,9 +14,10 @@ Escribe en `tools/living-ink/out/` (ignorada por git) escenas `.dior` con trazos
 |---|---|
 | `tinta-gorda.dior` | 12 trazos gordos en 3 capas (onda, espiral, bucles, zigzag de esquinas, rayas cortas). La capa 0, en degradado. Es la escena para mirar el movimiento. |
 | `trama-fina.dior` | ~320 trazos: una trama de líneas finas y unos trazos largos encima. Es la escena para mirar el umbral de lo fino. |
+| `muestra.dior` | El perro de la muestra que aprobó Moisés (`muestra-sin-grano.html`): sus 10 trazos, sus semillas y grosor 8. Es la escena de `compare.html`. |
 | `tinta-600.dior`, `tinta-2000.dior` | 600 y 2000 trazos de ~150 puntos de recorrido en 6 capas. Son las de medir el coste. |
 
-Las cuatro se abren también en la app con «Cargar archivo».
+Todas se abren también en la app con «Cargar archivo».
 
 ## Mirar (`harness.js`)
 
@@ -30,9 +31,17 @@ await __inkHash({ scene: 'tinta-gorda', t: 2 });                       // huella
 __inkHide();
 ```
 
-Renderizan con el render real (`renderSnapshot`), en la vista «Plana» salvo que se pida otra (`type`, `camera`). Opciones: `on`, `force`, `rate` (0, 12, 4), `t` (segundos), `zoom`, `pan`, `layer`, `scale`, `dark`, `fx` (otros FX encendidos), `pp`, `crop`, `mag`.
+Renderizan con el render real (`renderSnapshot`), en la vista «Plana» salvo que se pida otra (`type`, `camera`). Opciones: `on`, `force` (1,9), `mark` (tamaño de la mancha, 0,65), `rate` (0, 12, 4), `t` (segundos), `zoom`, `pan`, `layer`, `scale`, `dark`, `fx` (otros FX encendidos), `pp`, `crop`, `mag`.
 
 En la tira, las manchas tienen que avanzar de fila en fila en el sentido en que se dibujó el trazo, y la línea no puede cambiar de sitio. Con `on: false` sale el trazo de siempre.
+
+## La app frente a la muestra (`compare.html`)
+
+Con las escenas generadas y el servidor de desarrollo: `localhost:3000/tools/living-ink/compare.html`.
+
+Los mismos trazos, con la misma semilla, grosor y valores, en tres instantes congelados: a la izquierda el render real de la app y a la derecha el código de la muestra (lienzo de arriba de `muestra-sin-grano.html`, copiado tal cual), con la cabeza ampliada debajo. Arriba, dos números: la distancia máxima entre el borde de la app y el de la muestra, y los dientes de cada borde (cuánto se aparta cada punto del medio de sus dos vecinos) junto a los del trazo quieto con su grano. Si el borde de la app tiene dientes y el de la muestra no, el motor está mal.
+
+`?force=1.9&mark=0.65&t=1,2.5,4` cambia los valores. La muestra mueve todos sus trazos desde el mismo arranque; la app da a cada trazo el suyo y su velocidad, así que a cada trazo de la muestra se le da el avance que le da la app.
 
 ## Apagado = la app de antes (`offcheck.mjs`)
 

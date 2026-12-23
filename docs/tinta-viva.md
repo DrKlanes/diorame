@@ -7,9 +7,9 @@ Documento vivo del encargo. Rama `tinta-viva`, salida de `encuadre` (7ee9420a, q
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `tinta-viva`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`. No se sube nada más a `encuadre` ni a `espacio`.
-- **Estado:** fase 1 cerrada y subida (el motor, sin interfaz). Sigue la fase 2: la fila del panel. Mira «Tareas»: lo marcado está hecho y subido.
-- **Para verla sin interfaz:** `npm run dev -- --open false`, `node tools/living-ink/generate.mjs` y, en la consola de `localhost:3000`, el instrumento de `tools/living-ink/README.md`.
-- **La muestra:** `muestra.html`, que Moisés adjuntó con el encargo. El lienzo de arriba es el movimiento aprobado; el de abajo, lo que no se quiere. Sus números están copiados en «Plan técnico», por si el archivo no está a mano.
+- **Estado:** fase 1 subida (`9603012e`). Fase 2 (fila del panel, tercer control y el motor liso) hecha en el árbol de trabajo, **a la espera del veredicto de Moisés** sobre la comparación con su muestra: ver «Cambio de modelo (23 y 24 dic 2026)». Después, la fase 3: exportaciones y bucles. Mira «Tareas».
+- **Para verla:** `npm run dev -- --open false`, Cine, panel de FX, fila «Tinta viva». Sin interfaz: `node tools/living-ink/generate.mjs` y, en la consola de `localhost:3000`, el instrumento de `tools/living-ink/README.md`.
+- **La muestra:** `muestra-sin-grano.html` (Moisés, 23 dic 2026), que sustituye a la `muestra.html` del encargo. El lienzo de arriba es el trazo que se quiere; el de abajo, el problema (el borde guardado con su grano). Su código está copiado tal cual en `tools/living-ink/compare.html`, que la pone al lado de la app, y sus fórmulas en `tests/livingInk.test.ts`.
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** la fase 4 es enseñarla en el PC y parar. No se pasa a la 5 sin la ronda de ajustes de Moisés.
 - **Lo que no se toca:** el ciclo de vida del bucle RAF, el trazo en vivo, los handlers de puntero, lo que dibuja hoy `generateInkStroke` y `_inkSmoothPass`, la versión y los tags.
@@ -18,12 +18,14 @@ Si la sesión se corta, empieza por aquí.
 
 En los trazos hechos con el Brush en modo Ink, los gordos y finos avanzan a lo largo de la línea, en el sentido en que se dibujó, como si la tinta corriera por dentro. La línea no se mueve de su sitio. No es un wiggle, ni un temblor, ni un cambio de forma al azar.
 
+Desde el 23 dic 2026 (Moisés, tras verlo en marcha dos veces): **mientras Tinta viva está encendida, el grano del borde desaparece.** El contorno se construye entero y liso a partir de la línea que dibujó la mano, y lo único que se mueve son los gordos y finos. Al encenderlo el trazo pasa de rugoso a liso: es a propósito. Al apagarlo vuelve el trazo de siempre, con su grano, sin un píxel de diferencia.
+
 ## Contrato (cerrado)
 
 1. **Solo Ink.** Afecta a los trazos con `brushMode: 'ink'` que conservan su línea original. Uniforme, Fluido, Blob, texto, imágenes y borradores no cambian.
 2. **Solo en Cine,** «Plana» incluida, y en lo que se exporta desde Cine: PNG, vídeo, «Grabar toma» y GIF. Dibujar no cambia. El modo Diorama y la mesa, de momento, tampoco.
 3. **No modifica el dibujo.** Es un FX: se calcula al pintar. Nada de reescribir `points`, ni pasos de deshacer. Apagarlo devuelve exactamente lo de antes.
-4. **La línea manda.** El eje, el grosor base, el color y el degradado son los del trazo. Solo viajan el ancho y las rebabas del borde. El ruido se desplaza por la longitud del trazo, con su propia semilla.
+4. **La línea manda.** El eje, el grosor base, el color y el degradado son los del trazo. Viajan el ancho, las rebabas del borde y, desde el 23 dic 2026, el grano del borde (el encargo decía «solo el ancho y las rebabas»; lo cambió Moisés al verlo). El ruido se desplaza por la longitud del trazo, con su propia semilla.
    - **Nada va sincronizado.** Cada trazo lleva su propio dibujo de manchas y empieza en un punto distinto. Cada capa tiene su velocidad, claramente distinta de la de sus vecinas (orientativo: entre 0,7 y 1,3 veces la normal), y dentro de una capa cada trazo se aparta un poco de ella (orientativo: hasta un 12 %). Una capa se lee como una corriente, no como un desfile ni como un hormiguero.
    - Esas diferencias son fijas: salen de la semilla del trazo y de su capa, y son las mismas al volver a abrir el dibujo y al exportar. En los bucles, cada velocidad se ajusta a la vuelta entera más cercana.
    - El Ritmo (12 o 4 por segundo) es común a todo el dibujo: cambian a la vez, como fotogramas, pero avanzan distinto.
@@ -34,12 +36,13 @@ En los trazos hechos con el Brush en modo Ink, los gordos y finos avanzan a lo l
 
 ### Ajustes
 - Aparece en el panel de FX como una fila más, con la anatomía de las que ya hay. Nombre provisional: «Tinta viva» / «Living ink». Icono propio, dibujado como los demás.
-- **Dos controles, no más:** Fuerza (deslizador) y Ritmo, con tres opciones: **Continua · 12 · 4** por segundo. Por defecto, 12.
-- Valores de la muestra que gustan: velocidad 2,3, fuerza 2,5, tamaño de mancha 0,6, con grosor 13. La fuerza 2,5 es el valor por defecto. Velocidad y tamaño de mancha quedan fijos, relativos al grosor de cada trazo.
+- **Tres controles** (el encargo pedía «dos, no más»; el tercero lo pidió Moisés el 23 dic 2026): Fuerza (deslizador, de 0,5 a 3,5), Tamaño de la mancha (deslizador, de 0,2 a 1,5) y Ritmo, con tres opciones: **Continua · 12 · 4** por segundo. Por defecto, 12.
+- **Tamaño de la mancha, en la escala de la muestra:** 1 es el largo de las manchas con que se dibuja un trazo de Tinta; 0,65, el valor de partida, significa lo mismo que el 0,65 de la muestra.
+- Valores por defecto: los que Moisés marcó en la muestra el 23 dic 2026 (leídos de su captura): fuerza 1,9, tamaño de mancha 0,65, velocidad 1,7. La velocidad queda fija, relativa al grosor de cada trazo. (Los primeros, del encargo, eran velocidad 2,3, fuerza 2,5 y mancha 0,6.)
 - Si el dibujo no tiene ningún trazo Ink, la fila lo dice en vez de parecer rota.
 
 ### Lo fino y lo denso
-- Un trazo que en pantalla queda más fino que un umbral no se anima. Entra y sale del efecto de forma gradual. El umbral se busca y se enseña.
+- Un trazo que en pantalla queda más fino que un umbral no se anima. Entra y sale del efecto de forma gradual: **lo que baja es la Fuerza, sobre el contorno liso** (ver «Decisiones propias»). El umbral se busca y se enseña.
 - Lo que no cambia se calcula una vez por trazo: eje, normales y longitud. En cada paso solo se recalculan los anchos. A 12 y a 4, solo cuando toca. Lo que está fuera de cuadro no se calcula.
 - Pista de Moisés: recalcular 600 trazos de 150 puntos costó unos 6 ms en un ordenador, sin contar el pintado.
 - Se mide antes de construir la interfaz: pocos trazos gordos, 600 y 2000, en PC y simulando un equipo lento. Si con una escena densa cae la fluidez, se propone con números. No se baja la calidad en silencio.
@@ -54,7 +57,7 @@ En los trazos hechos con el Brush en modo Ink, los gordos y finos avanzan a lo l
 
 ### Pruebas y documentación
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` y `npm run e2e` en verde en cada fase. Los tests que existen no se cambian para que pasen.
-- Tests nuevos: el ruido se desplaza y no tiembla, el eje no se mueve, el bucle cierra, y apagado no cambia nada.
+- Tests nuevos: el ruido se desplaza y no tiembla, el eje no se mueve, un fotograma congelado es un trazo de Tinta, el bucle cierra (grano incluido), y apagado no cambia nada.
 - `src/REFERENCE.md` y `docs/ux-debt.md` en el mismo commit que cada cambio. `contexto-producto.md` no se toca: nota en el informe.
 
 ## Plan técnico
@@ -68,24 +71,24 @@ En los trazos hechos con el Brush en modo Ink, los gordos y finos avanzan a lo l
 - Los ajustes de los FX viajan en `postProcessing` y `postProcessingEnabled`, y `LOAD_PROJECT` rellena lo que falte con los valores por defecto (apagado).
 
 ### La pieza central: `src/components/strata/canvas/livingInk.ts`
-Sin React ni lienzo: solo cuentas, para poder probarlas en `npm test`.
+Sin React ni lienzo: solo cuentas, para poder probarlas en `npm test`. Es el lienzo de arriba de `muestra-sin-grano.html`, con lo que la app necesita alrededor.
 
-- **Parte fija, una vez por trazo** (se guarda aparte, colgada del propio trazo, y se tira sola cuando el trazo cambia): centro, dirección a lo ancho, longitud recorrida, ancho de hoy, límite de ancho en el lado interior de las curvas y caja del trazo. Se lee del contorno que el trazo ya tiene, no se regenera. Por eso `generateInkStroke` no se toca.
-- **Parte que se mueve, una vez por paso:** el medio ancho de cada lado en cada punto. Las fórmulas son las de la muestra:
-  - posición en el ruido `u = recorrido − avance`;
-  - mancha de ancho cada `grosor × 4 × 0,6` y rebabas cada `max(grosor × 5, 35) × 0,6`;
-  - ancho `1 + fuerza × (0,22 · ruido + 0,10 · ruido fino)`, con un mínimo de 0,12;
-  - rebaba de cada lado `1 + fuerza × (0,15 · ruido + 0,08 · ruido fino)`, con un mínimo de 0,3;
-  - avance `velocidad × tiempo`, con velocidad normal `2,3 × 2,2 × grosor` por segundo.
-- **Mezcla con lo de hoy:** cada punto del borde guardado se desplaza, a lo ancho, `a × (medio ancho animado − medio ancho de hoy)`. Con `a = 0` sale el contorno guardado, punto por punto; con `a = 1`, los gordos y finos de la muestra. `a` depende del grosor del trazo en pantalla (ver «Lo fino y lo denso»). El desplazamiento va en una dirección a lo ancho suavizada (leída del centro del trazo alisado a cinco puntos): la del propio contorno gira de punto a punto y, al hincharse el trazo, dejaba el borde en sierra.
-- **El borde conserva su grano.** Primero probé a sustituir el ancho entero por el animado: el borde quedaba más liso que el del trazo quieto y al encender el efecto el dibujo cambiaba de carácter. Desplazar el borde que ya hay no lo cambia.
-- **Puntas:** la media elipse que ya tiene el contorno, pasando por los extremos tal como quedan y creciendo hacia fuera lo mismo que crece el medio ancho del extremo.
+- **Parte fija, una vez por trazo** (se guarda aparte, colgada del propio trazo, y se tira sola cuando el trazo cambia). Sale de `originalPoints`, la línea que dibujó la mano; **del contorno guardado no se usa nada**:
+  - **el eje:** la línea densificada (paso `max(grosor / 5, 1,5)`) y suavizada con 6 pasadas de peso 0,3, extremos fijos. Sin la sacudida que el generador da a su eje. Es la línea de Moisés y no se mueve;
+  - la dirección a lo ancho (la perpendicular al eje), la longitud recorrida, el grosor (`brushThickness`), el límite de ancho en el lado interior de las curvas y la caja del trazo.
+- **Parte que se mueve, una vez por paso:** el medio ancho de cada lado, con las fórmulas de la muestra, que son las de `generateInkStroke` leídas `avance` más atrás:
+  - mancha de ancho cada `grosor × 4 × tamaño` y rebabas cada `max(grosor × 5, 35) × tamaño`;
+  - ancho `1 + fuerza × (0,22 · ruido + 0,10 · ruido fino)`, con un mínimo de 0,12; rebaba de cada lado `1 + fuerza × (0,15 · ruido + 0,08 · ruido fino)`, con un mínimo de 0,3;
+  - avance `velocidad × tiempo`, con velocidad normal `1,7 × 2,2 × grosor` por segundo.
+  - Ningún otro ruido.
+- **El contorno:** cada borde es el eje más o menos el medio ancho de su lado, a lo ancho del eje. Las puntas son redondas, con el medio ancho que tenga el extremo en ese instante (12 puntos cada una).
+- **Comprobado contra la muestra** (`tools/living-ink/compare.html`, mismos trazos, semilla, grosor y valores): los anchos son los de la muestra número a número (test), el borde de la app queda a 0,36 px como mucho del de la muestra con grosor 8, y los dos tienen los mismos dientes: ninguno (0,03 px de desvío medio por punto, frente a 1,13 px del trazo quieto con su grano).
 - **Nada sincronizado:** la semilla es `inkSeed` (o, en un trazo antiguo, la que saldría de sus coordenadas). De ella salen el dibujo de manchas, el punto de arranque y un desvío de velocidad de hasta el 12 %. La capa pone su factor, de una lista fija por número de capa entre 0,7 y 1,3, alternando para que dos vecinas nunca se parezcan.
 - **Ritmo:** el tiempo se redondea hacia abajo al paso (1/12 o 1/4 de segundo) para todos a la vez.
 - **Bucles:** ver «Decisiones propias».
 
 ### Estado y archivo
-- `postProcessingEnabled.livingInk` (apagado por defecto; opcional en el tipo, ver «Descubierto por el camino»), `postProcessing.livingInk` (fuerza, 0,5 a 3,5; por defecto 2,5) y `postProcessing.livingInkRate` (0 continua, 12 o 4; por defecto 12). Sin acciones nuevas: `TOGGLE_FX` y `SET_FX_INTENSITY`.
+- `postProcessingEnabled.livingInk` (apagado por defecto; opcional en el tipo, ver «Descubierto por el camino»), `postProcessing.livingInk` (fuerza, 0,5 a 3,5; por defecto 1,9), `postProcessing.livingInkMark` (tamaño de la mancha, 0,2 a 1,5; por defecto 0,65) y `postProcessing.livingInkRate` (0 continua, 12 o 4; por defecto 12). Sin acciones nuevas: `TOGGLE_FX` y `SET_FX_INTENSITY`.
 
 ### Render (con el permiso del encargo para el pintado de trazos en Cine)
 - `renderLayerBody.ts`: con el efecto encendido, a un trazo Ink se le pasa a `renderPathShape` el contorno animado en lugar de `shape.points`. Con el efecto apagado no se ejecuta ni una línea nueva.
@@ -99,12 +102,16 @@ Sin React ni lienzo: solo cuentas, para poder probarlas en `npm test`.
 
 ## Decisiones propias (para contar al final)
 
-- **La parte fija se lee del contorno que el trazo ya tiene.** El encargo daba a elegir («si separas la parte fija de la que se mueve»). No regenerar tiene tres ventajas: `generateInkStroke` queda intacto, los trazos estirados, antiguos o reescalados se animan sin cambiar de forma al encender, y con `a = 0` el resultado es el de hoy por construcción. Los trazos reflejados salen bien solos, porque el ruido va por lado del contorno guardado.
+- **El eje se densifica con la curva del generador, no con rectas.** La muestra parte cada tramo largo en línea recta; el generador de Tinta, desde v3.26.4, pone los puntos intermedios sobre una curva que pasa por los puntos de la mano, para que un trazo rápido (pocos puntos, muy separados) no salga a facetas. El eje usa esa misma curva, copiada del generador (que no se toca), para coincidir con el trazo que se ve. En un trazo dibujado despacio no hay diferencia; en el perro de la muestra, 0,23 px.
+- **La transición de los trazos finos: baja la Fuerza, no se mezcla con el contorno guardado** (pedido por Moisés: que el grano no asome mientras se mueve). Con el efecto encendido todo trazo de Tinta en cuadro se pinta liso. Por debajo de 2,5 px en pantalla, con Fuerza 0: ancho parejo y quieto. De 2,5 a 5 px la Fuerza sube poco a poco hasta la del control. No hay salto en ningún punto, ni al acercar o alejar la cámara. Consecuencia: los trazos demasiado finos para animarse también pierden el grano y sus gordos y finos mientras el efecto está encendido (a menos de 2,5 px no se distinguen).
+- **Las puntas son un arco de 12 puntos** centrado entre los dos bordes del extremo, con el medio ancho que tenga en ese instante: el círculo que pinta la muestra.
+- **Trazos volteados:** se intercambian las rebabas de los dos lados, para que el trazo volteado se mueva como la imagen en espejo del original (hay test).
 - **Bucles: se cierran con un fundido, no con vueltas enteras.** El contrato pedía ruido periódico que dé vueltas enteras, ajustando cada velocidad. Eso obliga a que las manchas se repitan a lo largo del trazo cada tanto como avanzan en una vuelta: en un bucle corto (un GIF de medio segundo) se repetirían cada dos o tres manchas, como cuentas de un collar. En su lugar, durante el bucle la tinta se funde poco a poco con una copia de sí misma retrasada justo una vuelta. Resultado: el último fotograma enlaza con el primero sin salto, en cualquier duración, sin repetir manchas y sin tocar la velocidad de nadie. Es lo único del contrato que se ha resuelto de otra manera; el fin (cláusula 7) se cumple y se prueba. Si Moisés prefiere las vueltas enteras, se cambia en la ronda de ajustes.
 - **Todo lo que se exporta con más de un fotograma cierra sobre sí mismo** (vídeo, toma, GIF, secuencia PNG). Con la cámara quieta («Plana», Libre sin mover) el vídeo entero queda en bucle perfecto. Con una cámara que no cierra no se nota.
-- **Umbral de lo fino:** nada por debajo de 2,5 px de grosor en pantalla, todo a partir de 5 px, gradual entre medias (`INK_THIN` en `livingInkFrame.ts`). Por debajo de 2,5 px el cambio de ancho es de menos de un píxel y se lee como un parpadeo, no como tinta que camina. En la escena de trama (líneas de 2 a 5 px) se animan 257 de 324 trazos a tamaño real. **Pendiente del ojo de Moisés en la fase 4.**
+- **Rango del Tamaño de la mancha: de 0,2 a 1,5,** el de la muestra, en su misma escala.
+- **Umbral de lo fino:** nada por debajo de 2,5 px de grosor en pantalla, todo a partir de 5 px, gradual entre medias (`INK_THIN` en `livingInkFrame.ts`). Por debajo de 2,5 px el cambio de ancho es de menos de un píxel y se lee como un parpadeo, no como tinta que camina. **Pendiente del ojo de Moisés en la fase 4.**
 - **Un solo sitio de enganche:** una condición en `renderLayerBody.ts` y un argumento opcional en `renderPathShape.ts`. Ni el bucle RAF, ni la forma de `RenderContext`, ni el trazo en vivo, ni los handlers.
-- **Mínimo para que no se rompa:** el trazo nunca baja del 7 % de su grosor, y en el lado interior de una curva cerrada el borde no pasa del radio de la curva (o de lo que ya mide hoy, si es más).
+- **Mínimo para que no se rompa:** el trazo nunca baja del 7 % de su grosor, y en el lado interior de una curva cerrada el borde no pasa del radio de la curva (o de la mitad de su grosor, si es más).
 
 ## Tareas
 
@@ -120,10 +127,13 @@ Sin React ni lienzo: solo cuentas, para poder probarlas en `npm test`.
 - [x] `REFERENCE.md`, `ux-debt.md`, push.
 
 ### Fase 2 · Fila en el panel de FX
-- [ ] Icono propio. Fila con Fuerza y Ritmo. Aviso si no hay trazos Ink.
-- [ ] Español e inglés, claro y oscuro, teclado y lector de pantalla.
-- [ ] Botón en la píldora plegada.
-- [ ] Tests y e2e. `REFERENCE.md`, push.
+- [x] Icono propio. Fila con Fuerza, Tamaño de la mancha y Ritmo. Aviso si no hay trazos Ink.
+- [x] Español e inglés, claro y oscuro, teclado y lector de pantalla (deslizadores con nombre, Ritmo como grupo de opciones).
+- [x] Botón en la píldora plegada.
+- [x] Cambio de modelo pedido por Moisés (dos rondas): contorno liso construido desde la línea original, sin grano. Comparación con `muestra-sin-grano.html` en tres instantes.
+- [x] Tests (`tests/livingInk.test.ts`, 27) y e2e (`e2e/livingInk.spec.ts`, 2). 0 píxeles apagado, repetido. `REFERENCE.md`.
+- [ ] Veredicto de Moisés sobre la comparación. Después, commit y push.
+- [ ] Fluidez en la app viva con la cámara en marcha y Super Riso con el efecto: sin medir todavía.
 
 ### Fase 3 · Exportaciones y bucles
 - [ ] PNG, vídeo, «Grabar toma», GIF y secuencia PNG llevan el efecto.
@@ -137,6 +147,31 @@ Sin React ni lienzo: solo cuentas, para poder probarlas en `npm test`.
 
 ### Fase 5 · Cierre
 - [ ] Ajustes de la ronda. Changelog. Informe de menos de una página.
+
+## Cambio de modelo (23 y 24 dic 2026)
+
+Moisés, al ver la fase 1 en marcha: «es un fluir extraño que no se corresponde exactamente con el trazo rugoso del trazo original». Hubo dos intentos fallidos antes de dar con la causa, y los dos se dejan escritos para no repetirlos.
+
+- **FALSO CAMINO 1 (fase 1): «el borde conserva su grano».** El motor desplazaba a lo ancho el borde guardado, así que la sacudida del eje (el grano) se quedaba clavada y por encima pasaban las manchas. Dos texturas a dos velocidades (una a cero) se leen como algo raro, no como tinta. La primera muestra no lo delataba porque su trazo no tiene grano. **Decisión anulada por Moisés.**
+- **FALSO CAMINO 2 (23 dic): que el grano viaje con las manchas.** Eje quieto y grano leído `avance` más atrás, con los puntos resbalando por el eje. Fluía, pero seguía sin ser el trazo de la muestra. **Anulado por Moisés:** «Ya sé por qué no llegamos al trazo de la muestra: es el grano del borde».
+- **Lo que vale:** con el efecto encendido el grano desaparece. El contorno se construye entero desde `originalPoints`, liso; nada del borde guardado, ni sumado ni mezclado. Ver «La pieza central». Lo que en la fase 1 se descartó («sustituir el ancho entero quedaba más liso que el trazo quieto») era justo lo que se buscaba.
+- **Comparación con la muestra antes de enseñarlo** (pedida por Moisés): `localhost:3000/tools/living-ink/compare.html`. El perro de la muestra, con sus semillas y grosor 8, fuerza 1,9, mancha 0,65, Continua, en tres instantes (1, 2,5 y 4 s): a la izquierda el render real de la app, a la derecha el código de la muestra. Borde a 0,36 px como mucho; dientes, los mismos en los dos (0,03 px), frente a 1,13 px del trazo quieto. La muestra mueve todos sus trazos desde el mismo punto de arranque; la app da a cada trazo el suyo y su velocidad (contrato), así que a cada trazo de la muestra se le da el avance que le da la app.
+- **AVISO: trazos estirados en una sola dirección.** `originalPoints` coincide con lo que se ve en todo lo probado (la diferencia entre el eje liso y el centro del trazo guardado es el propio grano: hasta un 16 a 22 % del grosor), salvo en un caso: un trazo estirado con un tirador lateral. El contorno guardado se estira con él y queda más gordo donde corre a través del estirón; el grosor que guarda el trazo es uno solo (la media de los dos factores). Medido con el reducer real, estirando ×2 a lo ancho un trazo de 20: el horizontal se ve de 22 px y el vertical de 38, y con el efecto encendido los dos miden 28. Agrandar en proporción, girar y voltear coinciden (40 frente a 39,6). **Sin resolver: lo decide Moisés.**
+- **Pendiente del ojo de Moisés:** el trazo liso frente a la muestra, y los valores de partida (1,9 y 0,65; velocidad 1,7).
+
+## Mediciones (motor liso, 24 dic 2026)
+
+Misma máquina y mismo método que abajo, otro rato (solo vale comparar columnas de la misma fila). Milisegundos por fotograma, mediana de 20.
+
+| Escena | Sin efecto | A 12 por segundo | A 4 por segundo | Continua |
+|---|---|---|---|---|
+| 12 trazos gordos | 5,8 | 5,9 | 6,2 | 6,3 |
+| Trama fina, 324 trazos | 48,9 | 48,9 | 49,1 | 53,6 |
+| 600 trazos largos (433 000 puntos de contorno) | 117,9 | 104,0 | 103,3 | 109,4 |
+
+- **Lo que añade el efecto:** de nada a un 10 % (Continua, en la trama). En la escena de 600 trazos el fotograma sale **más barato encendido** (104 a 109 ms frente a 118): un contorno liso se pinta más deprisa que uno con grano.
+- **Las cuentas solas:** 600 trazos, 10,2 ms recalculando todo y 4,3 ms entre pasos (el motor del grano que viaja: 19,6 y 8,6). Trama: 6,7 y 2,5 ms. 12 trazos gordos: 0,2 ms.
+- **Sin medir con el motor liso:** 2000 trazos, CPU frenada (la pasada no acababa en diez minutos), la app viva con la cámara en marcha, Super Riso, iPad.
 
 ## Mediciones (fase 1)
 
@@ -162,12 +197,15 @@ PC de Moisés (RTX 5070 Ti), Chromium desechable con la GPU de verdad, render re
 ## Descubierto por el camino
 
 - **`encuadre` aún no estaba en `main`** al empezar (23 dic 2026): la rama sale de `encuadre`, como decía el encargo.
-- **El contorno de un trazo Ink no se regenera al transformarlo.** Volver a generarlo desde `originalPoints` no da lo mismo en trazos estirados, en los de archivos anteriores a v3.26.4 (sin curva en el densificado), en los anteriores a v3.26.22 movidos (sin semilla) ni en los finos reescalados. Por eso la parte fija se lee del contorno guardado.
+- **El contorno de un trazo Ink no se regenera al transformarlo.** Volver a generarlo desde `originalPoints` no da lo mismo en trazos estirados, en los de archivos anteriores a v3.26.4 (sin curva en el densificado), en los anteriores a v3.26.22 movidos (sin semilla) ni en los finos reescalados. Con el motor liso solo importa el primer caso: ver el aviso de «Cambio de modelo».
 - **GIF y secuencia PNG pintan cada fotograma con los relojes a cero** (`animationExportRender.ts`). Hasta hoy solo el Wiggle recibía el número de fotograma.
 - **El PNG de «Alta calidad» en Cine vuelve a pintar con los relojes a cero**: lleva la cámara del momento, pero el Wiggle y el Barrido salen del instante cero.
 - **`postProcessingEnabled.livingInk` es opcional en el tipo.** Un guion de los tests de handlers escribe ese objeto entero, campo a campo; un campo obligatorio nuevo habría obligado a tocar un test que existe. Ausente se lee como apagado.
-- **Borde en sierra al hincharse.** La dirección a lo ancho que se deduce de cada pareja del contorno gira de un punto al siguiente. Sirve para reconstruir el contorno guardado, pero no para mover el borde: para eso, la dirección leída del centro alisado.
-- **Suelo de grosor.** Con dos direcciones a lo ancho (la del contorno y la suavizada), un adelgazamiento fuerte podía llevar el borde al otro lado del centro. El adelgazamiento tiene un tope por punto: el borde nunca queda a menos del 3,5 % del grosor del centro (o de lo que ya estaba). Quitar ese tope hace fallar un test.
+- **Borde en sierra al hincharse.** La dirección a lo ancho que sale del centro con grano gira de un punto al siguiente: si el ancho hinchado va por ella, el borde hace sierra. Con el motor liso todo el ancho va por la perpendicular del eje suavizado y no hay sierra.
+- **Suelo de grosor.** Cada lado nunca baja del 3,5 % del grosor, ni pasa, en el lado interior de una curva, del radio de la curva. Hay un test que lo recorre a fuerza máxima.
 - **Los instrumentos de `tools/` que cargan módulos de la app:** el servidor de desarrollo analiza los `import()` de los `.js` que sirve y da error 500 si el módulo no existe (en la rama de partida, por ejemplo). El módulo opcional se pide con `new Function('u', 'return import(u)')`.
 - **Desde esta sesión no se puede abrir una ventana de Chromium** (falla al arrancar). El navegador sin ventana sí arranca y, pidiéndosela, usa la GPU de verdad; `cost.mjs` imprime cuál le han dado.
 - **Un contador dentro del motor para medir no era fiable** (el instrumento podía cargar otra copia del módulo que la app): quitado. El instrumento cuenta por su lado.
+- **El archivo principal de la app está a 3 KB de su tope** (1 045 576 de 1 048 576 bytes con el motor liso, guardia de `tools/build-guards/check-build.mjs`). El motor va dentro porque el pintado es síncrono; los controles de la fila ya se cargan aparte. El siguiente cambio que añada código al arranque, de esta rama o de otra, tendrá que sacar algo fuera. Avisado a Moisés.
+- **e2e:** el botón del modo de trazo solo existe con el Pincel elegido y está dos veces en la página (barra ancha y estrecha): se busca el visible. El panel de FX se queda como se dejó al reabrir un archivo.
+- **Un estado sin el campo nuevo deja el trazo sin pintar.** Al añadir `livingInkMark`, la página de desarrollo que ya estaba abierta (estado en memoria, sin el campo) pintaba los trazos de Tinta con cuentas sin número. Un archivo antiguo no tiene ese problema (`LOAD_PROJECT` rellena el valor por defecto, hay test); una página abierta durante el cambio, sí: recargar.

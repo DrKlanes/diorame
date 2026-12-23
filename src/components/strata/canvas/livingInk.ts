@@ -1,35 +1,35 @@
-// «Tinta viva» (docs/tinta-viva.md): the thick and thin of an Ink stroke walk along the line, in the direction it was
-// drawn. The line itself does not move. Only arithmetic here, no canvas and no state: the frame side (cache, clock,
-// what is too thin or out of frame) is livingInkFrame.ts.
+// «Tinta viva» (docs/tinta-viva.md): the thick and thin of an Ink stroke walk along its line, in the direction it was
+// drawn. Only arithmetic here, no canvas and no state: the frame side (cache, clock, what is too thin or out of frame)
+// is livingInkFrame.ts.
 //
-// The fixed part is READ from the outline the stroke already has (generateInkStroke's, protected, untouched):
-// `[start cap (7), left side (m), end cap (7), right side reversed (m)]`. Each left / right pair gives the centre,
-// the direction across and today's width, so a moved, flipped, stretched or old stroke animates from the shape it has.
+// While the effect is on the outline is BUILT, whole and smooth, from the line the hand drew (`originalPoints`): that
+// line densified and smoothed is the axis, which does not move, and each edge is the axis plus or minus the moving
+// half width of its side. Nothing of the stored outline is used: the grain generateInkStroke gives its edge (the sway
+// of its spine) read as a tremor once the widths moved, so with the effect on the stroke goes from rough to smooth, on
+// purpose (Moisés, 23 Dec 2026; the sample `muestra-sin-grano.html`, upper canvas). generateInkStroke is untouched.
 import type { Point, Shape } from '../../../types/strataTypes';
 import { inkSeedFor } from '../../../utils/strokeGenerators';
 
-const CAP = 7;
-const MIN_PAIRS = 4;
-/** Advance per second, in thicknesses of the stroke (the sample's speed 2.3). */
-export const INK_SPEED = 2.3 * 2.2;
-/** Size of the marks against the still stroke's (the sample's 0.6). */
-const MARK = 0.6;
+/** Points of each round cap. */
+export const INK_CAP = 12;
+/** Advance per second, in thicknesses of the stroke (the sample's speed 1.7). */
+export const INK_SPEED = 1.7 * 2.2;
 /** Neither side ever gets thinner than this share of the thickness: the stroke never breaks. */
 const MIN_HALF = 0.035;
 /** On the inner side of a bend the edge stays inside this share of the bend's radius: it never crosses itself. */
 const BEND = 0.85;
-/** Points on each side the bend is measured over (the outline is rough point to point by design). */
+/** Points on each side the bend is measured over. */
 const BEND_SPAN = 4;
-/** Points on each side the direction across is measured over, on the smoothed centre line. */
-const ACROSS_SPAN = 3;
+/** Passes of smoothing (weight 0.3) that turn the densified line into the axis. */
+const AXIS_PASSES = 6;
 /** How far a stroke's speed strays from its layer's. */
 const STROKE_DRIFT = 0.12;
 
-/** Speed of each layer against the normal one: fixed, and never close to its neighbours'. */
+/** Speed of each layer against the normal one: fixed, between 0.7 and 1.3, and no two neighbours alike. */
 export const LAYER_SPEED: readonly number[] = [1, 0.74, 1.24, 0.86, 1.3, 0.7, 1.12, 0.8, 1.18, 0.92];
 
-const CAP_COS: readonly number[] = Array.from({ length: CAP }, (_, j) => Math.cos(Math.PI * (j + 1) / (CAP + 1)));
-const CAP_SIN: readonly number[] = Array.from({ length: CAP }, (_, j) => Math.sin(Math.PI * (j + 1) / (CAP + 1)));
+const CAP_COS: readonly number[] = Array.from({ length: INK_CAP }, (_, j) => Math.cos(Math.PI * (j + 1) / (INK_CAP + 1)));
+const CAP_SIN: readonly number[] = Array.from({ length: INK_CAP }, (_, j) => Math.sin(Math.PI * (j + 1) / (INK_CAP + 1)));
 
 // The noise of generateInkStroke, expression for expression (its helpers are private to the protected file); its
 // smoothNoise is walkNoise below.
@@ -51,108 +51,91 @@ const walkNoise = (k: number, seed: number, x: number): number => {
 	return cellA[k] + (cellB[k] - cellA[k]) * (fx * fx * (3 - 2 * fx));
 };
 
-/** What never changes in a stroke: computed once, from its outline. */
+// generateInkStroke's densify, expression for expression (private to the protected file): the points put into a long
+// span lie on the centripetal Catmull-Rom curve through the points the hand left, so the axis follows the stroke as
+// it is drawn, also where the hand went fast.
+const curveAt = (p0: Point | undefined, p1: Point, p2: Point, p3: Point | undefined, u: number): Point => {
+	const d12 = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+	if (!p0 || Math.hypot(p1.x - p0.x, p1.y - p0.y) < 1e-6) p0 = { x: 2 * p1.x - p2.x, y: 2 * p1.y - p2.y };
+	if (!p3 || Math.hypot(p3.x - p2.x, p3.y - p2.y) < 1e-6) p3 = { x: 2 * p2.x - p1.x, y: 2 * p2.y - p1.y };
+	const t1 = Math.sqrt(Math.hypot(p1.x - p0.x, p1.y - p0.y));
+	const t2 = t1 + Math.sqrt(d12);
+	const t3 = t2 + Math.sqrt(Math.hypot(p3.x - p2.x, p3.y - p2.y));
+	const t = t1 + (t2 - t1) * u;
+	const lerp = (a: Point, b: Point, ta: number, tb: number): Point => {
+		const k = (t - ta) / (tb - ta);
+		return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+	};
+	const a1 = lerp(p0, p1, 0, t1), a2 = lerp(p1, p2, t1, t2), a3 = lerp(p2, p3, t2, t3);
+	return lerp(lerp(a1, a2, 0, t2), lerp(a2, a3, t1, t3), t1, t2);
+};
+const densify = (pts: readonly Point[], segLen: number): Point[] => {
+	const out: Point[] = [];
+	for (let i = 0; i < pts.length - 1; i++) {
+		const p1 = pts[i], p2 = pts[i + 1], d = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+		out.push(p1);
+		if (d > segLen) { const n = Math.ceil(d / segLen); for (let j = 1; j < n; j++) out.push(curveAt(pts[i - 1], p1, p2, pts[i + 2], j / n)); }
+	}
+	out.push(pts[pts.length - 1]);
+	return out;
+};
+
+/** What never changes in a stroke: computed once, from the line the hand drew. */
 export type InkBase = {
-	/** Pairs of left / right points. */
+	/** Points of the axis: pairs of left / right points of the outline. */
 	m: number;
-	/** Centre of each pair. */
-	cx: Float64Array;
-	cy: Float64Array;
-	/** Unit direction across, from the right point to the left one: the outline's own, rough point to point. */
-	ux: Float64Array;
-	uy: Float64Array;
-	/** The same direction read on the smoothed centre line: the one the moving width is laid along. */
+	/** The axis: the drawn line, densified and smoothed. The line, which does not move. */
+	ax: Float64Array;
+	ay: Float64Array;
+	/** Unit direction across the axis: the left side of the outline is the axis plus it. */
 	nx: Float64Array;
 	ny: Float64Array;
-	/** Today's half width. */
-	hw: Float64Array;
-	/** How far today's edge is from the centre, measured along the smoothed direction. */
-	reach: Float64Array;
-	/** Length travelled along the centre line. */
+	/** Length travelled along the axis. */
 	s: Float64Array;
 	/** The most each side may grow (Infinity where nothing limits it). */
 	limL: Float64Array;
 	limR: Float64Array;
-	/** Mean thickness. */
+	/** The stroke's thickness. */
 	th: number;
 	seed: number;
+	/** The stroke was flipped: its sides are told the other way round, so it moves as the mirror image it is. */
+	flipped: boolean;
 	/** Where its marks start, and its own share of speed. */
 	phase0: number;
 	drift: number;
-	/** From the centre of each end to the tip of its round cap, as the outline has it. */
-	capStartX: number; capStartY: number;
-	capEndX: number; capEndY: number;
-	/** Unit direction out of each end, along the smoothed line: where the cap of the moving width points. */
-	outStartX: number; outStartY: number;
-	outEndX: number; outEndY: number;
 	minX: number; minY: number; maxX: number; maxY: number;
 };
-
-const dist2 = (a: Point, b: Point): number => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
 
 /** Whether «Tinta viva» may touch this shape at all: an Ink brush stroke that keeps its original line. */
 export const isInkStroke = (shape: Shape): boolean =>
 	shape.brushMode === 'ink' && !shape.isEraser && (shape.type ?? 'stroke') === 'stroke'
 	&& shape.originalPoints != null && shape.originalPoints.length >= 2;
 
-/**
- * The fixed part of an Ink stroke, or null when its outline is not the one generateInkStroke leaves (a tap, an outline
- * edited by something else): such a stroke is painted as always.
- */
+/** The fixed part of an Ink stroke, or null for what is not one or has no length (a tap): painted as always. */
 export function inkBaseOf(shape: Shape): InkBase | null {
 	if (!isInkStroke(shape)) return null;
-	const pts = shape.points;
-	const n = pts.length;
-	const m = (n - 2 * CAP) / 2;
-	if (!Number.isInteger(m) || m < MIN_PAIRS) return null;
-	const left = (i: number) => pts[CAP + i];
-	const right = (i: number) => pts[n - 1 - i];
-	// The caps run from the right side to the left one (start) and back (end): the order of the outline.
-	if (dist2(pts[0], right(0)) > dist2(pts[0], left(0)) || dist2(pts[CAP - 1], left(0)) > dist2(pts[CAP - 1], right(0))) return null;
-	if (dist2(pts[CAP + m], left(m - 1)) > dist2(pts[CAP + m], right(m - 1)) || dist2(pts[2 * CAP + m - 1], right(m - 1)) > dist2(pts[2 * CAP + m - 1], left(m - 1))) return null;
-
-	const cx = new Float64Array(m), cy = new Float64Array(m), ux = new Float64Array(m), uy = new Float64Array(m);
-	const nx = new Float64Array(m), ny = new Float64Array(m), hw = new Float64Array(m), s = new Float64Array(m);
-	const reach = new Float64Array(m);
-	const limL = new Float64Array(m).fill(Infinity), limR = new Float64Array(m).fill(Infinity);
-	let sum = 0, minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+	const th = shape.brushThickness || 20;
+	const line = densify(shape.originalPoints!, Math.max(th / 5, 1.5));
+	const m = line.length;
+	let ax = Float64Array.from(line, p => p.x), ay = Float64Array.from(line, p => p.y), bx = new Float64Array(m), by = new Float64Array(m);
+	for (let p = 0; p < AXIS_PASSES; p++) {
+		bx[0] = ax[0]; by[0] = ay[0]; bx[m - 1] = ax[m - 1]; by[m - 1] = ay[m - 1];
+		for (let i = 1; i < m - 1; i++) { bx[i] = ax[i] * 0.7 + (ax[i - 1] + ax[i + 1]) * 0.15; by[i] = ay[i] * 0.7 + (ay[i - 1] + ay[i + 1]) * 0.15; }
+		[ax, bx] = [bx, ax]; [ay, by] = [by, ay];
+	}
+	const s = new Float64Array(m), nx = new Float64Array(m), ny = new Float64Array(m);
+	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 	for (let i = 0; i < m; i++) {
-		const l = left(i), r = right(i);
-		const dx = l.x - r.x, dy = l.y - r.y, d = Math.hypot(dx, dy);
-		if (!(d > 0) || !Number.isFinite(d)) return null;
-		cx[i] = (l.x + r.x) / 2; cy[i] = (l.y + r.y) / 2;
-		ux[i] = dx / d; uy[i] = dy / d;
-		hw[i] = d / 2;
-		sum += d;
+		if (i) s[i] = s[i - 1] + Math.hypot(ax[i] - ax[i - 1], ay[i] - ay[i - 1]);
+		const a = Math.max(0, i - 1), b = Math.min(m - 1, i + 1);
+		const tx = ax[b] - ax[a], ty = ay[b] - ay[a], l = Math.hypot(tx, ty) || 1;
+		nx[i] = -ty / l; ny[i] = tx / l;
+		if (ax[i] < minX) minX = ax[i]; if (ax[i] > maxX) maxX = ax[i];
+		if (ay[i] < minY) minY = ay[i]; if (ay[i] > maxY) maxY = ay[i];
 	}
-	for (let i = 0; i < n; i++) {
-		const p = pts[i];
-		if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
-		if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
-	}
-	const th = sum / m;
-
-	// Length, bends and the direction across are read on the centre line smoothed over five points: the outline is
-	// rough point to point by design (Ink's wobble). Measured raw it reads longer than the line and bent everywhere,
-	// and its own direction across turns from point to point: harmless at today's width, a saw edge once the width
-	// swells, because neighbouring points swap places along the edge.
-	const ax = new Float64Array(m), ay = new Float64Array(m);
-	for (let i = 0; i < m; i++) {
-		let x = 0, y = 0, k = 0;
-		for (let j = Math.max(0, i - 2); j <= Math.min(m - 1, i + 2); j++) { x += cx[j]; y += cy[j]; k++; }
-		ax[i] = x / k; ay[i] = y / k;
-	}
-	for (let i = 1; i < m; i++) s[i] = s[i - 1] + Math.hypot(ax[i] - ax[i - 1], ay[i] - ay[i - 1]);
 	if (!(s[m - 1] > th * 0.5)) return null;
-	for (let i = 0; i < m; i++) {
-		const a = Math.max(0, i - ACROSS_SPAN), b = Math.min(m - 1, i + ACROSS_SPAN);
-		const tx = ax[b] - ax[a], ty = ay[b] - ay[a], l = Math.hypot(tx, ty);
-		// Perpendicular to the line, on the side the outline's own direction points to.
-		const side = l > 0 && (ux[i] * -ty + uy[i] * tx) < 0 ? -1 : 1;
-		nx[i] = l > 0 ? side * -ty / l : ux[i];
-		ny[i] = l > 0 ? side * tx / l : uy[i];
-		reach[i] = hw[i] * (ux[i] * nx[i] + uy[i] * ny[i]);
-	}
+
+	const limL = new Float64Array(m).fill(Infinity), limR = new Float64Array(m).fill(Infinity);
 	for (let i = 1; i < m - 1; i++) {
 		const a = Math.max(0, i - BEND_SPAN), b = Math.min(m - 1, i + BEND_SPAN);
 		const t1x = ax[i] - ax[a], t1y = ay[i] - ay[a], t2x = ax[b] - ax[i], t2y = ay[b] - ay[i];
@@ -161,25 +144,18 @@ export function inkBaseOf(shape: Shape): InkBase | null {
 		const cross = t1x * t2y - t1y * t2x;
 		const angle = Math.abs(Math.atan2(cross, t1x * t2x + t1y * t2y));
 		if (angle < 1e-3) continue;
-		const lim = Math.max(hw[i], BEND * ((l1 + l2) / 2) / angle);
-		// The bend's centre is on the side of (−t1y, t1x) when cross > 0: the left side if `u` points that way.
-		if (cross * (nx[i] * -t1y + ny[i] * t1x) > 0) limL[i] = lim;
+		// Never under the stroke's plain half width: a corner keeps the body it has with the effect off.
+		const lim = Math.max(th / 2, BEND * ((l1 + l2) / 2) / angle);
+		// The bend's centre is on the side of (−t1y, t1x), the left, when cross > 0.
+		if (cross > 0) limL[i] = lim;
 		else limR[i] = lim;
 	}
 
 	const seed = shape.inkSeed ?? inkSeedFor(shape.originalPoints!);
-	const capStartX = pts[3].x - cx[0], capStartY = pts[3].y - cy[0];
-	const capEndX = pts[CAP + m + 3].x - cx[m - 1], capEndY = pts[CAP + m + 3].y - cy[m - 1];
-	// Out of each end: a quarter turn from the direction across, on the side the outline's own cap is.
-	const startSide = (-ny[0] * capStartX + nx[0] * capStartY) < 0 ? -1 : 1;
-	const endSide = (-ny[m - 1] * capEndX + nx[m - 1] * capEndY) < 0 ? -1 : 1;
 	return {
-		m, cx, cy, ux, uy, nx, ny, hw, reach, s, limL, limR, th, seed,
+		m, ax, ay, nx, ny, s, limL, limR, th, seed, flipped: !!shape.inkMirrored,
 		phase0: (hashU32(seed + 977) / 0xffffffff) * 64 * th,
 		drift: 1 + STROKE_DRIFT * noise2(seed + 3301, 0),
-		capStartX, capStartY, capEndX, capEndY,
-		outStartX: startSide * -ny[0], outStartY: startSide * nx[0],
-		outEndX: endSide * -ny[m - 1], outEndY: endSide * nx[m - 1],
 		minX, minY, maxX, maxY,
 	};
 }
@@ -189,18 +165,19 @@ export const inkSpeed = (base: InkBase, layerIndex: number): number =>
 	INK_SPEED * base.th * (LAYER_SPEED[layerIndex] ?? 1) * base.drift;
 
 /**
- * The moving half widths of a stroke whose marks have advanced `phase` along it. `fade` (0–1) mixes in the same marks
- * `back` further on: what closes a loop (livingInkFrame.ts). The formulas are the sample's: generateInkStroke's with
- * the noise read at `s − phase`, its amplitude times `force` and its marks `MARK` times as long.
+ * The half width of each side at every point of the axis, into `outL` / `outR`, once the ink has advanced `travel`
+ * (units of its points): the sample's formulas, which are generateInkStroke's width and bumps read `travel` further
+ * back, `mark` times as long and `force` times as deep. No other noise. `fade` (0–1) mixes in the same ink `back`
+ * further on: what closes a loop (livingInkFrame.ts).
  */
-export function inkHalfWidths(base: InkBase, phase: number, force: number, fade: number, back: number, outL: Float32Array, outR: Float32Array): void {
-	const { m, s, limL, limR, th, seed } = base;
+export function inkHalfWidths(base: InkBase, travel: number, back: number, force: number, mark: number, fade: number, outL: Float32Array, outR: Float32Array): void {
+	const { m, s, limL, limR, th, seed, phase0, flipped } = base;
 	const half = th / 2, floor = MIN_HALF * th;
-	const widthLen = th * 4 * MARK, bumpLen = Math.max(th * 5, 35) * MARK;
+	const widthLen = th * 4 * mark, bumpLen = Math.max(th * 5, 35) * mark;
 	const wa = 1 - fade, norm = fade > 0 ? 1 / Math.hypot(wa, fade) : 1;
 	cellAt.fill(NaN);
 	for (let i = 0; i < m; i++) {
-		const u = s[i] - phase;
+		const u = s[i] - phase0 - travel;
 		const w = u / widthLen, p = u / bumpLen;
 		let nk = 0.22 * walkNoise(0, seed + 4441, w) + 0.10 * walkNoise(1, seed + 5557, w * 2.2);
 		let nl = 0.15 * walkNoise(2, seed + 7727, p) + 0.08 * walkNoise(3, seed + 1123, p * 2.5);
@@ -212,44 +189,37 @@ export function inkHalfWidths(base: InkBase, phase: number, force: number, fade:
 			nr = (wa * nr + fade * (0.15 * walkNoise(10, seed + 8839, p2 + 0.5) + 0.08 * walkNoise(11, seed + 2237, p2 * 2.5 + 0.5))) * norm;
 		}
 		const k = half * Math.max(0.12, 1 + force * nk);
-		outL[i] = Math.min(limL[i], Math.max(floor, k * Math.max(0.3, 1 + force * nl)));
-		outR[i] = Math.min(limR[i], Math.max(floor, k * Math.max(0.3, 1 + force * nr)));
+		const l = k * Math.max(0.3, 1 + force * nl), r = k * Math.max(0.3, 1 + force * nr);
+		outL[i] = Math.min(limL[i], Math.max(floor, flipped ? r : l));
+		outR[i] = Math.min(limR[i], Math.max(floor, flipped ? l : r));
 	}
 }
 
 /**
- * Writes the outline of a stroke into `out` (2·CAP + 2·m points, the order of generateInkStroke): each point of the
- * outline the stroke has, moved along the smoothed direction across by `amount` of what its half width changes. The
- * edge keeps the grain it has; today's thick and thin give way to the moving one. With amount 0 it is the outline as is.
- * Thinning never takes an edge closer to the centre line than MIN_HALF of the thickness (or than it already is).
+ * Writes the outline of a stroke into `out` (2·INK_CAP + 2·m points: start cap, left side, end cap, right side
+ * reversed, the order of generateInkStroke): the axis plus or minus the half width of each side, and a round cap at
+ * each end as wide as the end is.
  */
-export function inkOutline(base: InkBase, halfL: Float32Array, halfR: Float32Array, amount: number, out: Point[]): void {
-	const { m, cx, cy, ux, uy, nx, ny, hw, reach } = base;
-	const n = 2 * CAP + 2 * m, floor = MIN_HALF * base.th;
+export function inkOutline(base: InkBase, halfL: Float32Array, halfR: Float32Array, out: Point[]): void {
+	const { m, ax, ay, nx, ny } = base;
+	const n = 2 * INK_CAP + 2 * m;
 	for (let i = 0; i < m; i++) {
-		const sx = ux[i] * hw[i], sy = uy[i] * hw[i];
-		const most = Math.min(0, floor - reach[i]);
-		const l = Math.max(most, (halfL[i] - hw[i]) * amount), r = Math.max(most, (halfR[i] - hw[i]) * amount);
-		const pl = out[CAP + i], pr = out[n - 1 - i];
-		pl.x = cx[i] + sx + nx[i] * l; pl.y = cy[i] + sy + ny[i] * l;
-		pr.x = cx[i] - sx - nx[i] * r; pr.y = cy[i] - sy - ny[i] * r;
+		const pl = out[INK_CAP + i], pr = out[n - 1 - i];
+		pl.x = ax[i] + nx[i] * halfL[i]; pl.y = ay[i] + ny[i] * halfL[i];
+		pr.x = ax[i] - nx[i] * halfR[i]; pr.y = ay[i] - ny[i] * halfR[i];
 	}
-	// Round caps through the two ends as they are now: the outline's own half ellipse, grown out of the end by what
-	// the end's half width has changed.
 	for (let e = 0; e < 2; e++) {
 		const i = e === 0 ? 0 : m - 1;
-		const pl = out[CAP + i], pr = out[n - 1 - i];
-		const mx = (pl.x + pr.x) / 2, my = (pl.y + pr.y) / 2;
-		const ax = pl.x - mx, ay = pl.y - my;
-		const grown = Math.hypot(ax, ay) - hw[i];
-		const bx = (e === 0 ? base.capStartX + base.outStartX * grown : base.capEndX + base.outEndX * grown);
-		const by = (e === 0 ? base.capStartY + base.outStartY * grown : base.capEndY + base.outEndY * grown);
-		for (let j = 0; j < CAP; j++) {
+		const pl = out[INK_CAP + i], pr = out[n - 1 - i];
+		const mx = (pl.x + pr.x) / 2, my = (pl.y + pr.y) / 2, hx = pl.x - mx, hy = pl.y - my;
+		// Out along the line: the direction across, turned a quarter (away from the stroke at each end).
+		const ox = e === 0 ? -hy : hy, oy = e === 0 ? hx : -hx;
+		for (let j = 0; j < INK_CAP; j++) {
 			// Start: from the right end round to the left one. End: from the left one round to the right.
-			const p = out[e === 0 ? j : CAP + m + j];
+			const p = out[e === 0 ? j : INK_CAP + m + j];
 			const c = e === 0 ? -CAP_COS[j] : CAP_COS[j];
-			p.x = mx + ax * c + bx * CAP_SIN[j];
-			p.y = my + ay * c + by * CAP_SIN[j];
+			p.x = mx + hx * c + ox * CAP_SIN[j];
+			p.y = my + hy * c + oy * CAP_SIN[j];
 		}
 	}
 }

@@ -113,8 +113,9 @@ const FX_SEED_STATE: Partial<AppState> = {
 		pixelArtDepth: 8,
 		pixelArtDither: 0.3,
 		grungeIntensity: 1,
-		livingInk: 2.5,
+		livingInk: 1.9,
 		livingInkRate: 12,
+		livingInkMark: 0.65,
 		superRiso: SUPER_RISO_DEFAULTS,
 	},
 };
