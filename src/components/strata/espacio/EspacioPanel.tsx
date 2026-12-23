@@ -6,11 +6,14 @@ import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 import { setEspacioOpen, toggleEspacio, useEspacioOpen } from '../../../hooks/useEspacioOpen';
 import { useLayerThumbs } from '../../../hooks/useLayerThumbs';
+import { usePaletteHeight } from '../../../hooks/usePaletteHeight';
 import { useIsCameraBarNarrow } from '../../../hooks/useIsCameraBarCompact';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
-import { rightPanelInsets, LAYER_PILL, VIEW_PILL } from '../../../utils/panelLayout';
-import { positionList } from '../../../utils/layerDepth';
+import { bandDrop, rightPanelInsets, LAYER_PILL, VIEW_PILL } from '../../../utils/panelLayout';
+import { isAnimationFlat, positionList } from '../../../utils/layerDepth';
+import { isFlatView } from '../../../utils/flatView';
 import { STAGE } from '../../../utils/espacioGeometry';
+import { OffReason } from '../OffReason';
 import { EspacioStage } from './EspacioStage';
 
 // «Espacio»: the window that shows the layers standing in depth, from one fixed angle, and lets each one be dragged
@@ -18,52 +21,42 @@ import { EspacioStage } from './EspacioStage';
 // - DRAW: it IS the layer panel unfolded. The arrow of the layer pill opens it, docked to the pill's left; the pill
 //   stays, and its buttons act on the layer chosen in the window.
 // - CINEMA: above the view pill (bottom left), which holds its button.
-// In animation mode there is no window: layers are frames, and the layer panel unfolds into its list.
+// In animation mode the layers are frames, and each mode has its own say over them: in DRAW they are put in time (the
+// layer panel unfolds into its list, layers/FrameList.tsx), in CINEMA in depth, here. Played flat there is no depth to
+// put them in: no window, and the button says why.
 
 const PADDING = 12;
 const ROW = 30;                                  // header and footer: the height of a DiActionButton
 const CHROME = 2 * ROW + 2 * 8 + 2 * PADDING + 2;    // header, footer, the two gaps, the panel's padding and its border
 const MIN_SCALE = 0.6;
-const PALETTE_HEIGHT = 164;                      // DRAW's colour palette before it is measured (flat mode)
 
 /** CINEMA's button for the window, in the view pill. In DRAW the arrow of the layer pill opens it. */
 export function EspacioButton({ dark }: { dark: boolean }) {
 	const { state } = useStrata();
 	const { t } = useTranslation();
 	const open = useEspacioOpen();
+	const isFlat = isAnimationFlat(state);
+	const name = t(state.isAnimationMode ? 'espacio.open.anim' : 'espacio.open');
 	return (
-		<DiActionButton
-			name="espacio"
-			onClick={toggleEspacio}
-			dark={dark}
-			// Layers are frames in animation mode: there is no depth to place them in.
-			disabled={state.isAnimationMode}
-			active={open && !state.isAnimationMode}
-			tooltip={t('espacio.open')}
-		/>
+		<OffReason name={name} reason={isFlat ? t(isFlatView(state) ? 'topbar.anim.flatView' : 'espacio.off.flatAnim') : null} side="top">
+			<DiActionButton
+				name="espacio"
+				onClick={toggleEspacio}
+				dark={dark}
+				disabled={isFlat}
+				active={open && !isFlat}
+				tooltip={isFlat ? undefined : name}
+				ariaLabel={name}
+			/>
+		</OffReason>
 	);
 }
 
 export function EspacioPanel() {
 	const { state } = useStrata();
 	const open = useEspacioOpen();
-	if (!open || state.isAnimationMode) return null;
+	if (!open || (state.mode === 'drawing' ? state.isAnimationMode : isAnimationFlat(state))) return null;
 	return <EspacioWindow />;
-}
-
-// The palette grows with the gradient controls: the window keeps clear of it as it is now.
-function usePaletteHeight(active: boolean): number {
-	const [height, setHeight] = useState(PALETTE_HEIGHT);
-	useLayoutEffect(() => {
-		const el = active ? document.querySelector<HTMLElement>('[data-color-palette]') : null;
-		if (!el) return;
-		const read = () => setHeight(el.offsetHeight);
-		read();
-		const observer = new ResizeObserver(read);
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, [active]);
-	return height;
 }
 
 function EspacioWindow() {
@@ -101,8 +94,7 @@ function EspacioWindow() {
 		const measure = () => {
 			const scale = Math.min(1, Math.max(MIN_SCALE, (band.clientHeight - CHROME) / STAGE.h));
 			const height = CHROME + STAGE.h * scale;
-			const screen = (band.offsetParent as HTMLElement | null)?.clientHeight ?? window.innerHeight;
-			const drop = Math.max(0, Math.min(screen / 2 - band.offsetTop - height / 2, band.clientHeight - height));
+			const drop = bandDrop(band, height);
 			setFit(was => (was.scale === scale && was.drop === drop ? was : { scale, drop }));
 		};
 		measure();
@@ -116,13 +108,14 @@ function EspacioWindow() {
 	const formatPosition = useCallback((p: number) => p.toLocaleString(language, { maximumFractionDigits: 2 }), [language]);
 
 	const moved = state.layerPositions !== null;
+	const anim = state.isAnimationMode;
 	const pinned = state.locked3DLayers.includes(state.currentLayerIndex);
 	const muted = dk(dark, T.muted, T.textDarkMuted);
 	const text = dk(dark, T.dark, T.textDark);
 	const small = { fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: TYPE.controlLabel.size, color: muted, whiteSpace: 'nowrap' } as const;
 	const readout = held !== null && held < state.totalLayers
 		? t('espacio.readout', { n: held + 1, p: formatPosition(positionList(state.layerPositions, state.totalLayers)[held]) })
-		: moved ? t('espacio.hint.reset') : t('espacio.hint.drag');
+		: t(moved ? 'espacio.hint.reset' : anim ? 'espacio.hint.drag.anim' : 'espacio.hint.drag');
 
 	// Only the panel takes the pointer, and not while a stroke is being drawn: a stroke that runs over it goes on (ControlsV2).
 	return (
@@ -167,7 +160,9 @@ function EspacioWindow() {
 							onClick={() => dispatch({ type: 'TOGGLE_3D_LOCK', payload: state.currentLayerIndex })}
 							dark={dark}
 							active={pinned}
-							tooltip={t(pinned ? 'layers.action.unpin' : 'layers.action.pin')}
+							// While the animation plays, the layer chosen is another one at every frame.
+							disabled={anim && state.isAnimationPlaying}
+							tooltip={t(anim ? (pinned ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (pinned ? 'layers.action.unpin' : 'layers.action.pin'))}
 						/>
 					</div>
 				</div>

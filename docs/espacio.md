@@ -1,6 +1,6 @@
 # «Espacio»: colocar las capas en profundidad
 
-Documento vivo del encargo. **Publicado en v3.33.0 (23 dic 2026)**, tras una auditoría independiente; sus arreglos, en REFERENCE.md, Apéndice C, 3.33.0. Lo de abajo cuenta cómo se hizo, en la rama `espacio`, desde `main` en v3.32.16.
+Documento vivo del encargo. **Publicado en v3.33.0 (23 dic 2026)**, tras una auditoría independiente; sus arreglos, en REFERENCE.md, Apéndice C, 3.33.0. Las animaciones entran en la v3.35.0: «Los fotogramas de una animación», al final. Lo de abajo cuenta cómo se hizo, en la rama `espacio`, desde `main` en v3.32.16.
 
 ## Retomar
 
@@ -26,7 +26,8 @@ Todas las capas están a la misma distancia. Para dejar aire entre dos hay que m
 
 ### 2. Dónde se nota
 - En Cine, en el modo Diorama, en la mesa (AR) y en lo que se exporta desde Cine.
-- En Dibujar el lienzo no cambia. Tampoco en «Plana» ni en el modo animación.
+- En Dibujar el lienzo no cambia. Tampoco en «Plana».
+- En una animación (ampliado en v3.35.0, petición de Moisés): cada fotograma se ve en su posición, en Cine y en lo que se exporta, y las capas con chincheta en la suya. Con la animación plana, no cambia nada.
 - El gesto de profundidad de Dibujar al cambiar de capa se conserva igual en todas.
 - «Separación entre capas» sigue igual y multiplica por encima.
 
@@ -56,7 +57,7 @@ Todas las capas están a la misma distancia. Para dejar aire entre dos hay que m
 - `depthZ(positions, z)`: la misma traducción para una profundidad en unidades (`índice × −150`). Sin posiciones devuelve `z` sin tocarlo, para que los dibujos de siempre den los mismos bits.
 - `indexAtPosition`: la inversa, para guardar el punto de interés en el espacio de capas.
 - `depthSpan(positions, totalLayers)`: «cuántas capas de fondo tiene la escena» para las cámaras: última posición más uno, o `totalLayers` si no hay ninguna movida. El centro es `(depthSpan − 1) / 2`, es decir, la mitad de la última posición.
-- `depthPositions(state)`: las posiciones que ve Cine. `null` en modo animación (el contrato las deja fuera).
+- `depthPositions(state)`: las posiciones que ve Cine. `null` con la animación plana (`isAnimationFlat`; hasta v3.35.0, en todo el modo animación).
 - Reglas de colocación, puras y con tests: chocar con la vecina, volver al sitio, hacer hueco al añadir, quitar una entrada al borrar o acoplar, y limpiar lo que llega de un archivo.
 
 ### Estado
@@ -89,7 +90,7 @@ No se toca: el bucle RAF, `buildRenderContext`, el trazo en vivo ni los handlers
 ### Dónde vive la ventana (decisión final de Moisés, 23 dic 2026)
 Sustituye a la colocación de la fase 2 y a las opciones del informe que se le dio.
 - **Dibujar:** «Espacio» es el panel de capas desplegado. La flecha de la píldora de capas abre la ventana, pegada a la izquierda de la píldora (6 px, el hueco de los paneles). La píldora sigue visible y sus botones actúan sobre la capa elegida en la ventana. Sin botón propio.
-- **Modo animación:** la flecha despliega la lista de siempre, que queda solo para ese modo. Su código no se ha tocado.
+- **Modo animación:** en Dibujar, la flecha despliega la lista de fotogramas, con el aspecto de la ventana desde v3.35.0. En Cine, la ventana.
 - **Cine:** la píldora de encuadre va abajo a la izquierda, hermana de la de Dibujar: Formato, «Centrar vista» y «Espacio». La ventana se abre justo encima, alineada a la izquierda, sin acciones de capa.
 - **La chincheta** (fijar capa) va dentro de la ventana, abajo a la derecha, para la capa elegida, en los dos modos.
 - **Arrastrar solo cambia la distancia.** El orden se cambia con las flechas de subir y bajar de la píldora, y la ventana lo enseña: las dos hojas se cruzan (280 ms), cada una con su dibujo.
@@ -131,7 +132,7 @@ Sustituye a la colocación de la fase 2 y a las opciones del informe que se le d
 - **Qué enseña cada hoja.** Toda la tinta de todas las capas, o el marco de Formato si lo hay. Hasta la primera revisión era la vista de Dibujar a zoom 1; Moisés vio que así no salía lo dibujado fuera de la vista inicial, que es parte del lenguaje de Diorame. A cambio, en un dibujo muy extendido cada capa se ve más pequeña. **Validado por Moisés el 23 dic 2026** sobre el tablero antes/después.
 - **Pulsable frente a informativo (ajuste tras la revisión de Moisés).** Lo que se pulsa lleva icono; lo que informa es texto gris sin icono. «Repartir» es un `DiActionButton` con icono; «Fondo» y «Frente» se quitan (decisión de Moisés: se descubre con el uso; el boceto del encargo los llevaba); el carril es una regla con marcas, no puntos; abajo solo la pista. El icono de «Repartir» es el de separación de la mesa (`spread-1`). **Validado por Moisés el 23 dic 2026**, con «Fondo» y «Frente» fuera.
 - **Teclado.** Abajo y Derecha llevan la capa hacia el frente, que es hacia donde corre el carril; Arriba e Izquierda, hacia el fondo. Un paso de deshacer por tanda de teclas.
-- **Modo animación:** el botón se apaga y la ventana se esconde (ahí las posiciones no hacen nada). En «Plana» sigue disponible, porque la niebla y el DoF sí las leen.
+- **Modo animación:** hasta v3.35.0 el botón se apagaba y la ventana se escondía; ahora solo con la animación plana. En «Plana», sin animación, sigue disponible, porque la niebla y el DoF sí las leen.
 - **La barra de Cine en dos filas por debajo de 1340 px** (antes 1300). Con el botón nuevo la fila única mide 1289 px y a 1301 quedaban 6 px a cada lado.
 - **En el panel de capas desplegado el botón va en una fila propia, con su nombre.** En la fila de las cinco acciones no cabía, y la lista de capas cede 44 px para hacerle sitio.
 - **El Diorama y la mesa leen las posiciones siempre que el archivo las traiga**, también en un dibujo dejado en modo animación: los dos enseñan las capas como una pila (ya lo hacían), así que ahí las posiciones sí significan algo.
@@ -299,3 +300,20 @@ Tarea aparte, en su rama, salida de `eef5f225`. Probada por Moisés el 23 dic 20
 - **El botón central en un preset movía la vista de Dibujar a escondidas** (ya pasaba): al volver a Dibujar, el lienzo aparecía desplazado.
 - **El nombre accesible de «Exportar vídeo» no es exactamente ese texto:** un guion propio lo encuentra por su texto, no por su nombre exacto.
 - **El Chromium de Playwright no codifica vídeo; el Chrome instalado sí.** Para ver un vídeo exportado: `chromium.launch({ channel: 'chrome' })`, que arranca con un perfil vacío propio, y leer el primer fotograma que llega al codificador.
+
+## Los fotogramas de una animación (v3.35.0, 23 dic 2026)
+
+Petición de Moisés, tras descubrir que en Cine la animación apagaba Espacio y que en Dibujar salía la lista antigua: que cada fotograma pueda estar a otra profundidad. Alcance: Cine y sus exportaciones. El modo Diorama y la mesa siguen enseñando las capas como una pila; reproducir animaciones ahí es una idea aparte, sin empezar.
+
+**Qué hace:** REFERENCE.md §6 «Depth positions». En una línea: las posiciones valen siempre en Cine salvo con la animación plana.
+
+**Decisiones propias:**
+- **«Plana» con animación apaga Espacio; sin animación, no.** En «Plana» las posiciones solo mueven la niebla y el desenfoque de cada capa. Con animación, esos dos tratan todos los fotogramas por igual para que la imagen no parpadee al reproducir, así que colocar no haría nada. Un botón encendido que no hace nada es peor que uno apagado que dice por qué.
+- **En pausa, coger un fotograma va a él.** En una animación solo se ve uno: sin esto, arrastrar otro no cambiaba nada en pantalla.
+- **Reproduciendo se puede arrastrar y la animación no se para.** La chincheta sí se apaga: actúa sobre el fotograma elegido, que cambia en cada paso.
+- **Un botón apagado explica por qué también con el dedo:** ayuda con el ratón, aviso al tocarlo (`OffReason`).
+- **La lista de Dibujar se queda en lista.** En Dibujar la profundidad no se ve y ahí hace falta reordenar de un gesto, que en la ventana no se puede. Coge de la ventana el sitio, la cabecera, las miniaturas y las marcas. La píldora sigue visible: sus botones son las acciones que la lista llevaba abajo.
+- **«Fotograma 1» no es la capa 1** si hay un fondo con chincheta o una capa vacía: el número redondo dice la capa y el texto, el fotograma.
+- **Los fotogramas tampoco se cruzan** (regla 3): el primer fotograma es siempre el más lejano, así que en una vuelta el dibujo solo se acerca; con «ida y vuelta», se acerca y se aleja. Anotado en `docs/ux-debt.md`.
+
+**Cómo se comprobó:** REFERENCE.md, Apéndice C, 3.35.0. En navegador de pruebas; en iPad, sin probar.

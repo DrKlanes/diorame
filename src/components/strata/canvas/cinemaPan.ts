@@ -1,6 +1,6 @@
 import type { AppState } from '../../../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
-import { depthPositions, depthSpan, depthZ, indexAtPosition } from '../../../utils/layerDepth';
+import { depthPositions, depthSpan, depthZ, indexAtPosition, type DepthView } from '../../../utils/layerDepth';
 import { formatDistortOrigin, formatGateShift } from '../../../utils/formatGate';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import { frameLens, pickCinemaLayer } from './cinemaFraming';
@@ -30,13 +30,13 @@ export type Framing = { x: number; y: number; z: number };
  * middle of the scene's depth. The point a first drag makes stands here, so Arc, Crane, Truck and Zoom, which
  * place the camera from that depth, do not jump when it appears.
  */
-export const restFramingZ = (state: Pick<AppState, 'totalLayers' | 'layerPositions' | 'isAnimationMode'>): number => {
+export const restFramingZ = (state: DepthView & Pick<AppState, 'totalLayers' | 'layerPositions'>): number => {
 	const positions = depthPositions(state);
 	return indexAtPosition(positions, (depthSpan(positions, state.totalLayers) - 1) / 2) * -BASE_DEPTH_STEP;
 };
 
 /** The framing a drag starts from: the point of interest, or the centre the presets use without one. */
-export const framingOf = (state: Pick<AppState, 'pointOfInterest' | 'totalLayers' | 'layerPositions' | 'isAnimationMode'>): Framing =>
+export const framingOf = (state: DepthView & Pick<AppState, 'pointOfInterest' | 'totalLayers' | 'layerPositions'>): Framing =>
 	state.pointOfInterest ? { ...state.pointOfInterest } : { x: 0, y: 0, z: restFramingZ(state) };
 
 // Nearer than this a layer is fading out (renderLayerBody.ts): it no longer holds the drag.

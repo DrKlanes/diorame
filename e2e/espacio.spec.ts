@@ -232,6 +232,104 @@ test('in animation mode the layer panel unfolds into its list, not into Espacio'
 	await expect(window_(app)).toBeHidden();
 });
 
+test('the frame list stands where Espacio does and keeps its work: order, eye, pin and choosing', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 300], [500, 330]);
+	await app.button('Añadir capa').click();
+	await app.stroke([320, 400], [520, 430]);
+	await app.button('Añadir capa').click();
+	await app.stroke([340, 500], [540, 530]);
+	await app.button('Modo animación').click();
+	await app.button(OPEN).click();
+
+	const list = app.page.getByRole('listbox', { name: 'Fotogramas' });
+	const row = (n: number, says: string) => list.getByRole('option', { name: `Capa ${n}, ${says}`, exact: true });
+	const panel = await boxOf(list), arrow = await boxOf(app.button('Contraer')), palette = await boxOf(app.page.locator('[data-color-palette]'));
+	expect(panel.x + panel.width).toBeLessThan(arrow.x);
+	expect(panel.y + panel.height).toBeLessThan(palette.y);
+	await expect(list.locator('canvas')).toHaveCount(3);
+
+	await row(1, 'Fotograma 1').click();
+	await expect(row(1, 'Fotograma 1')).toHaveAttribute('aria-selected', 'true');
+	// The pinned layer is the background, and the frames are counted without it.
+	await row(1, 'Fotograma 1').getByRole('button', { name: /^Fijar como fondo/ }).click();
+	await expect(row(1, 'Fondo')).toBeVisible();
+	await expect(row(2, 'Fotograma 1')).toBeVisible();
+	await row(3, 'Fotograma 2').getByRole('button', { name: 'Ocultar capa', exact: true }).click();
+	await expect(row(3, 'Oculta')).toBeVisible();
+
+	// The handle of the top row, dragged to the bottom: its drawing is now the first.
+	const from = await boxOf(row(3, 'Oculta')), to = await boxOf(row(1, 'Fondo'));
+	await app.page.mouse.move(from.x + 11, from.y + from.height / 2);
+	await app.page.mouse.down();
+	await app.page.mouse.move(to.x + 11, to.y + to.height / 2 + 4, { steps: 12 });
+	await app.page.mouse.up();
+	await expect(row(1, 'Oculta')).toBeVisible();
+	await app.button('Cerrar Fotogramas').click();
+	await expect(list).toBeHidden();
+});
+
+test('in Cine the frames of an animation are placed in Espacio, playing or not; played flat, there is nothing to place', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 300], [600, 330]);
+	for (const y of [380, 460]) {
+		await app.button('Añadir capa').click();
+		await app.stroke([320, y], [620, y + 30]);
+	}
+	await app.button('Modo animación').click();
+	await app.button('Cine').click();
+	await app.button(/^Adelante/).click();
+	const open = app.button('Espacio: coloca cada fotograma en profundidad');
+	await open.click();
+	await expect(window_(app)).toBeVisible();
+
+	// Paused, one frame is seen: moving another goes to it. Pinned, a layer is no frame.
+	await layer(app, 1).click();
+	await dragLayer(app, 3, 4);
+	expect(await positionOf(app, 3)).toBe(6);
+	await expect(layer(app, 3)).toHaveAttribute('aria-current', 'true');
+	await expect(app.page.getByText('3 / 3', { exact: true })).toBeVisible();
+
+	// Playing: the window follows the frames, a layer can still be placed, and the pin waits.
+	await app.button('Reproducir').click();
+	await expect(layer(app, 2)).toHaveAttribute('aria-current', 'true');
+	await expect(window_(app).getByRole('button', { name: /^Fijar como fondo/ })).toHaveAttribute('aria-disabled', 'true');
+	await dragLayer(app, 3, 2);
+	expect(await positionOf(app, 3)).toBe(8);
+	await app.button('Pausar').click();
+	await app.page.keyboard.press('Control+z');
+	expect(await positionOf(app, 3)).toBe(6);
+
+	// «Animación plana»: no window, its button off, and the place is kept.
+	const flat = app.button('Animación plana (sin profundidad)');
+	await flat.click();
+	await expect(window_(app)).toBeHidden();
+	await expect(open).toHaveAttribute('aria-disabled', 'true');
+	const at = await boxOf(open);
+	await app.page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+	await expect(app.page.getByRole('tooltip')).toContainText('La animación va en plano');
+	await flat.click();
+	expect(await positionOf(app, 3)).toBe(6);
+
+	// The Plana camera has no depth: both are off there, and say so.
+	await app.button(/^Plana/).click();
+	await expect(open).toHaveAttribute('aria-disabled', 'true');
+	await expect(flat).toHaveAttribute('aria-disabled', 'true');
+	const toggle = await boxOf(flat);
+	// Plana's own toast slides in over the top bar just then: until it has settled, it is what takes the pointer.
+	await expect(async () => {
+		await app.page.mouse.move(700, 450);
+		await app.page.mouse.move(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
+		await expect(app.page.getByRole('tooltip')).toContainText('En la cámara Plana no hay profundidad', { timeout: 1500 });
+	}).toPass();
+	// Without the animation, Plana's fog and DoF read the place of each layer: Espacio is there.
+	await app.button('Modo animación').click();
+	await expect(window_(app)).toBeVisible();
+
+	const saved = await app.save('animada') as unknown as { layerPositions?: number[] };
+	expect(saved.layerPositions).toEqual([0, 1, 6]);
+});
+
 test('in Cine undo and redo cross only what is placed there, and «Centrar vista» takes the framing away', async ({ app }) => {
 	await app.startDrawing();
 	await app.stroke([500, 350], [800, 380]);

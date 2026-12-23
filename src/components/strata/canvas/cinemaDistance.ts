@@ -25,7 +25,7 @@ export const distanceIsSeen = (state: Pick<AppState, 'cinematicType'>): boolean 
 export const takesDistanceGesture = (state: Pick<AppState, 'mode' | 'cinematicType'>): boolean =>
 	state.mode === 'cinematic' && state.cinematicType !== 'orbit' && state.cinematicType !== 'flat' && distanceIsSeen(state);
 
-type DepthState = Pick<AppState, 'focalLength' | 'viewZoomOffset' | 'layerSpacingFactor' | 'pointOfInterest' | 'totalLayers' | 'camera' | 'layerPositions' | 'isAnimationMode' | 'isAnimationFlatZ'>;
+type DepthState = Pick<AppState, 'focalLength' | 'viewZoomOffset' | 'layerSpacingFactor' | 'pointOfInterest' | 'totalLayers' | 'camera' | 'layerPositions' | 'mode' | 'cinematicType' | 'isAnimationMode' | 'isAnimationFlatZ'>;
 
 /**
  * FL + dz of the plane the preset looks at, as renderLayerBody.ts projects it: its scale on screen is FL / this.

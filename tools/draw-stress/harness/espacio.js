@@ -134,6 +134,8 @@
 				await add(`ejemplo-fijada · ${type} · ${look} · t=${t}`, { ...dress(ex), locked3DLayers: [0, 4] }, t);
 				await add(`ejemplo-separacion-1.8 · ${type} · ${look} · t=${t}`, { ...dress(ex), layerSpacingFactor: 1.8 }, t);
 				await add(`ejemplo-animacion · ${type} · ${look} · t=${t}`, { ...dress(ex), isAnimationMode: true, isAnimationFlatZ: false, currentLayerIndex: 3 }, t);
+				await add(`ejemplo-animacion-fondo-fijo · ${type} · ${look} · t=${t}`, { ...dress(ex), isAnimationMode: true, isAnimationFlatZ: false, currentLayerIndex: 3, locked3DLayers: [0] }, t);
+				await add(`ejemplo-animacion-plana · ${type} · ${look} · t=${t}`, { ...dress(ex), isAnimationMode: true, isAnimationFlatZ: true, currentLayerIndex: 3 }, t);
 			}
 		}
 		return out;
@@ -167,6 +169,8 @@
 			postProcessing: { ...st.postProcessing, ...values, focusTargetLayer: lock ? front : -1, focusDist: 900 },
 			// A point of interest is kept in layer space: on the front layer it is that layer's own z.
 			pointOfInterest: poi ? { x: 60, y: -40, z: front * -150 } : null,
+			// opt.animation: the front layer is the frame on screen; opt.animation = 'fondo' also pins the back one.
+			...(opt.animation ? { isAnimationMode: true, isAnimationFlatZ: false, currentLayerIndex: front, locked3DLayers: opt.animation === 'fondo' ? [0] : [] } : {}),
 		});
 		const presets = opt.presets || PRESETS, times = opt.times || TIMES;
 		const cases = {}, cameraMismatches = [];

@@ -7,6 +7,7 @@ import { MAX_LAYERS } from '../../../constants/layers';
 import { getAnimationFrames } from '../../../utils/animationFrames';
 import { isFlatView } from '../../../utils/flatView';
 import { useTranslation } from '../../../i18n';
+import { OffReason } from '../OffReason';
 
 const FPS_OPTIONS = [4, 6, 8, 12];
 
@@ -24,6 +25,7 @@ export function AnimationPlayerUI() {
 	}, [state.isAnimationMode]);
 
 	const isCinematic = state.mode === 'cinematic';
+	const isFlat = isFlatView(state);
 
 	const handleBounceClick = () => {
 		setIsExpanded(prev => !prev);
@@ -173,18 +175,21 @@ export function AnimationPlayerUI() {
 					{isCinematic && (
 						<>
 							<DiVSep dark={dark} />
-							<DiActionButton
-								name={state.isAnimationFlatZ ? 'depth-off' : 'depth-on'}
-								onClick={() => dispatch({ type: 'TOGGLE_ANIMATION_FLAT_Z' })}
-								// The flat view is always flat: the toggle has nothing to switch there.
-								disabled={isFlatView(state)}
-								dark={dark}
-								active={state.isAnimationFlatZ}
-								activeStyle="wash"
-								iconWeight="secondary"
-								iconSize={16}
-								tooltip={t('topbar.anim.depthToggle')}
-							/>
+							{/* The flat view is always flat: the toggle has nothing to switch there. */}
+							<OffReason name={t('topbar.anim.flat')} reason={isFlat ? t('topbar.anim.flatView') : null}>
+								<DiActionButton
+									name={state.isAnimationFlatZ ? 'depth-off' : 'depth-on'}
+									onClick={() => dispatch({ type: 'TOGGLE_ANIMATION_FLAT_Z' })}
+									disabled={isFlat}
+									dark={dark}
+									active={state.isAnimationFlatZ}
+									activeStyle="wash"
+									iconWeight="secondary"
+									iconSize={16}
+									tooltip={isFlat ? undefined : t('topbar.anim.flat')}
+									ariaLabel={t('topbar.anim.flat')}
+								/>
+							</OffReason>
 						</>
 					)}
 				</>
