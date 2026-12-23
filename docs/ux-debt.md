@@ -9,11 +9,10 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## «Espacio»: cada capa a su profundidad (rama `espacio`, sin publicar): lo que queda
+## «Espacio»: cada capa a su profundidad (v3.33.0): lo que queda
 
 Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md §6 «Depth positions».
 
-- **Fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) hechas.** Falta que la vea Moisés: el ángulo, las proporciones, el tacto del imán y el icono son propuesta, no veredicto.
 - **En el Diorama, al llevar capas muy al frente puede asomar una línea del fondo en el borde inferior.** El visor encuadra toda la tinta, y la capa de delante, más grande, llega más abajo que las demás. Ya pasa en `main` con capas vacías en medio (comprobado con la escena de ejemplo y sus capas de delante en 5, 7 y 9). Sin tocar: es el encuadre del visor.
 - **La mesa de verdad, sin probar** (cámara de iPhone, iPad o Android): solo su reparto en números.
 - **«Sin guardar» aunque la capa vuelva a su sitio.** Un arrastre marca el dibujo en cuanto mueve algo; si se suelta donde empezó no queda paso de deshacer, pero el aviso de sin guardar sigue. Decidido así para no añadir una excepción a `tests/isDirty.test.ts`; a revisar si molesta.
@@ -35,7 +34,10 @@ Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md �
 - **En Libre, cada movimiento de dedo deja en la consola «Unable to preventDefault inside passive event listener»** (ya pasaba): el `preventDefault` de `touchHandlers.ts` no tiene efecto. No rompe nada, porque el lienzo ya lleva `touch-action: none`.
 - **Dos botones para lo mismo en Dibujar** si el panel de capas se pliega y despliega: es un solo botón que cambia de sitio con el panel; en Cine hay otro. Los tres abren y cierran la misma ventana.
 - **Sin atajo de teclado** para abrir la ventana: los dos botones se alcanzan con Tab. Sin decidir.
-- **Sin probar en dispositivo.** Dedo y lápiz, solo simulados en Chromium; iPad, solo sus dos tamaños de pantalla.
+- **Partículas con capas muy juntas.** Cada capa pinta las partículas de una franja de un puesto de fondo: dos capas a menos de un puesto comparten franja y esas partículas salen dos veces, más marcadas. Leído en el código en la auditoría (`renderParticles.ts`), sin mirar en pantalla. A decidir si se nota.
+- **En «Plana», elegir otra capa en la ventana cambia un poco el tamaño del dibujo** (~1,5 % por capa): su cámara es la de Dibujar, que hace lo mismo al cambiar de capa.
+- **En modo oscuro, una capa de tinta negra casi no se ve en su hoja:** el fondo de la hoja es el del panel.
+- **Probado por Moisés en el iPad (23 dic 2026): la ventana y el pellizco.** Sin probar en un aparato: la mesa con cámara y la rueda con un trackpad.
 
 ---
 

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
 import { Ico } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
@@ -99,6 +99,8 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 	const dragRef = useRef<Drag | null>(null);
 	const lastTapRef = useRef<{ index: number; time: number } | null>(null);
 	const keyPendingRef = useRef(false);
+	// The window can close with a layer still in hand (another finger, animation mode): what was moved is its step too.
+	useEffect(() => () => { if (dragRef.current?.moved || keyPendingRef.current) dispatch({ type: 'COMMIT_LAYER_POSITIONS' }); }, [dispatch]);
 	const [dragging, setDragging] = useState<number | null>(null);
 	const [snapped, setSnapped] = useState<number | null>(null);
 

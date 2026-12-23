@@ -1,13 +1,13 @@
 # «Espacio»: colocar las capas en profundidad
 
-Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusiona ni se publica desde aquí.
+Documento vivo del encargo. **Publicado en v3.33.0 (23 dic 2026)**, tras una auditoría independiente; sus arreglos, en REFERENCE.md, Apéndice C, 3.33.0. Lo de abajo cuenta cómo se hizo, en la rama `espacio`, desde `main` en v3.32.16.
 
 ## Retomar
 
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** cierre. Moisés dio luz verde a «Espacio» tal como está (23 dic 2026) y pidió un añadido: pellizcar en Cine cambia la distancia de la cámara (apartado «Añadido de cierre», más abajo). Hecho, subido y probado por Moisés («pasa perfecto»). **No se fusiona ni se publica desde aquí:** lo revisa otra sesión y la publicación se hace allí. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Estado:** terminado y publicado en v3.33.0. Lo que queda abierto: `docs/ux-debt.md`, «Espacio».
 - **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2». Diorama y mesa: «Cómo se comprobó la fase 3».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
@@ -201,8 +201,8 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - [x] Pulsable frente a informativo; sin «Fondo» ni «Frente» (validado).
 - [x] Decisión final de ubicación: deshacer y rehacer en Cine; píldora de Cine abajo a la izquierda y ventana encima; en Dibujar, la ventana junto a la píldora de capas; chincheta en la ventana; el cambio de orden se ve.
 - [x] Ojo por capa junto al número y letra D / F sobre el borde del número, con el estilo de la etiqueta de la lista (validado por Moisés sobre el tablero).
-- [ ] Que Moisés lo pruebe en el PC y en el iPad. En iPad, en especial: que el ojo se acierte con el dedo sin mover la capa de al lado.
-- [ ] Al fusionar: versión, tag y la nota para `contexto-producto.md`.
+- [x] Probado por Moisés en el PC y en el iPad (23 dic 2026). Sin probar en un aparato: la mesa con cámara y la rueda con trackpad.
+- [x] Al fusionar: versión, tag y la nota para `contexto-producto.md` (v3.33.0).
 
 #### Qué ofrecía la lista desplegada y dónde queda (fuera del modo animación)
 - **Elegir capa:** en la ventana, un toque en la hoja o en el número. Sigue.
