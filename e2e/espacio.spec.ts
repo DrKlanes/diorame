@@ -144,6 +144,33 @@ test('in Dibujar Espacio is the layer panel unfolded: beside the pill, whose but
 	expect(panel.y).toBeGreaterThan(top.y + top.height);
 	expect(panel.y + panel.height).toBeLessThan(palette.y);
 
+	// The layer chosen in the window is the one the pill's buttons act on, and the pin is the window's.
+	await layer(app, 1).click();
+	await expect(layer(app, 1)).toHaveAttribute('aria-current', 'true');
+	const pin = window_(app).getByRole('button', { name: /^Fijar capa/ });
+	await expect(pin).toHaveAttribute('aria-pressed', 'false');
+	await pin.click();
+	await expect(window_(app).getByRole('button', { name: 'Soltar capa', exact: true })).toHaveAttribute('aria-pressed', 'true');
+	await window_(app).getByRole('button', { name: 'Soltar capa', exact: true }).click();
+
+	// The order is the pill's arrows': the drawing goes up a place, and the window shows the two sheets crossing.
+	await app.page.evaluate(() => {
+		const animate = Element.prototype.animate;
+		const crossed: string[] = [];
+		(window as unknown as { crossed: string[] }).crossed = crossed;
+		Element.prototype.animate = function (...args) {
+			const sheet = (this as HTMLElement).dataset?.espacioSheet;
+			if (sheet !== undefined) crossed.push(sheet);
+			return animate.apply(this, args);
+		};
+	});
+	await app.button('Subir capa').click();
+	await expect(layer(app, 2)).toHaveAttribute('aria-current', 'true');
+	expect(await app.page.evaluate(() => (window as unknown as { crossed: string[] }).crossed.sort())).toEqual(['0', '1']);
+	const saved = await app.save('orden') as unknown as { shapes: { zIndex: number }[]; layerPositions?: number[] };
+	expect(saved.shapes.map(s => Math.abs(s.zIndex) / 150).sort()).toEqual([0, 0, 1]);
+	expect(saved.layerPositions).toBeUndefined();
+
 	// The same window in the other mode, in that mode's place: above the view pill, bottom left. And back.
 	await app.button('Cine').click();
 	await expect(window_(app)).toBeVisible();

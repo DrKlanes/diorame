@@ -22,6 +22,8 @@ const PIXELS = 2;       // bitmap pixels per CSS px of a sheet
 const DEFAULT_ASPECT = 4 / 3;
 
 const sameShapes = (a: Shape[], b: Shape[]): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
+// The same drawing, whatever layer it is on now.
+const sameLayer = (a: Shape[], b: Shape[]): boolean => a.length > 0 && a.length === b.length && a.every((s, i) => s.id === b[i].id);
 
 const release = (kept: Kept | undefined): void => {
 	if (kept?.canvas) kept.canvas.width = kept.canvas.height = 0;
@@ -85,6 +87,19 @@ export function useLayerThumbs(): LayerThumbs {
 
 	const keptRef = useRef<Kept[]>([]);
 	const [, setPainted] = useState(0);
+
+	// Layers that changed places (the arrows of the layer pill, undo) take their pictures with them at once: the window
+	// shows the exchange as it happens. Each is painted again in its turn, as any layer whose shapes changed.
+	const movedRef = useRef(layers);
+	if (movedRef.current !== layers) {
+		movedRef.current = layers;
+		const kept = keptRef.current;
+		const from = layers.map((l, i) => (kept[i] && !sameLayer(kept[i].shapes, l) ? kept.findIndex(k => k && sameLayer(k.shapes, l)) : -1));
+		if (from.some(k => k >= 0)) {
+			keptRef.current = layers.map((_, i) => (from[i] >= 0 ? kept[from[i]] : from.includes(i) ? { key: '', shapes: [], canvas: null } : kept[i]));
+			kept.forEach((k, i) => { if (from[i] >= 0 && !from.includes(i)) release(k); });
+		}
+	}
 	const stateRef = useRef(state);
 	stateRef.current = state;
 

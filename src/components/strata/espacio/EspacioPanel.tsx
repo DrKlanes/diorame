@@ -116,6 +116,7 @@ function EspacioWindow() {
 	const formatPosition = useCallback((p: number) => p.toLocaleString(language, { maximumFractionDigits: 2 }), [language]);
 
 	const moved = state.layerPositions !== null;
+	const pinned = state.locked3DLayers.includes(state.currentLayerIndex);
 	const muted = dk(dark, T.muted, T.textDarkMuted);
 	const text = dk(dark, T.dark, T.textDark);
 	const small = { fontFamily: TYPE.controlLabel.family, fontWeight: 500, fontSize: TYPE.controlLabel.size, color: muted, whiteSpace: 'nowrap' } as const;
@@ -160,7 +161,14 @@ function EspacioWindow() {
 						<span aria-live="polite" style={{ ...small, color: held !== null ? text : muted, flex: 1, minWidth: 0, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
 							{readout}
 						</span>
-						<span style={{ width: ROW, flexShrink: 0 }} />
+						{/* The pin of the layer chosen here: it stays put while CINEMA's camera moves. */}
+						<DiActionButton
+							name={pinned ? 'pin' : 'pin-off'}
+							onClick={() => dispatch({ type: 'TOGGLE_3D_LOCK', payload: state.currentLayerIndex })}
+							dark={dark}
+							active={pinned}
+							tooltip={t(pinned ? 'layers.action.unpin' : 'layers.action.pin')}
+						/>
 					</div>
 				</div>
 			</DiPanel>

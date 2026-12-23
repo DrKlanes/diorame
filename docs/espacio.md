@@ -91,12 +91,16 @@ Sustituye a la colocación de la fase 2 y a las opciones del informe que se le d
 - **Dibujar:** «Espacio» es el panel de capas desplegado. La flecha de la píldora de capas abre la ventana, pegada a la izquierda de la píldora (6 px, el hueco de los paneles). La píldora sigue visible y sus botones actúan sobre la capa elegida en la ventana. Sin botón propio.
 - **Modo animación:** la flecha despliega la lista de siempre, que queda solo para ese modo. Su código no se ha tocado.
 - **Cine:** la píldora de encuadre va abajo a la izquierda, hermana de la de Dibujar: Formato, «Centrar vista» y «Espacio». La ventana se abre justo encima, alineada a la izquierda, sin acciones de capa.
+- **La chincheta** (fijar capa) va dentro de la ventana, abajo a la derecha, para la capa elegida, en los dos modos.
+- **Arrastrar solo cambia la distancia.** El orden se cambia con las flechas de subir y bajar de la píldora, y la ventana lo enseña: las dos hojas se cruzan (280 ms), cada una con su dibujo.
 - **Un solo «abierto»** para los dos modos: cambiar de modo con la ventana abierta la deja abierta, en el sitio de ese modo.
 - **Deshacer y rehacer en Cine:** las flechas salen también ahí y solo cruzan pasos de colocar capas o del marco de Formato de Cine.
 - **Piezas:** `layers/LayersPanel.tsx` (la flecha), `espacio/EspacioPanel.tsx` (la banda de cada modo), `viewport/POIPill.tsx` (la píldora de Cine y sus avisos), `ControlsV2.tsx` (dónde va la píldora), `utils/panelLayout.ts` (`VIEW_PILL`, `LAYER_PILL`), `hooks/useIsCameraBarCompact.ts` (`useIsCameraBarNarrow`), `state/history.ts` (`canUndo`, `canRedo`), `topbar/DocumentPill.tsx` y `hooks/useKeyboardShortcuts.ts` (quién pregunta).
 
 ## Decisiones propias (para contar al final)
 
+- **Cómo se ve un cambio de orden.** Los números son puestos y no se mueven; lo que cambia de puesto es el dibujo. Cada hoja sale de donde estaba su dibujo y llega a su puesto nuevo, y su miniatura viaja con ella al momento (si no, durante un instante se vería el dibujo equivocado). Se reconoce un dibujo por su primera forma. Solo cuando el número de capas no cambia: al borrar, añadir o acoplar no hay cruce que enseñar.
+- **La chincheta, del tamaño de los demás botones** (30 px, icono de 18), encendida y clavada cuando la capa elegida está fijada; apagada, la chincheta sin clavar. Son los dos iconos que ya usaba la lista. En el boceto salía enorme; aquí pesa lo mismo que «Repartir».
 - **Los puntos de capas se esconden con la ventana abierta** (propuesta de Moisés «a valorar»): la ventana ya enseña cuántas capas hay y deja elegir una, y así la píldora queda pegada al borde. Plegada, los puntos vuelven.
 - **La ventana comparte el centro de la píldora de capas y, si la paleta crece, cede hacia arriba.** Con «Degradado» la paleta gana 40 px: la ventana sube lo justo en vez de encogerse o pisarla. Solo se encoge (hasta el 60 %) si no cabe entre la barra superior y la paleta.
 - **Abierto o cerrado ya no se recuerda entre visitas en el panel de capas.** Antes la lista desplegada se recordaba (`localStorage`); ahora el panel desplegado es la ventana, que siempre arranca cerrada. En modo animación, la lista sigue el mismo «abierto».
@@ -194,7 +198,7 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - [x] Doble toque con dedo y Pencil; miniatura tras «Nuevo».
 - [x] Las hojas enseñan toda la tinta (validado).
 - [x] Pulsable frente a informativo; sin «Fondo» ni «Frente» (validado).
-- [x] Decisión final de ubicación: deshacer y rehacer en Cine; píldora de Cine abajo a la izquierda y ventana encima; en Dibujar, la ventana junto a la píldora de capas.
+- [x] Decisión final de ubicación: deshacer y rehacer en Cine; píldora de Cine abajo a la izquierda y ventana encima; en Dibujar, la ventana junto a la píldora de capas; chincheta en la ventana; el cambio de orden se ve.
 - [ ] Que Moisés lo pruebe en el PC y en el iPad.
 - [ ] Al fusionar: versión, tag y la nota para `contexto-producto.md`.
 
@@ -202,13 +206,20 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Elegir capa:** en la ventana, un toque en la hoja o en el número. Sigue.
 - **Subir y bajar, duplicar, acoplar, borrar, añadir, importar imagen, ojo:** en la píldora, sobre la capa elegida. Siguen.
 - **Reordenar arrastrando una fila a cualquier puesto, de un gesto:** se pierde. Ahora son las flechas, de puesto en puesto.
-- **Ojo y chincheta de una capa sin elegirla, de un toque:** se pierde. Ahora hay que elegirla antes (dos toques).
+- **Ojo y chincheta de una capa sin elegirla, de un toque:** se pierde. Ahora hay que elegirla antes (dos toques): el ojo está en la píldora y la chincheta en la ventana.
 - **Etiqueta del modo de color de cada capa** (Plano, Degradado, Fade, Vacía): sin sitio. La ventana solo distingue la vacía.
 - **Nombre «Capa n» y recuento «n/10»:** queda el número en la ventana y el «n/total» de la píldora; los lectores de pantalla siguen oyendo «Capa n».
 - **Teclado:** en la lista, las flechas iban de fila en fila y Enter elegía. En la ventana se llega a cada capa con Tab, Enter o Espacio la elige, y las flechas mueven su profundidad. No hay flechas para saltar de capa en capa.
 - **Lectores de pantalla:** la lista era una lista de opciones con la elegida marcada; la ventana es un grupo de controles deslizantes, uno por capa, con su posición.
 
 ## Descubierto por el camino
+
+- **Una regla de deshacer puesta en el reducer cambia también los gestos que despachan `UNDO`.** El toque de dos dedos en «Plana» deshace cualquier paso y lo fija `tests/handlers.characterization.test.ts` (`flat/touch2/tap/undo`): la regla de Cine tuvo que ir en quien pulsa (flechas y teclado), no en el reducer.
+- **`travelTo` reescribía `state.camera` (z y giro) en cada deshacer.** En Dibujar es lo correcto; en Cine `state.camera` es la reserva del encuadre y no debe moverse. Ahora en Cine se deja como está.
+- **La prueba de textos toma por texto visible una palabra suelta en una variable** (`'doubleTapHint'`): las claves se citan enteras (`'viewport.cinema.doubleTapHint'`).
+- **Un botón apagado de Diorame no recibe el puntero**, así que tampoco enseña su ayuda: si la ayuda importa justo cuando está apagado, va en un envoltorio.
+- **Al medir la ventana en una prueba, `role=group` es el contenido, no el panel:** el panel mide 26 px más (relleno y borde).
+- **El panel de capas desplegado guardaba su estado en `localStorage` (`diorame-layers-expanded`).** Ya no se lee; la clave vieja se queda en el navegador de quien la tuviera, sin efecto.
 
 - **El Chromium de Playwright no venía instalado** en esta máquina: `npm run e2e` fallaba con «Executable doesn't exist». Se arregla con `npx playwright install chromium` (una vez por máquina; no toca el repo).
 - **Los puntos de Narrativa no se recalculaban** si cambiaba algo que no fuera el dibujo o las capas fijadas. Ahora dependen también de las posiciones.

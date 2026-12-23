@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
 import { Ico } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
+import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { MAX_LAYER_POSITION, positionList, positionRange } from '../../../utils/layerDepth';
 import {
 	BADGE, KEY_STEP, RAIL_STEP, SHEET_SKEW_DEG, STAGE,
@@ -19,6 +20,7 @@ import type { LayerThumbs } from '../../../hooks/useLayerThumbs';
 // px a pointer may wander and still be a tap: a finger and a Pencil never land and lift on the same pixel.
 const DRAG_SLOP = { mouse: 4, touch: 10 };
 const DOUBLE_TAP_MS = 450;
+const SWAP_MS = 280;         // two layers changing places
 const TOUCH = 30;             // the number's touch target, larger than the number
 const MARKS = Array.from({ length: MAX_LAYER_POSITION + 1 }, (_, i) => i);
 // A mark of the rail is a tick across it: the unit vector square to the rail.
@@ -41,7 +43,8 @@ interface EspacioStageProps {
 
 function SheetPicture({ source, w, h }: { source: HTMLCanvasElement; w: number; h: number }) {
 	const ref = useRef<HTMLCanvasElement>(null);
-	useEffect(() => {
+	// Before the paint: a sheet that takes another's picture (layers changing places) never shows the old one.
+	useLayoutEffect(() => {
 		const canvas = ref.current;
 		if (!canvas || source.width === 0) return;
 		canvas.width = source.width; canvas.height = source.height;
@@ -59,6 +62,37 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 	const positions = positionList(state.layerPositions, totalLayers);
 	const spots = badgeSpots(positions);
 	const sheet = sheetSize(pictures.aspect);
+
+	// Layers that change places (the arrows of the layer pill, undo): the order is not dragged here, but it is seen
+	// here. Each sheet comes from where its drawing stood, so the two are seen crossing. `contents`: the first shape
+	// of each layer, what tells one drawing from another.
+	const contents = useMemo(() => {
+		const ids: (string | null)[] = Array.from({ length: totalLayers }, () => null);
+		for (const s of state.shapes) {
+			const i = Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP));
+			if (i < totalLayers && ids[i] === null) ids[i] = s.id;
+		}
+		return ids;
+	}, [state.shapes, totalLayers]);
+	const stageRef = useRef<HTMLDivElement>(null);
+	const seenRef = useRef<{ contents: (string | null)[]; positions: number[] } | null>(null);
+	useLayoutEffect(() => {
+		const seen = seenRef.current;
+		seenRef.current = { contents, positions };
+		if (!seen || seen.contents === contents || seen.contents.length !== contents.length || still) return;
+		const cameFrom = contents.map(id => (id === null ? -1 : seen.contents.indexOf(id)));
+		contents.forEach((id, here) => {
+			// An empty layer came from where the drawing that took its place went.
+			const before = id !== null ? cameFrom[here] : cameFrom.findIndex((k, n) => k === here && seen.contents[n] === null);
+			if (before < 0 || before === here) return;
+			const a = sheetCorner(seen.positions[before]), b = sheetCorner(positions[here]);
+			if (Math.hypot(a.x - b.x, a.y - b.y) < 1) return;
+			stageRef.current?.querySelector<HTMLElement>(`[data-espacio-sheet="${here}"]`)?.animate(
+				[{ translate: `${a.x - b.x}px ${a.y - b.y}px` }, { translate: '0px 0px' }],
+				{ duration: SWAP_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+			);
+		});
+	});
 
 	const dragRef = useRef<Drag | null>(null);
 	const lastTapRef = useRef<{ index: number; time: number } | null>(null);
@@ -149,7 +183,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 
 	return (
 		<div style={{ width: STAGE.w * scale, height: STAGE.h * scale, flexShrink: 0 }}>
-			<div style={{ position: 'relative', width: STAGE.w, height: STAGE.h, transform: `scale(${scale})`, transformOrigin: 'top left', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+			<div ref={stageRef} style={{ position: 'relative', width: STAGE.w, height: STAGE.h, transform: `scale(${scale})`, transformOrigin: 'top left', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 				<svg width={STAGE.w} height={STAGE.h} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true">
 					{/* A ruler, not dots: in Diorame a row of dots is pressed (the layers' rail). */}
 					<line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={line} strokeWidth={1} strokeLinecap="round" />
@@ -223,6 +257,8 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 							role="slider"
 							data-espacio-layer={i}
 							aria-label={t('layers.row.name', { n: i + 1 })}
+							// The layer the pill's buttons and the brush act on.
+							aria-current={active || undefined}
 							aria-orientation="vertical"
 							aria-valuemin={range.min}
 							aria-valuemax={range.max}
