@@ -1,4 +1,4 @@
-// Phone viewer spike (v3.31.6): the page behind ?tilt=1. Not a product screen: an instrument to answer, on a real phone,
+// Phone viewer spike: the page behind ?tilt=1. Not a product screen: an instrument to answer, on a real phone,
 // whether tilting it feels like looking into a box (docs/mobile-parallax-investigacion.md §12, phase 0). It mounts
 // outside the editor (no StrataProvider: it never touches the autosave), bakes the example scene and moves it with the
 // motion sensor, or with a drag where there is none. Every knob comes from the URL; the HUD shows what to report back.

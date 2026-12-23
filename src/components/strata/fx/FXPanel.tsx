@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useStrata, PostProcessingEnabled, PostProcessingSettings } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import type { PostProcessingEnabled, PostProcessingSettings } from '../../../types/strataTypes';
 import { DiPill, DiPanel, DiActionButton, Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk, SPACE } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
@@ -198,7 +199,6 @@ export function FXPanel() {
 			// centred in it and never taller than it. Only the panel takes pointer events.
 			<div style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, right: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
 				<DiPanel dark={dark} width={248} radius={RADIUS.panel} padding="10px" style={{ gap: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
-					{/* Header */}
 					<div style={{ display: 'flex', alignItems: 'center', marginBottom: 4, flexShrink: 0 }}>
 						<span style={{
 							fontFamily: TYPE.panelHeader.family,
@@ -228,7 +228,6 @@ export function FXPanel() {
 					</div>
 					<PanelHSep dark={dark} />
 					<div className="di-panel-scroll" style={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0 }}>
-					{/* Texture */}
 					<GroupLabel dark={dark} label={t('fx.group.texture')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{TEXTURE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
@@ -240,7 +239,6 @@ export function FXPanel() {
 						))}
 					</div>
 					<PanelHSep dark={dark} />
-					{/* Lens */}
 					<GroupLabel dark={dark} label={t('fx.group.lens')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{LENS_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
@@ -252,7 +250,6 @@ export function FXPanel() {
 						))}
 					</div>
 					<PanelHSep dark={dark} />
-					{/* Atmosphere */}
 					<GroupLabel dark={dark} label={t('fx.group.atmosphere')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{ATMOSPHERE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
@@ -264,7 +261,6 @@ export function FXPanel() {
 						))}
 					</div>
 					<PanelHSep dark={dark} />
-					{/* Super Riso */}
 					<GroupLabel dark={dark} label={t('fx.group.superRiso')} />
 					<SuperRisoBlock dark={dark} isActive={px.superRiso} onToggle={() => toggleFx('superRiso')} />
 					</div>
@@ -273,7 +269,6 @@ export function FXPanel() {
 		);
 	}
 
-	// Collapsed pill
 	return (
 		<div style={{ position: 'absolute', top: '50%', right: SPACE.edge, transform: 'translateY(-50%)', zIndex: 50 }}>
 			<DiPill dark={dark} padding="8px 0" gap={2}

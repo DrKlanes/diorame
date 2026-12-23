@@ -1,17 +1,15 @@
-// The camera and the CINEMA view: the mode (DRAW / CINEMA), the camera itself, the preset and its speed, focal length,
-// zoom offset, layer spacing, handheld and its intensity, and the point of interest. The view settings the project
-// saves dirty it (the setters, only when the value changes); the mode and the camera are not saved and do not, and the
-// first CINEMA view of a new project (INIT_CINEMA_VIEW) is app defaults and never dirties. Out of StrataContext.tsx
-// (v3.26.33, refactor phase 3B), moved as it was.
+// The camera and the CINEMA view: the mode (DRAW / CINEMA), the camera itself, the preset and its speed, focal
+// length, zoom offset, layer spacing, handheld and its intensity, and the point of interest. The view settings the
+// project saves dirty it (the setters, only when the value changes); the mode and the camera are not saved and do
+// not, and the first CINEMA view of a new project (INIT_CINEMA_VIEW) is app defaults and never dirties.
 import { playSound } from '../utils/soundManager';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 import { leaveFlatFrame } from './drawView';
 
-
 export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MODE' }>): AppState {
 	playSound('modeSwitch');
-	// DRAW and CINEMA have a frame each (v3.30.7): `format` is always the one of the mode on screen.
+	// DRAW and CINEMA have a frame each: `format` is always the one of the mode on screen.
 	const swap = action.payload !== state.mode ? { format: state.otherFormat, otherFormat: state.format } : {};
 	return leaveFlatFrame({ ...state, ...swap, mode: action.payload });
 }

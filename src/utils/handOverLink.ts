@@ -1,4 +1,4 @@
-// A link handed over to someone else (v3.31.52): the device's own share sheet where it is asked for and there is one, the
+// A link handed over to someone else: the device's own share sheet where it is asked for and there is one, the
 // clipboard otherwise. Out of the mobile gate (MobileBlockScreenV2), which had it inline; «Enviar al móvil» uses it too.
 
 /** `dismissed`: the share sheet was closed without choosing. `failed`: nothing left this page, and the caller has to say so. */

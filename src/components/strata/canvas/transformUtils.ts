@@ -63,7 +63,6 @@ const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: numbe
 		// An imported picture paints its real pixels (its transparent margins do not count as ink); until it is decoded,
 		// its quad below stands in for it.
 	} else if (localPoints.length > 0) {
-		// Stroke rendering
 		if (s.isEraser) {
 			tempCtx.globalCompositeOperation = 'destination-out';
 			tempCtx.fillStyle = '#000000';

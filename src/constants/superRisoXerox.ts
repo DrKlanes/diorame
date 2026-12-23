@@ -42,7 +42,7 @@ export const XEROX_GAMUTS: Readonly<Record<'marker' | 'water', { rows: readonly 
 	},
 	water: {
 		rows: [
-			// Lab v23.47 (v3.29.15): 8 + 8, with Quinacridone rose and Permanent green light (a light green used to fall on Lemon yellow,
+			// Lab v23.47: 8 + 8, with Quinacridone rose and Permanent green light (a light green used to fall on Lemon yellow,
 			// a light pink on Cadmium orange). The 7 + 7 of before is XEROX_WATER_GV3, for scenes saved with it (gv 3).
 			[['lemonYellow', '#f2e34c'], ['cadmiumYellow', '#f5b400'], ['cadmiumOrange', '#f07a1f'], ['cadmiumRed', '#e03c31'], ['quinRose', '#e8709a'], ['alizarin', '#b0203a'], ['dioxazine', '#5b3a8e'], ['ultramarine', '#2d3fa8']],
 			[['cerulean', '#2a86c0'], ['permGreenLight', '#78c25a'], ['sapGreen', '#5a7d2a'], ['viridian', '#2f8c7a'], ['yellowOchre', '#c99a3c'], ['burntSienna', '#a0522d'], ['burntUmber', '#6b4226'], ['paynesGray', '#4a5560']],

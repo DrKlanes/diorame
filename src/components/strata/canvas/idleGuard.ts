@@ -3,7 +3,7 @@ import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
 import { timelapseProgress } from './timelapseProgress';
 
 /**
- * Idle-skip for DRAW (v3.25.10). The rAF loop keeps ticking; this decides whether a tick repaints.
+ * Idle-skip for DRAW. The rAF loop keeps ticking; this decides whether a tick repaints.
  * At rest a DRAW canvas is identical frame after frame (nothing in the DRAW render depends on time:
  * wiggle, particles, handheld, the POI marker and the camera tick are CINEMA-only), so repainting it
  * is pure battery and heat during an hours-long live session.
@@ -86,7 +86,7 @@ export function createIdleGuard() {
 	window.addEventListener('resize', touch);
 	const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
 	fonts?.addEventListener?.('loadingdone', touch);
-	// An imported picture finished decoding (v3.30.0): it paints nothing until then.
+	// An imported picture finished decoding: it paints nothing until then.
 	window.addEventListener(IMAGE_DECODED_EVENT, touch);
 
 	return {

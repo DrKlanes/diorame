@@ -27,7 +27,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 	const disabledStyle: React.CSSProperties = flatZMode
 		? { opacity: 0.35, pointerEvents: 'none' }
 		: {};
-	// The flat front view (v3.26.77) has no lens to move: its framing is DRAW's pan and zoom. The three sliders still feed
+	// The flat front view has no lens to move: its framing is DRAW's pan and zoom. The three sliders still feed
 	// the depth of fog and DoF there (decision D5), but they are dimmed, as with the zero-Z playback.
 	const flat = isFlatView(state);
 	const flatStyle: React.CSSProperties = flat ? { opacity: 0.35, pointerEvents: 'none' } : {};

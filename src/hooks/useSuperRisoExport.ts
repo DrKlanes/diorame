@@ -10,7 +10,7 @@ import { frameInView, layer0Scale, scaleRect } from '../utils/formatFrame';
 import { closeSuperRisoWindow, launchSuperRiso, visibleDrawView } from '../utils/superRisoBridge';
 import { renderProjectThumbnail } from '../components/strata/canvas/projectThumbnail';
 
-// Export › Super Riso ↗ (v3.23.0). The drawing leaves as a .dior built in memory like "Save" builds it (same payload,
+// Export › Super Riso ↗. The drawing leaves as a .dior built in memory like "Save" builds it (same payload,
 // same meta), without writing a file, bumping the version or touching the linked file; with the DRAW view on screen.
 export function useSuperRisoExport() {
 	const { state, getState } = useStrata();
@@ -40,8 +40,8 @@ export function useSuperRisoExport() {
 			// frameOf's coordinates are those of the file as the Lab reads it: measure the serialized copy, not the live state.
 			const { frameOf } = await import('../components/strata/canvas/diorRender');
 			try { frameOf(JSON.parse(await blob.text())); } catch (err) { empty = true; throw err; }
-			// The Lab opens on the frame (v3.25.7) or on the view. The Lab renders with the camera at 0, so drawView is in
-			// layer 0's plane (v3.25.28): the rectangle seen from the active layer, divided by layer 0's scale from that
+			// The Lab opens on the frame or on the view. The Lab renders with the camera at 0, so drawView is in
+			// layer 0's plane: the rectangle seen from the active layer, divided by layer 0's scale from that
 			// camera. For the frame this is format.rect itself (outside animation); the protocol does not change.
 			const seen = state.format ? frameInView(state.format, state.camera.z, state.isAnimationMode) : visibleDrawView(full, w, h);
 			return { blob, name: filename, drawView: scaleRect(seen, 1 / layer0Scale(state.camera.z)) };

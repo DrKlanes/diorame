@@ -23,10 +23,10 @@ interface Props {
 }
 
 /**
- * «Ajustar con tiradores» (v3.29.0): DOM handles over the Formato frame, the frame itself still drawn by the canvas
+ * «Ajustar con tiradores»: DOM handles over the Formato frame, the frame itself still drawn by the canvas
  * (drawFormatFrame). Corners and sides resize it, the centre disc moves it. The ratio is kept by default; the lock in
  * the bar is the only ratio control. Shift or Alt held during a drag resizes from the centre (v3.29.1; until v3.29.0
- * Shift inverted the lock). The centre toggle in the bar (v3.29.2) makes from-the-centre the default, for touch without
+ * Shift inverted the lock). The centre toggle in the bar makes from-the-centre the default, for touch without
  * a keyboard; Shift or Alt then invert it for that drag. Each drag previews with SET_FORMAT and ends with ONE
  * COMMIT_FORMAT_EDIT (an undo step). Only the handles take pointer events: drawing, pinch, pan and wheel zoom keep
  * reaching the canvas, which is not touched. Keyboard: Tab to a handle, arrows nudge 1 px (Shift: 10 px; Alt: from
@@ -70,7 +70,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	// In the 3D presets the canvas is the gate itself: the frame is placed from the stage's centre (v3.29.17, formatGate.ts).
 	const cr = (formatGateApplies(state) ? gateStage() : null) ?? canvas.getBoundingClientRect();
 	const cameraZ = state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z;
-	const fv = frameViewOf(state); // DRAW's view; in Plana the one it keeps (v3.29.22)
+	const fv = frameViewOf(state); // DRAW's view; in Plana the one it keeps
 	const scale = fv.zoom * framePlaneScale(cameraZ, state.isAnimationMode); // frame plane → screen px
 	const pan = fv.pan;
 	const x0 = cr.left + cr.width / 2 + format.rect.x * scale + pan.x;

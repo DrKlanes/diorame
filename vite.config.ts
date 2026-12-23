@@ -9,22 +9,22 @@
     plugins: [
       react(),
       tailwindcss(),
-      // PWA Fase 1 — service worker (generateSW). registerType 'prompt': el SW nuevo
-      // espera hasta que el usuario confirme (toast en Fase 2). NO skipWaiting automático.
+      // PWA — service worker (generateSW). registerType 'prompt': el SW nuevo
+      // espera hasta que el usuario confirme (toast de PwaUpdatePrompt). NO skipWaiting automático.
       VitePWA({
         registerType: 'prompt',
-        injectRegister: null,   // registro manual en src/pwa.ts (evita doble registro)
+        injectRegister: null,   // registro manual en PwaUpdatePrompt.tsx (evita doble registro)
         manifest: false,        // YA servimos public/manifest.webmanifest — no duplicar
         workbox: {
           // App-shell + iconos + manifest + fuentes. PNG incluido por los iconos; las
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd (v3.30.9): only for whoever opens a PSD; ConnectionTest (v3.31.44): a measuring page with its own libraries, only with ?conexion=1; arTable and three (v3.32.0): the table on Android, only once it is asked for
-          // «Compartir → Diorame» (v3.31.45): the handler of the manifest's share_target, public/share-target.js.
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd: only for whoever opens a PSD; ConnectionTest: a measuring page with its own libraries, only with ?conexion=1; arTable and three: the table on Android, only once it is asked for
+          // «Compartir → Diorame»: the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
-          // ?conexion (v3.31.47): its chunk is out of the precache (globIgnores), so its page must not open on the precached
+          // ?conexion: its chunk is out of the precache (globIgnores), so its page must not open on the precached
           // shell either. An installed version that has not updated yet would ask the network for a chunk the last deploy
           // deleted («Algo ha fallado», and reloading brought the same shell back). From the network the page is always whole.
           // The viewer's pages (?ver, v3.31.50) go to the network too, with the shell only as a spare: runtimeCaching below.
@@ -119,17 +119,17 @@
       // dior-render.js (the .dior renderer the Super Riso Lab imports cross-origin) is NOT built here: it is a second,
       // self-contained build (vite.dior-render.config.ts, run by `npm run build`), so the Lab never depends on a hashed
       // chunk that the next deploy deletes (v3.26.91; before, a cached dior-render.js imported a chunk that was gone).
-      // React goes in its own chunk (v3.30.2): the app's chunk had reached the 1 MB precache limit of
+      // React goes in its own chunk: the app's chunk had reached the 1 MB precache limit of
       // tools/build-guards/check-build.mjs. Same files precached, one more request in parallel, and a deploy that only
       // changes the app leaves React's chunk hash (and its cache) as it was.
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
-            // «Enviar al móvil» (v3.31.49): Trystero under a name of its own, so the precache can leave it out (globIgnores).
+            // «Enviar al móvil»: Trystero under a name of its own, so the precache can leave it out (globIgnores).
             // It only works with network, and it imports nothing of the app: its file name does not change with a deploy.
             if (/\/node_modules\/@trystero-p2p\/torrent\//.test(id)) return 'trystero-torrent';
-            // The table on Android (v3.32.0): three.js, out of the precache as well, with a name that a deploy does not change.
+            // The table on Android: three.js, out of the precache as well, with a name that a deploy does not change.
             if (/\/node_modules\/three\//.test(id)) return 'three';
             if (/\/node_modules\/(trystero|@trystero-p2p|@noble)\//.test(id)) return 'trystero';
           },

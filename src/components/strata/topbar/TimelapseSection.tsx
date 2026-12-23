@@ -41,7 +41,7 @@ interface TimelapseSectionProps {
 
 /**
  * «Timelapse (vídeo)» under «Movimiento» in the DRAW export menu (ExportPill, v3.29.0; in «Captura» from v3.25.19; Ritmo and Tamaño segments v3.25.20): duration, rate,
- * size (long side, aspect kept), background, framing, and one primary button that starts the export, with the real size under it (v3.25.21). Sizes are
+ * size (long side, aspect kept), background, framing, and one primary button that starts the export, with the real size under it. Sizes are
  * probed with VideoEncoder.isConfigSupported (H.264) at the chosen rate: with none encodable the options are replaced
  * by a short note.
  */

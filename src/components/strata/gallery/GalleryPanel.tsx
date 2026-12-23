@@ -21,7 +21,7 @@ import { useRecentPicker } from './useRecentPicker';
 import { opensFromFiles } from './recentPick';
 import { KofiPill } from '../KofiPill';
 
-// «Abrir» (v3.27.0): a gallery of .dior over the canvas, the drawing visible behind. Opened by the Open button and
+// «Abrir»: a gallery of .dior over the canvas, the drawing visible behind. Opened by the Open button and
 // Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB; since v3.31.61 only
 // where a card reopens its file, recentsAvailable) and Carpeta (File System Access, Chromium desktop) or Abiertos (the
 // files chosen this session, where there is no folder picker). Capabilities by feature detection, never by user agent.
@@ -72,7 +72,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 
 	// Recents while open; on every opening, the first tab: Recientes if there is any, else the folder / the opened files.
 	const decided = useRef(false);
-	// Without Recientes (v3.31.61): the list an older version kept on this device goes, once per page.
+	// Without Recientes: the list an older version kept on this device goes, once per page.
 	useEffect(() => { if (!WITH_RECENTS) void dropRecents(); }, []);
 	useEffect(() => {
 		if (!open) {
@@ -89,7 +89,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 		const off = subscribeRecents(pull);
 		return () => { live = false; off(); };
 	}, [open]);
-	// Several files launched at once (v3.27.1): their tab, with nothing left over from before. Before the effect below,
+	// Several files launched at once: their tab, with nothing left over from before. Before the effect below,
 	// so that a gallery opened by the launch does not move to its usual first tab.
 	useEffect(() => {
 		if (!open || seenLaunch.current === launch) return;
@@ -277,7 +277,7 @@ export function GalleryPanel({ dark }: { dark: boolean }) {
 					{body}
 				</div>
 
-				{/* Ko-fi (v3.28.8): bottom-right, out of the way of the selection bar, which replaces it */}
+				{/* Ko-fi: bottom-right, out of the way of the selection bar, which replaces it */}
 				{!selecting && (
 					<div style={{ position: 'absolute', right: 20, bottom: 20 }}>
 						<KofiPill dark={dark} label={t('gallery.kofi')} floating />

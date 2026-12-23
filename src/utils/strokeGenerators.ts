@@ -9,7 +9,6 @@ export const generateTaperedStroke = (points: {x:number, y:number}[], maxThickne
 
     for (let i = 0; i < totalLength; i++) {
         const curr = points[i];
-        // Determine direction
         let dirX = 0, dirY = 0;
         if (i === 0) {
             const next = points[i + 1];
@@ -191,7 +190,7 @@ const _crCentripetal = (p0: {x:number,y:number} | undefined, p1: {x:number,y:num
 	const b1 = lerp(a1, a2, 0, t2), b2 = lerp(a2, a3, t1, t3);
 	return lerp(b1, b2, t1, t2);
 };
-// Densify (v3.26.4): the in-between points of a long span lie on the curve through the ORIGINAL
+// Densify: the in-between points of a long span lie on the curve through the ORIGINAL
 // points, not on the chord — a fast stroke's sparse samples used to come out as straight facets
 // that the (deliberately light) smoothing below cannot round. Same segLen, same count per span:
 // spans ≤ segLen get nothing inserted, so slow strokes stay byte-identical.
@@ -250,7 +249,6 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 	const arcLen: number[] = new Array(spine.length);
 	arcLen[0] = 0;
 	for (let i = 1; i < spine.length; i++) { const adx = spine[i].x-spine[i-1].x, ady = spine[i].y-spine[i-1].y; arcLen[i] = arcLen[i-1]+Math.hypot(adx,ady); }
-	// Build outline
 	const halfBase = thickness / 2;
 	const leftSide: {x:number,y:number}[] = [];
 	const rightSide: {x:number,y:number}[] = [];

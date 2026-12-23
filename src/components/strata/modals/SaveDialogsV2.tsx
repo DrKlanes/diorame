@@ -8,7 +8,7 @@ import { useSavePrompt, setSavePrompt } from '../../../hooks/useSavePrompt';
 import { useOpenPrompt, setOpenPrompt, setAfterSave } from '../../../hooks/useOpenPrompt';
 import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
 
-// The save flow's questions (v3.21.0): empty canvas, name of an untitled drawing, name of a duplicate.
+// The save flow's questions: empty canvas, name of an untitled drawing, name of a duplicate.
 // Mounted once (ControlsV2); the flow itself lives in useSaveLoad.
 export function SaveDialogsV2({ dark }: { dark: boolean }) {
 	const { state } = useStrata();

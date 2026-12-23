@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// The questions the save flow asks before writing (v3.21.0). Shared state: useSaveLoad runs in several
+// The questions the save flow asks before writing. Shared state: useSaveLoad runs in several
 // components (top bar, Ctrl+S), and the dialogs are mounted once (SaveDialogsV2 in ControlsV2).
 export type SaveIntent = 'save' | 'saveAs' | 'duplicate';
 export type SavePrompt = { step: 'empty' | 'name'; intent: SaveIntent };

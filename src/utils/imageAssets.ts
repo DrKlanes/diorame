@@ -1,4 +1,4 @@
-// Decoded pictures for the imported-image shapes (v3.30.0). The render is synchronous, so a picture is decoded once,
+// Decoded pictures for the imported-image shapes. The render is synchronous, so a picture is decoded once,
 // ahead of time, and painted only once ready: until then its shape paints nothing. Each decode that lands fires
 // IMAGE_DECODED_EVENT, which wakes DRAW's idle-skip (canvas/idleGuard.ts) so the picture appears without waiting for input.
 import { IMAGE_MAX_SIDE } from '../constants/imageImport';
@@ -17,7 +17,7 @@ function entryFor(id: string, asset: ImageAsset): Entry {
 	entry.done = new Promise<void>(resolve => {
 		img.onload = () => {
 			// Its real size, known before its pixels are: a file can hold a picture of a few KB that takes gigabytes decoded. The
-			// app never writes one past IMAGE_MAX_SIDE; that one is not decoded and its shape paints nothing (v3.31.50).
+			// app never writes one past IMAGE_MAX_SIDE; that one is not decoded and its shape paints nothing.
 			if (Math.max(img.naturalWidth, img.naturalHeight) > IMAGE_MAX_SIDE) { resolve(); return; }
 			const finish = () => {
 				entry.ready = true;

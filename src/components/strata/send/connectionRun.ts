@@ -1,4 +1,4 @@
-// «Enviar al móvil», the connection test (v3.31.44): the run. The computer waits in one room per strategy; the phone
+// «Enviar al móvil», the connection test: the run. The computer waits in one room per strategy; the phone
 // comes in through the link, a test file crosses, and then the two meet again and again in new rooms (`SEND_PLAN`),
 // which is what tells how often the public relays introduce them. After a miss both go back to the room where they
 // first met («home») and carry on from the attempt the phone says it is at: a lost message cannot leave them one room

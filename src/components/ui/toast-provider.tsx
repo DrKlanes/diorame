@@ -8,7 +8,7 @@ export function ToastProvider() {
 	const { state } = useStrata();
 	const dark = state.isDarkMode;
 	const isStandalone = useIsStandalone();
-	// Below the TopBar pills (export, theme), same band as the right-hand panels: a toast never covers them (v3.30.8)
+	// Below the TopBar pills (export, theme), same band as the right-hand panels: a toast never covers them
 	const top = rightPanelInsets(0, isStandalone).top;
 
 	return (

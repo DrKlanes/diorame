@@ -1,4 +1,4 @@
-// paletteOf (v3.26.109): the colours of a .dior's shapes, exported by dior-render.js for the Super Riso Lab (REFERENCE.md §8).
+// paletteOf: the colours of a .dior's shapes, exported by dior-render.js for the Super Riso Lab (REFERENCE.md §8).
 // The Lab used to guess them from renderDior's pixels: ~4 ΔE00 darker (antialiased against the black line), a grey the ink
 // texture invents, and a different answer on every opening (the texture is Math.random). Here the answer is the shapes'
 // own colours, with the area each one is SEEN to cover in the frame.
@@ -112,7 +112,7 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 		const isGrad = state.layerRenderModes[li] === 'grad';
 		paintShapeRun(layerCtx, shapesByZ.get(z)!, (ctx, shape) => {
 			if (shape.points.length === 0) return;
-			// An imported picture (v3.30.0): its silhouette under an ID of its own, split later among its colours.
+			// An imported picture: its silhouette under an ID of its own, split later among its colours.
 			if (shape.type === 'image' && shape.image) {
 				const i = colours.length;
 				colours.push('');

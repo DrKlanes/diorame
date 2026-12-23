@@ -2,7 +2,7 @@ import { useStrata } from '../StrataContext';
 import { DiPill, DiVSep } from '../../../design-system';
 import { DiActionButton } from '../../../design-system';
 import { ToolBtn, BrushModeButton } from './_shared';
-import type { ToolType } from '../StrataContext';
+import type { ToolType } from '../../../types/strataTypes';
 import { useLayerInk } from '../../../hooks/useLayerInk';
 import { useTranslation } from '../../../i18n';
 import { MoveSceneButtons } from './MoveSceneButtons';

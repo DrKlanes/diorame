@@ -3,8 +3,8 @@ import type { SnapshotScene } from './drawSnapshot';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 
 /**
- * Timelapse schedule (v3.25.17). Two orders, never mixed:
- *   WHEN a shape appears — its creation time `t` (v3.25.16). Shapes without `t` (older files) come first, in array
+ * Timelapse schedule. Two orders, never mixed:
+ *   WHEN a shape appears — its creation time `t`. Shapes without `t` (older files) come first, in array
  *   order; then the stamped ones by `t`, ties by array index.
  *   HOW it is painted — always the array order inside its layer (erasers, drawInside/Behind and isolated groups act
  *   on what is already painted there). Shapes are never sorted by `t` to paint: a frame paints, in array order, the
@@ -50,7 +50,7 @@ export function shapesAtFrame(i: number, count: number, drawFrames: number): num
 	return Math.round(count * i / (drawFrames - 1));
 }
 
-/** Pacing by drawing time (v3.25.25): a gap between two consecutive timed shapes counts as at most this much real time (ms). */
+/** Pacing by drawing time: a gap between two consecutive timed shapes counts as at most this much real time (ms). */
 export const TIMELAPSE_IDLE_GAP_MS = 1000;
 
 const isTimed = (s: Shape) => s.t !== undefined && s.t > 0;

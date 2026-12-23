@@ -1,4 +1,3 @@
-// --- Types ---
 
 export type Point = { x: number; y: number; pressure?: number };
 
@@ -10,7 +9,7 @@ export interface Shape {
   type?: 'stroke' | 'text' | 'image';
   points: Point[];
   color: string;
-  zIndex: number; // For layer depth
+  zIndex: number; // the layer it is on
   isEraser?: boolean;
   isDrawInside?: boolean;
   isDrawBehind?: boolean;
@@ -19,19 +18,19 @@ export interface Shape {
   align?: 'left' | 'center' | 'right';
   fontSize?: number;
   rotation?: number; // with textMatrix: only a hint for older app versions, never read
-  textMatrix?: TextMatrix; // stretched/mirrored text (v3.17.56); absent = rotation only
+  textMatrix?: TextMatrix; // stretched/mirrored text; absent = rotation only
   originalPoints?: Point[]; // Store spine for re-generation
-  brushThickness?: number; // Store thickness value
+  brushThickness?: number;
   brushMode?: BrushMode; // Store brush mode (tapered, uniform or ink)
-  inkSeed?: number; // Seed of an Ink stroke's noise (v3.26.22): stamped when the stroke is added, kept through moves, flips, resizes and re-styles. Absent = older stroke: it gets one, from its coordinates at that moment, the first time it is transformed or re-styled
-  inkMirrored?: boolean; // The stroke was flipped an odd number of times since its seed was set (v3.26.22): its noise is drawn mirrored, so a re-style after a flip keeps the pattern. Absent = not mirrored
+  inkSeed?: number; // Seed of an Ink stroke's noise: stamped when the stroke is added, kept through moves, flips, resizes and re-styles. Absent = older stroke: it gets one, from its coordinates at that moment, the first time it is transformed or re-styled
+  inkMirrored?: boolean; // The stroke was flipped an odd number of times since its seed was set: its noise is drawn mirrored, so a re-style after a flip keeps the pattern. Absent = not mirrored
   eraserPolygon?: Point[]; // Expanded polygon for SVG mask export
   group?: string[]; // Isolated group chain, outermost first (merged layers, v3.24.0); absent = top level
-  image?: ShapeImage; // type 'image' (v3.30.0): which picture (AppState.images) and its colours; points = its 4 corners TL, TR, BR, BL
-  t?: number; // Creation time (Date.now() ms), stamped by the reducer (v3.25.16): WHEN the timelapse shows it, never paint order; absent = older file
+  image?: ShapeImage; // type 'image': which picture (AppState.images) and its colours; points = its 4 corners TL, TR, BR, BL
+  t?: number; // Creation time (Date.now() ms), stamped by the reducer: WHEN the timelapse shows it, never paint order; absent = older file
 }
 
-// An imported picture (v3.30.0). The shape holds the corners and the colours (Super Riso reads its inks from shapes);
+// An imported picture. The shape holds the corners and the colours (Super Riso reads its inks from shapes);
 // the pixels live once in AppState.images, outside the history, so an undo step never copies them.
 export type ShapeImage = { id: string; inks: [hex: string, share: number][] };
 export type ImageAsset = { src: string; w: number; h: number };
@@ -39,10 +38,10 @@ export type ImageAsset = { src: string; w: number; h: number };
 export type AppMode = 'drawing' | 'cinematic';
 // Background of a DRAW PNG export: the paper as seen on screen, a plain white/black, or none (alpha).
 export type ExportBackground = 'paper' | 'solid' | 'transparent';
-// DRAW format guide (v3.25.5): a frame on layer 0's plane (scale 1 there; on the active layer's plane until v3.25.27), in world units.
-// 'A' = ISO 216 (√2). A, 16:9 and 4:3 (v3.25.8) have an orientation; 1:1 ignores it; 4:5 is portrait only.
+// DRAW format guide: a frame on layer 0's plane (scale 1 there; on the active layer's plane until v3.25.27), in world units.
+// 'A' = ISO 216 (√2). A, 16:9 and 4:3 have an orientation; 1:1 ignores it; 4:5 is portrait only.
 export type PresetFormatType = 'A' | '16:9' | '4:3' | '4:5' | '1:1';
-// 'custom' (v3.29.0): a frame resized freely with the handles; its aspect is its rect's own (h is kept, not derived).
+// 'custom': a frame resized freely with the handles; its aspect is its rect's own (h is kept, not derived).
 export type FormatType = PresetFormatType | 'custom';
 export type FormatOrientation = 'portrait' | 'landscape';
 export type DrawFormat = { type: FormatType; orientation: FormatOrientation; rect: { x: number; y: number; w: number; h: number } };
@@ -53,7 +52,7 @@ export type CinematicType = 'flat' | 'forward' | 'spiral' | 'yoyo' | 'pulse' | '
 // x,y = average of a layer's shape points; z = layer depth in cinematic space;
 // radius = half the larger bbox side of those points (cheap size for adaptive zoom).
 export type Waypoint = { x: number; y: number; z: number; layerIndex: number; radius: number };
-// 'video' (v3.29.9): CINEMA's clip rendered frame by frame (canvas/cinemaVideo.ts); 'mp4' records the live canvas.
+// 'video': CINEMA's clip rendered frame by frame (canvas/cinemaVideo.ts); 'mp4' records the live canvas.
 export type ExportType = 'png' | 'mp4' | 'svg' | 'svgz' | 'png-sequence' | 'gif' | 'timelapse' | 'video';
 export type BrushMode = 'tapered' | 'uniform' | 'ink';
 
@@ -65,7 +64,7 @@ export type LayerGradParams = {
 
 export type SuperRisoStyle = 'clean' | 'zine' | 'lofi' | 'cmyk';
 export type SuperRisoPaper = 'white' | 'natural' | 'recycled' | 'cream';
-// Super Riso (v3.17.74): the 8 panel controls + the style they started from + "full quality always".
+// Super Riso: the 8 panel controls + the style they started from + "full quality always".
 // Defaults, styles and sanitising in constants/superRiso.ts.
 export type SuperRisoSettings = {
     style: SuperRisoStyle;
@@ -83,7 +82,7 @@ export type SuperRisoSettings = {
     stencil: StencilSettings;
 };
 
-// Super Riso · Stencil (v3.20.0): the lab's st.s + dropSize and supTex (print settings). Data, styles and sanitising
+// Super Riso · Stencil: the lab's st.s + dropSize and supTex (print settings). Data, styles and sanitising
 // in constants/superRisoStencil.ts.
 export type StencilStyle = 'banksy' | 'canvas' | 'wall' | 'layers' | 'accent' | 'color' | 'street' | 'bridges';
 export type StencilSupport = 'wall' | 'wallw' | 'dark' | 'card' | 'canvas' | 'wood' | 'paper' | 'custom';
@@ -113,7 +112,7 @@ export type StencilSettings = {
     dropSize: number;           // 0–1 droplet size (drop = lerp(.4, 3, v))
 };
 
-// Super Riso · Fotocopia (v3.19.0): the lab's st.x. Data, styles and sanitising in constants/superRisoXerox.ts.
+// Super Riso · Fotocopia: the lab's st.x. Data, styles and sanitising in constants/superRisoXerox.ts.
 export type XeroxStyle = 'flyer' | 'zine' | 'water' | 'fluor' | 'degen' | 'photo' | 'grain' | 'munari' | 'lid';
 export type XeroxPaper = 'copy' | 'recycled' | 'fpink' | 'fyellow' | 'fgreen' | 'forange' | 'blue' | 'custom';
 export type XeroxMarkerId = 'red' | 'pink' | 'magenta' | 'orange' | 'yellow' | 'lemon' | 'green' | 'lime'
@@ -163,7 +162,7 @@ export type PostProcessingSettings = {
     chromaticAberration: number; // 0 to 1
     fog: number;        // 0 to 1
     particles: number;  // 0 to 1 (Intensity/Amount)
-    particleType: 'circle' | 'square' | 'stroke'; // New: Type of particles
+    particleType: 'circle' | 'square' | 'stroke'; // Type of particles
     particleSize: number; // Scale of the particle radius: 0.4 / 0.65 / 1 (the original size) / 1.5; files without it open at 1
     wiggle: number;     // 0 (Light), 0.5 (Medium), 1 (Heavy)
     glow: number;       // 0 to 1 (Glow intensity)
@@ -258,7 +257,7 @@ export type TextSession = {
     align: 'left' | 'center' | 'right';
 };
 
-// Hybrid contract (v3.11.3): snapshots hold document content PLUS the two
+// Hybrid contract: snapshots hold document content PLUS the two
 // document-property selectors (per-layer brush settings, active palette) whose
 // changes can restyle/remap shapes. When such a change is material it pushes a
 // step and the selector travels with undo/redo (canvas and selector never
@@ -283,7 +282,7 @@ export type HistorySnapshot = {
     // state for the menu, which never enters the history).
     // v3.30.7: `mode` = the mode whose frame it moved (DRAW and CINEMA have a frame each); absent = the mode on screen.
     formatChange?: { before: DrawFormat | null; after: DrawFormat | null; mode?: AppMode };
-    // Only on a step that transformed every layer (v3.31.72) with a point of interest set: it travelled with the scene.
+    // Only on a step that transformed every layer with a point of interest set: it travelled with the scene.
     // Undo/redo move it back or forth unless the user has placed another one since.
     poiChange?: { before: PointOfInterest; after: PointOfInterest };
 };
@@ -310,7 +309,7 @@ export type OrbitView = { azimuth: number; elevation: number; panX: number; panY
 export interface AppState {
   shapes: Shape[];
   palette: string[];
-  activePaletteId: 'primary' | 'alternative'; // New
+  activePaletteId: 'primary' | 'alternative';
   currentColorIndex: number;
   mode: AppMode;
   tool: ToolType;
@@ -320,18 +319,18 @@ export interface AppState {
   currentLayerIndex: number;
   totalLayers: number;
   focalLength: number;
-  viewZoomOffset: number; // New: Manual zoom offset for View mode
-  drawingZoom: number;    // New: 2D Canvas Zoom for Drawing
-  drawingPan: { x: number, y: number }; // New: 2D Canvas Pan for Drawing
-  // Plana with a Formato frame (v3.29.22): DRAW's view, kept while drawingZoom / drawingPan are Plana's own camera inside
+  viewZoomOffset: number; // Manual zoom offset for View mode
+  drawingZoom: number;    // 2D Canvas Zoom for Drawing
+  drawingPan: { x: number, y: number }; // 2D Canvas Pan for Drawing
+  // Plana with a Formato frame: DRAW's view, kept while drawingZoom / drawingPan are Plana's own camera inside
   // the fixed frame (utils/formatGate.ts). Null otherwise. Never saved, never dirty: leaving Plana puts it back.
   flatFrameView: { zoom: number; pan: { x: number; y: number } } | null;
   flatCamera: { zoom: number; pan: { x: number; y: number } } | null; // Plana's camera left on leaving it, found again on return (session only)
-  isDarkMode: boolean;    // New: Dark paper mode
-  layerSpacingFactor: number; // New: Z-spacing multiplier for layers in VIEW mode (0.5 to 2.0, default 1.0)
+  isDarkMode: boolean;    // Dark paper mode
+  layerSpacingFactor: number; // Z-spacing multiplier for layers in VIEW mode (0.5 to 2.0, default 1.0)
   postProcessing: PostProcessingSettings;
   postProcessingEnabled: PostProcessingEnabled;
-  fxMasterEnabled: boolean; // New: Global toggle for all post-processing FX (not undoable)
+  fxMasterEnabled: boolean; // Global toggle for all post-processing FX (not undoable)
   postProcessingSnapshot: PostProcessingEnabled | null; // Transient: snapshot for master toggle restore
   history: HistorySnapshot[];
   historyIndex: number;
@@ -348,52 +347,52 @@ export interface AppState {
   // docblock above) and NOT serialized into .dior: entering a project always starts
   // selected. Read only by the drawGizmo gate and the Move pointerdown decision.
   isLayerSelected: boolean;
-  // «Todas las capas» (v3.31.72): the Move tool acts on the whole scene as one block instead of on the active layer.
+  // «Todas las capas»: the Move tool acts on the whole scene as one block instead of on the active layer.
   // Same category as isLayerSelected: pure view state. Turned off by leaveMoveAllLayers (state/sceneTransform.ts).
   moveAllLayers: boolean;
   isWelcomeModalOpen: boolean;
-  isOnboardingVisible: boolean; // New: Onboarding overlay on canvas
-  isUIHidden: boolean; // New: Toggle UI visibility in View mode
+  isOnboardingVisible: boolean;
+  isUIHidden: boolean; // Toggle UI visibility in View mode
   isDrawing: boolean; // Transient: true during active pointer drag (draw/move/orbit). NOT serialized.
   projectWasLoaded: boolean; // Transient: true once LOAD_PROJECT ran this session (.dior or autosave restore). NOT serialized.
   cinemaViewInitialized: boolean; // Transient: the CINEMA view params (focal, zoom, spacing, preset) hold values of the project's own (true: opened from a file, whose gaps LOAD_PROJECT filled with CINEMA_VIEW_DEFAULTS, or the first CINEMA entry already ran) or still the app's initial placeholders (false: a new project). NOT serialized.
-  isSymmetryEnabled: boolean; // New: Vertical Symmetry Mode
+  isSymmetryEnabled: boolean; // Vertical Symmetry Mode
   gridEnabled: boolean; // Composition guide overlay (3x3 dot grid). Persisted in localStorage. NOT serialized in .dior.
-  paletteMode: 'flat' | 'grad'; // New: Palette Rendering Mode
-  layerRenderModes: Record<number, 'flat' | 'grad'>; // New: Per-layer render mode
-  layerGradParams: Record<number, LayerGradParams>; // New: Per-layer gradient params
-  paletteApplyToAllActive: boolean; // New: Propagate current layer palette config to all layers
+  paletteMode: 'flat' | 'grad'; // Palette Rendering Mode
+  layerRenderModes: Record<number, 'flat' | 'grad'>; // Per-layer render mode
+  layerGradParams: Record<number, LayerGradParams>; // Per-layer gradient params
+  paletteApplyToAllActive: boolean; // Propagate current layer palette config to all layers
   paletteApplyToAllSnapshot: {
     layerRenderModes: Record<number, 'flat' | 'grad'>;
     layerGradParams: Record<number, LayerGradParams>;
   } | null; // Transient: snapshot for apply-to-all restore
-  layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // New: Per-layer brush settings
+  layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // Per-layer brush settings
   orbitView: OrbitView | null; // The pose of CINEMA's Órbita camera (v3.31.36; utils/orbitView.ts). null = the resting one. View state: never in HistorySnapshot
-  pointOfInterest: PointOfInterest; // New: Point of Interest for camera focus
-  images: Record<string, ImageAsset>; // Imported pictures by id (v3.30.0). Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
-  format: DrawFormat | null; // DRAW format guide (v3.25.5). View state: never in HistorySnapshot; saved in .dior and autosave. Since v3.30.7 the frame of the mode ON SCREEN
+  pointOfInterest: PointOfInterest; // Point of Interest for camera focus
+  images: Record<string, ImageAsset>; // Imported pictures by id. Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
+  format: DrawFormat | null; // DRAW format guide. View state: never in HistorySnapshot; saved in .dior and autosave. Since v3.30.7 the frame of the mode ON SCREEN
   otherFormat: DrawFormat | null; // v3.30.7: the frame of the mode NOT on screen (CINEMA's while drawing, DRAW's in CINEMA); SET_MODE swaps the two. Saved as .dior `format` (DRAW) / `cinemaFormat`
   viewportSize: { w: number; h: number }; // Drawing canvas size in CSS px (ControlsV2's ResizeObserver). Transient, NOT serialized
-  cinematicSpeed: number; // New: Speed multiplier for cinematic moves (0.1 to 1.0)
-  isDrawBehind: boolean; // New: Draw Behind mode
-  isDrawInside: boolean; // New: Draw Inside (Alpha Lock) mode
-  isOrganicMode: boolean; // New: Organic/Fluid line mode
+  cinematicSpeed: number; // Speed multiplier for cinematic moves (0.1 to 1.0)
+  isDrawBehind: boolean; // Draw Behind mode
+  isDrawInside: boolean; // Draw Inside (Alpha Lock) mode
+  isOrganicMode: boolean; // Organic/Fluid line mode
   blobSmoothing: boolean;
-  quickShapeEnabled: boolean; // «Formas al mantener» (v3.26.110). UI preference persisted in localStorage. NOT in .dior or history
-  quickShapePerfect: boolean; // «Forma perfecta» (v3.26.111): every recognized shape square / circle / line at 15°. localStorage only, like quickShapeEnabled
-  currentBrushThickness: number; // New: Brush Thickness (continuous value)
-  brushThicknessBeforePreview: Shape[] | null; // Store shapes before thickness preview
-  brushScaleGesture: { baseThickness: number; k: number } | null; // Transient: an open proportional scale of a «Mixto» layer (v3.26.25)
-  brushScaleProportional: boolean; // UI preference: the «Mixto» slider scales (true) or unifies. Not in .dior or history (v3.26.25)
+  quickShapeEnabled: boolean; // «Formas al mantener». UI preference persisted in localStorage. NOT in .dior or history
+  quickShapePerfect: boolean; // «Forma perfecta»: every recognized shape square / circle / line at 15°. localStorage only, like quickShapeEnabled
+  currentBrushThickness: number; // Brush Thickness (continuous value)
+  brushThicknessBeforePreview: Shape[] | null;
+  brushScaleGesture: { baseThickness: number; k: number } | null; // Transient: an open proportional scale of a «Mixto» layer
+  brushScaleProportional: boolean; // UI preference: the «Mixto» slider scales (true) or unifies. Not in .dior or history
   gradParamsPendingCommit: boolean; // A gradient slider drag is open, awaiting commit-on-release
-  isHandheldEnabled: boolean; // New: Handheld camera shake
-  handheldIntensity: HandheldIntensity; // New: Handheld shake intensity
-  brushMode: BrushMode; // New: Brush mode (tapered or uniform)
-  projectName: string; // New: Project name for saving
+  isHandheldEnabled: boolean; // Handheld camera shake
+  handheldIntensity: HandheldIntensity; // Handheld shake intensity
+  brushMode: BrushMode; // Brush mode (tapered or uniform)
+  projectName: string; // Project name for saving
   projectMeta: ProjectMeta; // .dior v2 identity — not undo state
   isDirty: boolean; // true when there are unsaved changes since last save
   soundsEnabled: boolean;
-  shouldFitToView?: boolean; // New: Trigger fit-to-view on load
+  shouldFitToView?: boolean; // Trigger fit-to-view on load
   // --- Animation ---
   isAnimationMode: boolean;              // Animation toggle within DRAW mode
   isAnimationPlaying: boolean;           // Playback play/pause state

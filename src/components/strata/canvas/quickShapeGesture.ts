@@ -18,7 +18,7 @@
 // perfecta» switch) shows the shape perfect — square, circle, line at 15° — on top of the adjustment, and Esc gives
 // the stroke back as drawn. Both rewrite currentPointsRef from a key event (canvas/strokeKeyHandler.ts).
 //
-// Tap after the release (v3.26.117): the release of a snapped shape that did not come out perfect keeps its perfect
+// Tap after the release: the release of a snapped shape that did not come out perfect keeps its perfect
 // form ready (`perfectAfter`), and a one-finger tap within QUICKSHAPE_TAP_PERFECT_MS — the finger micro-stroke the
 // app already discarded — makes the committed shape perfect (PERFECT_QUICKSHAPE). A finger during the Pencil stroke
 // cannot do it: on iPad, WebKit delivers no touch while the Pencil is on the screen (measured on Safari and Chrome).

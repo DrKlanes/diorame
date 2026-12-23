@@ -8,7 +8,7 @@ const MARGIN = 0.04;         // of the long side, each side (like frameOf)
 const MARGIN_MIN = 32;       // world units = px at zoom 1
 
 /**
- * «Dibujo completo» (v3.25.9): the ink of the visible layers in the LIVE DRAW projection, in the coordinates of the
+ * «Dibujo completo»: the ink of the visible layers in the LIVE DRAW projection, in the coordinates of the
  * active layer's plane (the view's: world = (screen − size/2 − pan) / zoom), plus 4 % of the long side
  * (minimum 32) each side. Null when there is nothing to frame (empty, or every layer with ink hidden).
  *

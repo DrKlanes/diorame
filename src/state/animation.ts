@@ -1,13 +1,11 @@
 // Animation mode: entering and leaving it (the active layer is restored on the way out), playback, framerate, export
 // loops and GIF scale, onion skin, flat Z, and the frame sequence (advance in loop or ping-pong, step with circular
 // wrap, never creating layers). None is an undo step and none dirties the project (CLAUDE.md: never the animation).
-// Out of StrataContext.tsx (v3.26.30, refactor phase 3B), moved as it was.
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { resolveLayerBrush } from '../utils/layerBrush';
 import { getAnimationFrames } from '../utils/animationFrames';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function toggleAnimationMode(state: AppState): AppState {
 	const entering = !state.isAnimationMode;

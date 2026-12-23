@@ -1,4 +1,4 @@
-// Text → outlines for the SVG export (v3.17.52). Layout comes from utils/textLayout.ts, the
+// Text → outlines for the SVG export. Layout comes from utils/textLayout.ts, the
 // same function the Canvas renderer uses; glyph outlines come from the SAME woff2 files the app
 // renders with, read by fontkit (lazy chunk, precached by the SW → works offline).
 //

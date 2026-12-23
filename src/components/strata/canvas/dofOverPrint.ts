@@ -48,7 +48,7 @@ export function beginDofOverPrint(w: number, h: number, rmax: number): DofPrintF
 const levelOf = (f: DofPrintFrame, r: number): number => (r < 0.5 || f.rmax <= 0 ? 0 : Math.max(0, Math.min(LEVELS, r / f.rmax * LEVELS)));
 
 /** A layer composed sharp: it hides what is behind it in every mask and adds itself to its levels'. A radius between two
- *  levels (v3.30.6) goes whole into the lower one and with alpha = the fraction into the upper one: the levels are laid in
+ *  levels goes whole into the lower one and with alpha = the fraction into the upper one: the levels are laid in
  *  ascending order, so the result is the linear mix of the two blurs. Before, the nearest level took it all, and a focus
  *  that moves (the DoF «Barrido») jumped from level to level: the sweep went by jolts over Super Riso. */
 export function addDofLayer(f: DofPrintFrame, layer: HTMLCanvasElement, r: number): void {

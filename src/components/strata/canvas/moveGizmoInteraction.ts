@@ -3,12 +3,8 @@ import type { GizmoHandles } from './drawGizmo';
 /**
  * Pure interaction logic for the Move tool's transform gizmo.
  *
- * Extracted verbatim from StrataCanvas's pointer handlers (Fase 0 of the
- * squash & stretch sprint). The math and behavior are IDENTICAL to the
- * previous inline code — only relocated. These functions never touch React
- * refs or the RAF; the caller (StrataCanvas) reads its refs/state, passes
- * plain values in, and writes the returned values back. "Caller orquesta,
- * módulos puros."
+ * These functions never touch React refs or the RAF: the caller (StrataCanvas) reads its refs and state, passes
+ * plain values in, and writes the returned values back.
  */
 
 export type TransformMode =
@@ -35,7 +31,7 @@ const HIT_RADIUS = 40;
  * mode. Defaults to 'move' (drag the whole layer) when no handle is hit or no
  * handles are present.
  *
- * The NEAREST handle within the radius wins (v3.17.60). It used to be the first in
+ * The NEAREST handle within the radius wins. It used to be the first in
  * check order, corners before sides: in a box under ~80 px tall (one line of text)
  * the side handle sat within the radius of two corners and could never be grabbed.
  * Handles never overlap in a normal-sized box, so nothing changes there; on an exact

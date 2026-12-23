@@ -7,7 +7,7 @@ import { thumbFor, thumbFromBlob, type ThumbResult } from '../../../utils/galler
 import { displayName, relativeDate, fileSize, type GalleryItem } from './galleryItems';
 import { opensFromFiles } from './recentPick';
 
-// One .dior of the gallery (v3.27.0): thumbnail on paper, name, «date · size», subfolder. Click / tap / Enter opens it;
+// One .dior of the gallery: thumbnail on paper, name, «date · size», subfolder. Click / tap / Enter opens it;
 // while a selection is going on, it toggles instead. The thumbnail is asked for only when the card nears the visible
 // part of the grid (IntersectionObserver on the grid's scroller, 400 px ahead).
 

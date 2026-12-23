@@ -3,7 +3,7 @@ import { DiActionButton } from '../../../design-system';
 import { fitSceneAction } from '../canvas/sceneBox';
 import { useTranslation } from '../../../i18n';
 
-/** The Move tool's options (v3.31.72): act on the whole scene as one block and, while that is on, fit it to the frame or the screen. */
+/** The Move tool's options: act on the whole scene as one block and, while that is on, fit it to the frame or the screen. */
 export function MoveSceneButtons({ dark }: { dark: boolean }) {
 	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();

@@ -73,7 +73,7 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 2. Crear archivo nuevo siguiendo la tabla anterior
 3. Importar en StrataCanvas reemplazando el código inline
 4. Verificar que compila y el comportamiento es idéntico
-5. Dejar un comentario de una línea en el punto de extracción: `// Extracted to <filename>`
+5. Sin comentarios de mudanza (`// Extracted to …`, `// Moved to …`): el `import` ya lo dice y el historial es de git. Un comentario explica un porqué o una trampa; si solo repite el código, o cuenta de dónde vino, sobra
 
 ### Editar archivos con tabs
 

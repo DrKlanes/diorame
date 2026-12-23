@@ -6,7 +6,7 @@ import type { Shape } from '../../../types/strataTypes';
 import { seededRandom } from '../../../utils/seededRandom';
 
 /**
- * Where the timelapse's frames come from (v3.25.20). Both paint frame k (the shapes with appearance rank < k) and say
+ * Where the timelapse's frames come from. Both paint frame k (the shapes with appearance rank < k) and say
  * in advance how much shape work each frame costs, so the progress and the time left follow the work, not the frames.
  *
  * full:    the whole scene re-rendered through one rect session (the v3.25.17 path; work = k shapes per repaint).

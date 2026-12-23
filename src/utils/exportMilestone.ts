@@ -1,4 +1,4 @@
-// Export counter (v3.28.8): how many exports ended well on this device, in localStorage. Only at the 5th and
+// Export counter: how many exports ended well on this device, in localStorage. Only at the 5th and
 // the 25th does the success toast carry a Ko-fi line (canvas/exportSuccessToast.ts); never again after that.
 // Not part of the .dior, the autosave or isDirty: it is a device preference, like the sounds toggle.
 

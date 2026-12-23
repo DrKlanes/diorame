@@ -1,4 +1,5 @@
-import { useStrata, GRADIENT_DEFAULTS } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import { GRADIENT_DEFAULTS } from '../../../constants/palette';
 import { DiSegmentControl, DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 

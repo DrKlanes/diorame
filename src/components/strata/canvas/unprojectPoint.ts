@@ -65,7 +65,7 @@ export type CinematicUnprojectParams = {
 	 */
 	distortCenterX?: number;
 	distortCenterY?: number;
-	/** The lens centre with the 3D Formato gate (v3.29.20): the forward pass's distortOrigin. Default: the camera axis. */
+	/** The lens centre with the 3D Formato gate: the forward pass's distortOrigin. Default: the camera axis. */
 	distortOrigin?: { x: number; y: number } | null;
 };
 

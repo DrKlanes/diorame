@@ -1,4 +1,4 @@
-// The diorama viewer (v3.31.15): a .dior to look into, not to draw on. The layers answer to the device's motion sensor
+// The diorama viewer: a .dior to look into, not to draw on. The layers answer to the device's motion sensor
 // (or to a finger where there is none); pinch and two fingers frame it, a slider changes the lens. Phones open it from
 // the screen that tells them the editor is not for them; any device opens it with ?ver=1, and a scene by name with
 // ?ver=<name> (constants/viewerScenes.ts). Its own lazy chunk, outside the editor: it reads no state and writes none (docs/mobile-parallax-investigacion.md, phase 1).
@@ -39,7 +39,7 @@ import type { ViewerAddress } from '../../../utils/viewerOpen';
 const MAX_BYTES = SHARED_DIOR.maxBytes;
 const TILT = { maxAngle: 14, range: VIEWER_DEFAULTS.reach, minCutoff: 1, beta: 0.02, returnSeconds: 6, invertX: false, invertY: false, screenTurn: 0 } as const;
 
-// Upright phone: the top buttons lose their words (v3.31.29). Tablets, even upright, keep them.
+// Upright phone: the top buttons lose their words. Tablets, even upright, keep them.
 const PHONE_UPRIGHT = '(max-width: 600px) and (orientation: portrait)';
 const usePhoneUpright = () => {
 	const [on, setOn] = useState(() => window.matchMedia(PHONE_UPRIGHT).matches);
@@ -59,7 +59,7 @@ type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shar
 
 // The outer frame (v3.31.22, Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
 // window in a surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture. The surround takes
-// the scene's theme (v3.31.24): the editor's white bars in light, its dark ones in dark.
+// the scene's theme: the editor's white bars in light, its dark ones in dark.
 const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
 
 // The picture behind the table's card: it says what is coming, and nothing more. The engine rests meanwhile, so it is blurred once.
@@ -69,7 +69,7 @@ const HUSH = 'blur(10px)';
 const LOGO_ROOM = 410;
 
 /** `project`: the drawing to show (the editor's own, v3.31.25); without one, what the address names: the page's, or the
- *  link the editor was handed (`address`, v3.31.60). Read once, on opening. `overEditor` (v3.32.7): the editor is underneath
+ *  link the editor was handed (`address`, v3.31.60). Read once, on opening. `overEditor`: the editor is underneath
  *  and opens the files, so there is no «open» in here; `busy`: it is taking its time with one. */
 export default function DioramaViewer({ onClose, project = null, focalLength = null, address = null, overEditor = false, busy = false }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null; address?: ViewerAddress | null; overEditor?: boolean; busy?: boolean }) {
 	const { t } = useTranslation();
@@ -84,7 +84,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const motionAsked = useRef(false);   // «Activar movimiento» was tapped and its outcome is not counted yet
 	// What to do with the drawing being opened once it is on screen: one that cannot be drawn is not kept for the next visit.
 	const opening = useRef<{ keep?: { json: ArrayBuffer; look: SentLook }; wasKept?: boolean; left?: TablePick | null }>({});
-	// The drawing on screen is the one kept for a reload: what is chosen for it is kept too (v3.32.5).
+	// The drawing on screen is the one kept for a reload: what is chosen for it is kept too.
 	const [keptHere, setKeptHere] = useState(false);
 	const loads = useRef(0);   // the last thing asked for wins: a slow example must not land over a file opened meanwhile
 	const [tilt] = useState(() => createTiltInput({ ...TILT }));
@@ -113,7 +113,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	// opens this page asked to receive, and waits for the drawing instead of loading the example.
 	const [sendOpen, setSendOpen] = useState<'look' | 'table' | null>(null);
 	const [sendRoom] = useState(() => newSendRoom());
-	// A computer sends from a window of its own, and the editor stays free (v3.31.57); a phone or a tablet, from the panel.
+	// A computer sends from a window of its own, and the editor stays free; a phone or a tablet, from the panel.
 	const [sendKey] = useState(() => (keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches) ? newSendRoom() : null));
 	// The lens and the framing it is being looked at with, for the phone to open on.
 	const sentLook = (): SentLook => ({ focalMm, framing: engineRef.current?.sentFraming ?? null, table: table.pick });
@@ -347,7 +347,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
 					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
 					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}
-					{/* Nothing to look into yet while a drawing is on its way: these would sit on the message (v3.31.50) */}
+					{/* Nothing to look into yet while a drawing is on its way: these would sit on the message */}
 					{!receiving && !(low && fxOpen && table.under) && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
 						{!sensorOn && (canTilt || !mouseTaught) && (
 							<span style={{ font: `500 13px ${TYPE.manrope}`, color: T.white, textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center', visibility: short && fxOpen ? 'hidden' : undefined }}>

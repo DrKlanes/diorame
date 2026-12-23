@@ -6,7 +6,7 @@ export const QUICKSHAPE_PAUSE_MS = 500;
 /** "Still" = the pointer stays within this radius of where it stopped (CSS px of the screen). */
 export const QUICKSHAPE_STILL_RADIUS_PX = 6;
 /**
- * A one-finger tap this soon after releasing a snapped shape makes it perfect (v3.26.117): on iPad, WebKit delivers no
+ * A one-finger tap this soon after releasing a snapped shape makes it perfect: on iPad, WebKit delivers no
  * finger while the Pencil touches the screen, so the finger comes after the release. Measured release → tap's lift.
  */
 export const QUICKSHAPE_TAP_PERFECT_MS = 1500;
@@ -23,7 +23,7 @@ export const QUICKSHAPE_SQUARE_TOLERANCE = 0.06;
 /** Perfect: an ellipse whose axes differ by at most this fraction becomes a circle. */
 export const QUICKSHAPE_CIRCLE_TOLERANCE = 0.08;
 
-// Blob closes every stroke with the chord end → start (v3.26.113). These apply only when that chord is all that closes
+// Blob closes every stroke with the chord end → start. These apply only when that chord is all that closes
 // it (the ends are neither near each other nor overshot): a «U» held still is a rectangle.
 /** The chord is a rectangle's fourth side only if parallel to the opposite side within this angle… */
 export const QUICKSHAPE_BLOB_SIDE_PARALLEL_DEG = 10;
@@ -50,7 +50,7 @@ export const writeQuickShapeEnabled = (on: boolean): void => {
 	try { window.localStorage.setItem(QUICKSHAPE_STORAGE_KEY, String(on)); } catch (_) { /* not remembered this time */ }
 };
 
-/** The «Forma perfecta» switch (v3.26.111): every recognized shape comes out perfect, as with Shift held. Off by default. */
+/** The «Forma perfecta» switch: every recognized shape comes out perfect, as with Shift held. Off by default. */
 export const QUICKSHAPE_PERFECT_STORAGE_KEY = 'diorame-quickshape-perfect';
 
 export const readQuickShapePerfect = (): boolean => {

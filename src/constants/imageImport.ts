@@ -1,4 +1,4 @@
-// Imported pictures (v3.30.0): limits and the files accepted. The reading itself (utils/imageImport.ts) is loaded on demand.
+// Imported pictures: limits and the files accepted. The reading itself (utils/imageImport.ts) is loaded on demand.
 
 /** Long side a picture is brought down to on import: a decoded picture costs w × h × 4 bytes (iPad memory). */
 export const IMAGE_MAX_SIDE = 2048;

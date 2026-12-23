@@ -69,7 +69,6 @@ export function AnimationPlayerUI() {
 						disabled={state.isAnimationPlaying}
 					/>
 
-					{/* Play / Pause — primary action */}
 					<DiActionButton
 						name={state.isAnimationPlaying ? 'pause' : 'play'}
 						onClick={() => dispatch({ type: 'SET_ANIMATION_PLAYING', payload: !state.isAnimationPlaying })}
@@ -93,7 +92,6 @@ export function AnimationPlayerUI() {
 						disabled={state.isAnimationPlaying}
 					/>
 
-					{/* Frame counter */}
 					<span title={frames.length < 2 ? t('topbar.anim.emptyHint') : undefined} style={{
 						fontFamily: TYPE.numericValue.family,
 						fontWeight: TYPE.numericValue.weight,
@@ -131,7 +129,6 @@ export function AnimationPlayerUI() {
 
 					<DiVSep dark={dark} />
 
-					{/* FPS selector */}
 					<DiSegmentControl<number>
 						options={FPS_OPTIONS}
 						value={state.animationFramerate}
@@ -179,7 +176,7 @@ export function AnimationPlayerUI() {
 							<DiActionButton
 								name={state.isAnimationFlatZ ? 'depth-off' : 'depth-on'}
 								onClick={() => dispatch({ type: 'TOGGLE_ANIMATION_FLAT_Z' })}
-								// The flat view (v3.26.76) is always flat: the toggle has nothing to switch there.
+								// The flat view is always flat: the toggle has nothing to switch there.
 								disabled={isFlatView(state)}
 								dark={dark}
 								active={state.isAnimationFlatZ}

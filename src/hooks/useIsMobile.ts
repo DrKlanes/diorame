@@ -6,7 +6,7 @@ const NARROW = `(max-width: ${BREAKPOINT - 1}px)`;
 export const TOUCH_FIRST = '(hover: none) and (pointer: coarse)';
 
 /**
- * A phone, in either orientation (v3.31.6): a touch-first device whose SCREEN's short side is under 600 CSS px. Phones
+ * A phone, in either orientation: a touch-first device whose SCREEN's short side is under 600 CSS px. Phones
  * reach ~480; the smallest tablets start at 600 (8" Android) and 744 (iPad mini), so no tablet falls here. The screen,
  * not the window: a small tablet on its side loses height to the browser's bars, and a short desktop window is no phone.
  */

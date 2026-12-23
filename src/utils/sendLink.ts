@@ -1,4 +1,4 @@
-// «Enviar al móvil», the connection test (v3.31.44): what the two devices agree on without talking — the room in the
+// «Enviar al móvil», the connection test: what the two devices agree on without talking — the room in the
 // link, the order of the attempts, the test file and its checksum — and how a run is read afterwards. No DOM, no network.
 // The study behind it: docs/mobile-parallax-investigacion.md §15.
 

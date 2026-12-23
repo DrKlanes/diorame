@@ -1,7 +1,7 @@
 import type { DrawFormat } from '../types/strataTypes';
 import { aspectOf, MAX_COORD, MAX_SIDE, MIN_SIDE, type Rect } from './formatFrame';
 
-// Formato handles (v3.29.0): the pure geometry of resizing the DRAW frame with its handles. Everything here is in the
+// Formato handles: the pure geometry of resizing the DRAW frame with its handles. Everything here is in the
 // frame's plane (layer 0's, formatFrame.ts); the caller turns a screen drag into a delta of that plane.
 //   · Corners: the opposite corner stays put.
 //   · Sides: the opposite side stays put; with the ratio kept, the other dimension follows, centred on the frame.

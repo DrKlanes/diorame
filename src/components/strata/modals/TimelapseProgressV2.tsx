@@ -5,7 +5,7 @@ import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { timelapseProgress } from '../canvas/timelapseProgress';
 
-// ── TimelapseProgressV2 (v3.25.19) ────────────────────────────────────────────
+// ── TimelapseProgressV2 ────────────────────────────────────────────
 // Real progress of «Timelapse (vídeo)»: work done (%), frames done / total, time left, and Cancel (a visible button: on a tablet
 // there is no Esc). The backdrop does not close it and Esc does nothing: an accidental tap must not throw away a
 // minute of encoding.

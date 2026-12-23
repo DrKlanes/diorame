@@ -4,11 +4,11 @@ import type { DrawFormat, ExportBackground } from '../../../types/strataTypes';
 import { frameInView, type Rect } from '../../../utils/formatFrame';
 
 /**
- * DRAW PNG of the format frame (v3.25.7): exactly the frame at width × height px, with the LIVE projection —
+ * DRAW PNG of the format frame: exactly the frame at width × height px, with the LIVE projection —
  * the camera of the active layer travels in options.camera/state, so the other layers keep the parallax seen on
  * screen (WYSIWYG at export time).
  *
- * `format.rect` is in layer 0's plane (v3.25.28): it is taken to the active layer's plane through the same camera
+ * `format.rect` is in layer 0's plane: it is taken to the active layer's plane through the same camera
  * (frameInView), so the frame always crops the same region of layer 0. That plane has DRAW scale 1, so it is the
  * canvas at zoom 1 with the pan that puts its corner at (0, 0), re-drawn at renderScale S = width / rect.w — the
  * same recipe as renderDior (diorRender.ts). The logical size carries half a pixel more so the physical raster,

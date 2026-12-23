@@ -6,7 +6,7 @@ import { readTablePick, type TablePick } from './tablePick';
 import { readFraming, type SentLook } from './viewerFraming';
 
 export const SHARED_DIOR = {
-	/** Where the manifest sends a share (share_target.action), and the scope of the worker that answers it (v3.31.50). */
+	/** Where the manifest sends a share (share_target.action), and the scope of the worker that answers it. */
 	target: '/compartir/?compartido',
 	sharePath: '/compartir/',
 	/** The address the viewer opens it at. Until v3.31.49, also the one shares were sent to: old installs still use it. */
@@ -14,7 +14,7 @@ export const SHARED_DIOR = {
 	param: 'compartido',
 	cache: 'diorame-shared',
 	key: '/__shared.dior',
-	/** What was chosen while looking at it (v3.32.5). */
+	/** What was chosen while looking at it. */
 	choiceKey: '/__shared.choice',
 	maxBytes: 50 * 1024 * 1024,
 } as const;

@@ -6,12 +6,12 @@ import { useTranslation } from '../i18n';
  * Returns an async function that fetches /examples/diorame_onboarding.dior,
  * validates it, and dispatches LOAD_PROJECT to the reducer.
  *
- * `stillWanted`, asked once the file is here (v3.32.10): false drops it, and the promise says so.
+ * `stillWanted`, asked once the file is here: false drops it, and the promise says so.
  *
  * On failure: shows a toast.error and re-throws so the caller can react
  * (e.g. keep the modal open, reset loading state).
  *
- * Used by: WelcomeModalV2 (Sub-phase 8.3), OnboardingOverlayV2 (Sub-phase 8.6).
+ * Used by: WelcomeModalV2, OnboardingOverlayV2.
  */
 export function useLoadExampleScene(): (stillWanted?: () => boolean) => Promise<boolean> {
 	const { dispatch } = useStrata();

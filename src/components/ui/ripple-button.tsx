@@ -33,12 +33,10 @@ export const RippleButton = React.forwardRef<HTMLButtonElement, RippleButtonProp
 
       setRipples((prev) => [...prev, newRipple]);
 
-      // Remove ripple after animation
       setTimeout(() => {
         setRipples((prev) => prev.filter((r) => r.id !== newRipple.id));
       }, 600);
 
-      // Call original onClick
       if (onClick) onClick(e);
     };
 

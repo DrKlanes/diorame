@@ -1,50 +1,13 @@
 import React, { createContext, useCallback, useContext, useMemo, useReducer, useRef, ReactNode } from 'react';
-import {
-	Point, Shape, AppMode, ToolType, CinematicType, ExportType, BrushMode,
-	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
-	TextSession, HistorySnapshot, AppState, UIState, LayerGradParams,
-} from '../../types/strataTypes';
-
-export type {
-	Point, Shape, AppMode, ToolType, CinematicType, ExportType, BrushMode,
-	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
-	TextSession, HistorySnapshot, AppState, LayerGradParams,
-};
-
-// --- Constants ---
-import { BASE_DEPTH_STEP, MAX_LAYERS, MAX_HISTORY_STEPS } from '../../constants/layers';
-export { BASE_DEPTH_STEP, MAX_LAYERS, MAX_HISTORY_STEPS }; // Moved to constants/layers.ts
-export { APP_VERSION } from '../../constants/version'; // Moved to constants/version.ts
-
-import { PALETTE_PRIMARY, PALETTE_ALTERNATIVE, GRADIENT_DEFAULTS, FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../../constants/palette';
-export type { PaletteColor } from '../../constants/palette';
-export { PALETTE_PRIMARY, PALETTE_ALTERNATIVE, GRADIENT_DEFAULTS };
-
-export { FIXED_PALETTE, ALTERNATIVE_PALETTE }; // Moved to constants/palette.ts
-
-import {
-	generateTaperedStroke, generateUniformStroke, generateInkStroke, generateStrokeForMode,
-} from '../../utils/strokeGenerators';
-
-export {
-	generateTaperedStroke, generateUniformStroke, generateInkStroke, generateStrokeForMode,
-};
-
-// --- Actions ---
-
-import type { Action } from '../../types/strataActions'; // Moved to types/strataActions.ts
-
-// --- Initial State ---
-
 import { initialState } from '../../constants/initialState';
-export { initialState }; // Moved to constants/initialState.ts
-
 import { appReducer } from '../../state/appReducer';
-export { appReducer }; // Moved to state/appReducer.ts
-
+import type { Action } from '../../types/strataActions';
+import type { AppState, UIState } from '../../types/strataTypes';
 import { onlyViewChanged } from '../../utils/uiState';
 
-// --- Context & Provider ---
+// Kept for tests/: everything else imports them from where they live.
+export { MAX_LAYERS, MAX_HISTORY_STEPS } from '../../constants/layers';
+export { appReducer, initialState };
 
 // The drawing view (zoom and pan) changes on every pointer event of a pan or a pinch, and repainting the whole
 // interface for it cost more than the canvas itself. So there are two readings of the same state:

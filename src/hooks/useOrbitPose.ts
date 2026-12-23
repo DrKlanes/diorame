@@ -8,7 +8,7 @@ const poseOf = (o: OrbitState): OrbitView => ({ azimuth: o.targetAzimuth, elevat
 
 /**
  * Keeps the project's Órbita pose (state.orbitView, saved in the .dior) and the live one (StrataCanvas's orbitRef) in
- * step (v3.31.36), without touching the canvas handlers or the render loop:
+ * step, without touching the canvas handlers or the render loop:
  * - project → camera: when the project's pose is not the live one (a file opened, a new project), the camera jumps to
  *   it. After a gesture they are equal and nothing is written, so the camera's own smoothing goes on.
  * - camera → project: when a pointer or touch gesture ends in Órbita, the pose it left is dispatched (one action per

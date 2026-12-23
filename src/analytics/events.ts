@@ -39,7 +39,7 @@ export type DioramEventMap = {
 	mobile_blocked: { viewport_width: number };
 
 	/**
-	 * Embudo de la pantalla de bloqueo móvil (v3.26.0). `lang` = idioma resuelto de la app.
+	 * Embudo de la pantalla de bloqueo móvil. `lang` = idioma resuelto de la app.
 	 * gate_shown: se mostró (una vez por sesión; `mobile_blocked` sigue siendo el paso 1 del
 	 * embudo general). link_shared: el usuario completó el panel nativo de compartir.
 	 * link_copied: el enlace acabó en el portapapeles. video_opened / landing_opened: salidas.
@@ -51,7 +51,7 @@ export type DioramEventMap = {
 	mobile_landing_opened: { lang: string };
 
 	/**
-	 * Visor de diorama (v3.31.32). opened: se abrió, y con qué. `scene` es un enumerado de la app, nunca el
+	 * Visor de diorama. opened: se abrió, y con qué. `scene` es un enumerado de la app, nunca el
 	 * nombre de un archivo: 'editor' (el dibujo en curso, botón «Diorama»), 'example' (la escena de ejemplo:
 	 * ?ver=1, pantalla de móvil, bienvenida), 'shared' (un .dior compartido a la app instalada, v3.31.45), 'sent' (la
 	 * página abierta desde el código de «Enviar al móvil», v3.31.49) o el nombre de
@@ -75,7 +75,7 @@ export type DioramEventMap = {
 	'envio-fallo': { why: 'lost' | 'damaged' | 'newer' | 'noRoom' | 'unsupported' };
 	'envio-timeout': { cause: 'nat' | 'relays' | 'nobody' };
 	/**
-	 * «Ponerlo en la mesa» (v3.32.0), la realidad aumentada del visor. abierta: se abrió la cámara, y por qué camino (`apple`:
+	 * «Ponerlo en la mesa», la realidad aumentada del visor. abierta: se abrió la cámara, y por qué camino (`apple`:
 	 * iPhone y iPad; `android`). puesta: el dibujo llegó a estar sobre la mesa; solo Android lo sabe, en Apple la cámara es del
 	 * sistema. fallo: `empty` (sin capas visibles), `making` (no se pudo preparar), `camera` (no se pudo abrir), `unavailable`
 	 * (faltaba el trozo de la app) o `unsupported` (llegó con el código a un dispositivo sin realidad aumentada).
@@ -137,7 +137,7 @@ export type DioramEventMap = {
 	layers_tooltip_dismissed: { method: 'close_button' | 'click_outside' | 'timeout' | 'layer_added' };
 
 	/**
-	 * Error no controlado (v3.26.66). `description` ≤100 caracteres:
+	 * Error no controlado. `description` ≤100 caracteres:
 	 * mensaje + primer frame útil, sin rutas ni query strings. `fatal` solo true desde un
 	 * ErrorBoundary (hoy no existe). Contexto: versión, modo (draw/cinema), herramienta, clase
 	 * de dispositivo y PWA instalada. Nunca contenido del dibujo ni nada identificable.

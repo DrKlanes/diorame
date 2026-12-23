@@ -23,7 +23,6 @@ export const formatZPlane = (v: number): string => {
 	return `${sign}${Math.abs(rounded)} px`;
 };
 
-// ── Sub-control block ────────────────────────────────────────────────
 type SubControlBlockProps = {
 	label: string;
 	value: string;

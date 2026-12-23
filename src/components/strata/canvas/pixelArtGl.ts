@@ -58,7 +58,7 @@ function createEngine(): Engine | null {
 	const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
 	if (!gl) return null;
 	// A lost context (GPU reset, memory pressure on iPad) drops the engine: the next layer builds a new one instead of
-	// staying on the canvas path until the page is reloaded (v3.31.3). preventDefault lets the browser restore it.
+	// staying on the canvas path until the page is reloaded. preventDefault lets the browser restore it.
 	canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (engine && engine.canvas === canvas) engine = undefined; });
 	const shader = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
 	const program = gl.createProgram()!;

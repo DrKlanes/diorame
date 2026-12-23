@@ -56,7 +56,7 @@ export type BakeOptions = {
 	dark: boolean | null;            // null = the project's own theme
 	focalLength: number | null;      // null = the project's own lens
 	whole: boolean;                  // every layer entire, not just what this framing shows: what is drawn while the framing moves
-	/** Asked between layers: false = a newer bake replaced this one, so it stops and frees what it made (v3.31.28). */
+	/** Asked between layers: false = a newer bake replaced this one, so it stops and frees what it made. */
 	isCurrent?: () => boolean;
 	budget: number;                  // bytes for all the bitmaps; past it they are baked smaller and drawn scaled
 };
@@ -91,7 +91,7 @@ type Layout = { parallax: Parallax; fit: number; viewX: number; viewY: number; i
 
 /**
  * A layer fixed in 3D that covers the window at rest (a solid background, a frame in front) would show its edge as it
- * moves (v3.31.66): it is drawn larger, about the middle of the window, just enough to keep that edge out at the eye's
+ * moves: it is drawn larger, about the middle of the window, just enough to keep that edge out at the eye's
  * furthest. A layer whose edge already shows at rest keeps its size.
  */
 export function growPinned(l: Omit<Layout, 'grow'>, f: Frame): ReadonlyMap<number, number> {
@@ -128,10 +128,10 @@ function layoutAt(f: Frame, focalLength: number): Omit<Layout, 'grow'> {
 		minY = Math.min(minY, (bb.minY - ay) * l.scale); maxY = Math.max(maxY, (bb.maxY - ay) * l.scale);
 	}
 	if (minX === Infinity) throw new Error('empty scene');
-	// A drawing with a Formato frame opens on it (v3.31.21): the frame, on the plane that stays still, takes the place of
+	// A drawing with a Formato frame opens on it: the frame, on the plane that stays still, takes the place of
 	// the ink's box in all that follows.
 	// Without one, the middle of the screen is the middle of the ink at rest.
-	// A drawing left in Órbita opens on what CINEMA showed (v3.31.36), whatever DRAW's frame.
+	// A drawing left in Órbita opens on what CINEMA showed, whatever DRAW's frame.
 	if (f.window) {
 		minX = f.window.x; minY = f.window.y; maxX = f.window.x + f.window.w; maxY = f.window.y + f.window.h;
 	} else if (framed) {

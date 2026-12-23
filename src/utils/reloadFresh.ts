@@ -1,10 +1,10 @@
-// Reloading onto the newest version (v3.31.48). A plain reload brings back the app shell the service worker has in its
+// Reloading onto the newest version. A plain reload brings back the app shell the service worker has in its
 // precache: the same version that just failed, however many times it is pressed. With `registerType: 'prompt'` a newer
 // worker waits for the «Recargar» of the update toast, and the error screen has no toast (it replaces the whole app).
 // So: look for a new version, let it finish installing, tell it to take over, and only then reload. Every wait has a
 // limit, and any failure (no service worker, no network) ends in the plain reload this replaces.
 // Installing a version downloads its offline copy (3,1 MB): 10 s was short on mobile data or in Safari, and the old shell
-// came back (v3.31.50). Whoever calls this keeps the button disabled until the page goes.
+// came back. Whoever calls this keeps the button disabled until the page goes.
 const CHECK_MS = 4000;
 const INSTALL_MS = 25000;
 const TAKEOVER_MS = 3000;
@@ -49,7 +49,7 @@ export async function reloadFresh(
 }
 
 /** For a button: the same, and it resolves only if the page is still here a while after. With unsaved changes the browser
- *  asks before leaving, and whoever says no needs the button back (v3.31.50). */
+ *  asks before leaving, and whoever says no needs the button back. */
 export async function reloadOrStay(reloading: () => Promise<void> = reloadFresh): Promise<void> {
 	await reloading();
 	await new Promise(resolve => { setTimeout(resolve, 4000); });

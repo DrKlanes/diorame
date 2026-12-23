@@ -20,14 +20,14 @@ export const VIDEO_RATES: readonly number[] = [30, 60];
 export const VIDEO_LONG_SIDES: readonly number[] = [1280, 1920, 3840];
 export const VIDEO_LOOPS: readonly number[] = [1, 3, 6];
 
-/** «Calidad» (v3.30.11): «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate); «Redes»
- * (v3.31.73), what Instagram takes: a fixed bitrate and the size of utils/socialExport.ts. */
+/** «Calidad»: «Estándar», the bitrate of before; «Máxima», near-constant quality (see videoRate); «Redes»,
+ * what Instagram takes: a fixed bitrate and the size of utils/socialExport.ts. */
 export type VideoQuality = 'standard' | 'max' | 'social';
 
 /** «Redes»: under the 25 Mbit/s Meta publishes, with room for an encoder that overshoots. */
 export const SOCIAL_BITRATE = 20e6;
 
-/** Pixel-art sizes (v3.30.11): the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
+/** Pixel-art sizes: the view × k, k whole, so every art pixel is k × k video pixels (never 4 and 5 alternating). */
 export const PIXEL_VIDEO_FACTORS: readonly number[] = [1, 2, 3, 4];
 
 /** Where the camera starts: the beginning of its move (the same file every time) or where the live view is now. */
@@ -46,9 +46,9 @@ export type CinemaVideoOptions = {
 	start: VideoStart;
 	live: LiveCameraClock;
 	quality: VideoQuality;
-	/** Pixel art (v3.30.11): the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
+	/** Pixel art: the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
 	scale?: number;
-	/** Flat view, «Encuadre: Formato» (v3.29.16): the frame in the active plane (frameInView); width × height has its aspect. */
+	/** Flat view, «Encuadre: Formato»: the frame in the active plane (frameInView); width × height has its aspect. */
 	rect?: Rect;
 	/** «Grabar toma» (v3.31.0, orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
 	 * and `loops` are ignored, the clip lasts the take. */
@@ -58,7 +58,7 @@ export type CinemaVideoOptions = {
 };
 
 /**
- * The orbit the clip starts from (v3.30.11). Órbita has no move to start from: its pose IS the user's (drag, pan), so both
+ * The orbit the clip starts from. Órbita has no move to start from: its pose IS the user's (drag, pan), so both
  * «Desde el inicio» and «Desde ahora» take the live one, settled on its target (the live view eases towards it; a still
  * camera would otherwise drift for its first frames). The other presets ignore the orbit. Before, «Desde el inicio» reset
  * Órbita to the default pose (azimuth 0, elevation 0.2, no pan): the video was another camera than the one on screen.
@@ -80,7 +80,7 @@ export function videoSize(w: number, h: number, long: number): { width: number; 
 }
 
 /**
- * The largest long side in [lo, hi] whose size (this aspect) `encodes` (v3.29.24), or null if none does. H.264 caps a frame
+ * The largest long side in [lo, hi] whose size (this aspect) `encodes`, or null if none does. H.264 caps a frame
  * at ~9.4 Mpx (36 864 macroblocks, levels 5.1–5.2): 3840 × 2160 fits, a taller 3840 × 2716 does not. Binary search on even sides.
  */
 export async function largestVideoLong(w: number, h: number, lo: number, hi: number, encodes: (width: number, height: number) => Promise<boolean>): Promise<number | null> {

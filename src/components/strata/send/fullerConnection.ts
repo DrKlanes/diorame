@@ -1,4 +1,4 @@
-// A connection whose outgoing queue does not run dry (v3.31.50). Trystero hands the browser the next 64 KB piece once less
+// A connection whose outgoing queue does not run dry. Trystero hands the browser the next 64 KB piece once less
 // than 64 KB are waiting to leave: a round trip of mobile data (~100 ms) is longer than that lasts, and the line goes idle
 // between pieces. Asking for the next one a piece earlier sends twice as fast with 40 ms of delay each way and as fast as
 // before with 1 % of packets lost, where the limit is another [measured: docs/mobile-parallax-investigacion.md §15].

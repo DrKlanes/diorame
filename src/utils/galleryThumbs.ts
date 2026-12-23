@@ -3,7 +3,7 @@ import { readDiorThumb, GALLERY_MAX_BYTES, THUMB_MAX, type ThumbOutcome } from '
 import { thumbKeysToPrune } from './thumbCachePrune';
 import { readStoredImage, toStoredImage, type StoredImage } from './storedImage';
 
-// Gallery thumbnails (v3.27.0). Order of the sources for one card:
+// Gallery thumbnails. Order of the sources for one card:
 //   1. the IndexedDB cache (key: relative path or name + size + lastModified): reopening a folder is instant;
 //   2. the worker (workers/diorThumb.worker.ts), at most WORKER_SLOTS files in flight: reads the .dior and takes the
 //      thumbnail the save embedded. Cards ask ahead of the scroll (preload) and again once on screen (`urgent`): an
@@ -27,7 +27,7 @@ async function writeCache(key: string, blob: Blob, used: number): Promise<void> 
 
 const thumbStore = createStore('diorame-gallery-thumbs', 'thumbs');
 const memo = new Map<string, Promise<ThumbResult>>();
-/** 3 measured without long tasks on 40 files of 5.7 MB (v3.27.0); 2 until then. */
+/** 3 measured without long tasks on 40 files of 5.7 MB; 2 until then. */
 const WORKER_SLOTS = 3;
 /** The last-use date is rewritten at most once a day per entry: a read is not a write every time. */
 const TOUCH_MS = 86_400_000;

@@ -79,7 +79,7 @@ export function DrawCaptureSection({
 	// Formato exists only with a frame: without one the menu's default ('format') reads as Vista.
 	const mode = framing === 'format' && !format ? 'view' : framing;
 
-	// «Dibujo completo» (v3.25.9): the box of the visible ink in the live projection, measured only while that
+	// «Dibujo completo»: the box of the visible ink in the live projection, measured only while that
 	// mode is on screen (getLayerBoundingBox paints each layer to measure its ink).
 	const drawingBox = useMemo(
 		() => (open && mode === 'drawing' ? drawingBounds(state) : null),

@@ -1,5 +1,4 @@
-// The state a new session starts from. Out of StrataContext.tsx (v3.26.14, refactor phase 2d), which
-// re-exports it. As before, evaluated once when the module loads: a fresh project identity
+// The state a new session starts from, evaluated once when the module loads: a fresh project identity
 // (createProjectMeta) and the grid and QuickShape preferences read from localStorage.
 import type { AppState } from '../types/strataTypes';
 import { FIXED_PALETTE } from './palette';
@@ -40,22 +39,22 @@ export const initialState: AppState = {
 		vignette: 0.5,
 		distortion: -0.3, // Non-neutral default: ensures visible effect on first toggle
 		dof: 0.5,
-		focusDist: 800, // Default focus distance
+		focusDist: 800,
 		focusTargetLayer: -1, // Default: -1 (Manual/Free Focus). 0+ = Lock to Layer Index
 		focusSweep: 0,
 		focusSweepHold: 3,
 		chromaticAberration: 0.5,
 		fog: 0.5,
 		particles: 0.5,
-		particleType: 'circle', // Default particle type
+		particleType: 'circle',
 		particleSize: 1, // The original size (L of the four presets)
 		wiggle: 0.5, // Default to Medium (Current behavior)
-		glow: 0.5, // Default glow intensity
-		riso: 0.5, // Default RISO texture intensity
-		pixelArtSize: 4, // Default pixel size
+		glow: 0.5,
+		riso: 0.5,
+		pixelArtSize: 4,
 		pixelArtDepth: 4, // Default color depth (4 levels = 64 colors)
 		pixelArtDither: 0, // Default dither (0 = Clean/None)
-		grungeIntensity: 0.5, // Default Medium
+		grungeIntensity: 0.5,
 		superRiso: SUPER_RISO_DEFAULTS,
 	},
 	postProcessingEnabled: {
@@ -95,7 +94,7 @@ export const initialState: AppState = {
 	isLayerSelected: true,
 	moveAllLayers: false,
 	isWelcomeModalOpen: true,
-	isOnboardingVisible: true, // New: Onboarding overlay on canvas
+	isOnboardingVisible: true,
 	isUIHidden: false,
 	isDrawing: false,
 	projectWasLoaded: false,
@@ -112,7 +111,7 @@ export const initialState: AppState = {
 	format: null,
 	otherFormat: null,
 	viewportSize: { w: 0, h: 0 },
-	cinematicSpeed: 1.0, // Default Normal Speed
+	cinematicSpeed: 1.0,
 	isDrawBehind: false,
 	isDrawInside: false,
 	isOrganicMode: false,

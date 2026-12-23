@@ -1,6 +1,6 @@
 import type { ProjectMeta } from '../types/strataTypes';
 
-// .dior format v2 (v3.21.0): the file is still plain JSON, with a `meta` block that tells which drawing it is,
+// .dior format v2: the file is still plain JSON, with a `meta` block that tells which drawing it is,
 // which version and how it looks. Files without it (v1) open as before and get a fresh meta in memory.
 export const DIOR_FORMAT_VERSION = 2;
 
@@ -36,7 +36,7 @@ export function readProjectMeta(raw: unknown): ProjectMeta | null {
 	};
 }
 
-// Project name out of a file name: the one typed in a save dialog, or (v3.27.0) the one a file is opened with. No
+// Project name out of a file name: the one typed in a save dialog, or the one a file is opened with. No
 // .dior / .dior.json / .json, no « (YYYY-MM-DD HH-mm)» suffix of a download.
 export function diorNameFromFile(filename: string): string {
 	return filename.replace(/\.(dior(\.json)?|json)$/i, '').replace(/ \(\d{4}-\d{2}-\d{2} \d{2}-\d{2}\)$/, '').trim().slice(0, 100);

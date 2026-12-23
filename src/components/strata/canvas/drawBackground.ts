@@ -33,7 +33,6 @@ export const drawBackground = (
 	ctx.fillStyle = backgroundBaseColor(isDarkMode, isPixelArt);
 	ctx.fillRect(0, 0, w, h);
 
-	// Paper Texture
 	if (paperImg && !isPixelArt) {
 		const img = paperImg;
 		const ratio = Math.max(w / img.width, h / img.height);

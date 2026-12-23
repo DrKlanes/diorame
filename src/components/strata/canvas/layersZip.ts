@@ -7,7 +7,7 @@ import { seededRandom } from '../../../utils/seededRandom';
 export type LayerRender = (options: AnimationExportRenderOptions, background: ExportBackground) => HTMLCanvasElement;
 
 /**
- * «Capas (ZIP)» (v3.25.11): the DRAW transparent PNG, rendered once per layer — same framing, size and live
+ * «Capas (ZIP)»: the DRAW transparent PNG, rendered once per layer — same framing, size and live
  * projection as the single PNG (`render` is exactly the function that PNG uses) — zipped as `<stem>_01.png`…
  * numbered bottom to top (renderFrame paints layer 0 first: it is the back), so After Effects imports them in order.
  *

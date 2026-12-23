@@ -1,4 +1,4 @@
-// DRAW / HQ snapshot renders, extracted from exportHandlers.ts (v3.22.0) so a module can render a project
+// DRAW / HQ snapshot renders, apart from exportHandlers.ts so a module can render a project
 // without the export UI: dior-render.ts imports this file, and exportHandlers.ts pulls in sonner, whose CSS is
 // injected into the page on import.
 import { renderFrame, type RenderContext } from './renderPipeline';

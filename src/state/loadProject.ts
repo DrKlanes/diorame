@@ -1,7 +1,6 @@
-// LOAD_PROJECT: the reader of a .dior (and of the autosave and the example scene). The saved values rule
-// and the defaults fill the gaps, field by field, never with the state of the project that was open
-// (CLAUDE.md). Its writer is utils/diorPayload.ts. Out of StrataContext.tsx (v3.26.16, refactor phase 3A),
-// moved as it was.
+// LOAD_PROJECT: the reader of a .dior (and of the autosave and the example scene). The saved values rule and the
+// defaults fill the gaps, field by field, never with the state of the project that was open (CLAUDE.md). Its writer
+// is utils/diorPayload.ts.
 import { initialState } from '../constants/initialState';
 import { sanitizeSuperRiso } from '../constants/superRiso';
 import { GRADIENT_DEFAULTS, FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
@@ -21,8 +20,7 @@ import type {
 } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
-
-// Moved to utils/readableShapes.ts (v3.27.4): the load worker counts with the same rule. Re-exported for its users.
+// Moved to utils/readableShapes.ts: the load worker counts with the same rule. Re-exported for its users.
 export { readableShapes };
 
 export function loadProject(state: AppState, action: Extract<Action, { type: 'LOAD_PROJECT' }>): AppState {
@@ -34,7 +32,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		...incomingPostProcessing
 	}, initialState.postProcessing);
 	delete (mergedPostProcessing as { risoInkBlend?: unknown }).risoInkBlend;
-	// Super Riso (v3.17.74): nested object, merged and sanitised field by field (no allow-list
+	// Super Riso: nested object, merged and sanitised field by field (no allow-list
 	// here). Files from before it open with the defaults.
 	mergedPostProcessing.superRiso = sanitizeSuperRiso(incomingPostProcessing.superRiso);
 	// Legacy migration: grungeOverlay -> grunge
@@ -46,7 +44,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	};
 	delete (mergedPostProcessingEnabled as { grungeOverlay?: unknown }).grungeOverlay;
 	if (typeof mergedPostProcessingEnabled.superRiso !== 'boolean') mergedPostProcessingEnabled.superRiso = initialState.postProcessingEnabled.superRiso;
-	// Master FX OFF (v3.20.5): while it is off every flag is false and the look that was on lives in the
+	// Master FX OFF: while it is off every flag is false and the look that was on lives in the
 	// snapshot, so both travel in the file. The snapshot is restored only with the master off, one boolean
 	// per known FX; a stray or empty one is dropped, and loading never inherits the previous project's.
 	const rawFxSnapshot: any = action.payload.postProcessingSnapshot;
@@ -58,7 +56,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		if (Object.values(snap).some(v => v)) loadedFxSnapshot = snap;
 	}
 
-	// Only 'flat' / 'grad' under a layer position (v3.26.20): anything else used to reach the palette selector as it came.
+	// Only 'flat' / 'grad' under a layer position: anything else used to reach the palette selector as it came.
 	const rawRenderModes: unknown = action.payload.layerRenderModes;
 	const loadedLayerRenderModes = Object.fromEntries(
 		Object.entries(rawRenderModes && typeof rawRenderModes === 'object' ? rawRenderModes : {})
@@ -74,7 +72,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 
 	// ── Whitelist validation: only accept known keys with type guards ──
 	// Per-shape migration: map legacy lineMode/lineThickness → brushMode/brushThickness
-	// A shape that cannot be drawn is left out and the rest of the drawing opens (v3.26.20); see readableShapes.
+	// A shape that cannot be drawn is left out and the rest of the drawing opens; see readableShapes.
 	const rawShapes = readableShapes(action.payload.shapes);
 	const mappedShapes: Shape[] = rawShapes.map((shape: any) => {
 		const brushMode = shape.brushMode ?? shape.lineMode;
@@ -83,22 +81,22 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		const result: any = { ...rest };
 		if (brushMode !== undefined) result.brushMode = brushMode;
 		if (brushThickness !== undefined) result.brushThickness = brushThickness;
-		// A file can come from someone else (v3.31.50, utils/safeFields.ts). textMatrix (v3.17.56): texts saved before it
+		// A file can come from someone else (v3.31.50, utils/safeFields.ts). textMatrix: texts saved before it
 		// have none and read their `rotation`; a malformed or degenerate one is dropped, falling back to that same rotation.
 		result.color = safeColor(result.color);
 		result.zIndex = planeOf(result.zIndex);
 		dropBadFields(result);
-		// Creation time (v3.25.16): a finite number or nothing (older files fall back to the array index).
+		// Creation time: a finite number or nothing (older files fall back to the array index).
 		if ('t' in result && !(typeof result.t === 'number' && Number.isFinite(result.t))) delete result.t;
 		// The spine and the eraser polygon are optional: a damaged one goes, the shape stays (it keeps its outline).
 		if (result.originalPoints != null && !isPointList(result.originalPoints)) delete result.originalPoints;
 		if (result.eraserPolygon != null && !isPointList(result.eraserPolygon)) delete result.eraserPolygon;
 		return result as Shape;
 	});
-	// Imported pictures (v3.30.0): a picture shape without a readable picture is left out; the map keeps what shapes use.
+	// Imported pictures: a picture shape without a readable picture is left out; the map keeps what shapes use.
 	const { shapes: safeShapes, images: loadedImages } = readImages(mappedShapes, action.payload.images);
 	const safeTotalLayers = Math.floor(numberIn(action.payload.totalLayers, 1, MAX_LAYERS, 1));
-	// Hidden and pinned layers: positions of layers that exist, each once (v3.26.20).
+	// Hidden and pinned layers: positions of layers that exist, each once.
 	const layerIndices = (raw: unknown): number[] => (Array.isArray(raw)
 		? [...new Set(raw.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < safeTotalLayers))] : []);
 	const safeHiddenLayers = layerIndices(action.payload.hiddenLayers);
@@ -138,7 +136,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 			? action.payload.currentLineThickness
 			: 25;
 	// The file's currentBrushThickness is the value of whichever layer was active at save. Layer 0 opens
-	// with its own pair: its strokes' (v3.26.3) or, when it has none, the one saved for it (v3.26.22).
+	// with its own pair: its strokes' or, when it has none, the one saved for it.
 	// That pair is what is on the canvas, so it is taken as it is, also outside the slider's range (a
 	// resized stroke, D3/D4: stored exact, rounded for display). Only the file's loose tool value is
 	// clamped to the range (v3.17.40 lowered MAX from 100 to 70): it is tool state, not geometry, and the
@@ -174,7 +172,6 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		&& isPointList([rawPoi]) && Number.isFinite(rawPoi.z))
 		? { x: rawPoi.x, y: rawPoi.y, z: rawPoi.z } : null;
 
-	// Create initial history snapshot with loaded state
 	const initialSnapshot: HistorySnapshot = {
 		shapes: safeShapes,
 		totalLayers: safeTotalLayers,
@@ -200,7 +197,6 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 			: mergedPostProcessingEnabled,
 		fxMasterEnabled: loadedFxSnapshot ? false : safeFxMasterEnabled,
 		postProcessingSnapshot: loadedFxSnapshot,
-		// Ensure critical state is reset/set correctly
 		history: [initialSnapshot],
 		historyIndex: 0,
 		camera: { x: 0, y: 0, z: 0, rotation: 0 },

@@ -1,4 +1,5 @@
-import { useStrata, GRADIENT_DEFAULTS } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import { GRADIENT_DEFAULTS } from '../../../constants/palette';
 import { DiMiniSlider } from '../../../design-system';
 
 interface GradientControlsProps { dark: boolean; }

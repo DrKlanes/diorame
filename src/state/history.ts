@@ -1,21 +1,20 @@
-// The undo history of the document: its snapshots (hybrid contract: CLAUDE.md «Undo híbrido»), their cap
-// of MAX_HISTORY_STEPS, and the two actions that travel through them. Out of StrataContext.tsx (v3.26.15,
-// refactor phase 3A), moved as it was. Every action that pushes a step or stamps the current snapshot
-// goes through the three helpers here.
+// The undo history of the document: its snapshots (hybrid contract: CLAUDE.md «Undo híbrido»), their cap of
+// MAX_HISTORY_STEPS, and the two actions that travel through them. Every action that pushes a step or stamps the
+// current snapshot goes through the three helpers here.
 import { BASE_DEPTH_STEP, MAX_HISTORY_STEPS } from '../constants/layers';
 import { FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
 import { restoreLayerBrushSettings } from '../utils/layerBrush';
 import { remapLayerIndices, remapFocusLayer } from '../utils/remapViewLayers';
 import type { AppState, HistorySnapshot } from '../types/strataTypes';
 
-// A Formato handles step (v3.29.0) puts its frame back in the mode it was made in (v3.30.7): the one on screen, or the
+// A Formato handles step puts its frame back in the mode it was made in: the one on screen, or the
 // other one kept in `otherFormat`. Steps without a mode (made before) are the mode on screen's.
 function formatStep(state: AppState, fc: HistorySnapshot['formatChange'], side: 'before' | 'after'): Partial<AppState> {
 	if (!fc) return {};
 	return (fc.mode ?? state.mode) === state.mode ? { format: fc[side] } : { otherFormat: fc[side] };
 }
 
-// A step that transformed the whole scene (v3.31.72) carries the point of interest that travelled with it. One the user has
+// A step that transformed the whole scene carries the point of interest that travelled with it. One the user has
 // placed since is theirs and stays.
 function poiStep(state: AppState, pc: HistorySnapshot['poiChange'], side: 'before' | 'after'): Partial<AppState> {
 	const poi = state.pointOfInterest, from = pc?.[side === 'before' ? 'after' : 'before'];
@@ -30,7 +29,6 @@ export function pushHistory(
 	let newHistory = history.slice(0, index + 1);
 	newHistory.push(snapshot);
 
-	// Cap history size
 	if (newHistory.length > MAX_HISTORY_STEPS) {
 		newHistory = newHistory.slice(newHistory.length - MAX_HISTORY_STEPS);
 	}
@@ -96,7 +94,7 @@ export function undo(state: AppState): AppState {
 	// consistent (post-change pairs) and pure selections last-writer-win onto the
 	// current snapshot, so undoing a plain stroke never moves a selector. Pure
 	// view state (hiddenLayers, locked3DLayers) is not in the snapshot at all.
-	// Brush pairs: only the layers whose strokes this step restyled move (v3.26.3).
+	// Brush pairs: only the layers whose strokes this step restyled move.
 	const layerBrushSettings = restoreLayerBrushSettings(state, snapshot);
 	const restoredBrush = layerBrushSettings[layerIndexToUse]
 		|| { thickness: state.currentBrushThickness, mode: state.brushMode };
@@ -121,7 +119,7 @@ export function undo(state: AppState): AppState {
 		historyIndex: newIndex,
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
-		// The Formato handles' steps (v3.29.0): undoing one puts back the frame from before the gesture.
+		// The Formato handles' steps: undoing one puts back the frame from before the gesture.
 		...formatStep(state, state.history[state.historyIndex].formatChange, 'before'),
 		...poiStep(state, state.history[state.historyIndex].poiChange, 'before'),
 		isDirty: true,
@@ -146,7 +144,7 @@ export function redo(state: AppState): AppState {
 	// consistent (post-change pairs) and pure selections last-writer-win onto the
 	// current snapshot, so redoing a plain stroke never moves a selector. Pure
 	// view state (hiddenLayers, locked3DLayers) is not in the snapshot at all.
-	// Brush pairs: only the layers whose strokes this step restyled move (v3.26.3).
+	// Brush pairs: only the layers whose strokes this step restyled move.
 	const layerBrushSettings = restoreLayerBrushSettings(state, snapshot);
 	const restoredBrush = layerBrushSettings[layerIndexToUse]
 		|| { thickness: state.currentBrushThickness, mode: state.brushMode };
@@ -171,7 +169,7 @@ export function redo(state: AppState): AppState {
 		historyIndex: newIndex,
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
-		// The Formato handles' steps (v3.29.0): redoing one puts back the frame the gesture left.
+		// The Formato handles' steps: redoing one puts back the frame the gesture left.
 		...formatStep(state, snapshot.formatChange, 'after'),
 		...poiStep(state, snapshot.poiChange, 'after'),
 		isDirty: true,

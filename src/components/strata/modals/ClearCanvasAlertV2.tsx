@@ -1,8 +1,6 @@
 import { DiModal } from './DiModal';
 import { useTranslation } from '../../../i18n';
 
-// ── ClearCanvasAlertV2 ────────────────────────────────────────────────────────
-
 interface ClearCanvasAlertV2Props {
 	open:      boolean;
 	onClose:   () => void;

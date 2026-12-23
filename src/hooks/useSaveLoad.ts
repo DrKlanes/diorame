@@ -51,7 +51,7 @@ export function useSaveLoad() {
 				handle = null;
 			}
 		}
-		// The name typed in the dialog wins (v3.22.2): the field and the file agree, so the next save overwrites.
+		// The name typed in the dialog wins: the field and the file agree, so the next save overwrites.
 		if (handle && handle.name !== getProjectFileLink(meta.projectId)?.handle.name) {
 			const typed = diorNameFromFile(handle.name);
 			if (typed && typed !== name) { name = typed; dispatch({ type: 'SET_PROJECT_NAME', payload: name }); }
@@ -75,7 +75,7 @@ export function useSaveLoad() {
 				filename = `${projectFileStem(name, now)}.dior`;
 				downloadBlob(blob, filename);
 			}
-			// Gallery «Recientes» (v3.27.0): every save, with the file's handle where there is one; only where a card can reopen its file (v3.31.61).
+			// Gallery «Recientes»: every save, with the file's handle where there is one; only where a card can reopen its file.
 			if (recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: fileMeta.thumbnail, projectId: meta.projectId });
 			toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
 			playSound('success');
@@ -129,30 +129,30 @@ export function useSaveLoad() {
 		try {
 			// Decided here, not in the reducer, so the linked file knows its projectId.
 			const meta = readProjectMeta(json.meta) ?? createProjectMeta();
-			// The file's name wins over the one saved inside it (v3.27.0): a file renamed in the gallery or in the
+			// The file's name wins over the one saved inside it: a file renamed in the gallery or in the
 			// Explorer opens under its new name, and the next «Guardar» writes that name into it. Without the extension
 			// and the date of a download, so a dated copy opens as its drawing. No file (autosave, example) → the saved one.
 			const fileName = file ? diorNameFromFile(file.name) : '';
 			const payload = fileName ? { ...json, meta, projectName: fileName } : { ...json, meta };
 			dispatch({ type: 'LOAD_PROJECT', payload });
-			discardPendingWork(); // only here once the user answered so (v3.32.9)
+			discardPendingWork(); // only here once the user answered so
 			const loadedName = typeof payload.projectName === 'string' ? payload.projectName.slice(0, 100) : '';
 			setProjectFileLink(meta.projectId, handle && isDiorFile(handle.name) ? handle : null, loadedName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : loadedName);
-			// What was loaded, not what the file listed: a shape that cannot be drawn is left out (v3.26.20).
+			// What was loaded, not what the file listed: a shape that cannot be drawn is left out.
 			const n = readable;
 			const skipped = total - n;
 			if (skipped > 0) console.warn(`[load] ${skipped} shape(s) could not be read and were left out`);
 			const desc = n === 1 ? t('toast.load.successDescOne', { n }) : t('toast.load.successDesc', { n });
 			toast.success(t('toast.load.successTitle'), { description: desc, duration: 2000 });
-			// Said on screen too (v3.26.22), and for longer: part of the file did not make it.
+			// Said on screen too, and for longer: part of the file did not make it.
 			if (skipped > 0) toast.warning(t('toast.load.skippedTitle'), { description: t(skipped === 1 ? 'toast.load.skippedDescOne' : 'toast.load.skippedDesc', { n: skipped }), duration: 8000 });
-			// Pictures whose pixels the file no longer carries (v3.30.2): an app older than v3.30 opened and saved it, and
+			// Pictures whose pixels the file no longer carries: an app older than v3.30 opened and saved it, and
 			// dropped the `images` field. LOAD_PROJECT leaves those shapes out; say so instead of losing them in silence.
 			const pics = json.images && typeof json.images === 'object' ? json.images : {};
 			const lost = Array.isArray(json.shapes) ? json.shapes.filter((s: any) => s?.type === 'image' && !pics[s?.image?.id]).length : 0;
 			if (lost > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
 			analytics.projectLoaded();
-			// Gallery «Recientes» (v3.27.0): whatever path the file came by (gallery, picker, drop, OS launch); only where a card can reopen its file (v3.31.61).
+			// Gallery «Recientes»: whatever path the file came by (gallery, picker, drop, OS launch); only where a card can reopen its file.
 			if (file && recentsAvailable()) void recordRecent({ name: file.name, size: file.size, lastModified: file.lastModified, handle, thumbDataUrl: json.meta?.thumbnail, projectId: meta.projectId, file });
 			onLoaded?.();
 		} catch (err) {
@@ -163,7 +163,7 @@ export function useSaveLoad() {
 
 	// `handle`: the file on disk (Chromium open dialog, or the OS through launchQueue). A real .dior stays
 	// linked, so "Guardar" writes over it; any other load unlinks. Open, OS launch and drop all end here: the file is
-	// validated FIRST (an invalid one never asks anything); then, with unsaved changes, the user decides (v3.25.3).
+	// validated FIRST (an invalid one never asks anything); then, with unsaved changes, the user decides.
 	// `isCurrent` (OS launch, v3.27.1): false once a newer launch arrived while this file was being read.
 	// Read, parsed and validated off the main thread (v3.27.4, utils/diorLoader.ts), with the canvas wait up meanwhile.
 	// Another load started before this one lands drops it: nothing is asked, nothing is opened, no toast.

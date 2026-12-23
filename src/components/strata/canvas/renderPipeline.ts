@@ -283,7 +283,7 @@ const ensureCanvas = (
 	h: number,
 ): HTMLCanvasElement => {
 	if (!ref.current) ref.current = document.createElement('canvas');
-	// A canvas truncates a fractional size: compare with what it can hold, or a fractional w resets it every frame (v3.25.18).
+	// A canvas truncates a fractional size: compare with what it can hold, or a fractional w resets it every frame.
 	if (ref.current.width !== Math.floor(w) || ref.current.height !== Math.floor(h)) {
 		ref.current.width = w; ref.current.height = h;
 	}
@@ -385,7 +385,6 @@ export function renderFrame(
 	// HERE and not later either: the cinematic tick in phase 5 advances the camera for
 	// the NEXT frame, so anything read after it is one frame ahead of the screen.
 
-	// Dynamic Focus Logic
 	let fxFocusDist = isCinematic ? currentState.postProcessing.focusDist : 800;
 
 	// Distance from the camera to a layer's plane (a pinned 3D layer keeps its own distance).
@@ -425,7 +424,6 @@ export function renderFrame(
 			: null;
 		const targetIdx = storyFocus !== null ? storyFocus : currentState.postProcessing.focusTargetLayer;
 		if (targetIdx >= 0 && targetIdx < currentState.totalLayers) {
-		   // Calculate distance from camera to target layer
 		   fxFocusDist = layerFocusDist(targetIdx);
 		}
 	}
@@ -434,7 +432,7 @@ export function renderFrame(
 	// currentCamera.z - effectiveCameraZ (shapeZ=0, camZ=effectiveCameraZ-currentCamera.z).
 	// There is no depth separation to blur around, so DoF must be neutral (dofBlur = 0).
 	// Setting fxFocusDist = dz_flat ensures Math.abs(layerAvgZ - fxFocusDist) = 0 for all layers.
-	// The flat view's animation (v3.26.76) always takes this path: each frame is a layer at another depth, so per-layer
+	// The flat view's animation always takes this path: each frame is a layer at another depth, so per-layer
 	// fog and DoF would flicker on playback; renderLayerBody gives its layers the same uniform dz.
 	if (isCinematic && currentState.isAnimationMode && (currentState.isAnimationFlatZ || isFlat)) {
 		fxFocusDist = currentCamera.z - effectiveCameraZ;
@@ -454,7 +452,7 @@ export function renderFrame(
 	const grainUsed = fxEnabled && currentState.postProcessingEnabled.grain && currentState.postProcessing.grain > 0.01;
 	// Compared with the size the canvas can hold (it truncates): with a fractional w·S (renderRectSnapshot's half pixel)
 	// the old `!== w` was true on every render, so a canvas rendered repeatedly re-created its noise and ink texture
-	// each time (v3.25.18). A fresh canvas and an integer size take this branch exactly as before.
+	// each time. A fresh canvas and an integer size take this branch exactly as before.
 	if (canvas.width !== Math.floor(w) || canvas.height !== Math.floor(h)) {
 		canvas.width = w; canvas.height = h;
 		// Re-init noise — only when the grain is drawn (v3.25.18; logical size: tens of MP in a «Dibujo completo»
@@ -470,7 +468,6 @@ export function renderFrame(
 		if (patC) rc.shapePatternRef.current = ctx.createPattern(patC, 'repeat');
 	}
 
-	// Ensure Buffers
 	ensureCanvas(rc.offscreenCanvasRef, w, h);
 	ensureCanvas(rc.helperCanvasRef, w, h);
 	ensureCanvas(rc.compositionCanvasRef, w, h);
@@ -543,7 +540,6 @@ export function renderFrame(
 	offCtx.setTransform(1, 0, 0, 1, 0, 0);
 	offCtx.clearRect(0, 0, w, h);
 
-	// Use cached shapes map for better performance
 	const currentShapesByZ = rc.shapesByZ;
 	const currentSortedZs = rc.sortedZs;
 
@@ -665,7 +661,7 @@ export function renderFrame(
 	// USER moves (camera without the handheld shake — cameraRef, unquantised, minus lastShakeRef —,
 	// optics, a running camera preset, the gizmo) and edits; while none of it changes, preview devices
 	// refine to full quality. anim: what animates on its own (wiggle, particles, handheld, and the
-	// stop-motion playback via `playing`): preview devices re-refine at ≤ 8/s (v3.20.15).
+	// stop-motion playback via `playing`): preview devices re-refine at ≤ 8/s.
 	if (superRisoInput) {
 		const cam = rc.cameraRef.current, sh = rc.lastShakeRef.current, q = (v: number) => Math.round(v * 1e4) / 1e4;
 		superRisoInput.scene = currentState;
@@ -686,7 +682,7 @@ export function renderFrame(
 	if (fxEnabled && currentState.postProcessingEnabled.riso && currentState.postProcessing.riso > 0.01 && rc.risoGrain) {
 		applyRisoV2(offCtx, w, h, currentState.postProcessing.riso, rc.risoGrain, rc.helperCanvasRef.current!.getContext('2d')!, S);
 	}
-	// DoF over the print (v3.29.11): the printed sheet, out of focus by depth.
+	// DoF over the print: the printed sheet, out of focus by depth.
 	if (dofPrint) applyDofOverPrint(offCtx, rc.offscreenCanvasRef.current!, dofPrint);
 
 	// Chromatic Aberration & Transfer to Main
@@ -704,7 +700,6 @@ export function renderFrame(
 		ctx.drawImage(rc.offscreenCanvasRef.current!, 0, 0);
 	}
 
-	// Global FX
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.globalCompositeOperation = 'source-over';
 
@@ -714,14 +709,13 @@ export function renderFrame(
 
 	const grain = (fxEnabled && currentState.postProcessingEnabled.grain) ? currentState.postProcessing.grain : 0;
 	if (grain > 0.01 && rc.noiseCanvasRef.current) {
-		// Exports: the grain's jitter comes from the frame number (v3.28.5); live, from Math.random as before.
+		// Exports: the grain's jitter comes from the frame number; live, from Math.random as before.
 		applyGrain(ctx, rc.noiseCanvasRef.current, w, h, grain, rc.skipCinematicOverlays ? seededRandom(GRAIN_FRAME_SEED + (rc.exportFrame?.index ?? 0)) : Math.random);
 	}
 
-
 	// --- Grunge Overlay (Animated) ---
 	if (fxEnabled && currentState.postProcessingEnabled.grunge && rc.grungeImg) {
-		// Exports: the grunge step (~3 fps) comes from the frame number (v3.28.5); live, from the clock as before.
+		// Exports: the grunge step (~3 fps) comes from the frame number; live, from the clock as before.
 		const grungeStep = rc.skipCinematicOverlays
 			? (rc.exportFrame ? Math.floor(rc.exportFrame.index * 1000 / (rc.exportFrame.fps * 350)) : 0)
 			: Math.floor(Date.now() / 350);
@@ -787,7 +781,7 @@ export function renderFrame(
 		}
 
 		// --- Format frame (DRAW and the flat view, v3.25.5 / v3.26.73) --- same gates as the guide: never in an export or the MP4 recording.
-		// Plana with its own camera (v3.29.22) has none: the canvas is the frame (formatGate.ts).
+		// Plana with its own camera has none: the canvas is the frame (formatGate.ts).
 		if ((currentState.mode === 'drawing' || isFlat) && currentState.format && !currentState.isUIHidden && !currentState.isExporting && !formatGateApplies(currentState)) {
 			drawFormatFrame(ctx, w, h, currentState.drawingZoom || 1, currentState.drawingPan || { x: 0, y: 0 },
 				frameInView(currentState.format, currentCamera.z, currentState.isAnimationMode), currentState.isDarkMode);

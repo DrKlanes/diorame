@@ -1,4 +1,4 @@
-// «Enviar al móvil» (v3.31.49): the two screens, each in a chunk of its own with Trystero, loaded when asked for. A chunk
+// «Enviar al móvil»: the two screens, each in a chunk of its own with Trystero, loaded when asked for. A chunk
 // that cannot be loaded (Diorame was updated with this tab open, or there is no network) says so and offers to reload:
 // it never takes the viewer down with it.
 import { lazy, Suspense, type ComponentType } from 'react';
@@ -17,7 +17,7 @@ export function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void;
 				<span>{t('viewer.send.unavailable')}</span>
 				<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
 					<ReloadButton />
-					{/* The phone's way on that needs none of this (v3.31.50) */}
+					{/* The phone's way on that needs none of this */}
 					{onOpenFile && <button type="button" onClick={onOpenFile} style={RAISED}>{t('viewer.open')}</button>}
 					{onClose && <CloseButton onClick={onClose} />}
 				</div>

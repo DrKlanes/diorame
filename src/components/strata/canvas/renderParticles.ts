@@ -47,11 +47,11 @@ export const createParticles = (count: number): Particle[] => {
 			z: (random()) * -2500,
 			r: random() * 7 + 2.5,
 			a: random() * 0.5 + 0.1,
-			vx: (random() - 0.5) * 0.45, // Slightly faster (was 0.35)
-			vy: (random() - 0.5) * 0.45, // Slightly faster (was 0.35)
+			vx: (random() - 0.5) * 0.45,
+			vy: (random() - 0.5) * 0.45,
 			shade,
 			rotation: random() * Math.PI * 2,
-			rotationSpeed: (random() - 0.5) * 0.02, // Slightly faster rotation (was 0.015)
+			rotationSpeed: (random() - 0.5) * 0.02,
 			strokeShape
 		};
 	});
@@ -100,7 +100,6 @@ export const renderParticles = (
 		if (p.y > 1000) p.y = -1000; else if (p.y < -1000) p.y = 1000;
 
 		if (p.z <= opts.z + 50 && p.z > opts.z - BASE_DEPTH_STEP + 50) {
-			// Reuse projection logic
 			const proj = transformPoint(p.x, p.y); // Particles share layer Z roughly
 			if (proj.opacity > 0.01) {
 				const alpha = Math.min(1, (pIntensity * 1.5) * proj.opacity);

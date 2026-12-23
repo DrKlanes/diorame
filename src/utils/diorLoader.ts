@@ -1,7 +1,7 @@
 import { createDiorAssembler, diorLoadMessages, type DiorLoadMsg, type DiorLoadOutcome } from './diorLoadCore';
 import { startCanvasWait, type CanvasWaitHandle } from './canvasWait';
 
-// Opening a .dior without holding the main thread (v3.27.4). One load at a time for the whole app, whatever opened it
+// Opening a .dior without holding the main thread. One load at a time for the whole app, whatever opened it
 // (gallery, «Abrir archivo…», welcome, drop, double click): the file is read, parsed and validated in a worker
 // (workers/diorLoad.worker.ts) and arrives in pieces (utils/diorLoadCore.ts), each asked for when the one before has landed. Starting another load DROPS the one in
 // flight: its worker is terminated and its result is `aborted`. While a load is in flight the canvas wait is up

@@ -1,4 +1,4 @@
-// Imported pictures in the autosave (v3.30.5). Each picture is written once under its own key and the autosave record
+// Imported pictures in the autosave. Each picture is written once under its own key and the autosave record
 // keeps only their ids: IndexedDB clones the whole record on every put, synchronously, and six 2048 px pictures made
 // that clone 40–70 ms longer on every autosave (measured in Chrome). A picture's id names one set of pixels for good
 // (a new cut is a new id), so a picture already written never needs writing again.

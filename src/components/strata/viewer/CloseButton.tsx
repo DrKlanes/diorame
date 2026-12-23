@@ -1,4 +1,4 @@
-// The round X of the viewer and of «Enviar al móvil» (v3.31.65): one button for the viewer's bar, the card that sends,
+// The round X of the viewer and of «Enviar al móvil»: one button for the viewer's bar, the card that sends,
 // its window and the notice that a part of the app could not be loaded.
 import { forwardRef, type CSSProperties } from 'react';
 import { Ico } from '../../../design-system';

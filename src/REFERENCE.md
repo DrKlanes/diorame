@@ -1822,6 +1822,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 - **Red de seguridad:** TypeScript en modo `strict` completo, sin variables ni parámetros sin usar, y un revisor automático (`npm run lint`, Oxlint) que corre en el CI antes de publicar.
 - **Fuera los restos de Figma Make:** imports con versión (`sonner@2.0.3`), rutas `figma:asset/…` y sus alias, `components/figma/`. `clsx` y `tailwind-merge` ya no admiten «cualquier versión»; `esbuild`, que usan los tests, está declarado.
 - **Código sin uso borrado:** `DiBadge`, `DiDivider`, `DiIconButton`, `DiToggleSlider`, `diTokens`, `DARK_COLORS` y varias funciones y variables sueltas. Los `as any` de los despachos y de `LOAD_PROJECT` son ahora tipos.
+- **Comentarios:** fuera los de mudanza (`Moved to…`, `Extracted from…`), los que repetían el código y ~525 etiquetas de versión sueltas. Se quedan los que explican un porqué o una trampa. Se ha comprobado que el código compilado de cada archivo es el mismo antes y después.
 - **Arreglos de paso:** los separadores y rótulos de los paneles de FX y de Capas se volvían a crear en cada repintado; el ciclo de imports de `modals/` ya no existe (`DiModal` se monta en `DiModal.tsx`).
 - REFERENCE.md §10 sync: updated (filas de `components/figma/` y de `design-system/`).
 

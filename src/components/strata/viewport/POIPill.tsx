@@ -17,12 +17,12 @@ import {
  * Always shows the "Double tap to frame" hint; reveals an X button only when a
  * point of interest is currently set. Semi-transparent at rest, opaque on hover.
  *
- * Copy says "frame"/"framing" (v3.17.27), never "focus" — that word is DoF's
+ * Copy says "frame"/"framing", never "focus" — that word is DoF's
  * (`postProcessing.focusDist`/`focusTargetLayer`, a Z-depth blur control). The POI
  * is a camera X/Y position, a different axis entirely; sharing the word invited
  * confusing the two.
  *
- * DISABLED IN STORYTELLING (v3.17.28), derived from `state.cinematicType` — no new
+ * DISABLED IN STORYTELLING, derived from `state.cinematicType` — no new
  * AppState field. That preset drives the camera along its own waypoint tour and
  * never reads the POI (`cinematicCamera.ts`), so the double-tap gesture there does
  * nothing visible. Before this, the pill kept advertising it anyway: same hint,
@@ -38,10 +38,10 @@ export function POIPill() {
 	const { t } = useTranslation();
 	const isPoiSet = state.pointOfInterest !== null;
 	const isStorytelling = state.cinematicType === 'storytelling';
-	// The flat front view (v3.26.77) has no camera to aim: the pill becomes its framing pill — how to frame it, the Formato
+	// The flat front view has no camera to aim: the pill becomes its framing pill — how to frame it, the Formato
 	// frame and «Centrar vista» (DRAW's ViewPills sit where the CINEMA bar is: inside the bar, they never overlap it).
 	const isFlat = state.cinematicType === 'flat';
-	// Formato in every CINEMA preset (v3.29.10): in 3D the frame is the canvas gate. The pill holds a control now, so it stays
+	// Formato in every CINEMA preset: in 3D the frame is the canvas gate. The pill holds a control now, so it stays
 	// opaque; storytelling dims only its hint.
 
 	return (

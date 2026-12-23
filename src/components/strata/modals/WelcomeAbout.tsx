@@ -28,7 +28,7 @@ export function ResourceLink({ href, children, mutedColor, onClick }: { href: st
 	);
 }
 
-// The welcome's second page (v3.28.9): what used to hang under the buttons (Graintouch, bug report, shortcuts, UI sounds,
+// The welcome's second page: what used to hang under the buttons (Graintouch, bug report, shortcuts, UI sounds,
 // sound credits, privacy) so the first page stays short and the video keeps its frame. Same items, same behaviour.
 export function SoundsToggle({ color }: { color: string }) {
 	const { t } = useTranslation();

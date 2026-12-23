@@ -14,11 +14,11 @@ import { FormatFrameEditor } from './FormatFrameEditor';
 type Choice = FormatType | 'free';
 
 /**
- * FormatPill — DRAW format guide (v3.25.5): button in the bottom-left ViewPills + its menu.
+ * FormatPill — DRAW format guide: button in the bottom-left ViewPills + its menu.
  * Libre (no frame) · A · 16:9 · 4:3 · 4:5 · 1:1, orientation, «Ajustar a la vista» (re-places the frame at ~88 % of
  * what is on screen) and «Quitar». A new frame is fitted to the current view; changing type or orientation keeps
  * the centre and is sized for the current view. Every change is a SET_FORMAT (view state, dirties the project, never in undo).
- * «Ajustar con tiradores» (v3.29.0) opens FormatFrameEditor: handles on the frame, ratio kept or free («Personalizado»),
+ * «Ajustar con tiradores» opens FormatFrameEditor: handles on the frame, ratio kept or free («Personalizado»),
  * each drag one undo step (COMMIT_FORMAT_EDIT). The edit ends with «Listo», Enter / Esc, removing the frame or leaving
  * the mode (the pill unmounts).
  * In CINEMA's 3D presets the frame is the canvas gate (utils/formatGate.ts). v3.29.10 offered only proportion,
@@ -34,12 +34,12 @@ export function FormatPill() {
 	const format = state.format;
 
 	// The view in the frame's plane (layer 0's, v3.25.28): a new frame fills ~88 % of what is on screen from any layer.
-	// In the 3D presets the canvas is the gate, not the screen: the view is the stage it sits in (v3.29.17).
+	// In the 3D presets the canvas is the gate, not the screen: the view is the stage it sits in.
 	const view = () => {
 		const stage = formatGateApplies(state) ? gateStage() : null;
 		const vw = stage ? stage.width : state.viewportSize.w;
 		const vh = stage ? stage.height : state.viewportSize.h;
-		const fv = frameViewOf(getState()); // in Plana, DRAW's view it keeps (v3.29.22)
+		const fv = frameViewOf(getState()); // in Plana, DRAW's view it keeps
 		return toFramePlane(visibleWorldRect(fv.zoom, fv.pan, vw, vh),
 			state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z, state.isAnimationMode); // CINEMA: DRAW's camera (flat view v3.26.77, 3D v3.29.10)
 	};

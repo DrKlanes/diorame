@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// How much room the top bar has (v3.31.26). Measured: the bar needs 960 px with everything written out (DRAW, a touch
+// How much room the top bar has. Measured: the bar needs 960 px with everything written out (DRAW, a touch
 // device with the «Diorama» button). 'narrow' (upright tablets, 801–960 px): the project name shrinks and «Diorama» is
 // an icon. 'tight' (≤ 800 px, small tablets upright): Draw and Cinema are icons too.
 export type TopBarRoom = 'wide' | 'narrow' | 'tight';

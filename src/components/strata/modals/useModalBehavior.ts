@@ -43,7 +43,6 @@ export function useModalBehavior({
 		return () => document.removeEventListener('keydown', handler);
 	}, [isOpen, closeOnEsc, variant, onClose]);
 
-	// Initial focus
 	useEffect(() => {
 		if (!isOpen) return;
 		const modal = modalRef.current;
@@ -65,7 +64,6 @@ export function useModalBehavior({
 		});
 	}, [isOpen, variant, modalRef, initialFocusRef]);
 
-	// Focus trap
 	useEffect(() => {
 		if (!isOpen || variant === 'banner') return;
 		const modal = modalRef.current;

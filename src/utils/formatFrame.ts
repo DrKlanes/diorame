@@ -1,7 +1,7 @@
 import { DRAW_FOCAL_LENGTH } from '../constants/renderConstants';
 import type { DrawFormat, FormatOrientation, FormatType, PresetFormatType } from '../types/strataTypes';
 
-// DRAW format guide (v3.25.5). Since v3.25.28 `format.rect` is in LAYER 0's plane: the frame is drawn like layer-0
+// DRAW format guide. Since v3.25.28 `format.rect` is in LAYER 0's plane: the frame is drawn like layer-0
 // ink, so it shrinks slightly (parallax) while an upper layer is active, and ink merged down to layer 0 stays where
 // it was against it (merge down keeps relative alignment, mergeLayers.ts). The active layer's plane has DRAW scale 1
 // (camera.z follows the active layer), so there world ⇄ screen is only zoom and pan:
@@ -100,7 +100,7 @@ export function fitViewToRect(rect: Rect, w: number, h: number): { zoom: number;
 }
 
 /** A `format` read from a file or the autosave: known values only, finite and bounded, aspect re-derived
- *  from the type (the width wins). A «custom» frame (v3.29.0) keeps its own height; its orientation is its
+ *  from the type (the width wins). A «custom» frame keeps its own height; its orientation is its
  *  shape's. Anything else → null (no frame; an app older than v3.29.0 reads a custom frame as no frame). */
 export function sanitizeFormat(raw: unknown): DrawFormat | null {
 	if (!raw || typeof raw !== 'object') return null;

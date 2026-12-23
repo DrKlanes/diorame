@@ -4,10 +4,8 @@ import type { GestureState } from '../../../types/strataTypes';
  * Pure maths and thresholds of the touch gestures of the canvas: two- and three-finger taps
  * (undo / redo), the pinch of DRAW and the touch controls of CINEMA orbit.
  *
- * Extracted from StrataCanvas's handleTouchStart / Move / End (handlers sprint, v3.26.54): the
- * arithmetic and the comparisons are the lines that were inline, relocated. Nothing here touches
- * a ref, the DOM or React: the handlers read their refs, pass plain values in and write the
- * results back, in the same order as before. They still decide WHEN; this decides WHAT.
+ * Nothing here touches a ref, the DOM or React: the handlers read their refs, pass plain values in
+ * and write the results back. They decide WHEN; this decides WHAT.
  */
 
 type TouchPoint = { clientX: number; clientY: number };
@@ -86,7 +84,7 @@ export const pinchPan = (
 	let newPanX = currScreenX - (worldX * newZoom);
 	let newPanY = currScreenY - (worldY * newZoom);
 
-	// World-space clamp (v3.25.5), same as the wheel.
+	// World-space clamp, same as the wheel.
 	newPanX = Math.max(-MAX_PAN * newZoom, Math.min(MAX_PAN * newZoom, newPanX));
 	newPanY = Math.max(-MAX_PAN * newZoom, Math.min(MAX_PAN * newZoom, newPanY));
 

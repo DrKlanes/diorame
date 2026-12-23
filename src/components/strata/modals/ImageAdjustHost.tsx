@@ -3,7 +3,7 @@ import { IMAGE_ADJUST_EVENT } from '../../../utils/imageAdjust';
 
 const ImageAdjustPanel = lazy(() => import('./ImageAdjustPanel'));
 
-// Mounted once (App): opens the background panel of a picture when utils/imageAdjust.ts asks for it (v3.30.2).
+// Mounted once (App): opens the background panel of a picture when utils/imageAdjust.ts asks for it.
 export function ImageAdjustHost({ dark }: { dark: boolean }) {
 	const [shapeId, setShapeId] = useState<string | null>(null);
 	useEffect(() => {

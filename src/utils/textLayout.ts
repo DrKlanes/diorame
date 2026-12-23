@@ -11,7 +11,7 @@ type TextFontSpec = {
 	letterSpacingEm: number;
 };
 
-// Bangers has a single 400 face: drawn at 400, no synthetic bold (v3.17.49).
+// Bangers has a single 400 face: drawn at 400, no synthetic bold.
 export const TEXT_FONTS: Readonly<Record<TextFontKey, TextFontSpec>> = {
 	pharma:   { family: '"Inter", sans-serif',         weight: 'bold',   letterSpacingEm: 0 },
 	noir:     { family: '"Courier Prime", monospace',  weight: 'bold',   letterSpacingEm: 0 },

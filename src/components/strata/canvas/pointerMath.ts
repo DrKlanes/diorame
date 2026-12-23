@@ -5,10 +5,8 @@ import { MIN_TOUCH_STROKE_POINTS } from '../../../constants/renderConstants';
  * organic wiggle of blob / eraser, the pan and zoom of a middle-button or Space drag, the mouse
  * controls of CINEMA orbit and the filter of finger micro-strokes.
  *
- * Extracted from StrataCanvas's handlePointerDown / Move / Up (handlers sprint, v3.26.58): the
- * arithmetic is the lines that were inline, relocated. No refs, no DOM, no React — the handlers
- * read their refs and the state, pass plain values in and write the results back in the same
- * order as before.
+ * No refs, no DOM, no React — the handlers read their refs and the state, pass plain values in and
+ * write the results back.
  */
 
 /**
@@ -54,10 +52,9 @@ export const organicWiggle = (
 	let finalY = worldY;
 
 	const rawDist = Math.hypot(worldX - lastPoint.x, worldY - lastPoint.y);
-	phase += rawDist * 0.25; // Increased frequency for more "nervous" line
+	phase += rawDist * 0.25;
 
 	const amp = 8.0; // Doubled amplitude
-	// Added a third harmonic for more complexity/randomness
 	finalX += (
 		Math.sin(phase) +
 		Math.cos(phase * 0.43) * 1.2 +
@@ -81,7 +78,7 @@ export const dragPan = (
 	drawingZoom: number,
 	MAX_PAN: number,
 ): { x: number; y: number } => {
-	// World-space clamp (v3.25.5), same as the wheel and the pinch.
+	// World-space clamp, same as the wheel and the pinch.
 	const panLimit = MAX_PAN * (drawingZoom || 1);
 	let newPanX = Math.max(-panLimit, Math.min(panLimit, startPan.x + dx));
 	let newPanY = Math.max(-panLimit, Math.min(panLimit, startPan.y + dy));
@@ -90,7 +87,7 @@ export const dragPan = (
 
 /** CINEMA orbit, middle button: view zoom offset from the vertical travel, within −5000 … 2000. */
 export const orbitDragZoomOffset = (startZoom: number, dy: number): number => {
-	const zoomSensitivity = 10; // 10 units per pixel
+	const zoomSensitivity = 10;
 	const newOffset = Math.min(Math.max(startZoom - dy * zoomSensitivity, -5000), 2000);
 	return newOffset;
 };

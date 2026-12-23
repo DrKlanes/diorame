@@ -1,5 +1,4 @@
 // --- Pixel Art Palettes & Dithering Constants ---
-// Extracted from StrataCanvas to avoid duplication and keep as module-level constants.
 
 // Bayer Matrix for Ordered Dithering (4x4)
 export const BAYER_MATRIX_4X4: readonly number[][] = [

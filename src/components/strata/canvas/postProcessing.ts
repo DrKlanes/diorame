@@ -79,7 +79,6 @@ export const applyFog = (
 
 	// Curve start distance: Low fog = starts far away, High fog = starts closer
 	const startDist = 2000 + (1.0 - Math.pow(fogInt, 0.5)) * 4000;
-	// Curve density: Standard exponential fog
 	const density = FOG_DENSITY_FACTOR * fogInt;
 
 	const dist = Math.max(0, depth - startDist);
@@ -338,7 +337,6 @@ export const applyGrain = (
 		ctx.fillRect(-offsetX, -offsetY, w + Math.abs(offsetX), h + Math.abs(offsetY));
 		ctx.restore();
 	} else {
-		// Fallback
 		ctx.drawImage(noiseCanvas, 0, 0);
 	}
 
@@ -358,7 +356,6 @@ export const applyGrunge = (
 	step: number
 ): void => {
 
-	// Seed random based on step
 	const seed = step * 123.456;
 	const rand = (n: number) => {
 		const x = Math.sin(seed + n) * 10000;
@@ -391,7 +388,6 @@ export const applyGrunge = (
 	const surplus = Math.max(0, scaledMinDim - screenDiag);
 	const safeRadius = surplus / 2;
 
-	// 3. Random Parameters
 	const rot = rand(1) * Math.PI * 2;
 	// Constrain wiggle to safe zone so edges never enter viewport
 	const offX = (rand(2) - 0.5) * 2 * (safeRadius * 0.9);

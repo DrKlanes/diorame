@@ -5,7 +5,7 @@ import { T } from '../../../design-system/tokens';
 const OUT = 2;
 
 /**
- * «Here I am» (v3.31.37): a stroke in the brand's purple runs round the button it is put in, twice, when it appears,
+ * «Here I am»: a stroke in the brand's purple runs round the button it is put in, twice, when it appears,
  * then goes (globals.css: viewer-motion-trace). The button must be `position: relative` and a pill.
  * v3.31.54: people still missed it. With the stroke, a purple gleam crosses the button twice, under its words, and neither
  * starts until `start`: they used to run while the drawing was still being prepared, with nobody looking yet. Once only:

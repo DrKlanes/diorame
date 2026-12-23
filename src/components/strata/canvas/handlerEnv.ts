@@ -8,14 +8,10 @@ import type { TransformMode } from './moveGizmoInteraction';
 import type { QuickShapeGesture } from './quickShapeGesture';
 
 /**
- * What the pointer and touch handlers of the canvas close over (handlers sprint, v3.26.61).
- *
- * The handlers used to be closures written inside StrataCanvas; their bodies now live in
- * canvas/touchHandlers.ts and the canvas/pointer*Handler.ts modules, and this is the list of
- * everything those bodies read from the component: the state of THIS render, dispatch, the refs
- * (the objects — every handler still reads `.current` when its event arrives) and the two cursor
- * setters. StrataCanvas builds one per render, exactly where the handlers were defined, and
- * creates the handlers from it; the refs themselves stay declared in the component, because the
+ * What the pointer and touch handlers of the canvas (canvas/touchHandlers.ts, canvas/pointer*Handler.ts) read from
+ * the component: the state of THIS render, dispatch, the refs (the objects: every handler reads `.current` when its
+ * event arrives) and the two cursor setters. StrataCanvas builds one per render and creates the handlers from it. The
+ * refs stay declared in the component, because the
  * render loop, the Space hook and resetGestureState read the same ones.
  *
  * A type only: nothing here runs.

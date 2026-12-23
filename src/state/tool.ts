@@ -1,12 +1,11 @@
 // The drawing tool and its switches: the tool itself (Move arrives with the layer selected and the drawing switches
 // off), symmetry, draw behind / draw inside (exclusive, never with the eraser), organic mode and blob smoothing
 // (exclusive), and whether a stroke is in progress. No undo step, and choosing a tool does not dirty (CLAUDE.md, the
-// decided exception). Out of StrataContext.tsx (v3.26.35, refactor phase 3B), moved as it was.
+// decided exception).
 import { playSound } from '../utils/soundManager';
 import { writeQuickShapeEnabled, writeQuickShapePerfect } from '../constants/quickShape';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function setTool(state: AppState, action: Extract<Action, { type: 'SET_TOOL' }>): AppState {
 	playSound('click');
@@ -86,7 +85,7 @@ export function toggleBlobSmoothing(state: AppState): AppState {
 	};
 }
 
-// «Formas al mantener» (v3.26.110): a preference of this browser, like the grid — persisted in localStorage, never in the
+// «Formas al mantener»: a preference of this browser, like the grid — persisted in localStorage, never in the
 // .dior, the history or isDirty.
 export function toggleQuickShape(state: AppState): AppState {
 	const quickShapeEnabled = !state.quickShapeEnabled;
@@ -94,7 +93,7 @@ export function toggleQuickShape(state: AppState): AppState {
 	return { ...state, quickShapeEnabled };
 }
 
-// «Forma perfecta» (v3.26.111): every recognized shape comes out square / circle / line at 15°. Same kind of
+// «Forma perfecta»: every recognized shape comes out square / circle / line at 15°. Same kind of
 // preference as the switch above: localStorage only.
 export function toggleQuickShapePerfect(state: AppState): AppState {
 	const quickShapePerfect = !state.quickShapePerfect;

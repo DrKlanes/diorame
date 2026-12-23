@@ -109,7 +109,7 @@ export function renderLayer(
 	const layerIndex = Math.round(Math.abs(z / BASE_DEPTH_STEP));
 	if (currentState.hiddenLayers.includes(layerIndex)) return false;
 
-	// Flat front view (v3.26.73): the layer projects as in DRAW — geometry, clip and fade — so `projCinematic` stands for
+	// Flat front view: the layer projects as in DRAW — geometry, clip and fade — so `projCinematic` stands for
 	// isCinematic in all of them; only its depth for fog and DoF (layerAvgZ, below) keeps CINEMA's rule. Outside the flat
 	// view projCinematic === isCinematic and nothing changes.
 	const isFlat = isFlatView(currentState);
@@ -151,13 +151,13 @@ export function renderLayer(
 	const layerCtx = rc.helperCanvasRef.current!.getContext('2d')!;
 	layerCtx.clearRect(0, 0, w, h);
 	// The aux canvas is shared by every layer and every frame: start each layer from a clean paint state, so a painter
-	// that leaves its alpha or blend behind can never reach the next layer or frame (v3.25.15).
+	// that leaves its alpha or blend behind can never reach the next layer or frame.
 	layerCtx.globalAlpha = 1;
 	layerCtx.globalCompositeOperation = 'source-over';
 	let hasContent = false;
 	// Flat view: fog and DoF read the layer's CINEMA depth from the same camera (decision D5): CINEMA's shapeZ minus
 	// effectiveCameraZ (camera.z + viewZoomOffset), pinned layers at their own plane — the dz the CINEMA branch would give.
-	// In animation (v3.26.76) every frame takes the flat-Z depth instead (shapeZ 0, camZ = viewZoomOffset): one depth for
+	// In animation every frame takes the flat-Z depth instead (shapeZ 0, camZ = viewZoomOffset): one depth for
 	// all frames, so fog and DoF do not flicker on playback (renderFrame neutralises the DoF the same way).
 	const flatLocked = isFlat && currentState.locked3DLayers.includes(layerIndex);
 	let layerAvgZ = !isFlat
@@ -166,7 +166,6 @@ export function renderLayer(
 			? currentCamera.z - effectiveCameraZ
 			: z * currentState.layerSpacingFactor * (flatLocked ? 1 : CINEMATIC_DEPTH_MULTIPLIER) - (flatLocked ? 0 : effectiveCameraZ);
 
-	// Transform Helper Function — extracted to canvas/transformPoint.ts
 	const layerProjection: LayerProjectionParams = {
 		z,
 		isLocked3D,
@@ -195,10 +194,10 @@ export function renderLayer(
 		distortOrigin: pfc.distortOrigin,
 		cinematicType: currentState.cinematicType,
 		shake: rc.lastShakeRef.current,
-		// Flat view (v3.26.80): CINEMA's distortion on DRAW's projection, about the Formato frame or the viewport.
+		// Flat view: CINEMA's distortion on DRAW's projection, about the Formato frame or the viewport.
 		flatDistort: flatDistortionApplies(isFlat, distortionK, flatLocked)
 			? { ...(formatGateApplies(currentState)
-				// Plana with its own camera (v3.29.22): the canvas is the frame, so the lens is centred and sized on it.
+				// Plana with its own camera: the canvas is the frame, so the lens is centred and sized on it.
 				? { cx: centerXScreen, cy: centerYScreen, hx: centerXScreen, hy: centerYScreen }
 				: flatDistortFrame(currentState.format, currentCamera.z, currentState.isAnimationMode, viewZoom, viewPan, centerXScreen, centerYScreen)), k: distortionK }
 			: null,
@@ -216,7 +215,6 @@ export function renderLayer(
 		return out;
 	};
 
-	// Draw Particles — extracted to canvas/renderParticles.ts
 	if (fxEnabled && currentState.postProcessingEnabled.particles && currentState.postProcessing.particles > 0.01) {
 		const particlesHadContent = renderParticles(
 			layerCtx,
@@ -232,7 +230,7 @@ export function renderLayer(
 		if (particlesHadContent) hasContent = true;
 	}
 
-	// Draw Shapes — the per-shape work lives in pure modules (v3.25.13): shapeWiggle, moveTransformPreview,
+	// Draw Shapes — the per-shape work lives in pure modules: shapeWiggle, moveTransformPreview,
 	// renderTextShape, renderPathShape. This loop only orchestrates them.
 	const pathParams: PathShapeParams = {
 		isPixelArt,
@@ -258,7 +256,7 @@ export function renderLayer(
 			wiggleY = wiggle.y;
 		}
 
-		// Transform Preview — extracted to canvas/moveTransformPreview.ts
+		// Transform Preview
 		let currentPoints = shape.points;
 		let previewShape = shape;
 		if (isMovePreview && shape.zIndex === activeLayerZ) {
@@ -267,7 +265,6 @@ export function renderLayer(
 			previewShape = preview.previewShape;
 		}
 
-		// Text Handling — extracted to canvas/renderTextShape.ts
 		if (shape.type === 'text' && shape.text) {
 			const textHadContent = renderTextShape(
 				layerCtx,
@@ -285,19 +282,18 @@ export function renderLayer(
 			return; // Sale del forEach callback al siguiente shape (NO cambia comportamiento)
 		}
 
-		// Imported picture (v3.30.0): its corners projected like any point, painted in shape order; under a lens it bends
+		// Imported picture: its corners projected like any point, painted in shape order; under a lens it bends
 		// with the strokes (a mesh through the same projection, v3.30.1).
 		if (shape.type === 'image') {
 			if (renderImageShape(layerCtx, shape, currentPoints.map(p => transformPoint(p.x, p.y)), currentState.images, wiggleX, wiggleY, { world: currentPoints, project: transformPoint })) hasContent = true;
 			return;
 		}
 
-		// Path Handling — extracted to canvas/renderPathShape.ts
 		if (renderPathShape(layerCtx, shape, currentPoints, projectInto, transformPoint, wiggleX, wiggleY, pathParams)) hasContent = true;
 	});
 	base?.keep(layerCtx.canvas, hasContent);
 
-	// Draw Current Stroke — extracted to canvas/renderLiveStroke.ts
+	// Draw Current Stroke
 	// Override: skipLiveStroke=true (animation playback) skips this entirely
 	if (!rc.skipLiveStroke && isDrawing && currentPoints.length > 0 && z === activeZ) {
 		const liveStrokeHadContent = renderLiveStroke(
@@ -319,7 +315,7 @@ export function renderLayer(
 	}
 
 	if (hasContent) {
-		// Per-layer composition — extracted to canvas/composeLayer.ts
+		// Per-layer composition
 		// Caller-side prep of pixelCanvas (was ensureCanvas inline in v2.7.1)
 		const pSizeForCompose = Math.max(2, currentState.postProcessing.pixelArtSize || 4) * S;
 		const pixelCanvas = isPixelArt

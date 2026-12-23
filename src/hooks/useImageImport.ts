@@ -33,7 +33,7 @@ function roomFor(s: AppState): { images: number; layers: number } {
 }
 
 /**
- * Importing pictures as layers (v3.30.0), from a drop on the window or the layers panel's button. A picture goes onto
+ * Importing pictures as layers, from a drop on the window or the layers panel's button. A picture goes onto
  * the active layer if it is empty, else onto a new layer on top (one undo step), centred in the view, and the Move tool
  * is picked so it can be placed at once. A picture with no transparency gets a toast offering to remove its background
  * (modals/ImageAdjustPanel.tsx, v3.30.2; automatic, no AI; one undo step).
@@ -94,7 +94,7 @@ export function useImageImport() {
 				duration: 20000,
 				action: {
 					label: t('pwa.update.reload'),
-					// The toast stays, without its button, while the new version installs: it can take half a minute (v3.31.50).
+					// The toast stays, without its button, while the new version installs: it can take half a minute.
 					onClick: e => {
 						e.preventDefault();
 						toast.loading(t('pwa.update.reloading'), { id: PSD_TOAST, description: undefined, duration: Infinity, action: undefined });
@@ -142,7 +142,7 @@ export function useImageImport() {
 		// A PSD comes in alone: its layers are the import.
 		const psd = files.find(isPsdFile);
 		if (psd) { await importPsd(psd); return; }
-		// Several at once (v3.30.9): by the number in the name, 1 at the bottom; those that do not fit are left out.
+		// Several at once: by the number in the name, 1 at the bottom; those that do not fit are left out.
 		const ordered = byFileNumber(files);
 		const fit = Math.min(room.images, room.layers);
 		const taken = ordered.slice(0, fit), left = ordered.slice(fit);

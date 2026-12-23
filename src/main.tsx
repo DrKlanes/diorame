@@ -11,7 +11,7 @@
 
   // Una sola vez, antes del primer render: registra los listeners de salida
   // (visibilitychange / pagehide) que emiten session_depth. No envía nada aquí.
-  // La ventana de «Enviar al móvil» (v3.31.57) no cuenta como otra visita.
+  // La ventana de «Enviar al móvil» no cuenta como otra visita.
   if (!isSendWindowLaunch(window.location.search)) installAnalytics();
 
   installRangeTouch();

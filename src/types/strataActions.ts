@@ -1,5 +1,4 @@
-// The reducer's action union, and the payload LOAD_PROJECT reads. Out of StrataContext.tsx (v3.26.13,
-// refactor phase 2c). Types only: nothing in this file exists at runtime.
+// The reducer's action union, and the payload LOAD_PROJECT reads. Types only: nothing in this file exists at runtime.
 import type {
 	Shape, LayerTransform, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
 	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
@@ -31,7 +30,7 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 	lineMode?: BrushMode;      // pre-rename key for brushMode
 	currentLineThickness?: number; // pre-rename key for currentBrushThickness
 	meta?: unknown;            // .dior v2: projectMeta under its name in the file
-	cinemaFormat?: unknown;    // CINEMA's frame: otherFormat under its name in the file (v3.30.7)
+	cinemaFormat?: unknown;    // CINEMA's frame: otherFormat under its name in the file
 };
 
 export type Action =

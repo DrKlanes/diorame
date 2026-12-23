@@ -9,7 +9,7 @@ export type ImageMesh = { world: readonly Point[]; project: Project };
  *  on-screen diagonal, between MESH_MIN and MESH_MAX. The lens is smooth, so ~80 px chords follow it within a pixel. */
 // MESH_MAX 24 → 12 in v3.30.5: half the cost with six 2048 px pictures under the strongest lens, no visible change.
 const MESH_CELL = 80, MESH_MIN = 4, MESH_MAX = 12;
-/** Largest chord error (px) the mesh may leave: a stronger bend gets more cells even on a small picture (v3.30.2). */
+/** Largest chord error (px) the mesh may leave: a stronger bend gets more cells even on a small picture. */
 const CHORD_TOLERANCE = 0.3;
 /** How far (px) an edge midpoint may land from the straight edge before the picture is drawn as a mesh. */
 const BEND_TOLERANCE = 0.25;
@@ -17,11 +17,11 @@ const BEND_TOLERANCE = 0.25;
 const RING = 4;
 
 /**
- * Paints an imported picture (v3.30.0) from its four projected corners (TL, TR, BR, BL). A layer's projection is affine
+ * Paints an imported picture from its four projected corners (TL, TR, BR, BL). A layer's projection is affine
  * (scale, rotation, offset), so the picture is one drawImage under the matrix fitted to the corners: their mean edges,
  * exact for a parallelogram. When the projection bends (lens distortion in CINEMA and Plana: each point pushed by its
  * distance to the lens centre) and `mesh` is given, the picture is drawn as a grid of triangles (4–12 cells a side since v3.30.5, by its size on screen and how much it bends; v3.30.2: halved copies when it is drawn small; v3.30.10: each screen pixel painted by exactly one triangle) whose
- * vertices go through the same projection as the strokes, so it curves with them (v3.30.1). Erasers, draw inside /
+ * vertices go through the same projection as the strokes, so it curves with them. Erasers, draw inside /
  * behind and the ink texture act on it through the layer canvas, like on any shape.
  *
  * @param images the state's pictures, or null to paint only one already decoded
@@ -81,7 +81,7 @@ function bend(corners: readonly Point[], mesh: ImageMesh): number {
 }
 
 // Halved copies of each picture, so a picture drawn far smaller than its pixels samples a copy near its size on screen:
-// drawImage of a sub-rectangle shrunk ×10 aliases and fades the cell's edges into seams (v3.30.2).
+// drawImage of a sub-rectangle shrunk ×10 aliases and fades the cell's edges into seams.
 const mips = new WeakMap<HTMLImageElement, HTMLCanvasElement[]>();
 function mipFor(img: HTMLImageElement, scale: number): { src: CanvasImageSource; f: number } {
 	let f = 1, src: CanvasImageSource = img, level = 0;
@@ -176,7 +176,7 @@ function edgeX(p: number, q: number, yc: number): number {
 
 // Adds to the path the pixels whose centres fall in the triangle (device pixels, half-open on every side), as one
 // outline along pixel edges. Neighbours tile the plane with no pixel shared and none missed, and an outline on pixel
-// edges has no antialiasing: each pixel is painted once, at full coverage, by one triangle (v3.30.10).
+// edges has no antialiasing: each pixel is painted once, at full coverage, by one triangle.
 function stairs(ctx: CanvasRenderingContext2D, a: number, b: number, c: number, rows: number, cols: number): boolean {
 	if (Math.max(gx[a], gx[b], gx[c]) < 0 || Math.min(gx[a], gx[b], gx[c]) > cols) return false;
 	// Sort by height: t on top, m in the middle, d at the bottom.

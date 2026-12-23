@@ -78,7 +78,6 @@ export function TextSessionPanel({ dark }: TextSessionPanelProps) {
 			gap: 0,
 			overflow: 'hidden',
 		}}>
-			{/* Font row */}
 			<div style={{
 				display: 'flex',
 				padding: '8px 8px 6px',
@@ -117,7 +116,6 @@ export function TextSessionPanel({ dark }: TextSessionPanelProps) {
 				})}
 			</div>
 
-			{/* Textarea */}
 			<textarea
 				ref={textareaRef}
 				value={session.content}
@@ -152,7 +150,6 @@ export function TextSessionPanel({ dark }: TextSessionPanelProps) {
 				gap: 4,
 				borderTop: `1px solid ${borderColor}`,
 			}}>
-				{/* Align buttons */}
 				{ALIGN_ORDER.map(a => {
 					const isActive = session.align === a;
 					return (
@@ -180,7 +177,6 @@ export function TextSessionPanel({ dark }: TextSessionPanelProps) {
 					);
 				})}
 
-				{/* Spacer + char counter */}
 				<span style={{
 					flex: 1,
 					textAlign: 'right',
@@ -192,7 +188,6 @@ export function TextSessionPanel({ dark }: TextSessionPanelProps) {
 					{session.content.length}/{MAX_CHARS}
 				</span>
 
-				{/* Cancel */}
 				<button
 					onClick={() => dispatch({ type: 'CANCEL_TEXT_SESSION' })}
 					style={{
@@ -210,7 +205,6 @@ export function TextSessionPanel({ dark }: TextSessionPanelProps) {
 					{t('text.action.cancel')}
 				</button>
 
-				{/* Done */}
 				<button
 					onClick={commitText}
 					style={{

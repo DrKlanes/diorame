@@ -1,14 +1,13 @@
 // Changing the order of the layers: swapping two (REORDER_LAYERS), moving one to a position with the ones in between
-// shifting (MOVE_LAYER_TO), and duplicating one into a new layer right above it (DUPLICATE_LAYER). The shapes and every
-// per-layer record (hidden, locked, render mode, gradient, brush pair, focus layer) are remapped together, one undo
-// step each. Out of StrataContext.tsx (v3.26.27, refactor phase 3B), moved as it was.
+// shifting (MOVE_LAYER_TO), and duplicating one into a new layer right above it (DUPLICATE_LAYER). The shapes and
+// every per-layer record (hidden, locked, render mode, gradient, brush pair, focus layer) are remapped together, one
+// undo step each.
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { shiftFocusLayer } from '../utils/remapViewLayers';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function reorderLayers(state: AppState, action: Extract<Action, { type: 'REORDER_LAYERS' }>): AppState {
 	const { fromIndex, toIndex } = action.payload;
@@ -96,7 +95,6 @@ export function reorderLayers(state: AppState, action: Extract<Action, { type: '
 export function moveLayerTo(state: AppState, action: Extract<Action, { type: 'MOVE_LAYER_TO' }>): AppState {
 	const { fromIndex, toIndex } = action.payload;
 
-	// Guards
 	if (fromIndex === toIndex) return state;
 	if (fromIndex < 0 || fromIndex >= state.totalLayers) return state;
 	if (toIndex < 0 || toIndex >= state.totalLayers) return state;
@@ -215,12 +213,10 @@ export function duplicateLayer(state: AppState, action: Extract<Action, { type: 
 	const newHidden = state.hiddenLayers.map(i => i >= newLayerIndex ? i + 1 : i);
 	const newLocked = state.locked3DLayers.map(i => i >= newLayerIndex ? i + 1 : i);
 
-	// Update props
 	const newRenderModes = { ...state.layerRenderModes };
 	const newGradParams = { ...state.layerGradParams };
 	const newBrushSettings = { ...state.layerBrushSettings };
 
-	// Shift props
 	for (let i = state.totalLayers - 1; i >= newLayerIndex; i--) {
 		newRenderModes[i+1] = newRenderModes[i];
 		newGradParams[i+1] = newGradParams[i];
@@ -232,7 +228,6 @@ export function duplicateLayer(state: AppState, action: Extract<Action, { type: 
 	newGradParams[newLayerIndex] = newGradParams[layerIndex];
 	newBrushSettings[newLayerIndex] = newBrushSettings[layerIndex] ? { ...newBrushSettings[layerIndex] } : { thickness: state.currentBrushThickness, mode: state.brushMode };
 
-	// Sync global
 	const nextBrush = newBrushSettings[newLayerIndex];
 
 	// Update paletteApplyToAllSnapshot if active

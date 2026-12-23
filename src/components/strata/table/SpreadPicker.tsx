@@ -1,4 +1,4 @@
-// How far apart the layers stand when the drawing lands on the table (v3.32.4): the pill that stands there on iPhone and iPad
+// How far apart the layers stand when the drawing lands on the table: the pill that stands there on iPhone and iPad
 // (usdzSpread.ts), chosen before the camera. In the viewer's «Effects» and on the card that opens it.
 import type { CSSProperties } from 'react';
 import { Ico } from '../../../design-system';

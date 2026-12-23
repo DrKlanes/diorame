@@ -86,7 +86,7 @@ export const ICONS: Record<string, string> = {
 		`<rect x="16" y="16" width="4" height="4" fill="currentColor" stroke="none" opacity="0.4"/>`,
 
 	// ─── Camera Presets ──────────────────────────────────────────────────
-	// Flat front view (v3.26.77): PROVISIONAL — a sheet seen head-on with its lines; Moisés draws the final one.
+	// Flat front view: PROVISIONAL — a sheet seen head-on with its lines; Moisés draws the final one.
 	'cam-flat':
 		`<rect x="5" y="5" width="14" height="14" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 10H15.5M8.5 14H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
 	'cam-forward':
@@ -193,7 +193,7 @@ export const ICONS: Record<string, string> = {
 		`<path d="M12 3.5L18.5 7L12 10.5L5.5 7L12 3.5Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 11.5L12 15L18.5 11.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 16L12 19.5L18.5 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 	'duplicate':
 		`<path d="M9 6.25H18V14.75H15M6 8.75H15V17.75H6V8.75Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
-	// Layers panel picture actions (v3.30.2), drawn like the panel's own icons: 1.5 stroke, inside 5–19.
+	// Layers panel picture actions, drawn like the panel's own icons: 1.5 stroke, inside 5–19.
 	'layer-image':
 		`<path d="M5.75 6.75H18.25V17.25H5.75V6.75ZM5.75 15.25L9.5 11.75L12.5 14.5L14.5 12.75L18.25 15.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14.75" cy="9.75" r="1" fill="currentColor"/>`,
 	'image-wand':
@@ -305,7 +305,7 @@ export const ICONS: Record<string, string> = {
 		`<circle cx="6" cy="18" r="1" fill="currentColor"/>` +
 		`<circle cx="12" cy="18" r="1" fill="currentColor"/>` +
 		`<circle cx="18" cy="18" r="1" fill="currentColor"/>`,
-	// DRAW format guide (v3.25.5): an A-proportioned sheet with crop marks at its corners.
+	// DRAW format guide: an A-proportioned sheet with crop marks at its corners.
 	'format-frame':
 		`<rect x="7.5" y="5" width="9" height="14" rx="0.5"/>` +
 		`<path d="M3 5H5M7.5 1V2.5M16.5 1V2.5M19 5H21M3 19H5M7.5 21.5V23M16.5 21.5V23M19 19H21"/>`,
@@ -332,12 +332,12 @@ export const ICONS: Record<string, string> = {
 		`<path d="m14 7 3 3"/>`,
 	'tornado':
 		`<path d="M21 4H3M18 8H6M17 12H7M14 16h-4M13 20h-2"/>`,
-	// The diorama's layers over a table, and a ball with its shadow (v3.32.0)
+	// The diorama's layers over a table, and a ball with its shadow
 	'table':
 		'<path d="M12 3L18 6L12 9L6 6Z"/><path d="M6 9.5L12 12.5L18 9.5"/><path d="M3 16H21M5.5 16V21M18.5 16V21"/>',
 	'table-shadow':
 		'<circle cx="9" cy="9" r="5.5"/><ellipse cx="14.5" cy="18.5" rx="7" ry="2.2" fill="currentColor" fill-opacity="0.35"/>',
-	// How far apart the layers stand on the table, seen from the side: the four of the control on the table itself (v3.32.4)
+	// How far apart the layers stand on the table, seen from the side: the four of the control on the table itself
 	'spread-0':
 		'<g stroke="none" fill="currentColor"><path d="M7.5 6.2L11.3 4.8V17.8L7.5 19.2Z" fill-opacity="0.45"/><path d="M10.1 6.2L13.9 4.8V17.8L10.1 19.2Z" fill-opacity="0.7"/><path d="M12.7 6.2L16.5 4.8V17.8L12.7 19.2Z" fill-opacity="1"/></g>',
 	'spread-1':
@@ -396,7 +396,7 @@ export const ICONS: Record<string, string> = {
 		`<path d="M9 8V16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>` +
 		`<path d="M14 8V16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>`,
 	// ─── Brand ───────────────────────────────────────────────────────────
-	// kofi (v3.28.8): the official Ko-fi symbol (landing/assets/img/kofi-symbol.svg, 241×194), in its own colours
+	// kofi: the official Ko-fi symbol (landing/assets/img/kofi-symbol.svg, 241×194), in its own colours
 	// and without its full-canvas mask, scaled into the 24-unit box. The one icon with fixed colours: `color` does not tint it.
 	'kofi':
 		`<g transform="translate(0 2.3) scale(0.0996)" stroke="none"><path d="M96.1344 193.911C61.1312 193.911 32.6597 178.256 15.9721 149.829C1.19788 124.912 -0.00585938 97.9229 -0.00585938 67.7662C-0.00585938 49.8876 5.37293 34.3215 15.5413 22.7466C24.8861 12.1157 38.1271 5.22907 52.8317 3.35378C70.2858 1.14271 91.9848 0.958984 114.545 0.958984C151.259 0.958984 161.63 1.4088 176.075 2.85328C195.29 4.76026 211.458 11.932 222.824 23.5955C234.368 35.4428 240.469 51.2624 240.469 69.3627V72.9994C240.469 103.885 219.821 129.733 191.046 136.759C188.898 141.827 186.237 146.871 183.089 151.837L183.006 151.964C172.869 167.632 149.042 193.918 103.401 193.918H96.1281L96.1344 193.911Z" fill="white"/><path d="M174.568 17.9772C160.927 16.6151 151.38 16.1589 114.552 16.1589C90.908 16.1589 70.9008 16.387 54.7644 18.4334C33.3949 21.164 15.2058 37.5285 15.2058 67.7674C15.2058 98.0066 16.796 121.422 29.0741 142.107C42.9425 165.751 66.1302 178.707 96.1412 178.707H103.414C140.242 178.707 160.25 159.156 170.253 143.698C174.574 136.874 177.754 130.058 179.801 123.234C205.947 120.96 225.27 99.3624 225.27 72.9941V69.3577C225.27 40.9432 206.631 21.164 174.574 17.9772H174.568Z" fill="white"/><path d="M15.1975 67.7674C15.1975 37.5285 33.3866 21.164 54.7559 18.4334C70.8987 16.387 90.906 16.1589 114.544 16.1589C151.372 16.1589 160.919 16.6151 174.559 17.9772C206.617 21.1576 225.255 40.937 225.255 69.3577V72.9941C225.255 99.3687 205.932 120.966 179.786 123.234C177.74 130.058 174.559 136.874 170.238 143.698C160.235 159.156 140.228 178.707 103.4 178.707H96.1264C66.1155 178.707 42.9277 165.751 29.0595 142.107C16.7814 121.422 15.1912 98.4563 15.1912 67.7674" fill="#202020"/><path d="M32.2469 67.9899C32.2469 97.3168 34.0654 116.184 43.6127 133.689C54.5225 153.924 74.3018 161.653 96.8117 161.653H103.857C133.411 161.653 147.736 147.329 155.693 134.829C159.558 128.462 162.966 121.417 164.784 112.547L166.147 106.864H174.332C192.521 106.864 208.208 92.09 208.208 73.2166V69.8082C208.208 48.6669 195.024 37.5228 172.058 34.7987C159.102 33.6646 151.372 33.2084 114.538 33.2084C89.7602 33.2084 72.0272 33.4364 58.6152 35.4828C39.7483 38.2134 32.2407 48.8951 32.2407 67.9899" fill="white"/><path d="M166.158 83.6801C166.158 86.4107 168.204 88.4572 171.841 88.4572C183.435 88.4572 189.802 81.8619 189.802 70.9523C189.802 60.0427 183.435 53.2195 171.841 53.2195C168.204 53.2195 166.158 55.2657 166.158 57.9963V83.6866V83.6801Z" fill="#202020"/><path d="M54.5321 82.3198C54.5321 95.732 62.0332 107.326 71.5807 116.424C77.9478 122.562 87.9515 128.93 94.7685 133.022C96.8147 134.157 98.8611 134.841 101.136 134.841C103.866 134.841 106.134 134.157 107.959 133.022C114.782 128.93 124.779 122.562 130.919 116.424C140.694 107.332 148.195 95.7383 148.195 82.3198C148.195 67.7673 137.286 54.8115 121.599 54.8115C112.28 54.8115 105.912 59.5882 101.136 66.1772C96.8147 59.582 90.2259 54.8115 80.9001 54.8115C64.9855 54.8115 54.5256 67.7673 54.5256 82.3198" fill="#FF5A16"/></g>`,

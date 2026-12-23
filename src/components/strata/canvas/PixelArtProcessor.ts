@@ -1,6 +1,6 @@
 import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HANDHELD, PALETTE_STYLIZED } from '../pixelArtPalettes';
 
-// Fixed-palette fast path (v3.31.0): the answer for a colour under one Bayer cell never changes while depth and dither
+// Fixed-palette fast path: the answer for a colour under one Bayer cell never changes while depth and dither
 // stay, so it is remembered in a direct-mapped table (key: cell << 24 | r << 16 | g << 8 | b, value: palette index).
 // A miss runs the very same search as before; the table only skips repeating it.
 const MEMO_BITS = 18;
@@ -51,7 +51,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 		mode = 'original';
 	}
 
-	// Helper: Find closest palette color
 	const getClosest = (r: number, g: number, b: number, pal: readonly number[][]) => {
 		let minD = Infinity, best = pal[0];
 		for (let i = 0; i < pal.length; i++) {
@@ -97,7 +96,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 				else { d[i + 3] = 0; continue; }
 			}
 
-			// 1. Get Original Color
 			let r = d[i], g = d[i + 1], b = d[i + 2];
 
 			if (fast) {
@@ -121,7 +119,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 				continue;
 			}
 
-			// 2. Apply Dithering (Noise before mapping)
 			if (row) {
 				const baseScale = mode === '1bit' ? 64 : ((mode === 'palette' || mode === 'original') ? 32 : qStep);
 				const dScale = (baseScale * 0.4) * ditherAmount;
@@ -132,7 +129,6 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
 				b = Math.max(0, Math.min(255, b + noise));
 			}
 
-			// 3. Map Color
 			if (mode === 'original') {
 				if (ditherAmount > 0 && userPaletteRGB && userPaletteRGB.length > 0) {
 					const r0 = d[i], g0 = d[i + 1], b0 = d[i + 2];

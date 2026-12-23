@@ -11,7 +11,7 @@ import { isFlatView } from '../../../utils/flatView';
 // it runs, because its camera tick at the end advances them for the next frame; this render gets the copies, so its own
 // tick advances nothing the live loop reads. Without a gate (no frame, DRAW, the flat view) it does nothing.
 
-// Knobs for calibrating by eye and measuring on the iPad with one push (v3.29.18): ?gatebg=0 turns the backdrop off (the
+// Knobs for calibrating by eye and measuring on the iPad with one push: ?gatebg=0 turns the backdrop off (the
 // solid stage of v3.29.10), ?gatescale=0.25|0.5|1 its resolution, ?gateveil=0..1 the veil over it, ?gateevery=N draws it on
 // one live frame in N (its cost is mostly the layers' paths, not pixels: on desktop ~3.5 ms at ½ and ~3 ms at ¼).
 const PARAMS = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -73,7 +73,7 @@ export function createGateBackdrop(): GateBackdrop {
 			for (const r of [offscreen, helper, composition]) if (!r.current) r.current = document.createElement('canvas');
 			const ctx = canvas.getContext('2d', { alpha: false });
 			if (!ctx) return;
-			// Plana (v3.29.22): its camera pan is relative to the gate's centre; on the stage it is that centre's offset more.
+			// Plana: its camera pan is relative to the gate's centre; on the stage it is that centre's offset more.
 			const g = isFlatView(rc.state) ? formatGateOf(rc.state, { w, h }) : null;
 			const pan = rc.state.drawingPan || { x: 0, y: 0 };
 			const drawingPan = g ? { x: pan.x + g.x + g.w / 2 - w / 2, y: pan.y + g.y + g.h / 2 - h / 2 } : rc.state.drawingPan;

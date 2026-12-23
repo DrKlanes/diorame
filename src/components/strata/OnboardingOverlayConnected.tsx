@@ -8,8 +8,6 @@ const ONBOARDING_SEEN_KEY = 'diorame-onboarding-seen';
 
 /**
  * Adapter that bridges global Strata state to OnboardingOverlayV2's pure props API.
- * Renders directly (no props) as a drop-in replacement for the legacy OnboardingOverlay
- * inside StrataCanvas.tsx.
  *
  * Computes the 4 visibility conditions, handles localStorage persistence
  * ('diorame-onboarding-seen'), and supplies the load-example callback.

@@ -22,7 +22,7 @@ type Prefs = { duration: number; loops: number; start: VideoStart; fps: number; 
 // Touch devices: up to 1920 (memory: the MP4 is assembled in RAM, docs/cinema-video-proposal.md §4); 4K on desktop only.
 const longSides = (): readonly number[] => (isTouchDevice() ? VIDEO_LONG_SIDES.filter(l => l <= 1920) : VIDEO_LONG_SIDES);
 const defaults = (): Prefs => ({ duration: VIDEO_DURATIONS[0], loops: VIDEO_LOOPS[0], start: 'start', fps: VIDEO_RATES[0], long: 1920, quality: 'standard', factor: 2 });
-// Pixel art (v3.30.11): the largest factor offered keeps the long side under the sizes' own cap.
+// Pixel art: the largest factor offered keeps the long side under the sizes' own cap.
 const maxPixelLong = (): number => longSides()[longSides().length - 1];
 const readPrefs = (): Prefs => {
 	const d = defaults();
@@ -42,7 +42,7 @@ const readPrefs = (): Prefs => {
 const savePrefs = (p: Prefs) => { try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (_) { /* not remembered */ } };
 
 /**
- * «Vídeo» under «Movimiento» in the CINEMA export menu (v3.29.9): the clip rendered frame by frame (canvas/cinemaVideo.ts).
+ * «Vídeo» under «Movimiento» in the CINEMA export menu: the clip rendered frame by frame (canvas/cinemaVideo.ts).
  * Length (seconds, or flipbook loops in animation), start, rate and size (long side, the canvas' aspect), and one primary
  * button with the real size under it. Sizes are probed with VideoEncoder.isConfigSupported (H.264). Where none can be
  * encoded, the section falls back to recording the live canvas (MediaRecorder) for the chosen length.
@@ -53,7 +53,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const [prefs, setPrefs] = useState<Prefs>(readPrefs);
 	const update = (p: Partial<Prefs>) => setPrefs(prev => { const next = { ...prev, ...p }; savePrefs(next); return next; });
 	const isAnim = state.isAnimationMode;
-	// Flat view with a frame (v3.29.16): «Encuadre» Formato / Vista, as in its PNG (FlatCaptureSection); Formato first.
+	// Flat view with a frame: «Encuadre» Formato / Vista, as in its PNG (FlatCaptureSection); Formato first.
 	const hasFrame = isFlatView(state) && !!state.format;
 	const [framingChoice, setFraming] = useState<VideoFraming>('format');
 	const framing: VideoFraming = hasFrame ? framingChoice : 'view';
@@ -61,7 +61,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const w = frame ? frame.w : state.viewportSize.w;
 	const h = frame ? frame.h : state.viewportSize.h;
 
-	// Pixel art (v3.30.11): sizes are the view × k, k whole (the PNG's ×1 / ×2), keyed by k in `long`; any other scale
+	// Pixel art: sizes are the view × k, k whole (the PNG's ×1 / ×2), keyed by k in `long`; any other scale
 	// draws art pixels of uneven width. No «Máx.» search: a factor that does not encode is disabled.
 	const isPixel = state.fxMasterEnabled && state.postProcessingEnabled.pixelArt;
 	const sizes = useMemo(() => {
@@ -73,7 +73,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		}
 		return longSides().map(long => ({ long, ...videoSize(w, h, long) }));
 	}, [w, h, isPixel]);
-	// «Redes» (v3.31.73): one size, computed as the export will (Plana's frame is what its camera shows in it).
+	// «Redes»: one size, computed as the export will (Plana's frame is what its camera shows in it).
 	const isSocial = prefs.quality === 'social';
 	const seen = flatExportState(getState());
 	const seenFrame = frame && seen.format ? frameInView(seen.format, flatViewCamera(seen).z, seen.isAnimationMode) : { w, h };

@@ -17,8 +17,6 @@ const topVariants: Variants = {
 	visible: { opacity: 1, y:  0, transition: { duration: 0.14, ease: 'easeOut' } },
 };
 
-// ── Component ─────────────────────────────────────────────────────────────────
-
 type DiSelectorPopoverProps = {
 	anchorRef:  RefObject<HTMLElement | null>;
 	open:       boolean;

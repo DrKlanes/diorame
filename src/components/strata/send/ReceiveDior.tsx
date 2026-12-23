@@ -1,7 +1,7 @@
-// «Enviar al móvil» (v3.31.49), the phone's side: the viewer's page opened from the QR code (`?ver&conexion=recibir#<room>`).
+// «Enviar al móvil», the phone's side: the viewer's page opened from the QR code (`?ver&conexion=recibir#<room>`).
 // It starts by itself, says what it is doing in the middle of the picture, and hands the drawing to the viewer. When it
 // cannot, it says why and leaves a way on: try again, or open the file by hand. On a phone, where nobody keeps .dior files,
-// the example instead (v3.31.53); «Open» is still among the viewer's buttons.
+// the example instead; «Open» is still among the viewer's buttons.
 import { useEffect, useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
@@ -15,7 +15,7 @@ import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
 import { CARD, CARD_ROOM, RAISED, SMALL, SOLID } from '../viewer/viewerStyles';
 
-/** `nat` and `relays`: nobody came and it is known why, so the way out is another one (v3.31.59). */
+/** `nat` and `relays`: nobody came and it is known why, so the way out is another one. */
 type Why = Extract<AcceptState, { phase: 'failed' }>['why'] | 'nat' | 'relays' | 'noRoom' | 'unsupported';
 const WHY = {
 	noPeer: 'viewer.receive.noPeer', lost: 'viewer.receive.lost', damaged: 'viewer.receive.damaged', newer: 'viewer.receive.newer',

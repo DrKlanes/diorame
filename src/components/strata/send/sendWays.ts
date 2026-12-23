@@ -1,4 +1,4 @@
-// «Enviar al móvil»: the two ways in which the two devices find each other (v3.31.59). Until then there was one, Nostr, and
+// «Enviar al móvil»: the two ways in which the two devices find each other. Until then there was one, Nostr, and
 // whatever stopped it stopped the sending: relays that close, a network that blocks them, or two clocks more than a minute
 // apart (its messages carry the time, and a relay passes on only those of the last 60 s of whoever listens) [checked in
 // @trystero-p2p/nostr 0.27.0, protocol.mjs `subscribeSince`, and provoked: docs/mobile-parallax-investigacion.md §15.4].

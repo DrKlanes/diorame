@@ -1,4 +1,4 @@
-// The table's place in the diorama viewer (v3.32.0): whether it is offered, its button and its screen. The viewer keeps one
+// The table's place in the diorama viewer: whether it is offered, its button and its screen. The viewer keeps one
 // hook and three lines; everything else is loaded when it is asked for (tableLazy.tsx).
 import { useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';

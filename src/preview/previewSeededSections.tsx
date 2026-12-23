@@ -1,7 +1,8 @@
 import { SUPER_RISO_DEFAULTS } from '../constants/superRiso';
 import { useEffect } from 'react';
 import { T, TYPE, dk } from '../design-system/tokens';
-import { StrataProvider, useStrata, AppState } from '../components/strata/StrataContext';
+import { StrataProvider, useStrata } from '../components/strata/StrataContext';
+import type { AppState } from '../types/strataTypes';
 import { LayersPanel } from '../components/strata/layers/LayersPanel';
 import { FXPanel } from '../components/strata/fx/FXPanel';
 import { TextSessionPanel } from '../components/strata/text/TextSessionPanel';

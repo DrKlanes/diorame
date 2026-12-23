@@ -1,4 +1,4 @@
-// «Enviar al móvil»: how far the drawing has got, and how long is left (v3.31.50). The same on both sides.
+// «Enviar al móvil»: how far the drawing has got, and how long is left. The same on both sides.
 import { useEffect, useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import { RADIUS, T } from '../../../design-system/tokens';

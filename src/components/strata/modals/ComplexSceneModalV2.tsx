@@ -1,8 +1,6 @@
 import { DiModal } from './DiModal';
 import { useTranslation } from '../../../i18n';
 
-// ── ComplexSceneModalV2 ───────────────────────────────────────────────────────
-
 interface ComplexSceneModalV2Props {
 	open:             boolean;
 	onClose:          () => void;

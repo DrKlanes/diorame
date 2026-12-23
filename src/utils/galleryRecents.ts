@@ -5,7 +5,7 @@ import { GALLERY_MAX_BYTES } from './diorThumbCore';
 import { readStoredImage, toStoredImage, isStoredImage, type StoredImage } from './storedImage';
 import { canOverwriteFiles, type ProjectFileHandle } from './projectFile';
 
-// Gallery «Recientes» (v3.27.0): the last MAX_RECENTS .dior opened or saved, by ANY path (gallery, «Abrir archivo…»,
+// Gallery «Recientes»: the last MAX_RECENTS .dior opened or saved, by ANY path (gallery, «Abrir archivo…»,
 // drop, OS launch, save, save as), in IndexedDB ('diorame-gallery' / 'kv', key 'recents'). One array, newest first.
 // `handle` only where the File System Access API gave one (Chromium desktop): with it the card reopens the file;
 // without it (iPad, downloads) the card is a reminder and the picker opens to choose it again.
@@ -83,7 +83,7 @@ function serial<T>(fn: () => Promise<T>): Promise<T> {
 
 export const listRecents = (): Promise<RecentEntry[]> => serial(read);
 
-// «Recientes» only where a card can reopen its file by itself (v3.31.61): the File System Access API (Chrome or Edge;
+// «Recientes» only where a card can reopen its file by itself: the File System Access API (Chrome or Edge;
 // on a computer, and in Chrome for Android since 132). Elsewhere (iPad, iPhone, Safari, Firefox) a card only sent the
 // user to Files to pick the drawing blind, and on the iPad Safari showed the thumbnail of another drawing again after v3.31.42. There nothing is recorded,
 // the welcome has no row and the gallery no tab; the list an older version left is deleted (dropRecents). The callers

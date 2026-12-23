@@ -23,7 +23,7 @@ export type QuickShape = { fit: QuickShapeFit; start: XY; sign: 1 | -1 };
 export type RecognizeOptions = {
 	/** CSS px of the screen per world unit on the active layer (zoom × projection). */
 	pxPerWorld: number;
-	/** Blob: only closed shapes (a filled line has no area), and the fill closes the stroke end → start (v3.26.113). */
+	/** Blob: only closed shapes (a filled line has no area), and the fill closes the stroke end → start. */
 	closedOnly?: boolean;
 };
 
@@ -180,7 +180,7 @@ const lineAngle = (a: XY, b: XY, c: XY, d: XY) => {
 };
 
 /**
- * Blob with its ends far apart (v3.26.113): the hand drew three sides of a rectangle, a «U», and the chord end → start
+ * Blob with its ends far apart: the hand drew three sides of a rectangle, a «U», and the chord end → start
  * that the fill closes it with has to be a believable fourth one — parallel to the opposite side, about as long, and
  * square to the two sides next to it. Those three are the hand's own, read between the samples nearest to the box's
  * corners.
@@ -338,7 +338,7 @@ export const quickShapeOutline = (shape: QuickShape, opts: OutlineOptions): Poin
  * - Closed shapes: the centre is the pivot; the pointer's angle around it (relative to the grab's) turns the shape
  *   and its distance (relative to the grab's) scales it uniformly — proportions never change, so a square stays a
  *   square and a circle a circle. The start the seam is placed from turns and scales with it.
- * - No magnet (v3.26.112): angle and size are free. The straightening of the recognizer happens at the snap only, and
+ * - No magnet: angle and size are free. The straightening of the recognizer happens at the snap only, and
  *   the adjustment starts from that straightened angle; exact angles are asked for (perfectQuickShape).
  */
 export const adjustQuickShape = (shape: QuickShape, grab: XY, pointer: XY): QuickShape => {

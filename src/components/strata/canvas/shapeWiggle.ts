@@ -19,7 +19,7 @@ export function shapeWiggle(
 ): void {
 	// Strokes keep their two-character seed. A picture hashes its whole id (`wholeId`): an imported one starts with
 	// «image-» and a duplicated layer's copy with the same timestamp digits, so the first characters made every picture
-	// wobble in step (v3.30.2).
+	// wobble in step.
 	const seed = wholeId ? idHash(shapeId) : shapeId.charCodeAt(0) + (shapeId.charCodeAt(1) || 0);
 	const noiseValX = Math.sin(seed + wiggleFrame * 12.9898) * 43758.5453;
 	const noiseValY = Math.cos(seed + wiggleFrame * 78.233) * 43758.5453;

@@ -1,5 +1,4 @@
 // Super Riso — the engine's textures (public/textures/superRiso), loaded once with the lazy chunk.
-// Extracted from applySuperRiso.ts (v3.20.14).
 
 import type { EngineAssets } from './engine';
 

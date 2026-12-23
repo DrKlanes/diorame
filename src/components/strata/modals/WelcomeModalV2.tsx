@@ -132,7 +132,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 										) : (
 											<DiModal.PrimaryActionLg onClick={onStart ?? onClose}>{t('modal.welcome.cta.primary')}</DiModal.PrimaryActionLg>
 										)}
-										{/* The gallery (v3.27.0): the welcome hides under it (App.tsx) and closes when a file loads from it */}
+										{/* The gallery: the welcome hides under it (App.tsx) and closes when a file loads from it */}
 										<DiModal.SecondaryAction onClick={() => setGalleryOpen(true)}>{t('modal.welcome.cta.loadFile')}</DiModal.SecondaryAction>
 										<DiModal.SecondaryAction onClick={handleLoadExample} disabled={isLoadingExample}>
 											{isLoadingExample ? t('modal.welcome.cta.loading') : t('modal.welcome.cta.secondary')}

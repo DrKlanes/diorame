@@ -1,12 +1,12 @@
 // The framing a drawing is looked at with in the diorama viewer, and how it goes from one screen to another: «Enviar al
-// móvil» sends the one on the computer (v3.31.51). Pure: the engine (viewer/viewerEngine.ts) has its limits from here.
+// móvil» sends the one on the computer. Pure: the engine (viewer/viewerEngine.ts) has its limits from here.
 import type { TablePick } from './tablePick';
 
 /** How a scene opens: a zoom (1 = it fills the screen), and the point of its ink (0–1 across its box) in the middle of the screen. */
 export type ViewerOpening = { zoom: number; x: number; y: number };
 /** A framing that can be read on another screen: with the shape of the one it was made on and of the ink's box, width ÷ height. */
 export type SentFraming = ViewerOpening & { screen: number; ink: number };
-/** How a drawing was being looked at when it was sent. `framing` null: as it opens. `table` (v3.32.2): what it takes to the table; absent from a sender before that. */
+/** How a drawing was being looked at when it was sent. `framing` null: as it opens. `table`: what it takes to the table; absent from a sender before that. */
 export type SentLook = { focalMm: number | null; framing: SentFraming | null; table?: TablePick | null };
 /** A drawing nobody sent: its own lens and its own opening. */
 export const OWN_LOOK: SentLook = { focalMm: null, framing: null };
@@ -24,7 +24,7 @@ const FREE_UNDER = 0.8;
 
 /**
  * How far the picture's middle may go from the screen's middle along one axis, in pixels. Filling the screen or closer:
- * what it has beyond the edge, plus the slack. Zoomed out (v3.31.70): anywhere on the screen, while a part of it stays
+ * what it has beyond the edge, plus the slack. Zoomed out: anywhere on the screen, while a part of it stays
  * in sight to take hold of.
  */
 export function panReach(inkPx: number, screenPx: number, shortSide: number, zoom: number): number {

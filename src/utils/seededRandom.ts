@@ -1,4 +1,4 @@
-// mulberry32: the seeded generator of «Capas (ZIP)», the timelapse and renderDior, in one place (v3.28.5).
+// mulberry32: the seeded generator of «Capas (ZIP)», the timelapse and renderDior, in one place.
 export const seededRandom = (seed: number) => {
 	let s = seed | 0;
 	return () => {
@@ -9,7 +9,7 @@ export const seededRandom = (seed: number) => {
 	};
 };
 
-// Fixed seeds of the drawing's look (v3.28.5): the same project gives the same pixels in the live view, in every export
+// Fixed seeds of the drawing's look: the same project gives the same pixels in the live view, in every export
 // and in the Lab. The ink texture uses 1, the seed the Lab passes to renderDior (v23.36, L-7).
 export const INK_TEXTURE_SEED = 1;
 export const GRAIN_NOISE_SEED = 2;

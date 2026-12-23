@@ -15,8 +15,8 @@ export type AnimationExportRenderOptions = {
 	shapesByZ: Map<number, Shape[]>;                       // snapshot of shapesByZRef.current
 	sortedZs: number[];                                    // snapshot of sortedZsRef.current
 	camera: { x: number; y: number; z: number; rotation: number }; // snapshot of cameraRef.current
-	w: number;                                             // containerRef width
-	h: number;                                             // containerRef height
+	w: number;
+	h: number;
 	paperImg: HTMLImageElement | null;
 	risoGrain: HTMLCanvasElement | null;
 	grungeImg: HTMLImageElement | null;

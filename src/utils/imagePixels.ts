@@ -1,4 +1,4 @@
-// Pure pixel work for imported pictures (v3.30.0): their colours (what Super Riso prints them with) and the automatic
+// Pure pixel work for imported pictures: their colours (what Super Riso prints them with) and the automatic
 // background removal. No AI and no DOM: RGBA buffers in, RGBA buffers out, so they run the same in Node tests.
 import { oklab, dP, type RGB } from '../components/strata/canvas/superRiso/inks';
 import type { Point } from '../types/strataTypes';
@@ -98,7 +98,7 @@ export type CutOptions = {
 	/** loose specks smaller than this many pixels are cleared (0: none) */
 	crumbs: number;
 	/** which edges the clearing starts from: top, right, bottom, left (default all). Off: a drawing that touches that
-	 *  edge (a T-shirt cut by the frame) keeps its background-coloured parts (v3.30.2) */
+	 *  edge (a T-shirt cut by the frame) keeps its background-coloured parts */
 	edges?: readonly boolean[];
 };
 

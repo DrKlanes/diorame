@@ -68,8 +68,6 @@ export function setNextPNGLayersZip(on: boolean): void {
  */
 type TFunction = (key: string, params?: TranslationParams) => string;
 
-// renderSnapshot — extracted to drawSnapshot.ts
-
 const renderSnapshotAtScale = (
 	options: AnimationExportRenderOptions,
 	scale: number,
@@ -77,8 +75,6 @@ const renderSnapshotAtScale = (
 
 // 2× clamped so the physical size never exceeds MAX_DIMENSION.
 const hqScale = (options: AnimationExportRenderOptions): number => viewScale(options.w, options.h, 'hq');
-
-// renderDrawSnapshot — extracted to drawSnapshot.ts
 
 /**
  * Exports the current canvas frame as a PNG file.
@@ -119,13 +115,13 @@ export const exportAsPNG = (
 	const format = (isDraw || isFlat) && formatSize ? options.state.format : null;
 	// The flat view frames through DRAW's camera; the snapshot's camera is the CINEMA tick's.
 	const framed = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => (isFlat ? { ...o, camera: flatViewCamera(o.state) } : o);
-	// Super Riso failed while rendering (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
+	// Super Riso failed while rendering: no file without the effect; the notice is SuperRisoHealth's.
 	const missedSuperRiso = watchSuperRisoExport();
 	let resumeLiveView = () => {};
 	try {
 		let src: HTMLCanvasElement;
 		// DRAW: the framing resolved once into a render function — the single PNG calls it once; «Capas (ZIP)»
-		// calls it once per layer (v3.25.11), so both share framing, size and projection by construction.
+		// calls it once per layer, so both share framing, size and projection by construction.
 		let renderDraw: LayerRender | null = null;
 		if (isDraw && drawingLong) {
 			// Measured again here, from the same state the menu measured: the export never trusts a stale box.

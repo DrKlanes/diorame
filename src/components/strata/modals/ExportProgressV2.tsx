@@ -6,10 +6,7 @@ import { useTranslation } from '../../../i18n';
 import type { ExportType } from '../../../types/strataTypes';
 import { subscribeSuperRisoExportWait, isSuperRisoExportWaiting, cancelSuperRisoExportWait } from '../canvas/superRiso/exportWait';
 
-// ── Config ────────────────────────────────────────────────────────────────────
-
 // labelKey resolves to translated string via t() at render time.
-// Fallbacks: 'video' → 'record', 'code' → 'export' (not yet in ICONS — pre-Fase 8 task)
 const EXPORT_CONFIG: Record<ExportType, { icon: string; labelKey: string }> = {
 	png:          { icon: 'camera',  labelKey: 'modal.export.snapshot'     },
 	mp4:          { icon: 'record',  labelKey: 'modal.export.animation'    },
@@ -22,8 +19,6 @@ const EXPORT_CONFIG: Record<ExportType, { icon: string; labelKey: string }> = {
 	// Shown only while Super Riso compiles before the clip starts; then TimelapseProgressV2 (kind 'video') takes over.
 	'video':        { icon: 'record', labelKey: 'modal.video.title'        },
 };
-
-// ── ExportProgressV2 ──────────────────────────────────────────────────────────
 
 interface ExportProgressV2Props {
 	open:       boolean;
@@ -70,7 +65,6 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 						style={{ animation: 'ico-pulse 1.5s steps(1, end) infinite' }}
 					/>
 
-					{/* Label */}
 					<span style={{
 						fontFamily: TYPE.controlLabel.family,
 						fontWeight: TYPE.controlLabel.weight,
@@ -81,10 +75,8 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 						{label}
 					</span>
 
-					{/* Spacer */}
 					<div style={{ flex: 1 }} />
 
-					{/* Progress bar track + fill */}
 					<div style={{
 						width:      80,
 						height:     4,
@@ -102,7 +94,6 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 						}} />
 					</div>
 
-					{/* Percentage */}
 					<span style={{
 						fontFamily:  TYPE.numericValue.family,
 						fontWeight:  TYPE.numericValue.weight,

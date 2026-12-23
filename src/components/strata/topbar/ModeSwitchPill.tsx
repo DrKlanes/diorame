@@ -9,7 +9,7 @@ import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 export function ModeSwitchPill({ dark }: { dark: boolean }) {
 	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
-	const room = useTopBarRoom();   // upright tablets: fewer words, so the bar fits (v3.31.26)
+	const room = useTopBarRoom();   // upright tablets: fewer words, so the bar fits
 	const isDrawing    = state.mode === 'drawing';
 	const isCinematic  = state.mode === 'cinematic';
 	const uiHidden     = state.isUIHidden;
@@ -39,7 +39,7 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 				tooltip={t('topbar.mode.viewTooltip')}
 				disabled={isPlaybackLocked}
 			/>
-			{/* «Diorama» (v3.31.25): the drawing as it is now, in the viewer. On a computer too (v3.31.43): there the mouse looks. */}
+			{/* «Diorama»: the drawing as it is now, in the viewer. On a computer too: there the mouse looks. */}
 			<DiActionButton
 				name="tablet"
 				onClick={() => showDrawingInViewer(getState())}

@@ -10,7 +10,7 @@ type Paper = typeof paper;
 // Eraser crumbs: islands/pinholes below this area (world units²) are dropped from pieces an
 // eraser or a drawInside clip CUT. Invisible on screen, but each would become a stray fragment
 // under Illustrator's Divide. Never from untouched pieces: a 1-unit tap (BRUSH_THICKNESS_MIN)
-// or the dot of a small 'i' is legitimate content below this area (v3.17.51).
+// or the dot of a small 'i' is legitimate content below this area.
 const MIN_CRUMB_AREA = 4;
 // Path data at 2 decimals: sub-pixel is plenty and keeps files small.
 const pathD = (item: paper.PathItem) => item.pathData.replace(/(\.\d\d)\d+/g, '$1');

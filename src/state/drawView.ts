@@ -1,7 +1,6 @@
-// The DRAW view: zoom and pan, «Centrar vista» (fits the Formato frame if there is one), the Formato frame itself, the
-// viewport size, the end of a fit-to-view, and the grid (a preference kept in localStorage, not in the project). Only
-// the format is saved with the project and dirties it. Out of StrataContext.tsx (v3.26.34, refactor phase 3B), moved
-// as it was.
+// The DRAW view: zoom and pan, «Centrar vista» (fits the Formato frame if there is one), the Formato frame itself,
+// the viewport size, the end of a fit-to-view, and the grid (a preference kept in localStorage, not in the project).
+// Only the format is saved with the project and dirties it.
 import { flatGateCamera, formatGateApplies } from '../utils/formatGate';
 import { fitViewToRect, frameInView } from '../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../utils/flatView';
@@ -9,7 +8,6 @@ import { sameFormat } from '../utils/formatResize';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function setDrawingZoom(state: AppState, action: Extract<Action, { type: 'SET_DRAWING_ZOOM' }>): AppState {
 	return {
@@ -25,7 +23,7 @@ export function setFlatFrameView(state: AppState, action: Extract<Action, { type
 }
 
 /** Leaving Plana (mode or preset): DRAW gets back the view Plana kept, so Plana's camera never moves DRAW, and the camera is
- *  kept for the way back (v3.29.22). */
+ *  kept for the way back. */
 export function leaveFlatFrame(state: AppState): AppState {
 	const v = state.flatFrameView;
 	return v && !isFlatView(state)
@@ -34,11 +32,11 @@ export function leaveFlatFrame(state: AppState): AppState {
 }
 
 export function resetDrawingView(state: AppState): AppState {
-	// With a format frame (v3.25.5), "Centrar vista" fits it as seen from the active layer (frameInView, v3.25.28);
+	// With a format frame, "Centrar vista" fits it as seen from the active layer (frameInView, v3.25.28);
 	// without one, zoom 1 at the origin as always.
 	// In CINEMA's 3D presets with a frame the canvas IS the frame (formatGate.ts, v3.29.17): viewportSize is the gate, so a
 	// fit would shrink the frame it measures. The DRAW view has nothing to reset there: the camera frames the picture.
-	// In Plana (v3.29.22) the camera goes back to showing the frame exactly as DRAW does.
+	// In Plana the camera goes back to showing the frame exactly as DRAW does.
 	if (formatGateApplies(state)) {
 		if (!isFlatView(state) || !state.flatFrameView) return state;
 		const cam = flatGateCamera(state, state.flatFrameView);
@@ -46,7 +44,7 @@ export function resetDrawingView(state: AppState): AppState {
 	}
 	const { w, h } = state.viewportSize;
 	if (state.format && w > 0 && h > 0) {
-		// The flat view (v3.26.73) frames through DRAW's camera: in CINEMA state.camera is the preset's.
+		// The flat view frames through DRAW's camera: in CINEMA state.camera is the preset's.
 		const cameraZ = isFlatView(state) ? flatViewCamera(state).z : state.camera.z;
 		const fit = fitViewToRect(frameInView(state.format, cameraZ, state.isAnimationMode), w, h);
 		return { ...state, drawingZoom: fit.zoom, drawingPan: fit.pan };
@@ -59,7 +57,7 @@ export function setFormat(state: AppState, action: Extract<Action, { type: 'SET_
 	return { ...state, format: action.payload, isDirty: true };
 }
 
-// The end of a Formato handles gesture (v3.29.0): the frame is already `after` (the drag previewed it with SET_FORMAT);
+// The end of a Formato handles gesture: the frame is already `after` (the drag previewed it with SET_FORMAT);
 // this pushes ONE undo step that carries before/after. The step's document fields are the current ones, so undoing it
 // only moves the frame (history.ts). A gesture that changed nothing pushes nothing.
 export function commitFormatEdit(state: AppState, action: Extract<Action, { type: 'COMMIT_FORMAT_EDIT' }>): AppState {

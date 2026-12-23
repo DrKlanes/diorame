@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from '../i18n';
-import { useStrata, type AppState } from '../components/strata/StrataContext';
+import { useStrata } from '../components/strata/StrataContext';
+import type { AppState } from '../types/strataTypes';
 import { buildAutosaveData } from '../utils/diorPayload';
 import { writeAutosave } from '../utils/autosaveImages';
 import { AUTOSAVE_KEY, getPendingWork } from '../utils/pendingWork';
 
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
-// Quiet time after the last change before it is written (v3.20.5): the 30 s interval alone lost up to
+// Quiet time after the last change before it is written: the 30 s interval alone lost up to
 // 30 s of adjustments when the browser killed the tab, and the PWA on iPad is killed in the background.
 const AUTOSAVE_DEBOUNCE_MS = 1500;
 // The write clones the whole scene synchronously (35-50 ms on desktop for 2 400 shapes, more on iPad), so a
@@ -78,7 +79,7 @@ export function useAutoSave() {
 	saveNowRef.current = async () => {
 		const currentState = getState();
 		if (!currentState.isDirty || currentState === lastWrittenRef.current) return;
-		// The last session's drawing is still in there, and the welcome is asking about it (v3.32.9).
+		// The last session's drawing is still in there, and the welcome is asking about it.
 		if (getPendingWork() && currentState.isWelcomeModalOpen) return;
 
 		// One list of fields for the .dior and the autosave (utils/diorPayload.ts, v3.26.19).

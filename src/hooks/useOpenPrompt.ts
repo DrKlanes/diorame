@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { setSavePrompt } from './useSavePrompt';
 import { cancelPendingQuestion } from '../utils/pendingWork';
 
-// Unsaved-changes guard of Open / drop / OS launch (v3.25.3). A file that is already validated waits here as
+// Unsaved-changes guard of Open / drop / OS launch. A file that is already validated waits here as
 // `apply` until the user answers; `afterSave` is the same load waiting for "Save first" to finish writing.
 // Shared like useSavePrompt: useSaveLoad runs in several components, the dialog is mounted once.
 let pending: { apply: () => void } | null = null;

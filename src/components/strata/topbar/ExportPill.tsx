@@ -18,8 +18,6 @@ import { isFlatView } from '../../../utils/flatView';
 import { fitsInstagram, socialImage } from '../../../utils/socialExport';
 import { ExportHelper } from './exportConfigParts';
 
-// ── Main component ────────────────────────────────────────────────────────────
-
 interface ExportPillProps { dark: boolean; }
 
 export function ExportPill({ dark }: ExportPillProps) {
@@ -40,12 +38,12 @@ export function ExportPill({ dark }: ExportPillProps) {
 	const [sub, setSub] = useState<'capture' | 'timelapse' | 'video' | 'gif' | null>(null);
 	const exportBtnRef = useRef<HTMLDivElement>(null);
 	const [pngBackground, setPngBackground] = useState<ExportBackground>(readPngBackground);
-	// «Encuadre» (v3.25.7): Formato by default whenever the menu opens with a frame on the canvas.
+	// «Encuadre»: Formato by default whenever the menu opens with a frame on the canvas.
 	const [framing, setFraming] = useState<DrawFraming>('format');
 
 	const isCinematic = state.mode === 'cinematic';
 	const isAnim = state.isAnimationMode;
-	// «Redes» of the 3D presets' «Captura» (v3.31.73): the view, which with Formato is the frame.
+	// «Redes» of the 3D presets' «Captura»: the view, which with Formato is the frame.
 	const view = state.viewportSize;
 	const social = socialImage(view.w || 1, view.h || 1, state.fxMasterEnabled && state.postProcessingEnabled.pixelArt);
 
@@ -88,7 +86,6 @@ export function ExportPill({ dark }: ExportPillProps) {
 		close();
 	};
 
-	// PNG sequence
 	const handlePngSeq = () => {
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'png-sequence' });
 		close();
@@ -174,7 +171,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 							onSelect={handleSuperRiso}
 						/>
 
-						{/* «Movimiento» (v3.29.0): the timelapse lives here, as a video, with the row pattern of CINEMA's Vídeo and GIF.
+						{/* «Movimiento»: the timelapse lives here, as a video, with the row pattern of CINEMA's Vídeo and GIF.
 						    Its Encuadre is the one «Captura» uses (shared state, resolved: no Formato without a frame). */}
 						<ExportSeparator dark={dark} />
 						<ExportGroupHeader label={t('topbar.export.group.motion')} dark={dark} />

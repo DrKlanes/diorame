@@ -11,7 +11,8 @@ import {
 	SortableContext,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { useStrata, BASE_DEPTH_STEP, MAX_LAYERS } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import { BASE_DEPTH_STEP, MAX_LAYERS } from '../../../constants/layers';
 import { analytics } from '../../../analytics/analytics';
 import { DiPill, DiPanel, DiActionButton } from '../../../design-system';
 import { LayerRow } from './LayerRow';
@@ -70,7 +71,7 @@ export function LayersPanel() {
 	const canDelete = totalLayers > 1;
 	const canDuplicate = !activeLayerEmpty && totalLayers < MAX_LAYERS;
 	const canImport = !isPlaybackLocked && canAddImage(state);
-	// The active layer's top picture: the panel's «Remove background and trim» works on it (v3.30.2).
+	// The active layer's top picture: the panel's «Remove background and trim» works on it.
 	const activeImage = isPlaybackLocked ? undefined : state.shapes.filter(s => s.type === 'image' && s.zIndex === currentZIndex).pop()?.id;
 
 	const toggle = (expanded: boolean) => {
@@ -92,7 +93,6 @@ export function LayersPanel() {
 					gap={2}
 					style={{ flexDirection: 'column', width: 40, height: 'auto' } as React.CSSProperties}
 				>
-					{/* Badge N/total */}
 					<div style={{
 						display: 'flex',
 						alignItems: 'baseline',
@@ -291,7 +291,6 @@ export function LayersPanel() {
 					}} />
 				</div>
 
-				{/* Bottom actions */}
 				<div style={{
 					display: 'flex',
 					gap: 2,

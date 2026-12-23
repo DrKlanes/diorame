@@ -37,7 +37,7 @@ export const T = {
 	// The light stage of the Super Riso Lab (its page behind the sheet): the canvas wait's veil in light mode; dark uses `stage`
 	stageLight: '#d9d9d7',
 
-	// DiInkLoader (v3.26.116): the Lab's misregistration sheet (#dioLoad) — paper, three riso inks and the sheet's shadows
+	// DiInkLoader: the Lab's misregistration sheet (#dioLoad) — paper, three riso inks and the sheet's shadows
 	loader: {
 		paper:       '#f3eee4',
 		inkPink:     '#ff48b0',
@@ -48,7 +48,7 @@ export const T = {
 		sheen:       'rgba(255,255,255,.35)',
 	},
 
-	// The diorama viewer and «Enviar al móvil» (v3.31.50): dark glass over the drawing, the same in both themes
+	// The diorama viewer and «Enviar al móvil»: dark glass over the drawing, the same in both themes
 	viewer: {
 		glass:    'rgba(20, 20, 20, 0.72)',     // buttons over the picture
 		card:     'rgba(20, 20, 20, 0.92)',     // a message, or a panel
@@ -129,7 +129,7 @@ export const SHADOW = {
 	surface:   '0 2px 16px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.06)',
 	modal:     '0 24px 64px -16px rgba(0,0,0,0.24), 0 8px 24px -8px rgba(0,0,0,0.16)',
 	modalDark: '0 24px 64px -16px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)',
-	knob:      '0 1px 3px rgba(0,0,0,0.25)',   // the Formato handles' knobs (v3.29.7)
+	knob:      '0 1px 3px rgba(0,0,0,0.25)',   // the Formato handles' knobs
 } as const;
 
 // ──────────────────────────────────────────────────────────────────
@@ -137,9 +137,9 @@ export const SHADOW = {
 // ──────────────────────────────────────────────────────────────────
 export const Z_INDEX = {
 	canvasWait:     20,   // the canvas wait's veil: over the canvas (and the playback blocker at 1), under every panel (≥ 50)
-	formatHandles:  55,   // the Formato handles (v3.29.0), only while editing: over the side panels (50), under the bars' overlays (60)
-	formatBar:      60,   // the Formato handles' bar (v3.29.7): the bars' overlays level, over the handles (55)
-	takePill:      110,   // the «Grabar toma» pill (v3.31.0): over the bars and ShowUIButton (100), under onboarding
+	formatHandles:  55,   // the Formato handles, only while editing: over the side panels (50), under the bars' overlays (60)
+	formatBar:      60,   // the Formato handles' bar: the bars' overlays level, over the handles (55)
+	takePill:      110,   // the «Grabar toma» pill: over the bars and ShowUIButton (100), under onboarding
 	onboarding:    800,
 	toast:         900,
 	popover:       950,

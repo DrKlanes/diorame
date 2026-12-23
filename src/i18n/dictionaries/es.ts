@@ -72,7 +72,7 @@ export const es: Dictionary = {
 	'topbar.video.max': 'Máx.',
 	'topbar.video.max.tooltip': 'El mayor tamaño que este navegador graba con este encuadre: {size} px',
 	'topbar.timelapse.unsupported': 'Este navegador no puede codificar vídeo H.264: el timelapse no está disponible aquí.',
-	// CINEMA video rendered frame by frame (v3.29.9)
+	// CINEMA video rendered frame by frame
 	'topbar.video.hint': 'Fotograma a fotograma: sin tirones y a la calidad de la exportación',
 	'topbar.video.loops': 'Bucles',
 	'topbar.video.quality': 'Calidad',
@@ -175,7 +175,7 @@ export const es: Dictionary = {
 	'bottombar.draw.toolOptions.scaleProportional': 'Escalar proporcionalmente',
 	'bottombar.draw.toolOptions.scaleUnify': 'Unificar grosor',
 
-	// Animation player (moved to topbar)
+	// Animation player
 	'topbar.anim.toggle':        'Modo animación',
 	'topbar.anim.play':          'Reproducir',
 	'topbar.anim.pause':         'Pausar',
@@ -301,7 +301,7 @@ export const es: Dictionary = {
 	'fx.superRiso.fullQuality': 'Calidad completa siempre',
 	'fx.superRiso.previewNotice': 'Efecto exigente: en este dispositivo la vista previa en movimiento va a resolución reducida. Las exportaciones salen siempre a calidad completa.',
 	'fx.superRiso.noWebgl2': 'Super Riso necesita WebGL2, que este navegador o dispositivo no admite.',
-	// Stencil (v3.20.0)
+	// Stencil
 	'fx.superRiso.stencil.style.banksy': 'Banksy en cartón',
 	'fx.superRiso.stencil.style.canvas': 'Lienzo limpio',
 	'fx.superRiso.stencil.style.wall': 'Retrato en muro',
@@ -383,7 +383,7 @@ export const es: Dictionary = {
 	'fx.superRiso.stencil.fam.violet': 'Violetas y azules',
 	'fx.superRiso.stencil.fam.green': 'Verdes',
 	'fx.superRiso.stencil.fam.earth': 'Tierras',
-	// Fotocopia (v3.19.0)
+	// Fotocopia
 	'fx.superRiso.technique': 'Técnica',
 	'fx.superRiso.technique.riso': 'Riso',
 	'fx.superRiso.technique.xerox': 'Fotocopia',
@@ -838,7 +838,7 @@ export const es: Dictionary = {
 	'toast.share.lost': 'El archivo compartido no ha llegado porque Diorame ya estaba abierto. Arrastra el archivo a esta ventana para abrirlo.',
 	'viewer.error.shared': 'El archivo compartido no ha llegado. Ábrelo con el botón de abrir. Toca para cerrar este aviso.',
 
-	// «Enviar al móvil» (v3.31.49)
+	// «Enviar al móvil»
 	'viewer.send.button': 'Enviar al móvil',
 	'viewer.send.qrAlt': 'Código QR para abrir este dibujo en otro dispositivo',
 	'viewer.send.preparing': 'Preparando el dibujo…',
@@ -881,7 +881,7 @@ export const es: Dictionary = {
 	'viewer.receive.example': 'Ver un ejemplo',
 	'viewer.receive.planB': 'También puedes pasar el archivo .dior a este dispositivo y abrirlo aquí.',
 
-	// «Ponerlo en la mesa» (v3.32.0)
+	// «Ponerlo en la mesa»
 	'viewer.table.button': 'Ponerlo en la mesa',
 	'viewer.table.brief': 'En la mesa',
 	'viewer.table.windowTitle': 'Ponerlo en la mesa · {name}',

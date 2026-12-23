@@ -1,8 +1,7 @@
-// Brush thickness and mode of a layer. They are properties of the document: changing one re-styles every
-// regenerable stroke of the layer (outline regenerated from its spine), and a layer with none takes it as
-// a pure selection (hybrid undo contract, CLAUDE.md). Out of StrataContext.tsx (v3.26.17, refactor
-// phase 3A). Since v3.26.22 a layer may hold strokes of several thicknesses («Mixto»): the slider unifies
-// them, the mode button does not.
+// Brush thickness and mode of a layer. They are properties of the document: changing one re-styles every regenerable
+// stroke of the layer (outline regenerated from its spine), and a layer with none takes it as a pure selection
+// (hybrid undo contract, CLAUDE.md). Since v3.26.22 a layer may hold strokes of several thicknesses («Mixto»): the
+// slider unifies them, the mode button does not.
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { generateStrokeForMode, inkSeedFor } from '../utils/strokeGenerators';
 import { pushHistory, createSnapshot, patchCurrentSnapshot } from './history';
@@ -12,8 +11,8 @@ import type { Action } from '../types/strataActions';
 
 const isRegenerable = (s: Shape, layerZ: number) => s.zIndex === layerZ && !!s.originalPoints && s.originalPoints.length > 0;
 
-// One stroke re-styled: its outline regenerated from its spine. An Ink stroke is redrawn with ITS seed
-// (v3.26.22), so re-styling it never deals it a new noise pattern; one that has none yet gets it here, from
+// One stroke re-styled: its outline regenerated from its spine. An Ink stroke is redrawn with ITS seed,
+// so re-styling it never deals it a new noise pattern; one that has none yet gets it here, from
 // its coordinates as they are, and carries it from then on (also through tapered / uniform and back).
 const restyle = (s: Shape, mode: BrushMode, thickness: number): Shape => {
 	const inkSeed = mode === 'ink' ? (s.inkSeed ?? inkSeedFor(s.originalPoints!)) : s.inkSeed;
@@ -53,7 +52,7 @@ export function setBrushThicknessPreview(state: AppState, action: Extract<Action
 	};
 }
 
-// Proportional scale of a «Mixto» layer (v3.26.25): the slider is a multiplier k on the thickness each
+// Proportional scale of a «Mixto» layer: the slider is a multiplier k on the thickness each
 // stroke had when the gesture began — never on the last tick's —, so the ratios between strokes stand.
 // The layer's pair (what a new stroke takes) is scaled by the same k. Bounded by layerScaleBounds; the
 // gesture closes with COMMIT_BRUSH_THICKNESS, as the unifying drag does: one step, none if k ends at 1.
@@ -94,7 +93,7 @@ export function commitBrushThickness(state: AppState): AppState {
 		const currentLayerZ = state.currentLayerIndex * -BASE_DEPTH_STEP;
 		const strokesWereRestyled = state.shapes.some(s => isRegenerable(s, currentLayerZ));
 		if (strokesWereRestyled) {
-			// The drag came back to where it started (v3.26.22): every stroke has the thickness it had, so the
+			// The drag came back to where it started: every stroke has the thickness it had, so the
 			// shapes of before stand and there is no step. It used to leave one that undid nothing.
 			const backWhereItStarted = state.shapes.length === prevShapes.length
 				&& state.shapes.every((s, i) => s.brushThickness === prevShapes[i].brushThickness);
@@ -134,7 +133,7 @@ export function setBrushMode(state: AppState, action: Extract<Action, { type: 'S
 		};
 	}
 
-	// Each stroke keeps ITS thickness (v3.26.22): the mode button changes the mode, it does not unify a
+	// Each stroke keeps ITS thickness: the mode button changes the mode, it does not unify a
 	// layer of several thicknesses. Until then every stroke was redrawn at the slider's value.
 	const newShapes = state.shapes.map(s => (isRegenerable(s, currentLayerZ) ? restyle(s, mode, s.brushThickness ?? thickness) : s));
 

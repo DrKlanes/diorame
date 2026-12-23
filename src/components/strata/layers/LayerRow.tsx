@@ -2,7 +2,8 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useStrata, BASE_DEPTH_STEP } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
@@ -34,7 +35,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 	const isEmpty = !state.shapes.some(s => s.zIndex === zIndex && !s.isEraser);
 	const isActive = index === state.currentLayerIndex;
 	const isHidden = state.hiddenLayers.includes(index);
-	const isLocked3D = state.locked3DLayers.includes(index); // TODO: replace with anchor/pin icon
+	const isLocked3D = state.locked3DLayers.includes(index);
 
 	const animFrames = state.isAnimationMode ? getAnimationFrames(state) : null;
 	const framePos = animFrames ? animFrames.indexOf(index) : -1;

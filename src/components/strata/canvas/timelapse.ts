@@ -57,7 +57,7 @@ export type TimelapseOptions = {
 };
 
 /**
- * Progress by WORK, not by frames (v3.25.20): late frames paint far more shapes than early ones, so a frame count
+ * Progress by WORK, not by frames: late frames paint far more shapes than early ones, so a frame count
  * runs fast and then crawls. Each repaint's time is fitted online (least squares) as a·shapes + b·renders + c (renders =
  * layers re-rendered, each with its fixed cost; c = stacking the frame), and each frame adds the measured mean of
  * copy + encode. `fraction` and `etaMs` come from that same model over the frames planned ahead (etaMs null until fitted).

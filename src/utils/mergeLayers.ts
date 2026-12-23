@@ -84,7 +84,7 @@ export const mergeLayerDown = (
 	const viewZ = zOf(a);   // the camera the merged and upper shapes keep their look from (planeScale)
 
 	// The merge moves A's shapes to the end of the array, which loses the order they were drawn in. Shapes from before
-	// the creation time (v3.25.16) have none: give them a negative one that keeps their current array order, so the
+	// the creation time have none: give them a negative one that keeps their current array order, so the
 	// timelapse still shows them in it (it ranks by `t`) and they stay before every real timestamp.
 	const all = state.shapes.map((s, i) => (s.t === undefined ? { ...s, t: i - state.shapes.length } : s));
 	const upper = all.filter(s => layerOf(s) === a);

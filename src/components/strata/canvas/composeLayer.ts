@@ -87,7 +87,6 @@ export const composeLayer = (
 // The two halves of composeLayer around the pixel art, for a frame that reads all its layers' pixel art at once
 // (pixelArtBatch.ts): steps 1–2 when the layer is drawn, steps 4–6 once its pixel art is back.
 export const composeLayerStart = (layerCtx: CanvasRenderingContext2D, opts: ComposeLayerOpts): void => {
-	// Pattern Overlay (Optimized)
 	if (opts.shapePattern && !opts.isPixelArt) {
 		layerCtx.globalCompositeOperation = 'source-atop';
 		layerCtx.fillStyle = opts.shapePattern;
@@ -95,7 +94,6 @@ export const composeLayerStart = (layerCtx: CanvasRenderingContext2D, opts: Comp
 		layerCtx.globalCompositeOperation = 'source-over';
 	}
 
-	// Fog
 	if (opts.fxEnabled && opts.postProcessingEnabled.fog) {
 		applyFog(layerCtx, opts.w, opts.h, opts.postProcessing.fog, opts.isDarkMode, opts.FL + opts.layerAvgZ);
 	}

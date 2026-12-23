@@ -13,8 +13,6 @@ export const DiSelectorContext = createContext<DiSelectorContextValue>({
 	onClose: () => {},
 });
 
-// ── DiSelectorOption ─────────────────────────────────────────────────────────
-
 type DiSelectorOptionProps = {
 	title: string;
 	description?: string;

@@ -75,7 +75,7 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 			options.push({ id: q, label, size: `${vs.width} × ${vs.height} px`, disabled: false, title: label, description: '', run: () => onViewCapture(q) });
 		}
 	}
-	// «Redes» (v3.31.73), last so the default stays: the same framing as a JPEG of up to 1440 px (utils/socialExport.ts).
+	// «Redes», last so the default stays: the same framing as a JPEG of up to 1440 px (utils/socialExport.ts).
 	const seen = flatExportState(getState());
 	const seenBox = mode === 'format' && seen.format ? frameInView(seen.format, flatViewCamera(seen).z, seen.isAnimationMode) : state.viewportSize;
 	if (seenBox.w > 0 && seenBox.h > 0) {

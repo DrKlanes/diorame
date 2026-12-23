@@ -5,11 +5,10 @@ import { isFlatView } from '../utils/flatView';
 import type { Action } from '../types/strataActions';
 
 /**
- * Space bar on the main canvas (extracted from StrataCanvas.tsx, refactor phase 6, v3.26.50):
+ * Space bar on the main canvas:
  * hold to pan, tap to reset the view. This hook only ARMS and RELEASES the state; the pan itself
  * is done by the pointer handlers, which read the same refs — that is why the refs stay declared
- * in StrataCanvas and are passed in. StrataCanvas calls it at the exact point the inline effect
- * sat, so effect order and listener registration order are unchanged.
+ * in StrataCanvas and are passed in.
  */
 export function useSpacePan({ state, dispatch, isDrawingRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, setCursorOverride }: {
 	state: Pick<AppState, 'mode' | 'cinematicType' | 'textSession' | 'isAnimationMode' | 'isAnimationPlaying'>;
@@ -46,7 +45,7 @@ export function useSpacePan({ state, dispatch, isDrawingRef, isPanningRef, isSpa
 				textSessionActive: state.textSession.isActive,
 				animationBlocking: state.isAnimationMode && state.isAnimationPlaying && state.mode === 'drawing',
 			})) return;
-			if (state.mode !== 'drawing' && !isFlatView(state)) return; // the flat view pans as DRAW (v3.26.74)
+			if (state.mode !== 'drawing' && !isFlatView(state)) return; // the flat view pans as DRAW
 			// Mid-stroke: the pen is down and points are being collected. Taking over now
 			// would pan the canvas out from under an unfinished stroke and bake the jump
 			// into its geometry. Ignore the press entirely — no armed state, so the keyup

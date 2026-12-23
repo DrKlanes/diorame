@@ -106,7 +106,6 @@ export function playSound(type: SoundType): void {
 			});
 		}
 	} catch {
-		// Silenciar
 	}
 }
 
@@ -128,6 +127,5 @@ export function persistSoundsPreference(enabled: boolean): void {
 	try {
 		localStorage.setItem(STORAGE_KEY, String(enabled));
 	} catch {
-		// Silenciar
 	}
 }

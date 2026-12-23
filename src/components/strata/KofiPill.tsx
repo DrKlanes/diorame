@@ -3,7 +3,7 @@ import { T, TYPE, RADIUS, dk } from '../../design-system/tokens';
 import { Ico } from '../../design-system';
 import { KOFI_URL } from '../../constants/kofi';
 
-// Small Ko-fi pill with the official cup (v3.28.8): welcome modal and gallery. Quiet on purpose: never a
+// Small Ko-fi pill with the official cup: welcome modal and gallery. Quiet on purpose: never a
 // primary action, never brand-coloured, one line. A plain link: works the same with a tap.
 /** `floating`: opaque, with the selection bar's shadow, for a pill laid over scrolling content (gallery). */
 export function KofiPill({ dark, label, floating }: { dark: boolean; label: string; floating?: boolean }) {

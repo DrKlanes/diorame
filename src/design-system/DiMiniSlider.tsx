@@ -53,7 +53,6 @@ export function DiMiniSlider({
 				</div>
 			)}
 			<div style={{ position: 'relative', height: 14 }}>
-				{/* Track background */}
 				<div style={{
 					position: 'absolute',
 					top: 5,
@@ -63,7 +62,6 @@ export function DiMiniSlider({
 					borderRadius: 2,
 					backgroundColor: dk(dark, T.light, T.trackDark),
 				}} />
-				{/* Track fill */}
 				<div style={{
 					position: 'absolute',
 					top: 5,
@@ -74,7 +72,6 @@ export function DiMiniSlider({
 					background: `linear-gradient(to right, ${T.purple10}, ${T.purple})`,
 					pointerEvents: 'none',
 				}} />
-				{/* Thumb */}
 				<div style={{
 					position: 'absolute',
 					top: 0,
@@ -100,7 +97,7 @@ export function DiMiniSlider({
 					onChange={e => onChange(parseFloat(e.target.value))}
 					style={{
 						position: 'absolute',
-						// Larger than what is drawn (v3.32.8): 14 px is little for a finger. Upwards goes over its own label.
+						// Larger than what is drawn: 14 px is little for a finger. Upwards goes over its own label.
 						top: -12,
 						left: -7,
 						opacity: 0,

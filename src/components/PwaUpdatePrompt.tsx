@@ -4,7 +4,7 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useTranslation } from '../i18n';
 import { registerShareWorker } from '../utils/shareWorker';
 
-// PWA Fase 2 — cablea el ciclo de actualización del service worker a un toast de Sonner.
+// Cablea el ciclo de actualización del service worker a un toast de Sonner.
 // Vive como componente React (no en src/pwa.ts plano) porque necesita t() (i18n) y el
 // contexto de Sonner. Registra el SW (immediate) vía useRegisterSW y, con registerType
 // 'prompt', el SW nuevo queda esperando hasta que el usuario pulsa "Recargar".
@@ -27,7 +27,7 @@ function watchForUpdates(registration: ServiceWorkerRegistration) {
 	window.setInterval(check, UPDATE_EVERY_MS);
 }
 
-// The diorama viewer's own page (v3.31.45): it registers the worker too, without the toasts. A file shared to the
+// The diorama viewer's own page: it registers the worker too, without the toasts. A file shared to the
 // installed app is a POST only the worker can read, and a phone that only ever opened the viewer had none.
 export function PwaQuietRegister() {
 	useRegisterSW({ immediate: true });
@@ -43,7 +43,7 @@ export function PwaUpdatePrompt() {
 		updateServiceWorker,
 	} = useRegisterSW({ immediate: true, onRegisteredSW: (_url, registration) => { if (registration) watchForUpdates(registration); } });
 
-	// The small worker that receives shared files (v3.31.50): ready long before this one has its offline copy.
+	// The small worker that receives shared files: ready long before this one has its offline copy.
 	useEffect(registerShareWorker, []);
 
 	// Nueva versión disponible → toast persistente con acción "Recargar".

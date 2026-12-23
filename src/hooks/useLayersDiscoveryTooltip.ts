@@ -91,7 +91,7 @@ export function useLayersDiscoveryTooltip() {
 	]);
 
 	// Se desvanece solo a los TOOLTIP_VISIBLE_SECONDS de abrirse. Dibujar
-	// mientras está visible ya NO lo cierra (v3.17.33) — el auto-cierre al
+	// mientras está visible ya NO lo cierra — el auto-cierre al
 	// primer trazo garantizaba que nadie lo leyera: el tooltip aparece
 	// mientras el usuario dibuja, así que el siguiente trazo lo mataba antes
 	// de que levantara la vista.

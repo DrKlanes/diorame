@@ -20,7 +20,7 @@ function layerBox(z: number, shapes: Shape[]) {
 }
 
 /**
- * The box of «Todas las capas» (v3.31.72), in the plane of the active layer: the ink of every visible layer as DRAW shows
+ * The box of «Todas las capas», in the plane of the active layer: the ink of every visible layer as DRAW shows
  * it from there. Hidden layers travel with the scene but do not stretch a box around nothing; with every layer hidden it
  * is measured on all of them. Null when there is no ink.
  */

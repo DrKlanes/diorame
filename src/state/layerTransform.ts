@@ -1,13 +1,11 @@
-// Moving, transforming and flipping a layer: the transform is baked into its shapes (outline and spine;
-// text anchor and matrix), one undo step each. The eraser polygon follows only in transformLayer (H8 of
-// docs/audit-2026-11.md). Out of StrataContext.tsx (v3.26.18, refactor phase 3A), moved as it was.
+// Moving, transforming and flipping a layer: the transform is baked into its shapes (outline and spine; text anchor
+// and matrix), one undo step each. The eraser polygon follows only in transformLayer (H8 of docs/audit-2026-11.md).
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { bakeTextTransform, flipTextProps } from '../utils/textTransform';
 import { resolveLayerBrush, withInkSeed } from '../utils/layerBrush';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState, LayerTransform, Point, Shape } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function moveLayer(state: AppState, action: Extract<Action, { type: 'MOVE_LAYER' }>): AppState {
 	const { layerIndex, deltaX, deltaY } = action.payload;
@@ -34,7 +32,7 @@ export function moveLayer(state: AppState, action: Extract<Action, { type: 'MOVE
 					pressure: point.pressure
 				}));
 			}
-			// The eraser's polygon moves with it, as it already did on a resize (v3.26.22).
+			// The eraser's polygon moves with it, as it already did on a resize.
 			if (shape.eraserPolygon) {
 				updatedShape.eraserPolygon = shape.eraserPolygon.map(point => ({
 					x: point.x + deltaX,
@@ -63,7 +61,7 @@ export function transformShape(unseeded: Shape, transform: LayerTransform): Shap
 	const cos = Math.cos(rotation);
 
 	const shape = withInkSeed(unseeded);
-	// Non-uniform deformation (squash & stretch), text included (v3.17.56): its
+	// Non-uniform deformation (squash & stretch), text included: its
 	// anchor moves like any point and its matrix absorbs the stretch. When
 	// scaleX/scaleY are absent (every legacy uniform transform), sx===sy===scale
 	// and the formula below reduces to the original uniform bake byte-identically.
@@ -73,7 +71,7 @@ export function transformShape(unseeded: Shape, transform: LayerTransform): Shap
 	const sx = hasNonUniform ? Math.max(0.01, transform.scaleX ?? scale) : scale;
 	const sy = hasNonUniform ? Math.max(0.01, transform.scaleY ?? scale) : scale;
 
-	// Handle Text specific transforms (utils/textTransform.ts)
+	// Handle Text specific transforms
 	const newProps = shape.type === 'text'
 		? bakeTextTransform(shape, { rotation, scale, sx, sy, nonUniform: hasNonUniform })
 		: {};
@@ -114,7 +112,7 @@ export function transformShape(unseeded: Shape, transform: LayerTransform): Shap
 		updatedShape.eraserPolygon = shape.eraserPolygon.map(transformPoint);
 	}
 
-	// D3 (v3.26.22): the stored thickness follows the geometry in the three brush modes, as it
+	// D3: the stored thickness follows the geometry in the three brush modes, as it
 	// already did on a merge, so the slider keeps saying what is on the canvas and the next
 	// re-style no longer snaps the stroke back to its old width. A per-axis stretch has no single
 	// width: the geometric mean of the two factors. Stored exact, rounded only for display (D4).
@@ -160,7 +158,7 @@ export function flipShape(unseeded: Shape, direction: 'horizontal' | 'vertical',
 		}
 	};
 
-	// Text mirrors for real, like every drawing on the layer (utils/textTransform.ts)
+	// Text mirrors for real, like every drawing on the layer
 	const newProps: Partial<Shape> = shape.type === 'text' ? flipTextProps(shape, direction) : {};
 
 	const updatedShape: Shape = {
@@ -168,7 +166,7 @@ export function flipShape(unseeded: Shape, direction: 'horizontal' | 'vertical',
 		...newProps,
 		points: shape.points.map(flipPoint)
 	};
-	// A seeded stroke remembers it was mirrored (v3.26.22): its noise is laid along the normal, which a
+	// A seeded stroke remembers it was mirrored: its noise is laid along the normal, which a
 	// flip turns over, so a later re-style draws it mirrored and the pattern stays. Two flips cancel.
 	if (shape.inkSeed !== undefined) {
 		if (shape.inkMirrored) delete updatedShape.inkMirrored;
@@ -178,7 +176,7 @@ export function flipShape(unseeded: Shape, direction: 'horizontal' | 'vertical',
 	if (shape.originalPoints) {
 		updatedShape.originalPoints = shape.originalPoints.map(flipPoint);
 	}
-	// The eraser's polygon mirrors with it, as it already did on a resize (v3.26.22).
+	// The eraser's polygon mirrors with it, as it already did on a resize.
 	if (shape.eraserPolygon) {
 		updatedShape.eraserPolygon = shape.eraserPolygon.map(flipPoint);
 	}

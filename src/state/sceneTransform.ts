@@ -1,4 +1,4 @@
-// «Todas las capas» of the Move tool (v3.31.72): the whole scene moved, scaled, rotated, stretched, mirrored or fitted as
+// «Todas las capas» of the Move tool: the whole scene moved, scaled, rotated, stretched, mirrored or fitted as
 // one block, every layer kept apart and at its depth. One undo step. Hidden and pinned layers and every frame of an
 // animation go along. The Formato frame stays; CINEMA's point of interest travels with the drawing it points at.
 import { layerThicknessRange, resolveLayerBrush } from '../utils/layerBrush';

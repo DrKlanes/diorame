@@ -1,4 +1,4 @@
-// Overwriting the same .dior (v3.21.0) — Chromium desktop only, through the File System Access API. Everywhere
+// Overwriting the same .dior — Chromium desktop only, through the File System Access API. Everywhere
 // else (iPad, Safari, Firefox) a save is a new download, and the UI must not promise otherwise.
 
 type FileHandle = {
@@ -36,7 +36,7 @@ const PICKER_ID = 'diorame-projects';
 
 // The file the current drawing is saved in. Tied to its projectId: a new canvas, a duplicate or another file
 // opened never inherit it. `name` is the project name the link was made with: a different name in the document
-// means a new file (v3.22.1), whatever the file on disk is called.
+// means a new file, whatever the file on disk is called.
 export type ProjectFileLink = { handle: FileHandle; name: string };
 let current: (ProjectFileLink & { projectId: string }) | null = null;
 

@@ -1,11 +1,10 @@
-// The FX panel: the intensity of each effect, the particle type, each effect's switch, the master switch (off keeps the look and restores it), and the Super Riso settings and styles. None
-// is an undo step; all of them dirty the project. Out of StrataContext.tsx (v3.26.29, refactor phase 3B), moved as it
-// was.
+// The FX panel: the intensity of each effect, the particle type, each effect's switch, the master switch (off keeps
+// the look and restores it), and the Super Riso settings and styles. None is an undo step; all of them dirty the
+// project.
 import { applySuperRisoStyle, patchSuperRiso } from '../constants/superRiso';
 import { playSound } from '../utils/soundManager';
 import type { AppState, PostProcessingEnabled } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
-
 
 export function setFxIntensity(state: AppState, action: Extract<Action, { type: 'SET_FX_INTENSITY' }>): AppState {
 	return {

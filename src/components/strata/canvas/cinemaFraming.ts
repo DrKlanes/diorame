@@ -11,8 +11,7 @@ import type { DrawnFrameOptics } from './renderPipeline';
 /**
  * The CINEMA double click: whether a click completes one, and which world point it frames.
  *
- * Extracted from StrataCanvas's handlePointerDown (handlers sprint, v3.26.56): the body of
- * frameCinemaPoint is the block that was inline, moved with its comments. Pure — it reads the
+ * Pure — it reads the
  * state and the optics of the last drawn frame that the handler passes in, and returns the point;
  * the handler still decides WHEN (the click test on its own refs, disarming the pair, the
  * SET_POINT_OF_INTEREST dispatch).
@@ -59,7 +58,7 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 	// instead of the DRAW-mode maths computed above — worldX/worldY are wrong
 	// here, they assume a different camera. See that module's header.
 	//
-	// PICKING PER LAYER (v3.17.23): un-project the touched pixel onto EVERY
+	// PICKING PER LAYER: un-project the touched pixel onto EVERY
 	// candidate layer and ask which one has content there. A fixed reference
 	// plane could not do this — the same pixel on the mid-plane is a different
 	// world position than on layer 10, so touching a nose framed a point on the
@@ -111,7 +110,7 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 		layerSpacingFactor: state.layerSpacingFactor,
 		referenceZ,
 		viewZoom: 1,
-		// The 3D Formato gate (v3.29.17): the render shifts the scene by this, so the un-projection does too.
+		// The 3D Formato gate: the render shifts the scene by this, so the un-projection does too.
 		viewPan: formatGateShift(state) ?? { x: 0, y: 0 },
 		distortionK,
 		distortOrigin: formatDistortOrigin(state, 1),

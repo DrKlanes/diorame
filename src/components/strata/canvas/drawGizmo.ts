@@ -155,9 +155,9 @@ export const drawGizmo = (
 
 	// Mid-side handles (squash & stretch) — centered on each edge of the bbox.
 	const pMT = project(bb.cx, bb.minY); // top mid
-	const pMB = project(bb.cx, bb.maxY); // bottom mid
-	const pML = project(bb.minX, bb.cy); // left mid
-	const pMR = project(bb.maxX, bb.cy); // right mid
+	const pMB = project(bb.cx, bb.maxY);
+	const pML = project(bb.minX, bb.cy);
+	const pMR = project(bb.maxX, bb.cy);
 
 	// Rotate handle above top edge
 	// Project unrotated top-mid point, but moved up in unrotated Y
@@ -202,10 +202,9 @@ export const drawGizmo = (
 		return handles;
 	}
 
-	// Draw
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.lineWidth = 2;
-	// «Todas las capas» (v3.31.72): purple and labelled, so the whole scene is never moved believing it is one layer.
+	// «Todas las capas»: purple and labelled, so the whole scene is never moved believing it is one layer.
 	const color = tr.sceneLabel ? T.purple : '#3b82f6';
 	ctx.strokeStyle = color;
 	ctx.beginPath();
@@ -216,14 +215,12 @@ export const drawGizmo = (
 	ctx.closePath();
 	ctx.stroke();
 
-	// Rotate Line
 	const topMid = { x: (pTL.x+pTR.x)/2, y: (pTL.y+pTR.y)/2 };
 	ctx.beginPath();
 	ctx.moveTo(topMid.x, topMid.y);
 	ctx.lineTo(pRot.x, pRot.y);
 	ctx.stroke();
 
-	// Handles
 	ctx.fillStyle = '#ffffff';
 	ctx.lineWidth = 1.5;
 	const drawHandle = (p: {x:number,y:number}, type: string) => {
@@ -270,7 +267,6 @@ export const drawGizmo = (
 	drawHandle(pRot, 'rotate');
 	if (tr.sceneLabel) drawSceneLabel(ctx, tr.sceneLabel, Math.min(pTL.x, pTR.x, pBR.x, pBL.x), Math.min(pTL.y, pTR.y, pBR.y, pBL.y), w, h);
 
-	// Position flip buttons overlay below bounding box
 	if (flipButtonsEl) {
 		const bottomMid = { x: (pBL.x + pBR.x) / 2, y: (pBL.y + pBR.y) / 2 };
 		// A scene is often larger than the screen: its buttons stay at hand, over the bottom bar.

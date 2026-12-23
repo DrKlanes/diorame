@@ -1,8 +1,8 @@
-// «Enviar al móvil» in a window of its own (v3.31.57): the page at `/?enviar#<key>~<when>`, outside the editor and its
+// «Enviar al móvil» in a window of its own: the page at `/?enviar#<key>~<when>`, outside the editor and its
 // provider (App.tsx). It reads the drawing the viewer left for it (utils/sendWindow.ts) and shows the card that serves
 // it (SendCard.tsx) for as long as it stays open, whatever the editor does meanwhile. Pressed again in the viewer, the
 // address changes after the # only: the card takes the new entry, with the same room and link, once it is not half-way
-// through sending the one it had (v3.31.63).
+// through sending the one it had.
 import { useEffect, useState } from 'react';
 import { T } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';

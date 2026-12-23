@@ -19,9 +19,9 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
-			// The diorama viewer covers the editor and its canvas is paused (v3.31.28): no shortcut acts on a drawing nobody sees.
+			// The diorama viewer covers the editor and its canvas is paused: no shortcut acts on a drawing nobody sees.
 			if (isViewerOpen()) return;
-			// Open = the gallery panel (v3.27.0), in DRAW and CINEMA. BEFORE the focus guard: in a text field (the project
+			// Open = the gallery panel, in DRAW and CINEMA. BEFORE the focus guard: in a text field (the project
 			// name, the gallery's search) the browser's own Open dialog would come up instead. A text session keeps the key,
 			// but the browser's dialog is still kept away.
 			if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') {
@@ -40,7 +40,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 			const cmd = e.metaKey || e.ctrlKey;
 			const shift = e.shiftKey;
 
-			// === EXISTING SHORTCUTS ===
+			// === EVERY MODE ===
 			if (cmd && e.key.toLowerCase() === 'e' && !shift) {
 				e.preventDefault();
 				handleExportRequest('svg');
@@ -63,7 +63,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				return;
 			}
 
-			// === NEW GLOBAL SHORTCUTS ===
+			// === EVERY MODE ===
 			if (cmd && !shift && e.key.toLowerCase() === 's') {
 				e.preventDefault();
 				handleSaveProject();
@@ -80,7 +80,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				return;
 			}
 
-			// === ANIMATION (v3.29.26): P play/pause, , . step frames. Space stays the canvas pan. ===
+			// === ANIMATION: P play/pause, , . step frames. Space stays the canvas pan. ===
 			if (state.isAnimationMode && !cmd && !shift && !e.altKey) {
 				if (e.key.toLowerCase() === 'p') {
 					dispatch({ type: 'SET_ANIMATION_PLAYING', payload: !state.isAnimationPlaying });
@@ -92,7 +92,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				}
 			}
 
-			// === DRAWING MODE ONLY (Guard 3) ===
+			// === DRAWING MODE ONLY ===
 			if (state.mode !== 'drawing') return;
 
 			if (state.isAnimationMode && !cmd && !e.altKey && !state.isAnimationPlaying) {

@@ -1,4 +1,4 @@
-// Desktop PWA: .dior opened from the OS (manifest file_handlers). With launch_handler «focus-existing» (v3.27.1) every
+// Desktop PWA: .dior opened from the OS (manifest file_handlers). With launch_handler «focus-existing» every
 // double click arrives at the window already open, so launches repeat for the whole life of the app: the launchQueue
 // consumer is set ONCE, and the app subscribes to it. A launch that finds nobody subscribed waits (only the last one),
 // and the last launch always wins: an earlier one still being read is dropped.
@@ -15,7 +15,7 @@ export type LaunchTarget = {
 	many(launched: LaunchedFile[]): void;
 	/** a file shared to the app (manifest share_target) reached a window already open: its file did not come with it */
 	shareLost?(): void;
-	/** a viewer link (`?ver…`) the window was handed instead of being taken to it (v3.31.60): the last one, if nobody was there yet */
+	/** a viewer link (`?ver…`) the window was handed instead of being taken to it: the last one, if nobody was there yet */
 	viewer?(link: URL): void;
 };
 
@@ -25,7 +25,7 @@ export type LaunchQueue = { setConsumer(cb: (params: LaunchParams) => void): voi
 const linkOf = (url: string | undefined): URL | null => { try { return url ? new URL(url) : null; } catch { return null; } };
 
 const LAST_LINK = 'diorame-last-link';
-/** Chromium sends a page its last launch again when it is reloaded (v3.31.60): without this, F5 would open the last link once more. */
+/** Chromium sends a page its last launch again when it is reloaded: without this, F5 would open the last link once more. */
 export function createReplayGuard(reloaded: boolean, store: Pick<Storage, 'getItem' | 'setItem'> | undefined) {
 	let first = true;
 	return (href: string): boolean => {
@@ -59,9 +59,9 @@ export function createLaunchHub(getQueue: () => LaunchQueue | undefined, isRepla
 		else if (launched.length > 1) to.many(launched);
 	}
 
-	// A launch without files (the app's icon, now sent to the open window too) asks for nothing. A share is the exception
-	// (v3.31.45): with «focus-existing» Chromium focuses the open window instead of sending it the share's POST, and the
-	// file is lost on the way; all that arrives is the share's address. So is a link to the viewer (v3.31.60): opened with
+	// A launch without files (the app's icon, now sent to the open window too) asks for nothing. A share is the exception:
+	// with «focus-existing» Chromium focuses the open window instead of sending it the share's POST, and the
+	// file is lost on the way; all that arrives is the share's address. So is a link to the viewer: opened with
 	// the app's window there, Chromium drops the navigation and only tells the window.
 	function receive(params: LaunchParams): Promise<void> {
 		const handles = params.files ?? [];

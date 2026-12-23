@@ -1,4 +1,4 @@
-// «Enviar al móvil» (v3.31.49), the computer's side: the QR code, the link and how the sending goes. The phone that scans
+// «Enviar al móvil», the computer's side: the QR code, the link and how the sending goes. The phone that scans
 // it opens the viewer's page, the two meet in a room only the code names (send/sendRoom.ts) and the drawing crosses
 // directly, compressed (utils/sendDior.ts). It serves for as long as it is on screen, as many devices as scan it.
 // v3.31.52: the same address as a link, to pass it in a chat: shared from a touch screen, copied elsewhere.
@@ -26,7 +26,7 @@ export type SendCardProps = {
 	parcel: Parcel | 'tooBig' | null;
 	/** What goes to the table now, when it can change with the card up (offerDior). Read once for each parcel. */
 	latest?: () => Promise<TablePick | null>;
-	/** To go on a table (v3.32.0): it says so, and so does the link. */
+	/** To go on a table: it says so, and so does the link. */
 	table?: boolean;
 	/** The card's own window (SendWindow.tsx) or a panel over the viewer: it says how long the code works. */
 	inWindow: boolean;
@@ -43,7 +43,7 @@ export default function SendCard({ room, parcel, latest, table = false, inWindow
 	const sending = state.phase === 'sending' ? state.progress : null;
 	useEffect(() => { onSending?.(sending !== null); }, [sending !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	// A tablet can be the one that sends: its screen must not go to sleep with the code up (v3.31.50). Not a computer's
+	// A tablet can be the one that sends: its screen must not go to sleep with the code up. Not a computer's
 	// window, which stays up beside the editor for hours: the display would never sleep.
 	const [wake] = useState(createWakeKeeper);
 	useEffect(() => {

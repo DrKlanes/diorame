@@ -1,5 +1,6 @@
 import React from 'react';
-import { useStrata, PostProcessingSettings, PostProcessingEnabled } from '../StrataContext';
+import { useStrata } from '../StrataContext';
+import type { PostProcessingSettings, PostProcessingEnabled } from '../../../types/strataTypes';
 import { Ico, DiMiniSlider, DiSegmentControl } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { DiActionButton } from '../../../design-system';
@@ -22,7 +23,6 @@ const DEPTH_LABEL_MAP: Record<number, string> = {
 	16: 'fx.depth.original',
 };
 
-// ── Types ────────────────────────────────────────────────────────────
 type DiscreteOption = { value: number; labelKey: string };
 type CompositeOption = { value: 'circle' | 'square' | 'stroke'; labelKey: string };
 
@@ -48,7 +48,6 @@ const formatBipolar = (v: number) => {
 	return snapped > 0 ? `+${snapped.toFixed(2)}` : snapped.toFixed(2);
 };
 
-// ── Props ────────────────────────────────────────────────────────────
 interface FXRowProps {
 	fxKey: keyof PostProcessingEnabled;
 	iconName: string;

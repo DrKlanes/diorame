@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useStrataLive, BASE_DEPTH_STEP } from './StrataContext';
+import { useStrataLive } from './StrataContext';
+import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useSpacePan } from '../../hooks/useSpacePan';
@@ -51,17 +52,15 @@ export const StrataCanvas = () => {
 	const backdropRef = useRef<HTMLCanvasElement>(null);
 	const canvasRectRef = useRef<DOMRect | null>(null);
 	const { state, dispatch } = useStrataLive();
-	// Formato in CINEMA's 3D presets (v3.29.10): the container is sized to the format gate (utils/formatGate.ts).
+	// Formato in CINEMA's 3D presets: the container is sized to the format gate (utils/formatGate.ts).
 	const formatGateStyle = useFormatGate(containerRef, state, dispatch);
 	const { t } = useTranslation();
 	// For the listeners of an effect that must not re-run on a language change (it owns the RAF loop).
 	const tRef = useRef(t);
 	tRef.current = t;
 
-	// --- Constants ---
 	const MAX_PAN = 1500;
 
-	// --- Refs ---
 	const stateRef = useRef(state);
 	const currentPointsRef = useRef<Point[]>([]);
 	const quickShapeRef = useRef<QuickShapeGesture>(createQuickShapeGesture());
@@ -78,7 +77,6 @@ export const StrataCanvas = () => {
 	const pinchEndTimestampRef = useRef(0); // Cooldown after pinch to prevent ghost strokes
 	const drawingPressureRef = useRef(0.5);
 
-	// Type extracted to types/strataTypes.ts (GestureState)
 	const gestureRef = useRef<GestureState>({
 		isPinching: false,
 		startDist: 0,
@@ -103,12 +101,12 @@ export const StrataCanvas = () => {
 		tapTouchCount: 0
 	});
 
-	// Optimization: Cached Shapes by Z
+	// Cached Shapes by Z
 	const shapesByZRef = useRef(new Map<number, Shape[]>());
 	const sortedZsRef = useRef<number[]>([]);
 	const waypointsRef = useRef<Waypoint[]>([]);
 
-	// Optimization: Camera Ref for Animation Loop
+	// Camera Ref for Animation Loop
 	const cameraRef = useRef({ x: 0, y: 0, z: 0, rotation: 0 });
 	// Storytelling rack-focus: tour's current (fractional) layer for DoF lock to follow. null otherwise.
 	const storyFocusRef = useRef<number | null>(null);
@@ -129,7 +127,6 @@ export const StrataCanvas = () => {
 
 	const recordedChunksRef = useRef<Blob[]>([]);
 
-	// Orbit Camera State
 	const orbitRef = useRef({
 		azimuth: 0,
 		elevation: 0.2,
@@ -139,10 +136,8 @@ export const StrataCanvas = () => {
 		panOffsetY: 0
 	});
 
-	// Move Layer State
 	const moveRef = useRef<{ startX: number; startY: number; offsetX: number; offsetY: number } | null>(null);
 
-	// Particles State
 	const particlesRef = useRef<{
 		x: number, y: number, z: number, r: number, a: number,
 		vx: number, vy: number, shade: number,
@@ -150,7 +145,6 @@ export const StrataCanvas = () => {
 		strokeShape: {x: number, y: number}[]
 	}[]>([]);
 
-	// Double Click State for Point of Interest
 	const lastClickTimeRef = useRef(0);
 	// Position of the click that armed lastClickTimeRef, in canvas px. Pairs with it
 	// so a double-click has to be close in space as well as in time.
@@ -163,12 +157,9 @@ export const StrataCanvas = () => {
 	// length efectivos). Lo estampa renderFrame a mitad de frame; lo lee el doble click
 	// de CINEMA para invertir exactamente el frame que el usuario está viendo.
 	const drawnFrameRef = useRef<DrawnFrameOptics | null>(null);
-	// DOUBLE_CLICK_DELAY moved to src/constants/renderConstants.ts
 
-	// Organic Brush State
 	const organicPhaseRef = useRef(0);
 
-	// Throttle state for drawing performance
 	const lastRenderTimeRef = useRef(0);
 
 	// Frame-persistent state (was let vars inside render useEffect, migrated for renderPipeline extraction)
@@ -178,8 +169,6 @@ export const StrataCanvas = () => {
 	const wiggleFrameRef = useRef(0);
 	const shapePatternRef = useRef<CanvasPattern | null>(null);
 
-	// Transform Tool State
-	// Type extracted to canvas/renderPipeline.ts (TransformRefState)
 	const transformRef = useRef<TransformRefState>({
 		isActive: false, mode: 'none', startP: {x:0,y:0},
 		startTransform: {x:0,y:0,scale:1,rotation:0},
@@ -201,7 +190,6 @@ export const StrataCanvas = () => {
 	// Flip buttons overlay ref (positioned via DOM manipulation in render loop)
 	const flipButtonsRef = useRef<HTMLDivElement>(null);
 
-	// Pan & Zoom Desktop State
 	const isPanningRef = useRef(false);
 	const [cursorOverride, setCursorOverride] = useState<string | null>(null);
 
@@ -261,9 +249,8 @@ export const StrataCanvas = () => {
 		};
 	}, []);
 
-	// Órbita's pose ↔ the project (v3.31.36): hooks/useOrbitPose.ts
+	// Órbita's pose ↔ the project: hooks/useOrbitPose.ts
 	useOrbitPose(orbitRef, state.orbitView, state.mode === 'cinematic' && state.cinematicType === 'orbit', dispatch, containerRef);
-	// Extracted to hooks/useCanvasWheelZoom.ts
 	useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN });
 
 	// v3.30.11: the orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
@@ -272,7 +259,6 @@ export const StrataCanvas = () => {
 	const sceneLabel = state.moveAllLayers ? t('viewport.allLayers', { n: state.totalLayers }) : undefined;
 	// Auto-update Gizmo Bounding Box when shapes change (only in move tool)
 	useEffect(() => {
-		// Skip if not in move mode
 		if (state.mode !== 'drawing' || state.tool !== 'move') return;
 
 		// The active layer's box, or the scene's with «Todas las capas» — canvas/sceneBox.ts
@@ -289,7 +275,7 @@ export const StrataCanvas = () => {
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- moveBox(state) reads these fields; hidden and locked layers count only with «Todas las capas»
 	}, [state.shapes, state.currentLayerIndex, state.tool, state.mode, sceneLabel, state.moveAllLayers && state.hiddenLayers, state.moveAllLayers && state.locked3DLayers]);
 
-	// Initialize Particles — Extracted to canvas/renderParticles.ts (createParticles, fixed seed, v3.28.5)
+	// Initialize Particles (createParticles, fixed seed, v3.28.5)
 	useEffect(() => {
 		particlesRef.current = createParticles(PARTICLE_COUNT);
 	}, []);
@@ -301,7 +287,6 @@ export const StrataCanvas = () => {
 		}
 	}, [state]);
 
-	// Fit to View on Load
 	useEffect(() => {
 		if (state.shouldFitToView) {
 			// User requested "Reset View" behavior on load (Center 0,0, Zoom 1)
@@ -361,7 +346,6 @@ export const StrataCanvas = () => {
 
 	// Fonts now self-hosted via @fontsource (imported in src/fonts.ts); no CDN <link> needed.
 
-	// Load Textures
 	useEffect(() => {
 		const img = new Image();
 		img.src = paperTexture;
@@ -392,7 +376,6 @@ export const StrataCanvas = () => {
 		img.src = grungeTexture;
 	}, [state.postProcessingEnabled.grunge]);
 
-	// --- Helpers ---
 	const getActiveZ = (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP;
 
 	// --- Export Handling ---
@@ -401,13 +384,13 @@ export const StrataCanvas = () => {
 		const canvas = canvasRef.current;
 		if (!canvas) { dispatch({ type: 'FINISH_EXPORT' }); return; }
 		const onFinish = () => dispatch({ type: 'FINISH_EXPORT' });
-		// Super Riso failed while rendering the frames (v3.27.4): no file without the effect; the notice is SuperRisoHealth's.
+		// Super Riso failed while rendering the frames: no file without the effect; the notice is SuperRisoHealth's.
 		const missedSuperRiso = watchSuperRisoExport();
 		// The frames render with the FX of this click, not with those of after the wait below (v3.28.4, exportWait.ts).
-		// Plana with its own camera (v3.29.22): every export sees what the camera shows in the frame as the frame itself.
+		// Plana with its own camera: every export sees what the camera shows in the frame as the frame itself.
 		const exportState = () => flatExportState(fxAtClick(stateRef.current, state));
 
-		// The three exports that render frames, and the video of the live canvas (v3.27.8), wait for Super Riso when it is
+		// The three exports that render frames, and the video of the live canvas, wait for Super Riso when it is
 		// still compiling, without blocking (superRiso/exportWait.ts, v3.27.4); otherwise they run here and now, as before.
 		const png = () => {
 			// Snapshot all inputs so HQ can re-render the scene at 2× off the live RAF.
@@ -422,7 +405,7 @@ export const StrataCanvas = () => {
 				paperImg: paperImgRef.current,
 				risoGrain: risoGrainRef.current,
 				grungeImg: grungeImgRef.current,
-				particles: particlesRef.current.map(p => ({ ...p })), // a copy: the render moves particles (v3.28.5)
+				particles: particlesRef.current.map(p => ({ ...p })), // a copy: the render moves particles
 				noiseCanvas: noiseCanvasRef.current,
 				shapePattern: shapePatternRef.current,
 				getActiveZ,
@@ -477,7 +460,7 @@ export const StrataCanvas = () => {
 				paperImg: paperImgRef.current,
 				risoGrain: risoGrainRef.current,
 				grungeImg: grungeImgRef.current,
-				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same (v3.28.5)
+				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
 				noiseCanvas: noiseCanvasRef.current,
 				shapePattern: shapePatternRef.current,
 				getActiveZ,
@@ -498,7 +481,7 @@ export const StrataCanvas = () => {
 				paperImg: paperImgRef.current,
 				risoGrain: risoGrainRef.current,
 				grungeImg: grungeImgRef.current,
-				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same (v3.28.5)
+				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
 				noiseCanvas: noiseCanvasRef.current,
 				shapePattern: shapePatternRef.current,
 				getActiveZ,
@@ -526,7 +509,7 @@ export const StrataCanvas = () => {
 				paperImg: paperImgRef.current,
 				risoGrain: risoGrainRef.current,
 				grungeImg: grungeImgRef.current,
-				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same (v3.28.5)
+				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
 				noiseCanvas: noiseCanvasRef.current,
 				shapePattern: shapePatternRef.current,
 				getActiveZ,
@@ -541,7 +524,7 @@ export const StrataCanvas = () => {
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- an export photographs the state it was asked with; it does not start again when anything else changes
 	}, [state.exportRequest, dispatch, state.shapes, state.projectName, t]);
 
-	// Thumbnail of the .dior (v3.21.0): the save reads the same snapshot inputs as the PNG export, on demand.
+	// Thumbnail of the .dior: the save reads the same snapshot inputs as the PNG export, on demand.
 	useEffect(() => registerThumbnailSource(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return null;
@@ -577,16 +560,13 @@ export const StrataCanvas = () => {
 		setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN,
 	};
 
-	// Extracted to canvas/touchHandlers.ts
 	const { handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel } = createTouchHandlers(handlerEnv);
 
-	// Extracted to canvas/pointerDownHandler.ts
 	const handlePointerDown = createPointerDownHandler(handlerEnv);
 
-	// Extracted to canvas/pointerMoveUpHandlers.ts
 	const { handlePointerMove, handlePointerUp } = createPointerMoveUpHandlers(handlerEnv);
 
-	// Extracted to canvas/strokeKeyHandler.ts (v3.26.111): Shift / Esc of QuickShape, no shortcuts mid-stroke
+	// Extracted to canvas/strokeKeyHandler.ts: Shift / Esc of QuickShape, no shortcuts mid-stroke
 	const handleStrokeKey = createStrokeKeyHandler(handlerEnv);
 
 	// Clears every gesture flag that can be left orphaned when the app is backgrounded
@@ -675,7 +655,6 @@ export const StrataCanvas = () => {
 
 	useStrokeKeys(handleStrokeKey);
 
-	// Extracted to hooks/useSpacePan.ts
 	useSpacePan({ state, dispatch, isDrawingRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, setCursorOverride });
 
 	// --- Render Loop ---
@@ -690,7 +669,7 @@ export const StrataCanvas = () => {
 		let lastContextLossTime = 0;
 
 		const handleContextLost = (e: Event) => {
-			e.preventDefault(); // Attempt to restore context
+			e.preventDefault();
 			contextLossCount++;
 			lastContextLossTime = Date.now();
 			console.warn(`[Diorame] Canvas 2D context lost (count: ${contextLossCount}) at ${new Date(lastContextLossTime).toISOString()}`);
@@ -717,7 +696,7 @@ export const StrataCanvas = () => {
 
 		let animationFrameId: number;
 
-		// Render loop — body extracted to canvas/renderPipeline.ts (v3.0.0)
+		// Render loop — body extracted to canvas/renderPipeline.ts
 		const buildRenderContext = (): RenderContext => ({
 			state: stateRef.current,
 			isDrawing: isDrawingRef.current,
@@ -780,7 +759,6 @@ export const StrataCanvas = () => {
 		};
 	}, [dispatch]);
 
-	// Extracted to canvas/sceneBox.ts
 	const handleFlip = (direction: 'horizontal' | 'vertical') => {
 		const action = flipAction(state, transformRef.current.layerBB, direction);
 		if (action) dispatch(action);
@@ -855,9 +833,5 @@ export const StrataCanvas = () => {
 	);
 };
 
-// --- Helpers --- (color utilities moved to src/utils/colorUtils.ts)
-
 // _createFadeGrain_REMOVED — dead code eliminated (was ~20 lines)
-
-// canvas utilities moved to src/utils/canvasUtils.ts
 

@@ -1,4 +1,4 @@
-// A Diorame project (.dior) drawn outside the app (v3.22.0): what the Super Riso Lab imports from
+// A Diorame project (.dior) drawn outside the app: what the Super Riso Lab imports from
 // https://diorame.dumaker.com/dior-render.js (entry: src/dior-render.ts). The drawing as the DRAW PNG export draws it
 // (drawSnapshot.ts: the same pipeline, paper background, no FX, no editing aids), re-rendered at the size asked for.
 //
@@ -144,7 +144,7 @@ export async function parseDior(buffer: ArrayBuffer): Promise<DiorProject> {
 }
 
 /** Size in px of the DRAW PNG at 1× of the frame: the ink of the visible layers plus the margin. Throws Error('vacío').
- *  x0, y0 (v3.23.0): where its corner falls in DRAW coordinates (zoom 1), to place a `drawView` from the app. */
+ *  x0, y0: where its corner falls in DRAW coordinates (zoom 1), to place a `drawView` from the app. */
 export function frameOf(project: DiorProject): { width: number; height: number; x0: number; y0: number } {
 	const { width, height, x0, y0 } = frame(project);
 	return { width, height, x0, y0 };
@@ -160,7 +160,7 @@ const seeded = seededRandom;
 export async function renderDior(project: DiorProject, { width, view, seed }: { width: number; view?: DiorView | null; seed?: number }): Promise<HTMLCanvasElement> {
 	const state = stateOf(project);
 	const f = frame(project);
-	// Imported pictures (v3.30.0) are decoded before the synchronous draw, like the paper and the fonts.
+	// Imported pictures are decoded before the synchronous draw, like the paper and the fonts.
 	const [paperImg] = await Promise.all([loadPaper(), loadFonts(state.shapes), decodeImages(state.images)]);
 	const v = view ?? { x: 0, y: 0, w: f.width, h: f.height };
 	if (!(v.w > 0 && v.h > 0 && width >= 1)) throw new Error('encuadre no válido');

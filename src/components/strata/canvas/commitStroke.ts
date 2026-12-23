@@ -1,7 +1,7 @@
-// Extracted from StrataCanvas.tsx handlePointerUp (refactor phase 6, v3.26.48): from the pointer
+// From the pointer
 // samples of a finished brush / blob / eraser gesture to the shape(s) it commits. Pure — the
 // handler still decides WHEN (pointerup, after the touch micro-stroke filter) and dispatches.
-// Characterized by tests/commitStroke.test.ts against the output of the inline code before the cut.
+// Pinned by tests/commitStroke.test.ts.
 import { generateStrokeForMode } from '../../../utils/strokeGenerators';
 import type { AppState, Point, Shape } from '../../../types/strataTypes';
 
@@ -106,7 +106,7 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 				id: crypto.randomUUID(),
 				points: finalPoints.map(p => ({ ...p, x: -p.x })),
 				...shapeProps,
-				// H11 (v3.26.52): the eraser's polygon goes through the same mirror as its points.
+				// H11: the eraser's polygon goes through the same mirror as its points.
 				eraserPolygon: shapeProps.eraserPolygon?.map(p => ({ ...p, x: -p.x }))
 			};
 		}

@@ -11,7 +11,7 @@ import { readTablePick, type TablePick } from './tablePick';
 /** `waitMs`: how long a window waits for the viewer to leave the drawing (packing a large one takes a few seconds). */
 export const SEND_WINDOW = { param: 'enviar', keep: 4, days: 1, features: 'popup,width=420,height=820', waitMs: 60_000 } as const;
 
-/** What a window serves. `table`: to go on a table (v3.32.0), not to be looked at. `at`: when it was left here (also in its address: an older entry is not the one asked for). */
+/** What a window serves. `table`: to go on a table, not to be looked at. `at`: when it was left here (also in its address: an older entry is not the one asked for). */
 export type SendEntry = { room: string; at: number; name: string | null; parcel: Parcel | 'tooBig'; table?: boolean };
 /** Where entries are kept: IndexedDB in the browser, a map in the tests. */
 export type SendShelf = {
@@ -29,10 +29,10 @@ const shelfOf = (): SendShelf => {
 };
 
 const KEY = /^[A-Za-z0-9]{22}$/;
-// Beside each entry, the time it was left (v3.31.65): a window waiting for a newer entry asks for this number every
+// Beside each entry, the time it was left: a window waiting for a newer entry asks for this number every
 // 300 ms, not for the whole packed drawing it already has.
 const stampOf = (key: string) => `${key}~at`;
-// And, once something is changed in the viewer with the code already up, what goes to the table (v3.32.5): the drawing is not
+// And, once something is changed in the viewer with the code already up, what goes to the table: the drawing is not
 // packed again for that.
 const pickOf = (key: string) => `${key}~pick`;
 const isStamp = (k: IDBValidKey) => typeof k === 'string' && /~(at|pick)$/.test(k);
@@ -45,11 +45,11 @@ export function sendWindowOf(hash: string): { key: string; at: number } | null {
 }
 
 /** Whether the entry a window was opened for (`at`) may still be on its way. Counted from the press, not from when the
- *  window asks: one reloaded or restored long after says at once that its send is over (v3.31.63). */
+ *  window asks: one reloaded or restored long after says at once that its send is over. */
 export const sendStillComing = (at: number, now: number): boolean => now < at + SEND_WINDOW.waitMs;
 
 /** The entry a window serves: a newer one waits while the one on screen is crossing to a device, or taking it would cut
- *  that transfer (v3.31.63). */
+ *  that transfer. */
 export const entryToServe = <E>(shown: E | null, next: E | null, sending: boolean): E | null => (next !== null && !(sending && shown !== null) ? next : shown);
 
 /** An entry as read back, or null: anything else in the store (written by another version, or damaged) is not served. */

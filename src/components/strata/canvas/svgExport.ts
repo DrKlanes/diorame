@@ -42,7 +42,7 @@ const runElement = (r: TextRun, color: string) => {
 	const spec = TEXT_FONTS[r.fontKey];
 	const ls = spec.letterSpacingEm ? ` letter-spacing="${spec.letterSpacingEm}em"` : '';
 	const baseline = r.baseline === 'middle' ? ' dominant-baseline="central"' : '';
-	// The text's matrix around (x, y): rotation, stretch, mirror (utils/textTransform.ts)
+	// The text's matrix around (x, y): rotation, stretch, mirror
 	const [a, b, c, d] = r.matrix;
 	const rot = a === 1 && b === 0 && c === 0 && d === 1 ? ''
 		: ` transform="matrix(${a} ${b} ${c} ${d} ${r.x - a * r.x - c * r.y} ${r.y - b * r.x - d * r.y})"`;
@@ -63,7 +63,7 @@ export const exportAsSVG = async (
 ): Promise<void> => {
 	try {
 		// All shapes including erasers (subtracted as geometry in svgGeometry.ts)
-		// Imported pictures stay out (v3.30.0): an SVG of Diorame is vector geometry only, and the user is told below.
+		// Imported pictures stay out: an SVG of Diorame is vector geometry only, and the user is told below.
 		const visibleShapes = shapes.filter(s => s.type !== 'image');
 		const imagesLeftOut = shapes.length - visibleShapes.length;
 
@@ -95,7 +95,6 @@ export const exportAsSVG = async (
 		parts.push(`<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n`);
 		parts.push(`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" version="1.1">\n`);
 
-		// Group shapes by zIndex
 		const shapesByLayer = new Map<number, Shape[]>();
 		visibleShapes.forEach(shape => {
 			if (!shapesByLayer.has(shape.zIndex)) {
@@ -155,10 +154,8 @@ export const exportAsSVG = async (
 
 		parts.push(`</svg>`);
 
-		// Join parts into final SVG string
 		const svgContent = parts.join('');
 
-		// Download SVG or SVGZ
 		const displayName = projectName === UNTITLED_PROJECT_SENTINEL
 			? t('topbar.file.untitledProject')
 			: projectName;
@@ -167,7 +164,6 @@ export const exportAsSVG = async (
 		let filename: string;
 
 		if (exportRequest === 'svgz' && typeof CompressionStream !== 'undefined') {
-			// Compress as SVGZ using gzip
 			const textEncoder = new TextEncoder();
 			const svgBytes = textEncoder.encode(svgContent);
 			const compressedStream = new Blob([svgBytes]).stream().pipeThrough(new CompressionStream('gzip'));
@@ -175,7 +171,6 @@ export const exportAsSVG = async (
 			blob = compressedBlob;
 			filename = `${sanitizedName}-${Date.now()}.svgz`;
 		} else {
-			// Regular SVG
 			blob = new Blob([svgContent], { type: 'image/svg+xml' });
 			filename = `${sanitizedName}-${Date.now()}.svg`;
 		}
