@@ -27,18 +27,21 @@ export function KindTab({ dark, name }: { dark: boolean; name: string }) {
 			style={{
 				position: 'absolute',
 				left: '100%',
-				top: 4,
-				marginLeft: -5,
+				top: 3,
+				marginLeft: -4,
 				fontFamily: TYPE.sora,
 				fontWeight: 500,
-				fontSize: 10,
-				lineHeight: '12px',
+				// Smaller than the layer's number: the number is what is pressed, the tab only informs.
+				fontSize: 8,
+				lineHeight: '10px',
 				letterSpacing: '0.3px',
 				color: T.purple,
 				// The list's wash, on paper: the tab stands over the sheets behind, and theirs must not show through it.
 				background: `linear-gradient(${wash}, ${wash}), ${dk(dark, T.white, T.panelDarkOpaque)}`,
-				padding: '2px 6px',
+				padding: '1px 4px',
 				borderRadius: 999,
+				// A light stroke outside: it keeps the tab's edge over the sheets and the drawings behind.
+				boxShadow: `0 0 0 1px ${dk(dark, T.purple20, 'rgba(154, 15, 249, 0.5)')}`,
 				// It informs: a press there is for the sheet behind.
 				pointerEvents: 'none',
 			}}
