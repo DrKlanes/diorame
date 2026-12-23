@@ -289,7 +289,7 @@ Ronda de iPad: **un solo push** tras C6/C7 (pestaña privada de Safari, versión
 | **D1** | ¿Plana = DRAW al píxel (con su ~1,5 %/capa) o ortográfica pura? | **Idéntica a DRAW al píxel** (no ortográfica) |
 | **D2** | Nombre | **«Plana» / «Flat»** |
 | **D3** | Arrastre simple (ratón / 1 dedo / Pencil) = pan en Plana | **Sí** |
-| **D4** | Zoom/pan compartido con DRAW | **Compartido** |
+| **D4** | Zoom/pan compartido con DRAW | ~~Compartido~~ **Cada modo su vista desde v3.33.2** (Moisés, 23 dic 2026): Plana abre con la de Dibujar y luego conserva la suya |
 | **D5** | Niebla y DoF en Plana | **Por capa, con la distancia de CINEMA**; se juzga a ojo |
 | **D6** | Vídeo con Formato | **v1 con el encuadre de pantalla**, sin recorte a Formato |
 | **D7** | Cámara en mano en Plana | **Ignorada y atenuada** |

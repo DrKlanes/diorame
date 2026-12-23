@@ -10,7 +10,7 @@ import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
 export function setDrawingZoom(state: AppState, action: Extract<Action, { type: 'SET_DRAWING_ZOOM' }>): AppState {
-	// The 3D presets have no use for DRAW's zoom and pan: a gesture there (the middle button) must not move DRAW unseen.
+	// The 3D presets have no zoom and pan: a gesture there (the middle button) must not move Plana unseen.
 	if (state.mode === 'cinematic' && !isFlatView(state)) return state;
 	return {
 		...state,

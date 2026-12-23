@@ -323,12 +323,15 @@ export interface AppState {
   totalLayers: number;
   focalLength: number;
   viewZoomOffset: number; // Manual zoom offset for View mode
+  // Zoom and pan of the mode on screen: DRAW's, or in CINEMA the ones of its flat view and of where its frame stands
   drawingZoom: number;    // 2D Canvas Zoom for Drawing
   drawingPan: { x: number, y: number }; // 2D Canvas Pan for Drawing
-  // Plana with a Formato frame: DRAW's view, kept while drawingZoom / drawingPan are Plana's own camera inside
+  // The zoom and pan of the mode NOT on screen; SET_MODE swaps them (state/cinema.ts). Null while drawing: CINEMA has none of its own yet and opens on DRAW's. Session only
+  otherView: { zoom: number; pan: { x: number; y: number } } | null;
+  // Plana with a Formato frame: CINEMA's view, kept while drawingZoom / drawingPan are Plana's own camera inside
   // the fixed frame (utils/formatGate.ts). Null otherwise. Never saved, never dirty: leaving Plana puts it back.
   flatFrameView: { zoom: number; pan: { x: number; y: number } } | null;
-  // CINEMA with a frame that DRAW's view does not show whole: the view that places the frame there, so DRAW's own is never touched (session only)
+  // CINEMA with a frame its view does not show whole: the view that places the frame there (session only)
   gateView: { zoom: number; pan: { x: number; y: number } } | null;
   flatCamera: { zoom: number; pan: { x: number; y: number } } | null; // Plana's camera left on leaving it, found again on return (session only)
   isDarkMode: boolean;    // Dark paper mode

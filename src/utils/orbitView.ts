@@ -98,12 +98,12 @@ export function sanitizeCinemaStage(raw: unknown): CinemaWindow | null {
 let stage: { w: number; h: number } | null = null;
 export const setCinemaStage = (w: number, h: number): void => { stage = w >= 50 && h >= 50 ? { w, h } : null; };
 
-type WindowState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'otherFormat' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'> & { flatFrameView?: AppState['flatFrameView']; gateView?: AppState['gateView'] };
+type WindowState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'otherFormat' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'> & { otherView?: AppState['otherView']; flatFrameView?: AppState['flatFrameView']; gateView?: AppState['gateView'] };
 /**
  * The window to stamp on what is saved: CINEMA's Formato frame where its gate sits on the stage (formatGate.ts), or the
  * whole stage. null outside the app. Saved while drawing, zoom and pan are DRAW's navigation, not the gate's place:
- * the window is the one CINEMA would open on (the fit useFormatGate applies on entering when the frame is not whole on
- * the stage). In «Plana» zoom and pan are the camera itself: what it shows goes in `seen`, as flatExportState reads it
+ * the window is the one CINEMA would open on (its own view if it has one, `otherView`, with the fit useFormatGate applies
+ * on entering when the frame is not whole on the stage). In «Plana» zoom and pan are the camera itself: what it shows goes in `seen`, as flatExportState reads it
  * (the frame's part with a Formato gate, the stage's without).
  */
 export function cinemaWindow(state: WindowState): CinemaWindow | null {
@@ -112,7 +112,7 @@ export function cinemaWindow(state: WindowState): CinemaWindow | null {
 	// Plana's gate only exists once it holds DRAW's view (formatGate.ts: formatGateApplies).
 	const format = state.mode === 'drawing' ? state.otherFormat : flat && !state.flatFrameView ? null : state.format;
 	const gate = { ...state, mode: 'cinematic' as const, format };
-	const view = format && state.mode === 'drawing' ? stageFitView(gate, { zoom: state.drawingZoom || 1, pan: state.drawingPan || { x: 0, y: 0 } }, stage) : null;
+	const view = format && state.mode === 'drawing' ? stageFitView(gate, state.otherView ?? { zoom: state.drawingZoom || 1, pan: state.drawingPan || { x: 0, y: 0 } }, stage) : null;
 	const f = format ? frameOnStage(view ? { ...gate, drawingZoom: view.zoom, drawingPan: view.pan } : gate) : null;
 	const shown = f ? { w: f.w, h: f.h, x: f.x + f.w / 2, y: f.y + f.h / 2 } : { w: stage.w, h: stage.h, x: 0, y: 0 };
 	if (!flat) return state.mode === 'cinematic' ? { ...shown, live: true } : shown;
