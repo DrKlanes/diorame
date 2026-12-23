@@ -233,7 +233,7 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Los topes de la Distancia, en un solo sitio** (`VIEW_ZOOM_RANGE`), que leen el deslizador y los gestos nuevos.
 - **No se cambió el aviso «Doble toque para encuadrar»** para nombrar el pellizco: es el gesto que la gente prueba sola.
 
-### Después de «Espacio» · Arrastrar el encuadre en los presets (rama `encuadre`, 23 dic 2026)
+### Después de «Espacio» · Arrastrar el encuadre en los presets (rama `encuadre`, publicada en la v3.34.0, 23 dic 2026)
 
 Tarea aparte, en su rama, salida de `eef5f225`. Probada por Moisés el 23 dic 2026 en PC y en tableta: «se siente genial», el desplazamiento y el zoom.
 
@@ -289,7 +289,7 @@ Tarea aparte, en su rama, salida de `eef5f225`. Probada por Moisés el 23 dic 20
 - **El servidor de desarrollo resuelve todos los `import()` que ve en un archivo**, también en los arneses: un arnés que quiera correr en `main` y en la rama no puede importar a la vista un módulo que en `main` no existe (`espacio.js` lo hace con `new Function`).
 - **Capa 0 es −0** en unidades de capa (0 × −150). No afecta al dibujo; solo a un test que compare con `Object.is`.
 
-- **En Libre, el pellizco y la rueda van al revés que en Dibujar y que en los presets** (ya pasaba; medido el 23 dic 2026): separar los dedos y girar la rueda hacia arriba ALEJAN la cámara, y con muy poco gesto se recorre toda la gama. Corregido el sentido en la rama `encuadre` (la escala no).
+- **En Libre, el pellizco y la rueda van al revés que en Dibujar y que en los presets** (ya pasaba; medido el 23 dic 2026): separar los dedos y girar la rueda hacia arriba ALEJAN la cámara, y con muy poco gesto se recorre toda la gama. Corregido el sentido en la v3.34.0 (la escala no).
 - **En Narrativa el deslizador de Distancia se dejaba tocar y no hacía nada visible**: esa cámara se coloca descontando la distancia (`poseZAt`). Ahora queda atenuado.
 - **Un doble toque simulado que tarda más de 300 ms no es un doble toque.** Enviar cada toque y esperar la respuesta antes del siguiente daba 330 a 370 ms entre dedos, y la prueba «no encuadra» pasaba sin demostrar nada. Hay que mandarlos seguidos, sin esperar, y comprobar antes que con UN dedo sí encuadra.
 - **En la entrada táctil del navegador de pruebas, «soltar» con una lista de puntos suelta ESOS puntos**, no los que faltan: una prueba que quería levantar un dedo levantaba el otro y luego «aparecía» un dedo nuevo.

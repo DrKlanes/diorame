@@ -1,4 +1,5 @@
 import type { GestureState } from '../../../types/strataTypes';
+import { clampDistance, distanceReach } from '../../../utils/cinemaLens';
 
 /**
  * Pure maths and thresholds of the touch gestures of the canvas: two- and three-finger taps
@@ -125,18 +126,16 @@ export const orbitTouchRotation = (
 	};
 };
 
-/** CINEMA orbit, two fingers: view zoom offset of the pinch, within −5000 … 2000. */
+/** CINEMA orbit, two fingers: view zoom offset of the pinch, within the range of the lens. */
 export const orbitPinchZoomOffset = (
 	gesture: Pick<GestureState, 'startDist' | 'orbitTouchStartZoom'>,
 	dist: number,
+	focalLength: number,
 ): number => {
 	const scaleChange = dist / gesture.startDist;
 	// As everywhere else: fingers apart bring the camera closer (a larger offset), fingers together take it away.
-	const zoomRange = 7000; // Total zoom range
+	const zoomRange = 7000 * distanceReach(focalLength); // Total zoom range
 	const zoomDelta = (scaleChange - 1) * zoomRange;
-	const newOffset = Math.min(Math.max(
-		gesture.orbitTouchStartZoom + zoomDelta,
-		-5000
-	), 2000);
+	const newOffset = clampDistance(gesture.orbitTouchStartZoom + zoomDelta, focalLength);
 	return newOffset;
 };

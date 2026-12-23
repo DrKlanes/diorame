@@ -5,6 +5,7 @@
 import { playSound } from '../utils/soundManager';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
+import { clampDistance } from '../utils/cinemaLens';
 import { leaveFlatFrame } from './drawView';
 
 export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MODE' }>): AppState {
@@ -34,7 +35,9 @@ export function setCinematicSpeed(state: AppState, action: Extract<Action, { typ
 }
 
 export function setFocalLength(state: AppState, action: Extract<Action, { type: 'SET_FOCAL_LENGTH' }>): AppState {
-	return { ...state, focalLength: action.payload, isDirty: state.isDirty || action.payload !== state.focalLength };
+	// A shorter lens has a shorter travel: a distance only a long one reaches comes back inside it.
+	const viewZoomOffset = action.payload < state.focalLength ? clampDistance(state.viewZoomOffset, action.payload) : state.viewZoomOffset;
+	return { ...state, focalLength: action.payload, viewZoomOffset, isDirty: state.isDirty || action.payload !== state.focalLength };
 }
 
 export function setViewZoomOffset(state: AppState, action: Extract<Action, { type: 'SET_VIEW_ZOOM_OFFSET' }>): AppState {

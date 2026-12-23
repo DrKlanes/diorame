@@ -6,7 +6,7 @@ import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { isFlatView } from '../../../utils/flatView';
-import { VIEW_ZOOM_RANGE } from '../../../constants/cinemaView';
+import { distanceRange, LENS_SLIDER_STEPS, mmToSlider, sliderToMm } from '../../../utils/cinemaLens';
 import { distanceIsSeen } from '../canvas/cinemaDistance';
 
 interface CameraSlidersZoneProps { dark: boolean; }
@@ -16,6 +16,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 	const { t } = useTranslation();
 
 	const focalMm       = flToMm(state.focalLength);
+	const range         = distanceRange(state.focalLength);
 	const offset        = state.viewZoomOffset ?? 0;
 	const offsetDisplay = (offset > 0 ? '+' : '') + Math.round(offset).toString();
 	const spacingPct    = Math.round((state.layerSpacingFactor ?? 1) * 100).toString();
@@ -43,9 +44,9 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 					icon="ctrl-focal"
 					name={t('bottombar.view.slider.focal')}
 					formattedValue={`${focalMm}mm`}
-					sliderValue={focalMm}
-					onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(v) })}
-					min={24} max={300} step={1}
+					sliderValue={mmToSlider(focalMm)}
+					onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(sliderToMm(v)) })}
+					min={0} max={LENS_SLIDER_STEPS} step={1}
 					dark={dark} iconColor={iconColor}
 				/>
 			</div>
@@ -56,7 +57,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 				formattedValue={offsetDisplay}
 				sliderValue={offset}
 				onSliderChange={v => dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: v })}
-				min={VIEW_ZOOM_RANGE.min} max={VIEW_ZOOM_RANGE.max} step={10}
+				min={range.min} max={range.max} step={10}
 				dark={dark} iconColor={iconColor}
 			/>
 			</div>
