@@ -22,16 +22,23 @@ test('work left unsaved is offered on the next visit', async ({ app }) => {
 
 // v3.32.12: the file was written with one stroke, the app called itself saved, and the second one was lost on closing.
 test('a stroke drawn while the file is being written is not taken as saved', async ({ app }) => {
+	// A disk that takes 1.5 s to write. Not a real file handle: with one, the browser of the CI closed itself on the reload.
 	await app.page.addInitScript(() => {
-		const slow = FileSystemFileHandle.prototype.createWritable;
-		FileSystemFileHandle.prototype.createWritable = async function (...args) {
-			await new Promise(resolve => { setTimeout(resolve, 1500); });
-			return slow.apply(this, args);
+		const handle = {
+			kind: 'file', name: 'lento.dior',
+			queryPermission: async () => 'granted', requestPermission: async () => 'granted', isSameEntry: async () => true,
+			getFile: async () => new File([sessionStorage.getItem('lento.dior') ?? ''], 'lento.dior'),
+			createWritable: async () => {
+				await new Promise(resolve => { setTimeout(resolve, 1500); });
+				let text = '';
+				return {
+					write: async (data: BodyInit) => { text += await new Response(data).text(); },
+					close: async () => sessionStorage.setItem('lento.dior', text),
+					abort: async () => {},
+				};
+			},
 		};
-		Object.assign(window, {
-			showOpenFilePicker: async () => [],
-			showSaveFilePicker: async () => (await navigator.storage.getDirectory()).getFileHandle('lento.dior', { create: true }),
-		});
+		Object.assign(window, { showOpenFilePicker: async () => [handle], showSaveFilePicker: async () => handle });
 	});
 	await app.startDrawing();
 	await app.stroke([500, 350], [800, 380]);
@@ -39,10 +46,7 @@ test('a stroke drawn while the file is being written is not taken as saved', asy
 	await app.nameIt('lento');
 	await app.stroke([500, 500], [800, 470]);
 
-	const strokesInFile = () => app.page.evaluate(async () => {
-		const file = await (await (await navigator.storage.getDirectory()).getFileHandle('lento.dior')).getFile();
-		return file.size ? JSON.parse(await file.text()).shapes.length : 0;
-	});
+	const strokesInFile = () => app.page.evaluate(() => JSON.parse(sessionStorage.getItem('lento.dior') ?? '{"shapes":[]}').shapes.length);
 	await expect.poll(strokesInFile, { timeout: 15_000 }).toBe(1);
 
 	await app.page.waitForTimeout(3000); // past the next autosave
