@@ -208,10 +208,15 @@ function AppContent() {
   const handleCloseWelcome = () => { void readPendingWork().then(() => askAboutPendingWork(closeWelcome)); };
 
   // "Start drawing" of a first-time user: tour video. Never for restore, .dior or example (they use other exits).
+  // With a drawing left from the last session it asks first, like every other way out (v3.32.11).
   const handleStart = () => {
-    const hadAutosave = getPendingWork() !== null;
-    closeWelcome();
-    if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
+    void readPendingWork().then(() => {
+      const hadAutosave = getPendingWork() !== null;
+      askAboutPendingWork(() => {
+        closeWelcome();
+        if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
+      });
+    });
   };
 
   const handleCloseTour = () => {

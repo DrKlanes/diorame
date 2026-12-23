@@ -1814,7 +1814,12 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.32.10)
+## Appendix C: Changelog Highlights (1.7.3 → 3.32.11)
+
+### 3.32.11 · «Empezar a dibujar» también pregunta por el dibujo sin guardar (23 dic 2026)
+- Con un dibujo pendiente de la última vez, el botón lo descartaba sin decirlo. Ahora sale la misma pregunta que al abrir otro archivo («Tienes un dibujo sin guardar»: *Cancelar* · *Descartarlo* · *Recuperarlo*). Decisión de Moisés. Sin dibujo pendiente no cambia nada, tampoco el tour de la primera vez.
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos).
+- **Files**: `App.tsx`, `constants/version.ts`, `docs/ux-debt.md`.
 
 ### 3.32.10 · Dos remates de la auditoría: la palma y el Pencil, y el ejemplo que llega tarde (23 dic 2026)
 - **La palma apoyada ya no corta el arrastre de un deslizador con el Pencil** (`utils/rangeTouch.ts`): llega como un dedo principal más, y solo un puntero del mismo tipo cierra el gesto anterior.
@@ -1825,7 +1830,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 ### 3.32.9 · El dibujo sin guardar de la última vez no se pierde sin preguntar (22 dic 2026)
 Cuatro huecos que ya estaban (reproducidos en v3.31.74 por la auditoría de esta serie). Hay un solo autoguardado: lo que se dibuje después ocupa su sitio.
 
-- **Abrir otra cosa con «Continuar trabajo anterior» en pantalla** (un `.dior` por cualquier vía, la escena de ejemplo, soltar una imagen) no preguntaba, y el primer trazo borraba el dibujo pendiente. La X, Escape, pulsar fuera y `Shift+?` lo borraban al momento. Ahora todas preguntan: «Tienes un dibujo sin guardar», con *Cancelar* · *Descartarlo* · *Recuperarlo* (`modals/PendingWorkDialog.tsx`, `utils/pendingWork.ts`). «Empezar a dibujar» sigue siendo la elección de empezar de cero, sin pregunta.
+- **Abrir otra cosa con «Continuar trabajo anterior» en pantalla** (un `.dior` por cualquier vía, la escena de ejemplo, soltar una imagen) no preguntaba, y el primer trazo borraba el dibujo pendiente. La X, Escape, pulsar fuera y `Shift+?` lo borraban al momento. Ahora todas preguntan: «Tienes un dibujo sin guardar», con *Cancelar* · *Descartarlo* · *Recuperarlo* (`modals/PendingWorkDialog.tsx`, `utils/pendingWork.ts`). «Empezar a dibujar» siguió sin preguntar hasta v3.32.11.
 - **El autoguardado no escribe** mientras la bienvenida ofrece ese dibujo, y solo se borra al descartarlo o al guardar.
 - **Se lee una vez por página.** Antes el dibujo pendiente seguía ofrecido después de abrir otro, o se releía al estrechar la ventana por debajo de 768 px, y cerrar la bienvenida borraba el autoguardado del dibujo abierto.
 - **El nombre al guardar por primera vez** (y al duplicar): el campo tiene el foco. `useModalBehavior` se lo daba después a la X: lo tecleado no entraba e Intro cerraba sin guardar.
