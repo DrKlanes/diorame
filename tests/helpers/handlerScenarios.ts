@@ -252,6 +252,20 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'poi/double-click/lens-distortion', state: cinema('forward', { postProcessingEnabled: { grain: false, vignette: false, distortion: true, dof: false, wiggle: false, chromaticAberration: false, fog: false, particles: false, glow: false, riso: false, pixelArt: false, grunge: false, superRiso: false } }), setup: threeLayers, steps: [p('down', 110, 80), tick(100), p('down', 110, 80)] },
 	{ name: 'poi/double-click/layer-spacing-2', state: cinema('forward', { layerSpacingFactor: 2 }), setup: threeLayers, steps: [p('down', -200, 150), tick(100), p('down', -200, 150)] },
 	{ name: 'poi/double-click/empty-scene', state: cinema('forward'), steps: [p('down', 60, 40), tick(100), p('down', 60, 40)] },
+	// The same double clicks in Libre (orbit). Frozen with the handlers of the commit before the presets stopped framing by one.
+	{ name: 'poi/orbit/double-click/hits-the-front-layer', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 60, 40), p('up', 60, 40), tick(120), p('down', 62, 41), p('up', 62, 41)] },
+	{ name: 'poi/orbit/double-click/hits-the-mid-layer', state: cinema('orbit'), setup: threeLayers, steps: [p('down', -40, -20), p('up', -40, -20), tick(120), p('down', -40, -20), p('up', -40, -20)] },
+	{ name: 'poi/orbit/double-click/over-the-back-layer-only', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 200, -150), tick(120), p('down', 200, -150)] },
+	{ name: 'poi/orbit/double-click/nothing-under-it/mid-plane', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 420, -330), p('up', 420, -330), tick(120), p('down', 420, -330), p('up', 420, -330)] },
+	{ name: 'poi/orbit/double-click/hidden-layer-is-skipped', state: cinema('orbit'), setup: [...threeLayers, { type: 'TOGGLE_LAYER_VISIBILITY', payload: 2 }], steps: [p('down', 60, 40), tick(100), p('down', 60, 40)] },
+	{ name: 'poi/orbit/double-click/empty-layers-around-the-content', state: cinema('orbit'), setup: [{ type: 'ADD_LAYER' }, { type: 'ADD_LAYER' }, { type: 'ADD_LAYER' }, add(square('only', 1, -120, -90, 140, 110))], steps: [p('down', 30, 20), tick(100), p('down', 30, 20), tick(500), p('down', 420, -330), tick(100), p('down', 420, -330)] },
+	{ name: 'poi/orbit/double-click/299ms', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 60, 40), tick(299), p('down', 60, 40)] },
+	{ name: 'poi/orbit/double-click/300ms/re-arms', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 60, 40), tick(300), p('down', 60, 40), tick(100), p('down', 60, 40)] },
+	{ name: 'poi/orbit/double-click/40px-apart', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 60, 40), tick(100), p('down', 100, 40)] },
+	{ name: 'poi/orbit/double-click/40.01px-apart/re-arms-on-the-second', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 60, 40), tick(100), p('down', 100.01, 40), tick(100), p('down', 100.01, 40)] },
+	{ name: 'poi/orbit/double-click/lens-distortion', state: cinema('orbit', { postProcessingEnabled: { grain: false, vignette: false, distortion: true, dof: false, wiggle: false, chromaticAberration: false, fog: false, particles: false, glow: false, riso: false, pixelArt: false, grunge: false, superRiso: false } }), setup: threeLayers, steps: [p('down', 110, 80), tick(100), p('down', 110, 80)] },
+	{ name: 'poi/orbit/double-click/layer-spacing-2', state: cinema('orbit', { layerSpacingFactor: 2 }), setup: threeLayers, steps: [p('down', -200, 150), tick(100), p('down', -200, 150)] },
+	{ name: 'poi/orbit/double-click/empty-scene', state: cinema('orbit'), steps: [p('down', 60, 40), tick(100), p('down', 60, 40)] },
 
 	// Move tool: selection table, gizmo handles, dead zone
 	{ name: 'move/selected/inside/drag', ...moveSetup, steps: [withHandles, ...drag([[180, 160], [182, 160], [183, 161], [230, 190], [260, 140]])] },
