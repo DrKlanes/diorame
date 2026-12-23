@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 
-// Pieces of the export popover (ExportPill and DrawCaptureSection), out of ExportPill.tsx in v3.25.12.
+// Pieces of the export popover (ExportPill and DrawCaptureSection).
 
 // ── Group header — non-interactive section label inside the popover ────────────
 

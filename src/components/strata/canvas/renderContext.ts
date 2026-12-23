@@ -22,7 +22,7 @@ export type TransformRefState = {
 	// place the four mid-edge handles.
 	layerBB: { minX: number; maxX: number; minY: number; maxY: number; cx: number; cy: number } | null;
 	currentTransform: { x: number; y: number; scale: number; rotation: number; scaleX?: number; scaleY?: number };
-	// The box holds every layer («Todas las capas», v3.31.72): the text of its label. Absent = the active layer's box.
+	// The box holds every layer («Todas las capas»): the text of its label. Absent = the active layer's box.
 	sceneLabel?: string;
 	// Screen-space drag dead-zone (see canvas/moveGizmoInteraction.ts, isDragEngaged).
 	// false until the pointer has travelled far enough from startP; true for the rest
@@ -218,7 +218,7 @@ export type PerFrameComputed = {
 
 	// Distortion
 	distortionK: number;
-	// Its centre with the 3D Formato gate (v3.29.20, formatDistortOrigin): the frame's. Null: the camera axis.
+	// Its centre with the 3D Formato gate (formatDistortOrigin): the frame's. Null: the camera axis.
 	distortOrigin: { x: number; y: number } | null;
 
 	// Active layer for live stroke
@@ -230,6 +230,6 @@ export type PerFrameComputed = {
 	// Shape pattern (snapshot of shapePatternRef.current for this frame)
 	shapePattern: CanvasPattern | null;
 
-	// DoF over Super Riso (v3.29.13 default, ?dofprint=0 off): the frame's blur masks, or null (the per-layer DoF).
+	// DoF over Super Riso (?dofprint=0 off): the frame's blur masks, or null (the per-layer DoF).
 	dofPrint: DofPrintFrame | null;
 };

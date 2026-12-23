@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 const AFTER_MS = 8000;
 
 /**
- * v3.29.3: compiles Fotocopia's marker programs in the background a few seconds after the app loads (desktop only), so the first
+ * Compiles Fotocopia's marker programs in the background a few seconds after the app loads (desktop only), so the first
  * switch to Fotocopia does not wait ~5.7 s for them. The module is a small dynamic chunk (the shader sources): see prewarmMarker.ts.
  */
 export function useMarkerPrewarm(): void {

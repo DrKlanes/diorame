@@ -1,4 +1,4 @@
-// QuickShape (v3.26.110, docs/quickshape-investigacion.md): hold the stroke still at its end and it becomes a
+// QuickShape (docs/quickshape-investigacion.md): hold the stroke still at its end and it becomes a
 // straight line, a rectangle or an ellipse, adjustable while still held. Knobs to calibrate by eye — not final values.
 
 /** How long the pointer has to stay still before the stroke is recognized (ms). */
@@ -34,7 +34,7 @@ export const QUICKSHAPE_BLOB_SIDE_SQUARE_DEG = 15;
 /** An ellipse only if the chord is at most this fraction of the closed outline (stroke + chord). */
 export const QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD = 0.25;
 
-/** Perfect form (Shift held, or the «Forma perfecta» switch, v3.26.111): a line is laid on a multiple of this angle. */
+/** Perfect form (Shift held, or the «Forma perfecta» switch): a line is laid on a multiple of this angle. */
 export const QUICKSHAPE_PERFECT_LINE_STEP_DEG = 15;
 
 /** The «Formas al mantener» switch: a UI preference of this browser, never in the .dior nor in the history. */

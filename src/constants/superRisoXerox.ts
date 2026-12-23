@@ -147,7 +147,7 @@ export function sanitizeXerox(incoming: unknown): XeroxSettings {
 		style: s.style === '' ? '' : oneOf(s.style, XEROX_STYLE_ORDER, d.style),
 		// gv (Lab v23.23 / v23.29): which gamut the automatic colours (and the photo screen's curve) come from. A settings object saved
 		// before v3.26.116 has none: 0, the old library, so it prints as it was saved. An empty object (no Fotocopia in the file): 3.
-		// gv 4 (Lab v23.47, v3.29.15): the watercolours gain Quinacridone rose and Permanent green light; a scene saved with gv 3 keeps the 7 + 7.
+		// gv 4 (Lab v23.47): the watercolours gain Quinacridone rose and Permanent green light; a scene saved with gv 3 keeps the 7 + 7.
 		gv: s.gv === 4 || !Object.keys(s).length ? 4 : s.gv === 3 ? 3 : 0,
 		// rv (Lab v23.46, st.x.rv): how hand colour is dealt. 2 = every zone of the drawing takes part and the counter only switches
 		// inks on (a new ink no longer steals zones), lighter washes of the same family run under darker ones, and «white gaps» are

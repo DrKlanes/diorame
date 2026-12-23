@@ -57,7 +57,7 @@ let lastShape: ShapeKey | null = null;
 
 type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shared';
 
-// The outer frame (v3.31.22, Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
+// The outer frame (Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
 // window in a surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture. The surround takes
 // the scene's theme: the editor's white bars in light, its dark ones in dark.
 const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
@@ -68,8 +68,8 @@ const HUSH = 'blur(10px)';
 // The narrowest upright phone where the logo, in the middle, clears three buttons on the right.
 const LOGO_ROOM = 410;
 
-/** `project`: the drawing to show (the editor's own, v3.31.25); without one, what the address names: the page's, or the
- *  link the editor was handed (`address`, v3.31.60). Read once, on opening. `overEditor`: the editor is underneath
+/** `project`: the drawing to show (the editor's own); without one, what the address names: the page's, or the
+ *  link the editor was handed (`address`). Read once, on opening. `overEditor`: the editor is underneath
  *  and opens the files, so there is no «open» in here; `busy`: it is taking its time with one. */
 export default function DioramaViewer({ onClose, project = null, focalLength = null, address = null, overEditor = false, busy = false }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null; address?: ViewerAddress | null; overEditor?: boolean; busy?: boolean }) {
 	const { t } = useTranslation();
@@ -109,7 +109,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const ratio = ratioOf(shape);
 	const phoneUpright = usePhoneUpright();
 	const iconsOnly = phoneUpright || shape === 'phone';
-	// «Enviar al móvil» (v3.31.49, send/): the computer shows a QR code over its own drawing; the phone that scans it
+	// «Enviar al móvil» (send/): the computer shows a QR code over its own drawing; the phone that scans it
 	// opens this page asked to receive, and waits for the drawing instead of loading the example.
 	const [sendOpen, setSendOpen] = useState<'look' | 'table' | null>(null);
 	const [sendRoom] = useState(() => newSendRoom());
@@ -120,13 +120,13 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const send = (what: 'look' | 'table') => { if (!sendKey || !project || !sendInWindow({ key: sendKey, room: sendRoom, project, look: sentLook(), table: what === 'table' }, () => setSendOpen(what))) setSendOpen(what); };
 	const sendRef = useRef<HTMLButtonElement>(null), fxRef = useRef<HTMLButtonElement>(null);
 	const [receiving, setReceiving] = useState(() => !project && isReceiveLaunch(search));
-	// «Ponerlo en la mesa» (v3.32.0, table/): this drawing over the camera; a computer sends it to a device that has one.
+	// «Ponerlo en la mesa» (table/): this drawing over the camera; a computer sends it to a device that has one.
 	const applyFx = (next: ViewerFxPick) => { setFx(next); engineRef.current?.setFxPick(next); };
 	const table = useTable({ address: { search, hash }, fx, onFx: applyFx, drawing: () => engineRef.current?.project ?? null, sends: !!project });
 	const pickKey = JSON.stringify(table.pick);
 	useEffect(() => { if (keptHere) void keepSharedChoice(table.pick); }, [keptHere, pickKey]); // eslint-disable-line react-hooks/exhaustive-deps
 	useEffect(() => { changeSent(sendKey, table.pick); }, [pickKey]); // eslint-disable-line react-hooks/exhaustive-deps
-	// On its way to the table (v3.32.4, Moisés): from the moment it lands until its card is closed, nothing else asks for attention.
+	// On its way to the table (Moisés): from the moment it lands until its card is closed, nothing else asks for attention.
 	const [landing, setLanding] = useState(false);
 	const hushed = table.isOpen || landing, shows = controls && !hushed;
 	const tableRef = useRef(table); tableRef.current = table;

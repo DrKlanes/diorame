@@ -55,7 +55,7 @@ let glCanvas: GLCanvas = makeGLCanvas(KNOBS.offscreenBack);
 let engineIsPdb = KNOBS.preserveDrawingBuffer;
 let lastLiveCall = 0;
 
-// A failure is published (failure.ts): the UI switches Super Riso off and says so; nothing runs until it has (v3.27.4).
+// A failure is published (failure.ts): the UI switches Super Riso off and says so; nothing runs until it has.
 const fail = (why: string, e?: unknown) => { engine = null; reportSuperRisoFailure(failureKind(e, contextLost), why, e); };
 
 const fetchAssets = () => { loadAssets().then(a => { assets = a; }).catch(e => fail('textures', new SuperRisoLoadError(String(e)))); };

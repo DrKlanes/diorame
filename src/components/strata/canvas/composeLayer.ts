@@ -31,7 +31,7 @@ export type ComposeLayerOpts = {
 		glow: boolean;
 		dof: boolean;
 	};
-	// DoF over Super Riso (v3.29.13 default with Super Riso): the layer is composed sharp and its blur goes to the frame's masks.
+	// DoF over Super Riso (dofOverPrint.ts): the layer is composed sharp and its blur goes to the frame's masks.
 	dofPrint?: DofPrintFrame | null;
 };
 
@@ -75,7 +75,7 @@ export const composeLayer = (
 	// Apply Pixel Art per-layer to support smooth DoF on top
 	if (opts.isPixelArt && pixelCanvas) {
 		const depth = opts.postProcessing.pixelArtDepth ?? 4, dither = opts.postProcessing.pixelArtDither ?? 0;
-		// On the GPU when it can (pixelArtGl.ts, default everywhere since v3.31.2); otherwise the canvas path.
+		// On the GPU when it can (pixelArtGl.ts, default everywhere); otherwise the canvas path.
 		if (!processPixelArtGl(layerCtx, opts.w, opts.h, pixelCanvas.width, pixelCanvas.height, depth, dither)) {
 			processPixelArt(layerCtx, opts.w, opts.h, pixelCanvas, depth, dither, opts.palette);
 		}

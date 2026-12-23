@@ -1,4 +1,4 @@
-// How long a transfer still takes («Enviar al móvil», v3.31.50), from how fast it went lately. No DOM, no clock of its own.
+// How long a transfer still takes («Enviar al móvil»), from how fast it went lately. No DOM, no clock of its own.
 
 /** Only the last seconds count: mobile data changes speed half-way. */
 const WINDOW_MS = 12_000;

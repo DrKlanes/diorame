@@ -27,7 +27,7 @@
           // ?conexion: its chunk is out of the precache (globIgnores), so its page must not open on the precached
           // shell either. An installed version that has not updated yet would ask the network for a chunk the last deploy
           // deleted («Algo ha fallado», and reloading brought the same shell back). From the network the page is always whole.
-          // The viewer's pages (?ver, v3.31.50) go to the network too, with the shell only as a spare: runtimeCaching below.
+          // The viewer's pages (?ver) go to the network too, with the shell only as a spare: runtimeCaching below.
           // /compartir/ is another worker's (public/share-sw.js).
           navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//, /[?&]conexion(=|&|$)/, /[?&]ver(=|&|$)/, /^\/compartir\//],  // los .mp4 NUNCA caen al fallback HTML
           cleanupOutdatedCaches: true,       // purga precaches viejos al activar
@@ -35,11 +35,11 @@
           // (siguen fuera; se cachean por RUNTIME abajo, no por precache).
           runtimeCaching: [
             {
-              // The diorama viewer's page (?ver, a shared link or a file shared to the app; v3.31.50): its HTML comes from the
+              // The diorama viewer's page (?ver, a shared link or a file shared to the app): its HTML comes from the
               // network, so whoever opens a link sees the published viewer and not the one kept from an earlier visit.
               // Offline it opens on the precached shell, whose chunks are precached with it: a shared file still opens.
               // Nothing is stored: a kept HTML would name chunks that the next deploy deletes. ?conexion needs the network
-              // anyway and has no spare (an old shell there is the failure v3.31.47 fixed).
+              // anyway and has no spare (an old shell there would ask for files a deploy deleted).
               urlPattern: ({ request, url }) => request.mode === 'navigate' && url.searchParams.has('ver') && !url.searchParams.has('conexion'),
               handler: 'NetworkOnly',
               options: {
@@ -56,7 +56,7 @@
               // (Sin esto, las Range requests de <video> que pasan por el fetch handler se
               // rompen → el vídeo se para tras ~1s o descarga a trompicones.) NO cachea: los
               // vídeos siguen bajo demanda, sin offline, por diseño.
-              // El vídeo del tour (tour/video/*.mp4, v3.26.108) sigue la misma estrategia.
+              // El vídeo del tour (tour/video/*.mp4) sigue la misma estrategia.
               urlPattern: /\/(welcome-videos|tour\/video)\/.*\.mp4$/,
               handler: 'NetworkOnly',
             },
@@ -79,7 +79,7 @@
               },
             },
             {
-              // Pósters de los vídeos del welcome (public/welcome-posters/N.webp, 6–64 KB, v3.26.89): el primer fotograma
+              // Pósters de los vídeos del welcome (public/welcome-posters/N.webp, 6–64 KB): el primer fotograma
               // que se ve al instante mientras llega el vídeo. Fuera del precache (solo hace falta el del vídeo que toca);
               // CacheFirst: tras la 1ª vez, inmediato y offline. Sin hash: si cambia un vídeo, regenerar su póster con otro nombre.
               urlPattern: /\/welcome-posters\/\d+\.webp$/,
@@ -118,7 +118,7 @@
       outDir: 'build',
       // dior-render.js (the .dior renderer the Super Riso Lab imports cross-origin) is NOT built here: it is a second,
       // self-contained build (vite.dior-render.config.ts, run by `npm run build`), so the Lab never depends on a hashed
-      // chunk that the next deploy deletes (v3.26.91; before, a cached dior-render.js imported a chunk that was gone).
+      // chunk that the next deploy deletes (a cached dior-render.js would import a chunk that is gone).
       // React goes in its own chunk: the app's chunk had reached the 1 MB precache limit of
       // tools/build-guards/check-build.mjs. Same files precached, one more request in parallel, and a deploy that only
       // changes the app leaves React's chunk hash (and its cache) as it was.

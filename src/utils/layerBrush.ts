@@ -71,7 +71,7 @@ function sameLayerMembership(a: readonly Shape[], b: readonly Shape[]): boolean 
 }
 
 /**
- * A thickness as the panel shows it (D4, v3.26.23): it is stored exact and rounded here, to whole
+ * A thickness as the panel shows it (D4): it is stored exact and rounded here, to whole
  * numbers — the slider moves in whole steps, and a merge's 1.5 % per plane (30 → 30.45) would
  * otherwise read as a second thickness. Under 1 it keeps one decimal, so that it never reads 0.
  */

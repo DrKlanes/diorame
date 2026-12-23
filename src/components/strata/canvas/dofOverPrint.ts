@@ -1,7 +1,7 @@
 import { applyDoFBlur } from './dofBlur';
 
-// DoF over Super Riso (docs/dof-over-super-riso-proposal.md option A, Moisés's GO). Behind ?dofprint=1 in v3.29.11; the
-// default with Super Riso since v3.29.13 (approved by Moisés on PC). ?dofprint=0 brings back the old order (DoF under
+// DoF over Super Riso (docs/dof-over-super-riso-proposal.md option A, approved by Moisés): the default
+// with Super Riso. ?dofprint=0 brings back the old order (DoF under
 // the print) to compare them.
 //
 // The per-layer DoF blurs each layer before Super Riso prints the frame, and the print flattens the blur. Here, with

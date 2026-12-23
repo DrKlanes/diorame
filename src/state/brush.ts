@@ -1,6 +1,6 @@
 // Brush thickness and mode of a layer. They are properties of the document: changing one re-styles every regenerable
 // stroke of the layer (outline regenerated from its spine), and a layer with none takes it as a pure selection
-// (hybrid undo contract, CLAUDE.md). Since v3.26.22 a layer may hold strokes of several thicknesses («Mixto»): the
+// (hybrid undo contract, CLAUDE.md). A layer may hold strokes of several thicknesses («Mixto»): the
 // slider unifies them, the mode button does not.
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { generateStrokeForMode, inkSeedFor } from '../utils/strokeGenerators';

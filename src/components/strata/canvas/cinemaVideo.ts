@@ -11,7 +11,7 @@ import type { Rect } from '../../../utils/formatFrame';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { takeAt, type OrbitTake } from './orbitTake';
 
-// CINEMA video rendered frame by frame (v3.29.9, docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
+// CINEMA video rendered frame by frame (docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
 // in its own canvases and refs, on a virtual clock — no dropped frames, Super Riso at export quality, any size — encoded
 // to H.264 MP4 through the timelapse's writer. renderFrame is not touched: the camera tick at its end reads Date.now(), so
 // for the length of each (synchronous) render Date.now() answers the virtual time of the frame.
@@ -51,7 +51,7 @@ export type CinemaVideoOptions = {
 	scale?: number;
 	/** Flat view, «Encuadre: Formato»: the frame in the active plane (frameInView); width × height has its aspect. */
 	rect?: Rect;
-	/** «Grabar toma» (v3.31.0, orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
+	/** «Grabar toma» (orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
 	 * and `loops` are ignored, the clip lasts the take. */
 	take?: OrbitTake;
 	signal?: AbortSignal;
@@ -116,7 +116,7 @@ export const videoBitrate = (width: number, height: number, fps: number): number
 
 /**
  * Rate control of each «Calidad». Estándar: videoBitrate, variable. Máxima: H.264 QP 18 (16 is Mediabunny's «very high»:
- * ~75 Mbit/s at 1280 × 960, v3.29.9) where the encoder offers constant quality; elsewhere 1.2 bits per pixel and frame held
+ * ~75 Mbit/s at 1280 × 960) where the encoder offers constant quality; elsewhere 1.2 bits per pixel and frame held
  * constant, up to 120 Mbit/s on desktop and 40 on touch devices (the MP4 is assembled in RAM: 30 s ≈ 150 MB on an iPad).
  */
 export function videoRate(quality: VideoQuality, width: number, height: number, fps: number, touch: boolean): Mp4Rate {
@@ -162,7 +162,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const pixel = document.createElement('canvas');
 	pixel.width = 1; pixel.height = 1;
 	// Pixel art: the art-pixel buffer gets NO context here. processPixelArt asks for willReadFrequently, as in the live
-	// view, and that must be its first context: read through a GPU context (v3.30.11 did), Chrome ends up creating every
+	// view, and that must be its first context: read through a GPU context, Chrome ends up creating every
 	// later 2D canvas of the page on the CPU until reload (the next export took 4× as long) and the bytes read differ
 	// from the live view's. Measured: docs/ux-debt.md, «Velocidad del vídeo de CINE».
 	// The encoder reads a 1:1 copy, never a canvas the pipeline renders into (timelapse.ts, measured in Chrome).

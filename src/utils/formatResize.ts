@@ -6,7 +6,7 @@ import { aspectOf, MAX_COORD, MAX_SIDE, MIN_SIDE, type Rect } from './formatFram
 //   · Corners: the opposite corner stays put.
 //   · Sides: the opposite side stays put; with the ratio kept, the other dimension follows, centred on the frame.
 //   · «move»: the whole frame, same size.
-//   · From the centre (v3.29.1, Shift or Alt held): the centre stays put and the opposite side mirrors the drag.
+//   · From the centre (Shift or Alt held): the centre stays put and the opposite side mirrors the drag.
 // With the ratio kept a preset frame stays its type (A, 16:9…); a free resize turns it into «custom».
 
 export type FrameHandle = 'tl' | 't' | 'tr' | 'r' | 'br' | 'b' | 'bl' | 'l' | 'move';
@@ -40,8 +40,8 @@ export function resizeRect(start: Rect, handle: FrameHandle, dx: number, dy: num
 	let h = movesY ? clampSide(start.h + g * (fy === 1 ? dy : -dy)) : start.h;
 	if (lock) {
 		if (movesX && movesY) {
-			// Corner: the axis that changed the most (growing or shrinking) leads, the other follows. (v3.29.0 took the
-			// larger ratio, so a corner dragged inward along one axis only did not shrink the frame.)
+			// Corner: the axis that changed the most (growing or shrinking) leads, the other follows. (With the
+			// larger ratio, a corner dragged inward along one axis only would not shrink the frame.)
 			const kw = w / start.w, kh = h / start.h;
 			const k = Math.abs(kw - 1) >= Math.abs(kh - 1) ? kw : kh;
 			w = start.w * k; h = start.h * k;

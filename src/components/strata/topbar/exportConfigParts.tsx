@@ -25,7 +25,7 @@ interface ExportPrimaryProps {
 	disabled?: boolean;
 	dark: boolean;
 	onExport: () => void;
-	/** A second action under the main one (v3.31.0, «Grabar toma»): outlined instead of filled. */
+	/** A second action under the main one («Grabar toma»): outlined instead of filled. */
 	secondary?: boolean;
 }
 

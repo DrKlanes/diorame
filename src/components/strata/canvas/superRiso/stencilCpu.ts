@@ -6,7 +6,7 @@ import { oklab, hex2rgb, lin, rng, type RGB } from './inks';
 
 const s2l = (v: number) => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
 const l2s = (x: number) => x <= .0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - .055;
-// The Lab colour of a pixel seen on its source paper, memoised by colour (v3.31.0): the CINEMA video computes the maps on
+// The Lab colour of a pixel seen on its source paper, memoised by colour: the CINEMA video computes the maps on
 // every frame and a drawing has few distinct colours. Same expression, same result to the bit (tests/xeroxMapsMemo.test.ts).
 export const inkLabMemo = (sp: readonly number[]) => {
 	const cache = new Map<number, RGB>(); let lastKey = -1, last: RGB = [0, 0, 0];
@@ -82,7 +82,7 @@ function inkSample(src: HTMLCanvasElement, srcPaper: RGB) {
 
 // Automatic template thresholds: 1D clustering of the «ink» of the whole image (n layers → n + 1 groups). Separates figure
 // and background whatever the background (white, black or coloured paper), as whoever cuts the template would.
-// bg (v3.20.1): the scene's background colour (the one Diorame flattens under the drawing). Its pixels are left out of the
+// bg: the scene's background colour (the one Diorame flattens under the drawing). Its pixels are left out of the
 // histogram, so the thresholds are measured on the drawing alone (in light and dark mode); if less than 5 % would remain,
 // the whole histogram is used.
 const BG_DIST = .04;

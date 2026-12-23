@@ -159,7 +159,7 @@ export function FXPanel() {
 	if (state.isUIHidden) return null;
 
 	const { fxMasterEnabled } = state;
-	// After an engine failure Super Riso shows off for the session while the project keeps its setting (failure.ts, v3.27.6).
+	// After an engine failure Super Riso shows off for the session while the project keeps its setting (failure.ts).
 	const px = superRisoSessionOff ? { ...state.postProcessingEnabled, superRiso: false } : state.postProcessingEnabled;
 	const snap = state.postProcessingSnapshot;
 	const hasSnapshot = snap !== null;

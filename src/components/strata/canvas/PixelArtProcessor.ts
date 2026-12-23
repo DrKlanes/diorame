@@ -10,10 +10,10 @@ let memoFor = '';
 
 /**
  * Quantises the art pixels in place (RGBA, straight alpha, `sw` × `sh`): ordered dither, palette / levels by depth, and
- * the alpha made binary by the same Bayer matrix. Pure: no canvas. v3.31.0: one pass instead of two, pixels that end
+ * the alpha made binary by the same Bayer matrix. Pure: no canvas. One pass: pixels that end
  * transparent are not mapped (their colour never reaches the canvas, which stores premultiplied alpha) and the
- * fixed-palette search is remembered per colour; every opaque pixel gets the bytes it got before
- * (tests/pixelArtQuantize.test.ts keeps the old loop as the reference).
+ * fixed-palette search is remembered per colour. The reference is the plain two-pass loop, kept in
+ * tests/pixelArtQuantize.test.ts: same bytes for every opaque pixel.
  */
 export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, pixelArtDepth: number, pixelArtDither: number, palette: string[]): void {
 	const bayerMatrix4x4 = BAYER_MATRIX_4X4;
@@ -197,7 +197,7 @@ export const processPixelArt = (
 // all afterwards, so it waits for the GPU once and not once per layer (pixelArtBatch.ts).
 
 // willReadFrequently, and it must stay the FIRST context this canvas is asked for: the buffer is read every layer of
-// every frame. Read through a GPU context instead (v3.30.11 did, in the video), Chrome ends up creating every later
+// every frame. Read through a GPU context instead, Chrome ends up creating every later
 // 2D canvas of the page on the CPU until reload — the second video export took 4× the first — and the bytes read are
 // not the live view's (docs/ux-debt.md, «Velocidad del vídeo de CINE»).
 const bufferCtx = (pixelCanvas: HTMLCanvasElement) => pixelCanvas.getContext('2d', { willReadFrequently: true })!;

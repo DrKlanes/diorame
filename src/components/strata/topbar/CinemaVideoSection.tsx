@@ -91,7 +91,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		return () => { alive = false; };
 	}, [sizes, prefs.fps, isSocial, socialSize?.width, socialSize?.height]); // eslint-disable-line react-hooks/exhaustive-deps
 
-	// v3.29.24: the largest choice that will not encode becomes «Máx.», the largest size this browser encodes with this aspect
+	// The largest choice that will not encode becomes «Máx.», the largest size this browser encodes with this aspect
 	// (H.264 caps a frame at ~9.4 Mpx: a 4:5 or 3:2 frame does not fit at 3840); any other that will not encode is disabled.
 	const [maxLong, setMaxLong] = useState<Record<string, number | null>>({});
 	const top = sizes[sizes.length - 1];
@@ -159,7 +159,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const ok = !chosen ? false : chosen.isMax ? true : !isSocial && searching && isTop(chosen) ? undefined : support[key(chosen, prefs.fps)];
 	const seconds = (videoFrameCount(state, prefs.fps, prefs.duration, prefs.loops) / prefs.fps).toLocaleString(language, { maximumFractionDigits: 1 });
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
-	// «Grabar toma» (v3.31.0, canvas/orbitTake.ts): in the Free camera the clip is the artist's take, rendered when it stops.
+	// «Grabar toma» (canvas/orbitTake.ts): in the Free camera the clip is the artist's take, rendered when it stops.
 	const isTake = isOrbitView(state);
 	const recordTake = () => {
 		if (!chosen) return;

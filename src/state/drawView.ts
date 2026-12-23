@@ -17,7 +17,7 @@ export function setDrawingZoom(state: AppState, action: Extract<Action, { type: 
 	};
 }
 
-/** Plana with a frame (v3.29.22, formatGate.ts): keep DRAW's view (`view`) and set Plana's camera, or give the view back. */
+/** Plana with a frame (formatGate.ts): keep DRAW's view (`view`) and set Plana's camera, or give the view back. */
 export function setFlatFrameView(state: AppState, action: Extract<Action, { type: 'SET_FLAT_FRAME_VIEW' }>): AppState {
 	return { ...state, flatFrameView: action.payload.view, flatCamera: null, drawingZoom: action.payload.zoom, drawingPan: action.payload.pan };
 }
@@ -32,9 +32,9 @@ export function leaveFlatFrame(state: AppState): AppState {
 }
 
 export function resetDrawingView(state: AppState): AppState {
-	// With a format frame, "Centrar vista" fits it as seen from the active layer (frameInView, v3.25.28);
+	// With a format frame, "Centrar vista" fits it as seen from the active layer (frameInView);
 	// without one, zoom 1 at the origin as always.
-	// In CINEMA's 3D presets with a frame the canvas IS the frame (formatGate.ts, v3.29.17): viewportSize is the gate, so a
+	// In CINEMA's 3D presets with a frame the canvas IS the frame (formatGate.ts): viewportSize is the gate, so a
 	// fit would shrink the frame it measures. The DRAW view has nothing to reset there: the camera frames the picture.
 	// In Plana the camera goes back to showing the frame exactly as DRAW does.
 	if (formatGateApplies(state)) {

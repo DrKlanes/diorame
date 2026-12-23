@@ -70,7 +70,6 @@ const HANDLE_OF_SIDE: Record<string, keyof GizmoHandles> = {
  * answered cursor-w-resize — a cursor that claims "this scales horizontally" about
  * a handle that scales both axes. Figma, Illustrator and Photoshop all show the
  * diagonal here; it is the correct reading of the affordance, not a convention.
- * Fixed in v3.17.2, found by Moisés on an elongated layer.
  *
  * MID-SIDES keep the (handle − center) angle rounded to 45°: there the vector and
  * the meaning agree — that direction IS the single axis being scaled, landing

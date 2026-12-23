@@ -230,8 +230,7 @@ export const isSignificantTransform = (t: Transform): boolean =>
 	|| (t.scaleY !== undefined && Math.abs(t.scaleY - 1) > 0.001);
 
 /**
- * What a Move-tool pointerdown means for the selection (v3.17.8; out of StrataCanvas's
- * handlePointerDown in v3.26.58, the conditions as they were):
+ * What a Move-tool pointerdown means for the selection:
  *
  *                | inside the box               | outside
  *   selected     | 'drag'                       | 'deselect-on-release'

@@ -64,9 +64,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 	};
 
 	// Enter/Space select the layer, mirroring DiSelectorOption's handleKeyDown. Reachable
-	// at all now that the row is properly focusable (tabIndex/role below) — v3.17.14's
-	// removed onKeyDown was dead code specifically BECAUSE the row could never take focus,
-	// not because activating-by-keyboard was the wrong idea.
+	// because the row is focusable (tabIndex/role below).
 	const handleKeyDown = (e: React.KeyboardEvent) => {
 		if (e.key === 'Enter' || e.key === ' ') {
 			e.preventDefault();

@@ -12,12 +12,12 @@ import { readStoredImage, toStoredImage, type StoredImage } from './storedImage'
 //      (canvas/diorRender.ts — never the public dior-render.js), ONE at a time, in idle time.
 // A result is memoised for the session; only images go to the cache (a failure is retried next session). Each cache entry
 // carries the day it was last used; pruneThumbCacheWhenIdle() trims the cache (utils/thumbCachePrune.ts).
-// The image is stored as bytes since v3.31.42 (utils/storedImage.ts): touching the date rewrote the record with the Blob
+// The image is stored as bytes (utils/storedImage.ts): touching the date rewrote the record with the Blob
 // it had just read, the pattern that makes Safari mix up its Blob files.
 
 export type ThumbResult = { kind: 'ok'; url: string } | { kind: 'empty' } | { kind: 'big' } | { kind: 'read' };
 
-/** What the cache holds per key: the image as bytes since v3.31.42; `blob` before it; a bare Blob before the last-use date. */
+/** What the cache holds per key: the image as bytes; `blob` in older entries; a bare Blob before the last-use date. */
 type CacheValue = { image: StoredImage; used: number } | { blob: Blob; used: number } | Blob;
 
 const usedOf = (v: CacheValue, now: number) => v instanceof Blob ? now : v.used;

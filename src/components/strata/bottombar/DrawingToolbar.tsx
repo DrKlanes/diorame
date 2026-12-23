@@ -110,7 +110,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 			</div>
 			{/* VSep estructural: siempre visible, comunica que la zona derecha es expansible */}
 			<DiVSep dark={dark} />
-			{/* Block 2: Modifier zone — minWidth 222 = 7 mods x 30 + 6 gaps x 2 (Blob, since «Forma perfecta» v3.26.111): the pill keeps one width for every tool */}
+			{/* Block 2: Modifier zone — minWidth 222 = 7 mods x 30 + 6 gaps x 2 (Blob, with «Forma perfecta»): the pill keeps one width for every tool */}
 			<div style={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 222, flexShrink: 0, opacity: isPlaybackLocked ? 0.3 : undefined, pointerEvents: isPlaybackLocked ? 'none' : undefined }}>
 				{hasModifiers && modifiers.map(mod => (
 					<DiActionButton

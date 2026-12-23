@@ -3,7 +3,7 @@ import { en } from '../i18n/dictionaries/en';
 import { es } from '../i18n/dictionaries/es';
 import type { ProjectFileHandle } from './projectFile';
 
-// Gallery «Carpeta» (v3.27.0, Chromium desktop): a folder of .dior chosen once with showDirectoryPicker (readwrite),
+// Gallery «Carpeta» (Chromium desktop): a folder of .dior chosen once with showDirectoryPicker (readwrite),
 // its handle kept in IndexedDB ('diorame-gallery' / 'kv', key 'folder'). On a later visit the permission is 'prompt'
 // again and only a user gesture can ask for it (requestPermission). File operations ported from the local viewer v3:
 // a rename never overwrites, a discard never deletes (it moves into a subfolder the walk skips).

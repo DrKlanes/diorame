@@ -1,4 +1,4 @@
-// Which gallery thumbnails leave the cache (v3.27.0; the cache: utils/galleryThumbs.ts, IndexedDB 'diorame-gallery-thumbs').
+// Which gallery thumbnails leave the cache (the cache: utils/galleryThumbs.ts, IndexedDB 'diorame-gallery-thumbs').
 // Pure, so the rule is tested with fake dates (tests/thumbCachePrune.test.ts). Only that cache: the recents keep their own
 // image in another store and are never touched.
 

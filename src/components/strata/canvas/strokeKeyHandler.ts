@@ -1,4 +1,4 @@
-// The keyboard while a stroke is in flight (v3.26.111, docs/quickshape-investigacion.md §3.2). Listened for on the
+// The keyboard while a stroke is in flight (docs/quickshape-investigacion.md §3.2). Listened for on the
 // document, bubbling (hooks/useStrokeKeys.ts), so it runs BEFORE the window listeners of the app's shortcuts
 // (useKeyboardShortcuts, useSpacePan, the gizmo's Escape) and AFTER the document listeners of modals and popovers.
 //

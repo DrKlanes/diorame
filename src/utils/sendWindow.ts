@@ -1,4 +1,4 @@
-// «Enviar al móvil» in a window of its own (v3.31.57, Moisés): the editor stays free to draw while a small window keeps
+// «Enviar al móvil» in a window of its own (Moisés): the editor stays free to draw while a small window keeps
 // the code and the link working. The viewer packs the drawing, leaves it here (IndexedDB, one entry a window) and opens
 // `/?enviar#<key>~<when>`, which reads it back (send/SendWindow.tsx). The key is not the room: the link that goes to the
 // phones names the room only, so nobody who got it can make a computer serve anything by opening a crafted address.

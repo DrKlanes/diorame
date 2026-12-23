@@ -42,7 +42,7 @@ export function pushHistory(
 // Helper to create a snapshot from current state (hybrid contract — see HistorySnapshot).
 // CALLERS BEWARE: pass POST-change state. An action that restyles/remaps shapes must
 // include its new layerBrushSettings/activePaletteId in the state it snapshots, or the
-// snapshot lies (that stale-pair bug caused the original undo complaints — v3.11.1 era).
+// snapshot lies (the selector and the canvas then drift apart on undo).
 export function createSnapshot(state: AppState): HistorySnapshot {
 	return {
 		shapes: state.shapes,

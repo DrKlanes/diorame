@@ -4,8 +4,8 @@ import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HAN
 // del vídeo de CINE»). Nothing is read from the GPU, so the main thread never waits for it. Only the fixed palettes
 // (depths 4, 6, 8, 12 and 14); any other depth, a browser without WebGL2 or a lost context take the canvas path
 // (processPixelArt). The dither can differ slightly from the canvas path (the alpha is un-premultiplied in the shader,
-// in floats): Moisés compared them and accepted it, and opened WebGL for this FX (13 Dec 2026, v3.31.1; CLAUDE.md, FX rule 5).
-// ON by default everywhere since v3.31.2 (v3.31.1 left WebKit out; on Moisés' iPad Pro it is the path that exports a real
+// in floats): Moisés compared them and accepted it, and opened WebGL for this FX (13 Dec 2026; CLAUDE.md, FX rule 5).
+// ON by default everywhere (WebKit included: on an iPad Pro it is the path that exports a real
 // video: without it the clip came out black). In WebKit texImage2D from a 2D canvas waits for the GPU (REFERENCE.md §14,
 // the Super Riso lesson), so there it costs a wait per layer, but no full-size read-back. ?pixelgl=0 turns it off.
 const ON = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('pixelgl') !== '0';
@@ -94,7 +94,7 @@ export function processPixelArtGl(targetCtx: CanvasRenderingContext2D, w: number
 	}
 	if (!engine || engine.gl.isContextLost()) return false;
 	const { canvas, gl, u, maxSize } = engine;
-	// v3.31.3: a layer the GPU cannot take as a texture (an HQ export of a huge view) would upload nothing and the shader
+	// A layer the GPU cannot take as a texture (an HQ export of a huge view) would upload nothing and the shader
 	// would sample the previous layer's texture: that layer goes through the canvas path instead.
 	if (targetCtx.canvas.width > maxSize || targetCtx.canvas.height > maxSize || sw > maxSize || sh > maxSize) return false;
 	if (canvas.width !== sw || canvas.height !== sh) { canvas.width = sw; canvas.height = sh; }

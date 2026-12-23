@@ -24,7 +24,7 @@ export type PathShapeParams = {
 };
 
 /**
- * Paints one non-text shape of a layer (v3.25.13, out of renderLayerBody.ts verbatim — the caller orchestrates,
+ * Paints one non-text shape of a layer (the caller orchestrates,
  * this module is pure apart from drawing into layerCtx): projects the outline, applies the pixel-art snap, and
  * dispatches to the uniform-line / eraser / tapered-dot / regular-fill painters.
  *
@@ -46,7 +46,7 @@ export function renderPathShape(
 	const { isPixelArt, pSize, S, viewZoom } = params;
 	const currentPoints = points;
 
-	// Path Handling (v3.25.6: no object per point). The projected points live in a pool reused across
+	// Path Handling (no object per point). The projected points live in a pool reused across
 	// shapes and frames; `projectedPoints` holds references to the first n of them. Uniform lines paint
 	// their spine (renderUniformLineShape) and only ever read the outline's length and opacity, so the
 	// outline is not projected for them: opacity is the layer's, the same at every point.

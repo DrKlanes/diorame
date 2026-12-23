@@ -51,7 +51,7 @@ function AppContent() {
   const tourOpen = useTourOpen();
   const { t } = useTranslation();
   const { open: viewerOpen, project: viewerProject, focalLength: viewerFocalLength, address: viewerAddress, times: viewerTimes } = useViewer();
-  // The viewer covers the editor: the live view underneath stops repainting until it closes (idleGuard.ts, v3.31.27).
+  // The viewer covers the editor: the live view underneath stops repainting until it closes (idleGuard.ts).
   useEffect(() => (viewerOpen ? pauseLiveViewWhileCovered() : undefined), [viewerOpen]);
   const galleryOpen = useGalleryOpen();
   // A .dior that takes more than a second to open: the welcome steps aside for the canvas wait.
@@ -146,14 +146,14 @@ function AppContent() {
   }), []);
 
   // Arrastrar un archivo a la ventana = Abrir (mismo cargador, misma validación por contenido). Solo con el welcome o la
-  // galería (v3.27.0, que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).
+  // galería (que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).
   const dropRef = useRef({ exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen });
   dropRef.current = { exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen };
   const { importPictures } = useImageImport();
   useImageAssetsPrune();
   const fileDragging = useFileDrop(
     files => {
-      // Pictures (v3.30.0; several at once and PSD since v3.30.9) come in as layers of the open drawing; anything else is
+      // Pictures (several at once and PSD) come in as layers of the open drawing; anything else is
       // opened as a project (the first file).
       const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f));
       if (pictures.length) {
@@ -245,7 +245,7 @@ function AppContent() {
         dark={state.isDarkMode}
       />
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
-      {/* The diorama viewer over the editor (v3.31.16, from the welcome): it reads no state; closing it brings the welcome back. */}
+      {/* The diorama viewer over the editor (from the welcome): it reads no state; closing it brings the welcome back. */}
       {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer key={viewerTimes} project={viewerProject} focalLength={viewerFocalLength} address={viewerAddress} overEditor busy={openingSlow} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
       <PendingWorkDialog dark={state.isDarkMode} onRestore={handleRestoreAutosave} />
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />

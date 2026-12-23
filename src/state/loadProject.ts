@@ -81,7 +81,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		const result: any = { ...rest };
 		if (brushMode !== undefined) result.brushMode = brushMode;
 		if (brushThickness !== undefined) result.brushThickness = brushThickness;
-		// A file can come from someone else (v3.31.50, utils/safeFields.ts). textMatrix: texts saved before it
+		// A file can come from someone else (utils/safeFields.ts). textMatrix: texts saved before v3.17.56
 		// have none and read their `rotation`; a malformed or degenerate one is dropped, falling back to that same rotation.
 		result.color = safeColor(result.color);
 		result.zIndex = planeOf(result.zIndex);
@@ -101,7 +101,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		? [...new Set(raw.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < safeTotalLayers))] : []);
 	const safeHiddenLayers = layerIndices(action.payload.hiddenLayers);
 	const safeLocked3DLayers = layerIndices(action.payload.locked3DLayers);
-	// Per-layer brush pairs (v3.26.22, an additive field: files without it open as before, with none). A pair
+	// Per-layer brush pairs (an additive field: files without it open as before, with none). A pair
 	// is kept for a layer that exists when it has a positive thickness and a known mode. A layer with strokes
 	// still answers with THEIR pair (resolveLayerBrush): this is what an empty layer keeps of its own.
 	const rawBrushSettings: unknown = action.payload.layerBrushSettings;
@@ -116,7 +116,6 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	// currentLineThickness → brushMode / currentBrushThickness), which every save since then writes.
 	// So a file with the new keys already speaks today's names and only an older one is translated.
 	// Not the v2 meta: files of v2.3.0–v3.20.x have none, and the autosave carries no formatVersion.
-	// (Until v3.26.8 every 'brush' was translated: saving with the brush active reopened with the blob.)
 	const savedWithCurrentToolNames = 'brushMode' in action.payload || 'currentBrushThickness' in action.payload;
 	let rawTool = action.payload.tool;
 	if (!savedWithCurrentToolNames) {
@@ -139,11 +138,11 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	// with its own pair: its strokes' or, when it has none, the one saved for it.
 	// That pair is what is on the canvas, so it is taken as it is, also outside the slider's range (a
 	// resized stroke, D3/D4: stored exact, rounded for display). Only the file's loose tool value is
-	// clamped to the range (v3.17.40 lowered MAX from 100 to 70): it is tool state, not geometry, and the
+	// clamped to the range (older files go up to 100): it is tool state, not geometry, and the
 	// control has to land somewhere sane. Shapes are untouched either way (see constants/brush.ts).
 	const layer0Brush = resolveLayerBrush(safeShapes, 0, loadedLayerBrushSettings[0]);
 	const safeBrushThickness = layer0Brush?.thickness ?? Math.min(Math.max(rawBrushThickness, BRUSH_THICKNESS_MIN), BRUSH_THICKNESS_MAX);
-	// Gaps take the defaults, never the previous project's values (v3.20.11 rule; until v3.26.8 these two fell back to state.*).
+	// Gaps take the defaults, never the previous project's values (state.* would leak them).
 	const safeIsDarkMode = typeof action.payload.isDarkMode === 'boolean' ? action.payload.isDarkMode : initialState.isDarkMode;
 	const safeCinematicType = (typeof action.payload.cinematicType === 'string' && ['flat', 'forward', 'spiral', 'yoyo', 'pulse', 'twist', 'arc', 'crane', 'truck', 'orbit', 'zoom', 'storytelling'].includes(action.payload.cinematicType))
 		? action.payload.cinematicType as CinematicType : CINEMA_VIEW_DEFAULTS.cinematicType;
@@ -164,7 +163,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	const safePaletteApplyToAllSnapshot = (action.payload.paletteApplyToAllSnapshot &&
 		typeof action.payload.paletteApplyToAllSnapshot === 'object')
 		? action.payload.paletteApplyToAllSnapshot : null;
-	// Pre-v3.17.26 .dior files carry no pointOfInterest at all — the field is new.
+	// Pre-v3.17.26 .dior files carry no pointOfInterest at all.
 	// undefined must resolve to null (no CINEMA framing point), never leak a partial
 	// or malformed object through: the CINEMA render path reads poi.x/y/z unchecked.
 	const rawPoi: any = action.payload.pointOfInterest;
@@ -236,7 +235,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		orbitView: sanitizeOrbitView(action.payload.orbitView),
 		// Absent or malformed → no frame; never the previous project's.
 		format: sanitizeFormat(action.payload.format),
-		// CINEMA's frame (v3.30.7; a project opens in DRAW). A file from before (no `cinemaFormat`) had one frame for both
+		// CINEMA's frame (a project opens in DRAW). An older file (no `cinemaFormat`) had one frame for both
 		// modes: CINEMA starts with a copy of it, as it looked when saved, and from then on each mode keeps its own.
 		otherFormat: sanitizeFormat('cinemaFormat' in action.payload ? action.payload.cinemaFormat : action.payload.format),
 		images: loadedImages,

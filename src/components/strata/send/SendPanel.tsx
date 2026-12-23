@@ -1,5 +1,5 @@
 // «Enviar al móvil» over the diorama viewer: the drawing packed as it was when the panel opened, and the card
-// (SendCard.tsx) in a dialog. Since v3.31.57 a computer sends from a window of its own (utils/sendWindow.ts); this panel
+// (SendCard.tsx) in a dialog. A computer sends from a window of its own (utils/sendWindow.ts); this panel
 // stays for touch screens, where a page that is not in front stops sending, and for when that window cannot open.
 import { useEffect, useState } from 'react';
 import { T } from '../../../design-system/tokens';

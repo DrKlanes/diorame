@@ -24,9 +24,9 @@ export type ParcelMeta = {
 	raw: number;
 	/** The lens the computer is looking through, so the phone opens on the same one. */
 	focalMm: number | null;
-	/** And the framing, when it is not the one the drawing opens with (v3.31.51; absent in a parcel from before). */
+	/** And the framing, when it is not the one the drawing opens with (absent in a parcel from an older version). */
 	framing?: SentFraming | null;
-	/** And what it takes to the table (v3.32.2; absent in a parcel from before). */
+	/** And what it takes to the table (absent in a parcel from an older version). */
 	table?: TablePick | null;
 };
 export type Parcel = { bytes: Uint8Array<ArrayBuffer>; meta: ParcelMeta };
@@ -78,7 +78,7 @@ export async function unpackDior(bytes: unknown, meta: unknown): Promise<Unpacke
 }
 
 /** The link of the QR code: the viewer's page, asked to receive. `conexion` is what keeps it off the service worker's
- *  precached shell (vite.config.ts, navigateFallbackDenylist: it has matched since v3.31.47): the phone always runs the
+ *  precached shell (vite.config.ts, navigateFallbackDenylist): the phone always runs the
  *  published version, never one it kept from an earlier visit. The room goes after the #: it never leaves the browser.
  *  `table`: to be put on a table on landing (utils/tableLaunch.ts reads it). */
 export const receiveLinkUrl = (origin: string, pathname: string, room: string, table = false) => `${origin}${pathname}?ver&conexion=recibir${table ? '&mesa' : ''}#${room}`;

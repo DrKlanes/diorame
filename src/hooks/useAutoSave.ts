@@ -82,11 +82,11 @@ export function useAutoSave() {
 		// The last session's drawing is still in there, and the welcome is asking about it.
 		if (getPendingWork() && currentState.isWelcomeModalOpen) return;
 
-		// One list of fields for the .dior and the autosave (utils/diorPayload.ts, v3.26.19).
+		// One list of fields for the .dior and the autosave (utils/diorPayload.ts).
 		const data = buildAutosaveData(currentState);
 
 		try {
-			// Pictures under their own keys, each written once (utils/autosaveImages.ts, v3.30.5).
+			// Pictures under their own keys, each written once (utils/autosaveImages.ts).
 			await writeAutosave(AUTOSAVE_KEY, data);
 			lastWrittenRef.current = currentState;
 			failuresRef.current = 0;

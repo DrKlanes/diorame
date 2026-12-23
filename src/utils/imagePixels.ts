@@ -103,7 +103,7 @@ export type CutOptions = {
 };
 
 /**
- * Background removal, no AI (v3.30.0; options v3.30.2). A flood fill from the edge clears what is within the tolerance
+ * Background removal, no AI. A flood fill from the edge clears what is within the tolerance
  * of the background colour (with `holes`, from every pixel of the background colour too). Between half and all of the
  * tolerance, alpha ramps down and the colour is un-mixed from the background, so antialiased edges keep no halo. Then
  * loose specks (8-connected groups of visible pixels under `crumbs` px) are cleared: the crumbs a scan leaves behind.

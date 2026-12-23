@@ -33,7 +33,7 @@ async function partsOf(project: DiorProject, wantsGrunge: boolean, isCurrent: ()
 
 async function tableUsdz(project: DiorProject, pick: TablePick, isCurrent: () => boolean): Promise<Blob> {
 	const { scene, files } = await partsOf(project, pick.grunge, isCurrent), { motes } = fxOf(project);
-	// The spacing control goes with the marks (Moisés, v3.32.3): without them, the drawing alone, as far apart as was chosen.
+	// The spacing control goes with the marks (Moisés): without them, the drawing alone, as far apart as was chosen.
 	const buttons = pick.marks && scene.layers.length > 1;
 	const stamp = pick.marks ? await stampPicture() : null, l = layoutOf(scene, TABLE_SIDE, buttons ? TABLE_DEPTH : TABLE_DEPTH * SPREADS[pick.spread]);
 	return buildUsdz(pick.grunge ? files : files.map(f => ({ ...f, dirt: [] })), l, {

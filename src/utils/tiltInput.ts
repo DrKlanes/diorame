@@ -1,4 +1,4 @@
-// Phone viewer spike (v3.31.6, ?tilt=1): the motion sensor. deviceorientation is the one API every phone browser has;
+// Phone viewer spike (?tilt=1): the motion sensor. deviceorientation is the one API every phone browser has;
 // iOS (and Chrome since 152) want DeviceOrientationEvent.requestPermission() called inside a tap, before any await.
 // Out comes the eye: where the viewer is relative to the screen's normal, −1…1 per screen axis (y down).
 import { createOneEuro } from './oneEuroFilter';
@@ -32,7 +32,7 @@ const DEG = 180 / Math.PI;
 /**
  * How far the picture is turned from the device's own «up», in degrees. window.orientation first: Safari on an iPad
  * held sideways reports screen.orientation.angle 0 with type landscape-primary while window.orientation says 90
- * (Moisés' iPad, v3.31.9: the axes were right only after turning them 90° by hand). Where both exist and work
+ * (seen on an iPad). Where both exist and work
  * (Chrome on Android) they agree.
  */
 export function screenAngleFrom(legacy: unknown, angle: unknown): number {

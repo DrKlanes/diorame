@@ -96,7 +96,7 @@ export function offerDior(roomId: string, parcel: Parcel, onState: (state: Offer
 	};
 }
 
-/** Why nobody came, for the count of failures and, since v3.31.59, for the message. `nat`: the phone was
+/** Why nobody came, for the count of failures and for the message. `nat`: the phone was
  *  introduced to another device (the computer, or another phone with the same code) and they could not connect, the case only a TURN server would fix (Trystero's `peer-connect-failed`). `relays`: no relay
  *  ever answered. `nobody`: neither of those; the computer's panel closed, most of the times. Trystero takes 23 s to say
  *  `peer-connect-failed` [checked in core 0.27.0]: an introduction that comes late in the wait is counted as `nobody`. */

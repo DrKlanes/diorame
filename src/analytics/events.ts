@@ -53,8 +53,8 @@ export type DioramEventMap = {
 	/**
 	 * Visor de diorama. opened: se abrió, y con qué. `scene` es un enumerado de la app, nunca el
 	 * nombre de un archivo: 'editor' (el dibujo en curso, botón «Diorama»), 'example' (la escena de ejemplo:
-	 * ?ver=1, pantalla de móvil, bienvenida), 'shared' (un .dior compartido a la app instalada, v3.31.45), 'sent' (la
-	 * página abierta desde el código de «Enviar al móvil», v3.31.49) o el nombre de
+	 * ?ver=1, pantalla de móvil, bienvenida), 'shared' (un .dior compartido a la app instalada), 'sent' (la
+	 * página abierta desde el código de «Enviar al móvil») o el nombre de
 	 * una escena de constants/viewerScenes.ts (?ver=<nombre>).
 	 * motion: cómo acabó pulsar «Activar movimiento», una vez por pulsación: `granted` (llegó la primera lectura
 	 * del sensor), `denied`, `nodata` (permiso dado y el sensor no envía nada) o `unsupported`.
@@ -62,7 +62,7 @@ export type DioramEventMap = {
 	viewer_opened: { scene: string };
 	viewer_motion: { status: 'granted' | 'denied' | 'nodata' | 'unsupported' };
 	/**
-	 * «Enviar al móvil» (v3.31.50; hasta v3.31.49, `viewer_received`), en el dispositivo que recibe, uno por intento.
+	 * «Enviar al móvil» (antes, `viewer_received`), en el dispositivo que recibe, uno por intento.
 	 * Responde a dos preguntas: cuánto se falla sin un servidor TURN y si los relés públicos se han caído.
 	 * ok: el dibujo llegó entero. timeout: no se encontró al que envía; `cause` = `nat` (los relés los presentaron y no
 	 * pudieron conectarse: lo que arreglaría un TURN), `relays` (no respondió ningún relé) o `nobody` (ninguna de las dos:

@@ -154,7 +154,7 @@ export function frameOf(project: DiorProject): { width: number; height: number; 
 const seeded = seededRandom;
 
 /** The drawing (no Super Riso, no UI) with the project's background: `view` (frameOf coordinates, null = all) at width px.
- *  The ink texture has a fixed seed of its own since v3.28.5 (seed 1, canvasUtils.createInkTexture): the same in every
+ *  The ink texture has a fixed seed of its own (seed 1, canvasUtils.createInkTexture): the same in every
  *  call, with or without `seed`, and the same as in Diorame's live view and exports. `seed` (Super Riso Lab v23.36, L-7)
  *  still seeds Math.random around the synchronous draw for anything else that may read it, restored at once. */
 export async function renderDior(project: DiorProject, { width, view, seed }: { width: number; view?: DiorView | null; seed?: number }): Promise<HTMLCanvasElement> {

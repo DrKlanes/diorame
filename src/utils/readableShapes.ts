@@ -1,5 +1,5 @@
 // Which shapes of a file can be drawn. Pure, no imports: LOAD_PROJECT (state/loadProject.ts) and the load worker
-// (utils/diorLoadCore.ts) count with the same rule. Lived in state/loadProject.ts until v3.27.4.
+// (utils/diorLoadCore.ts) count with the same rule.
 
 // Far past anything that can be drawn (a canvas paints in float32): a coordinate beyond this is damage.
 const FAR = 1e7;

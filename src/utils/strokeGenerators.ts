@@ -216,13 +216,13 @@ const _inkSmoothPass = (pts: {x:number,y:number}[], w: number) => {
 };
 
 // The seed a stroke's noise is drawn with when it carries none of its own: a hash of its coordinates.
-// A stroke stores it (Shape.inkSeed, v3.26.22) so that moving, flipping or resizing it and then
+// A stroke stores it (Shape.inkSeed) so that moving, flipping or resizing it and then
 // re-styling it gives the same pattern, not a new one.
 export const inkSeedFor = (points: {x:number,y:number}[]): number => _spineSeed(points);
 
 export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean): {x:number,y:number}[] => {
 	if (points.length < 2) return points;
-	// A stroke flipped after it was drawn (Shape.inkMirrored, v3.26.22). The noise is laid along the line's
+	// A stroke flipped after it was drawn (Shape.inkMirrored). The noise is laid along the line's
 	// normal, and a mirror turns the normal over: the same seed on the flipped spine would put the wobble and
 	// the edge bumps on the other side. So it is drawn as the mirror image of its own mirror.
 	if (mirrored) {

@@ -34,7 +34,7 @@ const Receiver = lazy<ComponentType<ReceiverProps>>(() => import('./ReceiveDior'
 
 /** The computer's side: the QR code and how the sending goes. */
 export const SendPanel = (props: PanelProps) => <Suspense fallback={null}><Panel {...props} /></Suspense>;
-/** The card alone, for the window that sends on its own (SendWindow.tsx, v3.31.57). */
+/** The card alone, for the window that sends on its own (SendWindow.tsx). */
 export const SendCard = (props: SendCardProps) => <Suspense fallback={null}><Card {...props} /></Suspense>;
 /** The phone's side: waits for the drawing and hands it over. */
 export const ReceiveDior = (props: ReceiverProps) => <Suspense fallback={null}><Receiver {...props} /></Suspense>;

@@ -1,5 +1,5 @@
 // What a drawing takes to the table, on or off: the viewer's three moving effects, and what lies under the drawing.
-// How far apart its layers stand goes with it since v3.32.4. Chosen in the viewer's «Effects» or on the card before the camera, and sent along by «Ponerlo en la mesa» from a computer.
+// How far apart its layers stand goes with it. Chosen in the viewer's «Effects» or on the card before the camera, and sent along by «Ponerlo en la mesa» from a computer.
 
 /** How far apart the layers can stand, times what the table's own depth is (TABLE_DEPTH): the four of the control on the table. */
 export const SPREADS = [0.35, 1, 2, 3.2] as const;

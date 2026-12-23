@@ -23,7 +23,7 @@ export type CinemaVideoRequest = {
 	long: number; fps: number; duration: number; loops: number; start: VideoStart; framing: VideoFraming; quality: VideoQuality;
 	/** Pixel art: the clip is the view (or the frame) × this whole factor, not `long`. */
 	pixelFactor?: number;
-	/** «Grabar toma» (v3.31.0, orbitTake.ts): the artist's take; the clip lasts the take. */
+	/** «Grabar toma» (orbitTake.ts): the artist's take; the clip lasts the take. */
 	take?: OrbitTake;
 };
 

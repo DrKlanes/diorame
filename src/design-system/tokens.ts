@@ -143,7 +143,7 @@ export const Z_INDEX = {
 	onboarding:    800,
 	toast:         900,
 	popover:       950,
-	viewer:        990,   // the diorama viewer (v3.32.7; it was 10000): over the editor and its popovers, under the questions and the drop hint
+	viewer:        990,   // the diorama viewer: over the editor and its popovers, under the questions and the drop hint
 	modalBackdrop: 999,
 	modal:        1000,
 } as const;

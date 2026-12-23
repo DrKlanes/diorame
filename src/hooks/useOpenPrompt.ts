@@ -20,7 +20,7 @@ export function getOpenPrompt() { return pending; }
 export function setAfterSave(fn: (() => void) | null): void { afterSave = fn; }
 export function takeAfterSave(): (() => void) | null { const fn = afterSave; afterSave = null; return fn; }
 
-// A validated load that needs the user's answer. Never a second dialog (v3.27.1, repeated OS launches): with «Save
+// A validated load that needs the user's answer. Never a second dialog (repeated OS launches): with «Save
 // first» already under way, the newer file takes the older one's place after the save; otherwise it takes its place in
 // the one «Cambios sin guardar», and a save question left open gives way to it.
 export function askBeforeOpening(apply: () => void): void {

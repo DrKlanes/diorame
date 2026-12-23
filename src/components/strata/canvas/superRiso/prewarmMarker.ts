@@ -1,4 +1,4 @@
-// Super Riso — Fotocopia's marker compiled ahead, in the background (v3.29.3). Fotocopia's default style is the marker (zine), and its
+// Super Riso — Fotocopia's marker compiled ahead, in the background. Fotocopia's default style is the marker (zine), and its
 // colour program FS_XCOLOR_M is ~5.5 s of compile, cold, on Direct3D (measured alone; the other six of the medium add ~0.5 s): the
 // first switch to Fotocopia in a browser showed the canvas wait for ~5.7 s. Nothing in the image changes: same sources, same VS, same
 // programs; this only hands them to the cache warmer (shaderCache.ts) EARLIER. When the user then picks Fotocopia, Engine.ready()
@@ -10,7 +10,7 @@
 // no frame gap over 50 ms in DRAW while it compiles, and none added in Riso.
 // Desktop only: on a touch device (iPad) the cost of a background compile while drawing is not measured [POR CONFIRMAR]; it keeps
 // compiling when Fotocopia is picked, as before. And only where WebGL2 has KHR_parallel_shader_compile: without it the worker's
-// LINK_STATUS waits, and in Chrome that wait held every frame of the page (v3.27.5). The watercolour (~1 s) is not warmed ahead.
+// LINK_STATUS waits, and in Chrome that wait held every frame of the page. The watercolour (~1 s) is not warmed ahead.
 
 import { VS } from './shadersCommon';
 import { FS_PREP, FS_BLUR } from './shadersSeparation';

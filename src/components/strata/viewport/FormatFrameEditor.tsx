@@ -25,8 +25,8 @@ interface Props {
 /**
  * «Ajustar con tiradores»: DOM handles over the Formato frame, the frame itself still drawn by the canvas
  * (drawFormatFrame). Corners and sides resize it, the centre disc moves it. The ratio is kept by default; the lock in
- * the bar is the only ratio control. Shift or Alt held during a drag resizes from the centre (v3.29.1; until v3.29.0
- * Shift inverted the lock). The centre toggle in the bar makes from-the-centre the default, for touch without
+ * the bar is the only ratio control. Shift or Alt held during a drag resizes from the centre.
+ * The centre toggle in the bar makes from-the-centre the default, for touch without
  * a keyboard; Shift or Alt then invert it for that drag. Each drag previews with SET_FORMAT and ends with ONE
  * COMMIT_FORMAT_EDIT (an undo step). Only the handles take pointer events: drawing, pinch, pan and wheel zoom keep
  * reaching the canvas, which is not touched. Keyboard: Tab to a handle, arrows nudge 1 px (Shift: 10 px; Alt: from
@@ -67,7 +67,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 	if (!format || !canvas) return null;
 
 	// The frame on screen: the same projection as drawFormatFrame (frameInView, then zoom and pan from the canvas centre).
-	// In the 3D presets the canvas is the gate itself: the frame is placed from the stage's centre (v3.29.17, formatGate.ts).
+	// In the 3D presets the canvas is the gate itself: the frame is placed from the stage's centre (formatGate.ts).
 	const cr = (formatGateApplies(state) ? gateStage() : null) ?? canvas.getBoundingClientRect();
 	const cameraZ = state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z;
 	const fv = frameViewOf(state); // DRAW's view; in Plana the one it keeps
@@ -170,7 +170,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 				);
 			})}
 			{anchor && (
-				// v3.29.25: from a button on the right half of the screen (CINE's frame button), the bar grows to the left; it left the screen on iPad.
+				// From a button on the right half of the screen (CINE's frame button), the bar grows to the left; it left the screen on iPad.
 				<div style={{ position: 'fixed', ...(anchor.left + anchor.width / 2 > window.innerWidth / 2 ? { right: window.innerWidth - anchor.right - 5 } : { left: anchor.left - 5 }), bottom: window.innerHeight - anchor.top + 11, zIndex: Z_INDEX.formatBar }}>
 					<DiPill dark={dark} padding="5px" gap={2}>
 						<DiActionButton

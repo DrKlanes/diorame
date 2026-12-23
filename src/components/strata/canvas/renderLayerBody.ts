@@ -283,7 +283,7 @@ export function renderLayer(
 		}
 
 		// Imported picture: its corners projected like any point, painted in shape order; under a lens it bends
-		// with the strokes (a mesh through the same projection, v3.30.1).
+		// with the strokes (a mesh through the same projection).
 		if (shape.type === 'image') {
 			if (renderImageShape(layerCtx, shape, currentPoints.map(p => transformPoint(p.x, p.y)), currentState.images, wiggleX, wiggleY, { world: currentPoints, project: transformPoint })) hasContent = true;
 			return;

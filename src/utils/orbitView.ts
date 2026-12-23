@@ -47,7 +47,7 @@ export function orbitPivotShift(cam: { x: number; y: number }, poi: { x: number;
 
 /**
  * The part of the scene CINEMA showed: its size, and its centre from the stage's, in logical px (= projection units).
- * v3.31.41: `live`, saved with CINEMA on screen (not while drawing); `seen`, saved in «Plana», the rectangle of the
+ * `live`, saved with CINEMA on screen (not while drawing); `seen`, saved in «Plana», the rectangle of the
  * drawing its camera showed there, in the frame's plane.
  */
 export type CinemaWindow = { w: number; h: number; x: number; y: number; live?: boolean; seen?: Rect | null };

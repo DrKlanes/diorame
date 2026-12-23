@@ -26,7 +26,7 @@ interface FlatCaptureSectionProps {
 }
 
 /**
- * The «Captura» block of the export popover in the flat front view (CINEMA «Plana», v3.26.75;
+ * The «Captura» block of the export popover in the flat front view (CINEMA «Plana»;
  * docs/flat-view-proposal.md §3): DRAW's framings Formato (the frame at a preset size, when there is one) and Vista
  * (the screen, ×1 / HQ), with the FX, always on the paper — no background choice. «Dibujo completo» and «Capas (ZIP)»
  * stay in DRAW. Sizes are remembered under the same key as DRAW's, as `flat:<framing>`.

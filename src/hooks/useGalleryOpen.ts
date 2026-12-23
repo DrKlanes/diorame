@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ProjectFileHandle } from '../utils/projectFile';
 
-// Whether the gallery panel (components/strata/gallery/GalleryPanel.tsx, v3.27.0) is open. Shared like useOpenPrompt:
+// Whether the gallery panel (components/strata/gallery/GalleryPanel.tsx) is open. Shared like useOpenPrompt:
 // the Open button (DocumentPill) and Ctrl/Cmd+O (useKeyboardShortcuts) open it; the panel is mounted once (ControlsV2).
 let open = false;
 const listeners = new Set<() => void>();
@@ -51,7 +51,7 @@ export function showLaunchedFiles(files: readonly OpenedFile[]): void {
 	listeners.forEach(l => l());
 }
 
-/** A file arriving from outside the gallery (drop, OS launch, v3.27.0): the gallery closes, as if that file had been
+/** A file arriving from outside the gallery (drop, OS launch): the gallery closes, as if that file had been
  *  chosen on a card, and the file goes to the loader. The welcome hidden under it closes through the loader's onLoaded. */
 export function openFromOutside(load: () => void): void {
 	setGalleryOpen(false);

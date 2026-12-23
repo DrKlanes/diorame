@@ -7,7 +7,7 @@ export type ImageMesh = { world: readonly Point[]; project: Project };
 
 /** Cells per side of the mesh a distorted picture is drawn with (2 triangles each): one per MESH_CELL px of its
  *  on-screen diagonal, between MESH_MIN and MESH_MAX. The lens is smooth, so ~80 px chords follow it within a pixel. */
-// MESH_MAX 24 → 12 in v3.30.5: half the cost with six 2048 px pictures under the strongest lens, no visible change.
+// MESH_MAX 12, not 24: half the cost with six 2048 px pictures under the strongest lens, no visible change.
 const MESH_CELL = 80, MESH_MIN = 4, MESH_MAX = 12;
 /** Largest chord error (px) the mesh may leave: a stronger bend gets more cells even on a small picture. */
 const CHORD_TOLERANCE = 0.3;
@@ -20,7 +20,7 @@ const RING = 4;
  * Paints an imported picture from its four projected corners (TL, TR, BR, BL). A layer's projection is affine
  * (scale, rotation, offset), so the picture is one drawImage under the matrix fitted to the corners: their mean edges,
  * exact for a parallelogram. When the projection bends (lens distortion in CINEMA and Plana: each point pushed by its
- * distance to the lens centre) and `mesh` is given, the picture is drawn as a grid of triangles (4–12 cells a side since v3.30.5, by its size on screen and how much it bends; v3.30.2: halved copies when it is drawn small; v3.30.10: each screen pixel painted by exactly one triangle) whose
+ * distance to the lens centre) and `mesh` is given, the picture is drawn as a grid of triangles (4–12 cells a side, by its size on screen and how much it bends; from halved copies when it is drawn small; each screen pixel painted by exactly one triangle) whose
  * vertices go through the same projection as the strokes, so it curves with them. Erasers, draw inside /
  * behind and the ink texture act on it through the layer canvas, like on any shape.
  *

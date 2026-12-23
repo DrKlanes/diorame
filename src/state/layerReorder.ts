@@ -200,7 +200,7 @@ export function duplicateLayer(state: AppState, action: Extract<Action, { type: 
 
 	// Clone shapes from source layer
 	const sourceShapes = state.shapes.filter(s => s.zIndex === sourceZ);
-	// The copy is new content: it is created now (t = duplication time, v3.25.16).
+	// The copy is new content: it is created now (t = duplication time).
 	const duplicatedAt = Date.now();
 	const clonedShapes = sourceShapes.map(s => ({
 		...s,

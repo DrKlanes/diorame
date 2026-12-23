@@ -1,4 +1,4 @@
-// QuickShape recognizer (v3.26.110, docs/quickshape-investigacion.md §6). Pure: the samples of a stroke in
+// QuickShape recognizer (docs/quickshape-investigacion.md §6). Pure: the samples of a stroke in
 // world units in, a straight line / rectangle / ellipse (or null) out, and the clean geometry the shape is
 // committed with. No refs, no DOM. When nothing passes its fit check the answer is null and the stroke
 // stays as it was drawn: better not to recognize than to recognize wrong.
@@ -361,7 +361,7 @@ export const adjustQuickShape = (shape: QuickShape, grab: XY, pointer: XY): Quic
 };
 
 /**
- * The perfect form of a shape (v3.26.111: Shift held, or the «Forma perfecta» switch): a rectangle becomes a
+ * The perfect form of a shape (Shift held, or the «Forma perfecta» switch): a rectangle becomes a
  * square, an ellipse a circle, a line is laid on the nearest multiple of 15°. Centre, rotation and size are kept —
  * the side / radius is the mean of the two — and a line keeps its start and its length. Applied on top of the
  * adjustment, never stored: releasing Shift gives the free shape back as it is now.

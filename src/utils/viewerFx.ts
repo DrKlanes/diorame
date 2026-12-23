@@ -39,7 +39,7 @@ export function viewerFxPickOf(state: FxSource): ViewerFxPick {
 const movingOf = (p: TablePick): ViewerFxPick => ({ grunge: p.grunge, particles: p.particles, wiggle: p.wiggle, vignette: false });
 
 /** The FX a drawing opens with. `guest`: on a phone or a tablet, not from its own editor (a link, a file, the example): the
- *  three that move or weather it, whatever the drawing has on (v3.31.56, Moisés: it catches the eye). `calm`: the system asks
+ *  three that move or weather it, whatever the drawing has on (Moisés: it catches the eye). `calm`: the system asks
  *  for less motion. The vignette always opens off. `sent`: what a computer chose for the table: the
  *  viewer is its preview. `left`: how this drawing was left here before the page was reloaded: as it was, whatever else. */
 export const viewerFxToOpen = (own: ViewerFxPick | null, on: { guest: boolean; calm: boolean; sent?: TablePick | null; left?: TablePick | null }): ViewerFxPick =>

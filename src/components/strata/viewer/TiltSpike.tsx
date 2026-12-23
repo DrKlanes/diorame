@@ -122,7 +122,7 @@ export default function TiltSpike() {
 		// Tilting far makes Android turn the screen, which re-lays the scene mid-gesture. Chrome only locks the
 		// orientation in full screen; where either is missing (iPhone) the page stays as it is.
 		// Not on iPhone / iPad: Safari cannot lock the orientation, and going full screen there hid the permission
-		// dialog (the request stayed pending until leaving full screen; Moisés' iPad, v3.31.8).
+		// dialog (the request stayed pending until leaving full screen; Moisés' iPad).
 		const type = window.screen.orientation?.type;
 		const lockTo = (window.screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock;
 		const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

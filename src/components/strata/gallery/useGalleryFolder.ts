@@ -7,7 +7,7 @@ import {
 	type DirHandle, type FolderEntry,
 } from '../../../utils/galleryFolder';
 
-// The «Carpeta» tab's state (gallery, v3.27.0). Kept between openings of the panel for the session: the cards are there
+// The «Carpeta» tab's state (gallery). Kept between openings of the panel for the session: the cards are there
 // at once and the walk refreshes them behind.
 export type FolderStatus = 'idle' | 'prompt' | 'loading' | 'ready';
 export type FolderState = { status: FolderStatus; dir: DirHandle | null; name: string; entries: FolderEntry[]; readOnly: boolean };

@@ -6,7 +6,7 @@ import { dataUrlToBlob } from './dataUrl';
 // never upscaled: only a larger one is brought down to THUMB_MAX.
 
 export const THUMB_MAX = 400;
-// Largest .dior the app opens (and the gallery reads): 50 MB until v3.30.9, 150 MB since, as ten imported pictures can
+// Largest .dior the app opens (and the gallery reads): ten imported pictures can
 // pass 50 MB on their own (a photo is ~5 MB as base64 PNG). The file is read and parsed off the main thread.
 export const GALLERY_MAX_BYTES = 150 * 1024 * 1024;
 

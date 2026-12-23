@@ -20,7 +20,7 @@ export function TimelapseProgressV2({ open, dark }: TimelapseProgressV2Props) {
 	const progress = useSyncExternalStore(timelapseProgress.subscribe, timelapseProgress.get);
 	const done = progress?.done ?? 0;
 	const total = progress?.total ?? 0;
-	// v3.25.20: bar and time left from the engine's work model (shapes rendered), not from the frame count.
+	// Bar and time left from the engine's work model (shapes rendered), not from the frame count.
 	const pct = Math.floor((progress?.fraction ?? 0) * 100);
 	const leftS = progress?.etaMs != null && done < total ? Math.max(1, Math.ceil(progress.etaMs / 1000)) : null;
 	const muted = dk(dark, T.muted, T.textDarkMuted) as string;

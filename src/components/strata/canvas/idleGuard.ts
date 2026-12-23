@@ -15,10 +15,10 @@ import { timelapseProgress } from './timelapseProgress';
  *   - any input happened (pointer, touch, wheel, key): the live stroke and the Move preview live in refs;
  *   - the live stroke grew, or a drawing gesture is on;
  *   - the page came back (visibilitychange, pageshow) or the 2D context was restored;
- * and always while exporting (except the timelapse, v3.25.19), while the flipbook plays, and in CINEMA.
- * v3.31.0 (GO Moisés): while the CINEMA video renders (progress kind `video`, set once the export has begun its
+ * and always while exporting (except the timelapse), while the flipbook plays, and in CINEMA.
+ * While the CINEMA video renders (progress kind `video`, set once the export has begun its
  * frames) nothing repaints, in CINEMA too: the video renders off the loop into its own canvases and the live view
- * only competed with it. The view resumes on its own when the progress ends.
+ * would only compete with it. The view resumes on its own when the progress ends.
  * The grace keeps painting ~500 ms past the last change, so nothing is cut mid-transition, and a change newer
  * than the last painted tick always paints at least once (frames slower than the grace included).
  *
@@ -39,7 +39,7 @@ export function pauseLiveViewForEncode(): () => void {
 	let done = false;
 	return () => { if (!done) { done = true; pngEncodes--; } };
 }
-// The diorama viewer over the editor (v3.31.27, Moisés: the viewer «parece estar afectada por la carga de cinema»). The
+// The diorama viewer over the editor (Moisés: the viewer «parece estar afectada por la carga de cinema»). The
 // viewer covers the whole screen with its own canvas; underneath, CINEMA kept repainting every tick, FX and all, and
 // the two fought for the GPU. Nothing repaints while it is open; the view resumes by itself when it closes.
 let covers = 0;
@@ -109,10 +109,10 @@ export function createIdleGuard() {
 				: '';
 			prev = snap;
 			if (changed) { lastChange = now; wake = changed; }
-			// Exporting repaints every tick (the MP4 of DRAW records this live canvas) — except the timelapse (v3.25.19,
-			// GO Moisés): it renders off the loop into its own canvases, so the live canvas stays idle while it encodes
+			// Exporting repaints every tick (the MP4 of DRAW records this live canvas) — except the timelapse:
+			// it renders off the loop into its own canvases, so the live canvas stays idle while it encodes
 			// (one repaint on REQUEST_EXPORT and one on FINISH_EXPORT, both state changes).
-			// The CINEMA video (v3.31.0, GO Moisés): same reason as the timelapse, and the live view stays frozen even in CINEMA.
+			// The CINEMA video: same reason as the timelapse, and the live view stays frozen even in CINEMA.
 			if (timelapseProgress.get()?.kind === 'video') { renderStats.reason = 'video'; return false; }
 			if (pngEncodes > 0) { renderStats.reason = 'png'; return false; }
 			if (covers > 0) { renderStats.reason = 'covered'; return false; }

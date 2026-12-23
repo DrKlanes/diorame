@@ -7,13 +7,13 @@ import type { AppState } from '../types/strataTypes';
 type Size = { w: number; h: number };
 
 /**
- * Formato in CINEMA's 3D presets (v3.29.10; the frame where DRAW draws it since v3.29.17): the style that places the canvas
- * container on the format gate, or undefined (the container keeps `inset-0`, exactly as before). The stage is the
+ * Formato in CINEMA's 3D presets (the frame where DRAW draws it): the style that places the canvas
+ * container on the format gate, or undefined (the container keeps `inset-0`). The stage is the
  * container's parent, measured here: the canvas itself cannot be the reference, it is what the gate resizes (ControlsV2's
  * viewportSize follows it).
- * v3.29.19: each time the gate starts to apply in a 3D preset with the frame not whole on the stage — DRAW zoomed in on a
+ * Each time the gate starts to apply in a 3D preset with the frame not whole on the stage — DRAW zoomed in on a
  * detail, or panned away — the DRAW view is fitted to it first (`gateStageFit`).
- * v3.29.22, Plana: entering it with a frame keeps DRAW's view (fitted the same way) and starts Plana's own camera on the
+ * Plana: entering it with a frame keeps DRAW's view (fitted the same way) and starts Plana's own camera on the
  * same picture; the frame then stays put while the camera moves. If the frame itself moves or changes size there, the
  * camera follows so the drawing stays where it is on screen. Without a frame, DRAW's view comes back. Plana's camera is
  * remembered for the session: going to DRAW and back finds the same framing.

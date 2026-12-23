@@ -122,7 +122,7 @@ export const applyGlow = (
 	offCtx.restore();
 };
 
-// applyDoFBlur: canvas/dofBlur.ts since v3.30.4 (with the edges clamped).
+// applyDoFBlur: canvas/dofBlur.ts (with the edges clamped).
 
 // ─── Final composition effects (called after the layer loop) ─────────────────
 

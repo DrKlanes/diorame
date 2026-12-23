@@ -27,7 +27,7 @@ import {
  * never reads the POI (`cinematicCamera.ts`), so the double-tap gesture there does
  * nothing visible. Before this, the pill kept advertising it anyway: same hint,
  * same live X button, both promising a gesture that had no effect — which read as
- * a second bug stacked on top of the framing fix (v3.17.17-25), not as "this preset
+ * a second bug stacked on top of the framing fix, not as "this preset
  * doesn't use it". Hiding the pill outright was considered and rejected: an element
  * that vanishes teaches nothing, it just relocates the confusion to "where did it
  * go". Disabled-with-explanation says the true thing instead.

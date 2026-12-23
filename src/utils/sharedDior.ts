@@ -1,4 +1,4 @@
-// A .dior shared to the installed app («Compartir → Diorame», v3.31.45). The manifest sends it to `/compartir/`; a service
+// A .dior shared to the installed app («Compartir → Diorame»). The manifest sends it to `/compartir/`; a service
 // worker (public/share-target.js) keeps the file in a cache of its own and sends the window to `/?ver&compartido`; the
 // diorama viewer reads it back here. One slot, kept until the next share: reloading the page opens the same drawing.
 // The names are also in public/share-target.js and public/manifest.webmanifest: tests/shareTarget.test.ts ties them.
@@ -50,7 +50,7 @@ export async function readSharedDior(storage: CacheStorage | undefined = globalT
 	}
 }
 
-/** Keeps a drawing that arrived another way («Enviar al móvil», v3.31.49) in the same slot, with the lens and the
+/** Keeps a drawing that arrived another way («Enviar al móvil») in the same slot, with the lens and the
  *  framing it was sent with: reloading the page, or coming back to a tab the phone had dropped, opens it again at `SHARED_DIOR.action`, as it
  *  was. False when the browser keeps nothing. */
 export async function keepSharedDior(bytes: ArrayBuffer, look: SentLook, storage: CacheStorage | undefined = globalThis.caches): Promise<boolean> {

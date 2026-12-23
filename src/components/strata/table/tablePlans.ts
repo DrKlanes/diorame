@@ -1,4 +1,4 @@
-// Which layers of a drawing stand on the table, and the piece of the drawing each one is (v3.32.5, out of bakeTable.ts), so
+// Which layers of a drawing stand on the table, and the piece of the drawing each one is, so
 // that the viewer can also ask before offering the table.
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { getLayerBoundingBox } from '../canvas/transformUtils';

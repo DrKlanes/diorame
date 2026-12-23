@@ -1,4 +1,4 @@
-// Where each layer goes in the real world, in metres (the table, v3.32.0). The drawing rests on the table (y = 0), centred;
+// Where each layer goes in the real world, in metres (the table). The drawing rests on the table (y = 0), centred;
 // layer 0 is the back and every index steps towards whoever looks (+Z). Gaps (empty layers) stay: the artist put them there.
 import type { TableScene } from './bakeTable';
 

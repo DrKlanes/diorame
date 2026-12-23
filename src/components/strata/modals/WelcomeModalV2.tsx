@@ -18,12 +18,12 @@ import { recentsAvailable } from '../../../utils/galleryRecents';
 import { WelcomeAbout, ResourceLink, SoundsToggle } from './WelcomeAbout';
 import { KofiPill } from '../KofiPill';
 
-// v3.28.9: the welcome is a short card. The video (864×1080, 4:5) keeps its whole frame on the left; the right column
+// The welcome is a short card. The video (864×1080, 4:5) keeps its whole frame on the left; the right column
 // holds identity, the actions and the three things that must stay in sight (tour, author + Ko-fi, language). The rest
 // (Graintouch, bug report, shortcuts, sounds, credits, privacy) lives on a second page, «Más» / «More».
 
 const WELCOME_VIDEOS = Array.from({ length: 9 }, (_, i) => `/welcome-videos/${i + 1}.mp4`);
-// The «Recientes» row only where a card reopens its file by itself (v3.31.61; utils/galleryRecents.ts).
+// The «Recientes» row only where a card reopens its file by itself (utils/galleryRecents.ts).
 const WITH_RECENTS = recentsAvailable();
 
 interface WelcomeModalV2Props {
@@ -42,7 +42,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 	const [isLoadingExample, setIsLoadingExample] = useState(false);
 	const [page, setPage] = useState<'main' | 'about' | 'privacy'>('main');
 	const [videoIndex] = useState(() => Math.floor(Math.random() * WELCOME_VIDEOS.length));
-	// v3.26.89: the video's first frame, shown at once while the video (0.8–7 MB, from the network) arrives.
+	// The video's first frame, shown at once while the video (0.8–7 MB, from the network) arrives.
 	const poster = `/welcome-posters/${videoIndex + 1}.webp`;
 	const [videoFailed, setVideoFailed] = useState(false);
 
@@ -55,7 +55,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 		finally { setIsLoadingExample(false); }
 	};
 
-	// The viewer's button (two lines, v3.31.19) only where there is a device to tilt: a computer has Cine for this.
+	// The viewer's button (two lines) only where there is a device to tilt: a computer has Cine for this.
 	const showViewer = isTouchDevice();
 	// With it the actions do not fit the video's height: those cases alone go tighter (more so with work to continue).
 	const tight = showViewer && !isMidSession;
@@ -139,7 +139,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 										</DiModal.SecondaryAction>
 									</>
 								)}
-								{/* The diorama viewer (v3.31.16; a button since v3.31.17, two lines since v3.31.19): the example scene, moved by tilting the device */}
+								{/* The diorama viewer (a button, two lines): the example scene, moved by tilting the device */}
 								{showViewer && (
 									<button
 										type="button"

@@ -1,5 +1,5 @@
 /**
- * Stop-motion wiggle offset of one shape for this frame (v3.25.13, out of renderLayerBody.ts verbatim). CINEMA-only
+ * Stop-motion wiggle offset of one shape for this frame. CINEMA-only
  * in practice (the caller gates it on the FX). Written into `out`: no object per shape.
  *
  * @param shapeId   seeds the offset (first two characters; with `wholeId`, a picture, all of it)

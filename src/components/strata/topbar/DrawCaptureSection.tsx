@@ -34,7 +34,7 @@ const readSizes = (): Record<string, string> => {
 };
 
 export type DrawFraming = 'format' | 'view' | 'drawing';
-// The timelapse is not an output of «Captura» since v3.29.0: it has its own row under «Movimiento» (ExportPill).
+// The timelapse is not an output of «Captura»: it has its own row under «Movimiento» (ExportPill).
 export type DrawOutput = 'png' | 'layers';
 
 interface DrawCaptureSectionProps {
@@ -53,9 +53,9 @@ interface DrawCaptureSectionProps {
 }
 
 /**
- * The DRAW «Captura» block of the export popover (out of ExportPill.tsx in v3.25.12, no behaviour change):
+ * The DRAW «Captura» block of the export popover:
  * Salida (PNG / Capas ZIP), Fondo, Encuadre (Formato / Vista / Dibujo completo) and the sizes of each.
- * The choices themselves live in ExportPill so they survive folding the block (as before the split).
+ * The choices themselves live in ExportPill so they survive folding the block.
  */
 export function DrawCaptureSection({
 	dark, open, output, onOutput, background, onBackground, framing, onFraming, onViewCapture, close,

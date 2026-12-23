@@ -32,7 +32,7 @@ export function liveMode(w: number, h: number, s: SuperRisoSettings): { m: Mode;
 	if (level !== 'preview') return { m: fullMode(), level };
 	// "Calidad completa siempre": the full level, held between reprint ticks (12 fps without reprint).
 	if (s.fullQuality) return { m: { ...fullMode(), hold: true, holdFps: s.reprintFps || 12 }, level: 'preview·full' };
-	// «Modo ligero» (v3.20.14): res .5, preview + light variants, pipelined and held at 12 fps — applySuperRiso prints only
+	// «Modo ligero»: res .5, preview + light variants, pipelined and held at 12 fps — applySuperRiso prints only
 	// when something changed since the held result. At rest (quality.STILL_MS) applySuperRiso refines at the full level.
 	return { m: { res: .5, sim: KNOBS.simUpload, preview: PV_ALL | PV_LIGHT, lossless: true, pipe: 1, hold: true, holdFps: 12 }, level };
 }
@@ -67,7 +67,7 @@ export type SuperRisoInput = {
 	motion?: readonly number[];
 	scene?: unknown;
 	/** Live: what animates on its own (wiggle, particles, handheld); playing: stop-motion playback (its scene
-	 *  changes are animation, not edits). Both count as a still image for the quality (v3.20.15). */
+	 *  changes are animation, not edits). Both count as a still image for the quality. */
 	anim?: readonly number[];
 	playing?: boolean;
 	info: { preset: string; speed: number };
@@ -78,13 +78,13 @@ export type Frame = { style: AnyParams; fw: number; fh: number; base: string; sr
 /** srdebug: the inks and parameters of the last live frame. */
 export const lastFrame: { inks: PickedInks | null; params: AnyParams | null } = { inks: null, params: null };
 
-// Fotocopia at the device px of the screen (v3.26.105, as the Lab's preview since v23.14). The canvas is in CSS px and the
+// Fotocopia at the device px of the screen (as the Lab's preview since v23.14). The canvas is in CSS px and the
 // browser stretches it by the DPR, so the toner grain's 1-px floor measured 1.65 screen px at DPR 1.5: «Tamaño de trama» at
 // 0 could not get finer. The engine now simulates at canvas width / renderScale × DPR (cap 4096 px; 2048 on tablets, phones
 // and low-memory devices, like the Lab) and bridge.drawFrom reduces it into the canvas. Exports that re-render (isLive false:
-// PNG of the flat view / DRAW / Formato, GIF, PNG sequence) use a FIXED DPR 2 instead of the device's (v3.26.106, Moisés's
+// PNG of the flat view / DRAW / Formato, GIF, PNG sequence) use a FIXED DPR 2 instead of the device's (Moisés's
 // decision): the same .dior exports the same pixels on any screen; same caps. HQ ×2 is unchanged (canvas / 2 × 2 = ×1).
-// On desktop the live view never goes below ×1.5 (v3.26.107, Moisés's decision): at DPR 1 the view simulated at canvas px
+// On desktop the live view never goes below ×1.5 (Moisés's decision): at DPR 1 the view simulated at canvas px
 // and kept the toner's steps (G1 13.8–14.1 %). Tablets, phones and low-memory devices keep the real DPR. Riso and Stencil: ×1.
 const XEROX_SMALL = typeof navigator !== 'undefined' && (/iPad|iPhone|Android/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 	|| ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4);
@@ -119,7 +119,7 @@ export function prepare(w: number, h: number, inp: SuperRisoInput, m: Mode): Fra
 	if (inp.isLive) lastFrame.inks = inks;
 	// Anything that changes what a pending/held result means: size, theme, mode, parameters, inks, context. hk (hold key) leaves
 	// out the version of the CPU maps (Fotocopia / Stencil, redone every ~300 ms in motion): a held result keeps being shown
-	// until the next tick prints the new maps, instead of a synchronous frame (v3.20.14).
+	// until the next tick prints the new maps, instead of a synchronous frame.
 	const hk = [w, h, +isDarkMode, +isPixelArt, m.res, +m.sim, m.preview, +m.lossless, m.pipe, +KNOBS.mip, +KNOBS.offscreenBack, +KNOBS.preserveDrawingBuffer, +KNOBS.darkPaperFromBase,
 		s.technique, xk, ...(mk ? [s.resolution, JSON.stringify(s.xerox), (mk.keys ?? []).join(',')] : sn ? [s.resolution, JSON.stringify(s.stencil)]
 			: [s.paper, s.screen, s.screenSize, s.imperfection, s.resolution]), inks.inks.join(',')].join('|');

@@ -36,8 +36,8 @@ function roomFor(s: AppState): { images: number; layers: number } {
  * Importing pictures as layers, from a drop on the window or the layers panel's button. A picture goes onto
  * the active layer if it is empty, else onto a new layer on top (one undo step), centred in the view, and the Move tool
  * is picked so it can be placed at once. A picture with no transparency gets a toast offering to remove its background
- * (modals/ImageAdjustPanel.tsx, v3.30.2; automatic, no AI; one undo step).
- * v3.30.9: several pictures at once (ADD_IMAGES: one layer each, ordered by the number in the name, one undo step), and
+ * (modals/ImageAdjustPanel.tsx; automatic, no AI; one undo step).
+ * Several pictures at once (ADD_IMAGES: one layer each, ordered by the number in the name, one undo step), and
  * a PSD, whose top-level layers and groups come in as pictures in register (utils/psdCompose.ts); more than 10 → warning.
  */
 export function useImageImport() {

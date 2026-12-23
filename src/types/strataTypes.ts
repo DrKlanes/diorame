@@ -25,7 +25,7 @@ export interface Shape {
   inkSeed?: number; // Seed of an Ink stroke's noise: stamped when the stroke is added, kept through moves, flips, resizes and re-styles. Absent = older stroke: it gets one, from its coordinates at that moment, the first time it is transformed or re-styled
   inkMirrored?: boolean; // The stroke was flipped an odd number of times since its seed was set: its noise is drawn mirrored, so a re-style after a flip keeps the pattern. Absent = not mirrored
   eraserPolygon?: Point[]; // Expanded polygon for SVG mask export
-  group?: string[]; // Isolated group chain, outermost first (merged layers, v3.24.0); absent = top level
+  group?: string[]; // Isolated group chain, outermost first (merged layers); absent = top level
   image?: ShapeImage; // type 'image': which picture (AppState.images) and its colours; points = its 4 corners TL, TR, BR, BL
   t?: number; // Creation time (Date.now() ms), stamped by the reducer: WHEN the timelapse shows it, never paint order; absent = older file
 }
@@ -38,7 +38,7 @@ export type ImageAsset = { src: string; w: number; h: number };
 export type AppMode = 'drawing' | 'cinematic';
 // Background of a DRAW PNG export: the paper as seen on screen, a plain white/black, or none (alpha).
 export type ExportBackground = 'paper' | 'solid' | 'transparent';
-// DRAW format guide: a frame on layer 0's plane (scale 1 there; on the active layer's plane until v3.25.27), in world units.
+// DRAW format guide: a frame on layer 0's plane (scale 1 there), in world units.
 // 'A' = ISO 216 (√2). A, 16:9 and 4:3 have an orientation; 1:1 ignores it; 4:5 is portrait only.
 export type PresetFormatType = 'A' | '16:9' | '4:3' | '4:5' | '1:1';
 // 'custom': a frame resized freely with the handles; its aspect is its rect's own (h is kept, not derived).
@@ -77,7 +77,7 @@ export type SuperRisoSettings = {
     resolution: number;         // 0–1 (lo-fi … fine)
     reprintFps: 0 | 4 | 6 | 8 | 12;
     fullQuality: boolean;       // force the full level live (held at the reprint rate)
-    technique: 'riso' | 'xerox' | 'stencil';  // v3.19.0: Fotocopia (copy art); v3.20.0: Stencil (plantilla + spray)
+    technique: 'riso' | 'xerox' | 'stencil';  // Fotocopia (copy art); Stencil (plantilla + spray)
     xerox: XeroxSettings;
     stencil: StencilSettings;
 };
@@ -128,10 +128,10 @@ export type XeroxSettings = {
     style: XeroxStyle | '';
     rv: 1 | 2;                  // how hand colour is dealt (Lab v23.46): 2 = glazes (inks add up, no zone stealing) and stable white gaps (new scenes, any style applied); 1 = saved before it
     gv: 0 | 3 | 4;                // automatic colours' gamut and photo-screen curve: 3 = Lab v23.29+ (new scenes, any style applied); 0 = saved before v3.26.116
-    mode: 'line' | 'photo' | 'grain';  // «Trama» in the print settings: line = toner grain, photo = line screen (labelled «Trama» / «Screen» since v3.28.0), grain = greys from the density of the toner grain (Lab v23.40)
+    mode: 'line' | 'photo' | 'grain';  // «Trama» in the print settings: line = toner grain, photo = line screen (labelled «Trama» / «Screen»), grain = greys from the density of the toner grain (Lab v23.40)
     screenSize: number;         // 0–1: toner grain (line, grain) or screen ruling (photo), coarser = higher
     scan: number;               // 0–1 «Escaneado» (Lab v23.40): the scanner's blur and noise; .3 = the copy of always
-    photoAng: number;           // photo screen angle, one of XEROX_PHOTO_ANGLES (v3.26.116, Lab v23.20); 45 = the angle it always had
+    photoAng: number;           // photo screen angle, one of XEROX_PHOTO_ANGLES (Lab v23.20); 45 = the angle it always had
     dark: number;               // 0–1
     toner: number;              // 0–1 (worn grey … deep black)
     gens: number;               // 1–6
@@ -202,7 +202,7 @@ export type HandheldIntensity = 'low' | 'medium' | 'high';
 //   · isOrbitTouch / orbitTouch* — dropped when the middle-mouse-button branch of
 //     handlePointerDown replaces the whole object with a pan/zoom-only literal.
 //     Every read is behind an `if (gestureRef.current.isOrbitTouch)` check.
-// Every field is REQUIRED on purpose (they were optional until v3.17.11). Nothing
+// Every field is REQUIRED on purpose. Nothing
 // here is ever legitimately absent: the ref is seeded with a full object at mount
 // and each gesture only overwrites the fields it owns. Optional was never modelling
 // "may be missing", it was modelling "whoever wrote the object literal did not list
@@ -277,10 +277,10 @@ export type HistorySnapshot = {
     layerGradParams: Record<number, LayerGradParams>;
     layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>;
     activePaletteId: 'primary' | 'alternative';
-    // Only on a step made by the Formato handles (COMMIT_FORMAT_EDIT, v3.29.0): the frame before and after the
+    // Only on a step made by the Formato handles (COMMIT_FORMAT_EDIT): the frame before and after the
     // gesture. Undo/redo crossing such a step set state.format; no other step touches the frame (it stays view
     // state for the menu, which never enters the history).
-    // v3.30.7: `mode` = the mode whose frame it moved (DRAW and CINEMA have a frame each); absent = the mode on screen.
+    // `mode` = the mode whose frame it moved (DRAW and CINEMA have a frame each); absent = the mode on screen.
     formatChange?: { before: DrawFormat | null; after: DrawFormat | null; mode?: AppMode };
     // Only on a step that transformed every layer with a point of interest set: it travelled with the scene.
     // Undo/redo move it back or forth unless the user has placed another one since.
@@ -293,7 +293,7 @@ export type PointOfInterest = { x: number; y: number; z: number } | null;
 /** A finished Move transform, in the units of the plane it applies to: rotation and scale (or per-axis scale) about a centre, then a shift. */
 export type LayerTransform = { rotation: number; scale: number; dx: number; dy: number; centerX: number; centerY: number; scaleX?: number; scaleY?: number };
 
-// Identity of a drawing (.dior format v2, v3.21.0). Lives in the state and in the autosave; the file adds
+// Identity of a drawing (.dior format v2). Lives in the state and in the autosave; the file adds
 // formatVersion, shapeCount and thumbnail when it is written (utils/projectMeta.ts).
 export interface ProjectMeta {
   projectId: string;          // fixed from the moment the canvas is created; groups the versions of one drawing
@@ -367,11 +367,11 @@ export interface AppState {
     layerGradParams: Record<number, LayerGradParams>;
   } | null; // Transient: snapshot for apply-to-all restore
   layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // Per-layer brush settings
-  orbitView: OrbitView | null; // The pose of CINEMA's Órbita camera (v3.31.36; utils/orbitView.ts). null = the resting one. View state: never in HistorySnapshot
+  orbitView: OrbitView | null; // The pose of CINEMA's Órbita camera (utils/orbitView.ts). null = the resting one. View state: never in HistorySnapshot
   pointOfInterest: PointOfInterest; // Point of Interest for camera focus
   images: Record<string, ImageAsset>; // Imported pictures by id. Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
-  format: DrawFormat | null; // DRAW format guide. View state: never in HistorySnapshot; saved in .dior and autosave. Since v3.30.7 the frame of the mode ON SCREEN
-  otherFormat: DrawFormat | null; // v3.30.7: the frame of the mode NOT on screen (CINEMA's while drawing, DRAW's in CINEMA); SET_MODE swaps the two. Saved as .dior `format` (DRAW) / `cinemaFormat`
+  format: DrawFormat | null; // DRAW format guide. View state: never in HistorySnapshot; saved in .dior and autosave. The frame of the mode ON SCREEN
+  otherFormat: DrawFormat | null; // The frame of the mode NOT on screen (CINEMA's while drawing, DRAW's in CINEMA); SET_MODE swaps the two. Saved as .dior `format` (DRAW) / `cinemaFormat`
   viewportSize: { w: number; h: number }; // Drawing canvas size in CSS px (ControlsV2's ResizeObserver). Transient, NOT serialized
   cinematicSpeed: number; // Speed multiplier for cinematic moves (0.1 to 1.0)
   isDrawBehind: boolean; // Draw Behind mode

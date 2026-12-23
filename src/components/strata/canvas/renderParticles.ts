@@ -23,7 +23,7 @@ export type Particle = {
 };
 
 /**
- * The particle field (moved out of StrataCanvas's init effect, v3.28.5), under a fixed seed: the live field starts the
+ * The particle field, under a fixed seed: the live field starts the
  * same on every opening, and a GIF / PNG-sequence export starts from a fresh copy, so its frame i is always the same.
  */
 export const createParticles = (count: number): Particle[] => {

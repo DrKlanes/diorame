@@ -14,7 +14,7 @@ import type { DrawFraming } from './DrawCaptureSection';
 // The choices are remembered between exports (per-viewer convenience, like the PNG background).
 const PREFS_KEY = 'diorame-timelapse-prefs';
 type Prefs = { duration: number; background: TimelapseBackground; fps: number; long: number };
-// v3.25.20: 15 fps (Diorame's stepped look); long side 1080 on touch devices (an iPad encodes 1920 several times slower), 1920 elsewhere.
+// 15 fps (Diorame's stepped look); long side 1080 on touch devices (an iPad encodes 1920 several times slower), 1920 elsewhere.
 const defaults = (): Prefs => ({ duration: TIMELAPSE_DURATIONS[0], background: 'paper', fps: TIMELAPSE_FPS, long: isTouchDevice() ? 1080 : 1920 });
 const readPrefs = (): Prefs => {
 	const d = defaults();
@@ -40,7 +40,7 @@ interface TimelapseSectionProps {
 }
 
 /**
- * «Timelapse (vídeo)» under «Movimiento» in the DRAW export menu (ExportPill, v3.29.0; in «Captura» from v3.25.19; Ritmo and Tamaño segments v3.25.20): duration, rate,
+ * «Timelapse (vídeo)» under «Movimiento» in the DRAW export menu (ExportPill): duration, rate,
  * size (long side, aspect kept), background, framing, and one primary button that starts the export, with the real size under it. Sizes are
  * probed with VideoEncoder.isConfigSupported (H.264) at the chosen rate: with none encodable the options are replaced
  * by a short note.

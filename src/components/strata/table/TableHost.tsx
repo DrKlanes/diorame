@@ -43,7 +43,7 @@ const WORDS = {
 } as const;
 
 /** Where the card comes up before the camera even when a tap could open it at once. On iPhone and iPad it is the last moment to
- *  choose, and the camera has no words of ours: with the card, one button always does the same (v3.32.5, the audit's proposal;
+ *  choose, and the camera has no words of ours: with the card, one button always does the same (the audit's proposal;
  *  the coordinator's decision, not Moisés's: at false the camera opens by itself again when the drawing is quick to make). */
 const CARD_FIRST: Record<TableWay, boolean> = { apple: true, android: false };
 

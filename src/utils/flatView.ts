@@ -2,7 +2,7 @@ import { BASE_DEPTH_STEP } from '../constants/layers';
 import { frameInView } from './formatFrame';
 import type { AppState, DrawFormat } from '../types/strataTypes';
 
-// The flat front view (CINEMA preset 'flat', v3.26.71): the scene head-on through DRAW's projection, with CINEMA's FX.
+// The flat front view (CINEMA preset 'flat'): the scene head-on through DRAW's projection, with CINEMA's FX.
 // Single source for the render, RESET_DRAWING_VIEW and the exports. Design and decisions: docs/flat-view-proposal.md.
 
 export const isFlatView = (state: Pick<AppState, 'mode' | 'cinematicType'>): boolean =>
@@ -13,7 +13,7 @@ export const isFlatView = (state: Pick<AppState, 'mode' | 'cinematicType'>): boo
 export const flatViewCamera = (state: Pick<AppState, 'currentLayerIndex'>): { x: number; y: number; z: number; rotation: number } =>
 	({ x: 0, y: 0, z: state.currentLayerIndex * -BASE_DEPTH_STEP, rotation: 0 });
 
-// Lens distortion in the flat view (v3.26.80, docs/flat-view-proposal.md §13): CINEMA's formula, f = 1 + k·(nx² + ny²), on
+// Lens distortion in the flat view (docs/flat-view-proposal.md §13): CINEMA's formula, f = 1 + k·(nx² + ny²), on
 // the point DRAW's projection already placed on screen, with a monotonic limit for barrel (transformPoint.ts). It applies only in the flat view, with the FX on (k ≠ 0, the
 // pipeline's distortionK), and never to pinned layers — as in CINEMA.
 export const flatDistortionApplies = (isFlat: boolean, distortionK: number, isPinned: boolean): boolean =>

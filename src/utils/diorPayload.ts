@@ -4,8 +4,8 @@ import { referencedImages } from '../state/images';
 import type { DiorFileMeta } from './projectMeta';
 import type { AppState } from '../types/strataTypes';
 
-// What a project saves besides its identity: the ONE list of fields a .dior and the autosave both hold
-// (v3.26.19; the autosave used to keep its own copy of this list by hand). A new saved field goes here and
+// What a project saves besides its identity: the ONE list of fields a .dior and the autosave both hold.
+// A new saved field goes here and
 // into its reader, LOAD_PROJECT (state/loadProject.ts).
 export function buildDiorFields(state: AppState, name: string) {
 	return {
@@ -25,7 +25,7 @@ export function buildDiorFields(state: AppState, name: string) {
 		paletteApplyToAllSnapshot: state.paletteApplyToAllSnapshot,
 		// View state, not undo state — same category as hiddenLayers/locked3DLayers
 		// above. Worth persisting: choosing a good CINEMA framing point takes real
-		// work now that the picking is accurate (v3.17.17-25), and losing it on
+		// work now that the picking is accurate, and losing it on
 		// reload was real pain, not a theoretical one.
 		pointOfInterest: state.pointOfInterest,
 		// Órbita's pose: optional, null = the resting one. And the part of the scene CINEMA shows here (its
@@ -33,7 +33,7 @@ export function buildDiorFields(state: AppState, name: string) {
 		// save, not state. Older apps ignore both.
 		orbitView: state.orbitView,
 		cinemaStage: cinemaWindow(state),
-		// DRAW format guide: optional, null = no frame. Older apps ignore it. Since v3.30.7 always DRAW's frame,
+		// DRAW format guide: optional, null = no frame. Older apps ignore it. Always DRAW's frame,
 		// and CINEMA's in `cinemaFormat` (older apps ignore it; a file without it gives CINEMA a copy of `format`).
 		format: state.mode === 'drawing' ? state.format : state.otherFormat,
 		cinemaFormat: state.mode === 'drawing' ? state.otherFormat : state.format,
@@ -65,7 +65,7 @@ export function isStillAsSaved(saved: SavedFields, state: AppState): boolean {
 	return Object.keys(now).every(k => NOT_CONTENT.has(k) || sameValue((saved as Record<string, unknown>)[k], now[k]));
 }
 
-// The JSON a .dior holds (v3.23.0: out of useSaveLoad so "Save" and "Super Riso ↗" write the same file).
+// The JSON a .dior holds (here so "Save" and "Super Riso ↗" write the same file).
 export function buildDiorData(state: AppState, name: string, fileMeta: DiorFileMeta) {
 	return { meta: fileMeta, ...buildDiorFields(state, name) };
 }

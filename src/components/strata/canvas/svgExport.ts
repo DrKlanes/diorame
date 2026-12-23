@@ -16,7 +16,7 @@ type TFunction = (key: string, params?: TranslationParams) => string;
 
 /**
  * World-space extent the SVG canvas must cover. Text counts by its whole block, not its anchor
- * (before v3.17.52 a title at the edge of the scene was cut off by the SVG's own frame).
+ * (without it, a title at the edge of the scene is cut off by the SVG's own frame).
  * Exported for tools/svg-diff, which must frame the SVG exactly like this.
  */
 export const svgBounds = (shapes: Shape[]) => {

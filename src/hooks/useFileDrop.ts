@@ -4,7 +4,7 @@ const isFileDrag = (e: DragEvent) => !!e.dataTransfer && Array.from(e.dataTransf
 
 // Window-level drop of a file. Only file drags are touched (dnd-kit's internal drags are pointer-based and carry no
 // "Files"), and those are always preventDefault-ed so a missed drop can never navigate away from the app.
-// `canDrop` is read at drag time (modals open, exporting...); `onFiles` gets every file dropped (v3.30.9: several
+// `canDrop` is read at drag time (modals open, exporting...); `onFiles` gets every file dropped (several
 // pictures come in at once), validation is the loader's.
 export function useFileDrop(onFiles: (files: File[]) => void, canDrop: () => boolean): boolean {
 	const [dragging, setDragging] = useState(false);

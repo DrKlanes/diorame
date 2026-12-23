@@ -22,7 +22,7 @@ export const renderFormatSnapshot = (
 	background: ExportBackground,
 ): HTMLCanvasElement => renderRectSnapshot(options, frameInView(format, options.camera.z, options.state.isAnimationMode), width, height, background);
 
-/** Any rectangle of the active layer's plane (the frame through frameInView, or «Dibujo completo»'s box, v3.25.9). */
+/** Any rectangle of the active layer's plane (the frame through frameInView, or «Dibujo completo»'s box). */
 export const renderRectSnapshot = (
 	options: AnimationExportRenderOptions,
 	r: Rect,
@@ -32,8 +32,8 @@ export const renderRectSnapshot = (
 	scale?: number,
 ): HTMLCanvasElement => createRectSession(options, r, width, height, background, scale).render();
 
-/** The same rectangle rendered many times into the same canvases (v3.25.17, timelapse). `S`: the exact scale of a whole-factor
- *  pixel-art size (v3.31.73, «Redes»), which width / r.w misses by the fraction of a pixel cut off. */
+/** The same rectangle rendered many times into the same canvases (timelapse). `S`: the exact scale of a whole-factor
+ *  pixel-art size («Redes»), which width / r.w misses by the fraction of a pixel cut off. */
 export const createRectSession = (
 	options: AnimationExportRenderOptions,
 	r: Rect,

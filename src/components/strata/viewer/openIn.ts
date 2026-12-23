@@ -1,4 +1,4 @@
-// How a drawing opens in the diorama viewer (v3.32.5, out of DioramaViewer.tsx): its lens and its framing.
+// How a drawing opens in the diorama viewer: its lens and its framing.
 import { stateOf, type DiorProject } from '../canvas/diorRender';
 import { exampleOpensOf } from '../../../constants/viewerScenes';
 import { flToMm, mmToFl } from '../../../utils/cinematic';

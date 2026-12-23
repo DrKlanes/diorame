@@ -14,7 +14,7 @@ export type ViewerSceneEntry = {
 };
 export type ViewerSceneOpens = { landscape: ViewerOpens; portrait: ViewerOpens };
 
-/** The lens the viewer opens with, mm, where the drawing has none of its own to bring (utils/viewerLens.ts). Moisés, v3.31.56. */
+/** The lens the viewer opens with, mm, where the drawing has none of its own to bring (utils/viewerLens.ts). Chosen by Moisés. */
 export const VIEWER_OPEN_MM = 450;
 
 // How the example opens: close on the wizard, with a long lens. Framed by Moisés on device (15 Dec 2026), iPad landscape

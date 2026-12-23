@@ -7,7 +7,7 @@ import { startCanvasWait, type CanvasWaitHandle } from './canvasWait';
 // flight: its worker is terminated and its result is `aborted`. While a load is in flight the canvas wait is up
 // (utils/canvasWait.ts: it only shows after 1 s) and, from that same second, `isDiorLoadSlow()` is true, so whatever
 // covers the canvas (the welcome) steps aside. A load that replaces another inherits both: no blink in between.
-// No worker (it cannot start, or it fails) → the same core on the main thread, as before v3.27.4.
+// No worker (it cannot start, or it fails) → the same core on the main thread.
 
 export type DiorLoadResult = DiorLoadOutcome | { kind: 'read' } | { kind: 'aborted' };
 export type DiorLoad = {

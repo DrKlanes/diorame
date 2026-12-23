@@ -1,8 +1,8 @@
 // «Enviar al móvil», the computer's side: the QR code, the link and how the sending goes. The phone that scans
 // it opens the viewer's page, the two meet in a room only the code names (send/sendRoom.ts) and the drawing crosses
 // directly, compressed (utils/sendDior.ts). It serves for as long as it is on screen, as many devices as scan it.
-// v3.31.52: the same address as a link, to pass it in a chat: shared from a touch screen, copied elsewhere.
-// v3.31.57: out of SendPanel, which shows it over the viewer; a window of its own shows it too (SendWindow.tsx).
+// The same address as a link, to pass it in a chat: shared from a touch screen, copied elsewhere.
+// SendPanel shows it over the viewer; a window of its own shows it too (SendWindow.tsx).
 import { useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
@@ -56,7 +56,7 @@ export default function SendCard({ room, parcel, latest, table = false, inWindow
 	useEffect(() => { closeRef.current?.focus(); }, []);
 
 	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room, table);
-	// A phone or a tablet, whatever points at it (v3.31.63: an iPad with a trackpad was told «until you close this panel»):
+	// A phone or a tablet, whatever points at it (an iPad with a trackpad was told «until you close this panel»):
 	// the same rule that keeps it from sending in a window of its own (sendInWindow.ts).
 	const [touch] = useState(() => !keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches));
 	const canShare = touch && typeof navigator.share === 'function';

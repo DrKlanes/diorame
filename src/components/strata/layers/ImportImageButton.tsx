@@ -5,8 +5,8 @@ import { useImageImport } from '../../../hooks/useImageImport';
 import { IMAGE_ACCEPT } from '../../../constants/imageImport';
 import { openImageAdjust } from '../../../utils/imageAdjust';
 
-// «Importar imagen» of the layers panel: picks PNG / JPG / WebP files (several at once since v3.30.9) and brings it in as a layer (useImageImport).
-// Beside «+» (v3.30.2: in the expanded panel's header, so the bottom row keeps its width).
+// «Importar imagen» of the layers panel: picks PNG / JPG / WebP files (several at once) and brings it in as a layer (useImageImport).
+// Beside «+» (in the expanded panel's header, so the bottom row keeps its width).
 export function ImportImageButton({ dark, disabled }: { dark: boolean; disabled: boolean }) {
 	const { t } = useTranslation();
 	const { importPictures } = useImageImport();

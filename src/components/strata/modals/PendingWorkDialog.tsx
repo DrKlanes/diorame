@@ -2,7 +2,7 @@ import { DiModal } from './DiModal';
 import { useTranslation } from '../../../i18n';
 import { cancelPendingQuestion, usePendingQuestion } from '../../../utils/pendingWork';
 
-// Something is about to take the place of the last session's unsaved drawing (v3.32.9, utils/pendingWork.ts).
+// Something is about to take the place of the last session's unsaved drawing (utils/pendingWork.ts).
 export function PendingWorkDialog({ dark, onRestore }: { dark: boolean; onRestore: () => void }) {
 	const { t } = useTranslation();
 	const question = usePendingQuestion();

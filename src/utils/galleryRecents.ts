@@ -9,9 +9,9 @@ import { canOverwriteFiles, type ProjectFileHandle } from './projectFile';
 // drop, OS launch, save, save as), in IndexedDB ('diorame-gallery' / 'kv', key 'recents'). One array, newest first.
 // `handle` only where the File System Access API gave one (Chromium desktop): with it the card reopens the file;
 // without it (iPad, downloads) the card is a reminder and the picker opens to choose it again.
-// Since v3.31.42 the thumbnail is stored as bytes (utils/storedImage.ts), never as a Blob: Safari mixed up the Blobs of a
-// list rewritten on every open and save, and every card on the iPad showed the drawing opened last. In memory it is a Blob.
-// Since v3.31.61 the list exists only where a card reopens its file by itself (recentsAvailable): see below.
+// The thumbnail is stored as bytes (utils/storedImage.ts), never as a Blob: Safari mixes up the Blobs of a
+// list rewritten on every open and save, and every card on the iPad shows the drawing opened last. In memory it is a Blob.
+// The list exists only where a card reopens its file by itself (recentsAvailable): see below.
 
 export type RecentEntry = {
 	id: string;
@@ -84,8 +84,8 @@ function serial<T>(fn: () => Promise<T>): Promise<T> {
 export const listRecents = (): Promise<RecentEntry[]> => serial(read);
 
 // «Recientes» only where a card can reopen its file by itself: the File System Access API (Chrome or Edge;
-// on a computer, and in Chrome for Android since 132). Elsewhere (iPad, iPhone, Safari, Firefox) a card only sent the
-// user to Files to pick the drawing blind, and on the iPad Safari showed the thumbnail of another drawing again after v3.31.42. There nothing is recorded,
+// on a computer, and in Chrome for Android since 132). Elsewhere (iPad, iPhone, Safari, Firefox) a card could only send the
+// user to Files to pick the drawing blind. There nothing is recorded,
 // the welcome has no row and the gallery no tab; the list an older version left is deleted (dropRecents). The callers
 // decide (useSaveLoad, GalleryPanel, WelcomeModalV2); this module stays a plain store, which is what the tests use.
 export const recentsAvailable = (): boolean => typeof window !== 'undefined' && canOverwriteFiles();
@@ -137,7 +137,7 @@ export function recordRecent(input: RecentInput): Promise<void> {
 }
 
 // Rendering that thumbnail holds the main thread (~0.45 s for a 21 MB drawing: the app's own renderer measuring every
-// layer). Until v3.27.3 it ran half a second after the drawing opened, under the first stroke. Now it waits for a moment
+// layer), and right after opening that would fall under the first stroke. So it waits for a moment
 // when nobody is drawing: the recents are on screen (gallery, welcome), the tab goes to the background, or QUIET_MS pass
 // with no pointer, key or wheel.
 const pendingThumbs = new Map<string, File>();
@@ -145,8 +145,8 @@ export const QUIET_MS = 5000;
 let quietTimer: ReturnType<typeof setTimeout> | null = null;
 let quietArmed = false;
 
-// That queue lives in memory: a reload before the quiet moment (a new version, the app closed) used to leave the card
-// blank for good. Since v3.31.42 a recent still without a thumbnail is rendered from its file on disk when the recents
+// That queue lives in memory: a reload before the quiet moment (a new version, the app closed) would leave the card
+// blank for good. So a recent still without a thumbnail is rendered from its file on disk when the recents
 // are shown, where the browser still lets the app read it (a handle with permission; never asks). Once per session.
 const triedFromDisk = new Set<string>();
 

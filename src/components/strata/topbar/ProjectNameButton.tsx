@@ -48,10 +48,10 @@ export function ProjectNameButton({ dark }: ProjectNameButtonProps) {
 		}
 	};
 
-	// Committing on blur alone stopped working in v3.17.21: every action button now
+	// Committing on blur alone is not enough: every action button
 	// preventDefaults its mousedown so it never takes the focus — which also means the
-	// focus never LEAVES this input. Clicking Save saved the PREVIOUS name, as the
-	// download filename and inside the .dior alike, and Enter became the only way to
+	// focus never LEAVES this input. Clicking Save would save the PREVIOUS name, as the
+	// download filename and inside the .dior alike, and Enter would be the only way to
 	// confirm. Unacceptable on an iPad, where nobody knows to press it.
 	//
 	// pointerdown outside is the fix: it fires BEFORE mousedown, so no button's

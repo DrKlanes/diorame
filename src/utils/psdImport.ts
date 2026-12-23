@@ -3,9 +3,9 @@ import type { PsdOutcome } from './psdCompose';
 // Reading a PSD: in its own worker, which carries ag-psd (~370 KB, loaded only when a PSD is opened and kept out
 // of the offline precache). A worker that cannot start (no module workers, no OffscreenCanvas in workers) runs the same
 // code on the main thread.
-// v3.31.48: `unavailable` — the reader itself could not be loaded. Its chunks are asked from the network under the names
-// of the running version, and a deploy deletes them: a tab left open across a deploy (or one with no connection) got
-// «No se pudo leer el PSD», which blamed the file. The caller offers to reload onto the new version.
+// `unavailable` — the reader itself could not be loaded. Its chunks are asked from the network under the names
+// of the running version, and a deploy deletes them: a tab left open across a deploy (or one with no connection) is not
+// the file's fault. The caller offers to reload onto the new version.
 
 /** Largest PSD read: the file and its decoded layers must fit in an iPad tab's memory. */
 export const PSD_MAX_BYTES = 300 * 1024 * 1024;

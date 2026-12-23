@@ -23,7 +23,7 @@ export type ViewerSettings = {
 	/** A computer without a touch screen: the mouse looks by moving and frames by dragging (`viewerGestures.ts`). */
 	mouseLooks?: boolean;
 };
-// Chosen by Moisés on a Pixel 8a and an iPad (v3.31.8–3.31.14): the front nearly still, the back moves; no haze, no shadows.
+// Chosen by Moisés on a Pixel 8a and an iPad: the front nearly still, the back moves; no haze, no shadows.
 export const VIEWER_DEFAULTS: Readonly<ViewerSettings> = {
 	...VIEWER_PARALLAX, cover: true, zoom: 1, shadow: false, fog: 0, maxDpr: 2, maxZoom: VIEWER_MAX_ZOOM,
 };
@@ -256,7 +256,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
 		/**
-		 * The canvas took another shape (the viewer's device window, v3.31.43): the drawing opens again as it opens there,
+		 * The canvas took another shape (the viewer's device window): the drawing opens again as it opens there,
 		 * with the lens, the theme and the FX there were. The old shape is not left stretched on screen meanwhile.
 		 */
 		reframe() {

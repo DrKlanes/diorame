@@ -1,4 +1,4 @@
-// Phone viewer spike (v3.31.6, ?tilt=1): each visible layer painted ONCE by the app's renderer into its own bitmap, so
+// Phone viewer spike (?tilt=1): each visible layer painted ONCE by the app's renderer into its own bitmap, so
 // a frame of the viewer is only a handful of drawImage calls. The render is the DRAW PNG's (drawSnapshot.ts, transparent
 // background) with every other layer hidden — «Capas (ZIP)»'s route — at the size the layer has on the phone's screen.
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
@@ -181,12 +181,12 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	}
 
 	const poi = state.pointOfInterest;
-	// A file saved in Órbita since v3.31.36 says what CINEMA showed: where the camera was and the part of the scene on
+	// A file saved in Órbita says what CINEMA showed: where the camera was and the part of the scene on
 	// screen (utils/orbitView.ts). The viewer opens there: CINEMA draws stage centre + (world − camera) × scale + the
 	// pivot's shift, the projection used here but for that shift, which is the same for every layer — so it moves the
 	// window, not the layers (orbitFraming; a layer fixed in 3D takes no shift in CINEMA: `pin` puts it back).
-	// Any other file, as before: the camera at rest in front of the point of interest, all the ink in the window.
-	// v3.31.41: saved with CINEMA on screen, every other 3D preset opens on CINEMA's window too, seen head-on
+	// Any other file (or one from before v3.31.36): the camera at rest in front of the point of interest, all the ink in the window.
+	// Saved with CINEMA on screen, every other 3D preset opens on CINEMA's window too, seen head-on
 	// (headOnFraming), and «Plana» on what its own camera showed, as a frame of the drawing (`seen`).
 	const shown = sanitizeCinemaStage(project.cinemaStage), flat = state.cinematicType === 'flat';
 	const restZ = restCameraZ(state.totalLayers, poi ? poi.z : null);

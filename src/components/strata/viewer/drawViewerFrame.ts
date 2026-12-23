@@ -1,4 +1,4 @@
-// Phone viewer spike (v3.31.6, ?tilt=1): one frame = the baked layers moved by the eye. The layers are stacked on a
+// Phone viewer spike (?tilt=1): one frame = the baked layers moved by the eye. The layers are stacked on a
 // transparent buffer (they cover one another) and the buffer goes onto the background the way renderFrame transfers its
 // own: 'multiply' on light paper, 'source-over' on dark (drawSnapshot.ts).
 import type { BakedScene } from './bakeLayers';

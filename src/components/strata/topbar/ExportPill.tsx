@@ -8,7 +8,6 @@ import { ComplexSceneModalV2 } from '../modals/ComplexSceneModalV2';
 import { setNextPNGQuality, type CaptureQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
-// v3.25.12: the popover pieces and the DRAW «Captura» block live in their own files (no behaviour change).
 import { ExportGroupHeader, ExportGroupRow, ExportSeparator } from './exportMenuParts';
 import { DrawCaptureSection, readPngBackground, savePngBackground, type DrawFraming, type DrawOutput } from './DrawCaptureSection';
 import { FlatCaptureSection } from './FlatCaptureSection';
@@ -51,7 +50,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 	const toggleSub = (key: 'capture' | 'timelapse' | 'video' | 'gif') =>
 		setSub(s => s === key ? null : key);
 
-	// «Salida» (v3.25.11, DRAW): one PNG, or «Capas (ZIP)» = one transparent PNG per layer, same framing and size.
+	// «Salida» (DRAW): one PNG, or «Capas (ZIP)» = one transparent PNG per layer, same framing and size.
 	const [output, setOutput] = useState<DrawOutput>('png');
 	const layers = !isCinematic && output === 'layers';
 	const drawBackground = (): ExportBackground => (layers ? 'transparent' : pngBackground);
@@ -72,7 +71,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 		close();
 	};
 
-	// Video (DRAW, anim): set loops then MP4. CINEMA's video has its own section (CinemaVideoSection, v3.29.9).
+	// Video (DRAW, anim): set loops then MP4. CINEMA's video has its own section (CinemaVideoSection).
 	const handleVideoAnim = (loops: number) => {
 		dispatch({ type: 'SET_ANIMATION_EXPORT_LOOPS', payload: loops });
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'mp4' });
@@ -253,7 +252,7 @@ export function ExportPill({ dark }: ExportPillProps) {
 						<ExportSeparator dark={dark} />
 						<ExportGroupHeader label={t('topbar.export.group.motion')} dark={dark} />
 
-						{/* v3.29.9: the clip rendered frame by frame, with its settings (length, start, rate, size). */}
+						{/* The clip rendered frame by frame, with its settings (length, start, rate, size). */}
 						<ExportGroupRow
 							title={t('topbar.record.video')}
 							dark={dark}

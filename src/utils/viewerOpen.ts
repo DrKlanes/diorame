@@ -8,8 +8,8 @@ import { viewerLens } from './viewerLens';
 /** The part of an address that says what the viewer opens (`?ver=<name>`, `?ver&conexion=recibir#<room>`). */
 export type ViewerAddress = { search: string; hash: string };
 
-// The diorama viewer opened from inside the editor (v3.31.16, from the welcome). Outside the reducer, like the tour:
-// it is a screen over the editor, not a state of the drawing. With a `project` (v3.31.25, the «Diorama» button) it
+// The diorama viewer opened from inside the editor (from the welcome). Outside the reducer, like the tour:
+// it is a screen over the editor, not a state of the drawing. With a `project` (the «Diorama» button) it
 // shows that drawing; without one, the example scene. `focalLength`: the lens to open it
 // with (utils/viewerLens.ts); null = the viewer works it out from the project. `address`: a viewer link that
 // the installed app was handed with this window open (utils/launchConsumer.ts): what it names, instead of the example.

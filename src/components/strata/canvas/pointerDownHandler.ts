@@ -99,7 +99,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 			return;
 		}
 
-		// Flat front view (v3.26.74, decision D3): nothing is drawn in CINEMA, so a plain drag (mouse, finger, Pencil)
+		// Flat front view (decision D3): nothing is drawn in CINEMA, so a plain drag (mouse, finger, Pencil)
 		// pans like the middle button — same refs, same pointermove branch, same pointerup teardown. A pointer that lands
 		// while a pan is already running (a palm under the Pencil) does not re-seed it. No POI: there is no camera to aim.
 		if (isFlatView(state)) {

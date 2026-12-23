@@ -1,4 +1,4 @@
-// The diorama viewer's parallax, chosen by Moisés on a Pixel 8a and an iPad (v3.31.8–3.31.14): the front nearly still,
+// The diorama viewer's parallax, chosen by Moisés on a Pixel 8a and an iPad: the front nearly still,
 // the back moves. Read by viewer/viewerEngine.ts.
 export const VIEWER_PARALLAX = {
 	amplitude: 0.16,     // travel on screen of the layer that moves most at full tilt, as a share of the screen's short side

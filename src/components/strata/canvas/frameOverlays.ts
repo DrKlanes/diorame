@@ -77,7 +77,7 @@ export function drawOverlays(ctx: CanvasRenderingContext2D, rc: RenderContext, p
 		drawCompositionGuide(ctx, w, h, state.drawingZoom || 1, state.drawingPan?.x || 0, state.drawingPan?.y || 0);
 	}
 
-	// --- Format frame (DRAW and the flat view, v3.25.5 / v3.26.73) --- same gates as the guide: never in an export or the MP4 recording.
+	// --- Format frame (DRAW and the flat view) --- same gates as the guide: never in an export or the MP4 recording.
 	// Plana with its own camera has none: the canvas is the frame (formatGate.ts).
 	if ((state.mode === 'drawing' || isFlat) && state.format && !state.isUIHidden && !state.isExporting && !formatGateApplies(state)) {
 		drawFormatFrame(ctx, w, h, state.drawingZoom || 1, state.drawingPan || { x: 0, y: 0 },

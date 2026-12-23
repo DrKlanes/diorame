@@ -1,4 +1,4 @@
-// The diorama viewer's «Effects» menu (v3.31.71, out of DioramaViewer.tsx), with what it needs to fit a low window and
+// The diorama viewer's «Effects» menu, with what it needs to fit a low window and
 // the look of the vignette, which is the one FX the screen paints itself.
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { Ico } from '../../../design-system';

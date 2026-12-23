@@ -174,7 +174,7 @@ export const drawGizmo = (
 	const pCenter = project(bb.cx, bb.cy);
 
 	// Compute handles (returned so caller can update its ref). Side handles on every layer,
-	// pure-text ones included: text stretches with the layer since v3.17.56 (they were hidden
+	// pure-text ones included: text stretches with the layer (they were hidden
 	// on pure-text layers before, when the reducer dropped a stretch of text).
 	const handles: GizmoHandles = {
 		tl: pTL, tr: pTR, br: pBR, bl: pBL,

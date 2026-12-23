@@ -10,7 +10,7 @@ import { registerShareWorker } from '../utils/shareWorker';
 // 'prompt', el SW nuevo queda esperando hasta que el usuario pulsa "Recargar".
 // El estilo dark-aware lo hereda del <Toaster> de ToastProvider — no crea toast propio.
 // Inerte en `npm run dev` (vite-plugin-pwa solo genera el SW en build).
-// v3.26.90: the browser only looks for a new sw.js when the page is (re)loaded, so a tab or an installed PWA that stays
+// The browser only looks for a new sw.js when the page is (re)loaded, so a tab or an installed PWA that stays
 // open — or is resumed on the iPad, which does not reload it — never showed the toast. Ask again when the app comes back
 // to the foreground (at most once a minute) and every 30 minutes while it is visible.
 const UPDATE_EVERY_MS = 30 * 60 * 1000;

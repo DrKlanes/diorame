@@ -27,7 +27,7 @@ type DiscreteOption = { value: number; labelKey: string };
 type CompositeOption = { value: 'circle' | 'square' | 'stroke'; labelKey: string };
 
 // ── Particle size presets ─────────────────────────────────────────────
-// value = scale of the particle radius. 1 is the size particles always had (v3.30.8 added the smaller ones and one bigger).
+// value = scale of the particle radius. 1 is the default size.
 const PARTICLE_SIZES: readonly DiscreteOption[] = [
 	{ value: 0.4,  labelKey: 'fx.particles.size.fine' },
 	{ value: 0.65, labelKey: 'fx.particles.size.small' },

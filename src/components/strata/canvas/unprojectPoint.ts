@@ -24,10 +24,9 @@ import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
  *     thing being computed — a circular dependency that deserves its own pass.
  *     Those two presets keep a residual offset.
  *
- * Lens distortion IS inverted since v3.17.20 (Newton). It was left out in v3.17.17
- * on the assumption that the residual would be a few pixels; measuring said 158px
- * at a corner with distortion 0.25 and 633px at 1.0. Framing an off-centre subject
- * is the normal case, and that is exactly where the error lives.
+ * Lens distortion IS inverted (Newton). Left out, the residual is not a few pixels:
+ * 158px measured at a corner with distortion 0.25, and 633px at 1.0. Framing an
+ * off-centre subject is the normal case, and that is exactly where the error lives.
  */
 
 export type CinematicUnprojectParams = {

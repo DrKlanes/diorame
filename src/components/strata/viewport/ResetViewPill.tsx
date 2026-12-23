@@ -4,8 +4,8 @@ import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 
 /**
- * ResetViewPill — resets drawing pan/zoom to origin, or fits the format frame when there is one (v3.25.5,
- * RESET_DRAWING_VIEW).
+ * ResetViewPill — resets drawing pan/zoom to origin, or fits the format frame when there is one
+ * (RESET_DRAWING_VIEW).
  *
  * Renders only a DiActionButton; position, DiPill wrapper, and mode/UI-visibility
  * filters all live in the shared ViewPills wrapper inside ControlsV2.

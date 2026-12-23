@@ -1,11 +1,11 @@
-// Super Riso — failures said out loud (v3.27.4). Tiny and free of WebGL, like preparing.ts, so the UI imports it statically.
+// Super Riso — failures said out loud. Tiny and free of WebGL, like preparing.ts, so the UI imports it statically.
 // Until now a program that did not compile or link, a lost WebGL context, a texture or the engine's own code that did not
 // arrive switched the effect off for the session with a console.warn: the panel said «on», the canvas showed the drawing
 // without it, and an export wrote the file without it too.
 //   Engine side (applySuperRiso, exportEngine, flag): reportSuperRisoFailure(). The first one stands — and blocks the engine —
 //   until the UI takes it.
-//   UI (fx/SuperRisoHealth.tsx): switchOffSuperRisoForSession() → Super Riso off for the session (below; v3.27.4 switched it off in
-//   the state) and says so in a toast.
+//   UI (fx/SuperRisoHealth.tsx): switchOffSuperRisoForSession() → Super Riso off for the session (below)
+//   and says so in a toast.
 //   Taking it clears it: the next time Super Riso is switched on the engine starts from scratch (failureEpoch()).
 //   Exports: watchSuperRisoExport() before rendering → afterwards, did a frame go out without the effect it should carry?
 //   Then the file is not written.
@@ -68,7 +68,7 @@ export function watchSuperRisoExport(): () => boolean {
 	return () => exportMisses !== n;
 }
 
-// ── switched off for the session (v3.27.6) ─────────────────────────────────────
+// ── switched off for the session ─────────────────────────────────────
 // After a failure Super Riso is off for as long as the page lives, but that is NOT a change of the project: the state keeps
 // postProcessingEnabled.superRiso as the user left it, so nothing turns «unsaved», nothing clicks and a save writes the .dior
 // with Super Riso on. Whoever shows or applies the effect asks isSuperRisoSessionOff() (panel, canvas, exports); switching it

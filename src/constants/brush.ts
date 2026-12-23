@@ -8,7 +8,7 @@
  * Changing this range never touches stored geometry: shape.points is baked once and
  * replayed as-is, never regenerated on load.
  *
- * MAX was 100 through v3.17.39. Lowered to 70: the ceiling was rarely
+ * MAX is 70 (it was 100): the ceiling was rarely
  * reached in practice, and a 100px stroke on a canvas that is itself ~1280px wide
  * (default zoom) is disproportionate — see docs/ux-debt.md if that reasoning needs
  * revisiting later.

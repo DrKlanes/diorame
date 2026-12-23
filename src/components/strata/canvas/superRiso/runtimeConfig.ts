@@ -10,7 +10,7 @@
 //   srpdb=0 · srres=0.75|0.5 · srmip=0 · srbypass=1 · srdarkpaper=bg
 //   C1b bridge paths: srsim=1 (flatten + upload at simulation size) · sroff=1 (engine on an
 //   OffscreenCanvas, back via transferToImageBitmap) · srbitmap=1 (upload via createImageBitmap,
-//   one frame late). Since v3.17.71 srmip=0 ONLY drops the mipmap (srsim does the reduction).
+//   one frame late). srmip=0 ONLY drops the mipmap (srsim does the reduction).
 //   C1c: srpipe=1 (pipelined upload: frame N is uploaded at the start of N+1, before any 2D of
 //   N+1, and shown one frame late) · srhold=1 (the engine only runs on the 12 fps reprint ticks;
 //   in between the last result is redrawn).

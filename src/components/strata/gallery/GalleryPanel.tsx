@@ -22,7 +22,7 @@ import { opensFromFiles } from './recentPick';
 import { KofiPill } from '../KofiPill';
 
 // «Abrir»: a gallery of .dior over the canvas, the drawing visible behind. Opened by the Open button and
-// Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB; since v3.31.61 only
+// Ctrl/Cmd+O; a drop or an OS launch still open the file straight away. Tabs: Recientes (IndexedDB; only
 // where a card reopens its file, recentsAvailable) and Carpeta (File System Access, Chromium desktop) or Abiertos (the
 // files chosen this session, where there is no folder picker). Capabilities by feature detection, never by user agent.
 // Data: utils/gallery*.ts; thumbnails in a worker.

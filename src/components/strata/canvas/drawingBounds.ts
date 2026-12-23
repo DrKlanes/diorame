@@ -15,8 +15,7 @@ const MARGIN_MIN = 32;       // world units = px at zoom 1
  * Mirrors the DRAW branch of transformPoint.ts, not frameOf (which is the Lab's contract and puts the camera at 0):
  *   scale = FL / (FL + z − camera.z), with the RAW z: DRAW ignores the CINEMA layer spacing, and in animation it
  *   does not flatten (pinned layers keep their parallax); it only shows the current frame plus the pinned layers
- *   (renderPipeline's renderZs filter). Until v3.25.27 this used z·spacing and k = 1 in animation: the box drifted
- *   from the render.
+ *   (renderPipeline's renderZs filter). Any other scale and the box drifts from the render.
  * getLayerBoundingBox measures the painted ink (erasers included), so the box is the drawing, not its points.
  */
 export function drawingBounds(state: UIState): Rect | null {

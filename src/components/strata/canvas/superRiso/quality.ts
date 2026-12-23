@@ -1,7 +1,7 @@
 // Super Riso — automatic quality levels (L1, decision 5 of the plan).
 //
 //   full     the lab's engine + lossless variants. Desktop, and every export always.
-//   preview  live only, on devices measured as slow («modo ligero», v3.20.14): in motion res .5 +
+//   preview  live only, on devices measured as slow («modo ligero»): in motion res .5 +
 //            preview and light shaders, pipelined (pipe1), printed at 12 fps at most and only when
 //            something changed (held in between). With the image still ~300 ms, one frame is refined
 //            at full level and res 1 and held until something moves (applySuperRiso).

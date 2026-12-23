@@ -12,7 +12,7 @@ const clock = (ms: number) => {
 };
 
 /**
- * The take being recorded in the Free camera (v3.31.0, canvas/orbitTake.ts): pulsing record mark, time out of the limit, Stop
+ * The take being recorded in the Free camera (canvas/orbitTake.ts): pulsing record mark, time out of the limit, Stop
  * (renders the video) and Discard. Top centre, under the TopBar; it stays with the interface hidden, so the artist can hide
  * everything and still stop. Nothing on screen goes into the video: the video is rendered from the take, not from the canvas.
  */

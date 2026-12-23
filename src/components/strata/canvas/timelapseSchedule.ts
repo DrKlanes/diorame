@@ -58,7 +58,7 @@ const isTimed = (s: Shape) => s.t !== undefined && s.t > 0;
 /**
  * Shapes shown by every frame of the video (`total` = drawing frames + hold), the pacing of the timelapse.
  * Untimed shapes (no `t`, or the synthetic t ≤ 0 that Acoplar abajo stamps) are always the head of the appearance order:
- * they keep the uniform pacing of v3.25.17 at full rate (a file with no timed shapes gets exactly `shapesAtFrame`), up to
+ * they keep the uniform pacing at full rate (a file with no timed shapes gets exactly `shapesAtFrame`), up to
  * the first frame B whose uniform count reaches them. From B on, the timed tail fills the remaining drawing frames by
  * compressed drawing time: a shape appears at the sum of its gaps with the previous one, each gap capped at
  * TIMELAPSE_IDLE_GAP_MS, so bursts take few frames, slow strokes more, and a pause of hours counts as one gap.
