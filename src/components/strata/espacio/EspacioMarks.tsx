@@ -3,13 +3,15 @@ import { Ico } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import type { AppState } from '../../../types/strataTypes';
 
-// The small marks of «Espacio». The eye beside a layer's number is pressed: it hides or shows that layer without
-// going to it. The tab on a sheet's corner informs: it tells a gradient or a fade from flat colour.
+// The small marks of «Espacio», both on the layer's number: the numbers are the one thing of the window that never
+// piles up (they move apart along the rail when layers stand together), so what hangs from them reads always.
+// The eye to its left is pressed: it hides or shows that layer without going to it. The letter on its rim informs:
+// it tells a gradient or a fade from flat colour.
 
 /** The eye's touch target, to the left of the number, where nothing else stands. */
 export const EYE = { w: 28, h: 20, gap: 11 } as const;
 
-/** What only some layers are. An empty layer shows by its outline and flat colour is the rule: neither has a tab. */
+/** What only some layers are. An empty layer shows by its outline and flat colour is the rule: neither has a mark. */
 export type ColourKind = 'gradient' | 'fade';
 
 export function colourKind(state: Pick<AppState, 'layerRenderModes' | 'layerGradParams'>, index: number, inked: boolean): ColourKind | null {
@@ -17,12 +19,11 @@ export function colourKind(state: Pick<AppState, 'layerRenderModes' | 'layerGrad
 	return state.layerGradParams[index]?.gradType === 'fade' ? 'fade' : 'gradient';
 }
 
-// One size for every tab, whatever its letter. And one height: a sheet leaves the one behind a strip only 20 px tall
-// (a step of the rail), so a tab hung lower is covered by the sheet in front (tried, 23 Dec 2026).
-const TAB = { w: 14, h: 12, top: 3 } as const;
+/** One size for every mark, whatever its letter: half the number's, which is what is pressed. */
+const MARK = { w: 11, h: 10 } as const;
 
-/** The tab: the label of the layer list (LayerRow), cut down to the mode's initial and clipped to the sheet's edge. */
-export function KindTab({ dark, name }: { dark: boolean; name: string }) {
+/** The label of the layer list (LayerRow), cut down to the mode's initial, on the rim of the layer's number. */
+export function KindMark({ dark, name, style }: { dark: boolean; name: string; style: React.CSSProperties }) {
 	const wash = dk(dark, T.purple10, T.purple20) as string;
 	return (
 		<span
@@ -30,29 +31,26 @@ export function KindTab({ dark, name }: { dark: boolean; name: string }) {
 			data-espacio-kind=""
 			style={{
 				position: 'absolute',
-				left: '100%',
-				top: TAB.top,
-				marginLeft: -4,
-				width: TAB.w,
-				height: TAB.h,
+				width: MARK.w,
+				height: MARK.h,
 				boxSizing: 'border-box',
 				display: 'flex',
 				alignItems: 'center',
 				justifyContent: 'center',
 				fontFamily: TYPE.sora,
 				fontWeight: 500,
-				// Smaller than the layer's number: the number is what is pressed, the tab only informs.
-				fontSize: 8,
-				lineHeight: '10px',
+				fontSize: 7,
+				lineHeight: 1,
 				letterSpacing: '0.3px',
 				color: T.purple,
-				// The list's wash, on paper: the tab stands over the sheets behind, and theirs must not show through it.
+				// The list's wash, on paper: the number's rim and the line to its sheet must not show through it.
 				background: `linear-gradient(${wash}, ${wash}), ${dk(dark, T.white, T.panelDarkOpaque)}`,
 				borderRadius: 999,
-				// A light stroke outside: it keeps the tab's edge over the sheets and the drawings behind.
+				// A light stroke outside: it keeps the mark's edge over the number.
 				boxShadow: `0 0 0 1px ${dk(dark, T.purple20, 'rgba(154, 15, 249, 0.5)')}`,
-				// It informs: a press there is for the sheet behind.
+				// It informs: a press there is the number's.
 				pointerEvents: 'none',
+				...style,
 			}}
 		>
 			{name.charAt(0).toUpperCase()}

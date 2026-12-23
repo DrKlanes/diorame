@@ -11,13 +11,13 @@ import {
 	badgeSpots, railPoint, sheetCorner, sheetSize, snapPosition, travelToPositions,
 } from '../../../utils/espacioGeometry';
 import type { LayerThumbs } from '../../../hooks/useLayerThumbs';
-import { EYE, KindTab, LayerEye, colourKind } from './EspacioMarks';
+import { EYE, KindMark, LayerEye, colourKind } from './EspacioMarks';
 
 // The stage of «Espacio»: the rail with its ten marks, one sheet per layer standing on it with the layer's own
 // drawing, and the layers' numbers on the rail. A sheet or a number is dragged along the rail (pointer events: finger,
 // Pencil and mouse alike); a number is also a slider for the keyboard. A drag is SET_LAYER_POSITION while it lasts and
 // one COMMIT_LAYER_POSITIONS at the end (one undo step); a tap goes to the layer, a double tap puts it back.
-// The marks (EspacioMarks): an eye beside each number, and a tab on the sheet of a layer in gradient or fade.
+// The marks (EspacioMarks), both on the number: an eye beside it, and a letter on its rim for a gradient or a fade.
 
 // px a pointer may wander and still be a tap: a finger and a Pencil never land and lift on the same pixel.
 const DRAG_SLOP = { mouse: 4, touch: 10 };
@@ -206,7 +206,6 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 					const picture = pictures.thumbs[i];
 					// The layers in front of the one in hand let it be seen.
 					const aside = held !== null && i > held;
-					const kind = colourKind(state, i, !empty);
 					return (
 						<div
 							key={i}
@@ -220,15 +219,6 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 								height: sheet.h,
 								transform: `skewY(${SHEET_SKEW_DEG}deg)`,
 								transformOrigin: 'bottom left',
-								opacity: (hidden ? 0.4 : 1) * (aside ? 0.22 : 1),
-								transition: dragging === i ? 'opacity 0.15s' : glide,
-								cursor: dragging === i ? 'grabbing' : 'grab',
-							}}
-						>
-							{/* The glass clips the drawing; the tab hangs outside it. */}
-							<div style={{
-								position: 'absolute',
-								inset: 0,
 								boxSizing: 'border-box',
 								borderRadius: 3,
 								overflow: 'hidden',
@@ -237,16 +227,18 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 								outline: active ? `1.5px solid ${T.purple}` : `1px ${empty ? 'dashed' : 'solid'} ${line}`,
 								outlineOffset: -1,
 								boxShadow: active ? '0 6px 18px rgba(154, 15, 249, 0.30)' : 'none',
-							}}>
-								{picture && <SheetPicture source={picture} w={sheet.w} h={sheet.h} />}
-								{(hidden || pinned) && (
-									<div style={{ position: 'absolute', top: 2, left: 2, display: 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none' }}>
-										{hidden && <Ico name="eye-off" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
-										{pinned && <Ico name="pin" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
-									</div>
-								)}
-							</div>
-							{kind && <KindTab dark={dark} name={t(`palette.segment.${kind}`)} />}
+								opacity: (hidden ? 0.4 : 1) * (aside ? 0.22 : 1),
+								transition: dragging === i ? 'opacity 0.15s' : glide,
+								cursor: dragging === i ? 'grabbing' : 'grab',
+							}}
+						>
+							{picture && <SheetPicture source={picture} w={sheet.w} h={sheet.h} />}
+							{(hidden || pinned) && (
+								<div style={{ position: 'absolute', top: 2, left: 2, display: 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none' }}>
+									{hidden && <Ico name="eye-off" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
+									{pinned && <Ico name="pin" size={11} color={dk(dark, T.dark, T.textDark) as string} />}
+								</div>
+							)}
 						</div>
 					);
 				})}
@@ -323,6 +315,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 								}}>
 									{i + 1}
 								</span>
+								{kind && <KindMark dark={dark} name={t(`palette.segment.${kind}`)} style={{ left: TOUCH / 2 + 4, top: 0 }} />}
 							</button>
 							<LayerEye
 								dark={dark}
