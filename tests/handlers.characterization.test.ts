@@ -160,12 +160,15 @@ describe('StrataCanvas handlers · what the reference itself says', () => {
 		expect(dispatched(g['quickshape/tap-after/rect/two-finger-tap/undo'])).toContain('UNDO');
 	});
 
-	it('CINEMA double click frames only within 300 ms and 40 px', () => {
+	it('CINEMA double click frames in Órbita, only within 300 ms and 40 px, and nowhere else', () => {
 		const poi = (name: string) => dispatched(g[name]).filter(t => t === 'SET_POINT_OF_INTEREST').length;
-		expect(poi('poi/double-click/299ms')).toBe(1);
-		expect(poi('poi/double-click/40px-apart')).toBe(1);
+		expect(poi('poi/orbit/double-click/299ms')).toBe(1);
+		expect(poi('poi/orbit/double-click/40px-apart')).toBe(1);
 		// The failed pair re-arms: the third click frames.
-		expect(g['poi/double-click/300ms/re-arms'].trace.map(e => e.actions.length)).toEqual([0, 0, 1]);
-		expect(g['poi/double-click/40.01px-apart/re-arms-on-the-second'].trace.map(e => e.actions.length)).toEqual([0, 0, 1]);
+		const framedAt = (name: string) => g[name].trace.map(e => e.actions.filter(a => a.type === 'SET_POINT_OF_INTEREST').length);
+		expect(framedAt('poi/orbit/double-click/300ms/re-arms')).toEqual([0, 0, 1]);
+		expect(framedAt('poi/orbit/double-click/40.01px-apart/re-arms-on-the-second')).toEqual([0, 0, 1]);
+		// In a preset and in Storytelling the same two clicks dispatch nothing.
+		for (const view of ['arc', 'forward', 'storytelling']) expect(dispatched(g[`cinema/${view}/double-click-is-ignored`])).toEqual([]);
 	});
 });

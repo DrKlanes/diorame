@@ -32,9 +32,11 @@ function sayHint(hint: Hint, text: string): void {
  * POIPill: CINEMA's view pill, bottom left, the sister of DRAW's ViewPills (ControlsV2 places both): Formato,
  * «Centrar vista» and «Espacio», in DRAW's order where they coincide. No composition guide in CINEMA.
  *
- * «Centrar vista»: in the 3D presets it takes away the point of interest a double tap on the canvas set (the camera
- * goes back to the centre), and it is off while there is none; in the flat view it is DRAW's own (ResetViewPill).
- * The double tap itself is not in the pill: it is said in the button's help and, the first times, in a toast.
+ * «Centrar vista»: in the 3D presets it takes away the point of interest (the camera goes back to the centre), and it
+ * is off while there is none; in the flat view it is DRAW's own (ResetViewPill). The point is set by a drag on the
+ * canvas in the presets and by a double tap in Órbita, where a drag turns the camera. Neither gesture is in the pill:
+ * it is said in the button's help and, the first times, in a toast. The presets drag and pinch as the flat view does,
+ * so they say it with the same words.
  *
  * Copy says "frame"/"framing", never "focus": that word is DoF's (`postProcessing.focusDist`/`focusTargetLayer`,
  * a Z-depth blur control). The POI is a camera X/Y position, a different axis entirely.
@@ -51,7 +53,7 @@ export function POIPill() {
 	// The flat front view has no camera to aim: its framing is DRAW's pan and zoom.
 	const isFlat = state.cinematicType === 'flat';
 
-	const hint: Hint = isStorytelling ? 'viewport.cinema.storytellingHint' : isFlat ? 'viewport.cinema.flatHint' : 'viewport.cinema.doubleTapHint';
+	const hint: Hint = isStorytelling ? 'viewport.cinema.storytellingHint' : state.cinematicType === 'orbit' ? 'viewport.cinema.doubleTapHint' : 'viewport.cinema.flatHint';
 	const saidRef = useRef<Hint | null>(null);
 	useEffect(() => {
 		if (saidRef.current === hint) return;

@@ -1,11 +1,10 @@
 // Pinch and wheel on a CINEMA preset (canvas/cinemaDistance.ts): they move the camera's distance, the value of the
-// Distance slider. The maths against the render's own layer scale, and the pinch event by event. Real touches on the
-// built app are e2e/cinema.spec.ts; the canvas's own touch handlers, which this does not go through, are
-// handlers.characterization.test.ts.
+// Distance slider. The maths against the render's own layer scale. The pinch event by event, with the drag it now
+// shares its two fingers with, is cinemaGesture.test.ts; real touches on the built app are e2e/cinema.spec.ts.
 import { describe, it, expect } from 'vitest';
 import { initialState } from '../src/components/strata/StrataContext';
 import { CINEMA_VIEW_DEFAULTS, VIEW_ZOOM_RANGE } from '../src/constants/cinemaView';
-import { createDistancePinch, distanceForScale, distanceIsSeen, takesDistanceGesture, viewDepth, wheelScale } from '../src/components/strata/canvas/cinemaDistance';
+import { distanceForScale, distanceIsSeen, takesDistanceGesture, viewDepth, wheelScale } from '../src/components/strata/canvas/cinemaDistance';
 import { computeCinematicTick } from '../src/components/strata/canvas/cinematicCamera';
 import { layerScaleOf, restCameraZ } from '../src/utils/parallaxFrame';
 import type { AppState, CinematicType } from '../src/types/strataTypes';
@@ -120,124 +119,5 @@ describe('the wheel as a scale', () => {
 		expect(wheel(-3, { deltaMode: 1 })).toBeCloseTo(wheel(-100), 9);
 		expect(wheel(1, { deltaMode: 2 })).toBeCloseTo(wheel(100), 9);
 		expect(wheel(-5, { ctrlKey: true })).toBeCloseTo(wheel(-50), 9);
-	});
-});
-
-describe('the pinch, event by event', () => {
-	const fingers = (half: number, dx = 0, dy = 0) => [{ clientX: 600 - half + dx, clientY: 400 + dy }, { clientX: 600 + half + dx, clientY: 400 + dy }];
-	const rig = (patch: Partial<AppState> = {}) => {
-		let state = cinema(patch);
-		const sent: number[] = [];
-		let disarmed = 0;
-		const pinch = createDistancePinch({
-			getState: () => state,
-			getOptics: () => opticsOf(state),
-			setDistance: offset => { sent.push(offset); state = { ...state, viewZoomOffset: offset }; },
-			disarmDoubleTap: () => { disarmed++; },
-		});
-		return { pinch, sent, state: () => state, disarmed: () => disarmed };
-	};
-
-	it('works with the centre of the fingers still', () => {
-		const r = rig();
-		r.pinch.start(fingers(75));
-		for (let half = 80; half <= 150; half += 5) r.pinch.move(fingers(half));
-		expect(r.sent.length).toBeGreaterThan(5);
-		expect(r.state().viewZoomOffset).toBeGreaterThan(CINEMA_VIEW_DEFAULTS.viewZoomOffset);
-		// Anchored once the fingers have left the slop (85 → 150 from centre: 170 → 300 px apart).
-		expect(middleScale(r.state()) / middleScale(cinema())).toBeCloseTo(300 / 170, 2);
-	});
-
-	it('fingers together take the camera away', () => {
-		const r = rig();
-		r.pinch.start(fingers(150));
-		for (let half = 145; half >= 110; half -= 5) r.pinch.move(fingers(half));
-		expect(r.state().viewZoomOffset).toBeLessThan(CINEMA_VIEW_DEFAULTS.viewZoomOffset);
-	});
-
-	it('two fingers travelling together, their distance kept, do nothing', () => {
-		const r = rig();
-		r.pinch.start(fingers(100));
-		for (let i = 1; i <= 30; i++) r.pinch.move(fingers(100 + (i % 3) - 1, i * 12, i * 8));
-		expect(r.sent).toEqual([]);
-	});
-
-	it('starts without a jump: the first step is as small as the fingers moved after the slop', () => {
-		const r = rig();
-		r.pinch.start(fingers(100));
-		r.pinch.move(fingers(104));
-		r.pinch.move(fingers(106));
-		expect(r.sent).toEqual([]);
-		r.pinch.move(fingers(107));
-		expect(r.sent.length).toBe(1);
-		expect(Math.abs(r.sent[0] - CINEMA_VIEW_DEFAULTS.viewZoomOffset)).toBeLessThan(60);
-	});
-
-	it('each step is the value outright: the same fingers give the same distance, whatever came between', () => {
-		const a = rig(), b = rig();
-		a.pinch.start(fingers(100)); b.pinch.start(fingers(100));
-		a.pinch.move(fingers(112)); b.pinch.move(fingers(112));
-		for (const half of [130, 180, 90, 160]) a.pinch.move(fingers(half));
-		b.pinch.move(fingers(160));
-		expect(a.state().viewZoomOffset).toBe(b.state().viewZoomOffset);
-	});
-
-	it('lifting a finger leaves the camera where it was, and the finger that stays moves nothing', () => {
-		const r = rig();
-		r.pinch.start(fingers(80));
-		for (let half = 90; half <= 140; half += 10) r.pinch.move(fingers(half));
-		const held = r.state().viewZoomOffset, steps = r.sent.length;
-		r.pinch.end([fingers(140)[0]]);
-		for (let i = 1; i <= 10; i++) r.pinch.move([{ clientX: 460 + i * 30, clientY: 400 + i * 10 }]);
-		r.pinch.end([]);
-		expect(r.state().viewZoomOffset).toBe(held);
-		expect(r.sent.length).toBe(steps);
-	});
-
-	it('a second finger landing again starts a new pinch from where the camera is', () => {
-		const r = rig();
-		r.pinch.start(fingers(80));
-		for (let half = 95; half <= 140; half += 15) r.pinch.move(fingers(half));
-		r.pinch.end([fingers(140)[0]]);
-		const held = r.state().viewZoomOffset;
-		r.pinch.start(fingers(300));
-		r.pinch.move(fingers(300));
-		expect(r.state().viewZoomOffset).toBe(held);
-		r.pinch.move(fingers(320));
-		r.pinch.move(fingers(340));
-		expect(r.state().viewZoomOffset).toBeGreaterThan(held);
-		expect(r.state().viewZoomOffset - held).toBeLessThan(700);
-	});
-
-	it('two fingers are never half of a double tap; one finger leaves the double tap alone', () => {
-		const r = rig();
-		r.pinch.start([fingers(60)[0]]);
-		expect(r.disarmed()).toBe(0);
-		r.pinch.start(fingers(60));
-		expect(r.disarmed()).toBe(1);
-		r.pinch.end([]);
-		r.pinch.start([fingers(60)[0]]);
-		r.pinch.end([]);
-		expect(r.disarmed()).toBe(1);
-	});
-
-	it('one finger, or three, never move the distance', () => {
-		const r = rig();
-		r.pinch.start([fingers(60)[0]]);
-		for (let i = 1; i <= 10; i++) r.pinch.move([{ clientX: 540 + i * 20, clientY: 400 }]);
-		r.pinch.end([]);
-		const three = (spread: number) => [...fingers(spread), { clientX: 600, clientY: 300 }];
-		r.pinch.start(three(60));
-		for (let half = 70; half <= 160; half += 10) r.pinch.move(three(half));
-		expect(r.sent).toEqual([]);
-	});
-
-	it('stops at the limits of the slider and comes back from them', () => {
-		const r = rig();
-		r.pinch.start(fingers(200));
-		for (let half = 180; half >= 20; half -= 20) r.pinch.move(fingers(half));
-		expect(r.state().viewZoomOffset).toBe(VIEW_ZOOM_RANGE.min);
-		r.pinch.move(fingers(180));
-		expect(r.state().viewZoomOffset).toBeGreaterThan(VIEW_ZOOM_RANGE.min);
 	});
 });

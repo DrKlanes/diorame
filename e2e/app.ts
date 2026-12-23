@@ -6,7 +6,10 @@ export { expect };
 
 type Point = [x: number, y: number];
 type SavedShape = { type: string; zIndex: number; points: unknown[] };
-type Dior = { projectName: string; totalLayers: number; shapes: SavedShape[]; postProcessing: object; postProcessingEnabled: Record<string, boolean> };
+type Dior = {
+	projectName: string; totalLayers: number; shapes: SavedShape[]; postProcessing: object; postProcessingEnabled: Record<string, boolean>;
+	pointOfInterest: { x: number; y: number; z: number } | null; viewZoomOffset: number;
+};
 
 export class App {
 	readonly errors: string[] = [];

@@ -13,7 +13,7 @@ import type { DrawnFrameOptics } from './renderContext';
  * scene) grows and shrinks with the fingers. Órbita and the flat view have gestures of their own and never come here;
  * nor does storytelling, whose camera stands where the distance is not seen (`distanceIsSeen`).
  *
- * Pure: no React, no DOM. hooks/useCinemaPinch.ts and hooks/useCanvasWheelZoom.ts bind it to the canvas.
+ * Pure: no React, no DOM. canvas/cinemaGesture.ts (the pinch, with the drag) and hooks/useCanvasWheelZoom.ts use it.
  */
 
 /**
@@ -61,54 +61,4 @@ export const wheelScale = (e: { deltaY: number; deltaMode: number; ctrlKey: bool
 	const px = e.deltaMode === 0 ? e.deltaY : e.deltaY * (e.deltaMode === 1 ? 100 / 3 : 100);
 	const notch = e.ctrlKey ? 10 : 100;
 	return Math.exp(-0.1 * Math.max(-1, Math.min(1, px / notch)));
-};
-
-// Two fingers that travel together never keep their distance to the pixel: a pinch starts past this change of it.
-export const PINCH_SLOP = 10;
-
-type TouchPoint = { clientX: number; clientY: number };
-
-export type DistancePinchIO = {
-	getState: () => DepthState;
-	getOptics: () => Pick<DrawnFrameOptics, 'camera' | 'focalLength'> | null;
-	setDistance: (offset: number) => void;
-	/** Two fingers are never half of a double tap. */
-	disarmDoubleTap: () => void;
-};
-
-/**
- * The pinch, event by event. It reads the DISTANCE between the fingers and nothing else: with their centre still it
- * works, and two fingers travelling together do nothing. It is anchored where it starts (distance of the camera, depth
- * of the plane, fingers apart), so every event gives the value outright: nothing adds up, and lifting a finger leaves
- * the camera where the last event put it.
- */
-export const createDistancePinch = (io: DistancePinchIO) => {
-	let landed = 0;
-	let anchor: { spread: number; offset: number; depth: number } | null = null;
-	const spreadOf = (touches: ArrayLike<TouchPoint>) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-
-	return {
-		start(touches: ArrayLike<TouchPoint>) {
-			anchor = null;
-			landed = touches.length === 2 ? spreadOf(touches) : 0;
-			if (touches.length === 2) io.disarmDoubleTap();
-		},
-		move(touches: ArrayLike<TouchPoint>) {
-			if (touches.length !== 2 || landed <= 0) return;
-			const spread = spreadOf(touches);
-			if (!anchor) {
-				// Anchored HERE, not where the fingers landed: the slop is not made up for in one jump.
-				if (Math.abs(spread - landed) <= PINCH_SLOP || spread <= 0) return;
-				const state = io.getState();
-				anchor = { spread, offset: state.viewZoomOffset, depth: viewDepth(state, io.getOptics()) };
-				return;
-			}
-			const { viewZoomOffset, focalLength } = io.getState();
-			const next = distanceForScale(anchor.offset, anchor.depth, spread / anchor.spread, focalLength);
-			if (next !== viewZoomOffset) io.setDistance(next);
-		},
-		end(touches: ArrayLike<TouchPoint>) {
-			if (touches.length < 2) { landed = 0; anchor = null; }
-		},
-	};
 };

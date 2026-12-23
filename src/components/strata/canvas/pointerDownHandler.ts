@@ -8,6 +8,7 @@ import { hitTestGizmo, decideMoveSelection } from './moveGizmoInteraction';
 import { clientToWorld } from './pointerMath';
 import { isDoubleClick, frameCinemaPoint } from './cinemaFraming';
 import { isFlatView } from '../../../utils/flatView';
+import { takesDistanceGesture } from './cinemaDistance';
 
 /**
  * The pointerdown handler of the canvas: which pointers may start a gesture (pen priority, pinch
@@ -41,6 +42,8 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 
 		if (e.button === 1) { // Middle Mouse Button: Pan/Zoom
 			e.preventDefault();
+			// In a preset the middle button drags the framing (hooks/useCinemaGesture.ts): DRAW's pan, out of sight there, is not its to move.
+			if (takesDistanceGesture(state)) return;
 
 			// In Orbit mode, middle button does zoom (via ref to avoid re-render)
 			if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
@@ -133,7 +136,9 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 		const camZ = state.camera.z;
 		const { worldX, worldY } = clientToWorld(e.clientX, e.clientY, rect, currentZoom, currentPan, FL, camZ, activeZ);
 
-		if (state.mode === 'cinematic') {
+		// The double click frames in Órbita alone: there it is the only way to say what the camera turns around. In the
+		// presets a drag moves the framing (hooks/useCinemaGesture.ts), and Storytelling never reads the point.
+		if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
 			const now = Date.now();
 			if (isDoubleClick(now, lastClickTimeRef.current, pointerX, pointerY, lastClickPosRef.current)) {
 				const { framed, framedZ } = frameCinemaPoint({ state, optics: drawnFrameRef.current, pointerX, pointerY, cx, cy });
