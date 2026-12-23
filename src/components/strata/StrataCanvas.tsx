@@ -3,7 +3,7 @@ import { useStrataLive } from './StrataContext';
 import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
-import { useCinemaPinch } from '../../hooks/useCinemaPinch';
+import { useCinemaGesture } from '../../hooks/useCinemaGesture';
 import { useSpacePan } from '../../hooks/useSpacePan';
 import { useOrbitPose } from '../../hooks/useOrbitPose';
 import { useStrokeKeys } from '../../hooks/useStrokeKeys';
@@ -18,6 +18,8 @@ import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
 import paperTexture from '../../assets/texture-paper.webp';
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
+import { takesDistanceGesture } from './canvas/cinemaDistance';
+import type { Framing } from './canvas/cinemaPan';
 import { depthPositions, depthZ } from '../../utils/layerDepth';
 import { toast } from 'sonner';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
@@ -156,6 +158,7 @@ export const StrataCanvas = () => {
 	// 0 = nunca fijado. Ref y no estado: cambia una vez por doble click y solo lo lee
 	// el bucle de render, así que un re-render de React no aportaría nada.
 	const poiMarkerSetAtRef = useRef(0);
+	const draggedFramingRef = useRef<Framing | null>(null);
 	// Ópticas del último frame dibujado (cámara ya cuantizada, viewZoomOffset y focal
 	// length efectivos). Lo estampa renderFrame a mitad de frame; lo lee el doble click
 	// de CINEMA para invertir exactamente el frame que el usuario está viendo.
@@ -254,7 +257,7 @@ export const StrataCanvas = () => {
 	// Órbita's pose ↔ the project: hooks/useOrbitPose.ts
 	useOrbitPose(orbitRef, state.orbitView, state.mode === 'cinematic' && state.cinematicType === 'orbit', dispatch, containerRef);
 	useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, dispatch, MAX_PAN });
-	useCinemaPinch({ canvasRef, state, stateRef, dispatch, drawnFrameRef, lastClickTimeRef });
+	useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFrameRef, lastClickTimeRef, draggedFramingRef, setCursorOverride });
 
 	// The orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
 	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.
@@ -580,7 +583,9 @@ export const StrataCanvas = () => {
 	// (canvas/drawPoiMarker.ts). Keyed on the POI object identity: the reducer builds a
 	// new one on every SET_POINT_OF_INTEREST, so re-framing the same spot twice still
 	// re-arms the marker. Clearing the POI stamps 0 — nothing to point at, nothing drawn.
+	// A point that a drag moved (hooks/useCinemaGesture.ts) is not a new framing: the marker stays as it was.
 	useEffect(() => {
+		if (state.pointOfInterest && state.pointOfInterest === draggedFramingRef.current) return;
 		poiMarkerSetAtRef.current = state.pointOfInterest ? performance.now() : 0;
 	}, [state.pointOfInterest]);
 
@@ -729,7 +734,7 @@ export const StrataCanvas = () => {
 			<canvas ref={backdropRef} aria-hidden className="absolute inset-0 z-0 w-full h-full pointer-events-none" />
 			<div className="absolute inset-0 z-0 pointer-events-none" style={{ background: T.stage, opacity: GATE_VEIL }} />
 		</>}
-		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
+		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) || takesDistanceGesture(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
 			{/* Flip buttons overlay - positioned via render loop */}
 			<div

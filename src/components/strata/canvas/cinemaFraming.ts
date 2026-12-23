@@ -48,22 +48,10 @@ export type FrameCinemaPointParams = {
 };
 
 /**
- * The world point a CINEMA double click frames: the content under the pointer on the nearest
- * layer that has some there, or the mid-plane of the layers with content. `framed` is null when
- * that plane sits at or behind the near clip.
+ * What the frame on screen was drawn with, as the un-projection needs it: camera, focal length, distance, the lens
+ * distortion and the shift of the arc / orbit pivot. Shared by the double click and by the drag (canvas/cinemaPan.ts).
  */
-export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: number; y: number } | null; framedZ: number } => {
-	const { state, optics, pointerX, pointerY, cx, cy } = p;
-	// Framing, not focus: where the camera aims in X/Y. Nothing to do with the
-	// DoF's Z. Uses the real inverse projection (canvas/unprojectPoint.ts)
-	// instead of the DRAW-mode maths computed above — worldX/worldY are wrong
-	// here, they assume a different camera. See that module's header.
-	//
-	// PICKING PER LAYER: un-project the touched pixel onto EVERY
-	// candidate layer and ask which one has content there. A fixed reference
-	// plane could not do this — the same pixel on the mid-plane is a different
-	// world position than on layer 10, so touching a nose framed a point on the
-	// same line of sight but at the wrong depth. Deterministic and still useless.
+export const frameLens = (state: AppState, optics: DrawnFrameOptics | null) => {
 	// Las ópticas del frame que el usuario ESTÁ VIENDO, no las de AppState.
 	// state.camera se congela al entrar en CINEMA —ControlsV2 la fija en
 	// {0,0,500} y nadie la vuelve a escribir, mientras el tick mueve cameraRef
@@ -102,6 +90,26 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 			pivotDY = (idealCamY - optics.pivotPoiY) * optics.arcPivotScale;
 		}
 	}
+	return { frameCamera, frameFocalLength, frameViewZoomOffset, distortionK, pivotDX, pivotDY };
+};
+
+/**
+ * The layer with content under the pointer, nearest first, and where in the world that is; null when there is none.
+ * `skip` leaves layers out (the drag leaves out the ones pinned in 3D, which the camera does not move).
+ */
+export const pickCinemaLayer = (p: FrameCinemaPointParams, skip?: (layerIndex: number) => boolean) => {
+	const { state, optics, pointerX, pointerY, cx, cy } = p;
+	// Framing, not focus: where the camera aims in X/Y. Nothing to do with the
+	// DoF's Z. Uses the real inverse projection (canvas/unprojectPoint.ts)
+	// instead of the DRAW-mode maths computed above — worldX/worldY are wrong
+	// here, they assume a different camera. See that module's header.
+	//
+	// PICKING PER LAYER: un-project the touched pixel onto EVERY
+	// candidate layer and ask which one has content there. A fixed reference
+	// plane could not do this — the same pixel on the mid-plane is a different
+	// world position than on layer 10, so touching a nose framed a point on the
+	// same line of sight but at the wrong depth. Deterministic and still useless.
+	const { frameCamera, frameFocalLength, frameViewZoomOffset, distortionK, pivotDX, pivotDY } = frameLens(state, optics);
 	// «Espacio»: a plane is named by its layer-space z (what a point of interest keeps) and stands at the depth of
 	// its position.
 	const positions = depthPositions(state);
@@ -129,6 +137,7 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 	for (let i = 0; i < state.totalLayers; i++) {
 		if (state.hiddenLayers.includes(i)) continue;
 		if (isLayerEmpty(state, i)) continue;
+		if (skip && skip(i)) continue;
 		candidates.push(i);
 	}
 	const dzOf = (i: number) =>
@@ -142,6 +151,17 @@ export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: numb
 		(i) => unprojectOn(activeLayerZ(i)),
 		BASE_DEPTH_STEP,
 	);
+	return { hit, positions, unprojectOn };
+};
+
+/**
+ * The world point a CINEMA double click frames: the content under the pointer on the nearest
+ * layer that has some there, or the mid-plane of the layers with content. `framed` is null when
+ * that plane sits at or behind the near clip.
+ */
+export const frameCinemaPoint = (p: FrameCinemaPointParams): { framed: { x: number; y: number } | null; framedZ: number } => {
+	const { state } = p;
+	const { hit, positions, unprojectOn } = pickCinemaLayer(p);
 
 	// Nothing under the pointer → the mid-plane of the layers with content.
 	// It stops being the main answer and becomes the fallback, which is where it

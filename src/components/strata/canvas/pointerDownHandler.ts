@@ -8,6 +8,7 @@ import { hitTestGizmo, decideMoveSelection } from './moveGizmoInteraction';
 import { clientToWorld } from './pointerMath';
 import { isDoubleClick, frameCinemaPoint } from './cinemaFraming';
 import { isFlatView } from '../../../utils/flatView';
+import { takesDistanceGesture } from './cinemaDistance';
 
 /**
  * The pointerdown handler of the canvas: which pointers may start a gesture (pen priority, pinch
@@ -41,6 +42,8 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 
 		if (e.button === 1) { // Middle Mouse Button: Pan/Zoom
 			e.preventDefault();
+			// In a preset the middle button drags the framing (hooks/useCinemaGesture.ts): DRAW's pan, out of sight there, is not its to move.
+			if (takesDistanceGesture(state)) return;
 
 			// In Orbit mode, middle button does zoom (via ref to avoid re-render)
 			if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {

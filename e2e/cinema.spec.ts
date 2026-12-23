@@ -22,10 +22,10 @@ test('the PNG of a drawing has the drawing in it', async ({ app }) => {
 });
 
 // Real touches, as an iPad sends them: the canvas gets the pointer events and the touch events of every finger.
-test.describe('with two fingers', () => {
+test.describe('with fingers', () => {
 	test.use({ hasTouch: true });
 
-	test('in a Cine preset a pinch and the wheel move the distance of the camera, and two fingers never frame', async ({ app }) => {
+	test('in a Cine preset a pinch and the wheel move the distance of the camera, and two fingers are never a double tap', async ({ app }) => {
 		await app.open();
 		await app.button('Cargar escena de ejemplo').click();
 		await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
@@ -54,7 +54,7 @@ test.describe('with two fingers', () => {
 		const closer = await distance();
 		expect(closer).toBeGreaterThan(start + 500);
 
-		// Lifting one finger moves nothing, and neither does the one that stays.
+		// Lifting one finger leaves the distance where it was, and the one that stays does not move it: it drags the framing.
 		await touch('touchEnd', [fingers(150)[1]]);
 		for (let i = 1; i <= 6; i++) await touch('touchMove', [{ x: 510 + i * 30, y: 430 + i * 10, id: 1 }]);
 		await touch('touchEnd', []);
@@ -65,7 +65,7 @@ test.describe('with two fingers', () => {
 		await touch('touchEnd', []);
 		expect(await distance()).toBeLessThan(closer - 500);
 
-		// Two fingers travelling together, their distance kept: nothing.
+		// Two fingers travelling together, their distance kept: the distance stays (they drag the framing, below).
 		const held = await distance();
 		await touch('touchStart', [fingers(100)[0]]);
 		await touch('touchStart', fingers(100));
@@ -75,6 +75,7 @@ test.describe('with two fingers', () => {
 
 		// Two fingers twice in a row are not a double tap: the framing stays as it was. Sent back to back, well inside
 		// the 300 ms of a double tap.
+		await centre.click();
 		await expect(centre).toHaveAttribute('aria-disabled', 'true');
 		const two = fingers(60);
 		await Promise.all([touch('touchStart', [two[0]]), touch('touchStart', two), touch('touchEnd', []), touch('touchStart', [two[0]]), touch('touchStart', two), touch('touchEnd', [])]);
@@ -95,6 +96,87 @@ test.describe('with two fingers', () => {
 		await app.page.mouse.wheel(0, 100);
 		await app.page.mouse.wheel(0, 100);
 		await expect.poll(distance).toBeLessThan(before);
+	});
+
+	test('dragging in a Cine preset moves the framing, with one finger and with two, and «Centrar vista» takes it back', async ({ app }) => {
+		await app.startDrawing();
+		await app.stroke([450, 300], [850, 520]);
+		await app.stroke([450, 520], [850, 300]);
+		await app.button('Cine').click();
+		await app.button('Arco').click();
+		const centre = app.button('Centrar vista');
+		const distance = () => app.page.getByRole('slider', { name: 'Distancia de la cámara' }).evaluate((el: HTMLInputElement) => Number(el.value));
+		const cdp = await app.page.context().newCDPSession(app.page);
+		type Finger = { x: number; y: number; id: number };
+		const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Finger[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+		// `fingers` from a point, `dx` to the right and `dy` down, in steps.
+		const drag = async (from: Finger[], dx: number, dy: number, steps = 12) => {
+			await touch('touchStart', [from[0]]);
+			if (from.length > 1) await touch('touchStart', from);
+			for (let i = 1; i <= steps; i++) {
+				await touch('touchMove', from.map(f => ({ ...f, x: f.x + dx * i / steps, y: f.y + dy * i / steps })));
+				await app.page.waitForTimeout(20);
+			}
+			await touch('touchEnd', []);
+		};
+		const start = await distance();
+		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+
+		// A tap that trembles is not a drag.
+		await drag([{ x: 650, y: 410, id: 1 }], 5, 3, 3);
+		await app.page.waitForTimeout(400);
+		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+
+		// One finger to the right and a little down: the drawing goes with it, so the camera goes left and up. It is the
+		// drawing's framing: saved with it. The distance is not touched.
+		await drag([{ x: 650, y: 410, id: 1 }], 220, 60);
+		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		const one = await app.save('encuadre');
+		expect(one.pointOfInterest!.x).toBeLessThan(-100);
+		expect(one.pointOfInterest!.y).toBeLessThan(-20);
+		expect(one.pointOfInterest!.y).toBeGreaterThan(one.pointOfInterest!.x / 2);
+		expect(one.viewZoomOffset).toBe(start);
+
+		// «Centrar vista» takes it all back.
+		await centre.click();
+		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		expect((await app.save()).pointOfInterest).toBeNull();
+
+		// Two fingers travelling together drag it too, the other way this time, and their distance kept moves no camera.
+		await drag([{ x: 560, y: 410, id: 1 }, { x: 740, y: 410, id: 2 }], -220, 0);
+		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		const two = await app.save();
+		expect(two.pointOfInterest!.x).toBeGreaterThan(100);
+		expect(Math.abs(two.pointOfInterest!.y)).toBeLessThan(20);
+		expect(two.viewZoomOffset).toBe(start);
+
+		// A drag and, at once, a tap are not a double tap: the framing is the drag's.
+		await centre.click();
+		await drag([{ x: 650, y: 410, id: 1 }], 60, 0, 4);
+		await Promise.all([touch('touchStart', [{ x: 710, y: 410, id: 1 }]), touch('touchEnd', [])]);
+		await app.page.waitForTimeout(400);
+		const dragged = (await app.save()).pointOfInterest!;
+		expect(dragged.x).toBeLessThan(-20);
+		expect(Math.abs(dragged.y)).toBeLessThan(5);
+
+		// The double tap still frames by itself, and the drag goes on from there.
+		await centre.click();
+		await Promise.all([touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', []), touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', [])]);
+		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		const tapped = (await app.save()).pointOfInterest!;
+		expect(tapped.x).toBeGreaterThan(30);
+		await drag([{ x: 650, y: 410, id: 1 }], 0, 120);
+		const fine = (await app.save()).pointOfInterest!;
+		expect(fine.y).toBeLessThan(tapped.y - 50);
+		expect(fine.x).toBeCloseTo(tapped.x, 0);
+		expect(fine.z).toBe(tapped.z);
+
+		// Opened again, the drawing comes back framed as it was left.
+		await app.page.reload();
+		await app.openFile('encuadre.dior', one);
+		await app.button('Cine').click();
+		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		expect((await app.save()).pointOfInterest).toEqual(one.pointOfInterest);
 	});
 
 	test('Narrativa frames by itself: the distance is dimmed and neither a pinch nor the wheel moves it', async ({ app }) => {

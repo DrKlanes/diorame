@@ -719,7 +719,7 @@ export const es: Dictionary = {
 	'viewport.centerLayer': 'Centrar capa',
 	'viewport.centerScene': 'Centrar escena',
 	'viewport.allLayers': 'Todas las capas · {n}',
-	'viewport.cinema.doubleTapHint': 'Doble toque para encuadrar',
+	'viewport.cinema.doubleTapHint': 'Arrastra para mover · doble toque para encuadrar',
 	'viewport.cinema.centre': 'Centrar vista',
 	'viewport.cinema.storytellingHint': 'Narrativa sigue su propio recorrido',
 	'viewport.cinema.flatHint': 'Arrastra · pellizca para zoom',
