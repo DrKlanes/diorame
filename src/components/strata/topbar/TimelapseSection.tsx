@@ -54,6 +54,7 @@ export function TimelapseSection({ dark, open, framing, onFraming, close }: Time
 	// «Dibujo completo» measures the ink (getLayerBoundingBox paints each layer): only while the menu shows it.
 	const rect = useMemo(
 		() => (open ? timelapseRect(state, framing, state.viewportSize) : null),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- only the fields that move the measured box: measuring paints every layer
 		[open, framing, state.shapes, state.hiddenLayers, state.camera.z, state.currentLayerIndex, state.layerSpacingFactor,
 			state.isAnimationMode, state.locked3DLayers, state.format, state.drawingZoom, state.drawingPan, state.viewportSize],
 	);

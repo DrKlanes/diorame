@@ -1,4 +1,4 @@
-import { createStore, get, set, del } from 'idb-keyval';
+import { createStore, get, set } from 'idb-keyval';
 import { en } from '../i18n/dictionaries/en';
 import { es } from '../i18n/dictionaries/es';
 import type { ProjectFileHandle } from './projectFile';
@@ -53,7 +53,6 @@ export async function pickFolder(): Promise<DirHandle> {
 }
 
 export const savedFolder = async (): Promise<DirHandle | null> => (await get<DirHandle>(FOLDER_KEY, kv).catch(() => undefined)) ?? null;
-export const forgetFolder = () => del(FOLDER_KEY, kv).catch(() => {});
 
 /** 'granted' | 'prompt' | 'denied'. With `ask`, inside a user gesture: asks for it. */
 export async function folderPermission(dir: DirHandle, ask = false): Promise<PermissionState> {

@@ -1,5 +1,5 @@
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';

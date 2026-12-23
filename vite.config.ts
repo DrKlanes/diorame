@@ -110,15 +110,6 @@
     resolve: {
       extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
       alias: {
-        'sonner@2.0.3': 'sonner',
-        'figma:asset/texture-paper.webp': path.resolve(__dirname, './src/assets/texture-paper.webp'),
-        'figma:asset/texture-grunge.png': path.resolve(__dirname, './src/assets/texture-grunge.png'),
-        'figma:asset/logo-symbol.png': path.resolve(__dirname, './src/assets/logo-symbol.png'),
-        // 360 px copy of logo-symbol.png (1992 px, 1.6 MB) for the UI: shown at ≤ 120 px wide (v3.26.89)
-        'figma:asset/logo-symbol-ui.png': path.resolve(__dirname, './src/assets/logo-symbol-ui.png'),
-        'class-variance-authority@0.7.1': 'class-variance-authority',
-        '@radix-ui/react-tooltip@1.1.8': '@radix-ui/react-tooltip',
-        '@radix-ui/react-slot@1.1.2': '@radix-ui/react-slot',
         '@': path.resolve(__dirname, './src'),
       },
     },

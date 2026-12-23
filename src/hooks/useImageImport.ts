@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { useStrata } from '../components/strata/StrataContext';
 import { useTranslation } from '../i18n/useTranslation';
 import { referencedImages } from '../state/images';
@@ -73,7 +73,7 @@ export function useImageImport() {
 		else dispatch({ type: 'ADD_IMAGES', payload: { items } });
 		if (s.mode === 'drawing' && s.tool !== 'move') dispatch({ type: 'SET_TOOL', payload: 'move' });
 		return items.map(it => it.shape.id);
-	}, [dispatch]);
+	}, [dispatch, getState]);
 
 	const importPsd = useCallback(async (file: File) => {
 		const room = roomFor(getState());
@@ -125,7 +125,7 @@ export function useImageImport() {
 			description: lost.length ? t('toast.psd.doneLostDesc', { list: lost.join(', ') }) : t('toast.psd.doneDesc'),
 			duration: lost.length ? 12000 : 5000,
 		});
-	}, [place, t]);
+	}, [place, t, getState]);
 
 	const importPictures = useCallback(async (files: readonly File[]) => {
 		const s0 = getState();
@@ -171,7 +171,7 @@ export function useImageImport() {
 				action: { label: t('toast.image.removeBackground'), onClick: () => openImageAdjust(opaque[0]) },
 			});
 		}
-	}, [importPsd, place, t]);
+	}, [importPsd, place, t, getState]);
 
 	const importPicture = useCallback((file: File) => importPictures([file]), [importPictures]);
 

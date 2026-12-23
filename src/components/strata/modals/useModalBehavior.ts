@@ -86,5 +86,5 @@ export function useModalBehavior({
 		};
 		document.addEventListener('keydown', handler);
 		return () => document.removeEventListener('keydown', handler);
-	}, [isOpen, modalRef]);
+	}, [isOpen, variant, modalRef]);
 }

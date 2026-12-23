@@ -64,6 +64,8 @@ React 18 · TypeScript · Vite · Canvas 2D · WebGL2 · Tailwind CSS 4. No Dior
 ```bash
 npm i
 npm run dev     # http://localhost:3000
+npm run typecheck
+npm run lint
 npm test
 npm run build
 ```

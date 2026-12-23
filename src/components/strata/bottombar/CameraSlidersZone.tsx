@@ -40,7 +40,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 					name={t('bottombar.view.slider.focal')}
 					formattedValue={`${focalMm}mm`}
 					sliderValue={focalMm}
-					onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(v) } as any)}
+					onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(v) })}
 					min={24} max={300} step={1}
 					dark={dark} iconColor={iconColor}
 				/>
@@ -51,7 +51,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 				name={t('bottombar.view.slider.distance')}
 				formattedValue={offsetDisplay}
 				sliderValue={offset}
-				onSliderChange={v => dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: v } as any)}
+				onSliderChange={v => dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: v })}
 				min={-5000} max={2000} step={10}
 				dark={dark} iconColor={iconColor}
 			/>
@@ -62,7 +62,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 					name={t('bottombar.view.slider.spacing')}
 					formattedValue={spacingPct}
 					sliderValue={state.layerSpacingFactor ?? 1}
-					onSliderChange={v => dispatch({ type: 'SET_LAYER_SPACING_FACTOR', payload: v } as any)}
+					onSliderChange={v => dispatch({ type: 'SET_LAYER_SPACING_FACTOR', payload: v })}
 					min={0} max={2.0} step={0.05}
 					dark={dark} iconColor={iconColor}
 				/>

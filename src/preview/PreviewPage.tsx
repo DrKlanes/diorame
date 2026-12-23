@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Ico, DiPill, DiVSep, DiMiniSlider, DiSegmentControl, DiPanel, ICONS, ICON_SECTIONS } from '../design-system';
 import { T, TYPE, dk } from '../design-system/tokens';
 import { StrataProvider, useStrata } from '../components/strata/StrataContext';

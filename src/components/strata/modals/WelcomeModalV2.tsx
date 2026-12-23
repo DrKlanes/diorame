@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { DiModal } from './index';
+import { DiModal } from './DiModal';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Wordmark } from '../../../design-system/Wordmark';
 import { APP_VERSION } from '../../../constants/version';
 import { getWelcomeIllustration } from './welcomeIllustrations';
-import logoImg from 'figma:asset/logo-symbol-ui.png';
+import logoImg from '../../../assets/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { LanguageToggle } from '../../../design-system/LanguageToggle';
 import { setGalleryOpen } from '../../../hooks/useGalleryOpen';

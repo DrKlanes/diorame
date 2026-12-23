@@ -10,7 +10,7 @@ import { MotionTrace } from './MotionTrace';
 import { CAN_SHAPE, ratioOf, SHAPE_BAR_HEIGHT, ShapeBar, type ShapeKey } from './ShapeBar';
 import { CloseButton } from './CloseButton';
 import { FxMenu, LOW_WINDOW, useShortWindow, vignetteOf } from './viewerFxMenu';
-import logoImg from 'figma:asset/logo-symbol-ui.png';
+import logoImg from '../../../assets/logo-symbol-ui.png';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { NO_FX_PICK, viewerFxToOpen, type ViewerFxPick } from '../../../utils/viewerFx';

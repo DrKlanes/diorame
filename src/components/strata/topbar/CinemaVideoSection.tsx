@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { ExportHelper, ExportPrimary } from './exportConfigParts';
@@ -13,7 +13,7 @@ import { timelapseCodec } from '../canvas/timelapseEncode';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { fitsInstagram, socialVideoFactor, socialVideoSize } from '../../../utils/socialExport';
 import { flatExportState } from '../../../utils/formatGate';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { orbitTake, isOrbitView, TAKE_MAX_SECONDS } from '../canvas/orbitTake';
 
 // Remembered between exports (per-viewer convenience, like the timelapse's choices).

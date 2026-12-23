@@ -13,11 +13,11 @@ import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from
 import { createParticles } from './canvas/renderParticles';
 import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
 import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
-import paperTexture from "figma:asset/texture-paper.webp";
-import grungeTexture from "figma:asset/texture-grunge.png";
+import paperTexture from '../../assets/texture-paper.webp';
+import grungeTexture from '../../assets/texture-grunge.png';
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
 import { generateRisoGrain } from './canvas/postProcessing';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
@@ -127,10 +127,7 @@ export const StrataCanvas = () => {
 	const tempCanvasRef = useRef<HTMLCanvasElement | null>(null); // For Ghost Preview
 	const noiseCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-	const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 	const recordedChunksRef = useRef<Blob[]>([]);
-
-	// Bayer Matrix + palettes moved to canvas/PixelArtProcessor.ts
 
 	// Orbit Camera State
 	const orbitRef = useRef({
@@ -289,6 +286,7 @@ export const StrataCanvas = () => {
 		} else {
 			transformRef.current.layerBB = null;
 		}
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- moveBox(state) reads these fields; hidden and locked layers count only with «Todas las capas»
 	}, [state.shapes, state.currentLayerIndex, state.tool, state.mode, sceneLabel, state.moveAllLayers && state.hiddenLayers, state.moveAllLayers && state.locked3DLayers]);
 
 	// Initialize Particles — Extracted to canvas/renderParticles.ts (createParticles, fixed seed, v3.28.5)
@@ -540,6 +538,7 @@ export const StrataCanvas = () => {
 		};
 		const framed = state.exportRequest === 'png' ? png : state.exportRequest === 'png-sequence' ? pngSequence : state.exportRequest === 'gif' ? gif : state.exportRequest === 'mp4' ? mp4 : state.exportRequest === 'video' ? video : null;
 		if (framed) return whenSuperRisoExportReady(stateRef.current, framed, onFinish);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- an export photographs the state it was asked with; it does not start again when anything else changes
 	}, [state.exportRequest, dispatch, state.shapes, state.projectName, t]);
 
 	// Thumbnail of the .dior (v3.21.0): the save reads the same snapshot inputs as the PNG export, on demand.

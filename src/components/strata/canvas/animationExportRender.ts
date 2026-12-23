@@ -1,6 +1,6 @@
 import { renderFrame, type RenderContext, type TransformRefState } from './renderPipeline';
 import { getAnimationFrames } from '../../../utils/animationFrames';
-import type { AppState, Shape, Point } from '../../../types/strataTypes';
+import type { AppState, Shape } from '../../../types/strataTypes';
 import type { Particle } from './renderParticles';
 import type { OrbitState } from './cinematicCamera';
 import type { GizmoHandles } from './drawGizmo';

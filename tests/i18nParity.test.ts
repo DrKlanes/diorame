@@ -70,7 +70,6 @@ const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: str
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ["'Courier Prime', monospace", "'Cinzel', serif", "'Inter', sans-serif", "'Bangers', cursive", "'Inknut Antiqua', serif"], reason: 'CSS font stacks' },
 	{ file: 'components/strata/canvas/diorRender.ts', texts: ['Courier Prime', 'Inknut Antiqua'], reason: 'font family names to load' },
 	{ file: 'design-system/tokens.ts', texts: ["'Manrope', sans-serif", "'Sora', sans-serif"], reason: 'CSS font stacks' },
-	{ file: 'design-system/tokens.ts', texts: ['text-slate-900'], reason: 'Tailwind class' },
 	{ file: 'utils/formatExport.ts', texts: ['Full HD'], reason: 'video format name' },
 	{ file: 'constants/superRiso.ts', texts: ['Taller limpio', 'Fanzine', 'Lo-fi', 'Cuatricromía'], reason: "the Lab's style labels, never rendered: the panel shows t('fx.superRiso.style.<id>')" },
 	{ file: 'components/strata/canvas/superRiso/panel.ts', texts: ['Taller limpio', 'Fanzine', 'Lo-fi', 'Cuatricromía'], reason: 'engine ported from the Lab: labels never rendered' },
@@ -78,7 +77,6 @@ const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: str
 	{ file: 'components/strata/canvas/superRiso/applySuperRiso.ts', texts: ['SUPER RISO ·'], reason: 'header of the ?srdebug=1 overlay' },
 	{ file: 'hooks/useSaveLoad.ts', texts: ['Untitled Project'], reason: 'value of old .dior files, turned into the untitled sentinel: never shown' },
 	{ file: 'state/loadProject.ts', texts: ['Untitled Project'], reason: 'value of old .dior files, turned into the untitled sentinel: never shown' },
-	{ file: 'components/figma/ImageWithFallback.tsx', texts: ['Error loading image'], reason: 'Figma export leftover that nothing imports' },
 ];
 
 /** Key names a `shortcut` string may spell out. Shift and Space are shown translated by localizeShortcut(). */

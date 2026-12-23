@@ -1,4 +1,3 @@
-import React from 'react';
 import { DiPill, DiVSep } from '../../../design-system';
 import { useIsCameraBarCompact } from '../../../hooks/useIsCameraBarCompact';
 import { CameraPresetsZone } from './CameraPresetsZone';

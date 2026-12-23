@@ -64,5 +64,6 @@ export function useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN }: {
 
 		canvas.addEventListener('wheel', onWheel, { passive: false });
 		return () => canvas.removeEventListener('wheel', onWheel);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- the canvas ref and MAX_PAN never change; from `state`, only the fields read here
 	}, [state.mode, state.cinematicType, state.drawingZoom, state.drawingPan, state.viewZoomOffset, dispatch]);
 }

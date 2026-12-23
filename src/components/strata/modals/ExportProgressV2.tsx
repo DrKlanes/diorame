@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useSyncExternalStore } from 'react';
-import { DiModal } from './index';
+import { useState, useEffect, useSyncExternalStore } from 'react';
+import { DiModal } from './DiModal';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';

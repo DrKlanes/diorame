@@ -1,4 +1,4 @@
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { exportSuccessToast } from './exportSuccessToast';
 import { playSound } from '../../../utils/soundManager';
 import { downloadBlob } from '../../../utils/downloadBlob';
@@ -17,6 +17,7 @@ import { pauseLiveViewForEncode } from './idleGuard';
 import { frameInView } from '../../../utils/formatFrame';
 import { socialImage, socialJpeg } from '../../../utils/socialExport';
 import type { AnimationExportRenderOptions } from './animationExportRender';
+import type { Action } from '../../../types/strataActions';
 import type { AppMode, ExportBackground } from '../../../types/strataTypes';
 
 // ─── PNG Export quality singleton ────────────────────────────────────────────────────────
@@ -251,11 +252,9 @@ const ANIMATION_SETTLE_MS = 80;
 /**
  * Animation recording context. When provided, exportAsMP4 records the live
  * flipbook for `loops` complete cycles instead of a fixed-length static clip.
- * dispatch is kept loosely typed so this pure module stays decoupled from the
- * reducer's Action union.
  */
 export type AnimationRecordOptions = {
-	dispatch: (action: { type: string; payload?: unknown }) => void;
+	dispatch: (action: Action) => void;
 	framerate: number;       // fps preset (4 | 6 | 8)
 	frameCount: number;      // number of real animation frames in the sequence
 	firstFrameIndex: number; // layer index of the first frame (for a clean loop start)

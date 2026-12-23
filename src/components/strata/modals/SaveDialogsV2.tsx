@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { DiModal } from './index';
+import { useEffect, useState } from 'react';
+import { DiModal } from './DiModal';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
@@ -26,6 +26,7 @@ export function SaveDialogsV2({ dark }: { dark: boolean }) {
 		if (!nameOpen) return;
 		const current = state.projectName === UNTITLED_PROJECT_SENTINEL ? t('topbar.file.untitledProject') : state.projectName;
 		setName(isDuplicate ? t('modal.duplicate.defaultName', { name: current }) : '');
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- seeds the field when it opens, never while the person types
 	}, [nameOpen, isDuplicate]);
 
 	const close = () => { setSavePrompt(null); setAfterSave(null); };

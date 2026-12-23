@@ -1,5 +1,5 @@
 import { useRef, useCallback } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { del } from 'idb-keyval';
 import { AUTOSAVE_KEY, askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork } from '../utils/pendingWork';
 import { playSound } from '../utils/soundManager';

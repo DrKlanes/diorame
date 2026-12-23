@@ -73,7 +73,7 @@
 	const optsOf = (st, camera, w, h) => ({ state: { ...st, camera, isOnionSkinEnabled: false }, ...byZ(st), waypoints: [], camera, w, h, paperImg: null, risoGrain: null, grungeImg: null, particles: [], noiseCanvas: null, shapePattern: null, getActiveZ: (i) => i * -150 });
 	const fxOff = (st) => Object.fromEntries(Object.keys(st.postProcessingEnabled).map(k => [k, false]));
 	/** CINEMA state with only Super Riso on (or nothing: sr = null). */
-	function cinemaState({ C: Ctx }, base, type, sr) {
+	function cinemaState(_mods, base, type, sr) {
 		return { ...base, mode: 'cinematic', cinematicType: type, fxMasterEnabled: true, isDarkMode: false, currentLayerIndex: 0, drawingZoom: 1, drawingPan: { x: 0, y: 0 },
 			postProcessingEnabled: { ...fxOff(base), superRiso: !!sr }, postProcessing: { ...base.postProcessing, ...(sr ? { superRiso: sr } : {}) } };
 	}

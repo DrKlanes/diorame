@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import type { TranslationParams } from '../../../i18n';
 import { countExport } from '../../../utils/exportMilestone';
 import { KOFI_URL } from '../../../constants/kofi';

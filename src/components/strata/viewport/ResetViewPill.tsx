@@ -1,4 +1,3 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';
 import { useTheme } from '../../../design-system/useTheme';
@@ -19,7 +18,7 @@ export function ResetViewPill() {
 	return (
 		<DiActionButton
 			name="target"
-			onClick={() => dispatch({ type: 'RESET_DRAWING_VIEW' } as any)}
+			onClick={() => dispatch({ type: 'RESET_DRAWING_VIEW' })}
 			dark={dark}
 			tooltip={t(state.format ? 'viewport.resetViewFormat' : 'viewport.resetView')}
 			shortcut="Space"

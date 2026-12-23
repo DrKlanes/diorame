@@ -1,5 +1,4 @@
-import React from 'react';
-import { DiModal } from './index';
+import { DiModal } from './DiModal';
 import { useTranslation } from '../../../i18n';
 
 // ── ComplexSceneModalV2 ───────────────────────────────────────────────────────

@@ -4,4 +4,3 @@
 
 export { DiSelectorPopover } from './DiSelectorPopover';
 export { DiSelectorOption } from './DiSelectorOption';
-export type { PopoverPlacement, PopoverAlign } from './usePopoverPosition';

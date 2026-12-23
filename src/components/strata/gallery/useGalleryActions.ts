@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { useTranslation } from '../../../i18n';
 import { removeRecent, recentIdsFor, renameRecents } from '../../../utils/galleryRecents';
 import { renameEntry, discardEntry, GalleryOpError, type FolderEntry } from '../../../utils/galleryFolder';

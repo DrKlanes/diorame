@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { useStrata } from '../StrataContext';
 import { useTranslation } from '../../../i18n';
 import { getSuperRisoFailure, setSuperRisoSessionOff, subscribeSuperRisoFailure, switchOffSuperRisoForSession, type SuperRisoFailureKind } from '../canvas/superRiso/failure';

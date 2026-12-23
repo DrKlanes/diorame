@@ -33,7 +33,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		...initialState.postProcessing,
 		...incomingPostProcessing
 	}, initialState.postProcessing);
-	delete (mergedPostProcessing as any).risoInkBlend;
+	delete (mergedPostProcessing as { risoInkBlend?: unknown }).risoInkBlend;
 	// Super Riso (v3.17.74): nested object, merged and sanitised field by field (no allow-list
 	// here). Files from before it open with the defaults.
 	mergedPostProcessing.superRiso = sanitizeSuperRiso(incomingPostProcessing.superRiso);
@@ -44,12 +44,12 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		...incomingPostProcessingEnabled,
 		grunge: incomingPostProcessingEnabled.grunge ?? incomingPostProcessingEnabled.grungeOverlay ?? false
 	};
-	delete (mergedPostProcessingEnabled as any).grungeOverlay;
+	delete (mergedPostProcessingEnabled as { grungeOverlay?: unknown }).grungeOverlay;
 	if (typeof mergedPostProcessingEnabled.superRiso !== 'boolean') mergedPostProcessingEnabled.superRiso = initialState.postProcessingEnabled.superRiso;
 	// Master FX OFF (v3.20.5): while it is off every flag is false and the look that was on lives in the
 	// snapshot, so both travel in the file. The snapshot is restored only with the master off, one boolean
 	// per known FX; a stray or empty one is dropped, and loading never inherits the previous project's.
-	const rawFxSnapshot: any = (action.payload as any).postProcessingSnapshot;
+	const rawFxSnapshot: any = action.payload.postProcessingSnapshot;
 	let loadedFxSnapshot: PostProcessingEnabled | null = null;
 	if (action.payload.fxMasterEnabled === false && rawFxSnapshot && typeof rawFxSnapshot === 'object' && !Array.isArray(rawFxSnapshot)) {
 		const snap = Object.fromEntries(
@@ -96,7 +96,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		return result as Shape;
 	});
 	// Imported pictures (v3.30.0): a picture shape without a readable picture is left out; the map keeps what shapes use.
-	const { shapes: safeShapes, images: loadedImages } = readImages(mappedShapes, (action.payload as any).images);
+	const { shapes: safeShapes, images: loadedImages } = readImages(mappedShapes, action.payload.images);
 	const safeTotalLayers = Math.floor(numberIn(action.payload.totalLayers, 1, MAX_LAYERS, 1));
 	// Hidden and pinned layers: positions of layers that exist, each once (v3.26.20).
 	const layerIndices = (raw: unknown): number[] => (Array.isArray(raw)
@@ -161,15 +161,15 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	const safeIsHandheldEnabled = typeof action.payload.isHandheldEnabled === 'boolean' ? action.payload.isHandheldEnabled : initialState.isHandheldEnabled;
 	const safeHandheldIntensity = (typeof action.payload.handheldIntensity === 'string' && ['low', 'medium', 'high'].includes(action.payload.handheldIntensity as string)) ? action.payload.handheldIntensity as HandheldIntensity : initialState.handheldIntensity;
 	const safeFxMasterEnabled = typeof action.payload.fxMasterEnabled === 'boolean' ? action.payload.fxMasterEnabled : true;
-	const safePaletteApplyToAllActive = typeof (action.payload as any).paletteApplyToAllActive === 'boolean'
-		? (action.payload as any).paletteApplyToAllActive : false;
-	const safePaletteApplyToAllSnapshot = ((action.payload as any).paletteApplyToAllSnapshot &&
-		typeof (action.payload as any).paletteApplyToAllSnapshot === 'object')
-		? (action.payload as any).paletteApplyToAllSnapshot : null;
+	const safePaletteApplyToAllActive = typeof action.payload.paletteApplyToAllActive === 'boolean'
+		? action.payload.paletteApplyToAllActive : false;
+	const safePaletteApplyToAllSnapshot = (action.payload.paletteApplyToAllSnapshot &&
+		typeof action.payload.paletteApplyToAllSnapshot === 'object')
+		? action.payload.paletteApplyToAllSnapshot : null;
 	// Pre-v3.17.26 .dior files carry no pointOfInterest at all — the field is new.
 	// undefined must resolve to null (no CINEMA framing point), never leak a partial
 	// or malformed object through: the CINEMA render path reads poi.x/y/z unchecked.
-	const rawPoi: any = (action.payload as any).pointOfInterest;
+	const rawPoi: any = action.payload.pointOfInterest;
 	const safePointOfInterest = (rawPoi && typeof rawPoi === 'object'
 		&& isPointList([rawPoi]) && Number.isFinite(rawPoi.z))
 		? { x: rawPoi.x, y: rawPoi.y, z: rawPoi.z } : null;
@@ -193,7 +193,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		cinematicType: safeCinematicType,
 		projectName: safeProjectName,
 		// .dior v2: a file (or autosave) without meta gets a new identity, written at the next save.
-		projectMeta: readProjectMeta((action.payload as any).meta) ?? createProjectMeta(),
+		projectMeta: readProjectMeta(action.payload.meta) ?? createProjectMeta(),
 		postProcessing: mergedPostProcessing,
 		postProcessingEnabled: loadedFxSnapshot
 			? Object.fromEntries(Object.keys(mergedPostProcessingEnabled).map(k => [k, false])) as PostProcessingEnabled
@@ -237,12 +237,12 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		paletteApplyToAllSnapshot: safePaletteApplyToAllSnapshot,
 		pointOfInterest: safePointOfInterest,
 		// A file without it (before v3.31.36): the resting pose, never the previous project's.
-		orbitView: sanitizeOrbitView((action.payload as any).orbitView),
+		orbitView: sanitizeOrbitView(action.payload.orbitView),
 		// Absent or malformed → no frame; never the previous project's.
-		format: sanitizeFormat((action.payload as any).format),
+		format: sanitizeFormat(action.payload.format),
 		// CINEMA's frame (v3.30.7; a project opens in DRAW). A file from before (no `cinemaFormat`) had one frame for both
 		// modes: CINEMA starts with a copy of it, as it looked when saved, and from then on each mode keeps its own.
-		otherFormat: sanitizeFormat('cinemaFormat' in (action.payload as any) ? (action.payload as any).cinemaFormat : (action.payload as any).format),
+		otherFormat: sanitizeFormat('cinemaFormat' in action.payload ? action.payload.cinemaFormat : action.payload.format),
 		images: loadedImages,
 		isDirty: action.unsaved === true,
 		projectWasLoaded: true,

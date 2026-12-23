@@ -1,11 +1,8 @@
 import { SUPER_RISO_DEFAULTS } from '../constants/superRiso';
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { T, TYPE, dk } from '../design-system/tokens';
 import { StrataProvider, useStrata, AppState } from '../components/strata/StrataContext';
-import { ColorPalette } from '../components/strata/colorpalette/ColorPalette';
 import { LayersPanel } from '../components/strata/layers/LayersPanel';
-import { LayerDotsRail } from '../components/strata/layers/LayerDotsRail';
-import { ResetViewPill } from '../components/strata/viewport/ResetViewPill';
 import { FXPanel } from '../components/strata/fx/FXPanel';
 import { TextSessionPanel } from '../components/strata/text/TextSessionPanel';
 import { ControlsV2 } from '../components/strata/ControlsV2';
@@ -48,8 +45,9 @@ function LayersPreviewSectionContent({ parentDark, subtleColor, sectionBg, secti
 
 	useEffect(() => {
 		if (state.isDarkMode !== parentDark) {
-			dispatch({ type: 'TOGGLE_DARK_MODE' } as any);
+			dispatch({ type: 'TOGGLE_DARK_MODE' });
 		}
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- follows the page theme; the section keeps its own afterwards
 	}, [parentDark]);
 
 	return (
@@ -136,8 +134,9 @@ function FXPreviewSectionContent({ parentDark, subtleColor, sectionBg, sectionBo
 
 	useEffect(() => {
 		if (state.isDarkMode !== parentDark) {
-			dispatch({ type: 'TOGGLE_DARK_MODE' } as any);
+			dispatch({ type: 'TOGGLE_DARK_MODE' });
 		}
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- follows the page theme; the section keeps its own afterwards
 	}, [parentDark]);
 
 	return (
@@ -192,8 +191,9 @@ function TextSessionPreviewSectionContent({ parentDark, subtleColor, sectionBg, 
 
 	useEffect(() => {
 		if (state.isDarkMode !== parentDark) {
-			dispatch({ type: 'TOGGLE_DARK_MODE' } as any);
+			dispatch({ type: 'TOGGLE_DARK_MODE' });
 		}
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- follows the page theme; the section keeps its own afterwards
 	}, [parentDark]);
 
 	return (
@@ -203,7 +203,7 @@ function TextSessionPreviewSectionContent({ parentDark, subtleColor, sectionBg, 
 			</p>
 			{!state.textSession.isActive && (
 				<button
-					onClick={() => dispatch({ type: 'UPDATE_TEXT_SESSION', payload: { isActive: true, content: 'Diorame', font: 'noir', align: 'left' } } as any)}
+					onClick={() => dispatch({ type: 'UPDATE_TEXT_SESSION', payload: { isActive: true, content: 'Diorame', font: 'noir', align: 'left' } })}
 					style={{
 						marginBottom: 12,
 						padding: '6px 16px',
@@ -270,8 +270,9 @@ function IntegratedUIPreviewSectionContent({ parentDark, subtleColor, sectionBg,
 
 	useEffect(() => {
 		if (state.isDarkMode !== parentDark) {
-			dispatch({ type: 'TOGGLE_DARK_MODE' } as any);
+			dispatch({ type: 'TOGGLE_DARK_MODE' });
 		}
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- follows the page theme; the section keeps its own afterwards
 	}, [parentDark]);
 
 	return (

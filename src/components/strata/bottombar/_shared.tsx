@@ -1,9 +1,8 @@
-import React from 'react';
-import { DiActionButton } from '../../../design-system';
-import { Ico } from '../../../design-system';
+import { DiActionButton, Ico } from '../../../design-system';
 import { T, RADIUS, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
 import { useTranslation } from '../../../i18n';
+import type { BrushMode } from '../../../types/strataTypes';
 
 interface ToolBtnProps {
 	name: string;
@@ -48,13 +47,13 @@ export function ToolBtn({
 	);
 }
 
-const BRUSH_MODE_ORDER: Array<'tapered' | 'uniform' | 'ink'> = ['tapered', 'uniform', 'ink'];
+const BRUSH_MODE_ORDER: BrushMode[] = ['tapered', 'uniform', 'ink'];
 const BRUSH_MODE_ICONS: Record<string, string> = {
 	tapered: 'line-tapered',
 	uniform: 'line-uniform',
 	ink: 'line-ink',
 };
-const BRUSH_MODE_NEXT: Record<string, string> = {
+const BRUSH_MODE_NEXT: Record<BrushMode, BrushMode> = {
 	tapered: 'uniform',
 	uniform: 'ink',
 	ink: 'tapered',
@@ -66,10 +65,10 @@ export function BrushModeButton({ dark }: BrushModeButtonProps) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
 	const currentMode = state.brushMode ?? 'tapered';
-	const currentIndex = BRUSH_MODE_ORDER.indexOf(currentMode as any);
+	const currentIndex = BRUSH_MODE_ORDER.indexOf(currentMode);
 
 	const handleClick = () => {
-		dispatch({ type: 'SET_BRUSH_MODE', payload: BRUSH_MODE_NEXT[currentMode] } as any);
+		dispatch({ type: 'SET_BRUSH_MODE', payload: BRUSH_MODE_NEXT[currentMode] });
 	};
 
 	const iconColor = dk(dark, T.purple, T.purpleLight) as string;

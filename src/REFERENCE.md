@@ -878,9 +878,8 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `components/PwaUpdatePrompt.tsx` | ~70 | (v3.31.50: also registers the small worker of `/compartir/`, `registerShareWorker`) (v3.31.45: `PwaQuietRegister`, the registration alone, for the diorama viewer's page) Service-worker lifecycle as a Sonner toast (`registerType: 'prompt'`: a new SW waits until the user presses «Recargar»); since v3.26.90 also asks for a new `sw.js` when the app returns to the foreground and every 30 min (§8 «PWA and service worker»); inert in `npm run dev` |
 | `components/AppErrorBoundary.tsx` | ~55 | (v3.31.48: «Recargar» calls `reloadFresh` — a newer version takes over before the reload — and is disabled meanwhile) (v3.26.68) Root React error boundary, mounted in `main.tsx` inside `LanguageProvider` around `<App />`. `componentDidCatch` → `analytics.reportBoundaryError(error)` → `exception` with `fatal: true` (same reporter: context, cleaning, dedupe, cap). Fallback: «Algo ha fallado» / «Something went wrong» + one reassuring line + «Recargar» (`error.boundary.*` keys in both dictionaries), `T` / `TYPE` tokens, light or dark from `prefers-color-scheme` (the theme state lives in the reducer, which is what may have broken). It never reads or writes the autosave (IndexedDB, `diorame-autosave-v1`): after a reload the welcome modal offers «Continuar trabajo anterior» as always. Not in the `dior-render.js` graph. In dev React also fires the window `error` event, so one render error appears twice (`fatal: false` then `true`); production React 18 does not |
 | `components/ui/` | 5 files | What is left of the shadcn folder after v3.26.41 (the 34 npm packages only the deleted files used went in v3.26.46; of Radix only `react-slot` and `react-tooltip` remain): `utils.ts` (`cn`), `button.tsx`, `ripple-button.tsx`, `enhanced-tooltip.tsx` (the tooltip every `Di*` icon button uses) and `toast-provider.tsx` (the Sonner `Toaster`). Imported by `App.tsx` and `design-system/` only |
-| `components/figma/ImageWithFallback.tsx` | ~18 | `<img>` with a fallback, from the Figma Make scaffold |
 | `i18n/` | 6 files + 2 dictionaries | `LanguageContext.tsx` (`LanguageProvider`, `useLanguage`), `detectLanguage.ts` (saved choice → `navigator.language` → `en`; key `diorame-language`), `interpolate.ts` (`{key}` placeholders), `types.ts` (`Language`, `Dictionary`), `useTranslation.ts` (`t(key, params)`; a missing key returns the key), `index.ts`. `dictionaries/en.ts` and `es.ts` hold the same keys (670 each at v3.26.114; enforced by `tests/i18nParity.test.ts`) and are exempt from the 400-line limit (data, CLAUDE.md rule 2) |
-| `design-system/` (rest) | — | (v3.32.8: `DiMiniSlider` takes `ariaLabel`, and its touch area is 34 px high, unseen) `DiPill`, `DiVSep`, `DiMiniSlider`, `DiActionButton`, `DiBadge`, `DiButton`, `DiDivider`, `DiIconButton`, `DiPanel`, `DiSlider`, `DiToggleSlider` (primitives, table in CLAUDE.md), `Ico.tsx` + `icons.ts` (the icon set as data, `ICONS` / `ICON_SECTIONS`; `kofi` since v3.28.8 is the one icon with its own fixed colours, the official Ko-fi symbol), `tokens.ts` (`T`, `TYPE`, `SPACE`, `RADIUS`, `SHADOW`, `BLUR`, `Z_INDEX`, `dk`, `diTokens`), `useTheme.ts`, `Wordmark.tsx`, `LanguageToggle.tsx`, `index.ts` (the public API) |
+| `design-system/` (rest) | — | (v3.32.8: `DiMiniSlider` takes `ariaLabel`, and its touch area is 34 px high, unseen) `DiPill`, `DiVSep`, `DiMiniSlider`, `DiActionButton`, `DiButton`, `DiPanel`, `DiSlider` (primitives, table in CLAUDE.md), `Ico.tsx` + `icons.ts` (the icon set as data, `ICONS` / `ICON_SECTIONS`; `kofi` since v3.28.8 is the one icon with its own fixed colours, the official Ko-fi symbol), `tokens.ts` (`T`, `TYPE`, `SPACE`, `RADIUS`, `SHADOW`, `BLUR`, `Z_INDEX`, `dk`), `useTheme.ts`, `Wordmark.tsx`, `LanguageToggle.tsx`, `index.ts` (the public API) |
 | `modals/DiModal*.tsx`, `DiModalContext.ts` | ~19–170 each | The pieces of the `DiModal` compound component: `DiModal` (shell; `width` takes px or, since v3.27.0, a CSS length), `DiModalBackdrop`, `DiModalHeader`, `DiModalBody`, `DiModalFooter`, `DiModalActions` (`PrimaryAction`, `SecondaryAction`, `TertiaryAction`), `DiModalCloseButton`, `DiModalContext` |
 | `modals/WelcomeRecents.tsx` | ~115 | (v3.27.2) Fila «Recientes» del Welcome: hasta 6 tarjetas con miniatura (`listRecents` + `thumbFromBlob`), abre con `useGalleryActions.openItem` y el cargador único; «Ver todos» abre la galería. Sin recientes no pinta nada. v3.31.61: solo se monta donde hay «Recientes» (`recentsAvailable`, en `WelcomeModalV2`). v3.27.10 (sin uso desde v3.31.61): un reciente sin handle (iPad) muestra su fecha y el icono de Archivos, la cabecera lleva «En iPad se abren desde Archivos» y pulsarlo abre el selector múltiple (`useRecentPicker`) |
 | `viewer/TiltSpike.tsx` | ~225 | (v3.31.6; on `viewerEngine.ts` since v3.31.15: it keeps the HUD, the recorder and the URL knobs; v3.31.16: `z`, `cx`, `cy` knobs and the HUD's «abre:» line, to tune an opening framing by eye) **Spike, not product:** the page behind `?tilt=1` (lazy chunk from `App.tsx`, outside `StrataProvider`). Loads the example scene, bakes it, moves it with the tilt sensor or a drag; knobs from the URL, HUD with what to report. Literal text on purpose (exempt in `i18nParity.test.ts`) |
@@ -1265,17 +1264,19 @@ around, mirroring what `transformPoint` does.
 
 ### Type Checking & CI Gate (v3.16.x)
 
-`tsconfig.json` (raíz) + script `npm run typecheck` (`tsc --noEmit`). `strict: false`
-con **6 de las 8** flags de `strict` activadas sueltas (ver comentario en el propio
-`tsconfig.json` para el porqué de cada una). Las dos que faltan no son deuda:
-`strictFunctionTypes` choca con un desacople deliberado (`AnimationRecordOptions.dispatch`
-en `exportHandlers.ts`) y `strictPropertyInitialization` es inaplicable — no hay ni una
-clase en el codebase.
+`tsconfig.json` (raíz) + script `npm run typecheck` (`tsc --noEmit`): `strict: true`, `noUnusedLocals` y
+`noUnusedParameters` desde v3.32.14.
+
+`npm run lint` (v3.32.14): Oxlint, reglas en `.oxlintrc.json`, cada excepción con su motivo. Es Oxlint y no ESLint
+porque `typescript-eslint` no admite TypeScript 7. Vigila sobre todo las dependencias de los hooks, los ciclos de imports
+y el código sin usar. Un hook que omite una dependencia a propósito lo dice en su línea
+(`eslint-disable-next-line react-hooks/exhaustive-deps -- motivo`). Un aviso cuenta como error.
+
 `vite build` NO comprueba tipos — esbuild los descarta sin mirarlos. `npm run
 typecheck` es la única comprobación de tipos que existe en este proyecto.
 
 **A partir de v3.16.10, `.github/workflows/deploy.yml` corre `npm run typecheck`
-entre `npm ci` y `npm run build`, sin `continue-on-error`.** Si `tsc` falla,
+(y desde v3.32.14 `npm run lint`) entre `npm ci` y `npm run build`, sin `continue-on-error`.** Si `tsc` falla,
 el job entero falla — ni `Build` ni `Deploy` se ejecutan, y no se sube nada a
 GitHub Pages. Es fallo duro a propósito: la única red automática antes de que un
 cambio llegue a producción.
@@ -1815,7 +1816,14 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.32.13)
+## Appendix C: Changelog Highlights (1.7.3 → 3.32.14)
+
+### 3.32.14 · Limpieza interna, sin cambios en la app (23 dic 2026)
+- **Red de seguridad:** TypeScript en modo `strict` completo, sin variables ni parámetros sin usar, y un revisor automático (`npm run lint`, Oxlint) que corre en el CI antes de publicar.
+- **Fuera los restos de Figma Make:** imports con versión (`sonner@2.0.3`), rutas `figma:asset/…` y sus alias, `components/figma/`. `clsx` y `tailwind-merge` ya no admiten «cualquier versión»; `esbuild`, que usan los tests, está declarado.
+- **Código sin uso borrado:** `DiBadge`, `DiDivider`, `DiIconButton`, `DiToggleSlider`, `diTokens`, `DARK_COLORS` y varias funciones y variables sueltas. Los `as any` de los despachos y de `LOAD_PROJECT` son ahora tipos.
+- **Arreglos de paso:** los separadores y rótulos de los paneles de FX y de Capas se volvían a crear en cada repintado; el ciclo de imports de `modals/` ya no existe (`DiModal` se monta en `DiModal.tsx`).
+- REFERENCE.md §10 sync: updated (filas de `components/figma/` y de `design-system/`).
 
 ### 3.32.13 · La primera visita baja unos 19 MB menos (23 dic 2026)
 - **Papel:** el mismo tamaño (5000×3333) en WebP: 7,5 → 2,2 MB. En el PNG de la escena de ejemplo la diferencia no pasa de 4/255 (media 0,3). También lo usa `dior-render.js` (el Lab).

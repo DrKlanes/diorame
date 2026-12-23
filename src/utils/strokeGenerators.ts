@@ -250,7 +250,6 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 	const arcLen: number[] = new Array(spine.length);
 	arcLen[0] = 0;
 	for (let i = 1; i < spine.length; i++) { const adx = spine[i].x-spine[i-1].x, ady = spine[i].y-spine[i-1].y; arcLen[i] = arcLen[i-1]+Math.hypot(adx,ady); }
-	const totalArc = arcLen[spine.length-1] || 1;
 	// Build outline
 	const halfBase = thickness / 2;
 	const leftSide: {x:number,y:number}[] = [];

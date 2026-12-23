@@ -1,8 +1,5 @@
 import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HANDHELD, PALETTE_STYLIZED } from '../pixelArtPalettes';
 
-// Bayer cell (y % 4) * 4 + (x % 4), flat.
-const BAYER_FLAT: readonly number[] = BAYER_MATRIX_4X4.flat();
-
 // Fixed-palette fast path (v3.31.0): the answer for a colour under one Bayer cell never changes while depth and dither
 // stay, so it is remembered in a direct-mapped table (key: cell << 24 | r << 16 | g << 8 | b, value: palette index).
 // A miss runs the very same search as before; the table only skips repeating it.

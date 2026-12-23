@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { T, TYPE, RADIUS, Z_INDEX, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';

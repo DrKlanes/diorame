@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner@2.0.3';
-import { DiModal } from './index';
+import { toast } from 'sonner';
+import { DiModal } from './DiModal';
 import { DiActionButton, DiSlider } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';

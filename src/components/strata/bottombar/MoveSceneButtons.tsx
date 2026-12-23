@@ -1,4 +1,3 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';
 import { fitSceneAction } from '../canvas/sceneBox';

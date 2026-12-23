@@ -1,6 +1,6 @@
 import React from 'react';
-import logoImg from 'figma:asset/logo-symbol-ui.png';
-import { toast } from 'sonner@2.0.3';
+import logoImg from '../../../assets/logo-symbol-ui.png';
+import { toast } from 'sonner';
 import { Ico } from '../../../design-system';
 import { DiButton } from '../../../design-system/DiButton';
 import { T, TYPE, RADIUS } from '../../../design-system/tokens';

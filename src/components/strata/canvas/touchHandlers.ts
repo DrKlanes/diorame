@@ -222,7 +222,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 		}
 	};
 
-	const handleTouchCancel = (e: React.TouchEvent) => {
+	const handleTouchCancel = () => {
 		pinchEndTimestampRef.current = Date.now();
 		gestureRef.current.isPinching = false;
 		gestureRef.current.isOrbitTouch = false;

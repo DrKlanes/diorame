@@ -1,4 +1,3 @@
-import React from 'react';
 import { T, TYPE, dk } from './tokens';
 
 interface DiMiniSliderProps {

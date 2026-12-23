@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { DiPill, DiActionButton } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { useExportFlow } from '../../../hooks/useExportFlow';

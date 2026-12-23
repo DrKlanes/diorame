@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { setNextPNGQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
@@ -83,11 +83,13 @@ export function DrawCaptureSection({
 	// mode is on screen (getLayerBoundingBox paints each layer to measure its ink).
 	const drawingBox = useMemo(
 		() => (open && mode === 'drawing' ? drawingBounds(state) : null),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- only the fields that move the measured box: measuring paints every layer
 		[open, mode, state.shapes, state.hiddenLayers, state.camera.z, state.currentLayerIndex,
 			state.layerSpacingFactor, state.isAnimationMode, state.locked3DLayers],
 	);
 	const [sizePrefs, setSizePrefs] = useState<Record<string, string>>(readSizes);
-	const layerCount = useMemo(() => (layers && open ? exportedLayerCount(state) : 0), // eslint-disable-line react-hooks/exhaustive-deps
+	const layerCount = useMemo(() => (layers && open ? exportedLayerCount(state) : 0),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- only the fields that change which layers are exported
 		[layers, open, state.shapes, state.hiddenLayers, state.isAnimationMode, state.currentLayerIndex, state.locked3DLayers]);
 
 	const handleDrawingCapture = (long: number) => {

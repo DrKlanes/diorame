@@ -15,7 +15,6 @@
  */
 export const BRUSH_THICKNESS_MIN = 1;
 export const BRUSH_THICKNESS_MAX = 70;
-export const BRUSH_THICKNESS_STEP = 1;
 
 /**
  * Slider control curve (v3.17.41).

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { T, TYPE, RADIUS, dk } from '../../design-system/tokens';
 import { Ico } from '../../design-system';
 import { KOFI_URL } from '../../constants/kofi';

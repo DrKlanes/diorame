@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useStrata } from './StrataContext';
 import { useLoadExampleScene } from '../../hooks/useLoadExampleScene';
 import { OnboardingOverlayV2 } from './modals/OnboardingOverlayV2';

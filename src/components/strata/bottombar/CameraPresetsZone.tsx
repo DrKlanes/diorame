@@ -1,4 +1,3 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
@@ -33,7 +32,7 @@ export function CameraPresetsZone({ dark }: CameraPresetsZoneProps) {
 				<DiActionButton
 					key={p.type}
 					name={p.icon}
-					onClick={() => { dispatch({ type: 'SET_CINEMATIC_TYPE', payload: p.type } as any); analytics.cameraPreset(p.type); }}
+					onClick={() => { dispatch({ type: 'SET_CINEMATIC_TYPE', payload: p.type }); analytics.cameraPreset(p.type); }}
 					dark={dark}
 					active={active === p.type}
 					activeStyle="solid"

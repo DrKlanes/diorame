@@ -22,8 +22,7 @@ import { APP_VERSION } from '../constants/version';
 /** Reporter de `exception` (lo crea installErrorCapture). Null hasta entonces: reportar es no-op. */
 let reportRaw: ((raw: RawError) => boolean) | null = null;
 
-export type { DioramEventMap, DioramEventName } from './events';
-export { track } from './transport';
+export type { DioramEventMap } from './events';
 
 /* ===========================================================================
  * 5 · API PÚBLICA — esto es lo único que llamas desde los componentes

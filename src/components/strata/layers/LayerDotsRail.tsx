@@ -39,7 +39,7 @@ export function LayerDotsRail({ inline = false }: LayerDotsRailProps) {
 				return (
 					<button
 						key={i}
-						onClick={() => dispatch({ type: 'SET_CURRENT_LAYER', payload: i } as any)}
+						onClick={() => dispatch({ type: 'SET_CURRENT_LAYER', payload: i })}
 						// Immediate action — no focus retention. See DiActionButton.
 						onMouseDown={(e) => e.preventDefault()}
 						aria-label={t('layers.row.goTo', { n: i + 1 })}

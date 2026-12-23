@@ -97,11 +97,11 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 			if (state.isAnimationMode && !cmd && !e.altKey && !state.isAnimationPlaying) {
 				if (shift && e.key.toLowerCase() === 'n') {
-					dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex } as any);
+					dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex });
 					return;
 				}
 				if (!shift && e.key.toLowerCase() === 'n') {
-					dispatch({ type: 'ADD_LAYER' } as any);
+					dispatch({ type: 'ADD_LAYER' });
 					return;
 				}
 				if (!shift && e.key.toLowerCase() === 'o') {

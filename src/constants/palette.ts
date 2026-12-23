@@ -71,13 +71,6 @@ export const GRADIENT_DEFAULTS = {
 	gradType: 'solid' as const,
 } satisfies { angle: number; intensity: number; gradType: 'solid' | 'fade' };
 
-// Derivado de ambas paletas. Usado por ColorPalette y SwatchGrid para estilos de contraste.
-// Se recalcula automáticamente si se modifican los isDark de las paletas.
-export const DARK_COLORS = new Set<string>([
-	...PALETTE_PRIMARY.filter(c => c.isDark).map(c => c.hex),
-	...PALETTE_ALTERNATIVE.filter(c => c.isDark).map(c => c.hex),
-]);
-
 // Lookup hex → i18n nameKey. Combina ambas paletas; hex codes son únicos cross-palette.
 // Consumido por SwatchGrid para mostrar el nombre traducido como title en hover.
 export const COLOR_NAME_KEYS = new Map<string, string>([

@@ -39,7 +39,6 @@ type ActionProps = {
 };
 
 export function PrimaryAction({ children, onClick, disabled }: ActionProps) {
-	const { dark } = useDiModalContext();
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
@@ -131,7 +130,6 @@ export function TertiaryAction({ children, onClick, disabled, cancel }: ActionPr
 }
 
 export function PrimaryActionLg({ children, onClick, disabled }: ActionProps) {
-	const { dark } = useDiModalContext();
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button

@@ -32,10 +32,6 @@ export function setSoundsEnabled(enabled: boolean): void {
 	soundsEnabled = enabled;
 }
 
-export function getSoundsEnabled(): boolean {
-	return soundsEnabled;
-}
-
 function pickVariant(type: SoundType, count: number): number {
 	if (count === 1) return 0;
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import { DiPill, DiVSep } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';

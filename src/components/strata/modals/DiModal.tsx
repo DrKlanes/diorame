@@ -4,6 +4,18 @@ import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { DiModalContext, DiModalVariant } from './DiModalContext';
 import { DiModalBackdrop } from './DiModalBackdrop';
 import { useModalBehavior } from './useModalBehavior';
+import { DiModalHeader } from './DiModalHeader';
+import { DiModalBody } from './DiModalBody';
+import { DiModalFooter } from './DiModalFooter';
+import { DiModalCloseButton } from './DiModalCloseButton';
+import {
+	PrimaryAction,
+	PrimaryActionLg,
+	SecondaryAction,
+	SecondaryActionLg,
+	DestructiveAction,
+	TertiaryAction,
+} from './DiModalActions';
 import { T, RADIUS, SHADOW, Z_INDEX, dk } from '../../../design-system/tokens';
 
 type DiModalSize = 'sm' | 'md' | 'lg';
@@ -117,4 +129,24 @@ function DiModalRoot({ open, onClose, variant = 'dialog', size = 'md', width: wi
 	);
 }
 
-export { DiModalRoot };
+// DiModal — compound component modal system
+// Usage: <DiModal open={...} onClose={...} dark={dark}>
+//   <DiModal.Header title="..." />
+//   <DiModal.Body>...</DiModal.Body>
+//   <DiModal.Footer>
+//     <DiModal.SecondaryAction onClick={onClose}>Cancel</DiModal.SecondaryAction>
+//     <DiModal.PrimaryAction onClick={onConfirm}>Confirm</DiModal.PrimaryAction>
+//   </DiModal.Footer>
+// </DiModal>
+export const DiModal = Object.assign(DiModalRoot, {
+	Header:            DiModalHeader,
+	Body:              DiModalBody,
+	Footer:            DiModalFooter,
+	CloseButton:       DiModalCloseButton,
+	PrimaryAction,
+	PrimaryActionLg,
+	SecondaryAction,
+	SecondaryActionLg,
+	DestructiveAction,
+	TertiaryAction,
+});

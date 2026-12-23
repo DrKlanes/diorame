@@ -1,4 +1,4 @@
-import { DiModal } from './index';
+import { DiModal } from './DiModal';
 import { useTranslation } from '../../../i18n';
 import { cancelPendingQuestion, usePendingQuestion } from '../../../utils/pendingWork';
 

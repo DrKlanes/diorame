@@ -111,7 +111,7 @@
 		s = R(s, { type: 'NEXT_LAYER' }); s = R(s, { type: 'NEXT_LAYER' });
 		add('c1', 2, -80, -60, 50, 3); add('b1', 1, -40, 0, 70, 8); add('a1', 0, 0, 0, 90, 14);
 		add('c2', 2, 60, 40, 50, 5); add('b2', 1, 40, 30, 60, 18); add('a2', 0, -60, 60, 60, 11);
-		s = { ...s, shapes: s.shapes.map(({ t, ...x }) => x) };      // an old file: no t anywhere
+		s = { ...s, shapes: s.shapes.map(({ t: _t, ...x }) => x) };      // an old file: no t anywhere
 		s = R(s, { type: 'SET_CURRENT_LAYER', payload: 1 });
 		s = R(s, { type: 'MERGE_LAYER_DOWN' });
 		add('new', 1, 90, -70, 40, 1);                                // layer 2 is now layer 1
@@ -225,7 +225,7 @@
 			delete r.last; delete r.ref;
 			const expectedRepaints = 1 + ks.reduce((a, k, i) => a + (i > 0 && k !== ks[i - 1] ? 1 : 0), 0);
 			// Mixed file: the first 10 shapes lose their t → they keep the uniform pacing at full rate, the rest are paced by time.
-			const mixed = { ...ps, shapes: ps.shapes.map((x, i) => { if (i >= 10) return x; const { t, ...y } = x; return y; }) };
+			const mixed = { ...ps, shapes: ps.shapes.map((x, i) => { if (i >= 10) return x; const { t: _t, ...y } = x; return y; }) };
 			const mx = sched(mixed), mu = uniform(mx.count);
 			const bMixed = mu.findIndex(k => k >= 10);
 			// Untimed files: the example and a stress scene must come out byte for byte as the uniform schedule.

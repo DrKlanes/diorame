@@ -1,11 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTheme } from '../../design-system/useTheme';
 import { useStrata, BASE_DEPTH_STEP } from './StrataContext';
 import { useSaveLoad } from '../../hooks/useSaveLoad';
 import { useExportFlow } from '../../hooks/useExportFlow';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { DiPill } from '../../design-system';
-import { useTranslation } from '../../i18n';
 import { TopBar } from './topbar/TopBar';
 import { BottomBar } from './bottombar/BottomBar';
 import { LayersPanel } from './layers/LayersPanel';
@@ -57,7 +56,6 @@ const OVERLAY_BOTTOM = 'calc(env(safe-area-inset-bottom, 0px) + 60px)';
 export function ControlsV2() {
 	const { dark } = useTheme();
 	const { state, dispatch } = useStrata();
-	const { t } = useTranslation();
 
 	// Side-effect 0: warn on unsaved changes (registers/unregisters with isDirty)
 	useBeforeUnload();
@@ -88,7 +86,7 @@ export function ControlsV2() {
 			const activeZ = state.currentLayerIndex * -BASE_DEPTH_STEP;
 			dispatch({ type: 'UPDATE_CAMERA', payload: { x: 0, y: 0, z: activeZ, rotation: 0 } });
 		}
-	}, [state.mode, state.currentLayerIndex, dispatch]);
+	}, [state.mode, state.currentLayerIndex, state.cinemaViewInitialized, dispatch]);
 
 	// Side-effect 4: the drawing canvas size in the state (v3.25.5), so RESET_DRAWING_VIEW can fit the format
 	// frame from any caller (pill, Space tap, after a load). The canvas is mounted before ControlsV2 (App.tsx).

@@ -1,6 +1,6 @@
 // The QR code of «Enviar al móvil», with Diorame's logo in the middle (v3.31.50).
 import { useMemo } from 'react';
-import logoImg from 'figma:asset/logo-symbol-ui.png';
+import logoImg from '../../../assets/logo-symbol-ui.png';
 import { RADIUS, T } from '../../../design-system/tokens';
 import { qrCode } from '../../../utils/qrCode';
 

@@ -81,5 +81,6 @@ export function useSpacePan({ state, dispatch, isDrawingRef, isPanningRef, isSpa
 			window.removeEventListener('keyup', handleSpaceUp);
 			window.removeEventListener('blur', handleBlur);
 		};
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- refs and setters are stable; from `state`, only the fields read here
 	}, [dispatch, state.mode, state.cinematicType, state.textSession.isActive, state.isAnimationMode, state.isAnimationPlaying]);
 }

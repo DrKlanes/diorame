@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
 import { DiActionButton, DiSegmentControl, T, TYPE, dk } from '../../../design-system';
 import { useTheme } from '../../../design-system/useTheme';

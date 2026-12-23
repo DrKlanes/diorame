@@ -7,7 +7,7 @@ import { useSaveLoad } from '../../../hooks/useSaveLoad';
 import { setGalleryOpen, useGalleryOpen, useOpenedFiles, addOpenedFiles } from '../../../hooks/useGalleryOpen';
 import { diorAccept } from '../../../utils/appleTouch';
 import { getProjectFileLink } from '../../../utils/projectFile';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { canPickFolder, entryInFolder, type FolderEntry } from '../../../utils/galleryFolder';
 import { listRecents, subscribeRecents, renderPendingRecentThumbs, sameFile, recentsAvailable, dropRecents, type RecentEntry } from '../../../utils/galleryRecents';
 import { pruneThumbCacheWhenIdle } from '../../../utils/galleryThumbs';

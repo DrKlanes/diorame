@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { DiPill, DiVSep, DiActionButton, DiSegmentControl } from '../../../design-system';
@@ -110,7 +110,7 @@ export function AnimationPlayerUI() {
 						<>
 						<DiActionButton
 							name="plus"
-							onClick={() => dispatch({ type: 'ADD_LAYER' } as any)}
+							onClick={() => dispatch({ type: 'ADD_LAYER' })}
 							dark={dark}
 							iconSize={16}
 							tooltip={t('topbar.anim.blankFrame')}
@@ -119,7 +119,7 @@ export function AnimationPlayerUI() {
 						/>
 						<DiActionButton
 							name="duplicate"
-							onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex } as any)}
+							onClick={() => dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex })}
 							dark={dark}
 							iconSize={16}
 							tooltip={t('topbar.anim.newFrame')}

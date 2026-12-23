@@ -59,7 +59,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 
 	const selectThisLayer = () => {
 		if (isDragging) return;
-		dispatch({ type: 'SET_CURRENT_LAYER', payload: index } as any);
+		dispatch({ type: 'SET_CURRENT_LAYER', payload: index });
 	};
 
 	// Enter/Space select the layer, mirroring DiSelectorOption's handleKeyDown. Reachable
@@ -192,7 +192,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				<button
 					title={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
 					aria-label={t(isHidden ? 'layers.action.show' : 'layers.action.hide')}
-					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: index } as any); }}
+					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: index }); }}
 					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}
 					style={{
@@ -219,7 +219,7 @@ export function LayerRow({ index, dark, sortableId }: LayerRowProps) {
 				<button
 					title={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
 					aria-label={t(state.isAnimationMode ? (isLocked3D ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : (isLocked3D ? 'layers.action.unpin' : 'layers.action.pin'))}
-					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_3D_LOCK', payload: index } as any); }}
+					onClick={e => { e.stopPropagation(); dispatch({ type: 'TOGGLE_3D_LOCK', payload: index }); }}
 					// Immediate action — no focus retention. See DiActionButton.
 					onMouseDown={(e) => e.preventDefault()}
 					style={{

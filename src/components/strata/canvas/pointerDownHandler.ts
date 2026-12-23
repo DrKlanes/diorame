@@ -2,7 +2,7 @@ import { clearQuickShape } from './quickShapeGesture';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { CanvasPointerInput } from '../../../types/strataTypes';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { getLayerBoundingBox } from './transformUtils';
 import { hitTestGizmo, decideMoveSelection } from './moveGizmoInteraction';
 import { clientToWorld } from './pointerMath';

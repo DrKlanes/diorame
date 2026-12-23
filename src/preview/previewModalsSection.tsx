@@ -1,9 +1,9 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { T, TYPE, dk } from '../design-system/tokens';
 import { DiModal, WelcomeModalV2, ClearCanvasAlertV2, ComplexSceneModalV2, ExportProgressV2, OnboardingOverlayV2, MobileBlockScreenV2 } from '../components/strata/modals';
 import type { ExportType } from '../components/strata/modals';
 import { DiSelectorPopover, DiSelectorOption } from '../components/strata/popovers';
-import { Section, Subsection, LabelledItem } from './previewHelpers';
+import { Section } from './previewHelpers';
 
 export function PreviewModalsSection({ dark, headingColor, subtleColor, sectionBg, sectionBorder }: {
 	dark: boolean; headingColor: string; subtleColor: string; sectionBg: string; sectionBorder: string;

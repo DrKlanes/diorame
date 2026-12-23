@@ -82,7 +82,7 @@ const rewriteImports = (source) => {
 	for (const m of source.matchAll(/^import\s+(.+?)\s+from\s+['"](.+?)['"];?$/gm)) {
 		const [, clause, spec] = m;
 		if (spec === 'react') { out.push('const useCallback = (f: any, _deps?: any) => f;'); continue; }
-		if (spec === 'sonner@2.0.3') { out.push('const toast = __stubs.toast;'); continue; }
+		if (spec === 'sonner') { out.push('const toast = __stubs.toast;'); continue; }
 		if (spec.endsWith('/analytics/analytics')) { out.push('const analytics = __stubs.analytics;'); continue; }
 		// The real one rasterises the layer on a canvas and scans its pixels: no canvas in Node.
 		// Its result is an INPUT of the Move pointerdown (box centre), so a geometric box stands in.
@@ -103,7 +103,7 @@ const rewriteImports = (source) => {
 const standIns = {
 	name: 'handlers-golden-stand-ins',
 	setup(b) {
-		b.onResolve({ filter: /^sonner@2\.0\.3$|[\\/]analytics[\\/]analytics$|[\\/]transformUtils$/ }, () => ({ path: join(ROOT, 'tools', 'handlers-golden', 'stubs.ts') }));
+		b.onResolve({ filter: /^sonner$|[\\/]analytics[\\/]analytics$|[\\/]transformUtils$/ }, () => ({ path: join(ROOT, 'tools', 'handlers-golden', 'stubs.ts') }));
 	},
 };
 

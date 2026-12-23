@@ -1,4 +1,3 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { DiPill, DiVSep } from '../../../design-system';
 import { DiActionButton } from '../../../design-system';
@@ -13,7 +12,8 @@ interface DrawingToolbarProps { dark: boolean; }
 type ModifierConfig = {
 	iconName: string;
 	field: keyof ModifierFields;
-	actionType: string;
+	actionType: 'TOGGLE_SYMMETRY' | 'TOGGLE_DRAW_INSIDE' | 'TOGGLE_DRAW_BEHIND' | 'TOGGLE_ORGANIC_MODE'
+		| 'TOGGLE_BLOB_SMOOTHING' | 'TOGGLE_QUICKSHAPE' | 'TOGGLE_QUICKSHAPE_PERFECT';
 	tooltipKey: string;
 };
 
@@ -116,7 +116,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 					<DiActionButton
 						key={mod.field}
 						name={mod.iconName}
-						onClick={() => dispatch({ type: mod.actionType } as any)}
+						onClick={() => dispatch({ type: mod.actionType })}
 						dark={dark}
 						active={modifierFields[mod.field]}
 						activeStyle="wash"

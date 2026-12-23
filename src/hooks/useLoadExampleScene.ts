@@ -1,4 +1,4 @@
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { useStrata } from '../components/strata/StrataContext';
 import { useTranslation } from '../i18n';
 

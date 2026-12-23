@@ -30,6 +30,8 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 	tool?: ToolType | 'line';  // pre-rename tool value
 	lineMode?: BrushMode;      // pre-rename key for brushMode
 	currentLineThickness?: number; // pre-rename key for currentBrushThickness
+	meta?: unknown;            // .dior v2: projectMeta under its name in the file
+	cinemaFormat?: unknown;    // CINEMA's frame: otherFormat under its name in the file (v3.30.7)
 };
 
 export type Action =

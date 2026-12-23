@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { ModeSwitchPill } from './ModeSwitchPill';

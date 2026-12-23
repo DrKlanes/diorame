@@ -12,6 +12,7 @@ export function useLayerInk(): boolean {
 	const drawsWithModes = state.tool === 'blob' || state.tool === 'brush';
 	const hasInk = useMemo(
 		() => !drawsWithModes || layerHasInk(state, state.currentLayerIndex),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- scanning the ink is dear: only when the strokes or the layer change
 		[drawsWithModes, state.shapes, state.currentLayerIndex],
 	);
 	const modeOn = state.isDrawInside || state.isDrawBehind;

@@ -1,4 +1,4 @@
-import { Toaster } from 'sonner@2.0.3';
+import { Toaster } from 'sonner';
 import { useStrata } from '../strata/StrataContext';
 import { T, dk, SPACE } from '../../design-system/tokens';
 import { useIsStandalone } from '../../hooks/useIsStandalone';

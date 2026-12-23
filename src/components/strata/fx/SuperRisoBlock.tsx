@@ -1,4 +1,4 @@
-import React, { useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useStrata } from '../StrataContext';
 import { Ico, DiMiniSlider, DiSegmentControl, DiChip } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';

@@ -1,7 +1,6 @@
-import React from 'react';
 import { useStrata } from '../StrataContext';
 import { T } from '../../../design-system/tokens';
-import { DARK_COLORS, COLOR_NAME_KEYS } from '../../../constants/palette';
+import { COLOR_NAME_KEYS } from '../../../constants/palette';
 import { useTranslation } from '../../../i18n';
 
 interface SwatchGridProps { dark: boolean; }

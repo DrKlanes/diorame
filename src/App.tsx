@@ -33,7 +33,7 @@ import { isViewerOpen, openViewerAt, setViewerOpen, showDrawingInViewer, useView
 import { pauseLiveViewWhileCovered } from './components/strata/canvas/idleGuard';
 import { orbitTake } from './components/strata/canvas/orbitTake';
 import { ViewerBoundary } from './components/strata/viewer/ViewerBoundary';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { useTranslation } from './i18n';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
@@ -64,7 +64,7 @@ function AppContent() {
   useEffect(() => {
     const enabled = initSoundsFromStorage();
     if (enabled) dispatch({ type: 'SET_SOUNDS_ENABLED', payload: true });
-  }, []);
+  }, [dispatch]);
 
   // Fondo de html/body sincronizado con el tema (claro #f8fafc / oscuro #050505 = canvas).
   // Defensa belt-and-suspenders contra overscroll/rubber-band iOS y pre-pintado del body:
@@ -101,7 +101,7 @@ function AppContent() {
     if (launchRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
     setLanded(n => n + 1);
   };
-  useEffect(() => { if (landed > 0 && isViewerOpen()) showDrawingInViewer(getState()); }, [landed]);
+  useEffect(() => { if (landed > 0 && isViewerOpen()) showDrawingInViewer(getState()); }, [landed, getState]);
   // The viewer hides the welcome, so the two never count together. It is no dialog itself.
   const noDialogInTheWay = () => dropAllowed({
     exporting: dropRef.current.exporting,
@@ -143,6 +143,7 @@ function AppContent() {
       setTourOpen(false);
       setViewerLink(link);
     },
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- one subscription for the life of the app; what changes is read through launchRef
   }), []);
 
   // Arrastrar un archivo a la ventana = Abrir (mismo cargador, misma validación por contenido). Solo con el welcome o la

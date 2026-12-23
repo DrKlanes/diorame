@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner@2.0.3';
+import { toast } from 'sonner';
 import { useTranslation } from '../../../i18n';
 import { isAbortError } from '../../../utils/projectFile';
 import {
