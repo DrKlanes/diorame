@@ -108,3 +108,49 @@ test('in Cine the camera keeps running while a layer is dragged in Espacio', asy
 	await app.page.mouse.up();
 	expect(await positionOf(app, 7)).toBe(8);
 });
+
+test('a new file with Espacio open leaves no picture of the drawing before', async ({ app }) => {
+	await app.open();
+	await app.button('Cargar escena de ejemplo').click();
+	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+	await app.button('Cine').click();
+	await app.button(OPEN).click();
+	const pictures = app.page.locator('[data-espacio-sheet] canvas');
+	await expect(pictures).toHaveCount(7);
+
+	await app.button('Nuevo').click();
+	await app.page.getByRole('alertdialog').getByRole('button', { name: 'Borrar', exact: true }).click();
+	await expect(app.page.locator('[data-espacio-layer]')).toHaveCount(1);
+	await expect(pictures).toHaveCount(0);
+});
+
+test.describe('with a finger or a Pencil', () => {
+	test.use({ hasTouch: true });
+
+	test('a tap that wanders a little is still a tap: two of them put the layer back', async ({ app }) => {
+		await app.startDrawing();
+		await app.stroke([500, 350], [800, 380]);
+		await app.button('Añadir capa').click();
+		await app.stroke([520, 450], [820, 480]);
+		await app.button(OPEN).click();
+		await dragLayer(app, 2, 3);
+		expect(await positionOf(app, 2)).toBe(4);
+
+		// A real finger or Pencil never lands and lifts on the same pixel.
+		const cdp = await app.page.context().newCDPSession(app.page);
+		const touch = (type: string, x?: number, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 1 }] } as never);
+		const tap = async () => {
+			const box = (await layer(app, 2).boundingBox())!;
+			const x = box.x + box.width / 2, y = box.y + box.height / 2;
+			await touch('touchStart', x, y);
+			await touch('touchMove', x + 3, y + 2);
+			await touch('touchMove', x + 5, y + 4);
+			await touch('touchEnd');
+		};
+		await tap();
+		expect(await positionOf(app, 2)).toBe(4);
+		await app.page.waitForTimeout(120);
+		await tap();
+		expect(await positionOf(app, 2)).toBe(1);
+	});
+});

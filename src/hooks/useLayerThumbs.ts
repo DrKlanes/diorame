@@ -98,8 +98,10 @@ export function useLayerThumbs(): LayerThumbs {
 
 	useEffect(() => {
 		keptRef.current.splice(layers.length).forEach(release);
+		// Nothing drawn (a new file): no picture of what was there before stays.
+		if (!region) { keptRef.current.forEach(release); keptRef.current = []; return; }
 		// A stroke in progress owns the main thread.
-		if (state.isDrawing || !region) return;
+		if (state.isDrawing) return;
 		const key = `${regionKey}|${state.isDarkMode}|${decoded}`;
 		const size = sheetSize(region.w / region.h);
 		const W = size.w * PIXELS, H = Math.max(1, Math.round(W * region.h / region.w));
@@ -139,7 +141,7 @@ export function useLayerThumbs(): LayerThumbs {
 
 	return {
 		aspect: region ? region.w / region.h : DEFAULT_ASPECT,
-		thumbs: layers.map((_, i) => keptRef.current[i]?.canvas ?? null),
+		thumbs: layers.map((l, i) => (l.length > 0 ? keptRef.current[i]?.canvas ?? null : null)),
 		inked: layers.map(l => l.length > 0),
 	};
 }

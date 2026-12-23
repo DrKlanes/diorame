@@ -182,6 +182,8 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **El visor pinta cada capa con la lupa de Dibujar de su número de orden** (`viewer/layerCanvas.ts`): la misma capa en otro número sale unos niveles distinta. Ya era así; por eso la prueba reina del Diorama compara el reparto y acota los píxeles.
 - **En el Diorama, una escena muy separada enseña una línea del fondo en el borde inferior.** Pasa igual en `main` con capas vacías en medio. Anotado en `docs/ux-debt.md`.
 - **Los guiones propios que abren un archivo tienen que quitar el selector de archivos moderno** (`showOpenFilePicker`), como hace `e2e/app.ts`: si no, no hay diálogo que rellenar.
+- **Un toque simulado no se mueve; uno de verdad sí.** Las pruebas con dedo simulado bajaban y subían en el mismo píxel, y el doble toque pasaba. En el iPad no funcionaba: cada toque real se mueve unos píxeles. Una prueba de toque se hace con un toque que se mueve (`e2e/espacio.spec.ts`, «with a finger or a Pencil»).
+- **«Nuevo» pregunta «¿Borrar lienzo?» siempre**, también con la escena de ejemplo sin tocar: una prueba que lo pulse tiene que aceptar el diálogo.
 - **La escena de ejemplo se sale mucho de la pantalla** (por eso las miniaturas usan la vista de Dibujar y no toda la tinta).
 - **El panel de capas desplegado ya recortaba la lista con 10 capas en 1180 × 820** antes de este trabajo (9 filas de 10, con desplazamiento). Ahora enseña 7 y media.
 - **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba en `main`: guarda una profundidad, no un número de capa). No se ha tocado: está fuera del encargo. Con «Espacio» sí acompaña a su capa cuando esta se mueve.

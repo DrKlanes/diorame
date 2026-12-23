@@ -16,8 +16,9 @@ import type { LayerThumbs } from '../../../hooks/useLayerThumbs';
 // Pencil and mouse alike); a number is also a slider for the keyboard. A drag is SET_LAYER_POSITION while it lasts and
 // one COMMIT_LAYER_POSITIONS at the end (one undo step); a tap goes to the layer, a double tap puts it back.
 
-const DRAG_SLOP = 4;          // px a pointer may wander and still be a tap
-const DOUBLE_TAP_MS = 350;
+// px a pointer may wander and still be a tap: a finger and a Pencil never land and lift on the same pixel.
+const DRAG_SLOP = { mouse: 4, touch: 10 };
+const DOUBLE_TAP_MS = 450;
 const TOUCH = 30;             // the number's touch target, larger than the number
 const MARKS = Array.from({ length: MAX_LAYER_POSITION + 1 }, (_, i) => i);
 const MOVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
@@ -73,7 +74,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 		const d = dragRef.current;
 		if (!d || d.pointerId !== e.pointerId) return;
 		const dx = e.clientX - d.x, dy = e.clientY - d.y;
-		if (!d.moved && Math.hypot(dx, dy) < DRAG_SLOP) return;
+		if (!d.moved && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? DRAG_SLOP.mouse : DRAG_SLOP.touch)) return;
 		if (!d.moved) { d.moved = true; setDragging(d.index); }
 		const target = snapPosition(d.from + travelToPositions(dx, dy, scale));
 		if (target === d.last) return;
