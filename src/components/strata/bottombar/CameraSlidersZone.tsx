@@ -6,6 +6,8 @@ import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { isFlatView } from '../../../utils/flatView';
+import { VIEW_ZOOM_RANGE } from '../../../constants/cinemaView';
+import { distanceIsSeen } from '../canvas/cinemaDistance';
 
 interface CameraSlidersZoneProps { dark: boolean; }
 
@@ -31,6 +33,8 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 	// the depth of fog and DoF there (decision D5), but they are dimmed, as with the zero-Z playback.
 	const flat = isFlatView(state);
 	const flatStyle: React.CSSProperties = flat ? { opacity: 0.35, pointerEvents: 'none' } : {};
+	// Storytelling takes the distance back out of its camera: the value would move and the picture would not.
+	const distanceStyle: React.CSSProperties = distanceIsSeen(state) ? flatStyle : { opacity: 0.35, pointerEvents: 'none' };
 
 	return (
 		<div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 6px', flexShrink: 0 }}>
@@ -45,14 +49,14 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 					dark={dark} iconColor={iconColor}
 				/>
 			</div>
-			<div style={flatStyle}>
+			<div style={distanceStyle}>
 			<SliderSlot
 				icon="ctrl-distance"
 				name={t('bottombar.view.slider.distance')}
 				formattedValue={offsetDisplay}
 				sliderValue={offset}
 				onSliderChange={v => dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: v })}
-				min={-5000} max={2000} step={10}
+				min={VIEW_ZOOM_RANGE.min} max={VIEW_ZOOM_RANGE.max} step={10}
 				dark={dark} iconColor={iconColor}
 			/>
 			</div>

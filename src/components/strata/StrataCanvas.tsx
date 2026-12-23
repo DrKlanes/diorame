@@ -3,6 +3,7 @@ import { useStrataLive } from './StrataContext';
 import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
+import { useCinemaPinch } from '../../hooks/useCinemaPinch';
 import { useSpacePan } from '../../hooks/useSpacePan';
 import { useOrbitPose } from '../../hooks/useOrbitPose';
 import { useStrokeKeys } from '../../hooks/useStrokeKeys';
@@ -252,7 +253,8 @@ export const StrataCanvas = () => {
 
 	// Órbita's pose ↔ the project: hooks/useOrbitPose.ts
 	useOrbitPose(orbitRef, state.orbitView, state.mode === 'cinematic' && state.cinematicType === 'orbit', dispatch, containerRef);
-	useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN });
+	useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, dispatch, MAX_PAN });
+	useCinemaPinch({ canvasRef, state, stateRef, dispatch, drawnFrameRef, lastClickTimeRef });
 
 	// The orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
 	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.

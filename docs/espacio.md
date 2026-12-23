@@ -7,7 +7,7 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** 5, los ajustes de Moisés. Hecha su decisión final sobre dónde vive la ventana (apartado «Dónde vive la ventana», más abajo) y, tras probarla, el ojo por capa y la letra de Degradado y Fade, los dos en el número; se espera a que lo pruebe en el PC y en el iPad. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Fase en curso:** cierre. Moisés dio luz verde a «Espacio» tal como está (23 dic 2026) y pidió un añadido: pellizcar en Cine cambia la distancia de la cámara (apartado «Añadido de cierre», más abajo). Hecho y subido. **No se fusiona ni se publica desde aquí:** lo revisa otra sesión y la publicación se hace allí. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
 - **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2». Diorama y mesa: «Cómo se comprobó la fase 3».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
@@ -215,6 +215,24 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Teclado:** en la lista, las flechas iban de fila en fila y Enter elegía. En la ventana se llega a cada capa con Tab, Enter o Espacio la elige, y las flechas mueven su profundidad. No hay flechas para saltar de capa en capa.
 - **Lectores de pantalla:** la lista era una lista de opciones con la elegida marcada; la ventana es un grupo de controles deslizantes, uno por capa, con su posición.
 
+### Añadido de cierre · Pellizcar en Cine cambia la distancia de la cámara (23 dic 2026)
+
+- [x] Pellizco de dos dedos en los presets con cámara propia: mueve el valor del deslizador de Distancia, con sus topes; separar acerca. Proporcional: lo que el preset mira se ve tantas veces más grande como se separan los dedos.
+- [x] Centro quieto, dos dedos que viajan juntos, levantar un dedo y doble toque: comprobados con toques reales del navegador.
+- [x] Rueda y trackpad, igual, en los mismos presets.
+- [x] Narrativa: la Distancia, atenuada y sin tocar (decisión de Moisés al probarlo: ahí el valor se movía y la imagen no).
+- [x] Pruebas nuevas (`tests/cinemaDistance.test.ts`, dos en `e2e/cinema.spec.ts`); ninguna anterior tocada.
+- [ ] Probarlo en un iPad y con un trackpad de verdad (Moisés).
+
+**Decisiones propias de este añadido:**
+
+- **El pellizco va en una pieza nueva al lado de los gestos del lienzo, no dentro.** Había permiso para tocar los manejadores táctiles, pero una prueba ya fijada (`cinema/forward/touch-is-ignored`) dice que esos manejadores no hacen nada con un toque en un preset, y ningún commit de comportamiento anterior había cambiado nunca la referencia de un gesto ya fijado. Con la pieza aparte esa prueba sigue siendo verdad de lo que mide (esos manejadores), los 194 gestos salen idénticos, y Dibujar, Libre y Plana no se han podido mover ni por error. Lo que hay que saber: el nombre de esa prueba ya no describe la app entera, solo esos manejadores.
+- **Proporcional al tamaño en pantalla, no a las unidades del deslizador.** Dedos al doble, escena al doble (medido sobre el plano que el preset mira). La escala de Libre (toda la gama con un tercio de gesto) no se copió.
+- **Un margen de 10 px antes de empezar**, para que dos dedos que arrastran sin querer separarse no muevan nada; el pellizco se ancla al salir de ese margen, así que no hay salto al empezar.
+- **La rueda cuenta por tamaño de paso**: un punto de ratón, un 10 % (como en Dibujar); un trackpad, que manda muchos pasos pequeños, no se dispara. Sin probar con un trackpad de verdad.
+- **Los topes de la Distancia, en un solo sitio** (`VIEW_ZOOM_RANGE`), que leen el deslizador y los gestos nuevos.
+- **No se cambió el aviso «Doble toque para encuadrar»** para nombrar el pellizco: es el gesto que la gente prueba sola.
+
 ## Descubierto por el camino
 
 - **Una regla de deshacer puesta en el reducer cambia también los gestos que despachan `UNDO`.** El toque de dos dedos en «Plana» deshace cualquier paso y lo fija `tests/handlers.characterization.test.ts` (`flat/touch2/tap/undo`): la regla de Cine tuvo que ir en quien pulsa (flechas y teclado), no en el reducer.
@@ -241,3 +259,9 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Adelante, Espiral, Pulso y Giro** solo leen la profundidad de la escena para saber dónde dar la vuelta (1000 por detrás del fondo). Los otros siete giran alrededor del centro o pasan por las capas.
 - **El servidor de desarrollo resuelve todos los `import()` que ve en un archivo**, también en los arneses: un arnés que quiera correr en `main` y en la rama no puede importar a la vista un módulo que en `main` no existe (`espacio.js` lo hace con `new Function`).
 - **Capa 0 es −0** en unidades de capa (0 × −150). No afecta al dibujo; solo a un test que compare con `Object.is`.
+
+- **En Libre, el pellizco y la rueda van al revés que en Dibujar y que en los presets** (ya pasaba; medido el 23 dic 2026): separar los dedos y girar la rueda hacia arriba ALEJAN la cámara, y con muy poco gesto se recorre toda la gama. No se ha tocado (Libre se queda como está). Anotado en `docs/ux-debt.md`.
+- **En Narrativa el deslizador de Distancia se dejaba tocar y no hacía nada visible**: esa cámara se coloca descontando la distancia (`poseZAt`). Ahora queda atenuado.
+- **Un doble toque simulado que tarda más de 300 ms no es un doble toque.** Enviar cada toque y esperar la respuesta antes del siguiente daba 330 a 370 ms entre dedos, y la prueba «no encuadra» pasaba sin demostrar nada. Hay que mandarlos seguidos, sin esperar, y comprobar antes que con UN dedo sí encuadra.
+- **En la entrada táctil del navegador de pruebas, «soltar» con una lista de puntos suelta ESOS puntos**, no los que faltan: una prueba que quería levantar un dedo levantaba el otro y luego «aparecía» un dedo nuevo.
+- **Varios movimientos de dedo enviados en el mismo fotograma llegan como uno solo.** Una prueba de pellizco necesita una pausa entre pasos.
