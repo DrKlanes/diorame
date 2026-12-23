@@ -275,6 +275,27 @@ test('in Cine undo and redo cross only what is placed there, and «Centrar vista
 	expect((await app.save() as unknown as { shapes: unknown[] }).shapes).toHaveLength(1);
 });
 
+test('the window closed with a layer still in hand: the move is a step of its own', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await app.button('Añadir capa').click();
+	await app.stroke([520, 450], [820, 480]);
+	await app.button(OPEN).click();
+	const box = (await layer(app, 2).boundingBox())!;
+	const x = box.x + box.width / 2, y = box.y + box.height / 2;
+	await app.page.mouse.move(x, y);
+	await app.page.mouse.down();
+	await app.page.mouse.move(x + 3 * 12, y + 3 * 20, { steps: 10 });
+	await app.button('Cerrar Espacio').focus();
+	await app.page.keyboard.press('Enter');
+	await expect(window_(app)).toBeHidden();
+	await app.page.mouse.up();
+	await app.page.keyboard.press('Control+z');
+	await app.button(OPEN).click();
+	expect(await positionOf(app, 2)).toBe(1);
+	expect((await app.save('en-mano')).shapes).toHaveLength(2);
+});
+
 test.describe('with a finger or a Pencil', () => {
 	test.use({ hasTouch: true });
 
@@ -290,18 +311,14 @@ test.describe('with a finger or a Pencil', () => {
 		// A real finger or Pencil never lands and lifts on the same pixel.
 		const cdp = await app.page.context().newCDPSession(app.page);
 		const touch = (type: string, x?: number, y?: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y!, id: 1 }] } as never);
-		const tap = async () => {
-			const box = (await layer(app, 2).boundingBox())!;
-			const x = box.x + box.width / 2, y = box.y + box.height / 2;
-			await touch('touchStart', x, y);
-			await touch('touchMove', x + 3, y + 2);
-			await touch('touchMove', x + 5, y + 4);
-			await touch('touchEnd');
-		};
-		await tap();
+		const box = (await layer(app, 2).boundingBox())!;
+		const x = box.x + box.width / 2, y = box.y + box.height / 2;
+		// Sent without waiting for each answer: on a slow machine the round trips alone outlast a double tap.
+		const tap = () => [touch('touchStart', x, y), touch('touchMove', x + 3, y + 2), touch('touchMove', x + 5, y + 4), touch('touchEnd')];
+		await Promise.all(tap());
 		expect(await positionOf(app, 2)).toBe(4);
-		await app.page.waitForTimeout(120);
-		await tap();
-		expect(await positionOf(app, 2)).toBe(1);
+		await app.page.waitForTimeout(600);
+		await Promise.all([...tap(), ...tap()]);
+		await expect.poll(() => positionOf(app, 2)).toBe(1);
 	});
 });

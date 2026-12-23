@@ -201,7 +201,8 @@ export function setCurrentLayer(state: AppState, action: Extract<Action, { type:
 		currentLayerIndex: targetIndex,
 		// Clicking a row in the layer panel means "I want to work on this".
 		isLayerSelected: true,
-		camera: { ...state.camera, z: newZ, rotation: 0 },
+		// CINEMA's camera is the preset's: choosing a layer there («Espacio») never moves it, as undo does not (history.ts).
+		camera: state.mode === 'cinematic' ? state.camera : { ...state.camera, z: newZ, rotation: 0 },
 		isDrawInside: hasShapesInNewLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInNewLayer ? state.isDrawBehind : false,
 		paletteMode: state.layerRenderModes[targetIndex] || 'flat',

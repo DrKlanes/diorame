@@ -100,3 +100,17 @@ describe('deshacer y rehacer en CINE', () => {
 		expect(press(s, UNDO).historyIndex).toBe(s.historyIndex - 1);
 	});
 });
+
+describe('elegir capa en CINE («Espacio»)', () => {
+	it('no mueve la cámara: es la del preset, y elegir una capa solo cambia sobre cuál se trabaja', () => {
+		const s = cinema(richState(1));
+		const chosen = run(s, { type: 'SET_CURRENT_LAYER', payload: 0 });
+		expect(chosen.currentLayerIndex).toBe(0);
+		expect(chosen.camera).toEqual(s.camera);
+	});
+
+	it('en DIBUJAR sigue llevando la cámara a esa capa', () => {
+		const s = run(richState(1), { type: 'SET_CURRENT_LAYER', payload: 2 });
+		expect(s.camera.z).toBe(-300);
+	});
+});
