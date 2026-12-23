@@ -98,7 +98,7 @@ export function sanitizeCinemaStage(raw: unknown): CinemaWindow | null {
 let stage: { w: number; h: number } | null = null;
 export const setCinemaStage = (w: number, h: number): void => { stage = w >= 50 && h >= 50 ? { w, h } : null; };
 
-type WindowState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'otherFormat' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'> & { flatFrameView?: AppState['flatFrameView'] };
+type WindowState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'otherFormat' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'> & { flatFrameView?: AppState['flatFrameView']; gateView?: AppState['gateView'] };
 /**
  * The window to stamp on what is saved: CINEMA's Formato frame where its gate sits on the stage (formatGate.ts), or the
  * whole stage. null outside the app. Saved while drawing, zoom and pan are DRAW's navigation, not the gate's place:

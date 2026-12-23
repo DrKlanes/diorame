@@ -1,7 +1,7 @@
 // The DRAW view: zoom and pan, «Centrar vista» (fits the Formato frame if there is one), the Formato frame itself,
 // the viewport size, the end of a fit-to-view, and the grid (a preference kept in localStorage, not in the project).
 // Only the format is saved with the project and dirties it.
-import { flatGateCamera, formatGateApplies } from '../utils/formatGate';
+import { flatGateCamera, formatGateApplies, frameViewOf } from '../utils/formatGate';
 import { fitViewToRect, frameInView } from '../utils/formatFrame';
 import { isFlatView, flatViewCamera } from '../utils/flatView';
 import { sameFormat } from '../utils/formatResize';
@@ -10,6 +10,8 @@ import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
 export function setDrawingZoom(state: AppState, action: Extract<Action, { type: 'SET_DRAWING_ZOOM' }>): AppState {
+	// The 3D presets have no use for DRAW's zoom and pan: a gesture there (the middle button) must not move DRAW unseen.
+	if (state.mode === 'cinematic' && !isFlatView(state)) return state;
 	return {
 		...state,
 		drawingZoom: action.payload.zoom,
@@ -20,6 +22,11 @@ export function setDrawingZoom(state: AppState, action: Extract<Action, { type: 
 /** Plana with a frame (formatGate.ts): keep DRAW's view (`view`) and set Plana's camera, or give the view back. */
 export function setFlatFrameView(state: AppState, action: Extract<Action, { type: 'SET_FLAT_FRAME_VIEW' }>): AppState {
 	return { ...state, flatFrameView: action.payload.view, flatCamera: null, drawingZoom: action.payload.zoom, drawingPan: action.payload.pan };
+}
+
+/** Where CINEMA places a frame that DRAW's view does not show whole (hooks/useFormatGate.ts), or null: where DRAW has it. */
+export function setGateView(state: AppState, action: Extract<Action, { type: 'SET_GATE_VIEW' }>): AppState {
+	return { ...state, gateView: action.payload };
 }
 
 /** Leaving Plana (mode or preset): DRAW gets back the view Plana kept, so Plana's camera never moves DRAW, and the camera is
@@ -39,7 +46,7 @@ export function resetDrawingView(state: AppState): AppState {
 	// In Plana the camera goes back to showing the frame exactly as DRAW does.
 	if (formatGateApplies(state)) {
 		if (!isFlatView(state) || !state.flatFrameView) return state;
-		const cam = flatGateCamera(state, state.flatFrameView);
+		const cam = flatGateCamera(state, frameViewOf(state));
 		return { ...state, drawingZoom: cam.zoom, drawingPan: cam.pan };
 	}
 	const { w, h } = state.viewportSize;

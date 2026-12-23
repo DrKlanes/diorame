@@ -54,6 +54,7 @@ export function clearCanvas(state: AppState): AppState {
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
 		flatFrameView: null,
+		gateView: null,
 		flatCamera: null,
 		layerRenderModes: {},
 		layerGradParams: {},
