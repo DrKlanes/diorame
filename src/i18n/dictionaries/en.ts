@@ -604,6 +604,22 @@ export const en: Dictionary = {
 	'layers.discoveryTooltip.title': 'Try layers',
 	'layers.discoveryTooltip.body': 'Each layer sits at a different point in 3D space. That\'s what turns your drawing into a diorama.',
 
+	// «Espacio» (Space): the window that places the layers in depth
+	'espacio.title': 'Space',
+	'espacio.open': 'Space: place each layer in depth',
+	'espacio.close': 'Close Space',
+	'espacio.spread': 'Spread out',
+	'espacio.spread.tooltip': 'Put every layer back in its place',
+	'espacio.back': 'Back',
+	'espacio.front': 'Front',
+	'espacio.hint.drag': 'Drag a layer',
+	'espacio.hint.reset': 'Double tap: back in place',
+	'espacio.readout': 'Layer {n} · {p}',
+	'espacio.layer.position': 'Position {p} of 9',
+	'espacio.layer.hidden': 'hidden',
+	'espacio.layer.pinned': 'pinned',
+	'espacio.layer.empty': 'empty',
+
 	// ═══════════════════════════════════════════════
 	// PALETTE
 	// ═══════════════════════════════════════════════

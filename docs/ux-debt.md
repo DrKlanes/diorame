@@ -13,12 +13,17 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md §6 «Depth positions».
 
-- **Fase 1 (motor) hecha; sin ventana todavía.** Hasta la fase 2 las posiciones solo se pueden poner por código o con un archivo que las traiga.
+- **Fases 1 (motor) y 2 (ventana) hechas.** Falta que la vea Moisés: el ángulo, las proporciones, el tacto del imán y el icono son propuesta, no veredicto.
 - **El visor de dioramas y la mesa aún no leen las posiciones** (fase 3): un dibujo con capas movidas se ve en ellos con las capas repartidas como siempre.
 - **«Sin guardar» aunque la capa vuelva a su sitio.** Un arrastre marca el dibujo en cuanto mueve algo; si se suelta donde empezó no queda paso de deshacer, pero el aviso de sin guardar sigue. Decidido así para no añadir una excepción a `tests/isDirty.test.ts`; a revisar si molesta.
 - **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba antes de «Espacio»): guarda una profundidad, no un número de capa. Sin decidir.
 - **En «Plana» las posiciones no mueven el dibujo, pero sí su niebla y su DoF por capa** (leen la profundidad de Cine). Coherente con el contrato; a mirar si confunde.
-- **Sin probar en dispositivo.**
+- **La ventana tapa la esquina izquierda del lienzo mientras está abierta** (296 px de ancho; a 820 × 1180, más de un tercio). Es su sitio decidido; se cierra con su botón o con la ×. No se puede mover ni encoger.
+- **Las miniaturas enseñan la vista de Dibujar a zoom 1** (o el marco de Formato), no toda la tinta: lo que una capa tenga fuera de esa vista no sale en su hoja. Con toda la tinta, en la escena de ejemplo cada capa quedaba diminuta.
+- **Diez capas juntas en un extremo:** los números caben y se leen, las hojas se confunden (se distinguen al coger una, que aclara las de delante). A mirar con un dibujo real.
+- **Dos botones para lo mismo en Dibujar** si el panel de capas se pliega y despliega: es un solo botón que cambia de sitio con el panel; en Cine hay otro. Los tres abren y cierran la misma ventana.
+- **Sin atajo de teclado** para abrir la ventana: los dos botones se alcanzan con Tab. Sin decidir.
+- **Sin probar en dispositivo.** Dedo y lápiz, solo simulados en Chromium; iPad, solo sus dos tamaños de pantalla.
 
 ---
 

@@ -7,8 +7,8 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** 2 (la ventana). La fase 1 (motor) está cerrada y subida. Ver «Tareas» para lo hecho y lo pendiente.
-- **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo.
+- **Fase en curso:** 3 (Diorama y mesa). Las fases 1 (motor) y 2 (ventana) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
 - **Lo que no se toca:** el ciclo de vida del bucle RAF, el trazo en vivo, los tiempos de los handlers de puntero, el tope de 10 capas, la versión y los tags.
@@ -84,6 +84,8 @@ No se toca: el bucle RAF, `buildRenderContext`, el trazo en vivo ni los handlers
 - Componente `Espacio` a la izquierda, centrado en vertical, el mismo en Dibujar y en Cine. Cerrada por defecto.
 - Botón en el panel de capas (plegado y desplegado) y otro en Cine junto a «Separación entre capas».
 - Vista en ángulo fijo con miniaturas reales (cacheadas: no se rehacen en cada fotograma), carril con diez marcas e imán suave, teclado y lectores de pantalla.
+- **Piezas:** `components/strata/espacio/EspacioPanel.tsx` (ventana y botón), `EspacioStage.tsx` (lo que se ve y los gestos), `utils/espacioGeometry.ts` (geometría pura), `hooks/useLayerThumbs.ts` (miniaturas), `hooks/useEspacioOpen.ts` (abierta o cerrada). La ventana no guarda posiciones: lee `state.layerPositions` y despacha las cuatro acciones de la fase 1.
+- Cómo funciona, entera: `src/REFERENCE.md` §6 «Depth positions», «The window».
 
 ## Decisiones propias (para contar al final)
 
@@ -95,6 +97,18 @@ No se toca: el bucle RAF, `buildRenderContext`, el trazo en vivo ni los handlers
 - **Archivo desordenado:** se corrige empujando hacia delante (la segunda queda 0,1 por delante de la primera), no reordenando. Las posiciones que faltan son el número de orden de su capa.
 - **Tres decimales** por posición.
 - **Foco de Narrativa:** entre dos capas, el foco pasa por la posición que hay entre las dos (interpolado), igual que la cámara.
+- **Abierta o cerrada es cosa de la sesión, no del dibujo.** Vive en un almacén propio (`useEspacioOpen`), no en el estado: ni archivo, ni deshacer, ni «sin guardar», y siempre cerrada al arrancar. Así no hizo falta una acción nueva.
+- **El ángulo.** Carril en diagonal, del fondo (arriba a la izquierda) al frente (abajo a la derecha), 12 × 20 px por posición; hojas inclinadas 13°. Como el boceto.
+- **El imán.** A menos de 0,14 de una marca la capa cae en la marca; fuera, se mueve de 0,05 en 0,05. Se puede dejar una capa entre dos marcas sin pelearse con él.
+- **Un toque va a esa capa** (como los puntos del panel de capas); doble toque la devuelve a su sitio.
+- **Hojas de cristal.** Casi transparentes, para que se vea el dibujo de las de detrás. Al coger una capa, las de delante se aclaran: así se ve una capa tapada.
+- **Capas juntas.** Sus números se separan a lo largo del carril, lo justo para verse todos, cada uno con una línea fina a su hoja. Un primer intento (apartarlos hacia un lado) tapaba números con cuatro capas juntas y se descartó.
+- **Oculta, fijada, vacía.** Oculta: hoja tenue, ojo tachado y número con borde discontinuo. Fijada en 3D: chincheta en la hoja; se arrastra igual (su posición cuenta para su propio plano). Vacía: contorno discontinuo.
+- **Qué enseña cada hoja.** La vista de Dibujar a zoom 1, o el marco de Formato si lo hay; no toda la tinta. En la escena de ejemplo la tinta se sale mucho de la pantalla y con toda ella cada capa quedaba diminuta.
+- **Teclado.** Abajo y Derecha llevan la capa hacia el frente, que es hacia donde corre el carril; Arriba e Izquierda, hacia el fondo. Un paso de deshacer por tanda de teclas.
+- **Modo animación:** el botón se apaga y la ventana se esconde (ahí las posiciones no hacen nada). En «Plana» sigue disponible, porque la niebla y el DoF sí las leen.
+- **La barra de Cine en dos filas por debajo de 1340 px** (antes 1300). Con el botón nuevo la fila única mide 1289 px y a 1301 quedaban 6 px a cada lado.
+- **En el panel de capas desplegado el botón va en una fila propia, con su nombre.** En la fila de las cinco acciones no cabía, y la lista de capas cede 44 px para hacerle sitio.
 - **Un test existente cambiado, y por qué.** `tests/reducer.smoke.test.ts` cuenta las acciones del reducer (105) y `tests/helpers/actions.ts` las lista: cuatro acciones nuevas obligan a añadir cuatro entradas y a subir la cuenta a 109. Es lo que `CLAUDE.md` pide para toda acción nueva; no se tocó ninguna expectativa de comportamiento.
 
 ## Tareas
@@ -116,10 +130,20 @@ Todo en un Chromium desechable sin GPU (el de Playwright, `--disable-gpu`), cont
 - **En números, en cada `npm test`:** `tests/layerDepth.queen.test.ts`.
 
 ### Fase 2 · Ventana
-- [ ] Vista, carril, imán, teclado, accesibilidad.
-- [ ] Botones en Dibujar y en Cine.
-- [ ] iPad 1180 × 820 y 820 × 1180; trazos que no se escapan.
-- [ ] Prueba de uso real (e2e).
+- [x] Vista, carril, imán, teclado, accesibilidad.
+- [x] Botones en Dibujar y en Cine.
+- [x] iPad 1180 × 820 y 820 × 1180; trazos que no se escapan.
+- [x] Prueba de uso real (e2e).
+- [x] Fluidez en Cine con 10 capas; miniaturas que no se rehacen.
+- [x] Documentación y push.
+
+#### Cómo se comprobó la fase 2
+Chromium desechable (el de Playwright) contra el servidor local. Guiones de un solo uso, fuera del repo; lo que queda en el repo son `tests/espacioGeometry.test.ts` y `e2e/espacio.spec.ts`.
+- **A la vista:** capturas en 1366 × 900, 1180 × 820 (Cine, barra en dos filas) y 820 × 1180 (Dibujar), claro y oscuro, con 1, 7 y 10 capas, con capas juntas, una oculta y una en mano. La ventana no pisa ninguna barra.
+- **Uso real (`e2e/espacio.spec.ts`, en cada `npm run e2e`):** abrir, arrastrar una capa hasta el final, la vecina se para a 0,1, deshacer y rehacer (un arrastre, un paso), guardar, reabrir, doble toque, flechas, «Repartir», cerrar. Dibujar con la ventana abierta. En Cine la imagen sigue cambiando con una capa cogida.
+- **Dedo y lápiz** (eventos táctiles y de lápiz simulados): arrastrar un número y una hoja, doble toque. Trazos medidos en el archivo guardado, no en capturas: el que empieza sobre la ventana no deja nada; el que la cruza tiene sus 15 puntos y 539 px de 539.
+- **Fluidez** (10 capas, Cine, 1180 × 820, tres rondas de 3 s): con GPU 60 fps quieto, arrastrando una capa y arrastrando «Separación entre capas». Sin GPU: 26 quieto, 24 a 27 arrastrando una capa, 24 arrastrando «Separación». Arrastrar en la ventana cuesta lo mismo que el control que ya había.
+- **Miniaturas:** contando los lienzos que crea la página: 69 al abrir la ventana con 7 capas, 0 durante un arrastre de 41 movimientos, 10 tras un trazo en una capa (solo se rehace esa).
 
 ### Fase 3 · Diorama y mesa
 - [ ] Visor y mesa respetan las posiciones.
@@ -132,6 +156,11 @@ Todo en un Chromium desechable sin GPU (el de Playwright, `--disable-gpu`), cont
 
 - **El Chromium de Playwright no venía instalado** en esta máquina: `npm run e2e` fallaba con «Executable doesn't exist». Se arregla con `npx playwright install chromium` (una vez por máquina; no toca el repo).
 - **Los puntos de Narrativa no se recalculaban** si cambiaba algo que no fuera el dibujo o las capas fijadas. Ahora dependen también de las posiciones.
+- **Una captura no sirve para ver un trazo fino.** A tamaño real el trazo por defecto es casi invisible en una captura, y según la velocidad no se ve nada: parecía que un trazo que cruzaba la ventana se cortaba. No se cortaba (pasaba igual con la ventana cerrada). Los trazos se comprueban en el archivo guardado: número de puntos y recorrido.
+- **Sin las marcas de «ya visto» en `localStorage`, el recorrido de bienvenida tapa el lienzo** y ningún gesto simulado llega: un guion propio tiene que ponerlas, como hace `e2e/app.ts`.
+- **Un panel hijo con `pointer-events: auto` no hereda el «no tocar» de `ControlsV2` durante un trazo.** La ventana lo apaga ella misma mientras `state.isDrawing`.
+- **La escena de ejemplo se sale mucho de la pantalla** (por eso las miniaturas usan la vista de Dibujar y no toda la tinta).
+- **El panel de capas desplegado ya recortaba la lista con 10 capas en 1180 × 820** antes de este trabajo (9 filas de 10, con desplazamiento). Ahora enseña 7 y media.
 - **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba en `main`: guarda una profundidad, no un número de capa). No se ha tocado: está fuera del encargo. Con «Espacio» sí acompaña a su capa cuando esta se mueve.
 - **Adelante, Espiral, Pulso y Giro** solo leen la profundidad de la escena para saber dónde dar la vuelta (1000 por detrás del fondo). Los otros siete giran alrededor del centro o pasan por las capas.
 - **El servidor de desarrollo resuelve todos los `import()` que ve en un archivo**, también en los arneses: un arnés que quiera correr en `main` y en la rama no puede importar a la vista un módulo que en `main` no existe (`espacio.js` lo hace con `new Function`).

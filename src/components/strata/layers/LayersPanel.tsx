@@ -22,6 +22,7 @@ import { useLayersDiscoveryTooltip } from '../../../hooks/useLayersDiscoveryTool
 import { useMergeLayerDown } from '../../../hooks/useMergeLayerDown';
 import { canAddImage } from '../../../state/images';
 import { AdjustImageButton, ImportImageButton } from './ImportImageButton';
+import { EspacioButton } from '../espacio/EspacioPanel';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
@@ -155,6 +156,8 @@ export function LayersPanel() {
 						dark={dark} tooltip={t('layers.action.add')} disabled={isPlaybackLocked || !canAdd} />
 					<ImportImageButton dark={dark} disabled={!canImport} />
 					<AdjustImageButton dark={dark} shapeId={activeImage} />
+					<HSep dark={dark} />
+					<EspacioButton dark={dark} />
 				</DiPill>
 				<LayerDotsRail inline />
 			</div>
@@ -261,7 +264,8 @@ export function LayersPanel() {
 							gap: 1,
 							borderLeft: `1px solid ${borderColor}`,
 							paddingLeft: 6,
-							maxHeight: 'calc(var(--app-h, 100vh) - 540px)',
+							// 584 = the panel's 420 plus everything in it but this list (header, the two rows under it, gaps).
+							maxHeight: 'calc(var(--app-h, 100vh) - 584px)',
 							overflowY: 'auto',
 						}}>
 						<DndContext
@@ -291,12 +295,14 @@ export function LayersPanel() {
 					}} />
 				</div>
 
+				<div style={{ display: 'flex', borderTop: `1px solid ${borderColor}`, paddingTop: 6, flexShrink: 0 }}>
+					<EspacioButton dark={dark} label />
+				</div>
+
 				<div style={{
 					display: 'flex',
 					gap: 2,
 					justifyContent: 'flex-end',
-					borderTop: `1px solid ${borderColor}`,
-					paddingTop: 6,
 					flexShrink: 0,
 				}}>
 					<AdjustImageButton dark={dark} shapeId={activeImage} />

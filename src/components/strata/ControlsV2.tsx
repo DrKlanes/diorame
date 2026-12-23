@@ -9,6 +9,7 @@ import { DiPill } from '../../design-system';
 import { TopBar } from './topbar/TopBar';
 import { BottomBar } from './bottombar/BottomBar';
 import { LayersPanel } from './layers/LayersPanel';
+import { EspacioPanel } from './espacio/EspacioPanel';
 import { ColorPalette } from './colorpalette/ColorPalette';
 import { ResetViewPill } from './viewport/ResetViewPill';
 import { GridTogglePill } from './viewport/GridTogglePill';
@@ -114,6 +115,9 @@ export function ControlsV2() {
 
 					{/* LayersPanel — absolute top-72 right-12, drawing mode only */}
 					<LayersPanel />
+
+					{/* EspacioPanel — absolute left-12, centred; DRAW and CINEMA; closed until one of its buttons opens it */}
+					<EspacioPanel />
 
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
 					<ColorPalette />
