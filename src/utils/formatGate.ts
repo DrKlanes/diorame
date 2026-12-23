@@ -15,8 +15,8 @@ import type { AppState } from '../types/strataTypes';
 // inside a fixed frame; leaving Plana gives DRAW its view back (state/drawView.ts). The exports read what the camera
 // shows in the frame as a frame of the drawing (`flatExportState`), so every Plana export path works as before.
 //
-// DRAW's view may not show the frame whole (zoomed in on a detail, panned away): CINEMA then places it with a view of its
-// own, `gateView`, and never writes DRAW's: going back to DRAW finds the zoom and pan it was left with.
+// DRAW and CINEMA have a view each (state/cinema.ts: setMode). CINEMA's opens as DRAW's, which may not show the frame
+// whole (zoomed in on a detail, panned away): the frame is then placed with a fitted one, `gateView`.
 
 type View = { zoom: number; pan: { x: number; y: number } };
 type GateState = Pick<AppState, 'mode' | 'cinematicType' | 'format' | 'drawingZoom' | 'drawingPan' | 'currentLayerIndex' | 'isAnimationMode'>

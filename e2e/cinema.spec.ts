@@ -26,6 +26,8 @@ test.describe('with two fingers', () => {
 	test.use({ hasTouch: true });
 
 	test('in a Cine preset a pinch and the wheel move the distance of the camera, and two fingers never frame', async ({ app }) => {
+		// Long: about 30 s on the CI machine, and half as much again when it is a slow one.
+		test.setTimeout(90_000);
 		await app.open();
 		await app.button('Cargar escena de ejemplo').click();
 		await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });

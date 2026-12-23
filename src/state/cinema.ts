@@ -9,10 +9,15 @@ import { leaveFlatFrame } from './drawView';
 
 export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MODE' }>): AppState {
 	playSound('modeSwitch');
-	// DRAW and CINEMA have a frame each: `format` is always the one of the mode on screen. Where CINEMA had to place its
-	// own (`gateView`) stays in CINEMA: DRAW finds its zoom and pan as they were left.
-	const swap = action.payload !== state.mode ? { format: state.otherFormat, otherFormat: state.format, gateView: null } : {};
-	return leaveFlatFrame({ ...state, ...swap, mode: action.payload });
+	if (action.payload === state.mode) return state;
+	// DRAW and CINEMA have a frame each, and a view (zoom and pan) each: `format`, `drawingZoom` and `drawingPan` are always
+	// the ones of the mode on screen. Nothing moved in one mode moves the other.
+	const next = leaveFlatFrame({ ...state, format: state.otherFormat, otherFormat: state.format, gateView: null, mode: action.payload });
+	const left = { zoom: next.drawingZoom, pan: next.drawingPan };
+	const shown = state.otherView ?? left;
+	// CINEMA opens on DRAW's view, and goes on following it until its own is moved.
+	const same = left.zoom === shown.zoom && left.pan.x === shown.pan.x && left.pan.y === shown.pan.y;
+	return { ...next, drawingZoom: shown.zoom, drawingPan: shown.pan, otherView: action.payload === 'drawing' && same ? null : left };
 }
 
 export function updateCamera(state: AppState, action: Extract<Action, { type: 'UPDATE_CAMERA' }>): AppState {

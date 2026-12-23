@@ -53,6 +53,8 @@ export function clearCanvas(state: AppState): AppState {
 		moveAllLayers: false,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
+		// Emptied from CINEMA, DRAW starts again from the centre too.
+		otherView: state.mode === 'cinematic' ? { zoom: 1, pan: { x: 0, y: 0 } } : null,
 		flatFrameView: null,
 		gateView: null,
 		flatCamera: null,

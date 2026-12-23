@@ -12,11 +12,11 @@ type Size = { w: number; h: number };
  * container's parent, measured here: the canvas itself cannot be the reference, it is what the gate resizes (ControlsV2's
  * viewportSize follows it).
  * Each time the gate starts to apply in a 3D preset with the frame not whole on the stage — DRAW zoomed in on a
- * detail, or panned away — CINEMA places it with a fitted view of its own (`gateStageFit` → `gateView`). DRAW's zoom and
- * pan are never written: they are the artist's, and going back finds them as they were left.
- * Plana: entering it with a frame keeps DRAW's view (the frame fitted the same way) and starts Plana's own camera on the
+ * detail, or panned away — it is placed with a fitted view (`gateStageFit` → `gateView`), and CINEMA's own stays as
+ * it was.
+ * Plana: entering it with a frame keeps the view of CINEMA (the frame fitted the same way) and starts Plana's own camera on the
  * same picture; the frame then stays put while the camera moves. If the frame itself moves or changes size there, the
- * camera follows so the drawing stays where it is on screen. Without a frame, DRAW's view comes back. Plana's camera is
+ * camera follows so the drawing stays where it is on screen. Without a frame, that view comes back. Plana's camera is
  * remembered for the session: going to DRAW and back finds the same framing.
  */
 export function useFormatGate(containerRef: RefObject<HTMLDivElement>, state: Parameters<typeof formatGateOf>[0] & { flatCamera: AppState['flatCamera'] }, dispatch: Dispatch<Action>): CSSProperties | undefined {
