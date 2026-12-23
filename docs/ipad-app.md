@@ -151,6 +151,8 @@ compila en el Mac de GitHub con todo el Swift y con la extensión de miniaturas,
 Dato suelto de esa pasada: este WebKit no sabe codificar WebP (la miniatura de prueba salió en PNG). La app ya lo
 contempla: sus miniaturas salen en JPEG donde no hay WebP, y el lector de Swift lee cualquiera de los tres.
 
+**Pasada con los arreglos de la revisión (51177161725, rama en 60f1930c):** todo en verde salvo los dos avisos de siempre (vídeo y giro). Recuperar un dibujo deja en su sitio el autoguardado y la copia, y «Abrir con» pregunta antes por el dibujo sin guardar. **Es la del `.ipa` que se instala.** No prueba los arreglos de Swift de la papelera ni de los diálogos: eso, en tu iPad.
+
 **Pasada de cierre (51160370851, mismo día):** todos los pasos en verde salvo los dos avisos de siempre (vídeo y giro). Su
 primer intento lo canceló GitHub sin correr («no se consiguió un Mac tras varios intentos»): no es un fallo de la app,
 se relanza desde la página de la pasada. Los tiempos bailan mucho de una máquina a otra (cargar el ejemplo, 1,9 o
@@ -246,7 +248,7 @@ Riesgos, de mayor a menor:
 
 - **Rama:** `ios`. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
 - **Hecho:** las seis fases escritas. `main` (v3.32.6) fusionada en `ios`. Arreglos de la revisión independiente del 22/12/2026 (guardado fallido, papelera, diálogos por encima; sección 4).
-- **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasadas 51156154255 y 51160370851, la última en verde). Informe de cierre:
+- **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasadas 51156154255, 51160370851 y 51177161725, las dos últimas en verde). Informe de cierre:
   `docs/informes/2026-12-22-ipad-app.md`.
 - **Siguiente paso:** tu iPad. La lista de 10 minutos está en el informe. Antes hay que instalarla (sección 7).
 - **Sin probar y dicho:** el flujo de firma (`ios-testflight.yml`), y todo lo que solo dice un iPad (sección 5).
