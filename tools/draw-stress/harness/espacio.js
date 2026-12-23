@@ -196,4 +196,89 @@
 		const empty = Object.entries(cases).filter(([, c]) => c.ink < 0.01).map(([k]) => k);
 		return { pass: ok && selfOk, frames: Object.keys(cases).length, ink: { min: Math.min(...inks), max: Math.max(...inks), emptyFrames: empty }, shot, layers: { zBack, zFront }, queenOk: ok, selfTestsFailAsTheyShould: selfOk, cameraMismatches: cameraMismatches.slice(0, 6), failing: Object.fromEntries(worst), selfTests, cases: opt.verbose ? cases : undefined };
 	};
+	// The diorama viewer and the table read the positions too (phase 3). Three layers of the example as FILES, the way the
+	// viewer gets them: A, three layers at depth positions 0, 2 and 9; B, ten layers with those three on layers 0, 2 and 9.
+	// Baked by the viewer's own bakeScene and drawn by drawViewerFrame at several eyes: the same layout number for number
+	// (every scale, place and bitmap size). NOT 0 px: the viewer paints each layer's bitmap through DRAW's projection of
+	// its ORDER (viewer/layerCanvas.ts, as on main), so the layers whose order differs between A and B come out a few
+	// levels apart (measured: 8 of 255 at most on the frame, 0 on the layer with the same order in both). The frames must
+	// stay within RESIDUE levels. The table: bakeTable + layoutOf, the same planes. Self-tests that must FAIL: A without
+	// positions, and A at [0, 2, 8.9]. → { pass, viewer, table, selfTests }
+	//   await __espacioViewer()
+	// The drawings of always in the viewer and on the table, to compare between main and the branch:
+	//   await __espacioViewerLegacy() → { '<case>': { hash } }
+	const viewerModules = async () => ({
+		V: await import('/src/components/strata/viewer/bakeLayers.ts'),
+		D: await import('/src/components/strata/viewer/drawViewerFrame.ts'),
+		T: await import('/src/components/strata/table/bakeTable.ts'),
+		TL: await import('/src/components/strata/table/tableLayout.ts'),
+	});
+	const BAKE = { width: 900, height: 600, amplitude: 0.05, convergence: 0.7, reach: 1, cover: true, zoom: 1, panX: 0, panY: 0, shadow: true, fog: 0.3, dark: null, focalLength: null, budget: 256e6 };
+	const EYES = [[0, 0], [1, 0.5], [-0.7, -1]];
+	const RESIDUE = 24;
+	const viewerFrames = (D, scene) => EYES.map(([x, y]) => {
+		const canvas = document.createElement('canvas'); canvas.width = BAKE.width; canvas.height = BAKE.height;
+		const ctx = canvas.getContext('2d', { willReadFrequently: true });
+		const depths = [];
+		D.drawViewerFrame(ctx, document.createElement('canvas'), scene, { x, y }, 6, { zoom: 1, x: 0, y: 0 }, { wiggle: null, particles: (c, depth) => { depths.push(depth); } });
+		return { px: pixels(canvas), depths };
+	});
+	const layoutNumbers = (scene) => JSON.stringify([scene.fit, scene.viewX, scene.viewY, scene.cx, scene.cy, scene.inkW, scene.inkH, scene.parallax.s0, scene.parallax.eMax,
+		scene.layers.map(b => [b.layer.scale, b.layer.opacity, b.x, b.y, b.ppu, b.canvas.width, b.canvas.height])]);
+
+	window.__espacioViewer = async () => {
+		const { V, D, T, TL } = await viewerModules();
+		const file = await (await fetch('/examples/diorame_onboarding.dior')).json();
+		const count = new Map();
+		for (const s of file.shapes) count.set(s.zIndex, (count.get(s.zIndex) || 0) + 1);
+		const zs = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(e => e[0]).sort((a, b) => b - a);
+		const shapesAt = (layers) => file.shapes.filter(s => zs.includes(s.zIndex)).map(s => ({ ...s, zIndex: layers[zs.indexOf(s.zIndex)] * -150 || 0 }));
+		const common = { ...file, hiddenLayers: [], locked3DLayers: [], cinematicType: 'arc' };
+		const A = (layerPositions, poi) => ({ ...common, shapes: shapesAt([0, 1, 2]), totalLayers: 3, ...(layerPositions ? { layerPositions } : null), ...(poi ? { pointOfInterest: { x: 60, y: -40, z: -300 } } : null) });
+		const B = (poi) => ({ ...common, shapes: shapesAt([0, 2, 9]), totalLayers: 10, ...(poi ? { pointOfInterest: { x: 60, y: -40, z: -1350 } } : null) });
+		const compare = async (a, b) => {
+			const sa = await V.bakeScene(a, BAKE), sb = await V.bakeScene(b, BAKE);
+			const fa = viewerFrames(D, sa), fb = viewerFrames(D, sb);
+			// How far apart, not only how many: the worst channel step, and the pixels more than 8 levels away.
+			const apart = fa.map((f, i) => { let worst = 0, over = 0; const q = fb[i].px; for (let k = 0; k < q.length; k += 4) { const d = Math.max(Math.abs(f.px[k] - q[k]), Math.abs(f.px[k + 1] - q[k + 1]), Math.abs(f.px[k + 2] - q[k + 2])); if (d > worst) worst = d; if (d > 8) over++; } return { worst, over8: over }; });
+			const bitmaps = sa.layers.map((l, i) => { const x = pixels(l.canvas), y = pixels(sb.layers[i].canvas); let worst = 0, n = 0; for (let k = 0; k < x.length; k++) { const d = Math.abs(x[k] - y[k]); if (d) n++; if (d > worst) worst = d; } return { index: [l.layer.index, sb.layers[i].layer.index], differentValues: n, worst }; });
+			return { sameLayout: layoutNumbers(sa) === layoutNumbers(sb), diffPx: fa.map((f, i) => diffPx(f.px, fb[i].px)), apart, bitmaps, ink: +inkShare(fa[0].px).toFixed(3), depthsA: fa[0].depths, depthsB: fb[0].depths };
+		};
+		const viewer = { 'sin punto de interés': await compare(A([0, 2, 9]), B()), 'punto de interés en la capa de delante': await compare(A([0, 2, 9], true), B(true)) };
+		const viewerOk = Object.values(viewer).every(c => c.sameLayout && c.apart.every(a => a.worst <= RESIDUE) && c.bitmaps[0].differentValues === 0 && JSON.stringify(c.depthsA) === JSON.stringify(c.depthsB));
+
+		const planes = async (project) => { const scene = await T.bakeTable(project); const l = TL.layoutOf(scene, 0.4, 0.5); T.release(scene.layers); return JSON.stringify([l.planes.map(q => [q.cx, q.cy, q.z, q.w, q.h]), l.width, l.height, l.depth, l.foot]); };
+		const tableA = await planes(A([0, 2, 9])), tableB = await planes(B());
+		const table = { samePlanes: tableA === tableB, planes: JSON.parse(tableA)[0].map(q => +q[2].toFixed(4)) };
+
+		const selfTests = {};
+		for (const [name, positions] of [['A sin posiciones (capas 0, 1 y 2)', null], ['A en [0, 2, 8.9]', [0, 2, 8.9]]]) {
+			const c = await compare(A(positions), B());
+			const t = await planes(A(positions));
+			selfTests[name] = { sameLayout: c.sameLayout, worst: c.apart.map(a => a.worst), tableDiffers: t !== tableB, failsAsItShould: !c.sameLayout && c.apart.every(a => a.worst > RESIDUE) && t !== tableB };
+		}
+		const selfOk = Object.values(selfTests).every(t => t.failsAsItShould);
+		return { pass: viewerOk && table.samePlanes && selfOk, viewer, table, selfTests };
+	};
+
+	window.__espacioViewerLegacy = async () => {
+		const { V, D, T, TL } = await viewerModules();
+		const out = {};
+		for (const [name, url] of [['ejemplo', '/examples/diorame_onboarding.dior'], ['estres-6', '/tools/draw-stress/out/stress-500-6L.dior']]) {
+			const file = await (await fetch(url)).json();
+			const variants = { 'tal cual': file, 'con punto de interés': { ...file, pointOfInterest: { x: 80, y: -50, z: -450 } }, 'órbita': { ...file, cinematicType: 'orbit' }, 'fijadas 0 y 4': { ...file, locked3DLayers: [0, 4] }, 'separación 1.8': { ...file, layerSpacingFactor: 1.8 } };
+			for (const [v, project] of Object.entries(variants)) {
+				for (const [lens, focalLength] of [['su lente', null], ['lente 9000', 9000]]) {
+					const scene = await V.bakeScene(project, { ...BAKE, focalLength });
+					const frames = viewerFrames(D, scene);
+					for (let i = 0; i < frames.length; i++) out[`visor · ${name} · ${v} · ${lens} · ojo ${EYES[i]}`] = { hash: (await sha(frames[i].px)).slice(0, 20), ink: +inkShare(frames[i].px).toFixed(3) };
+					out[`visor · ${name} · ${v} · ${lens} · reparto`] = { hash: (await sha(new TextEncoder().encode(layoutNumbers(scene)))).slice(0, 20) };
+				}
+				const scene = await T.bakeTable(project), l = TL.layoutOf(scene, 0.4, 0.5);
+				out[`mesa · ${name} · ${v}`] = { hash: (await sha(new TextEncoder().encode(JSON.stringify([l.planes, l.width, l.height, l.depth, l.foot])))).slice(0, 20) };
+				T.release(scene.layers);
+			}
+		}
+		return out;
+	};
 })();

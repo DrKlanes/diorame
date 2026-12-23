@@ -7,8 +7,8 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** 3 (Diorama y mesa). Las fases 1 (motor) y 2 (ventana) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
-- **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2».
+- **Fase en curso:** 4 (enseñarla en el PC y parar). Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2». Diorama y mesa: «Cómo se comprobó la fase 3».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
 - **Lo que no se toca:** el ciclo de vida del bucle RAF, el trazo en vivo, los tiempos de los handlers de puntero, el tope de 10 capas, la versión y los tags.
@@ -109,6 +109,8 @@ No se toca: el bucle RAF, `buildRenderContext`, el trazo en vivo ni los handlers
 - **Modo animación:** el botón se apaga y la ventana se esconde (ahí las posiciones no hacen nada). En «Plana» sigue disponible, porque la niebla y el DoF sí las leen.
 - **La barra de Cine en dos filas por debajo de 1340 px** (antes 1300). Con el botón nuevo la fila única mide 1289 px y a 1301 quedaban 6 px a cada lado.
 - **En el panel de capas desplegado el botón va en una fila propia, con su nombre.** En la fila de las cinco acciones no cabía, y la lista de capas cede 44 px para hacerle sitio.
+- **El Diorama y la mesa leen las posiciones siempre que el archivo las traiga**, también en un dibujo dejado en modo animación: los dos enseñan las capas como una pila (ya lo hacían), así que ahí las posiciones sí significan algo.
+- **La prueba reina en el Diorama no es de 0 píxeles, y se dice.** El reparto sale idéntico número a número; los píxeles quedan a 8 niveles de 255 como mucho porque el visor pinta cada capa con la lupa de Dibujar de su número de orden. Para igualarlos habría que cambiar cómo pinta el visor, y eso movería los dibujos de siempre: no se tocó.
 - **Un test existente cambiado, y por qué.** `tests/reducer.smoke.test.ts` cuenta las acciones del reducer (105) y `tests/helpers/actions.ts` las lista: cuatro acciones nuevas obligan a añadir cuatro entradas y a subir la cuenta a 109. Es lo que `CLAUDE.md` pide para toda acción nueva; no se tocó ninguna expectativa de comportamiento.
 
 ## Tareas
@@ -146,7 +148,16 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Miniaturas:** contando los lienzos que crea la página: 69 al abrir la ventana con 7 capas, 0 durante un arrastre de 41 movimientos, 10 tras un trazo en una capa (solo se rehace esa).
 
 ### Fase 3 · Diorama y mesa
-- [ ] Visor y mesa respetan las posiciones.
+- [x] Visor y mesa respetan las posiciones.
+- [x] 0 píxeles contra `main` en dibujos sin capas movidas.
+- [x] Tests, documentación y push.
+
+#### Cómo se comprobó la fase 3
+- **En números, en cada `npm test`:** `tests/espacioViewer.test.ts`.
+- **En píxeles:** `await __espacioViewer()` (`tools/draw-stress/harness/espacio.js`, Chromium sin GPU): tres capas en 0, 2 y 9 contra esas tres con siete vacías en medio, con y sin punto de interés. Visor: mismo reparto, la capa que conserva su número idéntica (0 valores distintos), las otras dos a 13 y 16 niveles como mucho en su mapa y 8 en el fotograma. Mesa: mismos planos (−0,1 / −0,0556 / 0,1 m). Autocomprobaciones: sin posiciones y con la de delante en 8,9, reparto distinto y más de 200 niveles.
+- **Dibujos de siempre contra `main`** (el mismo montaje de la fase 1, puertos 3001 y 3000): `__espacioViewerLegacy()`, 90 huellas idénticas.
+- **A la vista:** el Diorama de la escena de ejemplo sin mover y con las tres capas de delante llevadas a 5,5, 7 y 9; y la misma escena con capas vacías en medio abierta en `main` y en la rama (captura idéntica).
+- **Sin probar:** la mesa con cámara de verdad.
 
 ### Fase 4 · Enseñarla en el PC y parar
 
@@ -159,6 +170,9 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Una captura no sirve para ver un trazo fino.** A tamaño real el trazo por defecto es casi invisible en una captura, y según la velocidad no se ve nada: parecía que un trazo que cruzaba la ventana se cortaba. No se cortaba (pasaba igual con la ventana cerrada). Los trazos se comprueban en el archivo guardado: número de puntos y recorrido.
 - **Sin las marcas de «ya visto» en `localStorage`, el recorrido de bienvenida tapa el lienzo** y ningún gesto simulado llega: un guion propio tiene que ponerlas, como hace `e2e/app.ts`.
 - **Un panel hijo con `pointer-events: auto` no hereda el «no tocar» de `ControlsV2` durante un trazo.** La ventana lo apaga ella misma mientras `state.isDrawing`.
+- **El visor pinta cada capa con la lupa de Dibujar de su número de orden** (`viewer/layerCanvas.ts`): la misma capa en otro número sale unos niveles distinta. Ya era así; por eso la prueba reina del Diorama compara el reparto y acota los píxeles.
+- **En el Diorama, una escena muy separada enseña una línea del fondo en el borde inferior.** Pasa igual en `main` con capas vacías en medio. Anotado en `docs/ux-debt.md`.
+- **Los guiones propios que abren un archivo tienen que quitar el selector de archivos moderno** (`showOpenFilePicker`), como hace `e2e/app.ts`: si no, no hay diálogo que rellenar.
 - **La escena de ejemplo se sale mucho de la pantalla** (por eso las miniaturas usan la vista de Dibujar y no toda la tinta).
 - **El panel de capas desplegado ya recortaba la lista con 10 capas en 1180 × 820** antes de este trabajo (9 filas de 10, con desplazamiento). Ahora enseña 7 y media.
 - **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba en `main`: guarda una profundidad, no un número de capa). No se ha tocado: está fuera del encargo. Con «Espacio» sí acompaña a su capa cuando esta se mueve.

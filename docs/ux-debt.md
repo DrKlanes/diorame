@@ -13,8 +13,9 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md §6 «Depth positions».
 
-- **Fases 1 (motor) y 2 (ventana) hechas.** Falta que la vea Moisés: el ángulo, las proporciones, el tacto del imán y el icono son propuesta, no veredicto.
-- **El visor de dioramas y la mesa aún no leen las posiciones** (fase 3): un dibujo con capas movidas se ve en ellos con las capas repartidas como siempre.
+- **Fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) hechas.** Falta que la vea Moisés: el ángulo, las proporciones, el tacto del imán y el icono son propuesta, no veredicto.
+- **En el Diorama, al llevar capas muy al frente puede asomar una línea del fondo en el borde inferior.** El visor encuadra toda la tinta, y la capa de delante, más grande, llega más abajo que las demás. Ya pasa en `main` con capas vacías en medio (comprobado con la escena de ejemplo y sus capas de delante en 5, 7 y 9). Sin tocar: es el encuadre del visor.
+- **La mesa de verdad, sin probar** (cámara de iPhone, iPad o Android): solo su reparto en números.
 - **«Sin guardar» aunque la capa vuelva a su sitio.** Un arrastre marca el dibujo en cuanto mueve algo; si se suelta donde empezó no queda paso de deshacer, pero el aviso de sin guardar sigue. Decidido así para no añadir una excepción a `tests/isDirty.test.ts`; a revisar si molesta.
 - **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba antes de «Espacio»): guarda una profundidad, no un número de capa. Sin decidir.
 - **En «Plana» las posiciones no mueven el dibujo, pero sí su niebla y su DoF por capa** (leen la profundidad de Cine). Coherente con el contrato; a mirar si confunde.

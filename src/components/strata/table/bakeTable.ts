@@ -6,9 +6,11 @@ import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { layerCanvas, layerIndexOf as indexOf } from '../viewer/layerCanvas';
 import type { AppState } from '../../../types/strataTypes';
 import { plansOf } from './tablePlans';
+import { positionOf } from '../../../utils/layerDepth';
 
-/** x, y, w, h: the bitmap's place in the drawing (drawing units, y down). index: 0 = the back layer. */
-export type TableLayer = { index: number; canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number };
+/** x, y, w, h: the bitmap's place in the drawing (drawing units, y down). index: 0 = the back layer.
+ *  position: where it stands in depth («Espacio», utils/layerDepth.ts), only while some layer is moved; absent = its index. */
+export type TableLayer = { index: number; canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number; position?: number };
 export type TableScene = { layers: TableLayer[]; box: { x: number; y: number; w: number; h: number } };
 
 /** The message of the error a drawing with no visible ink gives. */
@@ -35,7 +37,8 @@ export async function bakeTable(project: DiorProject, isCurrent: () => boolean =
 		const ppu = wish(p) * shrink;
 		const W = Math.max(1, Math.round(p.w * ppu)), H = Math.max(1, Math.round(p.h * ppu));
 		const canvas = layerCanvas({ state, shapesByZ, sortedZs }, p.z, sortedZs.map(indexOf).filter(i => i !== indexOf(p.z)), p, W, H);
-		layers.push({ index: indexOf(p.z), canvas, x: p.x, y: p.y, w: p.w, h: p.h });
+		const index = indexOf(p.z), at = { index, canvas, x: p.x, y: p.y, w: p.w, h: p.h };
+		layers.push(state.layerPositions ? { ...at, position: positionOf(state.layerPositions, index) } : at);
 		await new Promise<void>(r => setTimeout(r, 0));
 		if (!isCurrent()) { release(layers); throw new Error('superseded'); }
 	}
