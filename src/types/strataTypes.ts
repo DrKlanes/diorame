@@ -285,6 +285,9 @@ export type HistorySnapshot = {
     // Only on a step that transformed every layer with a point of interest set: it travelled with the scene.
     // Undo/redo move it back or forth unless the user has placed another one since.
     poiChange?: { before: PointOfInterest; after: PointOfInterest };
+    // «Espacio»: the depth position of each layer, only while some layer is moved (absent = none is). Document
+    // content: it travels with undo/redo like the shapes.
+    layerPositions?: readonly number[];
 };
 
 /** CINEMA's point of interest: where the camera aims, in world units, and the depth of its plane. */
@@ -369,6 +372,7 @@ export interface AppState {
   layerBrushSettings: Record<number, { thickness: number; mode: BrushMode }>; // Per-layer brush settings
   orbitView: OrbitView | null; // The pose of CINEMA's Órbita camera (utils/orbitView.ts). null = the resting one. View state: never in HistorySnapshot
   pointOfInterest: PointOfInterest; // Point of Interest for camera focus
+  layerPositions: readonly number[] | null; // «Espacio»: depth position of each layer (0 back to 9 front, decimals), null = every layer on its own index (utils/layerDepth.ts). In HistorySnapshot, .dior and autosave
   images: Record<string, ImageAsset>; // Imported pictures by id. Never in HistorySnapshot; saved in .dior and autosave (only those a shape uses)
   format: DrawFormat | null; // DRAW format guide. View state: never in HistorySnapshot; saved in .dior and autosave. The frame of the mode ON SCREEN
   otherFormat: DrawFormat | null; // The frame of the mode NOT on screen (CINEMA's while drawing, DRAW's in CINEMA); SET_MODE swaps the two. Saved as .dior `format` (DRAW) / `cinemaFormat`

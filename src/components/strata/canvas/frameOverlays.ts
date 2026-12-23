@@ -5,6 +5,7 @@ import { frameInView } from '../../../utils/formatFrame';
 import { isFlatView } from '../../../utils/flatView';
 import { formatGateApplies } from '../../../utils/formatGate';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
+import { depthPositions, depthZ } from '../../../utils/layerDepth';
 import { drawCompositionGuide } from './drawCompositionGuide';
 import { drawFormatFrame } from './drawFormatFrame';
 import { drawGizmo } from './drawGizmo';
@@ -45,7 +46,7 @@ export function drawOverlays(ctx: CanvasRenderingContext2D, rc: RenderContext, p
 	// breathes around it. That drift is the point: it is what lets a human tell a
 	// mis-computed point from a correct one the camera is orbiting.
 	if (isCinematic && !isFlat && poi && rc.poiMarkerSetAtRef.current > 0) {
-		const poiShapeZ = poi.z * state.layerSpacingFactor * CINEMATIC_DEPTH_MULTIPLIER;
+		const poiShapeZ = depthZ(depthPositions(state), poi.z) * state.layerSpacingFactor * CINEMATIC_DEPTH_MULTIPLIER;
 		const poiDz = poiShapeZ - effectiveCameraZ;
 		if (FL + poiDz > NEAR_CLIP) {
 			const poiProject = createTransformPoint(

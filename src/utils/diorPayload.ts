@@ -43,6 +43,9 @@ export function buildDiorFields(state: AppState, name: string) {
 		// Imported pictures: optional, only those a shape uses. Older apps ignore it (and draw each picture
 		// as a filled quad of its colour).
 		images: referencedImages(state.shapes, state.images),
+		// «Espacio»: the depth position of each layer. Optional: written only while some layer is moved (undefined
+		// leaves the JSON without the key). Older apps ignore it and show the layers evenly spaced.
+		layerPositions: state.layerPositions ?? undefined,
 	};
 }
 

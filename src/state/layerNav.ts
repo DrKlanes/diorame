@@ -6,6 +6,7 @@ import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { resolveLayerBrush } from '../utils/layerBrush';
 import { playSound } from '../utils/soundManager';
 import { shiftFocusLayer } from '../utils/remapViewLayers';
+import { withLayerInserted, withLayerRemoved } from '../utils/layerDepth';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
@@ -66,6 +67,7 @@ export function nextLayer(state: AppState): AppState {
 			brushMode: state.brushMode,
 			// Like ADD_LAYER: the new layer owns the active layer's pair from the start.
 			layerBrushSettings: { ...state.layerBrushSettings, [nextIndex]: { thickness: state.currentBrushThickness, mode: state.brushMode } },
+			layerPositions: withLayerInserted(state.layerPositions, state.totalLayers, nextIndex),
 			isDirty: true,
 		};
 
@@ -163,6 +165,7 @@ export function addLayer(state: AppState): AppState {
 		layerRenderModes: newRenderModes,
 		layerGradParams: newGradParams,
 		layerBrushSettings: newBrushSettings,
+		layerPositions: withLayerInserted(state.layerPositions, state.totalLayers, newLayerIndex),
 		paletteApplyToAllSnapshot: newApplySnapshot,
 		isDrawInside: false,
 		isDrawBehind: false,
@@ -274,6 +277,7 @@ export function deleteCurrentLayer(state: AppState): AppState {
 		layerRenderModes: newRenderModes,
 		layerGradParams: newGradParams,
 		layerBrushSettings: newBrushSettings,
+		layerPositions: withLayerRemoved(state.layerPositions, state.totalLayers, layerToDelete),
 		paletteMode: newRenderModes[newCurrentLayer] || 'flat',
 		currentBrushThickness: nextBrush.thickness,
 		brushMode: nextBrush.mode,

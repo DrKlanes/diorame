@@ -14,6 +14,7 @@ import { sanitizeFormat } from '../utils/formatFrame';
 import { sanitizeOrbitView } from '../utils/orbitView';
 import { readableShapes, isPointList } from '../utils/readableShapes';
 import { dropBadFields, numberIn, numbersOr, planeOf, safeColor } from '../utils/safeFields';
+import { readLayerPositions } from '../utils/layerDepth';
 import { readImages } from './images';
 import type {
 	AppState, Shape, ToolType, CinematicType, HandheldIntensity, HistorySnapshot, LayerGradParams, PostProcessingEnabled,
@@ -170,6 +171,8 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	const safePointOfInterest = (rawPoi && typeof rawPoi === 'object'
 		&& isPointList([rawPoi]) && Number.isFinite(rawPoi.z))
 		? { x: rawPoi.x, y: rawPoi.y, z: rawPoi.z } : null;
+	// «Espacio»: a file without positions (every one before them) opens with none; odd values are put right.
+	const loadedLayerPositions = readLayerPositions(action.payload.layerPositions, safeTotalLayers);
 
 	const initialSnapshot: HistorySnapshot = {
 		shapes: safeShapes,
@@ -177,7 +180,8 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		layerRenderModes: loadedLayerRenderModes,
 		layerGradParams: loadedLayerGradParams,
 		layerBrushSettings: loadedLayerBrushSettings,
-		activePaletteId: loadedPaletteId
+		activePaletteId: loadedPaletteId,
+		...(loadedLayerPositions ? { layerPositions: loadedLayerPositions } : {}),
 	};
 
 	return {
@@ -231,6 +235,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		paletteApplyToAllActive: safePaletteApplyToAllActive,
 		paletteApplyToAllSnapshot: safePaletteApplyToAllSnapshot,
 		pointOfInterest: safePointOfInterest,
+		layerPositions: loadedLayerPositions,
 		// A file without it (before v3.31.36): the resting pose, never the previous project's.
 		orbitView: sanitizeOrbitView(action.payload.orbitView),
 		// Absent or malformed → no frame; never the previous project's.

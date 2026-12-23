@@ -18,6 +18,7 @@ import { setMode, updateCamera, setOrbitView, setCinematicType, setCinematicSpee
 import { setDrawingZoom, resetDrawingView, setFlatFrameView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
 import { setTool, setDrawingActive, toggleSymmetry, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
+import { setLayerPosition, commitLayerPositions, resetLayerPosition, resetLayerPositions } from './layerPositions';
 import { markClean, projectSaved, setProjectName, duplicateProject, clearCanvas } from './project';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
@@ -108,6 +109,10 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'SET_POINT_OF_INTEREST': return setPointOfInterest(state, action);
 		case 'SET_ORBIT_VIEW': return setOrbitView(state, action);
 		case 'CLEAR_POINT_OF_INTEREST': return clearPointOfInterest(state);
+		case 'SET_LAYER_POSITION': return setLayerPosition(state, action);
+		case 'COMMIT_LAYER_POSITIONS': return commitLayerPositions(state);
+		case 'RESET_LAYER_POSITION': return resetLayerPosition(state, action);
+		case 'RESET_LAYER_POSITIONS': return resetLayerPositions(state);
 		case 'SET_CINEMATIC_SPEED': return setCinematicSpeed(state, action);
 		case 'SET_BRUSH_THICKNESS': return setBrushThickness(state, action);
 		case 'SET_BRUSH_THICKNESS_PREVIEW': return setBrushThicknessPreview(state, action);

@@ -59,7 +59,8 @@ export function createSnapshot(state: AppState): HistorySnapshot {
 				...state.layerBrushSettings,
 				[state.currentLayerIndex]: { thickness: state.currentBrushThickness, mode: state.brushMode }
 			},
-		activePaletteId: state.activePaletteId
+		activePaletteId: state.activePaletteId,
+		...(state.layerPositions ? { layerPositions: state.layerPositions } : {}),
 	};
 }
 
@@ -107,6 +108,7 @@ function travelTo(state: AppState, newIndex: number, crossed: HistorySnapshot, s
 		layerRenderModes: snapshot.layerRenderModes,
 		paletteMode: snapshot.layerRenderModes[layerIndexToUse] || 'flat',
 		layerGradParams: snapshot.layerGradParams,
+		layerPositions: snapshot.layerPositions ?? null,
 		layerBrushSettings,
 		activePaletteId: snapshot.activePaletteId,
 		palette: snapshot.activePaletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE,

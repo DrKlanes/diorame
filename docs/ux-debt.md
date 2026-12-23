@@ -9,6 +9,19 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## «Espacio»: cada capa a su profundidad (rama `espacio`, sin publicar): lo que queda
+
+Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md §6 «Depth positions».
+
+- **Fase 1 (motor) hecha; sin ventana todavía.** Hasta la fase 2 las posiciones solo se pueden poner por código o con un archivo que las traiga.
+- **El visor de dioramas y la mesa aún no leen las posiciones** (fase 3): un dibujo con capas movidas se ve en ellos con las capas repartidas como siempre.
+- **«Sin guardar» aunque la capa vuelva a su sitio.** Un arrastre marca el dibujo en cuanto mueve algo; si se suelta donde empezó no queda paso de deshacer, pero el aviso de sin guardar sigue. Decidido así para no añadir una excepción a `tests/isDirty.test.ts`; a revisar si molesta.
+- **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba antes de «Espacio»): guarda una profundidad, no un número de capa. Sin decidir.
+- **En «Plana» las posiciones no mueven el dibujo, pero sí su niebla y su DoF por capa** (leen la profundidad de Cine). Coherente con el contrato; a mirar si confunde.
+- **Sin probar en dispositivo.**
+
+---
+
 ## Miniaturas de Recientes (v3.31.42 → v3.31.61): lo que queda
 
 - **iPad: cerrado quitando «Recientes» (v3.31.61, decisión de Moisés del 19 dic 2026).** Tras v3.31.42 el iPad volvió a enseñar miniaturas de otro dibujo, y tocar una tarjeta solo llevaba a Archivos para elegir el dibujo a ciegas. Ya no hay Recientes donde una tarjeta no puede reabrir su archivo (`recentsAvailable`: sin File System Access, o sea iPad, iPhone, Safari y Firefox; Chrome y Edge lo conservan, también Chrome en Android desde la 132), y la lista vieja se borra. Causa del nuevo cruce **sin medir** (no hizo falta): candidatas, las tarjetas cruzadas antes de v3.31.42 que se migraron tal cual, y que sin handle Recientes agrupa por `projectId` («Guardar como» lo conserva) y un archivo sin miniatura hereda la de la tarjeta anterior (`findSame` / `recordRecent`). Si Recientes vuelve a un navegador sin handles, medir esto antes.

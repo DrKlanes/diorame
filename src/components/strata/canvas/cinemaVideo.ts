@@ -4,6 +4,7 @@ import { computeCinematicTick, CINEMATIC_DEPTH_MULTIPLIER, type OrbitState } fro
 import { createMp4Writer, timelapseCodec, type Mp4Rate, type Mp4Writer } from './timelapseEncode';
 import { getAnimationFrames } from '../../../utils/animationFrames';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
+import { depthPositions, depthSpan, depthZ } from '../../../utils/layerDepth';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
 import type { AppState, UIState, Waypoint } from '../../../types/strataTypes';
@@ -181,11 +182,12 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 
 	// The pose of frame 0: one tick of zero length at the start time, with the arguments renderFrame's phase 5 passes.
 	const poi = base.pointOfInterest;
+	const positions = depthPositions(base);
 	const first = computeCinematicTick(
 		0, clock, accumulatedTimeRef.current, accumulatedHandheldTimeRef.current, base.cinematicSpeed ?? 1.0, base.cinematicType,
-		base.camera, base.totalLayers, base.isHandheldEnabled, base.handheldIntensity,
+		base.camera, depthSpan(positions, base.totalLayers), base.isHandheldEnabled, base.handheldIntensity,
 		poi ? poi.x : 0, poi ? poi.y : 0,
-		poi ? poi.z * CINEMATIC_DEPTH_MULTIPLIER : ((base.totalLayers - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER,
+		poi ? depthZ(positions, poi.z) * CINEMATIC_DEPTH_MULTIPLIER : ((depthSpan(positions, base.totalLayers) - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER,
 		orbitRef.current, waypoints, base.focalLength, base.viewZoomOffset, base.layerSpacingFactor, Math.min(vw, vh),
 	);
 	const cameraRef = { current: fromNow ? { ...options.camera } : first.newCamera };

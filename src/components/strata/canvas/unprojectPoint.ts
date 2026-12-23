@@ -1,5 +1,6 @@
 import { NEAR_CLIP } from '../../../constants/renderConstants';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
+import { depthSpan, indexAtPosition, positionOf, type LayerPositions } from '../../../utils/layerDepth';
 
 /**
  * Screen → world for CINEMA mode: the inverse of the cinematic branch of
@@ -239,12 +240,15 @@ export const unprojectCinematicPoint = (p: CinematicUnprojectParams): { x: numbe
  * @param totalLayers  state.totalLayers
  * @param hasContent   Predicate: does this layer index hold non-eraser shapes?
  * @param baseDepthStep BASE_DEPTH_STEP
+ * @param positions    «Espacio»: the layers' depth positions, or null. With them the middle is the middle of the
+ *                     DEPTH those layers take up, given back as the layer-space z that stands there.
  * @returns RAW layer-space z (may be fractional), ready for `referenceZ`.
  */
 export const referencePlaneZ = (
 	totalLayers: number,
 	hasContent: (layerIndex: number) => boolean,
 	baseDepthStep: number,
+	positions: LayerPositions = null,
 ): number => {
 	let first = -1;
 	let last = -1;
@@ -256,5 +260,11 @@ export const referencePlaneZ = (
 	const midIndex = first === -1
 		? (totalLayers - 1) / 2
 		: (first + last) / 2;
+	if (positions) {
+		const midPosition = first === -1
+			? (depthSpan(positions, totalLayers) - 1) / 2
+			: (positionOf(positions, first) + positionOf(positions, last)) / 2;
+		return indexAtPosition(positions, midPosition) * -baseDepthStep;
+	}
 	return midIndex * -baseDepthStep;
 };

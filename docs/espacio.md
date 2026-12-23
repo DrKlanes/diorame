@@ -7,7 +7,8 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** 1 (motor). Ver «Tareas» para lo hecho y lo pendiente.
+- **Fase en curso:** 2 (la ventana). La fase 1 (motor) está cerrada y subida. Ver «Tareas» para lo hecho y lo pendiente.
+- **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo.
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
 - **Lo que no se toca:** el ciclo de vida del bucle RAF, el trazo en vivo, los tiempos de los handlers de puntero, el tope de 10 capas, la versión y los tags.
@@ -65,7 +66,7 @@ Todas las capas están a la misma distancia. Para dejar aire entre dos hay que m
 - Las operaciones de capas (añadir, duplicar, borrar, acoplar, importar imágenes) solo tocan las posiciones cuando no son `null`.
 
 ### Archivo
-- `buildDiorFields` escribe `layerPositions` solo cuando hay alguna movida. `LOAD_PROJECT` lo lee con `readLayerPositions` (`utils/safeFields.ts`).
+- `buildDiorFields` escribe `layerPositions` solo cuando hay alguna movida. `LOAD_PROJECT` lo lee con `readLayerPositions` (`utils/layerDepth.ts`, a la manera de `utils/safeFields.ts`).
 - El punto de interés sigue guardando su profundidad en el espacio de capas (índice × −150, con decimales): así acompaña a su capa cuando se mueve, sin tocar el formato.
 
 ### Render (núcleo, con el permiso del encargo)
@@ -88,19 +89,31 @@ No se toca: el bucle RAF, `buildRenderContext`, el trazo en vivo ni los handlers
 
 - **«Plana» y la prueba reina.** El contrato dice que en «Plana» nada se mueve ni se escala, y también que la prueba reina vale «en todos los presets». Las dos cosas no caben a la vez en la geometría de «Plana», que proyecta como Dibujar por número de capa. Se respeta la cláusula 2: en «Plana» el dibujo no cambia; la prueba reina se comprueba en los 11 presets con cámara 3D. La niebla y el DoF de «Plana» sí leen la posición, porque ya leían la profundidad de Cine.
 - **Capas fijadas en 3D.** Usan su posición para su propio plano (su tamaño cambia un poco al moverlas), como hoy usan su número de orden.
-- **Al añadir sin sitio:** «lo justo» se lee como el hueco mínimo (0,1).
+- **Al añadir sin sitio:** «lo justo» se lee como el hueco mínimo (0,1). La nueva va al frente (9) y las de detrás retroceden solo lo necesario para guardar ese hueco. Entre dos capas pegadas (a 0,1) también se abre el hueco, empujando hacia delante. Nunca quedan dos capas a menos de 0,1.
+- **El punto de interés** se sigue guardando en unidades de capa (número de orden × −150, con decimales) y cada lector lo pasa a profundidad. Así acompaña a su capa sin tocar el formato del archivo.
+- **«Sin guardar» desde el primer movimiento.** El arrastre marca el dibujo como sin guardar en cuanto mueve algo, no al soltar. Si la capa vuelve a donde estaba, no queda paso de deshacer pero el dibujo sigue marcado. Se hizo así para no añadir una excepción a la lista de `tests/isDirty.test.ts` (los tests que existen no se tocan para que pasen).
+- **Archivo desordenado:** se corrige empujando hacia delante (la segunda queda 0,1 por delante de la primera), no reordenando. Las posiciones que faltan son el número de orden de su capa.
+- **Tres decimales** por posición.
+- **Foco de Narrativa:** entre dos capas, el foco pasa por la posición que hay entre las dos (interpolado), igual que la cámara.
+- **Un test existente cambiado, y por qué.** `tests/reducer.smoke.test.ts` cuenta las acciones del reducer (105) y `tests/helpers/actions.ts` las lista: cuatro acciones nuevas obligan a añadir cuatro entradas y a subir la cuenta a 109. Es lo que `CLAUDE.md` pide para toda acción nueva; no se tocó ninguna expectativa de comportamiento.
 
 ## Tareas
 
 ### Fase 1 · Motor
-- [ ] `utils/layerDepth.ts` con sus tests.
-- [ ] Estado, acciones, historial, `isDirty`.
-- [ ] Operaciones de capas con posiciones.
-- [ ] Archivo: escribir, leer y sanear.
-- [ ] Render de Cine y cámaras.
-- [ ] Prueba reina (números en Vitest, píxeles en navegador).
-- [ ] 0 píxeles contra `main`.
-- [ ] Documentación y push.
+- [x] `utils/layerDepth.ts` con sus tests.
+- [x] Estado, acciones, historial, `isDirty`.
+- [x] Operaciones de capas con posiciones.
+- [x] Archivo: escribir, leer y sanear.
+- [x] Render de Cine y cámaras.
+- [x] Prueba reina (números en Vitest, píxeles en navegador).
+- [x] 0 píxeles contra `main`.
+- [x] Documentación y push.
+
+#### Cómo se comprobó la fase 1
+Todo en un Chromium desechable sin GPU (el de Playwright, `--disable-gpu`), contra el servidor de desarrollo local. Nunca en el navegador de Moisés.
+- **Prueba reina:** `await __espacioQueen()` (`tools/draw-stress/harness/espacio.js`). 132 fotogramas: 11 presets con cámara 3D × 3 aspectos (niebla + DoF fijado a la capa de delante; niebla + DoF «Barrido» con punto de interés; partículas + pixel art) × 4 momentos. 0 píxeles y misma cámara en todos. Dos autocomprobaciones que fallan como deben: sin posiciones (1 016 282 px distintos) y con la capa de delante en 8,9 (935 946 px). Se miró un fotograma (`shot`) para confirmar que había dibujo: el fondo sale lejos, con niebla y desenfocado.
+- **Dibujos de siempre contra `main`:** `main` servido aparte (`git archive main | tar -x` al scratchpad, unión a `node_modules`, `cacheDir` propio, puerto 3001) y la rama en el 3000. Mismas llamadas en los dos, huellas comparadas: `__espacioLegacy()` (156 fotogramas de Cine, cada uno con la cámara que el tick real deja para el siguiente), `__pixcheck` (7 casos de Dibujar), `__pixcheck2` (7), `__cinemaHash` (10: exportación, HQ ×2, animación, Plana) y `__diorRenderHash` (2). Todas idénticas.
+- **En números, en cada `npm test`:** `tests/layerDepth.queen.test.ts`.
 
 ### Fase 2 · Ventana
 - [ ] Vista, carril, imán, teclado, accesibilidad.
@@ -117,4 +130,9 @@ No se toca: el bucle RAF, `buildRenderContext`, el trazo en vivo ni los handlers
 
 ## Descubierto por el camino
 
-(Se va llenando.)
+- **El Chromium de Playwright no venía instalado** en esta máquina: `npm run e2e` fallaba con «Executable doesn't exist». Se arregla con `npx playwright install chromium` (una vez por máquina; no toca el repo).
+- **Los puntos de Narrativa no se recalculaban** si cambiaba algo que no fuera el dibujo o las capas fijadas. Ahora dependen también de las posiciones.
+- **El punto de interés no se reajusta al añadir o borrar capas por debajo de él** (ya pasaba en `main`: guarda una profundidad, no un número de capa). No se ha tocado: está fuera del encargo. Con «Espacio» sí acompaña a su capa cuando esta se mueve.
+- **Adelante, Espiral, Pulso y Giro** solo leen la profundidad de la escena para saber dónde dar la vuelta (1000 por detrás del fondo). Los otros siete giran alrededor del centro o pasan por las capas.
+- **El servidor de desarrollo resuelve todos los `import()` que ve en un archivo**, también en los arneses: un arnés que quiera correr en `main` y en la rama no puede importar a la vista un módulo que en `main` no existe (`espacio.js` lo hace con `new Function`).
+- **Capa 0 es −0** en unidades de capa (0 × −150). No afecta al dibujo; solo a un test que compare con `Object.is`.

@@ -5,6 +5,7 @@
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { shiftFocusLayer } from '../utils/remapViewLayers';
+import { withLayerInserted } from '../utils/layerDepth';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
@@ -256,6 +257,7 @@ export function duplicateLayer(state: AppState, action: Extract<Action, { type: 
 		layerRenderModes: newRenderModes,
 		layerGradParams: newGradParams,
 		layerBrushSettings: newBrushSettings,
+		layerPositions: withLayerInserted(state.layerPositions, state.totalLayers, newLayerIndex),
 		paletteApplyToAllSnapshot: newApplySnapshot,
 		paletteMode: newRenderModes[newLayerIndex] || 'flat',
 		currentBrushThickness: nextBrush.thickness,

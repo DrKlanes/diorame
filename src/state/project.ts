@@ -73,6 +73,7 @@ export function clearCanvas(state: AppState): AppState {
 		postProcessingSnapshot: null,
 		paletteApplyToAllActive: false,
 		paletteApplyToAllSnapshot: null,
+		layerPositions: null,
 		format: null,
 		otherFormat: null,
 		images: {},
