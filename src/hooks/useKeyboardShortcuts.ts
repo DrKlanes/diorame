@@ -6,6 +6,7 @@ import { shouldIgnoreGlobalKey, historyShortcut } from '../utils/keyboardShortcu
 import { canOverwriteFiles } from '../utils/projectFile';
 import { useMergeLayerDown } from './useMergeLayerDown';
 import { setGalleryOpen } from './useGalleryOpen';
+import { canUndo, canRedo } from '../state/history';
 
 interface KeyboardShortcutsDeps {
 	handleExportRequest: (format: 'svg' | 'svgz') => void;
@@ -14,7 +15,7 @@ interface KeyboardShortcutsDeps {
 }
 
 export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, handleSaveProjectAs }: KeyboardShortcutsDeps): void {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const { mergeDown } = useMergeLayerDown();
 
 	useEffect(() => {
@@ -59,7 +60,8 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 			const history = historyShortcut(e);
 			if (history) {
 				e.preventDefault();
-				dispatch({ type: history });
+				// In CINEMA: only the steps that are its own (state/history.ts).
+				if (history === 'UNDO' ? canUndo(getState()) : canRedo(getState())) dispatch({ type: history });
 				return;
 			}
 
@@ -133,5 +135,5 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 		window.addEventListener('keydown', handleKeyDown);
 		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, dispatch, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying, state.currentLayerIndex, state.isExporting]);
+	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, dispatch, getState, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying, state.currentLayerIndex, state.isExporting]);
 }
