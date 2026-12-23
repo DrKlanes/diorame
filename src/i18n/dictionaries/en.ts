@@ -217,6 +217,10 @@ export const en: Dictionary = {
 	'bottombar.view.preset.flat': 'Flat · head-on, as in Draw, with the FX',
 
 	// Camera speed / handheld
+	'bottombar.view.slider.focal': 'Focal length',
+	'bottombar.view.slider.distance': 'Camera distance',
+	'bottombar.view.slider.spacing': 'Layer spacing',
+	'bottombar.view.slider.speed': 'Camera speed',
 	'bottombar.view.handheld.label': 'Handheld',
 	'bottombar.view.handheld.tooltip': 'Handheld camera',
 	'bottombar.view.handheld.dynamic': 'Handheld · {intensity}',
@@ -797,6 +801,11 @@ export const en: Dictionary = {
 	'modal.openUnsaved.saveFirst': 'Save first',
 	'modal.openUnsaved.anyway': 'Open anyway',
 	'modal.openUnsaved.cancel': 'Cancel',
+	'modal.pendingWork.title': 'You have an unsaved drawing',
+	'modal.pendingWork.body': 'It is from last time and was never saved. If you go on without recovering it, it will be lost.',
+	'modal.pendingWork.cancel': 'Cancel',
+	'modal.pendingWork.discard': 'Discard it',
+	'modal.pendingWork.restore': 'Recover it',
 
 	// Complex scene modal
 	'modal.complexScene.title': 'Complex scene detected',

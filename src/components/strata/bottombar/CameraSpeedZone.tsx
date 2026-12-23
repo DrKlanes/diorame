@@ -1,6 +1,7 @@
 import React from 'react';
 import { useStrata } from '../StrataContext';
 import { Ico, DiMiniSlider, DiActionButton } from '../../../design-system';
+import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { T, dk } from '../../../design-system/tokens';
 import { isFlatView } from '../../../utils/flatView';
@@ -45,17 +46,22 @@ export function CameraSpeedZone({ dark }: CameraSpeedZoneProps) {
 	return (
 		<div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px', flexShrink: 0, ...(flat ? { opacity: 0.35, pointerEvents: 'none' as const } : {}) }}>
 			{/* Speed slider */}
-			<Ico name="ctrl-speed" size={16} color={iconColor} />
-			<DiMiniSlider
-				value={speed}
-				onChange={v => dispatch({ type: 'SET_CINEMATIC_SPEED', payload: v } as any)}
-				dark={dark}
-				min={0.1}
-				max={1.0}
-				step={0.1}
-				width={80}
-				formattedValue={speed.toFixed(1)}
-			/>
+			<EnhancedTooltip content={t('bottombar.view.slider.speed')} side="top">
+				<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+					<Ico name="ctrl-speed" size={16} color={iconColor} />
+					<DiMiniSlider
+						value={speed}
+						onChange={v => dispatch({ type: 'SET_CINEMATIC_SPEED', payload: v } as any)}
+						dark={dark}
+						min={0.1}
+						max={1.0}
+						step={0.1}
+						width={80}
+						formattedValue={speed.toFixed(1)}
+						ariaLabel={t('bottombar.view.slider.speed')}
+					/>
+				</div>
+			</EnhancedTooltip>
 
 			{/* Handheld cycle button: off → low → medium → high → off */}
 			<DiActionButton

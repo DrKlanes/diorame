@@ -39,7 +39,7 @@ export function SaveDialogsV2({ dark }: { dark: boolean }) {
 				<DiModal.Header title={t('modal.openUnsaved.title')} />
 				<DiModal.Body>{t('modal.openUnsaved.body')}</DiModal.Body>
 				<DiModal.Footer>
-					<DiModal.TertiaryAction onClick={closeOpen}>{t('modal.openUnsaved.cancel')}</DiModal.TertiaryAction>
+					<DiModal.TertiaryAction cancel onClick={closeOpen}>{t('modal.openUnsaved.cancel')}</DiModal.TertiaryAction>
 					<DiModal.SecondaryAction onClick={confirmOpenAnyway}>{t('modal.openUnsaved.anyway')}</DiModal.SecondaryAction>
 					<DiModal.PrimaryAction onClick={confirmOpenSaveFirst}>{t('modal.openUnsaved.saveFirst')}</DiModal.PrimaryAction>
 				</DiModal.Footer>

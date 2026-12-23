@@ -53,6 +53,9 @@ export function useModalBehavior({
 				initialFocusRef.current.focus();
 				return;
 			}
+			// A field with autoFocus already has it (v3.32.9: the name of a first save lost it to the X, and Enter closed).
+			const focused = document.activeElement;
+			if (focused !== modal && modal.contains(focused)) return;
 			if (variant === 'alert') {
 				const cancel = modal.querySelector<HTMLElement>('[data-di-cancel="true"]');
 				if (cancel) { cancel.focus(); return; }

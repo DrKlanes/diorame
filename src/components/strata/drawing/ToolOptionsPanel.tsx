@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { DiPill, DiVSep, DiActionButton } from '../../../design-system';
-import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
+import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
 import { BrushModeButton } from '../bottombar/_shared';
 import { useTranslation } from '../../../i18n';
@@ -41,7 +41,7 @@ export function ToolOptionsPanel({ dark }: ToolOptionsPanelProps) {
 	const onTrack = (thickness: number, pad: number) => `calc(8px + (100% - 16px) * ${thicknessToSliderPosition(thickness) / 100} + ${pad}px)`;
 	const mixedTrack = range && isMixed
 		? `linear-gradient(to right, ${trackBg} ${onTrack(range.min, -3)}, ${T.purpleLight} ${onTrack(range.min, -3)}, ${T.purpleLight} ${onTrack(range.max, 3)}, ${trackBg} ${onTrack(range.max, 3)})`
-		: trackBg;
+		: `linear-gradient(${trackBg}, ${trackBg})`;
 	const mixedLabel = t('bottombar.draw.toolOptions.mixed');
 	const shown = gesture ? `×${formatK(gesture.k)}` : isMixed ? mixedLabel : String(shownThickness(thickness));
 	const valueText = range && proportional
@@ -108,12 +108,11 @@ export function ToolOptionsPanel({ dark }: ToolOptionsPanelProps) {
 				onPointerUp={() => dispatch({ type: 'COMMIT_BRUSH_THICKNESS' })}
 				style={{
 					width: 80,
-					height: 3,
+					height: 36,   // the track is drawn 3 px high; the rest is for the finger (v3.32.8)
 					appearance: 'none',
 					WebkitAppearance: 'none',
 					// Mixed: the layer's range, min to max, as a soft band on the track.
-					background: mixedTrack,
-					borderRadius: RADIUS.pill,
+					background: `${mixedTrack} center / 100% 3px no-repeat`,
 					cursor: isPlaybackLocked ? 'default' : 'pointer',
 					outline: 'none',
 					border: 'none',

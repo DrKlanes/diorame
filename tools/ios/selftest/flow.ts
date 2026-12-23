@@ -1,6 +1,6 @@
 // Self-test (bridge.ts): the walk through the app, pressing what a person would press.
 import { get } from 'idb-keyval';
-import { AUTOSAVE_KEY } from '../../../src/hooks/useAutoSave';
+import { AUTOSAVE_KEY } from '../../../src/utils/pendingWork';
 import { SUPER_RISO_DEFAULTS } from '../../../src/constants/superRiso';
 import { getSuperRiso } from '../../../src/components/strata/canvas/superRiso/flag';
 import { failureEpoch, isSuperRisoSessionOff } from '../../../src/components/strata/canvas/superRiso/failure';

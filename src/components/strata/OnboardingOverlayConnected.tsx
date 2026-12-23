@@ -43,7 +43,7 @@ export function OnboardingOverlayConnected() {
 		<OnboardingOverlayV2
 			open={isOpen}
 			onClose={handleClose}
-			onLoadExample={loadExampleScene}
+			onLoadExample={async () => { await loadExampleScene(); }}
 			dark={state.isDarkMode}
 		/>
 	);

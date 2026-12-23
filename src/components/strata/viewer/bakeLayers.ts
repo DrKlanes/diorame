@@ -7,7 +7,7 @@ import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { backgroundBaseColor } from '../canvas/drawBackground';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
 import { layerCanvas, layerIndexOf } from './layerCanvas';
-import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
+import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, viewerOptics, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
 import { ORBIT_DISTANCE, headOnFraming, orbitFraming, sanitizeCinemaStage } from '../../../utils/orbitView';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
@@ -191,7 +191,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	const shown = sanitizeCinemaStage(project.cinemaStage), flat = state.cinematicType === 'flat';
 	const restZ = restCameraZ(state.totalLayers, poi ? poi.z : null);
 	const inputs = [...boxes.keys()].map(z => ({ index: layerIndexOf(z), locked: state.locked3DLayers.includes(layerIndexOf(z)) }));
-	const lens = { focalLength: state.focalLength, viewZoomOffset: state.viewZoomOffset, layerSpacingFactor: state.layerSpacingFactor };
+	const lens = viewerOptics(state);
 	let orbit = !shown || flat ? null : state.cinematicType === 'orbit' ? orbitFraming({ view: state.orbitView, poi, centerZ: restZ - ORBIT_DISTANCE, ...lens }, shown)
 		: shown.live ? headOnFraming({ x: poi ? poi.x : 0, y: poi ? poi.y : 0, z: restZ }, shown) : null;
 	// A window that shows none of the ink (a file from elsewhere, a broken one) is not a framing: open as any other file.

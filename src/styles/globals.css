@@ -258,10 +258,18 @@ html {
   .viewer-motion-gleam { display: none; }
 }
 
+/* Every slider (v3.32.8, utils/rangeTouch.ts): sideways is the slider's, up and down the panel's scroll. */
+input[type="range"] { touch-action: pan-y; }
+/* DiMiniSlider's own input: unseen, over the drawn track. Its handle measures what the drawn one does (`--thumb`), and the
+   input sticks out half of it at each end, so what is touched is what is seen. */
+.di-mini-range { -webkit-appearance: none; appearance: none; --thumb: 14px; }
+.di-mini-range::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; }
+.di-mini-range::-moz-range-thumb { width: 14px; height: 14px; border: 0; }
+
 /* The sliders of the diorama viewer and of the table (v3.32.5, viewer/ViewerRange.tsx): white on glass, 44 px to take hold of. */
 .viewer-range {
   -webkit-appearance: none; appearance: none;
-  flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-x;
+  flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; cursor: pointer; touch-action: none; --thumb: 22px;
   --track: linear-gradient(to right, #fff calc(11px + (100% - 22px) * var(--share)), rgba(255, 255, 255, 0.28) 0);
 }
 .viewer-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--track); }

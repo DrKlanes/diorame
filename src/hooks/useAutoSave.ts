@@ -3,8 +3,8 @@ import { useStrata, type AppState } from '../components/strata/StrataContext';
 import { buildAutosaveData } from '../utils/diorPayload';
 import { writeAutosave } from '../utils/autosaveImages';
 import { flushAutosaveCopy, noteAutosave } from '../utils/autosaveCopy';
+import { AUTOSAVE_KEY, getPendingWork } from '../utils/pendingWork';
 
-export const AUTOSAVE_KEY = 'diorame-autosave-v1';
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
 // Quiet time after the last change before it is written (v3.20.5): the 30 s interval alone lost up to
 // 30 s of adjustments when the browser killed the tab, and the PWA on iPad is killed in the background.
@@ -70,6 +70,8 @@ export function useAutoSave() {
 	saveNowRef.current = async () => {
 		const currentState = getState();
 		if (!currentState.isDirty || currentState === lastWrittenRef.current) return;
+		// The last session's drawing is still in there, and the welcome is asking about it (v3.32.9).
+		if (getPendingWork() && currentState.isWelcomeModalOpen) return;
 
 		// One list of fields for the .dior and the autosave (utils/diorPayload.ts, v3.26.19).
 		const data = buildAutosaveData(currentState);

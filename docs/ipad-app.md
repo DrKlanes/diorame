@@ -90,7 +90,7 @@ de todos modos hace falta Xcode. Por eso la copia de la web al proyecto la hace 
 - **Un archivo que está en «Eliminado recientemente» no se escribe:** el permiso guardado sigue al archivo hasta la papelera. Swift lo da por inalcanzable y el siguiente Guardar pregunta dónde. **[POR CONFIRMAR]** en iPad.
 - **Los diálogos de archivos se abren por encima de lo que haya** (la hoja de compartir, por ejemplo); si se pedían debajo, no salían y guardar quedaba bloqueado hasta reiniciar la app. **[POR CONFIRMAR]** en iPad.
 - **Doble toque del Pencil:** obedece a lo que tengas elegido en Ajustes ▸ Apple Pencil. «Cambiar a la goma»: va a la goma y, desde la goma, vuelve a la herramienta anterior. «Cambiar a la última herramienta»: eso mismo. Las otras opciones del sistema (paleta de colores, atributos de tinta, un atajo, nada) no tienen equivalente en Diorame y no hacen nada. Solo en Dibujar y nunca a mitad de un trazo.
-- **Copia segura del autoguardado:** IndexedDB sigue siendo el autoguardado de siempre. La copia se escribe al salir la app de pantalla y, mientras se dibuja, como mucho cada 5 minutos y nunca durante un gesto (se engancha detrás de la escritura normal, que ya los evita). Solo se lee si IndexedDB está vacío. Se borra donde se borra el autoguardado: al guardar y al descartarlo. Recuperar un dibujo no borra ninguno de los dos (v3.32.6): sigue sin guardar hasta que lo guardas. Lleva las imágenes importadas dentro, así que con muchas fotos puede pesar decenas de MB: pendiente de medir en tu iPad.
+- **Copia segura del autoguardado:** IndexedDB sigue siendo el autoguardado de siempre. La copia se escribe al salir la app de pantalla y, mientras se dibuja, como mucho cada 5 minutos y nunca durante un gesto (se engancha detrás de la escritura normal, que ya los evita). Solo se lee si IndexedDB está vacío. Se borra donde se borra el autoguardado: al guardar y al descartarlo. Recuperar un dibujo no borra ninguno de los dos (v3.32.6): sigue sin guardar hasta que lo guardas. Con un dibujo pendiente, abrir otra cosa pregunta antes (v3.32.9), también si ese dibujo salió de la copia (`utils/pendingWork.ts`). Lleva las imágenes importadas dentro, así que con muchas fotos puede pesar decenas de MB: pendiente de medir en tu iPad.
 - **Por debajo de 768 px de ancho sale la pantalla de «dispositivo pequeño»**, también si la app se usa en ventana estrecha (Slide Over, Stage Manager). Se deja así en esta ronda; anotado en `docs/ux-debt.md`.
 
 ## 5. Qué está probado y dónde
@@ -247,7 +247,7 @@ Riesgos, de mayor a menor:
 ## 8. Retomar
 
 - **Rama:** `ios`. Push solo a `ios`. Sin tags y sin subir versión hasta fusionar.
-- **Hecho:** las seis fases escritas. `main` (v3.32.6) fusionada en `ios`. Arreglos de la revisión independiente del 22/12/2026 (guardado fallido, papelera, diálogos por encima; sección 4).
+- **Hecho:** las seis fases escritas. `main` (v3.32.10) fusionada en `ios`. Arreglos de la revisión independiente del 22/12/2026 (guardado fallido, papelera, diálogos por encima; sección 4).
 - **Probado en simulador:** las fases 1, 3, 4 y 5 (sección 5, pasadas 51156154255, 51160370851 y 51177161725, las dos últimas en verde). Informe de cierre:
   `docs/informes/2026-12-22-ipad-app.md`.
 - **Siguiente paso:** tu iPad. La lista de 10 minutos está en el informe. Antes hay que instalarla (sección 7).

@@ -2,6 +2,8 @@ import React from 'react';
 import { useStrata } from '../StrataContext';
 import { Ico, DiMiniSlider } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
+import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
+import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { isFlatView } from '../../../utils/flatView';
 
@@ -9,6 +11,7 @@ interface CameraSlidersZoneProps { dark: boolean; }
 
 export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 	const { state, dispatch } = useStrata();
+	const { t } = useTranslation();
 
 	const focalMm       = flToMm(state.focalLength);
 	const offset        = state.viewZoomOffset ?? 0;
@@ -34,6 +37,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 			<div style={flat ? flatStyle : disabledStyle}>
 				<SliderSlot
 					icon="ctrl-focal"
+					name={t('bottombar.view.slider.focal')}
 					formattedValue={`${focalMm}mm`}
 					sliderValue={focalMm}
 					onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(v) } as any)}
@@ -44,6 +48,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 			<div style={flatStyle}>
 			<SliderSlot
 				icon="ctrl-distance"
+				name={t('bottombar.view.slider.distance')}
 				formattedValue={offsetDisplay}
 				sliderValue={offset}
 				onSliderChange={v => dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: v } as any)}
@@ -54,6 +59,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 			<div style={flat ? flatStyle : disabledStyle}>
 				<SliderSlot
 					icon="ctrl-spacing"
+					name={t('bottombar.view.slider.spacing')}
 					formattedValue={spacingPct}
 					sliderValue={state.layerSpacingFactor ?? 1}
 					onSliderChange={v => dispatch({ type: 'SET_LAYER_SPACING_FACTOR', payload: v } as any)}
@@ -67,6 +73,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 
 interface SliderSlotProps {
 	icon: string;
+	name: string;
 	formattedValue: string;
 	sliderValue: number;
 	onSliderChange: (v: number) => void;
@@ -77,20 +84,23 @@ interface SliderSlotProps {
 	iconColor: string;
 }
 
-function SliderSlot({ icon, formattedValue, sliderValue, onSliderChange, min, max, step, dark, iconColor }: SliderSlotProps) {
+function SliderSlot({ icon, name, formattedValue, sliderValue, onSliderChange, min, max, step, dark, iconColor }: SliderSlotProps) {
 	return (
-		<div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-			<Ico name={icon} size={16} color={iconColor} />
-			<DiMiniSlider
-				value={sliderValue}
-				onChange={onSliderChange}
-				dark={dark}
-				min={min}
-				max={max}
-				step={step}
-				width={60}
-				formattedValue={formattedValue}
-			/>
-		</div>
+		<EnhancedTooltip content={name} side="top">
+			<div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+				<Ico name={icon} size={16} color={iconColor} />
+				<DiMiniSlider
+					value={sliderValue}
+					onChange={onSliderChange}
+					dark={dark}
+					min={min}
+					max={max}
+					step={step}
+					width={60}
+					formattedValue={formattedValue}
+					ariaLabel={name}
+				/>
+			</div>
+		</EnhancedTooltip>
 	);
 }

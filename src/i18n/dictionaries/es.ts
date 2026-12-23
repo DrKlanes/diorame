@@ -206,6 +206,10 @@ export const es: Dictionary = {
 	'bottombar.view.preset.storytelling': 'Narrativa',
 	'bottombar.view.preset.flat': 'Plana · de frente, como en Dibujo, con los FX',
 
+	'bottombar.view.slider.focal': 'Distancia focal',
+	'bottombar.view.slider.distance': 'Distancia de la cámara',
+	'bottombar.view.slider.spacing': 'Separación entre capas',
+	'bottombar.view.slider.speed': 'Velocidad de la cámara',
 	'bottombar.view.handheld.label': 'Cámara en mano',
 	'bottombar.view.handheld.tooltip': 'Cámara en mano',
 	'bottombar.view.handheld.dynamic': 'Cámara en mano · {intensity}',
@@ -770,6 +774,11 @@ export const es: Dictionary = {
 	'modal.openUnsaved.saveFirst': 'Guardar antes',
 	'modal.openUnsaved.anyway': 'Abrir igualmente',
 	'modal.openUnsaved.cancel': 'Cancelar',
+	'modal.pendingWork.title': 'Tienes un dibujo sin guardar',
+	'modal.pendingWork.body': 'Es de la última vez y no llegaste a guardarlo. Si sigues sin recuperarlo, se perderá.',
+	'modal.pendingWork.cancel': 'Cancelar',
+	'modal.pendingWork.discard': 'Descartarlo',
+	'modal.pendingWork.restore': 'Recuperarlo',
 
 	'modal.complexScene.title': 'Escena compleja detectada',
 	'modal.complexScene.body': 'Tu dibujo contiene {shapeCount} formas. El renderizado puede ser lento o fallar.',

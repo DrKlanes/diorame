@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
-import { del } from 'idb-keyval';
-import { readAutosave } from './utils/autosaveImages';
 import { StrataProvider, useStrata } from './components/strata/StrataContext';
 import { StrataCanvas } from './components/strata/StrataCanvas';
 import { ControlsV2 } from './components/strata/ControlsV2';
@@ -14,8 +12,8 @@ import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { isConnectionTestLaunch, isViewerAddress } from './constants/viewerScenes';
 import { isSendWindowLaunch } from './utils/sendWindow';
 import { PreviewPage } from './preview/PreviewPage';
-import { useAutoSave, AUTOSAVE_KEY } from './hooks/useAutoSave';
-import { clearAutosaveCopy, readAutosaveCopy } from './utils/autosaveCopy';
+import { useAutoSave } from './hooks/useAutoSave';
+import { askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork, takePendingWork, usePendingQuestion, usePendingWork } from './utils/pendingWork';
 import { useMarkerPrewarm } from './hooks/useMarkerPrewarm';
 import { initSoundsFromStorage } from './utils/soundManager';
 import { analytics } from './analytics/analytics';
@@ -27,10 +25,11 @@ import { useFileDrop } from './hooks/useFileDrop';
 import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
 import { isPictureFile } from './constants/imageImport';
 import { isPsdFile } from './utils/psdImport';
+import { PendingWorkDialog } from './components/strata/modals/PendingWorkDialog';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
 import { claimTourFirstRun, setTourOpen, useTourOpen } from './utils/tourFirstRun';
-import { isViewerOpen, openViewerAt, setViewerOpen, useViewer } from './utils/viewerOpen';
+import { isViewerOpen, openViewerAt, setViewerOpen, showDrawingInViewer, useViewer } from './utils/viewerOpen';
 import { pauseLiveViewWhileCovered } from './components/strata/canvas/idleGuard';
 import { orbitTake } from './components/strata/canvas/orbitTake';
 import { ViewerBoundary } from './components/strata/viewer/ViewerBoundary';
@@ -41,13 +40,14 @@ import { dropAllowed } from './utils/fileDropGate';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 function AppContent() {
-  const { state, dispatch } = useStrata();
+  const { state, dispatch, getState } = useStrata();
   // The CINEMA video (v3.29.9) shows the timelapse's progress modal once its frames start (until then, a Super Riso wait
   // shows in ExportProgressV2).
   const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
   const loadExampleScene = useLoadExampleScene();
   const isStandalone = useIsStandalone();
-  const [autosaveData, setAutosaveData] = useState<any>(null);
+  const pendingWork = usePendingWork();
+  const pendingQuestion = usePendingQuestion();
   const tourOpen = useTourOpen();
   const { t } = useTranslation();
   const { open: viewerOpen, project: viewerProject, focalLength: viewerFocalLength, address: viewerAddress, times: viewerTimes } = useViewer();
@@ -58,14 +58,7 @@ function AppContent() {
   const openingSlow = useSyncExternalStore(subscribeDiorLoadSlow, isDiorLoadSlow);
 
   // Leer autosave al montar (si existe)
-  useEffect(() => {
-    // The safe copy (utils/autosaveCopy.ts) only when IndexedDB has no autosave, or cannot be read. On the web there is none.
-    readAutosave(AUTOSAVE_KEY)
-      .catch(() => null)
-      .then(data => data ?? readAutosaveCopy())
-      .then(data => { if (data) setAutosaveData(data); })
-      .catch(() => {});
-  }, []);
+  useEffect(() => { void readPendingWork(); }, []);
 
   // Sincronizar preferencia de sonidos desde localStorage al state
   useEffect(() => {
@@ -97,22 +90,32 @@ function AppContent() {
   }, [state.mode, state.tool]);
 
   // .dior abierto desde el sistema (doble clic) en la PWA instalada de escritorio: manifest file_handlers (v3.21.0).
-  // Con launch_handler (v3.27.1) cada doble clic llega a esta misma ventana (utils/launchConsumer.ts). Queda enlazado para que «Guardar» escriba sobre él. El autoguardado pendiente no se borra.
+  // Con launch_handler (v3.27.1) cada doble clic llega a esta misma ventana (utils/launchConsumer.ts). Queda enlazado para que «Guardar» escriba sobre él. Con un dibujo pendiente de la última vez, pregunta antes (v3.32.9).
   const { handleLoadProject } = useSaveLoad();
   const launchRef = useRef({ handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t });
   launchRef.current = { handleLoadProject, welcomeOpen: state.isWelcomeModalOpen, t };
+  // A file from outside is in (launched or dropped). With the diorama viewer up (v3.32.7) it goes on to show it, once the
+  // new state is in: before, it loaded behind and nothing changed on screen.
+  const [landed, setLanded] = useState(0);
+  const onLanded = () => {
+    if (launchRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
+    setLanded(n => n + 1);
+  };
+  useEffect(() => { if (landed > 0 && isViewerOpen()) showDrawingInViewer(getState()); }, [landed]);
+  // The viewer hides the welcome, so the two never count together. It is no dialog itself.
+  const noDialogInTheWay = () => dropAllowed({
+    exporting: dropRef.current.exporting,
+    openModals: document.querySelectorAll('[aria-modal="true"]').length,
+    welcomeOpen: dropRef.current.welcomeOpen && !isViewerOpen(),
+    galleryOpen: isGalleryOpen(),
+  });
   // A viewer link handed to this window (v3.31.60). It waits for what it would spoil: an export or a take (the viewer stops
   // the view being recorded), or a dialog, which would go on answering the keyboard under it (utils/fileDropGate.ts).
   const [viewerLink, setViewerLink] = useState<URL | null>(null);
   useEffect(() => {
     if (!viewerLink) return;
     const open = () => {
-      if (orbitTake.getStatus().recording || !dropAllowed({
-        exporting: dropRef.current.exporting,
-        openModals: document.querySelectorAll('[aria-modal="true"]').length,
-        welcomeOpen: dropRef.current.welcomeOpen && !isViewerOpen(),
-        galleryOpen: isGalleryOpen(),
-      })) return false;
+      if (orbitTake.getStatus().recording || !noDialogInTheWay()) return false;
       setViewerLink(null);
       openFromOutside(() => openViewerAt(viewerLink));
       return true;
@@ -124,14 +127,13 @@ function AppContent() {
   useEffect(() => launchHub.subscribe({
     one: ({ file, handle }, isCurrent) => {
       // With the gallery open (v3.27.0) it closes first: the file opens as if chosen on a card.
-      openFromOutside(() => launchRef.current.handleLoadProject(file, handle, () => {
-        if (launchRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-      }, isCurrent));
+      openFromOutside(() => launchRef.current.handleLoadProject(file, handle, onLanded, isCurrent));
     },
     // Varios a la vez (v3.27.1): la galería los enseña en «Abiertos» y no abre ninguno.
     many: launched => {
       dropPendingOpen();
       setTourOpen(false);
+      setViewerOpen(false); // the gallery is the editor's: under the viewer nobody would see it
       showLaunchedFiles(launched);
     },
     // A .dior shared to the app while this window was open (v3.31.45): the file does not arrive, the drawing here stays.
@@ -155,64 +157,60 @@ function AppContent() {
       // opened as a project (the first file).
       const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f));
       if (pictures.length) {
-        openFromOutside(() => {
+        setViewerOpen(false); // they come in as layers, and that is seen in the editor
+        openFromOutside(() => askAboutPendingWork(() => {
+          discardPendingWork();
           if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
           void importPictures(pictures);
-        });
+        }));
         return;
       }
       const file = files[0];
-      openFromOutside(() => launchRef.current.handleLoadProject(file, null, () => {
-        if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-      }));
+      openFromOutside(() => launchRef.current.handleLoadProject(file, null, onLanded));
     },
-    () => dropAllowed({
-      exporting: dropRef.current.exporting,
-      openModals: document.querySelectorAll('[aria-modal="true"]').length + (isViewerOpen() ? 1 : 0),
-      welcomeOpen: dropRef.current.welcomeOpen,
-      galleryOpen: isGalleryOpen(),
-    }),
+    noDialogInTheWay,
   );
 
   // Mantener el autosave actualizado cada 30s cuando isDirty
   useAutoSave();
   useMarkerPrewarm();
 
-  const handleLoadExample = async () => {
-    handleDismissAutosave();
-    await loadExampleScene();
+  const loadExample = async () => {
+    // On a slow network the welcome is still there meanwhile: whatever was chosen in it since then stands (v3.32.10).
+    const pending = getPendingWork();
+    if (!await loadExampleScene(() => launchRef.current.welcomeOpen && getPendingWork() === pending)) return;
+    discardPendingWork();
     dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
     analytics.welcomeModal('load_example');
   };
+  const handleLoadExample = async () => {
+    if (getPendingWork()) askAboutPendingWork(() => { loadExample().catch(() => {}); });
+    else await loadExample();
+  };
 
   const handleRestoreAutosave = () => {
+    const autosaveData = takePendingWork();
     if (!autosaveData) return;
 
     // Recovered work is unsaved work (v3.32.6): it stays in the autosave until it is saved, and opening another file asks.
     dispatch({ type: 'LOAD_PROJECT', payload: autosaveData, unsaved: true });
 
-    setAutosaveData(null);
-    dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
+    onLanded();
     analytics.welcomeModal('restore_autosave');
   };
 
-  const handleDismissAutosave = () => {
-    if (!autosaveData) return;
-    del(AUTOSAVE_KEY).catch(() => {});
-    void clearAutosaveCopy();
-    setAutosaveData(null);
-  };
-
-  const handleCloseWelcome = () => {
-    handleDismissAutosave();
+  const closeWelcome = () => {
+    discardPendingWork();
     dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
     analytics.welcomeModal('dismissed');
   };
+  // The X, Escape or a click outside are no answer about the last session's drawing: they ask.
+  const handleCloseWelcome = () => { void readPendingWork().then(() => askAboutPendingWork(closeWelcome)); };
 
   // "Start drawing" of a first-time user: tour video. Never for restore, .dior or example (they use other exits).
   const handleStart = () => {
-    const hadAutosave = autosaveData !== null;
-    handleCloseWelcome();
+    const hadAutosave = getPendingWork() !== null;
+    closeWelcome();
     if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
   };
 
@@ -231,19 +229,20 @@ function AppContent() {
       <StrataCanvas />
       <ControlsV2 />
       <WelcomeModalV2
-        // Hidden under the tour and the gallery (v3.27.0), never stacked: Escape would close both, and closing the welcome
-        // drops the autosave. A load from the gallery closes it (GalleryPanel, toggled like a drop).
-        open={state.isWelcomeModalOpen && !tourOpen && !viewerOpen && !galleryOpen && !openingSlow}
+        // Hidden under the tour, the gallery (v3.27.0) and the question about the last session's drawing (v3.32.9), never
+        // stacked: Escape would close both. A load from the gallery closes it (GalleryPanel, toggled like a drop).
+        open={state.isWelcomeModalOpen && !tourOpen && !viewerOpen && !galleryOpen && !openingSlow && !pendingQuestion}
         onClose={handleCloseWelcome}
         onStart={handleStart}
         onLoadExample={handleLoadExample}
-        onRestoreAutosave={autosaveData ? handleRestoreAutosave : undefined}
+        onRestoreAutosave={pendingWork ? handleRestoreAutosave : undefined}
         isMidSession={state.shapes.length > 0}
         dark={state.isDarkMode}
       />
       <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       {/* The diorama viewer over the editor (v3.31.16, from the welcome): it reads no state; closing it brings the welcome back. */}
-      {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer key={viewerTimes} project={viewerProject} focalLength={viewerFocalLength} address={viewerAddress} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
+      {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer key={viewerTimes} project={viewerProject} focalLength={viewerFocalLength} address={viewerAddress} overEditor busy={openingSlow} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
+      <PendingWorkDialog dark={state.isDarkMode} onRestore={handleRestoreAutosave} />
       <FileDropOverlay open={fileDragging} dark={state.isDarkMode} />
       <ImageAdjustHost dark={state.isDarkMode} />
       <ExportProgressV2

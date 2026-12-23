@@ -64,7 +64,7 @@ export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; s
 				</button>
 			))}
 			{table && (
-				<div role="group" aria-label={t('viewer.table.brief')} style={{ ...UNDER_BOX, gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: short ? 4 : 6, padding: short ? 4 : 6, borderRadius: 28 }}>
+				<div role="group" aria-label={t('viewer.table.brief')} style={{ ...UNDER_BOX, gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: short ? 4 : 6, padding: short ? 4 : 6, borderRadius: 28, minWidth: table.layered ? 4 * 44 + 12 : undefined }}>
 					<span aria-hidden style={{ gridColumn: '1 / -1', font: `600 13px/16px ${TYPE.manrope}`, padding: short ? '0 12px' : '4px 10px 0' }}>{t('viewer.table.brief')}</span>
 					{UNDER_CHOICES.map(c => (
 						<button key={c.key} type="button" aria-pressed={table.on[c.key]} onClick={() => table.change({ ...table.on, [c.key]: !table.on[c.key] })} style={{ ...(table.on[c.key] ? SOLID : RAISED), justifyContent: 'flex-start' }}>
