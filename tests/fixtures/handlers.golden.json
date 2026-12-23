@@ -1,5 +1,5 @@
 {
-	"_provenance": "Trace of the pointer/touch handlers of src/components/strata/StrataCanvas.tsx (git blob 05db6243fb0202cd3ab9adff2cb50cbe9ed20d5d), run by tools/handlers-golden/generate.mjs. Frozen with the handlers of v3.26.52, before any of their logic moved to a module: never regenerate to turn the test green.",
+	"_provenance": "Trace of the pointer/touch handlers of src/components/strata/StrataCanvas.tsx (git blob 9f92b372291ff1e5d0bd2c78dce7d70bdec3a207), run by tools/handlers-golden/generate.mjs. Frozen with the handlers of v3.26.52, before any of their logic moved to a module: never regenerate to turn the test green.",
 	"cases": {
 		"draw/brush-tapered/mouse": {
 			"trace": [
@@ -20514,11 +20514,6 @@
 					"capture": [],
 					"log": [],
 					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 500,
-							"y": 400
-						},
 						"activePointerId": 1,
 						"canvasRect": {
 							"left": 20,
@@ -26743,7 +26738,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": -5000
+							"payload": 2000
 						}
 					],
 					"prevented": 1,
@@ -26765,7 +26760,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": 2000
+							"payload": -4991.254026250246
 						}
 					],
 					"prevented": 1,
@@ -26882,7 +26877,7 @@
 					"y": 0
 				},
 				"isLayerSelected": true,
-				"viewZoomOffset": 2000,
+				"viewZoomOffset": -4991.254026250246,
 				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
@@ -26941,7 +26936,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": 2000
+							"payload": -5000
 						}
 					],
 					"prevented": 1,
@@ -26954,7 +26949,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": -5000
+							"payload": 2000
 						}
 					],
 					"prevented": 1,
@@ -27010,7 +27005,7 @@
 					"y": 0
 				},
 				"isLayerSelected": true,
-				"viewZoomOffset": -5000,
+				"viewZoomOffset": 2000,
 				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
@@ -27069,7 +27064,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": -1300.0000000000005
+							"payload": 100.00000000000057
 						}
 					],
 					"prevented": 1,
@@ -27091,7 +27086,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": 99.99999999999989
+							"payload": -1300
 						}
 					],
 					"prevented": 1,
@@ -27156,7 +27151,7 @@
 					"y": 0
 				},
 				"isLayerSelected": true,
-				"viewZoomOffset": 99.99999999999989,
+				"viewZoomOffset": -1300,
 				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
@@ -27680,7 +27675,7 @@
 				"isDirty": false
 			}
 		},
-		"poi/double-click/hits-the-front-layer": {
+		"cinema/arc/double-click-is-ignored": {
 			"trace": [
 				{
 					"ev": "pointerdown 580,450",
@@ -27689,11 +27684,6 @@
 					"capture": [],
 					"log": [],
 					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 560,
-							"y": 440
-						},
 						"activePointerId": 1,
 						"canvasRect": {
 							"left": 20,
@@ -27715,21 +27705,11 @@
 				},
 				{
 					"ev": "pointerdown 582,451",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 62,
-								"y": 41,
-								"z": -300
-							}
-						}
-					],
+					"actions": [],
 					"prevented": 1,
 					"capture": [],
 					"log": [],
 					"refs": {
-						"lastClickTime": 0,
 						"activePointerId": 1
 					}
 				},
@@ -27839,11 +27819,7 @@
 				},
 				"isLayerSelected": true,
 				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 62,
-					"y": 41,
-					"z": -300
-				},
+				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
 					"x": 0,
@@ -27859,7 +27835,7 @@
 				"isDirty": true
 			}
 		},
-		"poi/double-click/hits-the-mid-layer": {
+		"cinema/forward/double-click-is-ignored": {
 			"trace": [
 				{
 					"ev": "pointerdown 480,390",
@@ -27868,11 +27844,6 @@
 					"capture": [],
 					"log": [],
 					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 460,
-							"y": 380
-						},
 						"activePointerId": 1,
 						"canvasRect": {
 							"left": 20,
@@ -27894,21 +27865,11 @@
 				},
 				{
 					"ev": "pointerdown 480,390",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": -62.5,
-								"y": -31.25,
-								"z": -150
-							}
-						}
-					],
+					"actions": [],
 					"prevented": 1,
 					"capture": [],
 					"log": [],
 					"refs": {
-						"lastClickTime": 0,
 						"activePointerId": 1
 					}
 				},
@@ -28018,11 +27979,7 @@
 				},
 				"isLayerSelected": true,
 				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": -62.5,
-					"y": -31.25,
-					"z": -150
-				},
+				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
 					"x": 0,
@@ -28038,20 +27995,15 @@
 				"isDirty": true
 			}
 		},
-		"poi/double-click/over-the-back-layer-only": {
+		"cinema/storytelling/double-click-is-ignored": {
 			"trace": [
 				{
-					"ev": "pointerdown 720,260",
+					"ev": "pointerdown 480,390",
 					"actions": [],
 					"prevented": 1,
 					"capture": [],
 					"log": [],
 					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 700,
-							"y": 250
-						},
 						"activePointerId": 1,
 						"canvasRect": {
 							"left": 20,
@@ -28062,165 +28014,7 @@
 					}
 				},
 				{
-					"ev": "pointerdown 720,260",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 312.5,
-								"y": -234.375,
-								"z": -150
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 2,
-				"totalLayers": 3,
-				"shapes": [
-					{
-						"id": "back",
-						"color": "#222222",
-						"zIndex": 0,
-						"points": [
-							{
-								"x": -300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": 200
-							},
-							{
-								"x": -300,
-								"y": 200
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "mid",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": 60
-							},
-							{
-								"x": -120,
-								"y": 60
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "front",
-						"color": "#222222",
-						"zIndex": -300,
-						"points": [
-							{
-								"x": 20,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": 20,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 312.5,
-					"y": -234.375,
-					"z": -150
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 5,
-				"historyLength": 6,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/nothing-under-it/mid-plane": {
-			"trace": [
-				{
-					"ev": "pointerdown 940,80",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 920,
-							"y": 70
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerup 940,80",
+					"ev": "pointerup 480,390",
 					"actions": [],
 					"prevented": 0,
 					"capture": [],
@@ -28230,27 +28024,17 @@
 					}
 				},
 				{
-					"ev": "pointerdown 940,80",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 656.25,
-								"y": -515.625,
-								"z": -150
-							}
-						}
-					],
+					"ev": "pointerdown 480,390",
+					"actions": [],
 					"prevented": 1,
 					"capture": [],
 					"log": [],
 					"refs": {
-						"lastClickTime": 0,
 						"activePointerId": 1
 					}
 				},
 				{
-					"ev": "pointerup 940,80",
+					"ev": "pointerup 480,390",
 					"actions": [],
 					"prevented": 0,
 					"capture": [],
@@ -28355,1120 +28139,7 @@
 				},
 				"isLayerSelected": true,
 				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 656.25,
-					"y": -515.625,
-					"z": -150
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 5,
-				"historyLength": 6,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/hidden-layer-is-skipped": {
-			"trace": [
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 560,
-							"y": 440
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 127.5,
-								"y": 85,
-								"z": 0
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 2,
-				"totalLayers": 3,
-				"shapes": [
-					{
-						"id": "back",
-						"color": "#222222",
-						"zIndex": 0,
-						"points": [
-							{
-								"x": -300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": 200
-							},
-							{
-								"x": -300,
-								"y": 200
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "mid",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": 60
-							},
-							{
-								"x": -120,
-								"y": 60
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "front",
-						"color": "#222222",
-						"zIndex": -300,
-						"points": [
-							{
-								"x": 20,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": 20,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 127.5,
-					"y": 85,
-					"z": 0
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 5,
-				"historyLength": 6,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/empty-layers-around-the-content": {
-			"trace": [
-				{
-					"ev": "pointerdown 550,430",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 530,
-							"y": 420
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 550,430",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 52.5,
-								"y": 35,
-								"z": -150
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				},
-				{
-					"ev": "pointerdown 940,80",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000600,
-						"lastClickPos": {
-							"x": 920,
-							"y": 70
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 940,80",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 735,
-								"y": -577.5,
-								"z": -150
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 3,
-				"totalLayers": 4,
-				"shapes": [
-					{
-						"id": "only",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 140,
-								"y": -90
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": -120,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 735,
-					"y": -577.5,
-					"z": -150
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 4,
-				"historyLength": 5,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/299ms": {
-			"trace": [
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 560,
-							"y": 440
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 60,
-								"y": 40,
-								"z": -300
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 2,
-				"totalLayers": 3,
-				"shapes": [
-					{
-						"id": "back",
-						"color": "#222222",
-						"zIndex": 0,
-						"points": [
-							{
-								"x": -300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": 200
-							},
-							{
-								"x": -300,
-								"y": 200
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "mid",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": 60
-							},
-							{
-								"x": -120,
-								"y": 60
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "front",
-						"color": "#222222",
-						"zIndex": -300,
-						"points": [
-							{
-								"x": 20,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": 20,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 60,
-					"y": 40,
-					"z": -300
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 5,
-				"historyLength": 6,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/300ms/re-arms": {
-			"trace": [
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 560,
-							"y": 440
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000300
-					}
-				},
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 60,
-								"y": 40,
-								"z": -300
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 2,
-				"totalLayers": 3,
-				"shapes": [
-					{
-						"id": "back",
-						"color": "#222222",
-						"zIndex": 0,
-						"points": [
-							{
-								"x": -300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": 200
-							},
-							{
-								"x": -300,
-								"y": 200
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "mid",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": 60
-							},
-							{
-								"x": -120,
-								"y": 60
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "front",
-						"color": "#222222",
-						"zIndex": -300,
-						"points": [
-							{
-								"x": 20,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": 20,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 60,
-					"y": 40,
-					"z": -300
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 5,
-				"historyLength": 6,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/40px-apart": {
-			"trace": [
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 560,
-							"y": 440
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 620,450",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 100,
-								"y": 40,
-								"z": -300
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 2,
-				"totalLayers": 3,
-				"shapes": [
-					{
-						"id": "back",
-						"color": "#222222",
-						"zIndex": 0,
-						"points": [
-							{
-								"x": -300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": 200
-							},
-							{
-								"x": -300,
-								"y": 200
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "mid",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": 60
-							},
-							{
-								"x": -120,
-								"y": 60
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "front",
-						"color": "#222222",
-						"zIndex": -300,
-						"points": [
-							{
-								"x": 20,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": 20,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 100,
-					"y": 40,
-					"z": -300
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 5,
-				"historyLength": 6,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/40.01px-apart/re-arms-on-the-second": {
-			"trace": [
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 560,
-							"y": 440
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 620.01,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000100,
-						"lastClickPos": {
-							"x": 600.01,
-							"y": 440
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 620.01,450",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 100.00999999999999,
-								"y": 40,
-								"z": -300
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 2,
-				"totalLayers": 3,
-				"shapes": [
-					{
-						"id": "back",
-						"color": "#222222",
-						"zIndex": 0,
-						"points": [
-							{
-								"x": -300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": 200
-							},
-							{
-								"x": -300,
-								"y": 200
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "mid",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": 60
-							},
-							{
-								"x": -120,
-								"y": 60
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "front",
-						"color": "#222222",
-						"zIndex": -300,
-						"points": [
-							{
-								"x": 20,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": 20,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 100.00999999999999,
-					"y": 40,
-					"z": -300
-				},
-				"textSession": {
-					"isActive": false,
-					"x": 0,
-					"y": 0,
-					"content": "",
-					"font": "noir",
-					"align": "left"
-				},
-				"historyIndex": 5,
-				"historyLength": 6,
-				"isDrawing": false,
-				"isOnboardingVisible": false,
-				"isDirty": true
-			}
-		},
-		"poi/double-click/drawn-frame-optics/arc-pivot": {
-			"trace": [
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 1700000000000,
-						"lastClickPos": {
-							"x": 560,
-							"y": 440
-						},
-						"activePointerId": 1,
-						"canvasRect": {
-							"left": 20,
-							"top": 10,
-							"width": 1000,
-							"height": 800
-						}
-					}
-				},
-				{
-					"ev": "pointerdown 580,450",
-					"actions": [
-						{
-							"type": "SET_POINT_OF_INTEREST",
-							"payload": {
-								"x": 88.64605263157901,
-								"y": 31.684210526315795,
-								"z": 0
-							}
-						}
-					],
-					"prevented": 1,
-					"capture": [],
-					"log": [],
-					"refs": {
-						"lastClickTime": 0
-					}
-				}
-			],
-			"state": {
-				"mode": "cinematic",
-				"tool": "blob",
-				"currentLayerIndex": 2,
-				"totalLayers": 3,
-				"shapes": [
-					{
-						"id": "back",
-						"color": "#222222",
-						"zIndex": 0,
-						"points": [
-							{
-								"x": -300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": -200
-							},
-							{
-								"x": 300,
-								"y": 200
-							},
-							{
-								"x": -300,
-								"y": 200
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "mid",
-						"color": "#222222",
-						"zIndex": -150,
-						"points": [
-							{
-								"x": -120,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": -90
-							},
-							{
-								"x": 40,
-								"y": 60
-							},
-							{
-								"x": -120,
-								"y": 60
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					},
-					{
-						"id": "front",
-						"color": "#222222",
-						"zIndex": -300,
-						"points": [
-							{
-								"x": 20,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 10
-							},
-							{
-								"x": 140,
-								"y": 110
-							},
-							{
-								"x": 20,
-								"y": 110
-							}
-						],
-						"isEraser": false,
-						"isDrawInside": false,
-						"isDrawBehind": false,
-						"t": 1700000000000
-					}
-				],
-				"drawingZoom": 1,
-				"drawingPan": {
-					"x": 0,
-					"y": 0
-				},
-				"isLayerSelected": true,
-				"viewZoomOffset": -600,
-				"pointOfInterest": {
-					"x": 88.64605263157901,
-					"y": 31.684210526315795,
-					"z": 0
-				},
+				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
 					"x": 0,
@@ -29679,15 +28350,1779 @@
 				"isDirty": true
 			}
 		},
-		"poi/double-click/lens-distortion": {
+		"poi/orbit/double-click/hits-the-front-layer": {
 			"trace": [
 				{
-					"ev": "pointerdown 630,490",
-					"actions": [],
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 560,
+							"y": 440
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerup 580,450",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": false
+						}
+					],
+					"prevented": 0,
+					"capture": [
+						"release:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": false,
+						"activePointerId": null
+					}
+				},
+				{
+					"ev": "pointerdown 582,451",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 62,
+								"y": 41,
+								"z": -300
+							}
+						}
+					],
 					"prevented": 1,
 					"capture": [],
 					"log": [],
 					"refs": {
+						"lastClickTime": 0,
+						"activePointerId": 1
+					}
+				},
+				{
+					"ev": "pointerup 582,451",
+					"actions": [],
+					"prevented": 0,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"activePointerId": null
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 62,
+					"y": 41,
+					"z": -300
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": false,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/hits-the-mid-layer": {
+			"trace": [
+				{
+					"ev": "pointerdown 480,390",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 460,
+							"y": 380
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerup 480,390",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": false
+						}
+					],
+					"prevented": 0,
+					"capture": [
+						"release:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": false,
+						"activePointerId": null
+					}
+				},
+				{
+					"ev": "pointerdown 480,390",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": -62.5,
+								"y": -31.25,
+								"z": -150
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0,
+						"activePointerId": 1
+					}
+				},
+				{
+					"ev": "pointerup 480,390",
+					"actions": [],
+					"prevented": 0,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"activePointerId": null
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": -62.5,
+					"y": -31.25,
+					"z": -150
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": false,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/over-the-back-layer-only": {
+			"trace": [
+				{
+					"ev": "pointerdown 720,260",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 700,
+							"y": 250
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 720,260",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 312.5,
+								"y": -234.375,
+								"z": -150
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 312.5,
+					"y": -234.375,
+					"z": -150
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": true,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/nothing-under-it/mid-plane": {
+			"trace": [
+				{
+					"ev": "pointerdown 940,80",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 920,
+							"y": 70
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerup 940,80",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": false
+						}
+					],
+					"prevented": 0,
+					"capture": [
+						"release:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": false,
+						"activePointerId": null
+					}
+				},
+				{
+					"ev": "pointerdown 940,80",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 656.25,
+								"y": -515.625,
+								"z": -150
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0,
+						"activePointerId": 1
+					}
+				},
+				{
+					"ev": "pointerup 940,80",
+					"actions": [],
+					"prevented": 0,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"activePointerId": null
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 656.25,
+					"y": -515.625,
+					"z": -150
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": false,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/hidden-layer-is-skipped": {
+			"trace": [
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 560,
+							"y": 440
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 127.5,
+								"y": 85,
+								"z": 0
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 127.5,
+					"y": 85,
+					"z": 0
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": true,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/empty-layers-around-the-content": {
+			"trace": [
+				{
+					"ev": "pointerdown 550,430",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 530,
+							"y": 420
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 550,430",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 52.5,
+								"y": 35,
+								"z": -150
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				},
+				{
+					"ev": "pointerdown 940,80",
+					"actions": [],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"lastClickTime": 1700000000600,
+						"lastClickPos": {
+							"x": 920,
+							"y": 70
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 940,80",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 735,
+								"y": -577.5,
+								"z": -150
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 3,
+				"totalLayers": 4,
+				"shapes": [
+					{
+						"id": "only",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 140,
+								"y": -90
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": -120,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 735,
+					"y": -577.5,
+					"z": -150
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 4,
+				"historyLength": 5,
+				"isDrawing": true,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/299ms": {
+			"trace": [
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 560,
+							"y": 440
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 60,
+								"y": 40,
+								"z": -300
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 60,
+					"y": 40,
+					"z": -300
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": true,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/300ms/re-arms": {
+			"trace": [
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 560,
+							"y": 440
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"lastClickTime": 1700000000300
+					}
+				},
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 60,
+								"y": 40,
+								"z": -300
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 60,
+					"y": 40,
+					"z": -300
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": true,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/40px-apart": {
+			"trace": [
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 560,
+							"y": 440
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 620,450",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 100,
+								"y": 40,
+								"z": -300
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 100,
+					"y": 40,
+					"z": -300
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": true,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/40.01px-apart/re-arms-on-the-second": {
+			"trace": [
+				{
+					"ev": "pointerdown 580,450",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"lastClickTime": 1700000000000,
+						"lastClickPos": {
+							"x": 560,
+							"y": 440
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 620.01,450",
+					"actions": [],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"lastClickTime": 1700000000100,
+						"lastClickPos": {
+							"x": 600.01,
+							"y": 440
+						}
+					}
+				},
+				{
+					"ev": "pointerdown 620.01,450",
+					"actions": [
+						{
+							"type": "SET_POINT_OF_INTEREST",
+							"payload": {
+								"x": 100.00999999999999,
+								"y": 40,
+								"z": -300
+							}
+						}
+					],
+					"prevented": 1,
+					"capture": [],
+					"log": [],
+					"refs": {
+						"lastClickTime": 0
+					}
+				}
+			],
+			"state": {
+				"mode": "cinematic",
+				"tool": "blob",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": -90
+							},
+							{
+								"x": 40,
+								"y": 60
+							},
+							{
+								"x": -120,
+								"y": 60
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 20,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 10
+							},
+							{
+								"x": 140,
+								"y": 110
+							},
+							{
+								"x": 20,
+								"y": 110
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": true,
+				"viewZoomOffset": -600,
+				"pointOfInterest": {
+					"x": 100.00999999999999,
+					"y": 40,
+					"z": -300
+				},
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": true,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
+		"poi/orbit/double-click/lens-distortion": {
+			"trace": [
+				{
+					"ev": "pointerdown 630,490",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
 						"lastClickTime": 1700000000000,
 						"lastClickPos": {
 							"x": 610,
@@ -29832,20 +30267,28 @@
 				},
 				"historyIndex": 5,
 				"historyLength": 6,
-				"isDrawing": false,
+				"isDrawing": true,
 				"isOnboardingVisible": false,
 				"isDirty": true
 			}
 		},
-		"poi/double-click/layer-spacing-2": {
+		"poi/orbit/double-click/layer-spacing-2": {
 			"trace": [
 				{
 					"ev": "pointerdown 320,560",
-					"actions": [],
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
 					"prevented": 1,
-					"capture": [],
+					"capture": [
+						"set:1"
+					],
 					"log": [],
 					"refs": {
+						"isDrawing": true,
 						"lastClickTime": 1700000000000,
 						"lastClickPos": {
 							"x": 300,
@@ -29990,20 +30433,28 @@
 				},
 				"historyIndex": 5,
 				"historyLength": 6,
-				"isDrawing": false,
+				"isDrawing": true,
 				"isOnboardingVisible": false,
 				"isDirty": true
 			}
 		},
-		"poi/double-click/empty-scene": {
+		"poi/orbit/double-click/empty-scene": {
 			"trace": [
 				{
 					"ev": "pointerdown 580,450",
-					"actions": [],
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
 					"prevented": 1,
-					"capture": [],
+					"capture": [
+						"set:1"
+					],
 					"log": [],
 					"refs": {
+						"isDrawing": true,
 						"lastClickTime": 1700000000000,
 						"lastClickPos": {
 							"x": 560,
@@ -30066,7 +30517,7 @@
 				},
 				"historyIndex": 0,
 				"historyLength": 1,
-				"isDrawing": false,
+				"isDrawing": true,
 				"isOnboardingVisible": false,
 				"isDirty": true
 			}

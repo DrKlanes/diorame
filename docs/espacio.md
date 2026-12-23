@@ -234,6 +234,35 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Los topes de la Distancia, en un solo sitio** (`VIEW_ZOOM_RANGE`), que leen el deslizador y los gestos nuevos.
 - **No se cambió el aviso «Doble toque para encuadrar»** para nombrar el pellizco: es el gesto que la gente prueba sola.
 
+### Después de «Espacio» · Arrastrar el encuadre en los presets (rama `encuadre`, publicada en la v3.34.0, 23 dic 2026)
+
+Tarea aparte, en su rama, salida de `eef5f225`. Probada por Moisés el 23 dic 2026 en PC y en tableta: «se siente genial», el desplazamiento y el zoom.
+
+- [x] Un dedo, Pencil o ratón (izquierdo o central, cursor de mano) desplazan la cámara en paralelo a la pantalla; el preset sigue.
+- [x] Dos dedos desplazan y acercan a la vez (sustituye a «dos dedos que viajan juntos no hacen nada»).
+- [x] La capa agarrada sigue al dedo; sin tinta debajo, el plano que mira el preset. Capas fijadas en 3D, quietas.
+- [x] El arrastre no enseña la cruz. «Centrar vista» se enciende con solo arrastrar.
+- [x] Sin dato nuevo: es el punto de interés en X e Y. Se guarda y sale en vídeo y Diorama.
+- [x] Tope, mínimo de distancia, cámara rotada, de uno a dos dedos sin salto, pixel art sin temblor.
+- [x] Narrativa no hace nada; Plana igual; Libre igual salvo el sentido de su pellizco y su rueda (commit aparte).
+- [x] Ayuda de «Centrar vista» y aviso de las primeras veces, en los dos idiomas.
+- [x] Probado por Moisés con la mano, en PC y en tableta (23 dic 2026).
+- [x] **El doble toque, fuera de los presets** (decisión de Moisés al probarlo, 23 dic 2026). Se queda en Libre; en Narrativa tampoco actúa ya. Lo que se pierde, en `docs/ux-debt.md`.
+- [x] Probado por Moisés sin el doble toque (23 dic 2026): aprobado.
+
+**Decisiones propias de esta tarea:**
+
+- **Paso a paso, no posición absoluta.** Cada evento calcula cuánto mover el punto para que lo que estaba bajo el dedo siga bajo el dedo, sobre el fotograma que hay en pantalla. El movimiento propio del preset no se descuenta: sigue encima.
+- **Un solo gesto para uno y dos dedos** (`useCinemaGesture` sustituye a `useCinemaPinch`): pasar de uno a dos sin salto exige una sola cuenta. El pellizco aprobado no cambia de escala ni de topes.
+- **Con dos dedos el zoom queda bajo los dedos**, como en Dibujar. Por eso un pellizco fuera del centro mueve también el encuadre.
+- **La capa agarrada se fija al posar el dedo** y vale para todo el gesto.
+- **Márgenes:** 10 px para dedo y lápiz, 4 px para ratón. **Tope:** se puede sacar el dibujo hasta dejar un décimo de pantalla. **Distancia mínima:** 250, el punto donde el render empieza a desvanecer una capa.
+- **Pixel art por píxeles enteros.** No estaba pedido así; salió de medir el temblor.
+- **Botón central en un preset:** se le quita al manejador viejo, que movía la vista de Dibujar sin que se viera (medido: 100 px de arrastre, 100 px de vista desplazada al volver a Dibujar). La v3.33.1 lo cortó también por su lado, en el reducer; las dos cosas conviven.
+- **Textos:** en los presets, el mismo aviso que en Plana, «Arrastra · pellizca para zoom», porque son los mismos gestos; en Libre, «Doble toque para encuadrar», como antes.
+- **Narrativa también pierde el doble toque.** No estaba pedido con esas palabras: allí dejaba un punto que la vista no usa, con «Centrar vista» apagado, y el punto aparecía al cambiar de preset.
+- **El doble toque de Libre se fijó antes de tocar nada:** los mismos 13 gestos que estaban fijados en Adelante y Arco, pasados a Libre con el código anterior; tras el cambio salen idénticos.
+
 ## Descubierto por el camino
 
 - **Una regla de deshacer puesta en el reducer cambia también los gestos que despachan `UNDO`.** El toque de dos dedos en «Plana» deshace cualquier paso y lo fija `tests/handlers.characterization.test.ts` (`flat/touch2/tap/undo`): la regla de Cine tuvo que ir en quien pulsa (flechas y teclado), no en el reducer.
@@ -261,11 +290,16 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **El servidor de desarrollo resuelve todos los `import()` que ve en un archivo**, también en los arneses: un arnés que quiera correr en `main` y en la rama no puede importar a la vista un módulo que en `main` no existe (`espacio.js` lo hace con `new Function`).
 - **Capa 0 es −0** en unidades de capa (0 × −150). No afecta al dibujo; solo a un test que compare con `Object.is`.
 
-- **En Libre, el pellizco y la rueda van al revés que en Dibujar y que en los presets** (ya pasaba; medido el 23 dic 2026): separar los dedos y girar la rueda hacia arriba ALEJAN la cámara, y con muy poco gesto se recorre toda la gama. No se ha tocado (Libre se queda como está). Anotado en `docs/ux-debt.md`.
+- **En Libre, el pellizco y la rueda van al revés que en Dibujar y que en los presets** (ya pasaba; medido el 23 dic 2026): separar los dedos y girar la rueda hacia arriba ALEJAN la cámara, y con muy poco gesto se recorre toda la gama. Corregido el sentido en la v3.34.0 (la escala no).
 - **En Narrativa el deslizador de Distancia se dejaba tocar y no hacía nada visible**: esa cámara se coloca descontando la distancia (`poseZAt`). Ahora queda atenuado.
 - **Un doble toque simulado que tarda más de 300 ms no es un doble toque.** Enviar cada toque y esperar la respuesta antes del siguiente daba 330 a 370 ms entre dedos, y la prueba «no encuadra» pasaba sin demostrar nada. Hay que mandarlos seguidos, sin esperar, y comprobar antes que con UN dedo sí encuadra.
 - **En la entrada táctil del navegador de pruebas, «soltar» con una lista de puntos suelta ESOS puntos**, no los que faltan: una prueba que quería levantar un dedo levantaba el otro y luego «aparecía» un dedo nuevo.
 - **Varios movimientos de dedo enviados en el mismo fotograma llegan como uno solo.** Una prueba de pellizco necesita una pausa entre pasos.
+- **Un arrastre a velocidad constante esconde el temblor del pixel art.** La rejilla redondea el retraso de un fotograma entre el punto y la cámara: a velocidad fija redondea siempre igual y no se ve nada; con una mano de verdad, que cambia de velocidad, salta un píxel adelante y atrás. Una prueba de arrastre que busque temblores mueve el dedo a velocidad variable, un paso por fotograma, desde dentro de la página.
+- **En el navegador de pruebas sin pantalla, `requestAnimationFrame` corre mucho más deprisa que los toques enviados desde fuera** (unos 250 por segundo): una medida «fotograma a fotograma» con toques externos ve escalones que no existen. El dedo se mueve desde dentro de la página.
+- **El botón central en un preset movía la vista de Dibujar a escondidas** (ya pasaba): al volver a Dibujar, el lienzo aparecía desplazado.
+- **El nombre accesible de «Exportar vídeo» no es exactamente ese texto:** un guion propio lo encuentra por su texto, no por su nombre exacto.
+- **El Chromium de Playwright no codifica vídeo; el Chrome instalado sí.** Para ver un vídeo exportado: `chromium.launch({ channel: 'chrome' })`, que arranca con un perfil vacío propio, y leer el primer fotograma que llega al codificador.
 
 ## Los fotogramas de una animación (v3.35.0, 23 dic 2026)
 

@@ -51,7 +51,7 @@ export function depthSpan(positions: LayerPositions, totalLayers: number): numbe
 	return positions && positions.length > 0 ? positions[positions.length - 1] + 1 : totalLayers;
 }
 
-type DepthView = Pick<AppState, 'mode' | 'cinematicType' | 'isAnimationMode' | 'isAnimationFlatZ'>;
+export type DepthView = Pick<AppState, 'mode' | 'cinematicType' | 'isAnimationMode' | 'isAnimationFlatZ'>;
 
 /** Whether the frames of an animation have no depth to stand in: with «Animación plana» on, and always in «Plana»,
  *  whose fog and DoF treat every frame alike so that they do not flicker on playback (renderLayerBody.ts). */

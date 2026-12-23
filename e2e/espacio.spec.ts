@@ -355,10 +355,13 @@ test('in Cine undo and redo cross only what is placed there, and «Centrar vista
 	await app.page.keyboard.press('Control+Shift+z');
 	expect(await positionOf(app, 2)).toBe(4);
 
-	// «Centrar vista» is off until a double tap frames a point.
+	// «Centrar vista» is off until a drag moves the framing.
 	const centre = app.button('Centrar vista');
 	await expect(centre).toHaveAttribute('aria-disabled', 'true');
-	await app.page.mouse.dblclick(700, 400);
+	await app.page.mouse.move(700, 400);
+	await app.page.mouse.down();
+	await app.page.mouse.move(760, 430, { steps: 6 });
+	await app.page.mouse.up();
 	await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
 	await centre.click();
 	await expect(centre).toHaveAttribute('aria-disabled', 'true');
