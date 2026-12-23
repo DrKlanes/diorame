@@ -10,6 +10,7 @@ import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { useLayerThumbs } from '../../../hooks/useLayerThumbs';
 import { usePaletteHeight } from '../../../hooks/usePaletteHeight';
 import { getAnimationFrames } from '../../../utils/animationFrames';
+import { useIsAnimationBarStacked } from '../../../hooks/useTopBarRoom';
 import { bandDrop, rightPanelInsets, LAYER_PILL } from '../../../utils/panelLayout';
 import { T, TYPE, SPACE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
@@ -26,7 +27,7 @@ export function FrameList() {
 	const { t } = useTranslation();
 	const isStandalone = useIsStandalone();
 	const pictures = useLayerThumbs();
-	const insets = rightPanelInsets(usePaletteHeight(true), isStandalone);
+	const insets = rightPanelInsets(usePaletteHeight(true), isStandalone, useIsAnimationBarStacked());
 	const { totalLayers } = state;
 	const frames = getAnimationFrames(state);
 	const isPlaying = state.isAnimationPlaying;

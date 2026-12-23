@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMatches } from './useIsCameraBarCompact';
 
 // How much room the top bar has. Measured: the bar needs 960 px with everything written out (DRAW, a touch
 // device with the «Diorama» button). 'narrow' (upright tablets, 801–960 px): the project name shrinks and «Diorama» is
@@ -17,4 +18,12 @@ export function useTopBarRoom(): TopBarRoom {
 		return () => queries.forEach(q => q.removeEventListener('change', handler));
 	}, []);
 	return room;
+}
+
+// 1360: with the animation controls written after the mode switch the bar needs 1350 px (DRAW).
+const STACKED = '(max-width: 1360px)';
+
+/** True when the animation controls go in a second row, under the bar, as CINEMA's camera bar does at the bottom. */
+export function useIsAnimationBarStacked(): boolean {
+	return useMatches(STACKED);
 }

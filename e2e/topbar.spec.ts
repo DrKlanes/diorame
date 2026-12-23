@@ -1,0 +1,29 @@
+import { test, expect } from './app';
+
+// With the animation on, the top bar has to fit: until v3.35.1 its controls pushed Exportar, the theme and their own
+// last buttons off the screen of a tablet.
+for (const [width, height] of [[768, 1024], [820, 1180], [1180, 820], [1366, 900]]) {
+	test.describe(`at ${width} × ${height}`, () => {
+		test.use({ viewport: { width, height } });
+
+		test('in animation mode every button of the top bar is on the screen, in Dibujar and in Cine', async ({ app }) => {
+			await app.startDrawing();
+			const exportButton = app.button(/^Exportar/).first();
+			const before = await exportButton.boundingBox();
+			await app.button('Modo animación').click();
+			if (width < 1360) expect(await exportButton.boundingBox(), 'Exportar does not move').toEqual(before);
+			for (const [mode, last] of [['Dibujar', 'Papel cebolla'], ['Cine', 'Animación plana (sin profundidad)']] as const) {
+				await app.button(mode).click();
+				for (const name of ['Fotograma anterior', 'Fotograma siguiente', last, 'Exportar', 'Modo oscuro']) {
+					// By where it is, and that it is what takes the pointer there: nothing covers it.
+					await expect.poll(() => app.page.getByRole('button', { name }).first().evaluate(el => {
+						const r = el.getBoundingClientRect();
+						return r.left >= 0 && r.right <= innerWidth && (el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) || (el as HTMLButtonElement).disabled);
+					}), `${mode}: ${name}`).toBe(true);
+				}
+			}
+			await exportButton.click();
+			await expect(app.page.getByText('Secuencia PNG').first()).toBeVisible();
+		});
+	});
+}
