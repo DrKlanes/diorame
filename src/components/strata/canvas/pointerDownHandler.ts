@@ -136,7 +136,9 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 		const camZ = state.camera.z;
 		const { worldX, worldY } = clientToWorld(e.clientX, e.clientY, rect, currentZoom, currentPan, FL, camZ, activeZ);
 
-		if (state.mode === 'cinematic') {
+		// The double click frames in Órbita alone: there it is the only way to say what the camera turns around. In the
+		// presets a drag moves the framing (hooks/useCinemaGesture.ts), and Storytelling never reads the point.
+		if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
 			const now = Date.now();
 			if (isDoubleClick(now, lastClickTimeRef.current, pointerX, pointerY, lastClickPosRef.current)) {
 				const { framed, framedZ } = frameCinemaPoint({ state, optics: drawnFrameRef.current, pointerX, pointerY, cx, cy });

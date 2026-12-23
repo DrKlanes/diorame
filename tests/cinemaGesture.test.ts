@@ -27,21 +27,18 @@ const rig = (patch: Partial<AppState> = {}, running = false) => {
 	let live: Live = startLive(cinema(patch), 0.9);
 	const framings: Framing[] = [];
 	const distances: number[] = [];
-	let disarmed = 0;
 	const gesture = createFramingGesture({
 		getState: () => live.state,
 		getOptics: () => opticsOf(live),
 		getSize: () => SIZE,
 		setFraming: framing => { framings.push(framing); live = { ...live, state: { ...live.state, pointOfInterest: framing } }; },
 		setDistance: offset => { distances.push(offset); live = { ...live, state: { ...live.state, viewZoomOffset: offset } }; },
-		disarmDoubleTap: () => { disarmed++; },
 	});
 	return {
 		gesture, framings, distances,
 		move: (points: { x: number; y: number }[]) => { gesture.move(points); if (running) live = advance(live); },
 		live: () => live,
 		state: () => live.state,
-		disarmed: () => disarmed,
 	};
 };
 // The scale the render gives the middle layer of the scene, the plane a preset without a point of interest looks at.
@@ -53,14 +50,13 @@ const middleScale = (r: ReturnType<typeof rig>) => {
 };
 
 describe('one finger drags the framing', () => {
-	it('a tap that trembles is a tap: nothing moves and the double tap is left alone', () => {
+	it('a tap that trembles is a tap: nothing moves', () => {
 		const r = rig();
 		r.gesture.set([{ x: 500, y: 300 }], SLOP);
 		for (const [dx, dy] of [[2, 1], [5, -3], [7, 6], [-4, 8], [0, 0]]) r.move([{ x: 500 + dx, y: 300 + dy }]);
 		r.gesture.set([], 0);
 		expect(r.framings).toEqual([]);
 		expect(r.distances).toEqual([]);
-		expect(r.disarmed()).toBe(0);
 		expect(r.gesture.isLive()).toBe(false);
 	});
 
@@ -84,12 +80,11 @@ describe('one finger drags the framing', () => {
 		expect(r.distances).toEqual([]);
 	});
 
-	it('starts without a jump and is never half of a double tap', () => {
+	it('starts without a jump', () => {
 		const r = rig();
 		r.gesture.set([{ x: 500, y: 300 }], SLOP);
 		r.move([{ x: 506, y: 300 }]);
 		r.move([{ x: 511, y: 300 }]);
-		expect(r.disarmed()).toBe(1);
 		expect(r.framings).toEqual([]);
 		r.move([{ x: 513, y: 300 }]);
 		expect(r.framings.length).toBe(1);
@@ -172,7 +167,6 @@ describe('two fingers drag and zoom at once', () => {
 		const r = rig({ shapes: [square(2)] });
 		const start = r.live();
 		r.gesture.set(fingers(100), SLOP);
-		expect(r.disarmed()).toBe(1);
 		for (let i = 1; i <= 30; i++) r.move(fingers(100, CENTRE.x + i * 12, CENTRE.y + i * 8));
 		expect(r.distances).toEqual([]);
 		const by = r.state().pointOfInterest!;
@@ -286,18 +280,6 @@ describe('two fingers drag and zoom at once', () => {
 		r.move(fingers(320));
 		expect(r.state().viewZoomOffset).toBeGreaterThan(held);
 		expect(r.state().viewZoomOffset - held).toBeLessThan(700);
-	});
-
-	it('two fingers are never half of a double tap; one finger that does not drag leaves it alone', () => {
-		const r = rig();
-		r.gesture.set([fingers(60)[0]], SLOP);
-		expect(r.disarmed()).toBe(0);
-		r.gesture.set(fingers(60), SLOP);
-		expect(r.disarmed()).toBe(1);
-		r.gesture.set([], 0);
-		r.gesture.set([fingers(60)[0]], SLOP);
-		r.gesture.set([], 0);
-		expect(r.disarmed()).toBe(1);
 	});
 
 	it('three fingers do nothing, and end what was under way', () => {

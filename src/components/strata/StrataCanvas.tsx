@@ -257,7 +257,7 @@ export const StrataCanvas = () => {
 	// Órbita's pose ↔ the project: hooks/useOrbitPose.ts
 	useOrbitPose(orbitRef, state.orbitView, state.mode === 'cinematic' && state.cinematicType === 'orbit', dispatch, containerRef);
 	useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, dispatch, MAX_PAN });
-	useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFrameRef, lastClickTimeRef, draggedFramingRef, setCursorOverride });
+	useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFrameRef, draggedFramingRef, setCursorOverride });
 
 	// The orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
 	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.

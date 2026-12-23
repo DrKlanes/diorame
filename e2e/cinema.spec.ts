@@ -25,7 +25,7 @@ test('the PNG of a drawing has the drawing in it', async ({ app }) => {
 test.describe('with fingers', () => {
 	test.use({ hasTouch: true });
 
-	test('in a Cine preset a pinch and the wheel move the distance of the camera, and two fingers are never a double tap', async ({ app }) => {
+	test('in a Cine preset a pinch and the wheel move the distance of the camera, and taps frame nothing', async ({ app }) => {
 		await app.open();
 		await app.button('Cargar escena de ejemplo').click();
 		await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
@@ -73,8 +73,8 @@ test.describe('with fingers', () => {
 		await touch('touchEnd', []);
 		expect(await distance()).toBe(held);
 
-		// Two fingers twice in a row are not a double tap: the framing stays as it was. Sent back to back, well inside
-		// the 300 ms of a double tap.
+		// Taps frame nothing in a preset. Two fingers twice in a row, sent back to back, well inside the 300 ms of a
+		// double tap: the framing stays as it was.
 		await centre.click();
 		await expect(centre).toHaveAttribute('aria-disabled', 'true');
 		const two = fingers(60);
@@ -84,9 +84,10 @@ test.describe('with fingers', () => {
 		await app.page.waitForTimeout(400);
 		await expect(centre).toHaveAttribute('aria-disabled', 'true');
 
-		// One finger twice still frames.
+		// Nor one finger twice: the double tap frames in Libre alone.
 		await Promise.all([touch('touchStart', [two[0]]), touch('touchEnd', []), touch('touchStart', [two[0]]), touch('touchEnd', [])]);
-		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		await app.page.waitForTimeout(400);
+		await expect(centre).toHaveAttribute('aria-disabled', 'true');
 
 		// The wheel: up is closer, down is farther.
 		const before = await distance();
@@ -150,7 +151,7 @@ test.describe('with fingers', () => {
 		expect(Math.abs(two.pointOfInterest!.y)).toBeLessThan(20);
 		expect(two.viewZoomOffset).toBe(start);
 
-		// A drag and, at once, a tap are not a double tap: the framing is the drag's.
+		// A drag and, at once, a tap: the framing is the drag's.
 		await centre.click();
 		await drag([{ x: 650, y: 410, id: 1 }], 60, 0, 4);
 		await Promise.all([touch('touchStart', [{ x: 710, y: 410, id: 1 }]), touch('touchEnd', [])]);
@@ -159,12 +160,19 @@ test.describe('with fingers', () => {
 		expect(dragged.x).toBeLessThan(-20);
 		expect(Math.abs(dragged.y)).toBeLessThan(5);
 
-		// The double tap still frames by itself, and the drag goes on from there.
+		// A double tap frames nothing in a preset. In Libre it still does, and back in the preset the drag goes on from
+		// that point, at its depth.
 		await centre.click();
-		await Promise.all([touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', []), touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', [])]);
+		const doubleTap = () => Promise.all([touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', []), touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', [])]);
+		await doubleTap();
+		await app.page.waitForTimeout(400);
+		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await app.button('Libre').click();
+		await doubleTap();
 		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
 		const tapped = (await app.save()).pointOfInterest!;
 		expect(tapped.x).toBeGreaterThan(30);
+		await app.button('Arco').click();
 		await drag([{ x: 650, y: 410, id: 1 }], 0, 120);
 		const fine = (await app.save()).pointOfInterest!;
 		expect(fine.y).toBeLessThan(tapped.y - 50);

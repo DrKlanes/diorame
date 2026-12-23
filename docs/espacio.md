@@ -240,13 +240,14 @@ Tarea aparte, en su rama, salida de `eef5f225`. Probada por Moisés el 23 dic 20
 - [x] Un dedo, Pencil o ratón (izquierdo o central, cursor de mano) desplazan la cámara en paralelo a la pantalla; el preset sigue.
 - [x] Dos dedos desplazan y acercan a la vez (sustituye a «dos dedos que viajan juntos no hacen nada»).
 - [x] La capa agarrada sigue al dedo; sin tinta debajo, el plano que mira el preset. Capas fijadas en 3D, quietas.
-- [x] Doble toque igual; el arrastre afina y no enseña la cruz. «Centrar vista» se enciende con solo arrastrar.
+- [x] El arrastre no enseña la cruz. «Centrar vista» se enciende con solo arrastrar.
 - [x] Sin dato nuevo: es el punto de interés en X e Y. Se guarda y sale en vídeo y Diorama.
 - [x] Tope, mínimo de distancia, cámara rotada, de uno a dos dedos sin salto, pixel art sin temblor.
 - [x] Narrativa no hace nada; Plana igual; Libre igual salvo el sentido de su pellizco y su rueda (commit aparte).
 - [x] Ayuda de «Centrar vista» y aviso de las primeras veces, en los dos idiomas.
 - [x] Probado por Moisés con la mano, en PC y en tableta (23 dic 2026).
-- [ ] **Abierto por Moisés al probarlo: ¿sobra el doble toque?** Ver `docs/ux-debt.md`. No se ha quitado.
+- [x] **El doble toque, fuera de los presets** (decisión de Moisés al probarlo, 23 dic 2026). Se queda en Libre; en Narrativa tampoco actúa ya. Lo que se pierde, en `docs/ux-debt.md`.
+- [ ] Probado por Moisés sin el doble toque.
 
 **Decisiones propias de esta tarea:**
 
@@ -257,7 +258,9 @@ Tarea aparte, en su rama, salida de `eef5f225`. Probada por Moisés el 23 dic 20
 - **Márgenes:** 10 px para dedo y lápiz, 4 px para ratón. **Tope:** se puede sacar el dibujo hasta dejar un décimo de pantalla. **Distancia mínima:** 250, el punto donde el render empieza a desvanecer una capa.
 - **Pixel art por píxeles enteros.** No estaba pedido así; salió de medir el temblor.
 - **Botón central en un preset:** se le quita al manejador viejo, que movía la vista de Dibujar sin que se viera (medido: 100 px de arrastre, 100 px de vista desplazada al volver a Dibujar).
-- **Textos:** «Arrastra para mover · doble toque para encuadrar». Vale también para Libre, donde un dedo ya movía.
+- **Textos:** en los presets, el mismo aviso que en Plana, «Arrastra · pellizca para zoom», porque son los mismos gestos; en Libre, «Doble toque para encuadrar», como antes.
+- **Narrativa también pierde el doble toque.** No estaba pedido con esas palabras: allí dejaba un punto que la vista no usa, con «Centrar vista» apagado, y el punto aparecía al cambiar de preset.
+- **El doble toque de Libre se fijó antes de tocar nada:** los mismos 13 gestos que estaban fijados en Adelante y Arco, pasados a Libre con el código anterior; tras el cambio salen idénticos.
 
 ## Descubierto por el camino
 

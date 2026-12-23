@@ -24,8 +24,6 @@ export type FramingGestureIO = {
 	getSize: () => ViewSize;
 	setFraming: (framing: Framing) => void;
 	setDistance: (offset: number) => void;
-	/** A drag, and two fingers, are never half of a double tap. */
-	disarmDoubleTap: () => void;
 };
 
 type Landed = { centre: ScreenPoint; spread: number; count: number; slop: number };
@@ -57,7 +55,6 @@ export const createFramingGesture = (io: FramingGestureIO) => {
 		/** The points on the canvas changed (one landed or lifted). `slop`: how far a point travels before it drags. */
 		set(points: readonly ScreenPoint[], slop: number) {
 			if (points.length === 0 || points.length > 2) { landed = null; live = null; return; }
-			if (points.length === 2) io.disarmDoubleTap();
 			const centre = centreOf(points), spread = spreadOf(points);
 			// Already under way: the gesture goes on from where the points are now, with nothing to make up for.
 			if (live) { live.prev = centre; live.pinch = pinchFrom(spread, live.offset); return; }
@@ -85,7 +82,6 @@ export const createFramingGesture = (io: FramingGestureIO) => {
 					pinch: pinchFrom(spread, state.viewZoomOffset),
 				};
 				landed = null;
-				io.disarmDoubleTap();
 				return;
 			}
 

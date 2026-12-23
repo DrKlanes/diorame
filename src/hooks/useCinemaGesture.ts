@@ -23,13 +23,12 @@ const MOUSE_SLOP = 4;
  * same way; the mouse, and a pen that sends no touches, come as pointer events. A pointer never counts while a touch
  * is down, so the Pencil is not taken twice.
  */
-export function useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFrameRef, lastClickTimeRef, draggedFramingRef, setCursorOverride }: {
+export function useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFrameRef, draggedFramingRef, setCursorOverride }: {
 	canvasRef: RefObject<HTMLCanvasElement>;
 	state: Pick<AppState, 'mode' | 'cinematicType'>;
 	stateRef: MutableRefObject<AppState>;
 	dispatch: Dispatch<Action>;
 	drawnFrameRef: MutableRefObject<DrawnFrameOptics | null>;
-	lastClickTimeRef: MutableRefObject<number>;
 	/** The point of interest a drag last wrote: StrataCanvas does not flash the framing marker for it. */
 	draggedFramingRef: MutableRefObject<Framing | null>;
 	setCursorOverride: (cursor: string | null) => void;
@@ -49,7 +48,6 @@ export function useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFr
 				dispatch({ type: 'SET_POINT_OF_INTEREST', payload: framing });
 			},
 			setDistance: offset => dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: offset }),
-			disarmDoubleTap: () => { lastClickTimeRef.current = 0; },
 		});
 		const at = (p: { clientX: number; clientY: number }): ScreenPoint => ({ x: p.clientX - rect.left, y: p.clientY - rect.top });
 

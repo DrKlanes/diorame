@@ -235,28 +235,17 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'orbit/mouse/pan-shift-alt', state: cinema('orbit'), steps: [p('down', 0, 0), p('move', 10, 5, { mx: 10, my: 5 }), p('move', 30, 5, { mx: 20, my: 0, shift: true }), p('move', 30, 400, { mx: 0, my: 395, shift: true }), p('move', 30, 380, { mx: 0, my: -20, alt: true }), p('up', 30, 380)] },
 	{ name: 'cinema/forward/touch-is-ignored', state: cinema('forward'), steps: [touch('start', [-50, 0], [50, 0]), touch('move', [-80, 40], [80, 40]), touch('end')] },
 
-	// CINEMA double click: framing point. DOUBLE_CLICK_DELAY = 300 ms, DOUBLE_CLICK_MAX_DISTANCE = 40 px
-	{ name: 'poi/double-click/hits-the-front-layer', state: cinema('arc'), setup: threeLayers, steps: [p('down', 60, 40), p('up', 60, 40), tick(120), p('down', 62, 41), p('up', 62, 41)] },
-	{ name: 'poi/double-click/hits-the-mid-layer', state: cinema('forward'), setup: threeLayers, steps: [p('down', -40, -20), p('up', -40, -20), tick(120), p('down', -40, -20), p('up', -40, -20)] },
-	{ name: 'poi/double-click/over-the-back-layer-only', state: cinema('forward'), setup: threeLayers, steps: [p('down', 200, -150), tick(120), p('down', 200, -150)] },
-	{ name: 'poi/double-click/nothing-under-it/mid-plane', state: cinema('forward'), setup: threeLayers, steps: [p('down', 420, -330), p('up', 420, -330), tick(120), p('down', 420, -330), p('up', 420, -330)] },
-	// Hidden AFTER the layers exist: ADD_LAYER shifts the indices of hiddenLayers, so a `state` patch would hide nothing here.
-	{ name: 'poi/double-click/hidden-layer-is-skipped', state: cinema('forward'), setup: [...threeLayers, { type: 'TOGGLE_LAYER_VISIBILITY', payload: 2 }], steps: [p('down', 60, 40), tick(100), p('down', 60, 40)] },
-	{ name: 'poi/double-click/empty-layers-around-the-content', state: cinema('forward'), setup: [{ type: 'ADD_LAYER' }, { type: 'ADD_LAYER' }, { type: 'ADD_LAYER' }, add(square('only', 1, -120, -90, 140, 110))], steps: [p('down', 30, 20), tick(100), p('down', 30, 20), tick(500), p('down', 420, -330), tick(100), p('down', 420, -330)] },
-	{ name: 'poi/double-click/299ms', state: cinema('forward'), setup: threeLayers, steps: [p('down', 60, 40), tick(299), p('down', 60, 40)] },
-	{ name: 'poi/double-click/300ms/re-arms', state: cinema('forward'), setup: threeLayers, steps: [p('down', 60, 40), tick(300), p('down', 60, 40), tick(100), p('down', 60, 40)] },
-	{ name: 'poi/double-click/40px-apart', state: cinema('forward'), setup: threeLayers, steps: [p('down', 60, 40), tick(100), p('down', 100, 40)] },
-	{ name: 'poi/double-click/40.01px-apart/re-arms-on-the-second', state: cinema('forward'), setup: threeLayers, steps: [p('down', 60, 40), tick(100), p('down', 100.01, 40), tick(100), p('down', 100.01, 40)] },
-	{ name: 'poi/double-click/drawn-frame-optics/arc-pivot', state: cinema('arc'), setup: threeLayers, steps: [ref('drawnFrameRef', OPTICS), p('down', 60, 40), tick(100), p('down', 60, 40)] },
+	// CINEMA double click: the framing point, in Órbita alone. DOUBLE_CLICK_DELAY = 300 ms, DOUBLE_CLICK_MAX_DISTANCE = 40 px.
+	// In the presets and in Storytelling it is two clicks: nothing is framed and nothing is armed.
+	{ name: 'cinema/arc/double-click-is-ignored', state: cinema('arc'), setup: threeLayers, steps: [p('down', 60, 40), p('up', 60, 40), tick(120), p('down', 62, 41), p('up', 62, 41)] },
+	{ name: 'cinema/forward/double-click-is-ignored', state: cinema('forward'), setup: threeLayers, steps: [p('down', -40, -20), p('up', -40, -20), tick(120), p('down', -40, -20), p('up', -40, -20)] },
+	{ name: 'cinema/storytelling/double-click-is-ignored', state: cinema('storytelling'), setup: threeLayers, steps: [p('down', -40, -20), p('up', -40, -20), tick(120), p('down', -40, -20), p('up', -40, -20)] },
 	{ name: 'poi/double-click/drawn-frame-optics/orbit-pivot', state: cinema('orbit'), setup: threeLayers, steps: [ref('drawnFrameRef', { ...OPTICS, cinematicType: 'orbit' }), p('down', 60, 40), p('up', 60, 40), tick(100), p('down', 60, 40), p('up', 60, 40)] },
-	{ name: 'poi/double-click/lens-distortion', state: cinema('forward', { postProcessingEnabled: { grain: false, vignette: false, distortion: true, dof: false, wiggle: false, chromaticAberration: false, fog: false, particles: false, glow: false, riso: false, pixelArt: false, grunge: false, superRiso: false } }), setup: threeLayers, steps: [p('down', 110, 80), tick(100), p('down', 110, 80)] },
-	{ name: 'poi/double-click/layer-spacing-2', state: cinema('forward', { layerSpacingFactor: 2 }), setup: threeLayers, steps: [p('down', -200, 150), tick(100), p('down', -200, 150)] },
-	{ name: 'poi/double-click/empty-scene', state: cinema('forward'), steps: [p('down', 60, 40), tick(100), p('down', 60, 40)] },
-	// The same double clicks in Libre (orbit). Frozen with the handlers of the commit before the presets stopped framing by one.
 	{ name: 'poi/orbit/double-click/hits-the-front-layer', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 60, 40), p('up', 60, 40), tick(120), p('down', 62, 41), p('up', 62, 41)] },
 	{ name: 'poi/orbit/double-click/hits-the-mid-layer', state: cinema('orbit'), setup: threeLayers, steps: [p('down', -40, -20), p('up', -40, -20), tick(120), p('down', -40, -20), p('up', -40, -20)] },
 	{ name: 'poi/orbit/double-click/over-the-back-layer-only', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 200, -150), tick(120), p('down', 200, -150)] },
 	{ name: 'poi/orbit/double-click/nothing-under-it/mid-plane', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 420, -330), p('up', 420, -330), tick(120), p('down', 420, -330), p('up', 420, -330)] },
+	// Hidden AFTER the layers exist: ADD_LAYER shifts the indices of hiddenLayers, so a `state` patch would hide nothing here.
 	{ name: 'poi/orbit/double-click/hidden-layer-is-skipped', state: cinema('orbit'), setup: [...threeLayers, { type: 'TOGGLE_LAYER_VISIBILITY', payload: 2 }], steps: [p('down', 60, 40), tick(100), p('down', 60, 40)] },
 	{ name: 'poi/orbit/double-click/empty-layers-around-the-content', state: cinema('orbit'), setup: [{ type: 'ADD_LAYER' }, { type: 'ADD_LAYER' }, { type: 'ADD_LAYER' }, add(square('only', 1, -120, -90, 140, 110))], steps: [p('down', 30, 20), tick(100), p('down', 30, 20), tick(500), p('down', 420, -330), tick(100), p('down', 420, -330)] },
 	{ name: 'poi/orbit/double-click/299ms', state: cinema('orbit'), setup: threeLayers, steps: [p('down', 60, 40), tick(299), p('down', 60, 40)] },
