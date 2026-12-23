@@ -1,4 +1,4 @@
-import { test, expect } from './app';
+import { test, expect, type App } from './app';
 
 test('work left unsaved is offered on the next visit', async ({ app }) => {
 	await app.startDrawing();
@@ -20,16 +20,17 @@ test('work left unsaved is offered on the next visit', async ({ app }) => {
 	expect((await app.save('recuperado')).shapes).toHaveLength(1);
 });
 
-// v3.32.12: the file was written with one stroke, the app called itself saved, and the second one was lost on closing.
-test('a stroke drawn while the file is being written is not taken as saved', async ({ app }) => {
-	// A disk that takes 1.5 s to write. Not a real file handle: with one, the browser of the CI closed itself on the reload.
-	await app.page.addInitScript(() => {
+/** A disk that takes `delays[n]` ms for its write number n. Not a real file handle: with one, the browser of the CI closed itself on the reload. */
+async function slowDisk(app: App, delays: number[]) {
+	await app.page.addInitScript(delays => {
+		let writes = 0;
 		const handle = {
 			kind: 'file', name: 'lento.dior',
 			queryPermission: async () => 'granted', requestPermission: async () => 'granted', isSameEntry: async () => true,
 			getFile: async () => new File([sessionStorage.getItem('lento.dior') ?? ''], 'lento.dior'),
 			createWritable: async () => {
-				await new Promise(resolve => { setTimeout(resolve, 1500); });
+				const delay = delays[Math.min(writes++, delays.length - 1)];
+				await new Promise(resolve => { setTimeout(resolve, delay); });
 				let text = '';
 				return {
 					write: async (data: BodyInit) => { text += await new Response(data).text(); },
@@ -39,14 +40,18 @@ test('a stroke drawn while the file is being written is not taken as saved', asy
 			},
 		};
 		Object.assign(window, { showOpenFilePicker: async () => [handle], showSaveFilePicker: async () => handle });
-	});
+	}, delays);
+	return () => app.page.evaluate(() => JSON.parse(sessionStorage.getItem('lento.dior') ?? '{"shapes":[]}').shapes.length as number);
+}
+
+// The file was written with one stroke, the app called itself saved, and the second one was lost on closing.
+test('a stroke drawn while the file is being written is not taken as saved', async ({ app }) => {
+	const strokesInFile = await slowDisk(app, [1500]);
 	await app.startDrawing();
 	await app.stroke([500, 350], [800, 380]);
 	await app.page.keyboard.press('Control+s');
 	await app.nameIt('lento');
 	await app.stroke([500, 500], [800, 470]);
-
-	const strokesInFile = () => app.page.evaluate(() => JSON.parse(sessionStorage.getItem('lento.dior') ?? '{"shapes":[]}').shapes.length);
 	await expect.poll(strokesInFile, { timeout: 15_000 }).toBe(1);
 
 	await app.page.waitForTimeout(3000); // past the next autosave
@@ -54,4 +59,22 @@ test('a stroke drawn while the file is being written is not taken as saved', asy
 	await app.button('Continuar trabajo anterior').click();
 	await app.page.keyboard.press('Control+s');
 	await expect.poll(strokesInFile, { timeout: 15_000 }).toBe(2);
+});
+
+// Both were written at once, and the older one, slower, landed on top of the newer.
+test('saving again while a slow save is under way leaves the last drawing in the file', async ({ app }) => {
+	const strokesInFile = await slowDisk(app, [0, 2500, 0]);
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await app.page.keyboard.press('Control+s');
+	await app.nameIt('lento');
+	await expect.poll(strokesInFile).toBe(1);
+
+	await app.stroke([500, 500], [800, 470]);
+	await app.page.keyboard.press('Control+s');
+	await app.page.waitForTimeout(500);
+	await app.stroke([500, 600], [800, 570]);
+	await app.page.keyboard.press('Control+s');
+	await app.page.waitForTimeout(4000); // both writes over
+	expect(await strokesInFile()).toBe(3);
 });

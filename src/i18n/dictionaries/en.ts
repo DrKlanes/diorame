@@ -236,6 +236,7 @@ export const en: Dictionary = {
 	'fx.texture.grain.tooltip': 'Grain',
 	'fx.texture.grunge.label': 'Grunge',
 	'fx.texture.grunge.tooltip': 'Grunge',
+	'fx.texture.grunge.loading': 'Downloading the Grunge texture…',
 	'fx.texture.riso.label': 'Riso',
 	'fx.texture.riso.tooltip': 'Riso',
 
@@ -1086,6 +1087,10 @@ export const en: Dictionary = {
 	'toast.save.errorTitle': 'Failed to save',
 	'toast.autosave.failedTitle': 'Autosave is not working',
 	'toast.autosave.failedDesc': 'Save your drawing to a file so you don’t lose your changes',
+	'toast.grunge.failedTitle': 'Grunge could not be downloaded',
+	'toast.grunge.failedDesc': 'Check your connection. It will try again by itself.',
+	'toast.export.grungeMissingTitle': 'Export canceled',
+	'toast.export.grungeMissingDesc': 'The Grunge texture is missing and the file would come out without the effect. Check your connection.',
 	'toast.superRiso.opening': 'Opening in Super Riso Lab…',
 	'toast.superRiso.openingDesc': 'Your scene opens in another tab',
 	'toast.superRiso.opened': 'Opened in Super Riso',

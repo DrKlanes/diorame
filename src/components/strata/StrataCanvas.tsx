@@ -15,7 +15,6 @@ import { createParticles } from './canvas/renderParticles';
 import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
 import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
 import paperTexture from '../../assets/texture-paper.webp';
-import grungeTexture from '../../assets/texture-grunge.png';
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
 import { toast } from 'sonner';
@@ -41,6 +40,8 @@ import type { DrawnFrameOptics, RenderContext, TransformRefState } from './canva
 import { renderFrame } from './canvas/renderPipeline';
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './canvas/cinematicCamera';
+import { useGrungeTexture } from '../../hooks/useGrungeTexture';
+import { whenGrungeReady } from './canvas/grungeTexture';
 import { useFormatGate } from '../../hooks/useFormatGate';
 import { createGateBackdrop, GATE_VEIL } from './canvas/gateBackdrop';
 import { flatExportState } from '../../utils/formatGate';
@@ -49,7 +50,7 @@ import { T } from '../../design-system';
 export const StrataCanvas = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const containerRef = useRef<HTMLDivElement>(null);
-	// Outside the 3D Formato gate: the scene without FX, veiled (v3.29.17, canvas/gateBackdrop.ts).
+	// Outside the 3D Formato gate: the scene without FX, veiled (canvas/gateBackdrop.ts).
 	const backdropRef = useRef<HTMLCanvasElement>(null);
 	const canvasRectRef = useRef<DOMRect | null>(null);
 	const { state, dispatch } = useStrataLive();
@@ -115,7 +116,6 @@ export const StrataCanvas = () => {
 	const paperImgRef = useRef<HTMLImageElement | null>(null);
 	const risoGrainRef = useRef<HTMLCanvasElement | null>(null);
 	const grungeImgRef = useRef<HTMLImageElement | null>(null);
-	const grungeAskedRef = useRef(false);
 
 	// Shared Canvas Buffers (Reused to avoid GC thrashing)
 	const offscreenCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -234,7 +234,6 @@ export const StrataCanvas = () => {
 	// Its preventDefault blocks Safari's compatibility mouse events and native gestures.
 	// It does NOT block pointer events on iPad: the Pencil stroke starts in React's
 	// onPointerDown. useAutoSave relies on the canvas cancelling touchstart (REFERENCE.md §10).
-	// v3.26.69: removed the native pointerdown re-dispatch, a no-op since the baseline (H12).
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) return;
@@ -254,7 +253,7 @@ export const StrataCanvas = () => {
 	useOrbitPose(orbitRef, state.orbitView, state.mode === 'cinematic' && state.cinematicType === 'orbit', dispatch, containerRef);
 	useCanvasWheelZoom({ canvasRef, state, dispatch, MAX_PAN });
 
-	// v3.30.11: the orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
+	// The orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
 	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.
 
 	const sceneLabel = state.moveAllLayers ? t('viewport.allLayers', { n: state.totalLayers }) : undefined;
@@ -276,7 +275,7 @@ export const StrataCanvas = () => {
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- moveBox(state) reads these fields; hidden and locked layers count only with «Todas las capas»
 	}, [state.shapes, state.currentLayerIndex, state.tool, state.mode, sceneLabel, state.moveAllLayers && state.hiddenLayers, state.moveAllLayers && state.locked3DLayers]);
 
-	// Initialize Particles (createParticles, fixed seed, v3.28.5)
+	// Initialize Particles (createParticles, fixed seed)
 	useEffect(() => {
 		particlesRef.current = createParticles(PARTICLE_COUNT);
 	}, []);
@@ -365,17 +364,7 @@ export const StrataCanvas = () => {
 		return () => observer.disconnect();
 	}, []);
 
-	// Grunge texture: asked for the first time the project has the effect on, never at start-up (it weighs 13 MB).
-	// A failed download is asked for again the next time the effect is turned on.
-	useEffect(() => {
-		if (!state.postProcessingEnabled.grunge || grungeAskedRef.current) return;
-		grungeAskedRef.current = true;
-		const img = new Image();
-		img.crossOrigin = "Anonymous";
-		img.onload = () => { grungeImgRef.current = img; };
-		img.onerror = () => { grungeAskedRef.current = false; };
-		img.src = grungeTexture;
-	}, [state.postProcessingEnabled.grunge]);
+	const grungeMissedByExport = useGrungeTexture(state, grungeImgRef);
 
 	const getActiveZ = (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP;
 
@@ -402,12 +391,12 @@ export const StrataCanvas = () => {
 		const onFinish = () => dispatch({ type: 'FINISH_EXPORT' });
 		// Super Riso failed while rendering the frames: no file without the effect; the notice is SuperRisoHealth's.
 		const missedSuperRiso = watchSuperRisoExport();
-		// The frames render with the FX of this click, not with those of after the wait below (v3.28.4, exportWait.ts).
+		// The frames render with the FX of this click, not with those of after the wait below (exportWait.ts).
 		// Plana with its own camera: every export sees what the camera shows in the frame as the frame itself.
 		const exportState = () => flatExportState(fxAtClick(stateRef.current, state));
 
-		// The three exports that render frames, and the video of the live canvas, wait for Super Riso when it is
-		// still compiling, without blocking (superRiso/exportWait.ts, v3.27.4); otherwise they run here and now, as before.
+		// The exports that render frames, and the video of the live canvas, wait for the grunge texture (canvas/grungeTexture.ts) and
+		// for Super Riso while it compiles (superRiso/exportWait.ts), without blocking; otherwise they run here and now.
 		const png = () => {
 			// Snapshot all inputs so HQ can re-render the scene at 2× off the live RAF.
 			// (device quality ignores these and upscales the live canvas bitmap.)
@@ -419,7 +408,7 @@ export const StrataCanvas = () => {
 			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
 		};
 		if (state.exportRequest === 'timelapse') {
-			// Same snapshot as the PNG; the video is rendered off the live loop (canvas/timelapseExport.ts, v3.25.19).
+			// Same snapshot as the PNG; the video is rendered off the live loop (canvas/timelapseExport.ts).
 			exportAsTimelapse({
 				state: stateRef.current,
 				...sceneInputs(canvas),
@@ -473,7 +462,7 @@ export const StrataCanvas = () => {
 			);
 		};
 		const video = () => {
-			// CINEMA video rendered frame by frame (v3.29.9, canvas/cinemaVideo.ts): the snapshot of the GIF, plus the live
+			// CINEMA video rendered frame by frame (canvas/cinemaVideo.ts): the snapshot of the GIF, plus the live
 			// camera's clock and orbit, only read, for a clip that starts where the view is now.
 			exportAsCinemaVideo({
 				state: exportState(),
@@ -486,7 +475,12 @@ export const StrataCanvas = () => {
 			}, state.projectName, onFinish, t, missedSuperRiso);
 		};
 		const framed = state.exportRequest === 'png' ? png : state.exportRequest === 'png-sequence' ? pngSequence : state.exportRequest === 'gif' ? gif : state.exportRequest === 'mp4' ? mp4 : state.exportRequest === 'video' ? video : null;
-		if (framed) return whenSuperRisoExportReady(stateRef.current, framed, onFinish);
+		if (!framed) return;
+		let stopSuperRisoWait = () => {};
+		const stopGrungeWait = whenGrungeReady(stateRef.current,
+			() => { stopSuperRisoWait = whenSuperRisoExportReady(stateRef.current, framed, onFinish); },
+			onFinish, () => { grungeMissedByExport(); onFinish(); });
+		return () => { stopGrungeWait(); stopSuperRisoWait(); };
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- an export photographs the state it was asked with; it does not start again when anything else changes
 	}, [state.exportRequest, dispatch, state.shapes, state.projectName, t]);
 
@@ -501,7 +495,7 @@ export const StrataCanvas = () => {
 		};
 	}), [sceneInputs]);
 
-	// «Grabar toma» of Órbita (v3.31.0, canvas/orbitTake.ts): reads the live orbit and state each frame, never writes them.
+	// «Grabar toma» of Órbita (canvas/orbitTake.ts): reads the live orbit and state each frame, never writes them.
 	useEffect(() => registerOrbitTakeSource(() => ({ orbit: orbitRef.current, state: stateRef.current })), []);
 
 	// --- Event Handlers ---
@@ -595,7 +589,7 @@ export const StrataCanvas = () => {
 	// KEYBOARD-ONLY: this does nothing for the touch/pen gesture that provoked writing
 	// isDragEngaged in the first place — a tablet user with no physical keyboard has no
 	// way to reach Escape. The tablet-side equivalent isn't a cancel gesture; it's that
-	// v3.17.4's dead-zone already keeps an accidental touch from ever engaging the drag,
+	// the dead-zone already keeps an accidental touch from ever engaging the drag,
 	// so there is usually nothing here left to cancel. A deliberate touch-drag the user
 	// wants to abort mid-gesture is not covered by either fix — not addressed here.
 	useEffect(() => {
@@ -635,7 +629,7 @@ export const StrataCanvas = () => {
 			});
 		};
 
-		// Idle-skip (v3.25.10, canvas/idleGuard.ts): DRAW repaints only when something changed in the last ~500 ms.
+		// Idle-skip (canvas/idleGuard.ts): DRAW repaints only when something changed in the last ~500 ms.
 		const idle = createIdleGuard();
 		const backdrop = createGateBackdrop();
 

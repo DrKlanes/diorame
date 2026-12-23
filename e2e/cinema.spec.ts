@@ -1,4 +1,4 @@
-import { test, expect, contentOf } from './app';
+import { test, expect, contentOf, lookAt } from './app';
 
 test('the example scene plays in Cine: the camera moves on its own', async ({ app }) => {
 	await app.open();
@@ -18,15 +18,5 @@ test('the PNG of a drawing has the drawing in it', async ({ app }) => {
 	const download = app.page.waitForEvent('download');
 	await app.page.getByText('Exportar PNG').click();
 	const png = await contentOf(await download);
-	const colours = await app.page.evaluate(async bytes => {
-		const image = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }));
-		const canvas = new OffscreenCanvas(image.width, image.height);
-		const ctx = canvas.getContext('2d')!;
-		ctx.drawImage(image, 0, 0);
-		const { data } = ctx.getImageData(0, 0, image.width, image.height);
-		const seen = new Set<number>();
-		for (let i = 0; i < data.length; i += 4) seen.add(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
-		return seen.size;
-	}, [...png]);
-	expect(colours).toBeGreaterThan(1);
+	expect((await lookAt(app.page, png)).colours).toBeGreaterThan(1);
 });

@@ -6,7 +6,7 @@ export { expect };
 
 type Point = [x: number, y: number];
 type SavedShape = { type: string; zIndex: number; points: unknown[] };
-type Dior = { projectName: string; totalLayers: number; shapes: SavedShape[] };
+type Dior = { projectName: string; totalLayers: number; shapes: SavedShape[]; postProcessing: object; postProcessingEnabled: Record<string, boolean> };
 
 export class App {
 	readonly errors: string[] = [];
@@ -82,6 +82,24 @@ export class App {
 			return seen.size;
 		});
 	}
+}
+
+/** A PNG as a person sees it: how many colours it has, and how rough it is (mean step between neighbouring pixels, 0 to 255). */
+export function lookAt(page: Page, png: Buffer): Promise<{ colours: number; roughness: number }> {
+	return page.evaluate(async base64 => {
+		const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+		const canvas = new OffscreenCanvas(image.width, image.height);
+		const ctx = canvas.getContext('2d')!;
+		ctx.drawImage(image, 0, 0);
+		const { data } = ctx.getImageData(0, 0, image.width, image.height);
+		const seen = new Set<number>();
+		let steps = 0;
+		for (let i = 0; i < data.length; i += 4) {
+			seen.add(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
+			if (i >= 4) steps += Math.abs(data[i + 1] - data[i - 3]);
+		}
+		return { colours: seen.size, roughness: steps / (data.length / 4) };
+	}, png.toString('base64'));
 }
 
 export async function contentOf(download: Download): Promise<Buffer> {

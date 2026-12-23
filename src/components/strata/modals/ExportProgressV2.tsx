@@ -4,6 +4,7 @@ import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import type { ExportType } from '../../../types/strataTypes';
+import { subscribeGrunge, isExportWaitingForGrunge, cancelGrungeWait } from '../canvas/grungeTexture';
 import { subscribeSuperRisoExportWait, isSuperRisoExportWaiting, cancelSuperRisoExportWait } from '../canvas/superRiso/exportWait';
 
 // labelKey resolves to translated string via t() at render time.
@@ -29,9 +30,12 @@ interface ExportProgressV2Props {
 export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Props) {
 	const { t } = useTranslation();
 	const [progress, setProgress] = useState(0);
-	// v3.27.4: Super Riso is still compiling for this export (superRiso/exportWait.ts). The export has not started: the banner
-	// says what it waits for, shows no figure, and offers Cancel (a visible button: on a tablet there is no Esc).
-	const waiting = useSyncExternalStore(subscribeSuperRisoExportWait, isSuperRisoExportWaiting);
+	// The export has not started: Super Riso is still compiling (superRiso/exportWait.ts) or the grunge texture is on its way
+	// (canvas/grungeTexture.ts). The banner says what it waits for, shows no figure, and offers Cancel (a visible button: on a
+	// tablet there is no Esc).
+	const waitingSuperRiso = useSyncExternalStore(subscribeSuperRisoExportWait, isSuperRisoExportWaiting);
+	const waitingGrunge = useSyncExternalStore(subscribeGrunge, isExportWaitingForGrunge);
+	const waiting = waitingSuperRiso || waitingGrunge;
 
 	useEffect(() => {
 		if (!open || waiting) {
@@ -45,7 +49,7 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 	}, [open, waiting]);
 
 	const { icon, labelKey } = EXPORT_CONFIG[exportType];
-	const label      = t(waiting ? 'modal.export.superRisoWait' : labelKey);
+	const label      = t(waitingGrunge ? 'fx.texture.grunge.loading' : waiting ? 'modal.export.superRisoWait' : labelKey);
 	const muted      = dk(dark, T.muted,  T.textDarkMuted) as string;
 	const labelColor = dk(dark, T.dark,   T.textDark)      as string;
 	const trackColor = dk(dark, T.border, T.borderDark)    as string;
@@ -115,7 +119,7 @@ export function ExportProgressV2({ open, exportType, dark }: ExportProgressV2Pro
 			</DiModal.Body>
 			{waiting && (
 				<DiModal.Footer>
-					<DiModal.SecondaryAction onClick={cancelSuperRisoExportWait}>
+					<DiModal.SecondaryAction onClick={waitingGrunge ? cancelGrungeWait : cancelSuperRisoExportWait}>
 						{t('modal.timelapse.cancel')}
 					</DiModal.SecondaryAction>
 				</DiModal.Footer>

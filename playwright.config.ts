@@ -1,5 +1,5 @@
 // End-to-end tests: they open the BUILT app in a real browser and use it as a person would (e2e/). `npm run build` first,
-// then `npm run e2e`. They run in CI on every pull request and push (.github/workflows/checks.yml).
+// then `npm run e2e`. They run in CI on every pull request and before every deploy (.github/workflows/checks.yml).
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;

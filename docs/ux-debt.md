@@ -1299,7 +1299,11 @@ el changelog (REFERENCE.md, Apéndice C) y en la historia de git. Sin agenda.
 - **Progreso real de las exportaciones.** `modals/ExportProgressV2.tsx` sigue pintando una curva asintótica simulada; solo el
   timelapse tiene progreso real.
 - **Cancelar una exportación en curso.** Solo el timelapse tiene «Cancelar».
-- **`StrataCanvas.tsx` por encima de 400 líneas** (849). Los handlers ya salieron (v3.26.53–3.26.65); la deuda está anotada en
-  CLAUDE.md, regla dorada 2.
+- **`StrataCanvas.tsx` por encima de 400 líneas** (~790). Los handlers ya salieron (v3.26.53–3.26.65) y `renderFrame` está partido
+  (v3.32.15). Queda dentro el efecto de exportación (~100 líneas, zona normal: es lo siguiente que puede salir), los efectos de
+  carga y el bucle RAF (núcleo, solo con GO). Aplazado a propósito el 23 dic 2026. CLAUDE.md, regla dorada 2.
+- **Comentarios en dos idiomas.** La mayoría está en inglés; unos 30 archivos de `src/` y parte de los de configuración los tienen
+  en español. No afecta a la app. Aplazado el 23 dic 2026: se unifica en inglés en una tanda solo de comentarios, comprobando como
+  en v3.32.14 y v3.32.16 que el código sin comentarios queda idéntico. Lo nuevo, en inglés.
 - **Tipo `Layer` unificado** (riesgo medio): no existe en `types/strataTypes.ts`.
 - **Lanzamiento en Instagram / X** (no técnico): cuando haya 3–5 piezas de muestra. Sin confirmar si sigue en pie.

@@ -66,7 +66,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 			// === EVERY MODE ===
 			if (cmd && !shift && e.key.toLowerCase() === 's') {
 				e.preventDefault();
-				handleSaveProject();
+				if (!e.repeat) handleSaveProject();
 				return;
 			}
 			// Save as: only where a dialog exists (Chromium desktop); elsewhere every save is already a download.
@@ -124,7 +124,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				}
 				if (e.key === '[') { dispatch({ type: 'PREV_LAYER' }); return; }
 				if (e.key === ']') { dispatch({ type: 'NEXT_LAYER' }); return; }
-				// ' ' is NOT handled here since v3.17.15. It became hold-to-pan /
+				// ' ' is NOT handled here. It is hold-to-pan /
 				// tap-to-reset, which needs the pan refs (isPanningRef, gestureRef,
 				// isDrawingRef) and a keyup — all of which live in StrataCanvas, a
 				// sibling of this hook's host. One owner, not two.
