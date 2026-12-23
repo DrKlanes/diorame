@@ -15,7 +15,7 @@ export const CINEMA_VIEW_DEFAULTS: {
 };
 
 // The lens slider of CINEMA, in mm.
-export const FOCAL_MM_RANGE = { min: 24, max: 800 } as const;
+export const FOCAL_MM_RANGE = { min: 24, max: 600 } as const;
 
 // The lens (mm and focalLength units) up to which the camera's distance keeps its first range, and fog and DoF read
 // the lens as it is. It was the slider's limit until v3.33.3: below it nothing changes.

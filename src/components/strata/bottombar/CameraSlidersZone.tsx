@@ -6,7 +6,7 @@ import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { isFlatView } from '../../../utils/flatView';
-import { distanceRange, mmToSlider, sliderToMm } from '../../../utils/cinemaLens';
+import { distanceRange, LENS_SLIDER_STEPS, mmToSlider, sliderToMm } from '../../../utils/cinemaLens';
 import { distanceIsSeen } from '../canvas/cinemaDistance';
 
 interface CameraSlidersZoneProps { dark: boolean; }
@@ -46,7 +46,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 					formattedValue={`${focalMm}mm`}
 					sliderValue={mmToSlider(focalMm)}
 					onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(sliderToMm(v)) })}
-					min={0} max={100} step={1}
+					min={0} max={LENS_SLIDER_STEPS} step={1}
 					dark={dark} iconColor={iconColor}
 				/>
 			</div>

@@ -1,6 +1,6 @@
 import { test, expect, contentOf, lookAt } from './app';
 
-test('the lens of Cine reaches 800 mm, the camera backs off as far as it asks, and the file brings both back', async ({ app }) => {
+test('the lens of Cine reaches 600 mm, the camera backs off as far as it asks, and the file brings both back', async ({ app }) => {
 	await app.open();
 	await app.button('Cargar escena de ejemplo').click();
 	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
@@ -11,15 +11,15 @@ test('the lens of Cine reaches 800 mm, the camera backs off as far as it asks, a
 
 	await expect(distance).toHaveAttribute('min', '-5000');
 	await lens.press('End');
-	await expect(lens).toHaveAttribute('aria-valuetext', '800mm');
-	await expect(distance).toHaveAttribute('min', '-13333');
+	await expect(lens).toHaveAttribute('aria-valuetext', '600mm');
+	await expect(distance).toHaveAttribute('min', '-10000');
 	await distance.press('Home');
-	await expect.poll(async () => Number(await distance.inputValue())).toBeLessThan(-13000);
+	await expect.poll(async () => Number(await distance.inputValue())).toBeLessThan(-9900);
 	expect(await app.colours()).toBeGreaterThan(4);
 
 	const saved = await app.save() as unknown as { focalLength: number; viewZoomOffset: number };
-	expect(saved.focalLength).toBe(12800);
-	expect(saved.viewZoomOffset).toBeLessThan(-13000);
+	expect(saved.focalLength).toBe(9600);
+	expect(saved.viewZoomOffset).toBeLessThan(-9900);
 
 	// The picture that leaves the app has the scene in it.
 	await app.button('Exportar').click();
@@ -32,8 +32,8 @@ test('the lens of Cine reaches 800 mm, the camera backs off as far as it asks, a
 	await app.open();
 	await app.openFile('tele.dior', saved);
 	if (await app.button('Cine').isVisible()) await app.button('Cine').click();
-	await expect(lens).toHaveAttribute('aria-valuetext', '800mm');
-	await expect.poll(async () => Number(await distance.inputValue())).toBeLessThan(-13000);
+	await expect(lens).toHaveAttribute('aria-valuetext', '600mm');
+	await expect.poll(async () => Number(await distance.inputValue())).toBeLessThan(-9900);
 	await lens.press('Home');
 	await expect(lens).toHaveAttribute('aria-valuetext', '24mm');
 	expect(Number(await distance.inputValue())).toBe(-5000);

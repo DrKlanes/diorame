@@ -1,4 +1,4 @@
-// The long lenses of CINEMA (300 to 800 mm): how far the camera travels with them, and the lens fog and DoF read. Pure.
+// The long lenses of CINEMA (300 to 600 mm): how far the camera travels with them, and the lens fog and DoF read. Pure.
 import { FOCAL_MM_RANGE, LONG_LENS_FL, VIEW_ZOOM_RANGE } from '../constants/cinemaView';
 
 /** How many times farther the camera has to travel with this lens to change the framing as much as at 300 mm. */
@@ -17,7 +17,7 @@ export const clampDistance = (offset: number, focalLength: number): number => {
 
 /**
  * The lens for fog and DoF. Both grow with the focal length, and past 300 mm they would swallow the scene (half fog at
- * 800 mm covers more than 90 % of it): from there they stay as at 300. The Zoom preset sweeps the lens by itself up to
+ * 600 mm turns it almost white): from there they stay as at 300. The Zoom preset sweeps the lens by itself up to
  * 2500 mm and keeps its look.
  */
 export const effectsFocalLength = (focalLength: number, cinematicType: string): number =>
@@ -32,8 +32,11 @@ export const fogDepth = (focalLength: number, cinematicType: string, layerDepth:
 
 const LOG_SPAN = Math.log(FOCAL_MM_RANGE.max / FOCAL_MM_RANGE.min);
 
-/** The slider of the lens, 0 to 100, by proportion and not by mm, as on a real zoom ring: the short lenses keep their precision. */
+// More steps than this and some fall on the mm they came from, where an arrow key would stay stuck.
+export const LENS_SLIDER_STEPS = 90;
+
+/** The slider of the lens, 0 to LENS_SLIDER_STEPS, by proportion and not by mm, as on a real zoom ring: the short lenses keep their precision. */
 export const mmToSlider = (mm: number): number =>
-	Math.min(Math.max((Math.log(Math.max(mm, 1) / FOCAL_MM_RANGE.min) / LOG_SPAN) * 100, 0), 100);
+	Math.min(Math.max((Math.log(Math.max(mm, 1) / FOCAL_MM_RANGE.min) / LOG_SPAN) * LENS_SLIDER_STEPS, 0), LENS_SLIDER_STEPS);
 export const sliderToMm = (position: number): number =>
-	Math.round(FOCAL_MM_RANGE.min * Math.exp((position / 100) * LOG_SPAN));
+	Math.round(FOCAL_MM_RANGE.min * Math.exp((position / LENS_SLIDER_STEPS) * LOG_SPAN));
