@@ -43,7 +43,7 @@ export function useCanvasWheelZoom({ canvasRef, state, stateRef, drawnFrameRef, 
 
 			// Handle Orbit (Free View) mode zoom differently
 			if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
-				const zoomStep = e.deltaY > 0 ? 100 : -100; // Move camera closer/farther
+				const zoomStep = e.deltaY > 0 ? -100 : 100; // As in DRAW and the presets: up is closer, down is farther
 				const newOffset = Math.min(Math.max(state.viewZoomOffset + zoomStep, -5000), 2000);
 				dispatch({ type: 'SET_VIEW_ZOOM_OFFSET', payload: newOffset });
 				return;

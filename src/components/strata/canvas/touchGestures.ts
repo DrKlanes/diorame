@@ -131,9 +131,9 @@ export const orbitPinchZoomOffset = (
 	dist: number,
 ): number => {
 	const scaleChange = dist / gesture.startDist;
-	// Invert zoom direction: pinch out = zoom in (negative offset)
+	// As everywhere else: fingers apart bring the camera closer (a larger offset), fingers together take it away.
 	const zoomRange = 7000; // Total zoom range
-	const zoomDelta = (1 - scaleChange) * zoomRange;
+	const zoomDelta = (scaleChange - 1) * zoomRange;
 	const newOffset = Math.min(Math.max(
 		gesture.orbitTouchStartZoom + zoomDelta,
 		-5000

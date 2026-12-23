@@ -179,6 +179,39 @@ test.describe('with fingers', () => {
 		expect((await app.save()).pointOfInterest).toEqual(one.pointOfInterest);
 	});
 
+	test('in Libre a pinch and the wheel go the way they go everywhere: fingers apart and wheel up bring the camera closer', async ({ app }) => {
+		await app.open();
+		await app.button('Cargar escena de ejemplo').click();
+		await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+		await app.button('Cine').click();
+		await app.button('Libre').click();
+		const distance = () => app.page.getByRole('slider', { name: 'Distancia de la cámara' }).evaluate((el: HTMLInputElement) => Number(el.value));
+		const cdp = await app.page.context().newCDPSession(app.page);
+		const at = (half: number) => [{ x: 660 - half, y: 430, id: 1 }, { x: 660 + half, y: 430, id: 2 }];
+		const pinch = async (from: number, to: number) => {
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(from) });
+			for (let i = 1; i <= 10; i++) {
+				await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(from + (to - from) * i / 10) });
+				await app.page.waitForTimeout(20);
+			}
+			await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+		};
+		const start = await distance();
+		await pinch(100, 115);
+		const closer = await distance();
+		expect(closer).toBeGreaterThan(start + 300);
+		await pinch(115, 100);
+		expect(await distance()).toBeLessThan(closer - 300);
+
+		const before = await distance();
+		await app.page.mouse.move(660, 430);
+		await app.page.mouse.wheel(0, -100);
+		await expect.poll(distance).toBeGreaterThan(before);
+		await app.page.mouse.wheel(0, 100);
+		await app.page.mouse.wheel(0, 100);
+		await expect.poll(distance).toBeLessThan(before);
+	});
+
 	test('Narrativa frames by itself: the distance is dimmed and neither a pinch nor the wheel moves it', async ({ app }) => {
 		await app.open();
 		await app.button('Cargar escena de ejemplo').click();

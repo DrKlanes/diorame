@@ -1,5 +1,5 @@
 {
-	"_provenance": "Trace of the pointer/touch handlers of src/components/strata/StrataCanvas.tsx (git blob 05db6243fb0202cd3ab9adff2cb50cbe9ed20d5d), run by tools/handlers-golden/generate.mjs. Frozen with the handlers of v3.26.52, before any of their logic moved to a module: never regenerate to turn the test green.",
+	"_provenance": "Trace of the pointer/touch handlers of src/components/strata/StrataCanvas.tsx (git blob 329bdfba59e5a115e58843b1025519f6d296810a), run by tools/handlers-golden/generate.mjs. Frozen with the handlers of v3.26.52, before any of their logic moved to a module: never regenerate to turn the test green.",
 	"cases": {
 		"draw/brush-tapered/mouse": {
 			"trace": [
@@ -26743,7 +26743,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": -5000
+							"payload": 2000
 						}
 					],
 					"prevented": 1,
@@ -26765,7 +26765,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": 2000
+							"payload": -4991.254026250246
 						}
 					],
 					"prevented": 1,
@@ -26882,7 +26882,7 @@
 					"y": 0
 				},
 				"isLayerSelected": true,
-				"viewZoomOffset": 2000,
+				"viewZoomOffset": -4991.254026250246,
 				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
@@ -26941,7 +26941,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": 2000
+							"payload": -5000
 						}
 					],
 					"prevented": 1,
@@ -26954,7 +26954,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": -5000
+							"payload": 2000
 						}
 					],
 					"prevented": 1,
@@ -27010,7 +27010,7 @@
 					"y": 0
 				},
 				"isLayerSelected": true,
-				"viewZoomOffset": -5000,
+				"viewZoomOffset": 2000,
 				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
@@ -27069,7 +27069,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": -1300.0000000000005
+							"payload": 100.00000000000057
 						}
 					],
 					"prevented": 1,
@@ -27091,7 +27091,7 @@
 					"actions": [
 						{
 							"type": "SET_VIEW_ZOOM_OFFSET",
-							"payload": 99.99999999999989
+							"payload": -1300
 						}
 					],
 					"prevented": 1,
@@ -27156,7 +27156,7 @@
 					"y": 0
 				},
 				"isLayerSelected": true,
-				"viewZoomOffset": 99.99999999999989,
+				"viewZoomOffset": -1300,
 				"pointOfInterest": null,
 				"textSession": {
 					"isActive": false,
