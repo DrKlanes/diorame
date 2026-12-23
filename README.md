@@ -68,6 +68,7 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
+npm run e2e     # opens the build in a real browser and draws, saves, exports
 ```
 
 ## Author
