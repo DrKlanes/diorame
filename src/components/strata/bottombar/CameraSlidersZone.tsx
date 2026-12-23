@@ -6,7 +6,6 @@ import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { isFlatView } from '../../../utils/flatView';
-import { EspacioButton } from '../espacio/EspacioPanel';
 
 interface CameraSlidersZoneProps { dark: boolean; }
 
@@ -68,7 +67,6 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 					dark={dark} iconColor={iconColor}
 				/>
 			</div>
-			<EspacioButton dark={dark} />
 		</div>
 	);
 }

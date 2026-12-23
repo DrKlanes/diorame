@@ -742,7 +742,7 @@ export const en: Dictionary = {
 	'viewport.centerScene': 'Center scene',
 	'viewport.allLayers': 'All layers · {n}',
 	'viewport.cinema.doubleTapHint': 'Double tap to frame',
-	'viewport.cinema.resetPoi': 'Clear framing',
+	'viewport.cinema.centre': 'Center view',
 	'viewport.cinema.storytellingHint': 'Storytelling follows its own path',
 	'viewport.cinema.flatHint': 'Drag to pan · pinch to zoom',
 	'viewport.opening.title': 'Opening the drawing…',

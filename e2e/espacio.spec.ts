@@ -1,7 +1,11 @@
 import { test, expect, type App } from './app';
 
-// «Espacio»: the window that places each layer in depth. Opened by its button, used with the pointer and the keyboard.
-const OPEN = 'Espacio: coloca cada capa en profundidad';
+// «Espacio»: the window that places each layer in depth. In Dibujar it is the layer panel unfolded (the arrow of the
+// layer pill opens it); in Cine its button is in the view pill, bottom left. Used with the pointer and the keyboard.
+const OPEN = 'Expandir panel de capas';
+const OPEN_IN_CINE = 'Espacio: coloca cada capa en profundidad';
+const window_ = (app: App) => app.page.getByRole('group', { name: 'Espacio' });
+const boxOf = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!;
 
 const layer = (app: App, n: number) => app.page.getByRole('slider', { name: `Capa ${n}`, exact: true });
 const positionOf = async (app: App, n: number) => Number(await layer(app, n).getAttribute('aria-valuenow'));
@@ -83,7 +87,7 @@ test('drawing with Espacio open: no stroke starts on the window, and one that cr
 	expect(saved.shapes).toHaveLength(2);
 	// The one that ran over the window reaches as far as the pointer went.
 	const xs = saved.shapes[0].points.map(p => p.x);
-	expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(700 - inside[0] - 2);
+	expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(Math.abs(inside[0] - 700) - 2);
 	expect(saved.layerPositions).toBeUndefined();
 });
 
@@ -93,7 +97,7 @@ test('in Cine the camera keeps running while a layer is dragged in Espacio', asy
 	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
 	await app.button('Cine').click();
 	await expect.poll(() => app.colours()).toBeGreaterThan(4);
-	await app.button(OPEN).click();
+	await app.button(OPEN_IN_CINE).click();
 	await expect(layer(app, 7)).toBeVisible();
 
 	const box = (await layer(app, 7).boundingBox())!;
@@ -114,7 +118,7 @@ test('a new file with Espacio open leaves no picture of the drawing before', asy
 	await app.button('Cargar escena de ejemplo').click();
 	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
 	await app.button('Cine').click();
-	await app.button(OPEN).click();
+	await app.button(OPEN_IN_CINE).click();
 	const pictures = app.page.locator('[data-espacio-sheet] canvas');
 	await expect(pictures).toHaveCount(7);
 
@@ -122,6 +126,88 @@ test('a new file with Espacio open leaves no picture of the drawing before', asy
 	await app.page.getByRole('alertdialog').getByRole('button', { name: 'Borrar', exact: true }).click();
 	await expect(app.page.locator('[data-espacio-layer]')).toHaveCount(1);
 	await expect(pictures).toHaveCount(0);
+});
+
+test('in Dibujar Espacio is the layer panel unfolded: beside the pill, whose buttons act on the layer chosen in it', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 350], [500, 380]);
+	await app.button('Añadir capa').click();
+	await app.stroke([320, 450], [520, 480]);
+	await app.stroke([320, 520], [520, 550]);
+
+	await app.button(OPEN).click();
+	// Docked to the pill's left, clear of the top bar and of the palette.
+	const panel = await boxOf(window_(app)), arrow = await boxOf(app.button('Contraer'));
+	const palette = await boxOf(app.page.locator('[data-color-palette]')), top = await boxOf(app.button('Deshacer'));
+	expect(arrow.x - (panel.x + panel.width)).toBeGreaterThan(0);
+	expect(arrow.x - (panel.x + panel.width)).toBeLessThan(40);
+	expect(panel.y).toBeGreaterThan(top.y + top.height);
+	expect(panel.y + panel.height).toBeLessThan(palette.y);
+
+	// The same window in the other mode, in that mode's place: above the view pill, bottom left. And back.
+	await app.button('Cine').click();
+	await expect(window_(app)).toBeVisible();
+	const inCine = await boxOf(window_(app)), viewPill = await boxOf(app.button(OPEN_IN_CINE));
+	expect(inCine.x).toBeLessThan(40);
+	expect(inCine.y + inCine.height).toBeLessThan(viewPill.y);
+	await expect(app.button(OPEN_IN_CINE)).toHaveAttribute('aria-pressed', 'true');
+	await expect(app.button('Subir capa')).toBeHidden();
+	await app.button('Dibujar').click();
+	await expect(window_(app)).toBeVisible();
+	await app.button('Contraer').click();
+	await expect(window_(app)).toBeHidden();
+});
+
+test('in animation mode the layer panel unfolds into its list, not into Espacio', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 350], [500, 380]);
+	await app.button('Modo animación').click();
+	await app.button(OPEN).click();
+	await expect(app.page.getByRole('listbox')).toBeVisible();
+	await expect(window_(app)).toBeHidden();
+});
+
+test('in Cine undo and redo cross only what is placed there, and «Centrar vista» takes the framing away', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await app.button('Añadir capa').click();
+	await app.stroke([520, 450], [820, 480]);
+	await app.button('Cine').click();
+
+	// The next step back is a stroke: not CINEMA's to undo.
+	await expect(app.button('Deshacer')).toHaveAttribute('aria-disabled', 'true');
+	await app.button(OPEN_IN_CINE).click();
+	await dragLayer(app, 2, 3);
+	expect(await positionOf(app, 2)).toBe(4);
+	await expect(app.button('Deshacer')).not.toHaveAttribute('aria-disabled', 'true');
+	await app.button('Deshacer').click();
+	expect(await positionOf(app, 2)).toBe(1);
+	await expect(app.button('Deshacer')).toHaveAttribute('aria-disabled', 'true');
+	// The keyboard follows the same rule: the stroke stays.
+	await app.page.keyboard.press('Control+z');
+	await app.button('Rehacer').click();
+	expect(await positionOf(app, 2)).toBe(4);
+	await app.page.keyboard.press('Control+z');
+	expect(await positionOf(app, 2)).toBe(1);
+	await app.page.keyboard.press('Control+Shift+z');
+	expect(await positionOf(app, 2)).toBe(4);
+
+	// «Centrar vista» is off until a double tap frames a point.
+	const centre = app.button('Centrar vista');
+	await expect(centre).toHaveAttribute('aria-disabled', 'true');
+	await app.page.mouse.dblclick(700, 400);
+	await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+	await centre.click();
+	await expect(centre).toHaveAttribute('aria-disabled', 'true');
+
+	const saved = await app.save('cine') as unknown as { shapes: unknown[]; layerPositions?: number[] };
+	expect(saved.shapes).toHaveLength(2);
+	expect(saved.layerPositions).toEqual([0, 4]);
+	// In Dibujar every step is crossed, as always.
+	await app.button('Dibujar').click();
+	await app.page.keyboard.press('Control+z');
+	await app.page.keyboard.press('Control+z');
+	expect((await app.save() as unknown as { shapes: unknown[] }).shapes).toHaveLength(1);
 });
 
 test.describe('with a finger or a Pencil', () => {

@@ -1,36 +1,46 @@
+import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 import { FormatPill } from './FormatPill';
 import { ResetViewPill } from './ResetViewPill';
-import {
-	DiPill,
-	DiActionButton,
-	DiVSep,
-	T,
-	TYPE,
-	dk,
-} from '../../../design-system';
+import { EspacioButton } from '../espacio/EspacioPanel';
+import { DiPill, DiActionButton } from '../../../design-system';
+import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
+
+const HINTS_KEY = 'diorame-cinema-hints';
+const HINT_TIMES = 3;
+
+type Hint = 'viewport.cinema.doubleTapHint' | 'viewport.cinema.storytellingHint' | 'viewport.cinema.flatHint';
+
+// How each kind of preset is framed, said a few times and no more: the pill has no room for a sentence, and a touch
+// screen has no hover to show the button's help.
+function sayHint(hint: Hint, text: string): void {
+	try {
+		const seen = JSON.parse(localStorage.getItem(HINTS_KEY) ?? '{}') as Partial<Record<Hint, number>>;
+		const times = seen[hint] ?? 0;
+		if (times >= HINT_TIMES) return;
+		localStorage.setItem(HINTS_KEY, JSON.stringify({ ...seen, [hint]: times + 1 }));
+	} catch {
+		return;
+	}
+	toast(text, { id: 'cinema-hint', duration: 3500 });
+}
 
 /**
- * POIPill — compact hint pill shown to the right of CameraBar in Cinema mode.
- * Always shows the "Double tap to frame" hint; reveals an X button only when a
- * point of interest is currently set. Semi-transparent at rest, opaque on hover.
+ * POIPill: CINEMA's view pill, bottom left, the sister of DRAW's ViewPills (ControlsV2 places both): Formato,
+ * «Centrar vista» and «Espacio», in DRAW's order where they coincide. No composition guide in CINEMA.
  *
- * Copy says "frame"/"framing", never "focus" — that word is DoF's
- * (`postProcessing.focusDist`/`focusTargetLayer`, a Z-depth blur control). The POI
- * is a camera X/Y position, a different axis entirely; sharing the word invited
- * confusing the two.
+ * «Centrar vista»: in the 3D presets it takes away the point of interest a double tap on the canvas set (the camera
+ * goes back to the centre), and it is off while there is none; in the flat view it is DRAW's own (ResetViewPill).
+ * The double tap itself is not in the pill: it is said in the button's help and, the first times, in a toast.
  *
- * DISABLED IN STORYTELLING, derived from `state.cinematicType` — no new
- * AppState field. That preset drives the camera along its own waypoint tour and
- * never reads the POI (`cinematicCamera.ts`), so the double-tap gesture there does
- * nothing visible. Before this, the pill kept advertising it anyway: same hint,
- * same live X button, both promising a gesture that had no effect — which read as
- * a second bug stacked on top of the framing fix, not as "this preset
- * doesn't use it". Hiding the pill outright was considered and rejected: an element
- * that vanishes teaches nothing, it just relocates the confusion to "where did it
- * go". Disabled-with-explanation says the true thing instead.
+ * Copy says "frame"/"framing", never "focus": that word is DoF's (`postProcessing.focusDist`/`focusTargetLayer`,
+ * a Z-depth blur control). The POI is a camera X/Y position, a different axis entirely.
+ *
+ * OFF IN STORYTELLING, derived from `state.cinematicType`: that preset drives the camera along its own waypoint tour
+ * and never reads the POI (`cinematicCamera.ts`), so there is nothing to centre; its toast says why.
  */
 export function POIPill() {
 	const { state, dispatch } = useStrata();
@@ -38,44 +48,35 @@ export function POIPill() {
 	const { t } = useTranslation();
 	const isPoiSet = state.pointOfInterest !== null;
 	const isStorytelling = state.cinematicType === 'storytelling';
-	// The flat front view has no camera to aim: the pill becomes its framing pill — how to frame it, the Formato
-	// frame and «Centrar vista» (DRAW's ViewPills sit where the CINEMA bar is: inside the bar, they never overlap it).
+	// The flat front view has no camera to aim: its framing is DRAW's pan and zoom.
 	const isFlat = state.cinematicType === 'flat';
-	// Formato in every CINEMA preset: in 3D the frame is the canvas gate. The pill holds a control now, so it stays
-	// opaque; storytelling dims only its hint.
+
+	const hint: Hint = isStorytelling ? 'viewport.cinema.storytellingHint' : isFlat ? 'viewport.cinema.flatHint' : 'viewport.cinema.doubleTapHint';
+	const saidRef = useRef<Hint | null>(null);
+	useEffect(() => {
+		if (saidRef.current === hint) return;
+		saidRef.current = hint;
+		sayHint(hint, t(hint));
+	}, [hint, t]);
 
 	return (
-		<div>
-			<DiPill dark={dark} height={40} padding="0 4px 0 10px" gap={6}>
-				<span
-					style={{
-						fontFamily: TYPE.controlLabel.family,
-						fontWeight: TYPE.controlLabel.weight,
-						fontSize: 10,
-						color: dk(dark, T.muted, T.textDarkMuted) as string,
-						whiteSpace: 'nowrap',
-						userSelect: 'none',
-						opacity: isStorytelling ? 0.4 : 1,
-					}}
-				>
-					{isStorytelling ? t('viewport.cinema.storytellingHint') : isFlat ? t('viewport.cinema.flatHint') : t('viewport.cinema.doubleTapHint')}
-				</span>
-				<DiVSep dark={dark} />
-				<FormatPill />
-				{isFlat && <ResetViewPill />}
-				{isPoiSet && !isStorytelling && !isFlat && (
-					<>
-						<DiVSep dark={dark} />
+		<DiPill dark={dark} padding="5px">
+			<FormatPill />
+			{isFlat ? <ResetViewPill /> : (
+				// The help is on a wrapper: a button that is off takes no pointer, and this is when its help is needed.
+				<EnhancedTooltip content={`${t('viewport.cinema.centre')}\n${t(hint)}`} side="top">
+					<span style={{ display: 'flex' }}>
 						<DiActionButton
-							name="x"
-							iconSize={14}
+							name="target"
 							onClick={() => dispatch({ type: 'CLEAR_POINT_OF_INTEREST' })}
 							dark={dark}
-							tooltip={t('viewport.cinema.resetPoi')}
+							disabled={!isPoiSet || isStorytelling}
+							ariaLabel={t('viewport.cinema.centre')}
 						/>
-					</>
-				)}
-			</DiPill>
-		</div>
+					</span>
+				</EnhancedTooltip>
+			)}
+			<EspacioButton dark={dark} />
+		</DiPill>
 	);
 }

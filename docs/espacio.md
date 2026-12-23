@@ -7,7 +7,7 @@ Documento vivo del encargo. Rama `espacio`, desde `main` en v3.32.16. No se fusi
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `espacio`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`.
-- **Fase en curso:** 4, enseñada y parada: se espera a lo que diga Moisés. Después, fase 5 (sus ajustes y el cierre). Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
+- **Fase en curso:** 5, los ajustes de Moisés. Hecha su decisión final sobre dónde vive la ventana (apartado «Dónde vive la ventana», más abajo); se espera a que la pruebe en el PC y en el iPad. Las fases 1 (motor), 2 (ventana) y 3 (Diorama y mesa) están cerradas y subidas. Ver «Tareas» para lo hecho y lo pendiente.
 - **Cómo repetir la prueba reina y los 0 píxeles:** apartado «Cómo se comprobó la fase 1», más abajo. La ventana: «Cómo se comprobó la fase 2». Diorama y mesa: «Cómo se comprobó la fase 3».
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
 - **Regla de parada:** no se pasa a la fase 2 sin la prueba reina y los 0 píxeles contra `main`.
@@ -81,13 +81,32 @@ Regla única: `zIndex` identifica; la distancia sale de `depthZ` justo al proyec
 No se toca: el bucle RAF, `buildRenderContext`, el trazo en vivo ni los handlers de puntero.
 
 ### Ventana (fase 2)
-- Componente `Espacio` a la izquierda, centrado en vertical, el mismo en Dibujar y en Cine. Cerrada por defecto.
-- Botón en el panel de capas (plegado y desplegado) y otro en Cine junto a «Separación entre capas».
+- Componente `Espacio`, el mismo en Dibujar y en Cine. Cerrada por defecto. Dónde se abre y con qué botón: «Dónde vive la ventana», abajo (la colocación de la fase 2, a la izquierda y con un botón propio en cada modo, quedó sustituida).
 - Vista en ángulo fijo con miniaturas reales (cacheadas: no se rehacen en cada fotograma), carril con diez marcas e imán suave, teclado y lectores de pantalla.
 - **Piezas:** `components/strata/espacio/EspacioPanel.tsx` (ventana y botón), `EspacioStage.tsx` (lo que se ve y los gestos), `utils/espacioGeometry.ts` (geometría pura), `hooks/useLayerThumbs.ts` (miniaturas), `hooks/useEspacioOpen.ts` (abierta o cerrada). La ventana no guarda posiciones: lee `state.layerPositions` y despacha las cuatro acciones de la fase 1.
 - Cómo funciona, entera: `src/REFERENCE.md` §6 «Depth positions», «The window».
 
+### Dónde vive la ventana (decisión final de Moisés, 23 dic 2026)
+Sustituye a la colocación de la fase 2 y a las opciones del informe que se le dio.
+- **Dibujar:** «Espacio» es el panel de capas desplegado. La flecha de la píldora de capas abre la ventana, pegada a la izquierda de la píldora (6 px, el hueco de los paneles). La píldora sigue visible y sus botones actúan sobre la capa elegida en la ventana. Sin botón propio.
+- **Modo animación:** la flecha despliega la lista de siempre, que queda solo para ese modo. Su código no se ha tocado.
+- **Cine:** la píldora de encuadre va abajo a la izquierda, hermana de la de Dibujar: Formato, «Centrar vista» y «Espacio». La ventana se abre justo encima, alineada a la izquierda, sin acciones de capa.
+- **Un solo «abierto»** para los dos modos: cambiar de modo con la ventana abierta la deja abierta, en el sitio de ese modo.
+- **Deshacer y rehacer en Cine:** las flechas salen también ahí y solo cruzan pasos de colocar capas o del marco de Formato de Cine.
+- **Piezas:** `layers/LayersPanel.tsx` (la flecha), `espacio/EspacioPanel.tsx` (la banda de cada modo), `viewport/POIPill.tsx` (la píldora de Cine y sus avisos), `ControlsV2.tsx` (dónde va la píldora), `utils/panelLayout.ts` (`VIEW_PILL`, `LAYER_PILL`), `hooks/useIsCameraBarCompact.ts` (`useIsCameraBarNarrow`), `state/history.ts` (`canUndo`, `canRedo`), `topbar/DocumentPill.tsx` y `hooks/useKeyboardShortcuts.ts` (quién pregunta).
+
 ## Decisiones propias (para contar al final)
+
+- **Los puntos de capas se esconden con la ventana abierta** (propuesta de Moisés «a valorar»): la ventana ya enseña cuántas capas hay y deja elegir una, y así la píldora queda pegada al borde. Plegada, los puntos vuelven.
+- **La ventana comparte el centro de la píldora de capas y, si la paleta crece, cede hacia arriba.** Con «Degradado» la paleta gana 40 px: la ventana sube lo justo en vez de encogerse o pisarla. Solo se encoge (hasta el 60 %) si no cabe entre la barra superior y la paleta.
+- **Abierto o cerrado ya no se recuerda entre visitas en el panel de capas.** Antes la lista desplegada se recordaba (`localStorage`); ahora el panel desplegado es la ventana, que siempre arranca cerrada. En modo animación, la lista sigue el mismo «abierto».
+- **La regla de deshacer en Cine vive en quien pulsa, no en el reducer.** Las flechas y el teclado preguntan `canUndo` / `canRedo` antes de despachar. Puesta en el reducer rompía una prueba que ya existía: el toque de dos dedos en «Plana» deshace cualquier paso (`flat/touch2/tap/undo`). Esa prueba no se tocó, y el toque en «Plana» sigue como estaba. En Cine 3D los toques de dos y tres dedos son de la cámara, como antes.
+- **El marco de Formato de Dibujar no se cruza desde Cine.** Cada modo tiene su marco; desde Cine solo se deshace el suyo. Un paso de Formato sin modo anotado (archivos de antes) se toma por uno de Cine.
+- **Qué cuenta como «colocar capas»:** un paso con las mismas formas y el mismo número de capas que el anterior y otras posiciones. Añadir o duplicar una capa con posiciones movidas cambia las dos cosas y no se cruza desde Cine.
+- **«Centrar vista» apagada también enseña su ayuda.** Un botón apagado de Diorame no recibe el puntero, así que la ayuda va en un envoltorio: es justo cuando hace falta leer «Doble toque para encuadrar».
+- **Los avisos de Cine son un toast, tres veces por clase** (doble toque, Narrativa, Plana), contadas en `localStorage`. Es la regla de comunicación de Diorame para lo que no bloquea, y vale en táctil, donde no hay ayuda al pasar el ratón.
+- **Por debajo de 1010 px de ancho la píldora de Cine sube una fila**, junto a los deslizadores: la fila de presets (741 px, centrada) no le deja sitio. La barra de Cine sigue en dos filas por debajo de 1340 px.
+- **Sin subir versión.** «Una sola versión al final» se entiende como la subida única al fusionar; el encargo original prohíbe subirla y poner tags en esta rama.
 
 - **«Plana» y la prueba reina.** El contrato dice que en «Plana» nada se mueve ni se escala, y también que la prueba reina vale «en todos los presets». Las dos cosas no caben a la vez en la geometría de «Plana», que proyecta como Dibujar por número de capa. Se respeta la cláusula 2: en «Plana» el dibujo no cambia; la prueba reina se comprueba en los 11 presets con cámara 3D. La niebla y el DoF de «Plana» sí leen la posición, porque ya leían la profundidad de Cine.
 - **Capas fijadas en 3D.** Usan su posición para su propio plano (su tamaño cambia un poco al moverlas), como hoy usan su número de orden.
@@ -172,6 +191,22 @@ Chromium desechable (el de Playwright) contra el servidor local. Guiones de un s
 - **Sin probar en un iPad de verdad.** Safari avisará de que el certificado no es de confianza y habrá que aceptarlo una vez; Windows preguntará si deja pasar a Node por el cortafuegos.
 
 ### Fase 5 · Cierre, después de los ajustes
+- [x] Doble toque con dedo y Pencil; miniatura tras «Nuevo».
+- [x] Las hojas enseñan toda la tinta (validado).
+- [x] Pulsable frente a informativo; sin «Fondo» ni «Frente» (validado).
+- [x] Decisión final de ubicación: deshacer y rehacer en Cine; píldora de Cine abajo a la izquierda y ventana encima; en Dibujar, la ventana junto a la píldora de capas.
+- [ ] Que Moisés lo pruebe en el PC y en el iPad.
+- [ ] Al fusionar: versión, tag y la nota para `contexto-producto.md`.
+
+#### Qué ofrecía la lista desplegada y dónde queda (fuera del modo animación)
+- **Elegir capa:** en la ventana, un toque en la hoja o en el número. Sigue.
+- **Subir y bajar, duplicar, acoplar, borrar, añadir, importar imagen, ojo:** en la píldora, sobre la capa elegida. Siguen.
+- **Reordenar arrastrando una fila a cualquier puesto, de un gesto:** se pierde. Ahora son las flechas, de puesto en puesto.
+- **Ojo y chincheta de una capa sin elegirla, de un toque:** se pierde. Ahora hay que elegirla antes (dos toques).
+- **Etiqueta del modo de color de cada capa** (Plano, Degradado, Fade, Vacía): sin sitio. La ventana solo distingue la vacía.
+- **Nombre «Capa n» y recuento «n/10»:** queda el número en la ventana y el «n/total» de la píldora; los lectores de pantalla siguen oyendo «Capa n».
+- **Teclado:** en la lista, las flechas iban de fila en fila y Enter elegía. En la ventana se llega a cada capa con Tab, Enter o Espacio la elige, y las flechas mueven su profundidad. No hay flechas para saltar de capa en capa.
+- **Lectores de pantalla:** la lista era una lista de opciones con la elegida marcada; la ventana es un grupo de controles deslizantes, uno por capa, con su posición.
 
 ## Descubierto por el camino
 

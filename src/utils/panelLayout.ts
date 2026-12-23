@@ -5,6 +5,12 @@ import { SPACE } from '../design-system/tokens';
 const TOP_BAR_PILL_HEIGHT = 40;
 const PANEL_GAP = 8;
 
+/** The view pills, bottom left: DRAW's (guide, Formato, «Centrar vista») and CINEMA's (Formato, «Centrar vista», «Espacio»).
+ *  `raised`: where CINEMA's goes when the presets row leaves it no room beside it (`useIsCameraBarNarrow`): up, beside the sliders. */
+export const VIEW_PILL = { edge: 8, height: 40, raised: 56 } as const;
+/** DRAW's layer pill, on the right edge, and the gap between it and what docks beside it. */
+export const LAYER_PILL = { width: 40, gap: 6 } as const;
+
 /** Height of the CINEMA camera bar: one row, or two when `useIsCameraBarCompact`. */
 export const CAMERA_BAR_HEIGHT = { wide: 40, compact: 88 } as const;
 
