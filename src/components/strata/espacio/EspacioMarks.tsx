@@ -17,7 +17,11 @@ export function colourKind(state: Pick<AppState, 'layerRenderModes' | 'layerGrad
 	return state.layerGradParams[index]?.gradType === 'fade' ? 'fade' : 'gradient';
 }
 
-/** The tab: the label of the layer list (LayerRow), cut down to the mode's initial and clipped to the sheet's corner. */
+// One size for every tab, whatever its letter. And one height: a sheet leaves the one behind a strip only 20 px tall
+// (a step of the rail), so a tab hung lower is covered by the sheet in front (tried, 23 Dec 2026).
+const TAB = { w: 14, h: 12, top: 3 } as const;
+
+/** The tab: the label of the layer list (LayerRow), cut down to the mode's initial and clipped to the sheet's edge. */
 export function KindTab({ dark, name }: { dark: boolean; name: string }) {
 	const wash = dk(dark, T.purple10, T.purple20) as string;
 	return (
@@ -27,8 +31,14 @@ export function KindTab({ dark, name }: { dark: boolean; name: string }) {
 			style={{
 				position: 'absolute',
 				left: '100%',
-				top: 3,
+				top: TAB.top,
 				marginLeft: -4,
+				width: TAB.w,
+				height: TAB.h,
+				boxSizing: 'border-box',
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
 				fontFamily: TYPE.sora,
 				fontWeight: 500,
 				// Smaller than the layer's number: the number is what is pressed, the tab only informs.
@@ -38,7 +48,6 @@ export function KindTab({ dark, name }: { dark: boolean; name: string }) {
 				color: T.purple,
 				// The list's wash, on paper: the tab stands over the sheets behind, and theirs must not show through it.
 				background: `linear-gradient(${wash}, ${wash}), ${dk(dark, T.white, T.panelDarkOpaque)}`,
-				padding: '1px 4px',
 				borderRadius: 999,
 				// A light stroke outside: it keeps the tab's edge over the sheets and the drawings behind.
 				boxShadow: `0 0 0 1px ${dk(dark, T.purple20, 'rgba(154, 15, 249, 0.5)')}`,
