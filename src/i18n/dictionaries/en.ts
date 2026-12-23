@@ -1084,6 +1084,8 @@ export const en: Dictionary = {
 	'toast.save.successTitle': 'Project saved',
 	'toast.save.successDesc': '{filename}',
 	'toast.save.errorTitle': 'Failed to save',
+	'toast.autosave.failedTitle': 'Autosave is not working',
+	'toast.autosave.failedDesc': 'Save your drawing to a file so you don’t lose your changes',
 	'toast.superRiso.opening': 'Opening in Super Riso Lab…',
 	'toast.superRiso.openingDesc': 'Your scene opens in another tab',
 	'toast.superRiso.opened': 'Opened in Super Riso',

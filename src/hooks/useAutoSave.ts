@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { toast } from 'sonner@2.0.3';
+import { useTranslation } from '../i18n';
 import { useStrata, type AppState } from '../components/strata/StrataContext';
 import { buildAutosaveData } from '../utils/diorPayload';
 import { writeAutosave } from '../utils/autosaveImages';
@@ -15,6 +17,7 @@ const WHEEL_GESTURE_MS = 300;
 // A pointer that never reported its end (released outside the window, lost capture) must not block the
 // autosave for ever: past this age it no longer counts as a gesture.
 const POINTER_MAX_AGE_MS = 30 * 1000;
+const AUTOSAVE_FAILURES_TO_WARN = 2;
 
 export function useAutoSave() {
 	// `state` only starts the debounce below. What is written comes from getState(), always the latest and with the
@@ -64,6 +67,12 @@ export function useAutoSave() {
 	// Último estado escrito: el debounce, el interval y el volcado al ocultar no repiten una escritura idéntica.
 	const lastWrittenRef = useRef<AppState | null>(null);
 
+	const { t } = useTranslation();
+	const tRef = useRef(t);
+	tRef.current = t;
+	const failuresRef = useRef(0);
+	const warnedRef = useRef(false); // once per visit
+
 	// Escribe el estado actual si hay cambios sin guardar. Estable: solo lee refs.
 	const saveNowRef = useRef(async () => {});
 	saveNowRef.current = async () => {
@@ -79,8 +88,14 @@ export function useAutoSave() {
 			// Pictures under their own keys, each written once (utils/autosaveImages.ts, v3.30.5).
 			await writeAutosave(AUTOSAVE_KEY, data);
 			lastWrittenRef.current = currentState;
+			failuresRef.current = 0;
 		} catch (err) {
 			console.warn('[autosave] set failed:', err);
+			// One failure can be the page coming back from the background; a full disk will not mend by itself.
+			failuresRef.current += err instanceof DOMException && err.name === 'QuotaExceededError' ? AUTOSAVE_FAILURES_TO_WARN : 1;
+			if (failuresRef.current < AUTOSAVE_FAILURES_TO_WARN || warnedRef.current) return;
+			warnedRef.current = true;
+			toast.warning(tRef.current('toast.autosave.failedTitle'), { description: tRef.current('toast.autosave.failedDesc'), duration: 12000 });
 		}
 	};
 

@@ -5,6 +5,7 @@ import type {
 	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
 	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle, ImageAsset, Point, OrbitView,
 } from './strataTypes';
+import type { SavedFields } from '../utils/diorPayload';
 import type { SuperRisoPatch } from '../constants/superRiso';
 
 // LOAD_PROJECT's payload is JSON.parse() of a saved .dior file (or an
@@ -124,7 +125,7 @@ export type Action =
 	| { type: 'FLIP_LAYER'; payload: { layerIndex: number; direction: 'horizontal' | 'vertical'; centerX: number; centerY: number } }
 	| { type: 'TOGGLE_PALETTE_APPLY_TO_ALL' }
 	| { type: 'MARK_CLEAN' }
-	| { type: 'PROJECT_SAVED'; payload: ProjectMeta }
+	| { type: 'PROJECT_SAVED'; payload: ProjectMeta; saved?: SavedFields } // saved: what the file holds; without it, the drawing as it is now
 	| { type: 'DUPLICATE_PROJECT'; payload: { projectName: string } }
 	| { type: 'SET_SOUNDS_ENABLED'; payload: boolean }
 	| { type: 'TOGGLE_ANIMATION_MODE' }

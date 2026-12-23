@@ -6,7 +6,7 @@ import { playSound } from '../utils/soundManager';
 import { useStrata } from '../components/strata/StrataContext';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
-import { buildDiorData } from '../utils/diorPayload';
+import { buildDiorData, isStillAsSaved } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
 import { downloadBlob } from '../utils/downloadBlob';
@@ -79,10 +79,14 @@ export function useSaveLoad() {
 			if (recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: fileMeta.thumbnail, projectId: meta.projectId });
 			toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
 			playSound('success');
-			dispatch({ type: 'PROJECT_SAVED', payload: nextMeta });
-			if (!getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
+			dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
+			// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
+			const current = getState();
+			const upToDate = current.projectMeta.projectId === meta.projectId && isStillAsSaved(data, current);
+			if (upToDate && !getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
 			analytics.projectSaved();
-			takeAfterSave()?.();
+			const next = takeAfterSave();
+			if (next) { if (upToDate) next(); else askBeforeOpening(next); }
 		} catch (err) {
 			console.warn('[save] failed:', err);
 			setAfterSave(null);

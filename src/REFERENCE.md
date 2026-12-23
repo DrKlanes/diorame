@@ -1086,6 +1086,7 @@ The safety net of the refactor (plan and invariants: `docs/audit-2026-11.md` §3
 | `sendLink.test.ts` | ~145 | (v3.31.44) `utils/sendLink.ts`: the room (length, alphabet, bias, only after the `#`), the plan, the test file and its checksum, the ICE route, the device name, the summary and the report. |
 | `viewerLens.test.ts` | ~30 | (v3.31.27) The lens the viewer opens a drawing with, by view and preset (`utils/viewerLens.ts`). |
 | `pendingWork.test.ts` | ~75 | (v3.32.9) The last session's drawing: nothing goes ahead before the answer, cancelling leaves it as it was, only giving it up erases it, read once. |
+| `savedWhileDrawing.test.ts` | ~45 | (v3.32.12) `PROJECT_SAVED` with what the file holds: an edit made while it was being written leaves the drawing unsaved, navigation does not, and another drawing opened meanwhile is not touched. |
 | `orbitView.test.ts` | ~95 | (v3.31.36) The Órbita pose travels with the project (state, dirty, file, restore, no undo step, never the previous project's), the viewer's Órbita layout against CINEMA's real projector (`createProjectInto`), and the window stamped on a file. |
 | `viewerFx.test.ts` | ~30 | (v3.31.30) Which FX of a drawing the viewer plays, and that the rest stay out (`utils/viewerFx.ts`). |
 | `table.test.ts` | ~200 | (v3.32.5: what is remembered, the browser that could, how many layers stand) (v3.32.0) The table without a browser: who is offered it, the link from a computer, the USDZ (alignment, its pictures, a closed loop) and the motes. |
@@ -1814,7 +1815,13 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.32.11)
+## Appendix C: Changelog Highlights (1.7.3 → 3.32.12)
+
+### 3.32.12 · Lo que se dibuja mientras se guarda ya no se da por guardado, y el autoguardado avisa si falla (23 dic 2026)
+- **Un trazo hecho mientras se escribía el archivo** (disco lento, carpeta en la nube) no entraba en él, pero el dibujo quedaba como guardado y sin autoguardado: al cerrar no avisaba. Ahora `PROJECT_SAVED` lleva lo que se escribió (`saved`) y solo limpia `isDirty` si el dibujo sigue igual (`isStillAsSaved`, `utils/diorPayload.ts`; la herramienta y lo que es del equipo no cuentan). Si cambió, el autoguardado se conserva y «Guardar antes» vuelve a preguntar en vez de abrir encima. Si entre medias se abrió otro dibujo, el guardado no le toca.
+- **Autoguardado que falla:** un aviso por visita («El autoguardado no funciona»), al momento si no queda espacio y al segundo fallo seguido en cualquier otro caso (uno suelto puede ser la vuelta de segundo plano del iPad).
+- REFERENCE.md §10 sync: N/A (sin archivos nuevos en `src/`).
+- **Files**: `hooks/useSaveLoad.ts`, `hooks/useAutoSave.ts`, `state/project.ts`, `utils/diorPayload.ts`, `types/strataActions.ts`, `i18n/dictionaries/{en,es}.ts`, `tests/savedWhileDrawing.test.ts`, `constants/version.ts`.
 
 ### 3.32.11 · «Empezar a dibujar» también pregunta por el dibujo sin guardar (23 dic 2026)
 - Con un dibujo pendiente de la última vez, el botón lo descartaba sin decirlo. Ahora sale la misma pregunta que al abrir otro archivo («Tienes un dibujo sin guardar»: *Cancelar* · *Descartarlo* · *Recuperarlo*). Decisión de Moisés. Sin dibujo pendiente no cambia nada, tampoco el tour de la primera vez.

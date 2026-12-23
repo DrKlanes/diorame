@@ -1047,6 +1047,8 @@ export const es: Dictionary = {
 	'toast.save.successTitle': 'Proyecto guardado',
 	'toast.save.successDesc': '{filename}',
 	'toast.save.errorTitle': 'Error al guardar',
+	'toast.autosave.failedTitle': 'El autoguardado no funciona',
+	'toast.autosave.failedDesc': 'Guarda el dibujo en un archivo para no perder los cambios',
 	'toast.superRiso.opening': 'Abriendo en Super Riso Lab…',
 	'toast.superRiso.openingDesc': 'Tu escena se abre en otra pestaña',
 	'toast.superRiso.opened': 'Abierto en Super Riso',

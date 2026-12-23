@@ -46,6 +46,25 @@ export function buildDiorFields(state: AppState, name: string) {
 	};
 }
 
+/** What a save wrote, to be compared with the drawing once the write has finished. */
+export type SavedFields = Partial<ReturnType<typeof buildDiorFields>>;
+
+// Navigation and facts of the device: they travel in the file, but moving them does not dirty the drawing.
+const NOT_CONTENT = new Set(['tool', 'cinemaStage', 'palette', 'currentBrushThickness', 'brushMode']);
+
+const sameValue = (a: unknown, b: unknown): boolean => {
+	if (a === b) return true;
+	if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+	const x = a as Record<string, unknown>, y = b as Record<string, unknown>, keys = Object.keys(x);
+	return keys.length === Object.keys(y).length && keys.every(k => x[k] === y[k]);
+};
+
+/** Whether the drawing still is what that save wrote: writing takes a while, and the user can go on drawing. */
+export function isStillAsSaved(saved: SavedFields, state: AppState): boolean {
+	const now: Record<string, unknown> = buildDiorFields(state, state.projectName);
+	return Object.keys(now).every(k => NOT_CONTENT.has(k) || sameValue((saved as Record<string, unknown>)[k], now[k]));
+}
+
 // The JSON a .dior holds (v3.23.0: out of useSaveLoad so "Save" and "Super Riso ↗" write the same file).
 export function buildDiorData(state: AppState, name: string, fileMeta: DiorFileMeta) {
 	return { meta: fileMeta, ...buildDiorFields(state, name) };
