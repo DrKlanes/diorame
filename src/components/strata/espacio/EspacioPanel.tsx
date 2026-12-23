@@ -4,7 +4,6 @@ import { DiPanel, DiActionButton } from '../../../design-system';
 import { T, TYPE, SPACE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
-import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { setEspacioOpen, toggleEspacio, useEspacioOpen } from '../../../hooks/useEspacioOpen';
 import { useLayerThumbs } from '../../../hooks/useLayerThumbs';
 import { useIsCameraBarCompact } from '../../../hooks/useIsCameraBarCompact';
@@ -103,39 +102,22 @@ function EspacioWindow() {
 						}}>
 							{t('espacio.title')}
 						</span>
-						<EnhancedTooltip content={t('espacio.spread.tooltip')} side="bottom">
-							<button
-								type="button"
-								onClick={moved ? () => dispatch({ type: 'RESET_LAYER_POSITIONS' }) : undefined}
-								aria-disabled={!moved || undefined}
-								// An immediate action keeps no focus (DiActionButton).
-								onMouseDown={(e) => e.preventDefault()}
-								style={{
-									...small,
-									fontWeight: TYPE.controlLabel.weight,
-									color: text,
-									height: 30,
-									padding: '0 8px',
-									border: 'none',
-									borderRadius: RADIUS.iconBtn,
-									background: 'none',
-									cursor: 'pointer',
-									opacity: moved ? 1 : 0.3,
-									pointerEvents: moved ? undefined : 'none',
-								}}
-							>
-								{t('espacio.spread')}
-							</button>
-						</EnhancedTooltip>
+						{/* What is pressed has an icon and the wash of every Diorame button; what only informs is bare, muted text. */}
+						<DiActionButton
+							name="spread-1"
+							onClick={() => dispatch({ type: 'RESET_LAYER_POSITIONS' })}
+							dark={dark}
+							disabled={!moved}
+							label={t('espacio.spread')}
+							tooltip={t('espacio.spread.tooltip')}
+						/>
 						<DiActionButton name="x" onClick={() => setEspacioOpen(false)} dark={dark} tooltip={t('espacio.close')} iconSize={16} />
 					</div>
 
 					<EspacioStage dark={dark} scale={scale} pictures={pictures} held={held} onHeld={setHeld} formatPosition={formatPosition} />
 
-					<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, height: 18, flexShrink: 0, padding: '0 4px', width: STAGE.w * scale, boxSizing: 'border-box' }}>
-						<span style={small}>{t('espacio.back')}</span>
-						<span aria-live="polite" style={{ ...small, color: held !== null ? text : muted, overflow: 'hidden', textOverflow: 'ellipsis' }}>{readout}</span>
-						<span style={small}>{t('espacio.front')}</span>
+					<div aria-live="polite" style={{ ...small, color: held !== null ? text : muted, height: 18, lineHeight: '18px', flexShrink: 0, width: STAGE.w * scale, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+						{readout}
 					</div>
 				</div>
 			</DiPanel>

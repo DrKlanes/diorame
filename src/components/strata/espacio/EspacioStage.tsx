@@ -6,7 +6,7 @@ import { useTranslation } from '../../../i18n';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { MAX_LAYER_POSITION, positionList, positionRange } from '../../../utils/layerDepth';
 import {
-	BADGE, KEY_STEP, SHEET_SKEW_DEG, STAGE,
+	BADGE, KEY_STEP, RAIL_STEP, SHEET_SKEW_DEG, STAGE,
 	badgeSpots, railPoint, sheetCorner, sheetSize, snapPosition, travelToPositions,
 } from '../../../utils/espacioGeometry';
 import type { LayerThumbs } from '../../../hooks/useLayerThumbs';
@@ -21,6 +21,14 @@ const DRAG_SLOP = { mouse: 4, touch: 10 };
 const DOUBLE_TAP_MS = 450;
 const TOUCH = 30;             // the number's touch target, larger than the number
 const MARKS = Array.from({ length: MAX_LAYER_POSITION + 1 }, (_, i) => i);
+// A mark of the rail is a tick across it: the unit vector square to the rail.
+const RAIL_LENGTH = Math.hypot(RAIL_STEP.x, RAIL_STEP.y);
+const TICK = { x: RAIL_STEP.y / RAIL_LENGTH, y: -RAIL_STEP.x / RAIL_LENGTH };
+const END_LABEL = {
+	position: 'absolute', textAlign: 'right', pointerEvents: 'none', whiteSpace: 'nowrap', lineHeight: '14px',
+	fontFamily: TYPE.panelHeader.family, fontSize: TYPE.panelHeader.size, fontWeight: 600,
+	letterSpacing: TYPE.panelHeader.letterSpacing, textTransform: TYPE.panelHeader.textTransform,
+} as const;
 const MOVE_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
 
 type Drag = { index: number; pointerId: number; x: number; y: number; from: number; moved: boolean; last: number };
@@ -148,16 +156,20 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 		<div style={{ width: STAGE.w * scale, height: STAGE.h * scale, flexShrink: 0 }}>
 			<div style={{ position: 'relative', width: STAGE.w, height: STAGE.h, transform: `scale(${scale})`, transformOrigin: 'top left', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 				<svg width={STAGE.w} height={STAGE.h} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true">
-					<line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={line} strokeWidth={1} strokeDasharray="1 5" strokeLinecap="round" />
+					{/* A ruler, not dots: in Diorame a row of dots is pressed (the layers' rail). */}
+					<line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={line} strokeWidth={1} strokeLinecap="round" />
 					{MARKS.map(m => {
-						const p = railPoint(m), on = snapped === m;
-						return <circle key={m} cx={p.x} cy={p.y} r={on ? 4 : 2} fill={on ? T.purple : dk(dark, T.border, T.textDarkSubtle)} />;
+						const p = railPoint(m), on = snapped === m, half = on ? 7 : 4;
+						return <line key={m} x1={p.x - TICK.x * half} y1={p.y - TICK.y * half} x2={p.x + TICK.x * half} y2={p.y + TICK.y * half} stroke={on ? T.purple : dk(dark, T.muted, T.textDarkSubtle)} strokeWidth={on ? 2 : 1} strokeLinecap="round" />;
 					})}
 					{positions.map((p, i) => {
 						const a = railPoint(spots[i]), b = sheetCorner(p);
 						return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={i === currentLayerIndex ? T.purple : line} strokeWidth={1} style={{ transition: dragging === i ? 'none' : still ? 'none' : 'all 0.18s ease-out' }} />;
 					})}
 				</svg>
+				{/* The two ends of the rail, named where they are: captions, in the small capitals of a panel's title. */}
+				<span style={{ ...END_LABEL, color: dk(dark, T.muted, T.textDarkMuted), left: 0, width: from.x + 12, top: from.y - BADGE / 2 - 20 }}>{t('espacio.back')}</span>
+				<span style={{ ...END_LABEL, color: dk(dark, T.muted, T.textDarkMuted), left: 0, width: to.x - BADGE / 2 - 6, top: to.y - 7 }}>{t('espacio.front')}</span>
 
 				{positions.map((p, i) => {
 					const at = sheetCorner(p);
