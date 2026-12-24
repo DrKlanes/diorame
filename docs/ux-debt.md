@@ -15,7 +15,6 @@ Informe: `docs/importar-svg.md`.
 
 - **iPad, sin probar** [POR CONFIRMAR]: que no se vea una línea fina entre el borde de una letra y su hueco (Safari pinta con otro motor), la fluidez con muchas formas y el botón de importar desde Archivos.
 - **El SVG exportado no cuadra las capas como se ven** (ya pasaba antes) [VERIFICADO en la v3.37.1]: Dibujar encoge un 1,5 % cada capa que queda detrás de la activa y `exportAsSVG` no lo tiene en cuenta. Dos líneas a 111 px en pantalla, con cinco capas por medio, salen a 148. Arreglarlo cambia cómo exportan los dibujos de ahora: decide Moisés.
-- **Ctrl+E y Ctrl+Mayús+E no hacen nada con más de 800 formas** (ya pasaba antes) [VERIFICADO]: el atajo (`ControlsV2.tsx`) y el menú (`ExportPill.tsx`) tienen cada uno su `useExportFlow`, y el aviso «Escena compleja detectada» solo lo pinta el del menú. Con SVG importados pasará más. Desde el menú funciona.
 - **No hay forma de cambiar el color de una forma de un toque,** ni importada ni dibujada: Pintar dentro, o el degradado de la capa. Sería el complemento natural de esto.
 - **Más de 10 grupos principales:** se rechaza con aviso, como un PSD. Siguiente paso posible: ofrecer juntarlos.
 - **Importar el primer SVG pide conexión:** el lector no va en la copia sin conexión, como el del PSD.

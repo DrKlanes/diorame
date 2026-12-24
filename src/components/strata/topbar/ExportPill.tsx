@@ -1,10 +1,8 @@
 import { useRef, useState } from 'react';
 import { DiPill, DiActionButton } from '../../../design-system';
 import { useStrata } from '../StrataContext';
-import { useExportFlow } from '../../../hooks/useExportFlow';
 import { useSuperRisoExport } from '../../../hooks/useSuperRisoExport';
 import { DiSelectorPopover, DiSelectorOption } from '../popovers';
-import { ComplexSceneModalV2 } from '../modals/ComplexSceneModalV2';
 import { setNextPNGQuality, type CaptureQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
@@ -21,20 +19,15 @@ import { ExportHelper } from './exportConfigParts';
 const TimelapseSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.TimelapseSection));
 const CinemaVideoSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.CinemaVideoSection));
 
-interface ExportPillProps { dark: boolean; }
+export interface ExportPillProps {
+	dark: boolean;
+	/** Goes through useExportFlow, whose question about heavy drawings is ControlsV2's. */
+	onExportSvg: (format: 'svg' | 'svgz') => void;
+}
 
-export function ExportPill({ dark }: ExportPillProps) {
+export function ExportPill({ dark, onExportSvg }: ExportPillProps) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
-	const {
-		handleExportRequest,
-		handleProceedWithExport,
-		handleCancelExport,
-		handleUseCompressedExport,
-		showComplexityWarning,
-		shapeCount,
-	} = useExportFlow();
-
 	const handleSuperRiso = useSuperRisoExport();
 
 	const [open, setOpen] = useState(false);
@@ -94,10 +87,8 @@ export function ExportPill({ dark }: ExportPillProps) {
 		close();
 	};
 
-	// SVG (DRAW) — goes through useExportFlow complexity guard
-	// The flow dispatches REQUEST_EXPORT when confirmed; close popover on trigger
 	const handleSvg = (format: 'svg' | 'svgz') => {
-		handleExportRequest(format);
+		onExportSvg(format);
 		close();
 	};
 
@@ -287,16 +278,6 @@ export function ExportPill({ dark }: ExportPillProps) {
 					</>
 				)}
 			</DiSelectorPopover>
-
-			{/* Complexity guard modal — only relevant for SVG exports in DRAW mode */}
-			<ComplexSceneModalV2
-				open={showComplexityWarning}
-				onClose={handleCancelExport}
-				onContinue={handleProceedWithExport}
-				onUseCompressed={handleUseCompressedExport}
-				shapeCount={shapeCount}
-				dark={state.isDarkMode}
-			/>
 		</>
 	);
 }
