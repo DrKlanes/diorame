@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect, type App } from './app';
+import { test, expect, contentOf, type App } from './app';
 
 // Importing an SVG as a drawing: tests/fixtures/svg holds files written the way each app writes them.
 const fixture = (name: string) => `tests/fixtures/svg/${name}.svg`;
@@ -73,6 +73,23 @@ test('a hole is a hole: the ink behind is seen through it, and the eraser and «
 	await expect.poll(() => inkAt(app, 480, 455)).toBe(false);
 	expect(await inkAt(app, 590, 451)).toBe(true);
 	expect(await inkAt(app, 683, 451)).toBe(true);
+	expect(app.errors).toEqual([]);
+});
+
+test('exported to SVG, a shape with holes is one compound path, and it can come in again', async ({ app }) => {
+	await app.startDrawing();
+	await importSvg(app, svg(FRAME));
+	await toast(app, 'SVG importado como dibujo');
+	const download = app.page.waitForEvent('download');
+	await app.page.keyboard.press('Control+e');
+	const text = (await contentOf(await download)).toString('utf8');
+	const paths = [...text.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map(m => m[1]);
+	expect(paths).toHaveLength(1);
+	expect(paths[0].match(/M/gi)).toHaveLength(2);
+	expect(text).not.toContain('<mask');
+
+	await importSvg(app, { name: 'vuelta.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(text) });
+	await expect.poll(async () => (await app.save('vuelta')).totalLayers).toBe(2);
 	expect(app.errors).toEqual([]);
 });
 
