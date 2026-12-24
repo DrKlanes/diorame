@@ -7,7 +7,8 @@
 //   step   ms of main thread per step with the canvas held (no animation frame runs): the interface alone.
 //   live   the real thing, canvas included: 1.5 s of steps sent one per 8 ms at most. Frames per second, p95 between frames,
 //          steps that got through and ms of main thread per step.
-// Versions alternate round by round; medians. The CPU is slowed by the browser; the GPU is not.
+// Versions alternate round by round; medians. For the frames per second use --rounds 6 or more: the machine jumps at times
+// to a faster gear, and with 3 rounds one jump decides the median (for the same change it gave +35 % in one run and −16 % in another). The CPU is slowed by the browser; the GPU is not.
 import { chromium } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';

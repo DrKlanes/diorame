@@ -209,7 +209,7 @@ Tampoco propongo seleccionar Plana sola al entrar desde DRAW: el preset es del p
   con los FX»). Alternativas: «Frontal» / «Front» (describe el encuadre, no la ausencia de profundidad), «Lámina» / «Print» (evoca
   la impresión riso, pero choca con «Impresión» de Super Riso). **D2.**
 - Con Plana activa, atenuados (patrón `flatZMode` de `CameraSlidersZone.tsx:22`): velocidad, cámara en mano, focal, distancia y
-  separación (desde v3.36.3 la focal se enciende con Distorsión, Niebla o DoF puestos: decisión de Moisés, 24 dic 2026). El POI deshabilitado como en Narrativa (`POIPill.tsx:40`). El botón de profundidad de la animación
+  separación (desde v3.37.1 la focal se enciende con Distorsión, Niebla o DoF puestos: decisión de Moisés, 24 dic 2026). El POI deshabilitado como en Narrativa (`POIPill.tsx:40`). El botón de profundidad de la animación
   (`AnimationPlayerUI.tsx:146`), atenuado (ver §8, C7). La distorsión del panel de FX, atenuada.
 - **Cámara en mano (D7):** el usuario pidió «desactivada por defecto en este preset». v1: Plana la ignora sin tocar el flag global
   (`isHandheldEnabled` es del proyecto, no del preset) y el botón se atenúa. Si Moisés la quiere activable en Plana: temblor como
