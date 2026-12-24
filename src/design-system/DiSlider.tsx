@@ -32,8 +32,8 @@ export function DiSlider({
 				disabled={disabled}
 				onChange={(e) => onChange(parseFloat(e.target.value))}
 				className={cn(
-					"w-full h-1 rounded-lg appearance-none cursor-pointer bg-slate-200 accent-slate-900",
-					disabled && "opacity-50 cursor-not-allowed"
+					"w-full h-1 rounded-lg appearance-none bg-slate-200 accent-slate-900",
+					disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
 				)}
 			/>
 		</div>

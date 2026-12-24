@@ -33,9 +33,9 @@ interface ExportPrimaryProps {
  * The single action of a Captura section: DiButton «brand» (the design system's purple fill) at full width, with the
  * summary of what will be written under it. role="option" so the popover's arrow/Tab navigation reaches it.
  */
-const PRIMARY_CLASS = "w-full h-9 scale-100 hover:scale-100 rounded-full text-[13px] font-semibold";
+const PRIMARY_CLASS = "w-full scale-100 hover:scale-100 hover:bg-[#8a0fe0]";
 // The colour comes from T.purple (style); the hover wash stays a static class (Tailwind JIT needs literals, as in DiButton).
-const SECONDARY_CLASS = "w-full h-9 rounded-full text-[13px] font-semibold bg-transparent hover:bg-[#9a0ff9]/10";
+const SECONDARY_CLASS = "w-full bg-transparent hover:bg-[#9a0ff9]/10";
 const SECONDARY_STYLE = { borderColor: T.purple, color: T.purple };
 
 export function ExportPrimary({ label, summary, disabled = false, dark, onExport, secondary = false }: ExportPrimaryProps) {
@@ -43,6 +43,7 @@ export function ExportPrimary({ label, summary, disabled = false, dark, onExport
 		<div style={{ padding: '6px 10px 4px' }}>
 			<DiButton
 				variant={secondary ? 'outline' : 'brand'}
+				size="pill"
 				role="option"
 				aria-disabled={disabled}
 				disabled={disabled}

@@ -175,7 +175,7 @@ Ahí están documentados: el árbol de `src/components/strata/` (Core + átomos 
 
 | Componente | Propósito |
 |---|---|
-| `DiButton` | Button con variantes: default, ghost, icon, brand |
+| `DiButton` | Button con variantes (`brand`, `ghost`, `outline`…) y tamaños (`wide`, `tall`, `pill`…). `className` añade, no sustituye: `cn` ya no quita la clase que choca (v3.36.2); lo distinto va en una variante o un tamaño, y lo vigila `tests/classConflicts.test.ts` |
 | `DiSlider` | Label + valor formateado + range input |
 | `DiPanel` | Contenedor de superficie |
 | `DiActionButton` | Botón icono con props `disabled` y `danger`. Su `tooltip` es también su nombre para lectores de pantalla; `active` solo en interruptores (se anuncia como encendido / apagado, v3.31.74). Sustituye al IconBtn legacy. Usado en LayersPanel V2, top bar pills, y bottom bars. (Añadido en 9.8) |

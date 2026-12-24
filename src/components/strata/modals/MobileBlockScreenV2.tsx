@@ -161,7 +161,7 @@ export function MobileBlockScreenV2() {
 					</p>
 
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', maxWidth: 320, marginTop: 28 }}>
-						<DiButton variant="brand" className="w-full h-11 px-[18px] has-[>svg]:px-[18px] scale-100 hover:scale-100 hover:bg-[#9a0ff9] hover:opacity-90" style={{ ...CTA_STYLE, height: 56 }} onClick={() => setViewing(true)}>
+						<DiButton variant="brand" size="tall" className="w-full scale-100 hover:scale-100 hover:bg-[#9a0ff9] hover:opacity-90" style={{ ...CTA_STYLE, height: 56 }} onClick={() => setViewing(true)}>
 							<Ico name="view-mode" size={18} />
 							<span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.25 }}>
 								<span>{t('viewer.cta.title')}</span>
@@ -170,7 +170,8 @@ export function MobileBlockScreenV2() {
 						</DiButton>
 						<DiButton
 							variant="ghost"
-							className="w-full h-11 px-[18px] has-[>svg]:px-[18px] border hover:bg-[var(--mbs-hover)]"
+							size="tall"
+							className="w-full border hover:bg-[var(--mbs-hover)]"
 							style={{ ...CTA_STYLE, color: 'var(--mbs-text)', borderColor: 'var(--mbs-line)' }}
 							onClick={sendLink}
 						>
@@ -179,7 +180,8 @@ export function MobileBlockScreenV2() {
 						</DiButton>
 						<DiButton
 							variant="ghost"
-							className="w-full h-11 px-[18px] has-[>svg]:px-[18px] border hover:bg-[var(--mbs-hover)]"
+							size="tall"
+							className="w-full border hover:bg-[var(--mbs-hover)]"
 							style={{ ...CTA_STYLE, color: 'var(--mbs-text)', borderColor: 'var(--mbs-line)' }}
 							onClick={openVideo}
 						>

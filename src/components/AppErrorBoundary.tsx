@@ -29,7 +29,7 @@ function ErrorFallback() {
 			<p style={{ fontSize: 14, margin: 0, maxWidth: 360, color: dark ? T.textDarkMuted : T.muted }}>
 				{t('error.boundary.body')}
 			</p>
-			<DiButton variant="brand" disabled={reloading} onClick={() => { setReloading(true); void reloadOrStay().then(() => setReloading(false)); }} className="mt-2 px-6">
+			<DiButton variant="brand" size="wide" disabled={reloading} onClick={() => { setReloading(true); void reloadOrStay().then(() => setReloading(false)); }} className="mt-2 scale-105 hover:bg-[#8a0fe0]">
 				{t(reloading ? 'pwa.update.reloading' : 'error.boundary.reload')}
 			</DiButton>
 		</div>
