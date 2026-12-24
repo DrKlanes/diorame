@@ -17,7 +17,7 @@ Escribe en `tools/living-ink/out/` (ignorada por git) escenas `.dior` con trazos
 | `muestra.dior` | El perro de la muestra que aprobó Moisés (`muestra-sin-grano.html`): sus 10 trazos, sus semillas y grosor 8. Es la escena de `compare.html`. |
 | `tinta-600.dior`, `tinta-2000.dior` | 600 y 2000 trazos de ~150 puntos de recorrido en 6 capas. Son las de medir el coste. |
 
-Todas se abren también en la app con «Cargar archivo».
+Todas se abren también en la app con «Cargar archivo», y llevan Tinta viva ya encendida: basta pasar a Cine.
 
 ## Mirar (`harness.js`)
 
@@ -52,6 +52,18 @@ node tools/living-ink/offcheck.mjs http://localhost:3001/ http://localhost:3000/
 Dos servidores de desarrollo: la rama de partida (`git archive <commit> | tar -x` a una carpeta temporal, unión a `node_modules`, `cacheDir` propio, `npx vite --port 3001 --strictPort --open false`, y una copia de `tools/living-ink` y de `tools/draw-stress/out`) y esta. En un Chromium desechable sin GPU pasa `pixcheck`, `pixcheck2` y `__cinemaHash` de `tools/draw-stress` y las escenas de Ink con el efecto apagado: cada caso tiene que dar la misma huella en los dos. Con el efecto encendido las escenas de Ink tienen que cambiar, o la comprobación no estaría mirando nada.
 
 Resultado al cerrar la fase 1 (contra `encuadre`, 7ee9420a): 32 casos iguales, 0 distintos; encendido, 8 de 8 cambian.
+
+## Exportaciones (`exports.mjs`)
+
+```
+node tools/living-ink/exports.mjs http://localhost:3000/ [--base http://localhost:3001/] [--only video,gif,seq,png] [--out carpeta]
+```
+
+Las exportaciones de verdad, pedidas con clics en «Exportar» (interfaz en español), en el Chrome instalado con un perfil desechable, sin ventana y sin GPU (el Chromium de las pruebas no codifica H.264). No descarga nada: el archivo se caza en la página. Cada fotograma se lee donde la exportación lo entrega: el lienzo que recibe el codificador de vídeo, la lectura de cada fotograma del GIF y de la secuencia PNG, y el lienzo del PNG.
+
+Dice, por ruta: dos exportaciones seguidas dan los mismos fotogramas; encendido y apagado difieren; con `--base`, apagado da los mismos fotogramas que la rama de partida; en el vídeo (cámara quieta, de continuo y a 12 por segundo), el paso del último fotograma al primero frente a los pasos de en medio; y el PNG de «Plana» frente al lienzo en pantalla en ese instante. `--out` guarda cinco fotogramas del vídeo para mirarlos. Unos cuatro minutos entera.
+
+El reloj que cada exportación da al pintado lo vigila también `tests/livingInkExport.test.ts`.
 
 ## Coste (`cost.mjs`)
 

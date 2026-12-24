@@ -11,16 +11,18 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## «Tinta viva» (rama `tinta-viva`, sin publicar): lo que queda
 
-Fases 1 y 2 de 5 cerradas: el motor y la fila del panel. Contrato, decisiones y números en `docs/tinta-viva.md`.
+Fases 1 a 3 de 5 cerradas: el motor, la fila del panel y las exportaciones. Contrato, decisiones y números en `docs/tinta-viva.md`.
 
-- **Exportaciones a medio hacer** (fase 3). El vídeo y «Grabar toma» ya reciben el reloj del fotograma; GIF y secuencia PNG pintan cada fotograma con el reloj a cero, y el PNG de «Alta calidad» también: con el efecto encendido saldrían con la tinta parada en el instante cero.
-- **Sin el veredicto de Moisés** sobre el trazo liso (con el efecto encendido el grano desaparece; comparado con su muestra en `tools/living-ink/compare.html`), los valores por defecto (fuerza 1,9, mancha 0,65, velocidad 1,7) y el umbral de lo fino (2,5 a 5 px en pantalla).
+- **Sin el veredicto de Moisés** sobre la velocidad nueva (1,3; la bajó de 1,7 el 24 dic 2026 por «un poco demasiado rápido») y el umbral de lo fino (2,5 a 5 px en pantalla). El trazo liso ya tiene su visto bueno.
+- **Exportaciones sin probar a mano:** «Grabar toma», «Redes», el PNG de «Alta calidad» de un preset 3D frente a la pantalla y la grabación en tiempo real. Comparten camino con lo comprobado (vídeo, GIF, secuencia PNG y PNG de «Plana»: `tools/living-ink/exports.mjs`).
+- **El PNG que se vuelve a pintar solo recibe el reloj de la vista con Tinta viva encendida.** Con ella apagada sigue saliendo con el reloj a cero, como siempre: un PNG de «Alta calidad» con el Barrido del foco lo saca en su primera capa, no donde se ve. Arreglarlo para todos cambiaría píxeles con el efecto apagado, que el contrato de esta rama prohíbe: decisión aparte. El Wiggle de esos PNG sale siempre del instante cero.
+- **GIF y secuencia PNG:** cada fotograma es otra capa, así que el cierre del bucle no se puede ver ni medir ahí; la tinta de cada fotograma va en su segundo.
 - **Un trazo estirado en una sola dirección cambia de grosor al encender el efecto.** El contorno guardado se estira con el tirador lateral y queda más gordo donde corre a través del estirón; el contorno liso usa el único grosor que guarda el trazo. Medido estirando ×2 a lo ancho un trazo de 20: se ve de 22 px en horizontal y 38 en vertical, y encendido mide 28 en los dos. Agrandar en proporción, girar y voltear coinciden. Lo decide Moisés: dejarlo así o leer del contorno guardado el grosor de cada tramo.
 - **Los trazos demasiado finos para animarse también se pintan lisos y parejos** mientras el efecto está encendido (a menos de 2,5 px en pantalla). Es lo que evita que el grano asome al entrar y salir; a mirar en la trama fina.
-- **La velocidad no tiene control:** es fija (1,7 de la muestra). Si hiciera falta, sería un cuarto control; el encargo pedía dos y ya hay tres.
+- **La velocidad no tiene control:** es fija (1,3 en la escala de la muestra). Si hiciera falta, sería un cuarto control; el encargo pedía dos y ya hay tres.
 - **El archivo principal de la app está a 3 KB de su tope de 1 MB** (guardia del build). El motor va dentro porque el pintado es síncrono. El siguiente cambio que añada código al arranque, de esta rama o de otra, tendrá que sacar algo fuera.
 - **Super Riso con el efecto encendido: sin medir.** Está avisado de que la imagen cambia con cada paso de la tinta; en los equipos que afinan la imagen cuando nada se mueve, eso los hará afinar de nuevo a cada paso. Coste y aspecto, por mirar.
-- **Fluidez en la app viva con la cámara en marcha: sin medir** (lo medido es el render de un fotograma, alternando con y sin efecto). **iPad: sin probar.**
+- **iPad: sin probar.** La fluidez con la cámara en marcha está medida en el PC (no baja en dibujos normales: `docs/tinta-viva.md`).
 - **Diorama y la mesa no llevan el efecto,** por contrato. Un dibujo con Tinta viva enviado al móvil se ve con la tinta quieta.
 - **Trazos que no se animan aunque sean Ink:** los toques de un solo punto y los que ya no conservan su contorno de Ink (no deberían existir; se pintan como siempre).
 

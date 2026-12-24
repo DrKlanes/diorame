@@ -412,6 +412,8 @@ export const StrataCanvas = () => {
 				state: exportState(),
 				...sceneInputs(canvas),
 				particles: particlesRef.current.map(p => ({ ...p })), // a copy: the render moves particles
+				// «Tinta viva»: the re-render shows the ink of the instant on screen. Off, the clock stays at 0 as it always was.
+				seconds: state.postProcessingEnabled.livingInk ? accumulatedHandheldTimeRef.current : 0,
 			};
 			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
 		};

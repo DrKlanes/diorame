@@ -304,7 +304,7 @@ describe('Tinta viva · one rhythm, nothing in step', () => {
 		expect(new Set(bases.map(b => Math.round(b.phase0))).size).toBeGreaterThan(30);
 		const b = bases[0];
 		expect(inkSpeed(b, 1) / inkSpeed(b, 0)).toBeCloseTo(LAYER_SPEED[1], 9);
-		expect(inkSpeed(b, 0)).toBeCloseTo(1.7 * 2.2 * b.th * b.drift, 9);
+		expect(inkSpeed(b, 0)).toBeCloseTo(1.3 * 2.2 * b.th * b.drift, 9);
 	});
 });
 

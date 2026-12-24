@@ -71,6 +71,9 @@ const file = (name: string, shapes: unknown[], layers: number, extra: Record<str
 			projectName: name,
 			tool: 'brush', brushMode: 'ink', activePaletteId: 'primary',
 			cinematicType: 'flat',
+			// Opened in the app, «Tinta viva» is already on: go to Cine and it walks. The instruments set their own.
+			fxMasterEnabled: true,
+			postProcessingEnabled: { livingInk: true },
 			...extra,
 		},
 	};

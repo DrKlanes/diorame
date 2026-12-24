@@ -12,8 +12,8 @@ import { inkSeedFor } from '../../../utils/strokeGenerators';
 
 /** Points of each round cap. */
 export const INK_CAP = 12;
-/** Advance per second, in thicknesses of the stroke (the sample's speed 1.7). */
-export const INK_SPEED = 1.7 * 2.2;
+/** Advance per second, in thicknesses of the stroke: 1.3 in the scale of the sample's speed slider (1.7 until Moisés asked for it a little slower, 24 Dec 2026). */
+export const INK_SPEED = 1.3 * 2.2;
 /** Neither side ever gets thinner than this share of the thickness: the stroke never breaks. */
 const MIN_HALF = 0.035;
 /** On the inner side of a bend the edge stays inside this share of the bend's radius: it never crosses itself. */
