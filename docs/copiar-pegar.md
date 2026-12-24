@@ -92,7 +92,6 @@ Resueltos igual que en el SVG, en un commit aparte. Valen para el botón, para s
 - **Los tres fallos de imágenes y PSD:** sus ocho pruebas de uso fallan sin el arreglo y pasan con él.
 - **Repositorio:** tipos y lint limpios, 1.987 pruebas, guardias del build y 84 de 84 pruebas de uso. Archivo principal, 711 KB de 750 tras la auditoría. En la última pasada, una de la goma falló y al repetirla pasó: con el equipo saturado falla igual en la versión anterior (`docs/ux-debt.md`).
 
-
 ## Auditoría (24 dic 2026)
 
 Hecha en la nube, en Chromium, sobre `2c1de92c`. Arreglado:
@@ -108,7 +107,7 @@ Hecha en la nube, en Chromium, sobre `2c1de92c`. Arreglado:
 
 ## Sin probar
 
-- **Affinity,** en los dos sentidos. **Mac** con Cmd. **Safari, Firefox y el iPad con teclado:** falta ver que el navegador avise al pegar sin nada seleccionado.
+- **Affinity,** en los dos sentidos. **Mac** con Cmd. **Safari, Firefox y el iPad con teclado.** En WebKitGTK 2.52 (el motor de Safari, en Linux) copiar y pegar una capa funciona con el teclado y sin nada seleccionado; Safari puede ser distinto.
 - **Photoshop con una capa transparente:** en la medida no llegó nada.
 
 ## Límites
