@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { appReducer } from '../src/components/strata/StrataContext';
 import { GRADIENT_DEFAULTS } from '../src/constants/palette';
 import { DRAW_FOCAL_LENGTH } from '../src/constants/renderConstants';
-import { inOneLayer } from '../src/components/strata/canvas/pasteOwn';
+import { inOneLayer } from '../src/utils/pasteOwn';
 import { resolveLayerBrush } from '../src/utils/layerBrush';
 import { positionOf } from '../src/utils/layerDepth';
 import type { CopiedLayer } from '../src/utils/layerClipboard';

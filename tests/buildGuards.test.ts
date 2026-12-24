@@ -100,8 +100,10 @@ describe('build guard · share target', () => {
 // the real one, minified as Vite writes it.
 describe('build guard · what the precached shell asks for', () => {
 	const CHUNKS: Record<string, string> = {
-		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./psdCompose-C9.js"),G=()=>import("./svgOpen-B2.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/svgRead.worker-Qk.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
+		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./importPieces-Im.js");new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
 		'react-Dp8UUQdH.js': 'export{e as r}',
+		// v3.39.0: what brings things into the drawing, in a chunk of its own; the readers of PSDs and SVGs are asked for from there.
+		'importPieces-Im.js': 'const P=()=>import("./psdCompose-C9.js"),G=()=>import("./svgOpen-B2.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/svgRead.worker-Qk.js",import.meta.url),{type:"module"});',
 		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";import{S}from"./sendLazy-Lz.js";const T=()=>import("./TableHost-J5.js");',
 		// v3.32.0: «Ponerlo en la mesa»; only its Android side, with three.js, is out.
 		'TableHost-J5.js': 'const A=()=>import("./arTable-Bz.js");',

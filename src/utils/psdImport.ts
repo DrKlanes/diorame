@@ -14,8 +14,6 @@ const PSD_COUNT_MAX_BYTES = 1024 * 1024 * 1024;
 
 export type PsdReadOutcome = PsdOutcome | { kind: 'unavailable' };
 
-export const isPsdFile = (f: File) => /\.psd$/i.test(f.name) || f.type === 'image/vnd.adobe.photoshop';
-
 function inWorker(file: File, structureOnly: boolean): Promise<PsdOutcome> {
 	return new Promise((resolve, reject) => {
 		let worker: Worker;

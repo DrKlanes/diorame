@@ -11,3 +11,5 @@ export const MAX_IMAGES = 10;
 export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.psd,image/vnd.adobe.photoshop,.svg,.svgz,image/svg+xml';
 
 export const isPictureFile = (f: File) => /^image\/(png|jpeg|webp)$/.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name);
+
+export const isPsdFile = (f: File) => /\.psd$/i.test(f.name) || f.type === 'image/vnd.adobe.photoshop';

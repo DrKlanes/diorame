@@ -1,8 +1,8 @@
 # Copiar y pegar (v3.39.0 y v3.40.0)
 
-Encargo de Moisés, 24 dic 2026: Ctrl+C y Ctrl+V entre Diorame y las apps de diseño. Rama `copiar-pegar`, salida de `importar-svg` y al día con `main` (`7c7ff14f`, v3.38.0). Sin publicar.
+Encargo de Moisés, 24 dic 2026: Ctrl+C y Ctrl+V entre Diorame y las apps de diseño. Rama `copiar-pegar`, salida de `importar-svg` y al día con `main` (`7c7ff14f`, v3.38.0). Auditada y en `main` (`20b70ab5`).
 
-Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-todo`, salida de `copiar-pegar`. Sin publicar.
+Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-todo`, salida de `copiar-pegar` y al día con `main` (`20b70ab5`, v3.39.0 auditada). Sin publicar.
 
 ## Copiar todas las capas (v3.40.0)
 
@@ -18,7 +18,7 @@ Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-t
 | Paisaje de ejemplo, 7 capas | 37,5 % | 0,04 % |
 | Una cara repartida en 7 capas | 36 % | 0,3 % |
 
-- **Exportar a SVG usa la misma pieza.** Cambiarlo cambia los archivos que ya exportas, así que espera el visto bueno de Moisés.
+- **Exportar a SVG usa la misma pieza.** Cambiarlo cambia los archivos que ya exportas, así que **está pendiente del visto bueno de Moisés:** va aparte, en la rama `copiar-todo-svg`, que sale de esta.
 
 ### Si alguna capa lleva imágenes
 
@@ -35,14 +35,22 @@ Hoy sale todo junto en una imagen con transparencia, y el aviso lo dice. Lo idea
 - Un dibujo entero sobre otro tiene el mismo tope de peso que un SVG. En un dibujo en blanco siempre entra.
 - El anclaje de una capa en 3D no viaja con la copia, igual que con una sola.
 
+### Lo que arregló la auditoría, también con varias capas
+
+Al juntar `main` mandan sus arreglos, y con todas las capas se cumple lo mismo. Cada caso tiene su prueba de uso, que falla si se quita el arreglo:
+
+- **Pegar justo después de copiar:** entra el dibujo recién copiado, aunque aún no haya llegado al portapapeles.
+- **Dos pegados seguidos:** entran los dos, cada uno en su paso de deshacer. «En una capa» también espera su turno.
+- **Dos pestañas con el mismo SVG,** una plana y otra con degradado: vuelve la última copia, se pegue donde se pegue.
+- **Poco disco:** no se guarda nada si a Diorame le fueran a quedar menos de 200 MB, y en esa pestaña se pega igual. Un dibujo entero puede llevar muchas imágenes, así que ahora se cuenta también lo que pesan.
+
 ### Comprobado en la v3.40.0
 
-[VERIFICADO, Chromium en el PC de Moisés, en perfiles desechables, contra la v3.39.0]
+[VERIFICADO, Chromium en el PC de Moisés, en perfiles desechables, contra `main` (`20b70ab5`)]
 
 - **Los dibujos de ahora, a 0 px:** 26 huellas iguales de 26. El SVG de cada capa suelta, byte a byte (13 casos).
-- **Pruebas de uso nuevas:** cuatro, con el dibujo entero copiado, pegado encima, pegado en blanco y arrastrado como un bloque, sin sitio y con una foto.
-- **Repositorio:** tipos y lint limpios, 1.995 pruebas y guardias del build. Archivo principal, 720 KB (antes 722).
-- **Pruebas de uso: 88.** En la pasada entera, dos en rojo que al repetirlas pasan: una era una espera mal puesta en una de las nuevas, corregida; la otra, «Tinta viva» en Cine, falla con el equipo saturado también en la versión anterior (`docs/ux-debt.md`).
+- **Pruebas de uso nuevas:** siete. El dibujo entero copiado, pegado encima, pegado en blanco y arrastrado como un bloque, sin sitio, con una foto, y los casos de la auditoría.
+- **Repositorio:** tipos y lint limpios, 1.999 pruebas, guardias del build y 93 de 93 pruebas de uso, en una pasada a solas. Archivo principal, 709,8 KB (`main`, 710,7).
 
 ### Sin probar en la v3.40.0
 
@@ -112,7 +120,9 @@ Una capa que lleve imágenes importadas se copia como imagen con transparencia, 
 
 Diorame guarda aparte lo último copiado, entero, y la reconoce al pegar porque lo que vuelve es exactamente lo que dejó: el mismo SVG o la misma imagen. A las otras apps no les llega nada de más. Si la editas en Illustrator y la copias allí, entra como editada.
 
-Esa copia vive en la memoria de la pestaña y en un almacén del navegador que solo usa esto (`diorame-clipboard`, un hueco). No toca el autoguardado ni el `.dior`.
+Esa copia vive en la memoria de la pestaña y en un almacén del navegador que solo usa esto (`diorame-clipboard`, un hueco). No toca el autoguardado ni el `.dior`. Guarda la última copia y, si al navegador le fueran a quedar menos de 200 MB para Diorame, ninguna: ese sitio es del autoguardado.
+
+Si pegas antes de que termine de copiarse una capa con mucho detalle, espera y pega esa capa, no lo que hubiera antes en el portapapeles.
 
 ## Cuándo no actúa
 
@@ -146,11 +156,24 @@ Resueltos igual que en el SVG, en un commit aparte. Valen para el botón, para s
 - **Pegado propio:** trazos, goma, texto, degradado e imágenes iguales punto por punto, salvo el sitio donde caen; tras recargar y en otra pestaña, también.
 - **Un SVG malicioso pegado** no ejecuta nada ni hace una petición a la red.
 - **Los tres fallos de imágenes y PSD:** sus ocho pruebas de uso fallan sin el arreglo y pasan con él.
-- **Repositorio:** tipos y lint limpios, 1.987 pruebas, guardias del build y 84 de 84 pruebas de uso. Archivo principal, 722 KB de 750. En la última pasada, una de la goma falló y al repetirla pasó: con el equipo saturado falla igual en la versión anterior (`docs/ux-debt.md`).
+- **Repositorio:** tipos y lint limpios, 1.987 pruebas, guardias del build y 84 de 84 pruebas de uso. Archivo principal, 711 KB de 750 tras la auditoría. En la última pasada, una de la goma falló y al repetirla pasó: con el equipo saturado falla igual en la versión anterior (`docs/ux-debt.md`).
+
+## Auditoría (24 dic 2026)
+
+Hecha en la nube, en Chromium, sobre `2c1de92c`. Arreglado:
+
+- **Ctrl+C y Ctrl+V muy seguidos** metían en el dibujo lo que hubiera antes en el portapapeles, porque la copia aún no había llegado.
+- **Dos pegados seguidos** de algo de fuera: el segundo se perdía sin aviso.
+- **La misma capa copiada en dos pestañas,** una plana y otra con degradado: podía volver la antigua, porque el SVG de las dos es igual.
+- **Un vídeo u otro archivo pesado soltado junto a una imagen** se leía entero antes de descartarlo. Y con muchos archivos descartados, el aviso los listaba todos; ahora dice seis y cuántos más.
+- **Un navegador que no sabe escribir imágenes en el portapapeles** (Firefox anterior a la 127) dejaba puesta la espera del lienzo.
+- **Importar y pegar** pasan a su propio archivo, que se carga nada más arrancar. Lo pegado se lee en el momento de pegar, antes de esperar a nada.
+
+138 escenas de Dibujar y Cine, a 0 px contra la v3.38.0.
 
 ## Sin probar
 
-- **Affinity,** en los dos sentidos. **Mac** con Cmd. **Safari, Firefox y el iPad con teclado:** falta ver que el navegador avise al pegar sin nada seleccionado.
+- **Affinity,** en los dos sentidos. **Mac** con Cmd. **Safari, Firefox y el iPad con teclado.** En WebKitGTK 2.52 (el motor de Safari, en Linux) copiar y pegar una capa funciona con el teclado y sin nada seleccionado; Safari puede ser distinto.
 - **Photoshop con una capa transparente:** en la medida no llegó nada.
 
 ## Límites

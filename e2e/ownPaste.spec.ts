@@ -63,8 +63,9 @@ test('a layer in Ink comes back in Ink, centred, on a new layer and in one step;
 	await app.page.reload();
 	await app.button('Empezar a dibujar').click();
 	await app.canvasInReach();
+	const blank = await app.colours();
 	await press(app, 'Control+v');
-	await expect.poll(() => app.colours()).toBeGreaterThan(1);
+	await expect.poll(() => app.colours()).toBeGreaterThan(blank);
 	expectSame((await saved(app, 'recargado')).shapes, before.shapes);
 
 	const page = await context.newPage();
@@ -74,7 +75,7 @@ test('a layer in Ink comes back in Ink, centred, on a new layer and in one step;
 	await other.button('Empezar a dibujar').click();
 	await other.canvasInReach();
 	await press(other, 'Control+v');
-	await expect.poll(() => other.colours()).toBeGreaterThan(1);
+	await expect.poll(() => other.colours()).toBeGreaterThan(blank);
 	expectSame((await saved(other, 'otra')).shapes, before.shapes);
 });
 
@@ -131,6 +132,27 @@ test('with the ten layers in use, it says so and pastes nothing', async ({ app }
 	await press(app, 'Control+v');
 	await toast(app, 'No queda una capa libre');
 	expect((await saved(app)).shapes).toEqual(full.shapes);
+});
+
+/** Something else is in the clipboard, and what is written into it takes a second and a half to get there. */
+const slowClipboard = (app: App) => app.page.evaluate(() => {
+	const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="#f00" d="M0 0h9v9H0z"/></svg>';
+	const write = navigator.clipboard.write.bind(navigator.clipboard);
+	navigator.clipboard.write = async items => { await new Promise(r => setTimeout(r, 1500)); return write(items); };
+	return navigator.clipboard.writeText(svg);
+});
+
+test('pasted before the copy has finished, it is the layer just copied, not what was in the clipboard before', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 300], [500, 340]);
+	const before = await saved(app, 'seguido');
+	await app.canvasInReach();
+	await slowClipboard(app);
+	await press(app, 'Control+c');
+	await press(app, 'Control+v');
+	await toast(app, 'Capa copiada');
+	await layers(app, '2/2');
+	expectSame(on(await saved(app), 1), before.shapes);
 });
 
 /** A filled box with the Blob tool, by hand. */
@@ -292,4 +314,80 @@ test('with pictures among them they go out as one picture, it says so, and here 
 	const after = await saved(app);
 	for (const i of [0, 1, 2]) expectSame(on(after, 3 + i), on(before, i));
 	expect(Object.keys(after.images!)).toEqual(Object.keys(before.images!));
+});
+
+test('every layer, pasted before the copy has finished and twice in a row: both times it is what was just copied', async ({ app }) => {
+	await app.startDrawing();
+	await boxLayers(app, 3);
+	const before = await saved(app, 'seguidas');
+	await app.canvasInReach();
+	await moveAll(app);
+	await slowClipboard(app);
+	await press(app, 'Control+c');
+	await press(app, 'Control+v');
+	await press(app, 'Control+v');
+	await toast(app, '3 capas pegadas');
+	await layers(app, '9/9');
+	const after = await saved(app);
+	expect(after.shapes.slice(0, before.shapes.length)).toEqual(before.shapes);
+	for (const i of [0, 1, 2]) for (const first of [3, 6]) expectSame(on(after, first + i), on(before, i));
+	await app.canvasInReach();
+	await press(app, 'Control+z');
+	await layers(app, '6/6');
+	await press(app, 'Control+z');
+	await layers(app, '3/3');
+});
+
+test('every layer, copied in two tabs with the same SVG: the last copy is the one that comes back, in either tab', async ({ app, context }) => {
+	await app.startDrawing();
+	await boxLayers(app, 2);
+	const flat = await saved(app, 'plano');
+	await app.canvasInReach();
+	await moveAll(app);
+	await press(app, 'Control+c');
+	await toast(app, '2 capas copiadas');
+	const svg = await copiedSvg(app);
+
+	const page = await context.newPage();
+	await page.addInitScript(() => { Reflect.deleteProperty(Window.prototype, 'showOpenFilePicker'); Reflect.deleteProperty(window, 'showOpenFilePicker'); });
+	const other = new (app.constructor as new (p: typeof page) => App)(page);
+	await other.open();
+	await other.openFile('degradado.dior', { ...flat, layerRenderModes: { ...flat.layerRenderModes, 0: 'grad' } });
+	await press(other, ']'); // the same layer in hand: DRAW shows the drawing from it
+	await layers(other, '2/2');
+	await moveAll(other);
+	await press(other, 'Control+c');
+	await toast(other, '2 capas copiadas');
+	expect(await copiedSvg(other)).toBe(svg); // the gradient does not travel in it
+	await page.close();
+
+	await app.page.bringToFront();
+	await press(app, 'Control+v');
+	await layers(app, '4/4');
+	const after = await saved(app);
+	expect([2, 3].map(i => after.layerRenderModes[i] ?? 'flat')).toEqual(['grad', 'flat']);
+});
+
+test('every layer, with little room left on the disk: whole in this tab, and nothing of it stays stored', async ({ app }) => {
+	await app.page.addInitScript(() => { navigator.storage.estimate = async () => ({ quota: 1e9, usage: .9e9 }); });
+	await app.startDrawing();
+	await boxLayers(app, 2);
+	const before = await saved(app, 'sin sitio');
+	await app.canvasInReach();
+	await moveAll(app);
+	await press(app, 'Control+c');
+	await toast(app, '2 capas copiadas');
+	await press(app, 'Control+v');
+	await layers(app, '4/4');
+	const after = await saved(app);
+	for (const i of [0, 1]) expectSame(on(after, 2 + i), on(before, i));
+	const stored = () => app.page.evaluate(() => new Promise<number>((resolve, reject) => {
+		const asked = indexedDB.open('diorame-clipboard');
+		asked.onerror = () => reject(asked.error);
+		asked.onsuccess = () => {
+			const count = asked.result.transaction('layer').objectStore('layer').count();
+			count.onsuccess = () => { resolve(count.result); asked.result.close(); };
+		};
+	}));
+	expect(await stored()).toBe(0);
 });

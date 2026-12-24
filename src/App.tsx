@@ -25,9 +25,8 @@ import { launchHub } from './utils/launchConsumer';
 import { dropPendingOpen } from './hooks/useOpenPrompt';
 import { useFileDrop } from './hooks/useFileDrop';
 import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
-import { isPictureFile } from './constants/imageImport';
+import { isPictureFile, isPsdFile } from './constants/imageImport';
 import { isSvgFile } from './constants/svgImport';
-import { isPsdFile } from './utils/psdImport';
 import { PendingWorkDialog } from './components/strata/modals/PendingWorkDialog';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
@@ -159,7 +158,7 @@ function AppContent() {
   // galería (que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).
   const dropRef = useRef({ exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen });
   dropRef.current = { exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen };
-  const { importPictures } = useImageImport();
+  const importPictures = useImageImport();
   useImageAssetsPrune();
   const fileDragging = useFileDrop(
     files => {
@@ -170,7 +169,7 @@ function AppContent() {
         openFromOutside(() => askAboutPendingWork(() => {
           discardPendingWork();
           if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-          void importPictures(files); // all of them: the ones it cannot bring in are told
+          importPictures(files); // all of them: the ones it cannot bring in are told
         }));
         return;
       }
