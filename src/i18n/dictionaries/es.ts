@@ -1097,6 +1097,8 @@ export const es: Dictionary = {
 	'toast.svg.unreadableDesc': 'El archivo está dañado o no es un SVG. Prueba a exportarlo otra vez.',
 	'toast.copy.doneTitle': 'Capa copiada',
 	'toast.copy.doneDesc': 'Pégala en Illustrator o en Figma: entra como vector editable.',
+	'toast.copy.imageTitle': 'Capa copiada como imagen',
+	'toast.copy.imageDesc': 'Lleva imágenes importadas, así que sale como imagen con transparencia y no como vector.',
 	'toast.copy.emptyTitle': 'No hay nada que copiar',
 	'toast.copy.emptyDesc': 'La capa activa está vacía.',
 	'toast.copy.errorTitle': 'No se pudo copiar la capa',

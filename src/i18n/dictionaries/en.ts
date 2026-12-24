@@ -1133,6 +1133,8 @@ export const en: Dictionary = {
 	'toast.svg.unreadableDesc': 'The file is damaged or is not an SVG. Try exporting it again.',
 	'toast.copy.doneTitle': 'Layer copied',
 	'toast.copy.doneDesc': 'Paste it in Illustrator or Figma: it comes in as editable vector.',
+	'toast.copy.imageTitle': 'Layer copied as an image',
+	'toast.copy.imageDesc': 'It has imported images on it, so it goes out as an image with transparency, not as vector.',
 	'toast.copy.emptyTitle': 'Nothing to copy',
 	'toast.copy.emptyDesc': 'The active layer is empty.',
 	'toast.copy.errorTitle': 'The layer could not be copied',

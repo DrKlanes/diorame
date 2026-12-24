@@ -47,6 +47,45 @@ test('Ctrl+C leaves the active layer as the SVG that would be exported, holes in
 	expect(copied['text/plain'].replace(/ data-diorame="[^"]*"/, '').replace(/\r/g, '')).toBe(exported); // Windows writes its own line ends
 });
 
+/** A picture with a filled middle and nothing around it, as a file of the computer. */
+const picture = async (app: App, width: number, height: number) => Buffer.from(await app.page.evaluate(async ([w, h]) => {
+	const canvas = new OffscreenCanvas(w, h);
+	const ctx = canvas.getContext('2d')!;
+	ctx.fillStyle = '#cc3322';
+	ctx.fillRect(w / 4, h / 4, w / 2, h / 2);
+	const bytes = new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer());
+	return btoa(Array.from(bytes, v => String.fromCharCode(v)).join(''));
+}, [width, height] as const), 'base64');
+const importPicture = async (app: App, buffer: Buffer) => {
+	const chooser = app.page.waitForEvent('filechooser');
+	await app.button('Importar imagen o SVG').click();
+	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer });
+};
+
+test('a layer with pictures is copied as a picture with transparency, on its own, and it says so', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 200], [900, 200]);
+	await importPicture(app, await picture(app, 1200, 800));
+	await expect(app.page.getByText('2/2')).toBeVisible();
+	await app.page.keyboard.press('Control+c');
+	await toast(app, 'Capa copiada como imagen');
+	const copied = await app.page.evaluate(async () => {
+		const [item] = await navigator.clipboard.read();
+		const image = await createImageBitmap(await item.getType('image/png'));
+		const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+		ctx.drawImage(image, 0, 0);
+		const at = (x: number, y: number) => [...ctx.getImageData(Math.round(image.width * x), Math.round(image.height * y), 1, 1).data];
+		return { types: item.types, ratio: image.width / image.height, width: image.width, middle: at(.5, .5), corner: [...ctx.getImageData(0, 0, 1, 1).data] };
+	});
+	expect(copied.types).toEqual(['image/png']);
+	// The ink of the layer and nothing else: the red box, not the line of the layer below, with the detail the file had.
+	expect(copied.ratio).toBeCloseTo(600 / 400, 1);
+	expect(copied.width).toBeGreaterThan(580);
+	expect(copied.middle[3]).toBe(255);
+	expect(copied.middle[0]).toBeGreaterThan(copied.middle[1] + 80);
+	expect(copied.corner[3]).toBe(0);
+});
+
 test('in a text field, in the text tool and in CINEMA, Ctrl+C is the usual one', async ({ app }) => {
 	await app.startDrawing();
 	await app.stroke([500, 350], [800, 380]);

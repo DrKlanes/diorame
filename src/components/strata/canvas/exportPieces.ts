@@ -2,7 +2,7 @@
 export { exportAsTimelapse } from './timelapseExport';
 export { exportAsCinemaVideo } from './cinemaVideoExport';
 export { exportAsSVG } from './svgExport';
-export { copyAsVector, NothingToCopyError } from './copyLayer';
+export { copyAsImage, copyAsVector, NothingToCopyError } from './copyLayer';
 export { renderAnimationFrames } from './animationExportRender';
 export { exportAsPNGSequence } from './pngSequenceHandler';
 export { exportAsGIF } from './gifHandler';

@@ -16,6 +16,9 @@ export function registerThumbnailSource(fn: () => AnimationExportRenderOptions |
 	return () => { if (source === fn) source = null; };
 }
 
+/** What the canvas would render now, for whoever renders a part of the drawing on its own (copyLayer.ts). */
+export const renderInputs = (): AnimationExportRenderOptions | null => source?.() ?? null;
+
 const toBlob = (canvas: HTMLCanvasElement, type: string) =>
 	new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, THUMB_QUALITY));
 
