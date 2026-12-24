@@ -1,6 +1,4 @@
 import { createStore, get, set } from 'idb-keyval';
-import { en } from '../i18n/dictionaries/en';
-import { es } from '../i18n/dictionaries/es';
 import type { ProjectFileHandle } from './projectFile';
 
 // Gallery «Carpeta» (Chromium desktop): a folder of .dior chosen once with showDirectoryPicker (readwrite),
@@ -38,8 +36,9 @@ export type FolderEntry = {
 
 const kv = createStore('diorame-gallery', 'kv');
 const FOLDER_KEY = 'folder';
-/** Both languages' discard folders are skipped by the walk; a discard creates the one of the current language. */
-export const DISCARD_NAMES: readonly string[] = [es['gallery.discardFolder'], en['gallery.discardFolder']];
+/** Both languages' discard folders are skipped by the walk; a discard creates the one of the current language. Written here
+ *  because only one language is sure to be loaded; tests/languageFiles.test.ts holds them to `gallery.discardFolder`. */
+export const DISCARD_NAMES: readonly string[] = ['_descartados', '_discarded'];
 export const DIOR_FILE = /\.dior(\.json)?$/i;
 
 type PickerWindow = Window & { showDirectoryPicker?: (o: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<DirHandle> };

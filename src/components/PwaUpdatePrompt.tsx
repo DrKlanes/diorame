@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useTranslation } from '../i18n';
+import { reloadAction } from '../utils/reloadAction';
+import { reloadOrStay } from '../utils/reloadFresh';
 import { registerShareWorker } from '../utils/shareWorker';
 
 // Cablea el ciclo de actualización del service worker a un toast de Sonner.
@@ -40,8 +42,12 @@ export function PwaUpdatePrompt() {
 	const {
 		needRefresh: [needRefresh],
 		offlineReady: [offlineReady, setOfflineReady],
-		updateServiceWorker,
-	} = useRegisterSW({ immediate: true, onRegisteredSW: (_url, registration) => { if (registration) watchForUpdates(registration); } });
+	} = useRegisterSW({
+		immediate: true,
+		// Accepted in another tab: this one saves its drawing before it reloads too.
+		onNeedReload: () => { void reloadOrStay(); },
+		onRegisteredSW: (_url, registration) => { if (registration) watchForUpdates(registration); },
+	});
 
 	// The small worker that receives shared files: ready long before this one has its offline copy.
 	useEffect(registerShareWorker, []);
@@ -52,12 +58,9 @@ export function PwaUpdatePrompt() {
 		toast(t('pwa.update.message'), {
 			id: 'pwa-update',            // id fijo → nunca apila duplicados
 			duration: Infinity,          // no desaparece solo; el usuario decide cuándo
-			action: {
-				label: t('pwa.update.reload'),
-				onClick: () => updateServiceWorker(true), // skipWaiting + reload → versión nueva
-			},
+			action: reloadAction('pwa-update', t),
 		});
-	}, [needRefresh, t, updateServiceWorker]);
+	}, [needRefresh, t]);
 
 	// Primera vez cacheado para offline → confirmación breve.
 	useEffect(() => {

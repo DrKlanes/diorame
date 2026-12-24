@@ -26,16 +26,11 @@ import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOve
 import { generateRisoGrain } from './canvas/postProcessing';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
 import { exportAsPNG, exportAsMP4 } from './canvas/exportHandlers';
-import { exportAsTimelapse } from './canvas/timelapseExport';
-import { exportAsCinemaVideo } from './canvas/cinemaVideoExport';
+import { exportAsTimelapse, exportAsCinemaVideo, exportAsSVG, renderAnimationFrames, exportAsPNGSequence, exportAsGIF } from './canvas/exportLazy';
 import { registerThumbnailSource } from './canvas/projectThumbnail';
 import { registerOrbitTakeSource } from './canvas/orbitTake';
-import { exportAsSVG } from './canvas/svgExport';
-import { renderAnimationFrames } from './canvas/animationExportRender';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
 import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './canvas/superRiso/exportWait';
-import { exportAsPNGSequence } from './canvas/pngSequenceHandler';
-import { exportAsGIF } from './canvas/gifHandler';
 import { useTranslation } from '../../i18n';
 import { moveBox, flipAction, centerAction } from './canvas/sceneBox';
 import type { TransformMode } from './canvas/moveGizmoInteraction';

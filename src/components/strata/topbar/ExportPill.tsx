@@ -11,11 +11,15 @@ import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader, ExportGroupRow, ExportSeparator } from './exportMenuParts';
 import { DrawCaptureSection, readPngBackground, savePngBackground, type DrawFraming, type DrawOutput } from './DrawCaptureSection';
 import { FlatCaptureSection } from './FlatCaptureSection';
-import { TimelapseSection } from './TimelapseSection';
-import { CinemaVideoSection } from './CinemaVideoSection';
+import { lazyPanel } from '../lazyPanel';
+import { exportPieces } from '../canvas/exportLazy';
+import { withPiece } from '../../../utils/lazyPiece';
 import { isFlatView } from '../../../utils/flatView';
 import { fitsInstagram, socialImage } from '../../../utils/socialExport';
 import { ExportHelper } from './exportConfigParts';
+
+const TimelapseSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.TimelapseSection));
+const CinemaVideoSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.CinemaVideoSection));
 
 interface ExportPillProps { dark: boolean; }
 
@@ -81,12 +85,12 @@ export function ExportPill({ dark }: ExportPillProps) {
 	// GIF: set scale then gif
 	const handleGif = (scale: number) => {
 		dispatch({ type: 'SET_GIF_EXPORT_SCALE', payload: scale });
-		dispatch({ type: 'REQUEST_EXPORT', payload: 'gif' });
+		withPiece(exportPieces, t, () => dispatch({ type: 'REQUEST_EXPORT', payload: 'gif' }));
 		close();
 	};
 
 	const handlePngSeq = () => {
-		dispatch({ type: 'REQUEST_EXPORT', payload: 'png-sequence' });
+		withPiece(exportPieces, t, () => dispatch({ type: 'REQUEST_EXPORT', payload: 'png-sequence' }));
 		close();
 	};
 

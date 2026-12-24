@@ -3,7 +3,7 @@ import { useStrata } from '../StrataContext';
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../../../constants/layers';
 import { analytics } from '../../../analytics/analytics';
 import { DiPill, DiActionButton } from '../../../design-system';
-import { FrameList } from './FrameList';
+import { lazyPanel } from '../lazyPanel';
 import { LayerDotsRail } from './LayerDotsRail';
 import { LayersDiscoveryTooltip } from './LayersDiscoveryTooltip';
 import { useLayersDiscoveryTooltip } from '../../../hooks/useLayersDiscoveryTooltip';
@@ -14,6 +14,8 @@ import { setEspacioOpen, useEspacioOpen } from '../../../hooks/useEspacioOpen';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
+
+const FrameList = lazyPanel(() => import('./FrameList').then(m => m.FrameList));
 
 const HSep = ({ dark }: { dark: boolean }) => (
 	<div style={{

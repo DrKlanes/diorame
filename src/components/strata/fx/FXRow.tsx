@@ -6,9 +6,10 @@ import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { stopProp, SubControlBlock } from './fxSubControl';
-// Its own chunk: the main one sits under the 1 MB precache guard (tools/build-guards). Precached, so it opens at once.
-const DofControls = React.lazy(() => import('./DofControls').then(m => ({ default: m.DofControls })));
-const LivingInkControls = React.lazy(() => import('./LivingInkControls').then(m => ({ default: m.LivingInkControls })));
+import { lazyPanel } from '../lazyPanel';
+// Each in a file of its own (utils/lazyPiece.ts): the main one has a limit (tools/build-guards).
+const DofControls = lazyPanel(() => import('./DofControls').then(m => m.DofControls));
+const LivingInkControls = lazyPanel(() => import('./LivingInkControls').then(m => m.LivingInkControls));
 
 // ── Pixel Art depth mapping ──────────────────────────────────────────
 // Values are i18n keys, resolved via t() at render time.
@@ -260,7 +261,7 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 	if (showExpanded && level === 'dof') {
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
-				<React.Suspense fallback={null}><DofControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} /></React.Suspense>
+				<DofControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} />
 			</button>
 		);
 	}
@@ -269,7 +270,7 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 	if (showExpanded && level === 'ink') {
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
-				<React.Suspense fallback={null}><LivingInkControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} /></React.Suspense>
+				<LivingInkControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} />
 			</button>
 		);
 	}

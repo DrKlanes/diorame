@@ -8,6 +8,11 @@
 const CHECK_MS = 4000;
 const INSTALL_MS = 25000;
 const TAKEOVER_MS = 3000;
+const SAVE_MS = 10000;
+
+/** What the editor needs done before the page goes (hooks/useSaveBeforeReload.ts); nothing without an editor. */
+let save: (() => Promise<void>) | null = null;
+export function setSaveBeforeReload(work: (() => Promise<void>) | null): void { save = work; }
 
 type Workers = Pick<ServiceWorkerContainer, 'getRegistration' | 'addEventListener' | 'removeEventListener'>;
 
@@ -48,9 +53,16 @@ export async function reloadFresh(
 	reload();
 }
 
+/** One reload at a time: the button and the new worker taking over both ask for it, and the browser would ask the user twice. */
+let leaving: Promise<void> | null = null;
+
 /** For a button: the same, and it resolves only if the page is still here a while after. With unsaved changes the browser
  *  asks before leaving, and whoever says no needs the button back. */
-export async function reloadOrStay(reloading: () => Promise<void> = reloadFresh): Promise<void> {
-	await reloading();
-	await new Promise(resolve => { setTimeout(resolve, 4000); });
+export function reloadOrStay(reloading: () => Promise<void> = reloadFresh): Promise<void> {
+	return leaving ??= (async () => {
+		// Not written (a full disk): the drawing still counts as unsaved, and the browser asks before leaving.
+		if (save) await within(save(), SAVE_MS);
+		await reloading();
+		await new Promise(resolve => { setTimeout(resolve, 4000); });
+	})().finally(() => { leaving = null; });
 }

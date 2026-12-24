@@ -1,13 +1,43 @@
 
-  import { defineConfig } from 'vite';
+  import { defineConfig, type Plugin } from 'vite';
   import react from '@vitejs/plugin-react';
   import tailwindcss from '@tailwindcss/vite';
   import { VitePWA } from 'vite-plugin-pwa';
   import path from 'path';
 
+  // The dictionary of the app's language (src/i18n/dictionary.ts) is asked for by the page itself, at the same time as the main
+  // file: otherwise its request would wait for the main file to arrive and run. Same choice as i18n/detectLanguage.ts.
+  const languageHint: Plugin = {
+    name: 'diorame-language-hint',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        if (!bundle) return html;
+        const file = (lang: string) => {
+          const chunk = Object.values(bundle).find(c => c.type === 'chunk' && c.facadeModuleId?.endsWith(`/i18n/dictionaries/${lang}.ts`));
+          if (!chunk) throw new Error(`language hint: no file for «${lang}»`);
+          return '/' + chunk.fileName;
+        };
+        return html.replace('<script type="module"', `<script>
+        (function () {
+          var lang; try { lang = localStorage.getItem('diorame-language'); } catch (_) { /* no storage */ }
+          if (lang !== 'en' && lang !== 'es') lang = /^es/i.test(navigator.language) ? 'es' : 'en';
+          var link = document.createElement('link');
+          link.rel = 'modulepreload';
+          link.crossOrigin = '';
+          link.href = { en: '${file('en')}', es: '${file('es')}' }[lang];
+          document.head.appendChild(link);
+        })();
+      </script>
+      <script type="module"`);
+      },
+    },
+  };
+
   export default defineConfig({
     plugins: [
       react(),
+      languageHint,
       tailwindcss(),
       // PWA — service worker (generateSW). registerType 'prompt': el SW nuevo
       // espera hasta que el usuario confirme (toast de PwaUpdatePrompt). NO skipWaiting automático.
@@ -31,6 +61,10 @@
           // /compartir/ is another worker's (public/share-sw.js).
           navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//, /[?&]conexion(=|&|$)/, /[?&]ver(=|&|$)/, /^\/compartir\//],  // los .mp4 NUNCA caen al fallback HTML
           cleanupOutdatedCaches: true,       // purga precaches viejos al activar
+          // The first visit too: once the offline copy is in, the page that is open takes its files from it. Without this, a
+          // tab left open since its first visit asked the network for a file that a deploy had deleted. It does not bring a
+          // new version forward: that one still waits for «Recargar».
+          clientsClaim: true,
           // maximumFileSizeToCacheInBytes: default 2 MiB → texturas grandes fuera del PRECACHE
           // (siguen fuera; se cachean por RUNTIME abajo, no por precache).
           runtimeCaching: [

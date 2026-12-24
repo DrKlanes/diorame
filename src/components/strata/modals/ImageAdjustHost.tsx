@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IMAGE_ADJUST_EVENT } from '../../../utils/imageAdjust';
+import { lazyPanel } from '../lazyPanel';
 
-const ImageAdjustPanel = lazy(() => import('./ImageAdjustPanel'));
+const ImageAdjustPanel = lazyPanel(() => import('./ImageAdjustPanel').then(m => m.default));
 
 // Mounted once (App): opens the background panel of a picture when utils/imageAdjust.ts asks for it.
 export function ImageAdjustHost({ dark }: { dark: boolean }) {
@@ -12,9 +13,5 @@ export function ImageAdjustHost({ dark }: { dark: boolean }) {
 		return () => window.removeEventListener(IMAGE_ADJUST_EVENT, open);
 	}, []);
 	if (!shapeId) return null;
-	return (
-		<Suspense fallback={null}>
-			<ImageAdjustPanel shapeId={shapeId} dark={dark} onClose={() => setShapeId(null)} />
-		</Suspense>
-	);
+	return <ImageAdjustPanel shapeId={shapeId} dark={dark} onClose={() => setShapeId(null)} />;
 }
