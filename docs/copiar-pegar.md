@@ -92,7 +92,6 @@ Resueltos igual que en el SVG, en un commit aparte. Valen para el botón, para s
 - **Los tres fallos de imágenes y PSD:** sus ocho pruebas de uso fallan sin el arreglo y pasan con él.
 - **Repositorio:** tipos y lint limpios, 1.987 pruebas, guardias del build y 84 de 84 pruebas de uso. Archivo principal, 711 KB de 750 tras la auditoría. En la última pasada, una de la goma falló y al repetirla pasó: con el equipo saturado falla igual en la versión anterior (`docs/ux-debt.md`).
 
-- **Con un dibujo de Moisés** (24 dic 2026): copiar y pegar parece funcionar bien.
 
 ## Auditoría (24 dic 2026)
 
