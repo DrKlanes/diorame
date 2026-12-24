@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Z_INDEX } from '../../../design-system/tokens';
 
 const variants = {
@@ -13,7 +13,7 @@ type DiModalBackdropProps = {
 
 export function DiModalBackdrop({ dark, onClick }: DiModalBackdropProps) {
 	return (
-		<motion.div
+		<m.div
 			variants={variants}
 			initial="hidden"
 			animate="visible"

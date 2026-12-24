@@ -1,5 +1,6 @@
 
   import { createRoot } from "react-dom/client";
+  import { LazyMotion, domAnimation } from "framer-motion";
   import App from "./App";
   import { AppErrorBoundary } from "./components/AppErrorBoundary";
   import { LanguageProvider } from "./i18n";
@@ -19,7 +20,10 @@
   createRoot(document.getElementById("root")!).render(
     <LanguageProvider>
       <AppErrorBoundary>
-        <App />
+        {/* Appearing and leaving, which is all the app's windows do (`m`). Moving by layout (`motion`) comes with FrameList. */}
+        <LazyMotion features={domAnimation}>
+          <App />
+        </LazyMotion>
       </AppErrorBoundary>
     </LanguageProvider>
   );

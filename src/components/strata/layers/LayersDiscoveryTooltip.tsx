@@ -1,6 +1,6 @@
 import { RefObject, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { T, TYPE, RADIUS, SHADOW, Z_INDEX, dk } from '../../../design-system/tokens';
 import { DiActionButton } from '../../../design-system';
 import { usePopoverPosition } from '../popovers/usePopoverPosition';
@@ -54,7 +54,7 @@ export function LayersDiscoveryTooltip({ anchorRef, open, dark, onDismiss }: Pro
 	return createPortal(
 		<AnimatePresence>
 			{open && (
-				<motion.div
+				<m.div
 					ref={popoverRef}
 					initial={{ opacity: 0, y: yOffset }}
 					animate={{ opacity: 1, y: 0 }}
@@ -111,7 +111,7 @@ export function LayersDiscoveryTooltip({ anchorRef, open, dark, onDismiss }: Pro
 					}}>
 						{t('layers.discoveryTooltip.body')}
 					</p>
-				</motion.div>
+				</m.div>
 			)}
 		</AnimatePresence>,
 		document.body,

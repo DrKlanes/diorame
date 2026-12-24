@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { m, AnimatePresence, type Variants } from 'framer-motion';
 import { T, RADIUS, SHADOW, Z_INDEX, dk } from '../../../design-system/tokens';
 import { DiSelectorContext } from './DiSelectorOption';
 import { usePopoverPosition, PopoverPlacement, PopoverAlign } from './usePopoverPosition';
@@ -113,7 +113,7 @@ export function DiSelectorPopover({
 		<DiSelectorContext.Provider value={{ dark, onClose }}>
 			<AnimatePresence>
 				{open && (
-					<motion.div
+					<m.div
 						ref={popoverRef}
 						variants={variants}
 						initial="hidden"
@@ -138,7 +138,7 @@ export function DiSelectorPopover({
 						}}
 					>
 						{children}
-					</motion.div>
+					</m.div>
 				)}
 			</AnimatePresence>
 		</DiSelectorContext.Provider>,

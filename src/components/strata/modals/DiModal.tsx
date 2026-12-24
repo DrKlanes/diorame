@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { m, AnimatePresence, type Variants } from 'framer-motion';
 import { DiModalContext, DiModalVariant } from './DiModalContext';
 import { DiModalBackdrop } from './DiModalBackdrop';
 import { useModalBehavior } from './useModalBehavior';
@@ -104,7 +104,7 @@ function DiModalRoot({ open, onClose, variant = 'dialog', size = 'md', width: wi
 			</AnimatePresence>
 			<AnimatePresence>
 				{open && (
-					<motion.div
+					<m.div
 						variants={getVariants(variant)}
 						initial="hidden"
 						animate="visible"
@@ -121,7 +121,7 @@ function DiModalRoot({ open, onClose, variant = 'dialog', size = 'md', width: wi
 						<div ref={panelRef} style={{ display: 'contents' }}>
 							{children}
 						</div>
-					</motion.div>
+					</m.div>
 				)}
 			</AnimatePresence>
 		</DiModalContext.Provider>,

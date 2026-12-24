@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { T, TYPE, RADIUS, Z_INDEX, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { DiModalContext } from './DiModalContext';
@@ -146,7 +146,7 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 	return (
 		<AnimatePresence>
 			{open && (
-				<motion.div
+				<m.div
 					variants={overlayVariants}
 					initial="hidden"
 					animate="visible"
@@ -223,7 +223,7 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 						</DiModalContext.Provider>
 
 					</div>
-				</motion.div>
+				</m.div>
 			)}
 		</AnimatePresence>
 	);
