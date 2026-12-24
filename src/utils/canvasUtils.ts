@@ -69,13 +69,3 @@ export const drawSmoothLine =(context: CanvasRenderingContext2D, points: { x: nu
 	}
 	context.lineTo(points[points.length - 1].x, points[points.length - 1].y);
 };
-
-// Draw without smoothing - for uniform line strokes to maintain exact width
-export const drawStraightLine = (context: CanvasRenderingContext2D, points: { x: number, y: number }[]) => {
-	if (points.length < 2) return;
-	context.beginPath();
-	context.moveTo(points[0].x, points[0].y);
-	for (let i = 1; i < points.length; i++) {
-		context.lineTo(points[i].x, points[i].y);
-	}
-};

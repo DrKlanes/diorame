@@ -12,7 +12,8 @@ Trabajo de la noche del 24 al 25 dic 2026 sobre la v3.38.0. Rama `nucleo`, desde
 | 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | pendiente |
 | 4 · Punto de pincel en Fluido, rama `punto-fluido` | pendiente |
 
-**Paso siguiente:** fase 2, las texturas de papel y grano y el índice de formas (`useCanvasTextures`, `useSceneIndex`).
+**Paso siguiente:** fase 2, las referencias de los gestos, las exportaciones y el bucle; después, no repintar una vista de Cine
+que está quieta.
 
 ## Cómo se comprueba cada paso
 
@@ -67,10 +68,26 @@ Cada línea es un commit con todas las comprobaciones en verde. Entre paréntesi
 - Papel, grano Riso y Grunge a `useCanvasTextures` (653).
 - La caja de Mover y el Escape que cancela su arrastre a `useMoveGizmo` (613).
 
+**Más rápido**
+
+Milisegundos de hilo principal por fotograma, antes → después, alternando las dos versiones en la misma sesión.
+
+- **Un solo pintor de trazos** (`renderPathShape.ts`, con `outline.ts`, `screenRun.ts` y `layerProjector.ts`; se van
+  `renderUniformLineShape`, `renderRegularFillShape` y `renderEraserShape`). Cada punto de cada trazo creaba varios objetos en
+  cada fotograma; ahora el contorno se guarda una vez en una lista de números y se proyecta de golpe. Los trazos que caen
+  enteros fuera del lienzo ya no se dibujan. Con 400 trazos: mover la vista 6,0 → 2,6; pellizco 5,8 → 2,5; Arco 6,3 → 3,7; con
+  5 efectos 6,7 → 3,8; con Tinta viva 7,8 → 4,6; Plana 5,8 → 2,9. Con la CPU a un cuarto: mover la vista 39,7 → 18,0 (41 → 60
+  fotogramas por segundo), Arco 40,3 → 19,0 (40 → 60). Con 3 000 trazos gana menos: mover la vista 44,6 → 33,5 (21 → 27); Arco,
+  dentro del ruido.
+
 ## Descartado
 
 (por llenar)
 
 ## Dudas para Moisés
 
-(por llenar)
+- **Pixel art con líneas Uniforme.** Una línea tan corta que cabe en una sola celda no deja trazo propio, y el lienzo repite
+  encima el de la línea anterior con el color de esta. Es un fallo de antes; se ha dejado igual porque arreglarlo cambia
+  píxeles. Arreglo propuesto: que pinte su celda.
+- **Adelante, Espiral, Pulso y Giro casi no avanzan.** La cuenta de la cámara parte siempre de la posición guardada, no de la
+  del fotograma anterior, así que el avance no se acumula. Es así en la versión publicada. Por lectura; falta que lo mires.

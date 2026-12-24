@@ -20,7 +20,7 @@ export const withInkSeed = (s: Shape): Shape =>
 
 /**
  * The spine of a stroke after enlarging it. A loose dot (one tap) is two points a hair apart, and the hair is how the
- * canvas and the SVG export know it for a dot (< 0.15: renderPathShape, renderUniformLineShape, svgGeometry). Grown past
+ * canvas and the SVG export know it for a dot (< 0.15: renderPathShape, svgGeometry). Grown past
  * that it became a line of no width, and a Fluido dot was gone. So a dot keeps its hair: its size is its thickness.
  */
 export const enlargedSpine = (before: Point[], after: Point[]): Point[] => {

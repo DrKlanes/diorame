@@ -11,7 +11,7 @@
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { GRADIENT_DEFAULTS } from '../../../constants/palette';
 import { getVibrantVariant } from '../../../utils/colorUtils';
-import { createProjectInto, createTransformPoint } from './transformPoint';
+import { createLayerProjector } from './layerProjector';
 import { renderPathShape, type PathShapeParams } from './renderPathShape';
 import { renderTextShape } from './renderTextShape';
 import { renderImageShape } from './renderImageShape';
@@ -91,7 +91,7 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 	const layer = document.createElement('canvas');
 	layer.width = W; layer.height = H;
 	const layerCtx = layer.getContext('2d')!;
-	const params: PathShapeParams = { isPixelArt: false, pSize: S, S, viewZoom: S, pixelArtSize: 4, layerRenderModes: {}, layerGradParams: {} };
+	const params: PathShapeParams = { isPixelArt: false, pSize: S, pixelArtSize: 4, layerRenderModes: {}, layerGradParams: {}, w: W, h: H };
 	const frameProjection = {
 		isCinematic: false, camera: { x: 0, y: 0, z: 0 }, viewZoom: S,
 		viewPan: { x: -S * (f.x0 + v.x), y: -S * (f.y0 + v.y) }, centerXScreen: 0, centerYScreen: 0,
@@ -103,8 +103,7 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 	for (const z of zs) {
 		const li = Math.round(Math.abs(z / BASE_DEPTH_STEP));
 		const lp = { z, isLocked3D: false, camX: 0, camY: 0, layerScale: 1, layerOpacity: 1 };
-		const projectInto = createProjectInto(lp, frameProjection);
-		const transformPoint = createTransformPoint(lp, frameProjection);
+		const project = createLayerProjector(lp, frameProjection);
 		layerCtx.setTransform(1, 0, 0, 1, 0, 0);
 		layerCtx.globalAlpha = 1;
 		layerCtx.globalCompositeOperation = 'source-over';
@@ -121,7 +120,7 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 				const sil = (silhouette ??= document.createElement('canvas').getContext('2d')!);
 				if (sil.canvas.width !== W || sil.canvas.height !== H) { sil.canvas.width = W; sil.canvas.height = H; } else sil.clearRect(0, 0, W, H);
 				const flat = { ...shape, isDrawInside: false, isDrawBehind: false };
-				if (!renderImageShape(sil, flat, shape.points.map(p => transformPoint(p.x, p.y)), state.images)) return;
+				if (!renderImageShape(sil, flat, shape.points.map(p => project.point(p.x, p.y)), state.images)) return;
 				sil.globalCompositeOperation = 'source-in';
 				sil.fillStyle = idCss(idOf(i));
 				sil.fillRect(0, 0, W, H);
@@ -139,10 +138,10 @@ export async function paletteOf(project: DiorProject, { view }: { view?: DiorVie
 				if (isGrad) gradLayerOf[i] ??= li;
 			}
 			if (shape.type === 'text') {
-				if (shape.text) renderTextShape(ctx, painted, shape.points[0], transformPoint, 0, 0, { layerRenderModes: {}, layerGradParams: {} });
+				if (shape.text) renderTextShape(ctx, painted, shape.points[0], project.point, 0, 0, { layerRenderModes: {}, layerGradParams: {} });
 				return;
 			}
-			renderPathShape(ctx, painted, shape.points, projectInto, transformPoint, 0, 0, params);
+			renderPathShape(ctx, painted, shape.points, project, 0, 0, params);
 		});
 		outCtx.globalCompositeOperation = 'source-over';
 		outCtx.drawImage(layer, 0, 0);

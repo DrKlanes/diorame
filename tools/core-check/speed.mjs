@@ -4,6 +4,9 @@
 //   node tools/core-check/speed.mjs before=<dir> [after=<dir>] [--scenes pequeno,mediano,cargado] [--throttle 1,4] [--rounds 4]
 //                                   [--what stroke,pan,arc,...] [--ms 1200] [--json out.json]
 //
+// Everything takes over ten minutes (the heavy drawing at CPU ÷4 is slow by itself): to compare two versions, one scene and the few
+// moments that matter take about one. Each round is told as it ends.
+//
 // Alone: nothing else running. Versions alternate round by round, one page alive at a time; medians of the rounds.
 //   work    ms of main thread per frame (script, layout and the painting it asks for)
 //   js      of them, the ones inside the animation frame: what the canvas costs
@@ -47,7 +50,7 @@ async function measure({ page, cdp }, name) {
 }
 
 const served = Object.fromEntries(await Promise.all(versions.map(async ([name, dir]) => [name, await serve(dir)])));
-const got = {};
+const got = {}, began = performance.now();
 let gpu = '';
 for (const scene of scenes) for (let round = 0; round < rounds; round++) for (const [name] of round % 2 ? [...versions].reverse() : versions) {
 	const app = await openScene(browser, served[name].url, scene);
@@ -58,6 +61,7 @@ for (const scene of scenes) for (let round = 0; round < rounds; round++) for (co
 		await app.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 	}
 	await app.context.close();
+	console.error(`${scene}, round ${round + 1}, ${name}: ${Math.round((performance.now() - began) / 1000)} s`);
 }
 await browser.close();
 Object.values(served).forEach(s => s.server.close());

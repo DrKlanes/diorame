@@ -95,7 +95,7 @@ export const quickShapeStroke = (shape: QuickShape, hand: Point[], state: Pick<A
 		const tapered = state.brushMode === 'tapered';
 		// Tapered keeps its calligraphic loop with the seam where the hand started; Ink and Uniform close on the
 		// middle of a side (§1.4). All run one segment on past their own start: Ink and Uniform to cover the seam,
-		// and Tapered because a spine whose ends meet (< 0.15) is painted as a TAP, a round dot (`isTaperedDot`,
+		// and Tapered because a spine whose ends meet (< 0.15) is painted as a TAP, a round dot (`isTap`,
 		// renderPathShape.ts) — measured with tools/quickshape: a closed Tapered loop came out as a dot.
 		return quickShapeOutline(shape, { step, seam: tapered ? 'start' : 'flat', overlap: step });
 	}

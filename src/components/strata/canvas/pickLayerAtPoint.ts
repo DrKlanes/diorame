@@ -29,7 +29,7 @@ export type PickResult = {
 /**
  * Ray casting on the shape's own fill outline.
  *
- * `shape.points` IS the filled contour, not the spine — renderRegularFillShape builds
+ * `shape.points` IS the filled contour, not the spine — renderPathShape builds
  * its path straight from these points and calls fill(); the spine lives separately in
  * `originalPoints`. So testing the polygon answers exactly "is this point inside the
  * shape", with no approximation and nothing to precompute.
