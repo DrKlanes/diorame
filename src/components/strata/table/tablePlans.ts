@@ -2,7 +2,7 @@
 // that the viewer can also ask before offering the table.
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
-import { layerIndexOf } from '../viewer/layerCanvas';
+import { layerIndexOf } from '../../../utils/layerDepth';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
 /** x, y, w, h: drawing units, y down. */

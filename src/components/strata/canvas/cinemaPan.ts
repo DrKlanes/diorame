@@ -1,6 +1,6 @@
 import type { AppState } from '../../../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
-import { depthPositions, depthSpan, depthZ, indexAtPosition, type DepthView } from '../../../utils/layerDepth';
+import { depthPositions, depthSpan, depthZ, indexAtPosition, layerIndexOf, type DepthView } from '../../../utils/layerDepth';
 import { formatDistortOrigin, formatGateShift } from '../../../utils/formatGate';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import { frameLens, pickCinemaLayer } from './cinemaFraming';
@@ -44,7 +44,15 @@ const MIN_DEPTH = 250;
 
 type Lens = ReturnType<typeof frameLens>;
 
-const depthOf = (state: AppState, lens: Lens, layerZ: number, viewZoomOffset: number): number => {
+/**
+ * FL + dz of a plane (a layer-space z), as renderLayerBody.ts projects it: its scale on screen is FL / this. With the
+ * camera and the lens of a frame, and the camera `viewZoomOffset` away. The drag and the distance (cinemaDistance.ts)
+ * measure with it.
+ */
+export const planeDepth = (
+	state: DepthView & Pick<AppState, 'layerPositions' | 'layerSpacingFactor'>,
+	lens: Pick<Lens, 'frameCamera' | 'frameFocalLength'>, layerZ: number, viewZoomOffset: number,
+): number => {
 	if (state.isAnimationMode && state.isAnimationFlatZ) return lens.frameFocalLength - viewZoomOffset;
 	const shapeZ = depthZ(depthPositions(state), layerZ) * state.layerSpacingFactor * CINEMATIC_DEPTH_MULTIPLIER;
 	return lens.frameFocalLength + shapeZ - (lens.frameCamera.z + viewZoomOffset);
@@ -58,9 +66,9 @@ const depthOf = (state: AppState, lens: Lens, layerZ: number, viewZoomOffset: nu
  */
 export const grabDepth = (state: AppState, optics: DrawnFrameOptics | null, grabbedZ: number | null, viewZoomOffset: number): number => {
 	const lens = frameLens(state, optics);
-	const held = grabbedZ === null ? -Infinity : depthOf(state, lens, grabbedZ, viewZoomOffset);
+	const held = grabbedZ === null ? -Infinity : planeDepth(state, lens, grabbedZ, viewZoomOffset);
 	if (held >= MIN_DEPTH) return held;
-	return Math.max(depthOf(state, lens, framingOf(state).z, viewZoomOffset), MIN_DEPTH);
+	return Math.max(planeDepth(state, lens, framingOf(state).z, viewZoomOffset), MIN_DEPTH);
 };
 
 /** The layer under a point, as layer-space z, or null. Layers pinned in 3D do not move with the camera: never one of them. */
@@ -125,7 +133,7 @@ export const inkBox = (state: Pick<AppState, 'shapes' | 'hiddenLayers' | 'locked
 	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 	for (const shape of state.shapes) {
 		if (shape.isEraser) continue;
-		const layer = Math.round(Math.abs(shape.zIndex / BASE_DEPTH_STEP));
+		const layer = layerIndexOf(shape.zIndex);
 		if (state.hiddenLayers.includes(layer) || state.locked3DLayers.includes(layer)) continue;
 		for (const p of shape.points) {
 			if (p.x < minX) minX = p.x;

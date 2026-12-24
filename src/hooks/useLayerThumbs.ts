@@ -5,6 +5,7 @@ import { getLayerBoundingBox } from '../components/strata/canvas/transformUtils'
 import { layerCanvas } from '../components/strata/viewer/layerCanvas';
 import { IMAGE_DECODED_EVENT } from '../utils/imageAssets';
 import { sheetRegion, sheetSize } from '../utils/espacioGeometry';
+import { layerIndexOf } from '../utils/layerDepth';
 import type { Shape } from '../types/strataTypes';
 
 // The pictures of the «Espacio» window: each layer painted alone by the app's own renderer (the route of «Capas (ZIP)»
@@ -39,7 +40,7 @@ export type LayerThumbs = {
 };
 
 export function useLayerThumbs(): LayerThumbs {
-	const { state } = useStrata();
+	const { state, getState } = useStrata();
 	const { totalLayers } = state;
 
 	// The shapes of each layer, each list the same array while its layer does not change.
@@ -47,7 +48,7 @@ export function useLayerThumbs(): LayerThumbs {
 	const layers = useMemo(() => {
 		const next: Shape[][] = Array.from({ length: totalLayers }, () => []);
 		for (const s of state.shapes) {
-			const i = Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP));
+			const i = layerIndexOf(s.zIndex);
 			if (i < totalLayers) next[i].push(s);
 		}
 		const kept = next.map((l, i) => (layersRef.current[i] && sameShapes(layersRef.current[i], l) ? layersRef.current[i] : l));
@@ -100,8 +101,6 @@ export function useLayerThumbs(): LayerThumbs {
 			kept.forEach((k, i) => { if (from[i] >= 0 && !from.includes(i)) release(k); });
 		}
 	}
-	const stateRef = useRef(state);
-	stateRef.current = state;
 
 	useEffect(() => {
 		keptRef.current.splice(layers.length).forEach(release);
@@ -122,7 +121,7 @@ export function useLayerThumbs(): LayerThumbs {
 			const shapes = layers[i];
 			let canvas: HTMLCanvasElement | null = null;
 			if (shapes.length > 0) {
-				const s = stateRef.current;
+				const s = getState();
 				const z = i * -BASE_DEPTH_STEP;
 				const shapesByZ = new Map<number, Shape[]>([[z, shapes]]);
 				try {
@@ -142,7 +141,7 @@ export function useLayerThumbs(): LayerThumbs {
 		};
 		timer = window.setTimeout(next, 60);
 		return () => window.clearTimeout(timer);
-	}, [layers, region, regionKey, state.isDrawing, state.isDarkMode, decoded]);
+	}, [layers, region, regionKey, state.isDrawing, state.isDarkMode, decoded, getState]);
 
 	useEffect(() => () => { keptRef.current.forEach(release); keptRef.current = []; }, []);
 

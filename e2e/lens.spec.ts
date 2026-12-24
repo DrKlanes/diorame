@@ -56,3 +56,55 @@ test('the lens a new drawing opens with can be found again after moving it', asy
 	await lens.press('ArrowRight');
 	await expect(lens).toHaveAttribute('aria-valuetext', '240mm');
 });
+
+test('in Plana the lens is off and says why, until Distortion, Fog or DoF gives it something to do', async ({ app }) => {
+	await app.page.addInitScript(() => localStorage.setItem('diorame-fx-expanded', 'true'));
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await app.button('Añadir capa').click();
+	await app.stroke([520, 450], [820, 480]);
+	await app.button('Cine').click();
+	await app.button(/^Plana/).click();
+	const why = 'Aquí la focal solo actúa con Distorsión, Niebla o DoF';
+	const slider = (name: string) => app.page.getByRole('slider', { name });
+	const lens = slider('Distancia focal');
+	const press = async (of = lens, at = 0.8) => {
+		const box = (await of.boundingBox())!;
+		await app.page.mouse.click(box.x + box.width * at, box.y + box.height / 2);
+	};
+	const picture = () => app.canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+
+	// Off: the mouse reads why, a finger is told in a toast, and the lens does not move.
+	const before = await lens.inputValue();
+	const at = (await lens.boundingBox())!;
+	await app.page.mouse.move(at.x + at.width / 2, at.y + at.height / 2, { steps: 3 });
+	await expect(app.page.getByRole('tooltip')).toContainText(why);
+	await lens.evaluate(el => {
+		const { x, y, width, height } = el.getBoundingClientRect(), at = { clientX: x + width / 2, clientY: y + height / 2 };
+		document.elementFromPoint(at.clientX, at.clientY)!.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'touch', bubbles: true }));
+	});
+	await expect(app.page.locator('[data-sonner-toast]').filter({ hasText: why })).toBeVisible();
+	await press();
+	expect(await lens.inputValue()).toBe(before);
+
+	// On with Fog: it takes the pointer, says nothing and the picture changes. The other two stay off.
+	await app.button('Niebla').click();
+	const wide = await picture();
+	await press();
+	await expect.poll(() => lens.inputValue()).not.toBe(before);
+	await expect.poll(picture).not.toBe(wide);
+	for (const name of ['Distancia de la cámara', 'Separación entre capas']) {
+		const was = await slider(name).inputValue();
+		await press(slider(name), 0.2);
+		expect(await slider(name).inputValue(), name).toBe(was);
+	}
+
+	// The same lens for every camera, and with the FX off it is off again.
+	const chosen = await lens.inputValue();
+	await app.button('Arco').click();
+	expect(await lens.inputValue()).toBe(chosen);
+	await app.button(/^Plana/).click();
+	await app.page.getByTitle('Activar/desactivar todos los FX').first().click();
+	await press(lens, 0.3);
+	expect(await lens.inputValue()).toBe(chosen);
+});

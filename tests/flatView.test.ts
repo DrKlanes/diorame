@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { initialState } from '../src/components/strata/StrataContext';
 import { computeCinematicTick, type OrbitState } from '../src/components/strata/canvas/cinematicCamera';
 import { CINEMA_VIEW_DEFAULTS } from '../src/constants/cinemaView';
-import { isFlatView, flatViewCamera, flatDistortionApplies, flatDistortFrame } from '../src/utils/flatView';
+import { isFlatView, flatViewCamera, flatViewUsesLens, flatDistortionApplies, flatDistortFrame } from '../src/utils/flatView';
 import { createProjectInto } from '../src/components/strata/canvas/transformPoint';
 import type { DrawFormat } from '../src/types/strataTypes';
 import { mmToFl } from '../src/utils/cinematic';
@@ -18,6 +18,31 @@ const orbit = (): OrbitState => ({ azimuth: 0, elevation: 0, targetAzimuth: 0, t
 
 const tick = (type: string, handheld: boolean, camera = { x: 12, y: -7, z: 500, rotation: 0.1 }) =>
 	computeCinematicTick(0.016, 1_000_000, 3, 2, 1, type, camera, 4, handheld, 'high', 5, 6, -900, orbit(), [], 3840, -2500, 1, 1000);
+
+describe('vista plana · la focal', () => {
+	const none = Object.fromEntries(Object.keys(initialState.postProcessingEnabled).map(k => [k, false])) as unknown as AppState['postProcessingEnabled'];
+	const uses = (on: Partial<AppState['postProcessingEnabled']>, fxMasterEnabled = true, isAnimationMode = false) =>
+		flatViewUsesLens({ fxMasterEnabled, postProcessingEnabled: { ...none, ...on }, isAnimationMode });
+
+	it('actúa con Distorsión, Niebla o DoF, uno solo basta, y solo con los FX encendidos', () => {
+		for (const fx of ['distortion', 'fog', 'dof'] as const) {
+			expect(uses({ [fx]: true }), fx).toBe(true);
+			expect(uses({ [fx]: true }, false), `${fx}, con los FX apagados`).toBe(false);
+		}
+		expect(uses({ distortion: true, fog: true, dof: true })).toBe(true);
+	});
+
+	it('en animación el DoF no desenfoca nada en Plana: solo cuentan Distorsión y Niebla', () => {
+		expect(uses({ dof: true }, true, true)).toBe(false);
+		for (const fx of ['distortion', 'fog'] as const) expect(uses({ [fx]: true, dof: true }, true, true), fx).toBe(true);
+	});
+
+	it('no actúa con ninguno, ni con todos los demás', () => {
+		expect(uses({})).toBe(false);
+		const others = Object.fromEntries(Object.keys(none).map(k => [k, k !== 'distortion' && k !== 'fog' && k !== 'dof']));
+		expect(uses(others)).toBe(false);
+	});
+});
 
 describe('vista plana · estado', () => {
 	it('isFlatView: solo CINEMA con el preset flat', () => {

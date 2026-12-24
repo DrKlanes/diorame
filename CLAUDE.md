@@ -47,7 +47,7 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 |---|---|
 | Constantes / datos puros | `src/constants/<name>.ts` |
 | Utilidades / helpers | `src/utils/<name>.ts` |
-| Lógica del reducer (las acciones de un mismo asunto) | `src/state/<name>.ts` — una función por acción; el `switch` vive en `state/appReducer.ts` (desde v3.26.38) y delega con una línea por `case`. `StrataContext.tsx` solo tiene Provider, `useStrata` (la interfaz: sin zoom ni pan, y con `getState()` para los manejadores), `useStrataLive` (solo lo que pinta la vista, v3.31.67) y cuatro re-exports para `tests/` (`appReducer`, `initialState`, `MAX_LAYERS`, `MAX_HISTORY_STEPS`): un módulo sin React importa de `state/` y `constants/`, nunca del contexto (`dior-render.js` no lleva React desde v3.26.39) |
+| Lógica del reducer (las acciones de un mismo asunto) | `src/state/<name>.ts` — una función por acción; el `switch` vive en `state/appReducer.ts` (desde v3.26.38) y delega con una línea por `case`. `StrataContext.tsx` solo tiene Provider, `useStrata` (la interfaz: sin zoom ni pan, ni la cámara de Cine desde v3.37.1, y con `getState()` para los manejadores), `useStrataCamera` (solo los mandos de esa cámara, v3.37.1), `useStrataLive` (solo lo que pinta la vista, v3.31.67) y cuatro re-exports para `tests/` (`appReducer`, `initialState`, `MAX_LAYERS`, `MAX_HISTORY_STEPS`): un módulo sin React importa de `state/` y `constants/`, nunca del contexto (`dior-render.js` no lleva React desde v3.26.39) |
 | Lógica de canvas modular | `src/components/strata/canvas/<Name>.ts` |
 | Hooks React | `src/hooks/use<Name>.ts` |
 | Sub-componentes UI | `src/components/strata/<Name>.tsx` |

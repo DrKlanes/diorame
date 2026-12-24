@@ -1,18 +1,22 @@
 import React from 'react';
-import { useStrata } from '../StrataContext';
+import { useStrataCamera } from '../StrataContext';
 import { Ico, DiMiniSlider } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
+import { OffReason } from '../OffReason';
 import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
-import { isFlatView } from '../../../utils/flatView';
+import { flatViewUsesLens, isFlatView } from '../../../utils/flatView';
 import { distanceRange, LENS_SLIDER_STEPS, mmToSlider, sliderToMm } from '../../../utils/cinemaLens';
 import { distanceIsSeen } from '../canvas/cinemaDistance';
 
 interface CameraSlidersZoneProps { dark: boolean; }
 
+/** A control that does nothing in this view: dimmed, and no pointer reaches it. */
+export const DIMMED: React.CSSProperties = { opacity: 0.35, pointerEvents: 'none' };
+
 export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch } = useStrataCamera();
 	const { t } = useTranslation();
 
 	const focalMm       = flToMm(state.focalLength);
@@ -27,30 +31,31 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 	// effect on a flattened scene, so they're disabled. Zoom (ctrl-distance) stays
 	// active — it still scales the flat plane.
 	const flatZMode = state.isAnimationMode && state.isAnimationFlatZ;
-	const disabledStyle: React.CSSProperties = flatZMode
-		? { opacity: 0.35, pointerEvents: 'none' }
-		: {};
-	// The flat front view has no lens to move: its framing is DRAW's pan and zoom. The three sliders still feed
-	// the depth of fog and DoF there (decision D5), but they are dimmed, as with the zero-Z playback.
+	// The flat front view has no camera to move: its framing is DRAW's pan and zoom, and the distance and the spacing are
+	// dimmed. The lens too, unless one of the FX that measure with it is on (Moisés, 24 Dec 2026).
 	const flat = isFlatView(state);
-	const flatStyle: React.CSSProperties = flat ? { opacity: 0.35, pointerEvents: 'none' } : {};
+	const focalOff = flat ? !flatViewUsesLens(state) : flatZMode;
+	const spacingOff = flat || flatZMode;
 	// Storytelling takes the distance back out of its camera: the value would move and the picture would not.
-	const distanceStyle: React.CSSProperties = distanceIsSeen(state) ? flatStyle : { opacity: 0.35, pointerEvents: 'none' };
+	const distanceOff = flat || !distanceIsSeen(state);
+	const focalName = t('bottombar.view.slider.focal');
 
 	return (
 		<div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 6px', flexShrink: 0 }}>
-			<div style={flat ? flatStyle : disabledStyle}>
-				<SliderSlot
-					icon="ctrl-focal"
-					name={t('bottombar.view.slider.focal')}
-					formattedValue={`${focalMm}mm`}
-					sliderValue={mmToSlider(focalMm)}
-					onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(sliderToMm(v)) })}
-					min={0} max={LENS_SLIDER_STEPS} step={1}
-					dark={dark} iconColor={iconColor}
-				/>
-			</div>
-			<div style={distanceStyle}>
+			<OffReason name={focalName} reason={flat && focalOff ? t(state.isAnimationMode ? 'bottombar.view.slider.focal.flatOffAnim' : 'bottombar.view.slider.focal.flatOff') : null} side="top">
+				<div style={focalOff ? DIMMED : undefined}>
+					<SliderSlot
+						icon="ctrl-focal"
+						name={focalName}
+						formattedValue={`${focalMm}mm`}
+						sliderValue={mmToSlider(focalMm)}
+						onSliderChange={v => dispatch({ type: 'SET_FOCAL_LENGTH', payload: mmToFl(sliderToMm(v)) })}
+						min={0} max={LENS_SLIDER_STEPS} step={1}
+						dark={dark} iconColor={iconColor}
+					/>
+				</div>
+			</OffReason>
+			<div style={distanceOff ? DIMMED : undefined}>
 			<SliderSlot
 				icon="ctrl-distance"
 				name={t('bottombar.view.slider.distance')}
@@ -61,7 +66,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 				dark={dark} iconColor={iconColor}
 			/>
 			</div>
-			<div style={flat ? flatStyle : disabledStyle}>
+			<div style={spacingOff ? DIMMED : undefined}>
 				<SliderSlot
 					icon="ctrl-spacing"
 					name={t('bottombar.view.slider.spacing')}

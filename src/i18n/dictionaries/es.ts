@@ -210,6 +210,8 @@ export const es: Dictionary = {
 	'bottombar.view.preset.flat': 'Plana · de frente, como en Dibujo, con los FX',
 
 	'bottombar.view.slider.focal': 'Distancia focal',
+	'bottombar.view.slider.focal.flatOff': 'Aquí la focal solo actúa con Distorsión, Niebla o DoF',
+	'bottombar.view.slider.focal.flatOffAnim': 'En animación, aquí la focal solo actúa con Distorsión o Niebla',
 	'bottombar.view.slider.distance': 'Distancia de la cámara',
 	'bottombar.view.slider.spacing': 'Separación entre capas',
 	'bottombar.view.slider.speed': 'Velocidad de la cámara',

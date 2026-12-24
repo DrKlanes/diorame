@@ -4,8 +4,8 @@ import { Ico } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
-import { BASE_DEPTH_STEP } from '../../../constants/layers';
-import { MAX_LAYER_POSITION, positionList, positionRange } from '../../../utils/layerDepth';
+import { DRAG_SLOP } from '../../../constants/renderConstants';
+import { MAX_LAYER_POSITION, layerIndexOf, positionList, positionRange } from '../../../utils/layerDepth';
 import {
 	KEY_STEP, RAIL_STEP, SHEET_SKEW_DEG, STAGE,
 	badgeSpots, railPoint, sheetCorner, sheetSize, snapPosition, travelToPositions,
@@ -21,8 +21,6 @@ import { EYE, KindMark, LayerEye, LayerNumber, colourKind } from './EspacioMarks
 // one COMMIT_LAYER_POSITIONS at the end (one undo step); a tap goes to the layer, a double tap puts it back.
 // The marks (EspacioMarks), both on the number: an eye beside it, and a letter on its rim for a gradient or a fade.
 
-// px a pointer may wander and still be a tap: a finger and a Pencil never land and lift on the same pixel.
-const DRAG_SLOP = { mouse: 4, touch: 10 };
 const DOUBLE_TAP_MS = 450;
 const SWAP_MS = 280;         // two layers changing places
 const TOUCH = 30;             // the number's touch target, larger than the number
@@ -61,7 +59,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 	const contents = useMemo(() => {
 		const ids: (string | null)[] = Array.from({ length: totalLayers }, () => null);
 		for (const s of state.shapes) {
-			const i = Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP));
+			const i = layerIndexOf(s.zIndex);
 			if (i < totalLayers && ids[i] === null) ids[i] = s.id;
 		}
 		return ids;

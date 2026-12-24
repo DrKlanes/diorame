@@ -6,10 +6,10 @@ import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { backgroundBaseColor } from '../canvas/drawBackground';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
-import { layerCanvas, layerIndexOf } from './layerCanvas';
+import { layerCanvas } from './layerCanvas';
 import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, viewerOptics, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
 import { ORBIT_DISTANCE, headOnFraming, orbitFraming, sanitizeCinemaStage } from '../../../utils/orbitView';
-import { positionOf } from '../../../utils/layerDepth';
+import { layerIndexOf, positionOf } from '../../../utils/layerDepth';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
 export type BakedLayer = {
