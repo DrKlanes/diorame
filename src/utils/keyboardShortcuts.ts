@@ -112,6 +112,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 	{ categoryKey: 'shortcuts.category.edit', items: [
 		{ labelKey: 'shortcuts.label.undo', shortcut: 'Ctrl+Z' },
 		{ labelKey: 'shortcuts.label.redo', shortcut: 'Ctrl+Shift+Z / Ctrl+Y' },
+		{ labelKey: 'shortcuts.label.copyLayer', shortcut: 'Ctrl+C' },
 	] },
 	{ categoryKey: 'shortcuts.category.view', items: [
 		{ labelKey: 'shortcuts.label.darkMode',       shortcut: 'Shift+D' },

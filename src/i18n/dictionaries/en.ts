@@ -770,6 +770,8 @@ export const en: Dictionary = {
 	'viewport.psd.hint': 'Each layer is read on its own: large PSDs take a little longer.',
 	'viewport.svg.title': 'Reading the SVG…',
 	'viewport.svg.hint': 'Each shape is turned into a Blob: very detailed SVGs take a little longer.',
+	'viewport.copy.title': 'Copying the layer…',
+	'viewport.copy.hint': 'Each stroke is turned into a vector path: very detailed layers take a little longer.',
 
 	// ═══════════════════════════════════════════════
 	// MODALS
@@ -1129,6 +1131,12 @@ export const en: Dictionary = {
 	'toast.svg.unavailableTitle': 'The SVG reader could not be loaded',
 	'toast.svg.unreadableTitle': 'The SVG could not be read',
 	'toast.svg.unreadableDesc': 'The file is damaged or is not an SVG. Try exporting it again.',
+	'toast.copy.doneTitle': 'Layer copied',
+	'toast.copy.doneDesc': 'Paste it in Illustrator or Figma: it comes in as editable vector.',
+	'toast.copy.emptyTitle': 'Nothing to copy',
+	'toast.copy.emptyDesc': 'The active layer is empty.',
+	'toast.copy.errorTitle': 'The layer could not be copied',
+	'toast.copy.errorDesc': 'Try again without leaving Diorame until you see the “Layer copied” notice.',
 	'toast.image.leftOutTitle': '{count} images did not fit',
 	'toast.image.leftOutDesc': 'Left out: {names}. A drawing holds up to {count} images and {layers} layers.',
 	'toast.image.hasBackgroundManyDesc': '{count} of the images have a background. Remove it with each layer\'s wand; this button opens the first one.',
@@ -1205,6 +1213,7 @@ export const en: Dictionary = {
 	'shortcuts.label.exportSvgz': 'Export SVGZ',
 	'shortcuts.label.undo': 'Undo',
 	'shortcuts.label.redo': 'Redo',
+	'shortcuts.label.copyLayer': 'Copy the layer',
 	'shortcuts.label.darkMode': 'Dark mode',
 	'shortcuts.label.openShortcuts': 'Open shortcuts',
 	'shortcuts.label.blob': 'Blob',

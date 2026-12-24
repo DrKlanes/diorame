@@ -42,6 +42,8 @@ const runElement = (r: TextRun, color: string) => {
 
 export type SvgDocument = {
 	svg: string;
+	/** Paths and live texts in it: 0 when all that was drawn has been erased. */
+	pieces: number;
 	/** Boolean ops that fell back to a mask or a clip. */
 	failures: number;
 	/** Characters left as live text. */
@@ -104,12 +106,14 @@ export async function buildSvg(shapes: Shape[]): Promise<SvgDocument> {
 	let defsCounter = 0;
 	let failures = 0;
 	let fallbackChars = 0;
+	let pieces = 0;
 
 	for (const zIndex of sortedZIndices) {
 		const layerIndex = Math.round(Math.abs(zIndex / BASE_DEPTH_STEP));
 		const layer = await buildLayerGeometry(P, shapesByLayer.get(zIndex)!, offsetX, offsetY, maybeYield, textEngine);
 		failures += layer.failures;
 		fallbackChars += layer.fallbackChars;
+		pieces += layer.pieces.length;
 
 		parts.push(`  <g id="layer-${layerIndex + 1}">\n`);
 		layer.pieces.forEach(piece => {
@@ -133,5 +137,5 @@ export async function buildSvg(shapes: Shape[]): Promise<SvgDocument> {
 
 	parts.push(`</svg>`);
 
-	return { svg: parts.join(''), failures, fallbackChars };
+	return { svg: parts.join(''), pieces, failures, fallbackChars };
 }

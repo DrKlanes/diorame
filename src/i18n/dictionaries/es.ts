@@ -746,6 +746,8 @@ export const es: Dictionary = {
 	'viewport.psd.hint': 'Cada capa se lee por separado: los PSD grandes tardan un poco más.',
 	'viewport.svg.title': 'Leyendo el SVG…',
 	'viewport.svg.hint': 'Cada forma se convierte en un Blob: los SVG con mucho detalle tardan un poco más.',
+	'viewport.copy.title': 'Copiando la capa…',
+	'viewport.copy.hint': 'Cada trazo se convierte en un trazado de vector: las capas con mucho detalle tardan un poco más.',
 
 	// ═══════════════════════════════════════════════
 	// MODALS
@@ -1093,6 +1095,12 @@ export const es: Dictionary = {
 	'toast.svg.unavailableTitle': 'No se pudo cargar el lector de SVG',
 	'toast.svg.unreadableTitle': 'No se pudo leer el SVG',
 	'toast.svg.unreadableDesc': 'El archivo está dañado o no es un SVG. Prueba a exportarlo otra vez.',
+	'toast.copy.doneTitle': 'Capa copiada',
+	'toast.copy.doneDesc': 'Pégala en Illustrator o en Figma: entra como vector editable.',
+	'toast.copy.emptyTitle': 'No hay nada que copiar',
+	'toast.copy.emptyDesc': 'La capa activa está vacía.',
+	'toast.copy.errorTitle': 'No se pudo copiar la capa',
+	'toast.copy.errorDesc': 'Vuelve a intentarlo sin salir de Diorame hasta ver el aviso de «Capa copiada».',
 	'toast.image.leftOutTitle': 'No cupieron {count} imágenes',
 	'toast.image.leftOutDesc': 'Se quedaron fuera: {names}. Un dibujo admite hasta {count} imágenes y {layers} capas.',
 	'toast.image.hasBackgroundManyDesc': '{count} de las imágenes tienen fondo. Quítalo desde la varita de cada capa; este botón abre la primera.',
@@ -1167,6 +1175,7 @@ export const es: Dictionary = {
 	'shortcuts.label.exportSvgz': 'Exportar SVGZ',
 	'shortcuts.label.undo': 'Deshacer',
 	'shortcuts.label.redo': 'Rehacer',
+	'shortcuts.label.copyLayer': 'Copiar la capa',
 	'shortcuts.label.darkMode': 'Modo oscuro',
 	'shortcuts.label.openShortcuts': 'Abrir atajos',
 	'shortcuts.label.blob': 'Blob',
