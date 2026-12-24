@@ -21,7 +21,6 @@ import { lazyPanel } from './lazyPanel';
 import { ToolOptionsPanel } from './drawing/ToolOptionsPanel';
 import { TextSessionPanel } from './text/TextSessionPanel';
 import { ShowUIButton } from './viewport/ShowUIButton';
-import { PerfHud, PERF_ENABLED } from './viewport/PerfHud';
 import { SuperRisoPreparing } from './fx/SuperRisoPreparing';
 import { SuperRisoHealth } from './fx/SuperRisoHealth';
 import { CanvasWaitHost } from './viewport/CanvasWaitHost';
@@ -34,6 +33,8 @@ import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
 import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
 
 const FXPanel = lazyPanel(() => import('./fx/FXPanel').then(m => m.FXPanel));
+const PerfHud = lazyPanel(() => import('./viewport/PerfHud').then(m => m.PerfHud));
+const PERF_ENABLED = new URLSearchParams(window.location.search).get('perf') === '1';
 
 // Overlay panels float above DrawingToolbar:
 // BottomBar bottom = max(12px, env(safe-area-inset-bottom, 0px) + 12px)

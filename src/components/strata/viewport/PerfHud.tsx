@@ -10,9 +10,8 @@ import { renderStats, IDLE_SKIP_ENABLED } from '../canvas/idleGuard';
  * callbacks, so a slow renderFrame stretches the interval this loop sees. Window = last 5 s.
  * Gaps > 50 ms are counted since the last reset (an autosave clone or a GC pause shows up there).
  * The autosave clone is timed by wrapping IDBObjectStore.put, whose structured clone is synchronous.
+ * Downloaded only by whoever asks for it (ControlsV2).
  */
-export const PERF_ENABLED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('perf') === '1';
-
 const WINDOW_MS = 5000;
 const GAP_MS = 50;
 const HIDDEN_MS = 1000; // a longer interval is a hidden tab or a dialog, not a slow frame
