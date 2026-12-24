@@ -9,9 +9,10 @@ export const isFlatView = (state: Pick<AppState, 'mode' | 'cinematicType'>): boo
 	state.mode === 'cinematic' && state.cinematicType === 'flat';
 
 /** Whether the focal length does anything in the flat view. Its projection is DRAW's, with no lens; but Distortion, Fog and
- *  DoF measure with CINEMA's there too (decision D5), so it counts while one of them is painted. */
-export const flatViewUsesLens = ({ fxMasterEnabled, postProcessingEnabled: on }: Pick<AppState, 'fxMasterEnabled' | 'postProcessingEnabled'>): boolean =>
-	fxMasterEnabled && (on.distortion || on.fog || on.dof);
+ *  DoF measure with CINEMA's there too (decision D5), so it counts while one of them is painted. In an animation DoF blurs
+ *  nothing there (every frame stands at the plane in focus, canvas/frameFocus.ts), so it does not count. */
+export const flatViewUsesLens = ({ fxMasterEnabled, postProcessingEnabled: on, isAnimationMode }: Pick<AppState, 'fxMasterEnabled' | 'postProcessingEnabled' | 'isAnimationMode'>): boolean =>
+	fxMasterEnabled && (on.distortion || on.fog || (on.dof && !isAnimationMode));
 
 // DRAW's camera (ControlsV2 sets the same one on entering DRAW): the active layer's plane at scale 1. The render reads it
 // from the state every frame, never from cameraRef, which the CINEMA tick writes one frame ahead.

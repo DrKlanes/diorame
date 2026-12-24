@@ -221,7 +221,8 @@ export const en: Dictionary = {
 
 	// Camera speed / handheld
 	'bottombar.view.slider.focal': 'Focal length',
-	'bottombar.view.slider.focal.flatOff': 'Here the focal length only acts with Distortion, Fog or Depth of Field',
+	'bottombar.view.slider.focal.flatOff': 'Here the focal length only acts with Distortion, Fog or DoF',
+	'bottombar.view.slider.focal.flatOffAnim': 'In an animation, the focal length here only acts with Distortion or Fog',
 	'bottombar.view.slider.distance': 'Camera distance',
 	'bottombar.view.slider.spacing': 'Layer spacing',
 	'bottombar.view.slider.speed': 'Camera speed',

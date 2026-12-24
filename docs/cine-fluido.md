@@ -48,11 +48,11 @@ Archivo principal: 709.861 → 709.276 bytes (693 KB, tope 750).
 | Fluidez | Los paneles ya no se enteran de cada paso de la cámara; sus mandos y el autoguardado, sí | `0b908282` |
 | Gestos y «Espacio» | Una sola medida de profundidad, un solo umbral de arrastre y un solo «de qué capa es este trazo» | `76cecd39` |
 | Filas de efectos | Título, deslizador y selector, que estaban copiados en cada fila, también en Tinta viva, son ahora tres piezas comunes | `f67b5243` |
-| Focal en Plana | Se enciende con los FX activos y al menos uno de Distorsión, Niebla o DoF. Si no, apagada y con su motivo | `f61603c1` |
+| Focal en Plana | Se enciende con los FX activos y al menos uno de Distorsión, Niebla o DoF (en animación, los dos primeros). Si no, apagada y con su motivo | `f61603c1` |
 
 Cada una se puede deshacer sin tocar las demás; en la documentación puede pedir un ajuste a mano.
 
-**La focal en Plana.** Con el ratón, el motivo sale al ponerse encima; con el dedo o el Pencil, en un aviso al tocar. Es la misma pieza que ya usan «Espacio» y «Animación plana». Medido en el lienzo: sin efectos, o solo con Viñeta, mover la focal cambia 0 píxeles; con cualquiera de los tres, la imagen cambia.
+**La focal en Plana.** Con el ratón, el motivo sale al ponerse encima; con el dedo o el Pencil, en un aviso al tocar. Es la misma pieza que ya usan «Espacio» y «Animación plana». Medido en el lienzo: sin efectos, o solo con Viñeta, mover la focal cambia 0 píxeles; con cualquiera de los tres, la imagen cambia. En animación el DoF no desenfoca nada en Plana, así que ahí no la enciende (salió en la auditoría).
 
 ## Comprobaciones
 
@@ -68,7 +68,7 @@ Cada una se puede deshacer sin tocar las demás; en la documentación puede pedi
 - Archivos idénticos: de Cine, el PNG, el GIF y la secuencia PNG; el PNG de Plana; de Dibujar, el PNG de la vista, el del dibujo completo, las capas en ZIP, el SVG, el GIF y la secuencia PNG.
 - Vídeo de Cine: 150 de 150 fotogramas iguales, comparados antes de codificar.
 - Timelapse: 263 de 263 en una pasada y 261 en otra. La v3.37.0 comparada consigo misma también varía (252 de 263): ese vaivén ya estaba y no viene de esta rama.
-- Sin comparar: el PNG en alta calidad, el JPG de redes, el SVG comprimido, el vídeo de Dibujar y Super Riso. Su código no cambia.
+- En la auditoría independiente, exportando justo después de mover la cámara [VERIFICADO, Chromium sin GPU]: idénticos el PNG en alta calidad, el JPG y el vídeo de Redes (150 de 150 fotogramas), el SVG comprimido y el PNG con las tres técnicas de Super Riso. El vídeo de Dibujar graba el lienzo en directo y no sale igual dos veces: sus fotogramas comunes coinciden.
 
 **El motor para fuera de la app** (`dior-render.js`): byte a byte igual.
 
@@ -76,7 +76,7 @@ Cada una se puede deshacer sin tocar las demás; en la documentación puede pedi
 
 **Panel de efectos:** idéntico píxel a píxel con los doce efectos encendidos, DoF en sus tres modos, los deslizadores movidos y los FX apagados.
 
-**Repositorio.** Tipos y lint limpios, 1.918 pruebas en 106 archivos, build con sus guardias y 53 de 53 pruebas de uso.
+**Repositorio.** Tipos y lint limpios, 1.919 pruebas en 106 archivos, build con sus guardias y 53 de 53 pruebas de uso.
 
 Para repetirlo: `tools/cinema-perf/steps.mjs` mide y `tools/cinema-perf/same.mjs` compara.
 
@@ -100,5 +100,4 @@ Esta rama no está publicada, así que toca cuando se publique.
 - **«Centrar vista»** lleva su propia ayuda en lugar de la pieza común de los botones apagados: la suya también se ve encendido, y juntarlas cambiaría lo que hace.
 - **El pellizco en Libre** sigue con su escala propia, como ya estaba apuntado.
 - **Los mandos apagados de cámara** todavía se alcanzan con el teclado, como ya pasaba.
-- **«DoF» y «Desenfoque».** El motivo de la focal dice «Desenfoque», tal como lo pediste, y el panel de efectos llama «DoF» a ese efecto. En inglés dice «Depth of Field».
 - **Código sin uso de antes de estos días,** fuera del repaso: `pickInks`, `STYLES`, `PV_SEP0` y el tipo `ArStage` se exportan sin que nadie los pida.
