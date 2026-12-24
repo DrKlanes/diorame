@@ -17,7 +17,7 @@ import { FormatPill } from './viewport/FormatPill';
 import { POIPill } from './viewport/POIPill';
 import { useIsCameraBarNarrow } from '../../hooks/useIsCameraBarCompact';
 import { VIEW_PILL } from '../../utils/panelLayout';
-import { FXPanel } from './fx/FXPanel';
+import { lazyPanel } from './lazyPanel';
 import { ToolOptionsPanel } from './drawing/ToolOptionsPanel';
 import { TextSessionPanel } from './text/TextSessionPanel';
 import { ShowUIButton } from './viewport/ShowUIButton';
@@ -31,6 +31,8 @@ import { GalleryPanel } from './gallery/GalleryPanel';
 import { useBeforeUnload } from '../../hooks/useBeforeUnload';
 import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
 import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
+
+const FXPanel = lazyPanel(() => import('./fx/FXPanel').then(m => m.FXPanel));
 
 // Overlay panels float above DrawingToolbar:
 // BottomBar bottom = max(12px, env(safe-area-inset-bottom, 0px) + 12px)
@@ -155,7 +157,7 @@ export function ControlsV2() {
 					)}
 
 					{/* FXPanel — absolute top-50% right-12, cinematic mode only */}
-					<FXPanel />
+					<FXPanel needed={state.mode === 'cinematic'} />
 
 					{/* ToolOptionsPanel — no built-in position; floated above DrawingToolbar (tool=line only) */}
 					<div style={{
