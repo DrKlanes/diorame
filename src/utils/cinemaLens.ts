@@ -25,10 +25,11 @@ export const effectsFocalLength = (focalLength: number, cinematicType: string): 
 
 /**
  * How far a layer is for the fog. `travel`: the camera's distance (viewZoomOffset) if the layer moves with it, 0 if it is
- * pinned. What the camera backs off past the limit of a 300 mm lens frames the scene and adds no fog.
+ * pinned. What the camera backs off past the limit of a 300 mm lens frames the scene and adds no fog. Storytelling takes the
+ * distance out of its camera (canvas/cinemaDistance.ts, distanceIsSeen): there is nothing to take off again.
  */
 export const fogDepth = (focalLength: number, cinematicType: string, layerDepth: number, travel: number): number =>
-	effectsFocalLength(focalLength, cinematicType) + layerDepth + Math.min(0, travel - VIEW_ZOOM_RANGE.min);
+	effectsFocalLength(focalLength, cinematicType) + layerDepth + (cinematicType === 'storytelling' ? 0 : Math.min(0, travel - VIEW_ZOOM_RANGE.min));
 
 const LOG_SPAN = Math.log(FOCAL_MM_RANGE.max / FOCAL_MM_RANGE.min);
 
@@ -38,5 +39,10 @@ export const LENS_SLIDER_STEPS = 90;
 /** The slider of the lens, 0 to LENS_SLIDER_STEPS, by proportion and not by mm, as on a real zoom ring: the short lenses keep their precision. */
 export const mmToSlider = (mm: number): number =>
 	Math.min(Math.max((Math.log(Math.max(mm, 1) / FOCAL_MM_RANGE.min) / LOG_SPAN) * LENS_SLIDER_STEPS, 0), LENS_SLIDER_STEPS);
+
+/** The step nearest to a lens photographers name (and to 240, the one a new drawing opens with) lands on it exactly. */
+export const NAMED_LENSES: readonly number[] = [24, 28, 35, 50, 85, 100, 135, 200, 240, 300, 400, 500, 600];
+const NAMED_STEPS = new Map(NAMED_LENSES.map(mm => [Math.round(mmToSlider(mm)), mm]));
+
 export const sliderToMm = (position: number): number =>
-	Math.round(FOCAL_MM_RANGE.min * Math.exp((position / LENS_SLIDER_STEPS) * LOG_SPAN));
+	NAMED_STEPS.get(position) ?? Math.round(FOCAL_MM_RANGE.min * Math.exp((position / LENS_SLIDER_STEPS) * LOG_SPAN));

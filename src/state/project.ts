@@ -58,6 +58,7 @@ export function clearCanvas(state: AppState): AppState {
 		flatFrameView: null,
 		gateView: null,
 		flatCamera: null,
+		askedDistance: null,
 		layerRenderModes: {},
 		layerGradParams: {},
 		layerBrushSettings: {},

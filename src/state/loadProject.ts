@@ -218,6 +218,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		flatFrameView: null,
 		gateView: null,
 		flatCamera: null,
+		askedDistance: null,
 		layerRenderModes: loadedLayerRenderModes,
 		layerGradParams: loadedLayerGradParams,
 		layerBrushSettings: loadedLayerBrushSettings,

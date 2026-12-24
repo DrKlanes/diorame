@@ -28,6 +28,7 @@ export const initialState: AppState = {
 	totalLayers: 1,
 	focalLength: 800,
 	viewZoomOffset: -600,
+	askedDistance: null,
 	drawingZoom: 1,
 	drawingPan: { x: 0, y: 0 },
 	otherView: null,

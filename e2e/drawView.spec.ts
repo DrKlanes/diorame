@@ -111,3 +111,47 @@ for (const [device, viewport] of Object.entries({ 'a desktop': { width: 1366, he
 		});
 	});
 }
+
+test('a tablet turned in Cine keeps the whole frame on the screen, and turned back finds it where it was', async ({ app }) => {
+	const landscape = { width: 1180, height: 820 }, upright = { width: 820, height: 1180 };
+	await app.page.setViewportSize(landscape);
+	await app.startDrawing();
+	await mark(app);
+	await app.button('Cine').click();
+	await chooseFrame(app, '16:9');
+	const place = () => app.page.locator('[data-drawing-canvas]').boundingBox();
+	for (const preset of ['Arco', /^Plana/]) {
+		await app.button(preset).click();
+		await frameIsWhole(app);
+		const before = await place();
+		await app.page.setViewportSize(upright);
+		await frameIsWhole(app);
+		await app.page.setViewportSize(landscape);
+		await expect.poll(place).toEqual(before);
+	}
+});
+
+test('a picture dropped in Cine is where Dibujar was looking', async ({ app }) => {
+	await app.startDrawing();
+	await mark(app);
+	await app.button('Cine').click();
+	await app.button(/^Plana/).click();
+	for (let i = 0; i < 3; i++) await app.stroke([300, 200], [1000, 700]);
+	await app.button('Arco').click();
+	await app.page.evaluate(async () => {
+		const canvas = document.createElement('canvas');
+		canvas.width = canvas.height = 200;
+		canvas.getContext('2d')!.fillRect(20, 20, 160, 160);
+		const png = await new Promise<Blob | null>(done => canvas.toBlob(done));
+		const dataTransfer = new DataTransfer();
+		dataTransfer.items.add(new File([png!], 'dado.png', { type: 'image/png' }));
+		for (const type of ['dragenter', 'dragover', 'drop']) document.elementFromPoint(600, 400)!.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+	});
+	await app.button('Dibujar').click();
+	const pictures = async () => {
+		const { shapes } = await app.save() as unknown as { shapes: { type?: string; points: { x: number; y: number }[] }[] };
+		return shapes.filter(s => s.type === 'image').map(s => [(s.points[0].x + s.points[2].x) / 2, (s.points[0].y + s.points[2].y) / 2]);
+	};
+	await app.save('imagen');
+	await expect.poll(pictures).toEqual([[0, 0]]);
+});

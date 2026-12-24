@@ -49,8 +49,10 @@ export function useImageImport() {
 		const s = getState();
 		// Centre of the view on the picture's layer plane (the camera sits on the active layer: scale 1 there). All the
 		// pictures of one import share the scale, so layers exported at one size (or a PSD's) stay in register.
-		const zoom = s.drawingZoom || 1;
-		const cx = -s.drawingPan.x / zoom, cy = -s.drawingPan.y / zoom;
+		// In CINEMA, the view DRAW was left with: that is where the picture will be looked for.
+		const view = s.mode === 'cinematic' && s.otherView ? s.otherView : { zoom: s.drawingZoom, pan: s.drawingPan };
+		const zoom = view.zoom || 1;
+		const cx = -view.pan.x / zoom, cy = -view.pan.y / zoom;
 		const side = Math.min(window.innerWidth, window.innerHeight) * FIT / zoom;
 		const longest = doc ? Math.max(doc.w, doc.h) : Math.max(...pics.map(p => Math.max(p.asset.w, p.asset.h)));
 		const k = Math.min(1, side / longest);

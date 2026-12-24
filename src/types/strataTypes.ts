@@ -327,6 +327,7 @@ export interface AppState {
   totalLayers: number;
   focalLength: number;
   viewZoomOffset: number; // Manual zoom offset for View mode
+  askedDistance: number | null; // The viewZoomOffset chosen with a long lens while a shorter one does not reach it; null otherwise (session only)
   // Zoom and pan of the mode on screen: DRAW's, or in CINEMA the ones of its flat view and of where its frame stands
   drawingZoom: number;    // 2D Canvas Zoom for Drawing
   drawingPan: { x: number, y: number }; // 2D Canvas Pan for Drawing
@@ -337,7 +338,8 @@ export interface AppState {
   flatFrameView: { zoom: number; pan: { x: number; y: number } } | null;
   // CINEMA with a frame its view does not show whole: the view that places the frame there (session only)
   gateView: { zoom: number; pan: { x: number; y: number } } | null;
-  flatCamera: { zoom: number; pan: { x: number; y: number } } | null; // Plana's camera left on leaving it, found again on return (session only)
+  // Plana's camera left on leaving it, found again on return, and the zoom its frame was placed with (session only)
+  flatCamera: { zoom: number; pan: { x: number; y: number }; gateZoom: number } | null;
   isDarkMode: boolean;    // Dark paper mode
   layerSpacingFactor: number; // Z-spacing multiplier for layers in VIEW mode (0.5 to 2.0, default 1.0)
   postProcessing: PostProcessingSettings;

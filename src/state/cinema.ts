@@ -13,7 +13,7 @@ export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MO
 	if (action.payload === state.mode) return state;
 	// DRAW and CINEMA have a frame each, and a view (zoom and pan) each: `format`, `drawingZoom` and `drawingPan` are always
 	// the ones of the mode on screen. Nothing moved in one mode moves the other.
-	const next = leaveFlatFrame({ ...state, format: state.otherFormat, otherFormat: state.format, gateView: null, mode: action.payload });
+	const next = { ...leaveFlatFrame({ ...state, format: state.otherFormat, otherFormat: state.format, mode: action.payload }), gateView: null };
 	const left = { zoom: next.drawingZoom, pan: next.drawingPan };
 	const shown = state.otherView ?? left;
 	// CINEMA opens on DRAW's view, and goes on following it until its own is moved.
@@ -35,13 +35,15 @@ export function setCinematicSpeed(state: AppState, action: Extract<Action, { typ
 }
 
 export function setFocalLength(state: AppState, action: Extract<Action, { type: 'SET_FOCAL_LENGTH' }>): AppState {
-	// A shorter lens has a shorter travel: a distance only a long one reaches comes back inside it.
-	const viewZoomOffset = action.payload < state.focalLength ? clampDistance(state.viewZoomOffset, action.payload) : state.viewZoomOffset;
-	return { ...state, focalLength: action.payload, viewZoomOffset, isDirty: state.isDirty || action.payload !== state.focalLength };
+	// A shorter lens has a shorter travel: a distance only a long one reaches comes back inside it, and is remembered, so
+	// going through the short lenses (one drag of the slider) and back does not lose it.
+	const asked = state.askedDistance ?? state.viewZoomOffset;
+	const viewZoomOffset = asked !== state.viewZoomOffset || action.payload < state.focalLength ? clampDistance(asked, action.payload) : asked;
+	return { ...state, focalLength: action.payload, viewZoomOffset, askedDistance: viewZoomOffset === asked ? null : asked, isDirty: state.isDirty || action.payload !== state.focalLength };
 }
 
 export function setViewZoomOffset(state: AppState, action: Extract<Action, { type: 'SET_VIEW_ZOOM_OFFSET' }>): AppState {
-	return { ...state, viewZoomOffset: action.payload, isDirty: state.isDirty || action.payload !== state.viewZoomOffset };
+	return { ...state, viewZoomOffset: action.payload, askedDistance: null, isDirty: state.isDirty || action.payload !== state.viewZoomOffset };
 }
 
 // First CINEMA view of a session (ControlsV2): app defaults, not a user change — never dirty.
