@@ -115,7 +115,7 @@ const slowToRead = (app: App, ms: number) => app.page.route(/diorLoad\.worker/, 
 /** A blank sheet with `n` strokes, as a file. */
 const drawing = (n: number, meta?: object) => ({
 	totalLayers: 1, projectName: 'fabricado', ...(meta ? { meta } : {}),
-	shapes: Array.from({ length: n }, (_, i) => ({ id: `s${i}`, type: 'blob', color: '#1a1a1a', zIndex: 0, points: [{ x: -200, y: i * 40 }, { x: 200, y: i * 40 }, { x: 200, y: i * 40 + 20 }] })),
+	shapes: Array.from({ length: n }, (_, i) => ({ id: `s${i}`, color: '#1a1a1a', zIndex: 0, points: [{ x: -200, y: i * 40 }, { x: 200, y: i * 40 }, { x: 200, y: i * 40 + 20 }] })),
 });
 const unsavedChanges = (app: App) => app.page.getByText('Cambios sin guardar');
 
@@ -160,11 +160,12 @@ test('a stroke under way when a file finishes opening stays in its own drawing',
 	expect((await app.save('mío')).shapes).toHaveLength(1);
 });
 
-/** Files whose first write takes `ms` from the moment `slow()` is called. `open` is the one the open dialog gives. */
+/** Files whose first write takes `ms` from the moment `slow()` is called. `open` is the one the open dialog gives; the save
+ *  dialog gives the one it suggests, or the one last given to `pick`. */
 async function disk(app: App, files: Record<string, object>, ms: number) {
 	await app.page.addInitScript(({ files, ms }) => {
-		const w = window as unknown as { content: Record<string, string>; open: string; wait: number };
-		Object.assign(w, { content: files, open: '', wait: 0 });
+		const w = window as unknown as { content: Record<string, string>; open: string; pick: string; wait: number };
+		Object.assign(w, { content: files, open: '', pick: '', wait: 0 });
 		const handle = (name: string) => ({
 			kind: 'file', name, queryPermission: async () => 'granted', requestPermission: async () => 'granted', isSameEntry: async () => false,
 			getFile: async () => new File([w.content[name] ?? ''], name),
@@ -176,7 +177,7 @@ async function disk(app: App, files: Record<string, object>, ms: number) {
 				return { write: async (data: BodyInit) => { text += await new Response(data).text(); }, close: async () => { w.content[name] = text; }, abort: async () => {} };
 			},
 		});
-		Object.assign(window, { showOpenFilePicker: async () => [handle(w.open)], showSaveFilePicker: async (o: { suggestedName: string }) => handle(o.suggestedName) });
+		Object.assign(window, { showOpenFilePicker: async () => [handle(w.open)], showSaveFilePicker: async (o: { suggestedName: string }) => handle(w.pick || o.suggestedName) });
 	}, { files: Object.fromEntries(Object.entries(files).map(([name, content]) => [name, JSON.stringify(content)])), ms });
 	return {
 		open: async (name: string) => {
@@ -184,6 +185,8 @@ async function disk(app: App, files: Record<string, object>, ms: number) {
 			await app.page.keyboard.press('Control+o');
 			await app.button('Abrir archivo…').dispatchEvent('click');
 		},
+		pick: (name: string) => app.page.evaluate(name => { (window as unknown as { pick: string }).pick = name; }, name),
+		text: (name: string) => app.page.evaluate(name => (window as unknown as { content: Record<string, string> }).content[name] ?? '', name),
 		slow: () => app.page.evaluate(() => { (window as unknown as { wait: number }).wait = 1; }),
 		shapes: (name: string) => app.page.evaluate(name => JSON.parse((window as unknown as { content: Record<string, string> }).content[name] ?? '{"shapes":[]}').shapes.length as number, name),
 	};
@@ -240,4 +243,25 @@ test('narrowing the window right after a stroke keeps the stroke', async ({ app,
 	await app.stroke([500, 350], [800, 380]);
 	await page.setViewportSize({ width: 600, height: 900 });
 	await expect.poll(() => autosaved(app), { timeout: 5000 }).toBe(1);
+});
+
+// It dropped what this version does not know, in the original and without a word.
+test('a file from a newer version is not written over: «Guardar» asks where', async ({ app, page }) => {
+	const newer = { ...drawing(3), nuevoCampo: { algo: 1 } };
+	const files = await disk(app, { 'futuro.dior': newer }, 0);
+	await app.startDrawing();
+	await files.open('futuro.dior');
+	await expect(page.getByText('3 formas')).toBeVisible();
+	await app.canvasInReach();
+	await app.stroke([500, 350], [800, 380]);
+	await files.pick('elegido.dior');
+	await page.keyboard.press('Control+s');
+	await expect.poll(() => files.shapes('elegido.dior')).toBe(4);
+	expect(JSON.parse(await files.text('futuro.dior'))).toEqual(newer);
+	// From then on that is its file, and nothing is asked again.
+	await files.pick('otro.dior');
+	await app.stroke([500, 500], [800, 520]);
+	await page.keyboard.press('Control+s');
+	await expect.poll(() => files.shapes('elegido.dior')).toBe(5);
+	expect(await files.shapes('otro.dior')).toBe(0);
 });

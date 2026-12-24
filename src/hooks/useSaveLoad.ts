@@ -9,7 +9,7 @@ import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { hasWords } from '../state/textSession';
 import { inTurn, savesWaiting } from '../utils/saveQueue';
-import { buildDiorData, isStillAsSaved } from '../utils/diorPayload';
+import { buildDiorData, isFromNewerVersion, isStillAsSaved } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
 import { downloadBlob } from '../utils/downloadBlob';
@@ -162,10 +162,12 @@ export function useSaveLoad() {
 			const fileName = file ? diorNameFromFile(file.name) : '';
 			const payload = fileName ? { ...json, meta, projectName: fileName } : { ...json, meta };
 			openings++;
+			// Saving would drop what a newer Diorame put in it: «Guardar» asks where instead of writing over it.
+			const link = handle && isDiorFile(handle.name) && !isFromNewerVersion(json, getState()) ? handle : null;
 			dispatch({ type: 'LOAD_PROJECT', payload });
 			discardPendingWork(); // only here once the user answered so
 			const loadedName = typeof payload.projectName === 'string' ? payload.projectName.slice(0, 100) : '';
-			setProjectFileLink(meta.projectId, handle && isDiorFile(handle.name) ? handle : null, loadedName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : loadedName);
+			setProjectFileLink(meta.projectId, link, loadedName === 'Untitled Project' ? UNTITLED_PROJECT_SENTINEL : loadedName);
 			// What was loaded, not what the file listed: a shape that cannot be drawn is left out.
 			const n = readable;
 			const skipped = total - n;
@@ -187,7 +189,7 @@ export function useSaveLoad() {
 			console.error('[load] could not open the project:', err);
 			toast.error(t('toast.load.errorTitle'), { description: t('toast.load.errorDescGeneric') });
 		}
-	}, [dispatch, t]);
+	}, [dispatch, getState, t]);
 
 	// `handle`: the file on disk (Chromium open dialog, or the OS through launchQueue). A real .dior stays
 	// linked, so "Guardar" writes over it; any other load unlinks. Open, OS launch and drop all end here: the file is

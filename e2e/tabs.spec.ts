@@ -145,7 +145,7 @@ const leaveCopies = (page: Page, n: number) => page.evaluate(n => new Promise<vo
 		for (let i = 1; i <= n; i++) {
 			const weight = new Uint8Array(4 * 1024 * 1024);
 			for (let k = 0; k < weight.length; k += 65536) crypto.getRandomValues(weight.subarray(k, k + 65536));
-			const shape = (k: number) => ({ id: `s${k}`, type: 'blob', color: '#1a1a1a', zIndex: 0, points: [{ x: -200, y: k * 40 }, { x: 200, y: k * 40 }, { x: 200, y: k * 40 + 20 }] });
+			const shape = (k: number) => ({ id: `s${k}`, color: '#1a1a1a', zIndex: 0, points: [{ x: -200, y: k * 40 }, { x: 200, y: k * 40 }, { x: 200, y: k * 40 + 20 }] });
 			store.put({ shapes: Array.from({ length: i }, (_, k) => shape(k)), totalLayers: 1, projectName: `copia ${i}`, imageIds: [], weight }, `diorame-copy:n${i}`);
 			store.put({ id: `n${i}`, at: Date.now() - 1e6 + i }, `diorame-copy-info:n${i}`);
 		}
