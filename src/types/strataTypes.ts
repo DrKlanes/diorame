@@ -421,6 +421,11 @@ export interface AppState {
   gifExportScale: number;                // GIF export resolution scale: 1 | 0.5 | 0.25
 }
 
-/** The state without the drawing view (zoom and pan): what useStrata() gives the interface, which is not repainted when
- *  only the view moves. A function that takes it cannot read the view; one that does asks for AppState. */
-export type UIState = Omit<AppState, 'drawingZoom' | 'drawingPan'>;
+/** The state without the drawing view (zoom and pan), which moves on every step of a pan or a pinch: what useStrataCamera()
+ *  gives CINEMA's camera controls. A function that takes it cannot read the view; one that does asks for AppState. */
+export type CameraState = Omit<AppState, 'drawingZoom' | 'drawingPan'>;
+
+/** The state without the drawing view nor CINEMA's camera: what useStrata() gives the interface, which is not repainted
+ *  when only they move. Of the point of interest it holds whether there is one, not where. */
+export type UIState = Omit<CameraState, 'viewZoomOffset' | 'askedDistance' | 'focalLength' | 'layerSpacingFactor' | 'cinematicSpeed' | 'pointOfInterest'>
+  & { pointOfInterest: object | null };

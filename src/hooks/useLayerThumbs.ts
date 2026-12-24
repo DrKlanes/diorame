@@ -39,7 +39,7 @@ export type LayerThumbs = {
 };
 
 export function useLayerThumbs(): LayerThumbs {
-	const { state } = useStrata();
+	const { state, getState } = useStrata();
 	const { totalLayers } = state;
 
 	// The shapes of each layer, each list the same array while its layer does not change.
@@ -100,8 +100,6 @@ export function useLayerThumbs(): LayerThumbs {
 			kept.forEach((k, i) => { if (from[i] >= 0 && !from.includes(i)) release(k); });
 		}
 	}
-	const stateRef = useRef(state);
-	stateRef.current = state;
 
 	useEffect(() => {
 		keptRef.current.splice(layers.length).forEach(release);
@@ -122,7 +120,7 @@ export function useLayerThumbs(): LayerThumbs {
 			const shapes = layers[i];
 			let canvas: HTMLCanvasElement | null = null;
 			if (shapes.length > 0) {
-				const s = stateRef.current;
+				const s = getState();
 				const z = i * -BASE_DEPTH_STEP;
 				const shapesByZ = new Map<number, Shape[]>([[z, shapes]]);
 				try {
@@ -142,7 +140,7 @@ export function useLayerThumbs(): LayerThumbs {
 		};
 		timer = window.setTimeout(next, 60);
 		return () => window.clearTimeout(timer);
-	}, [layers, region, regionKey, state.isDrawing, state.isDarkMode, decoded]);
+	}, [layers, region, regionKey, state.isDrawing, state.isDarkMode, decoded, getState]);
 
 	useEffect(() => () => { keptRef.current.forEach(release); keptRef.current = []; }, []);
 

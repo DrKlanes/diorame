@@ -85,7 +85,7 @@ export function DrawCaptureSection({
 		() => (open && mode === 'drawing' ? drawingBounds(state) : null),
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- only the fields that move the measured box: measuring paints every layer
 		[open, mode, state.shapes, state.hiddenLayers, state.camera.z, state.currentLayerIndex,
-			state.layerSpacingFactor, state.isAnimationMode, state.locked3DLayers],
+			state.isAnimationMode, state.locked3DLayers],
 	);
 	const [sizePrefs, setSizePrefs] = useState<Record<string, string>>(readSizes);
 	const layerCount = useMemo(() => (layers && open ? exportedLayerCount(state) : 0),

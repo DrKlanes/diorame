@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
-import { StrataProvider, useStrata } from './components/strata/StrataContext';
+import { HearsCamera, StrataProvider, useStrata } from './components/strata/StrataContext';
 import { StrataCanvas } from './components/strata/StrataCanvas';
 import { ControlsV2 } from './components/strata/ControlsV2';
 import { useIsMobile } from './hooks/useIsMobile';
@@ -40,6 +40,13 @@ import { useTranslation } from './i18n';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
+
+// El autosave escribe cuando se deja de tocar, también la cámara de CINEMA: oye cada paso. Va en su propio componente
+// porque con AppContent cada paso repintaría toda la interfaz.
+function AutoSave() {
+  useAutoSave();
+  return null;
+}
 
 function AppContent() {
   const { state, dispatch, getState } = useStrata();
@@ -173,8 +180,6 @@ function AppContent() {
     noDialogInTheWay,
   );
 
-  // Mantener el autosave actualizado cada 30s cuando isDirty
-  useAutoSave();
   useMarkerPrewarm();
   usePieceWarmUp();
   useSaveBeforeReload();
@@ -235,6 +240,7 @@ function AppContent() {
           * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       `}} />
 
+      <HearsCamera><AutoSave /></HearsCamera>
       <StrataCanvas />
       <ControlsV2 />
       <WelcomeModalV2

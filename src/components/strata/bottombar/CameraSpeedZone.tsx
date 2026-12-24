@@ -1,4 +1,4 @@
-import { useStrata } from '../StrataContext';
+import { useStrataCamera } from '../StrataContext';
 import { Ico, DiMiniSlider, DiActionButton } from '../../../design-system';
 import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
@@ -8,7 +8,7 @@ import { isFlatView } from '../../../utils/flatView';
 interface CameraSpeedZoneProps { dark: boolean; }
 
 export function CameraSpeedZone({ dark }: CameraSpeedZoneProps) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch } = useStrataCamera();
 	const { t } = useTranslation();
 	const speed     = state.cinematicSpeed ?? 1.0;
 	const enabled   = state.isHandheldEnabled ?? false;

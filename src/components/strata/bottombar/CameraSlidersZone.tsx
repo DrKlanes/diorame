@@ -1,5 +1,5 @@
 import React from 'react';
-import { useStrata } from '../StrataContext';
+import { useStrataCamera } from '../StrataContext';
 import { Ico, DiMiniSlider } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
@@ -12,7 +12,7 @@ import { distanceIsSeen } from '../canvas/cinemaDistance';
 interface CameraSlidersZoneProps { dark: boolean; }
 
 export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch } = useStrataCamera();
 	const { t } = useTranslation();
 
 	const focalMm       = flToMm(state.focalLength);
