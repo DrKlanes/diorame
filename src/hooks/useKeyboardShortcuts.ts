@@ -4,6 +4,7 @@ import { isViewerOpen } from '../utils/viewerOpen';
 import { useStrata } from '../components/strata/StrataContext';
 import { shouldIgnoreGlobalKey, historyShortcut } from '../utils/keyboardShortcuts';
 import { canOverwriteFiles } from '../utils/projectFile';
+import { useCopyLayer } from './useCopyLayer';
 import { useMergeLayerDown } from './useMergeLayerDown';
 import { setGalleryOpen } from './useGalleryOpen';
 import { canUndo, canRedo } from '../state/history';
@@ -17,6 +18,7 @@ interface KeyboardShortcutsDeps {
 export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, handleSaveProjectAs }: KeyboardShortcutsDeps): void {
 	const { state, dispatch, getState } = useStrata();
 	const { mergeDown } = useMergeLayerDown();
+	const copyLayer = useCopyLayer();
 
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent) => {
@@ -97,6 +99,16 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 			// === DRAWING MODE ONLY ===
 			if (state.mode !== 'drawing') return;
 
+			if (cmd && !shift && !e.altKey && e.key.toLowerCase() === 'c') {
+				// Text picked on the page (a notice) is what the browser copies, as anywhere else.
+				if (window.getSelection()?.toString()) return;
+				e.preventDefault();
+				if (!e.repeat) copyLayer();
+				return;
+			}
+			// Pasting is the browser's `paste` event (usePasteLayer): held down, it is still one paste.
+			if (cmd && e.repeat && e.key.toLowerCase() === 'v') { e.preventDefault(); return; }
+
 			if (state.isAnimationMode && !cmd && !e.altKey && !state.isAnimationPlaying) {
 				if (shift && e.key.toLowerCase() === 'n') {
 					dispatch({ type: 'DUPLICATE_LAYER', payload: state.currentLayerIndex });
@@ -135,5 +147,5 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 
 		window.addEventListener('keydown', handleKeyDown);
 		return () => window.removeEventListener('keydown', handleKeyDown);
-	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, dispatch, getState, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying, state.currentLayerIndex, state.isExporting]);
+	}, [handleExportRequest, handleSaveProject, handleSaveProjectAs, mergeDown, copyLayer, dispatch, getState, state.textSession.isActive, state.mode, state.isAnimationMode, state.isAnimationPlaying, state.currentLayerIndex, state.isExporting]);
 }

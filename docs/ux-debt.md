@@ -9,6 +9,18 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Copiar y pegar (v3.39.0): lo que queda
+
+Informe: `docs/copiar-pegar.md`.
+
+- **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; Photoshop con una capa transparente, que en la medida no dejó nada.
+- **Tableta sin teclado:** no hay cómo copiar ni pegar. Propuesta en el informe (Copiar junto a Duplicar, Pegar junto a Importar), a la espera del rediseño.
+- **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
+- **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
+- **Dos trampas de las pruebas de uso, no de la app** [VERIFICADO]: «the eraser held still cuts a clean window» (`eraser.spec.ts`) falla con el equipo saturado, porque mide una espera de 700 ms: con 16 navegadores a la vez, 13 de 40 veces en esta versión y 12 de 40 en la anterior; con 4, 10 de 10 bien. Y Playwright reutiliza lo que haya en el puerto 4173: si es la versión de otra copia del repositorio, prueba esa sin avisar.
+
+---
+
 ## Importar SVG (v3.38.0): lo que queda
 
 Informe: `docs/importar-svg.md`.
@@ -19,7 +31,6 @@ Informe: `docs/importar-svg.md`.
 - **Un SVG con más de 10 grupos entra en una sola capa** si se le dice que sí en el aviso. Ahí no se puede separar en Cine por profundidad: para eso hay que juntar sus grupos en la app de origen. Siguiente paso posible: repartirlos en 10 capas. Un PSD con más de 10 se sigue rechazando sin esa salida.
 - **Importar el primer SVG pide conexión:** el lector no va en la copia sin conexión, como el del PSD.
 - **Una forma importada sin huecos sale al exportar con un punto de más en cada recta,** igual que hoy los rectángulos hechos al mantener. No se ve; se nota al editar en Illustrator.
-- **Imágenes y PSD, ya pasaba antes** [VERIFICADO en el código; arreglado solo para el SVG]: si llegan mientras dibujas, el trazo en curso se pierde al pasar a Mover; si la capa vacía activa está oculta, entran sin verse; y lo que se suelta junto a un PSD se descarta sin aviso.
 
 
 ## «Tinta viva» (v3.36.0): lo que queda
@@ -357,8 +368,8 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **La distorsión de lente curva la imagen desde v3.30.1** (malla de triángulos). Queda: medir el coste en iPad con varias imágenes [POR CONFIRMAR] (~10 ms por fotograma por imagen en Chrome sin GPU, que es el caso pesimista). La cuadrícula que se veía con la cámara lejana (imagen reducida ×10) se arregló en v3.30.2, y la de las juntas sobre píxeles semitransparentes (fondo oscuro + Glow, transparencia gradual) en v3.30.11: cada píxel lo pinta un solo triángulo.
 - **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
 - **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
-- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
-- **Importar una imagen o un PSD en un navegador sin copia sin conexión, después de publicar una versión nueva** (visto en v3.36.2, ya pasaba): `useImageImport` pide `utils/imageImport` sin contar qué hacer si no llega, y no sale aviso (con un PSD, la espera del lienzo se queda puesta). Con la copia sin conexión no ocurre. Arreglo: hacerlo una pieza más, con `withPiece`.
+- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); v3.39.0: ~711 KB; qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
+- **Importar una imagen o un PSD en un navegador sin copia sin conexión, después de publicar una versión nueva** (visto en v3.36.2, ya pasaba): `utils/importPictures.ts` pide `utils/imageImport` sin contar qué hacer si no llega, y no sale aviso (con un PSD, la espera del lienzo se queda puesta). Con la copia sin conexión no ocurre. Arreglo: importarlo de forma estática; desde la v3.39.0 `importPictures.ts` ya va en una pieza (`importLazy.ts`).
 - **Quitar fondo y recortar** (panel desde v3.30.2): tolerancia, huecos interiores, migas y recorte. Queda: «Huecos interiores» no distingue el papel de un pendiente del blanco de un ojo (los dos son del color del fondo); la goma sigue siendo la herramienta fina. Tras recargar el dibujo, el panel trabaja sobre la imagen ya recortada (el original no se guarda en el `.dior`, para no duplicar su peso). Sin construir: «tinta sobre papel» (alfa por luminancia frente al papel, para escaneos con sombras). Los bordes de inicio resuelven lo que toca el marco (una camiseta cortada por abajo), no una zona del color del fondo que toque un borde por el que sí entra el fondo: para eso, la goma o una variante «tocar para proteger» (sin construir). La vista previa enseña el corte de la imagen entera al soltar los ajustes (~0,4 s en PC con 2048 px; en iPad sin medir).
 - **Sin probar en iPad** [POR CONFIRMAR]: memoria con 10 imágenes de 2048 px (~160 MB decodificadas desde que el tope pasó a 10 en v3.30.9) y coste de la malla con la lente (crece con el número de imágenes: con 10, ~70 % más que con 6).
 - **PSD (v3.30.9):** probado solo con PSD generados (ag-psd); sin probar con archivos reales de Photoshop, Procreate o Clip Studio ni en iPad [POR CONFIRMAR]. No se traen estilos de capa (sombras, trazos), máscaras vectoriales ni capas de ajuste: posible siguiente paso, aplicar las capas de ajuste a lo que tienen debajo dentro de su grupo. El modo de fusión de una capa de primer nivel no cruza a Diorame (salvo multiplicar, que es como Diorame ya posa las capas). Un PSD entra siempre en el dibujo abierto; si no caben sus capas, aviso (no abre un dibujo nuevo).

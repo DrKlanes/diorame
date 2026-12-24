@@ -9,7 +9,7 @@ import { openImageAdjust } from '../../../utils/imageAdjust';
 // Beside «+» (in the expanded panel's header, so the bottom row keeps its width).
 export function ImportImageButton({ dark, disabled }: { dark: boolean; disabled: boolean }) {
 	const { t } = useTranslation();
-	const { importPictures } = useImageImport();
+	const importPictures = useImageImport();
 	const inputRef = useRef<HTMLInputElement>(null);
 	return (
 		<>
@@ -19,7 +19,7 @@ export function ImportImageButton({ dark, disabled }: { dark: boolean; disabled:
 				onChange={e => {
 					const files = Array.from(e.target.files ?? []);
 					e.target.value = '';
-					if (files.length) void importPictures(files);
+					if (files.length) importPictures(files);
 				}} />
 		</>
 	);

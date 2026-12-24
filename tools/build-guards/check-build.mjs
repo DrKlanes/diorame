@@ -85,10 +85,10 @@ export const OFF_SHELL_PAGES = [{ chunk: /^ConnectionTest-[^/]+\.js$/, address: 
 export const OUT_OF_CACHE = [
 	{ chunk: /^trystero(-torrent)?-[^/]+\.js$/, through: /^(SendPanel|ReceiveDior|SendCard)-[^/]+\.js$/, from: /^sendLazy-/, told: 'src/components/strata/send/sendLazy.tsx' },
 	{ chunk: /^arTable-[^/]+\.js$/, from: /^TableHost-/, told: 'src/components/strata/table/TableHost.tsx' },
-	{ chunk: /^psdCompose-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
-	{ chunk: /^psdRead\.worker-[^/]+\.js$/, from: /^index-/, told: 'src/utils/psdImport.ts' },
-	{ chunk: /^svgOpen-[^/]+\.js$/, from: /^index-/, told: 'src/utils/svgImport.ts' },
-	{ chunk: /^svgRead\.worker-[^/]+\.js$/, from: /^index-/, told: 'src/utils/svgImport.ts' },
+	{ chunk: /^psdCompose-[^/]+\.js$/, from: /^importPieces-/, told: 'src/utils/psdImport.ts' },
+	{ chunk: /^psdRead\.worker-[^/]+\.js$/, from: /^importPieces-/, told: 'src/utils/psdImport.ts' },
+	{ chunk: /^svgOpen-[^/]+\.js$/, from: /^importPieces-/, told: 'src/utils/svgImport.ts' },
+	{ chunk: /^svgRead\.worker-[^/]+\.js$/, from: /^importPieces-/, told: 'src/utils/svgImport.ts' },
 ];
 
 /** What a built chunk asks for: static imports, import()s and workers (`new URL("/assets/x.js", …)`), as file names. */

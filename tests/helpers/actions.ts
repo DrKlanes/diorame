@@ -20,6 +20,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'REDO', setup: [{ type: 'UNDO' }], action: { type: 'REDO' } },
 	// Imported pictures (v3.30.0)
 	{ label: 'ADD_SHAPE_LAYERS', action: { type: 'ADD_SHAPE_LAYERS', payload: [[blob('svg-a', 0, 40)], [blob('svg-b', 0, 60)]] } },
+	{ label: 'PASTE_LAYER', action: { type: 'PASTE_LAYER', payload: { shapes: [stroke('paste-a', 'ink', straight(200), 12), blob('paste-b')], images: {}, brush: { thickness: 12, mode: 'ink' }, renderMode: 'grad', gradParams: { angle: 45, intensity: 0.5, gradType: 'solid' }, dx: 10, dy: -5 } } },
 	{ label: 'ADD_IMAGE', action: { type: 'ADD_IMAGE', payload: { asset: PICTURE, shape: picture('pic-a', 'img-a') } } },
 	{ label: 'ADD_IMAGES', action: { type: 'ADD_IMAGES', payload: { items: [{ asset: PICTURE, shape: picture('pic-m1', 'img-m1') }, { asset: PICTURE, shape: picture('pic-m2', 'img-m2') }] } } },
 	{ label: 'REPLACE_IMAGE', setup: [{ type: 'ADD_IMAGE', payload: { asset: PICTURE, shape: picture('pic-b', 'img-b') } }], action: { type: 'REPLACE_IMAGE', payload: { shapeId: 'pic-b', id: 'img-c', asset: PICTURE, inks: [['#223344', 1]] } } },
