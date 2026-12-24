@@ -69,10 +69,13 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 	return { page, log, tick, act, look, say: (what, value) => log.push([what, value]), close: () => context.close() };
 }
 
+/** Effects with a picture (Grunge, 13 MB) or shaders that arrive in their own time when first asked for: ms to wait. */
+const LATE = { riso: 2500, grunge: 2500, pixelArt: 500, superRiso: 4000 };
+
 async function states(app, list) {
 	for (const [name, actions, looks = [48]] of list) {
 		if (actions.length) await app.act(...actions);
-		if (/riso|grunge|pixel|once/i.test(name)) await app.page.waitForTimeout(/Super/.test(name) ? 4000 : /pixel/.test(name) ? 500 : 2500); // textures (Grunge, 13 MB) and shaders load when first asked for
+		await app.page.waitForTimeout(Math.max(0, ...actions.map(a => (a.type === 'TOGGLE_FX' && LATE[a.payload]) || 0)));
 		for (const [i, ms] of looks.entries()) { await app.tick(ms); await app.look(`${name}${looks.length > 1 ? ` · ${i + 1}` : ''}`); }
 	}
 }
