@@ -1,6 +1,6 @@
 // The parts of the editor that load after it (utils/lazyPiece.ts, v3.36.2). Loaded ahead, they are never seen arriving;
 // here their file is kept from arriving, as a cut network or a deploy with the app open would.
-import { expect, test } from './app';
+import { contentOf, expect, test } from './app';
 
 const DOF = /\/assets\/DofControls-[^/]+\.js$/;
 
@@ -24,6 +24,21 @@ test('a part that cannot be loaded says so, and loads when asked again with the 
 	await expect(page.getByText('No se pudo cargar esta parte de Diorame')).toBeHidden();
 	await app.button('Dibujar').click();
 	expect((await app.save('Con red otra vez')).shapes).toHaveLength(1);
+});
+
+test('an export whose part cannot be loaded says so before it starts, and «Reintentar» makes the file', async ({ app, page }) => {
+	const PIECES = /\/assets\/exportPieces-[^/]+\.js$/;
+	await page.route(PIECES, route => route.abort());
+	await app.startDrawing();
+	await app.stroke([400, 400], [700, 460]);
+	await page.keyboard.press('Control+e');
+	await expect(page.getByText('No se pudo cargar esta parte de Diorame')).toBeVisible();
+
+	await page.unroute(PIECES);
+	const download = page.waitForEvent('download');
+	await app.button('Reintentar').click();
+	const svg = (await contentOf(await download)).toString('utf8');
+	expect(svg.match(/<path/g)?.length ?? 0).toBeGreaterThan(0);
 });
 
 test('a part that a new version took off the server offers to reload, and the drawing comes back', async ({ app, page }) => {
