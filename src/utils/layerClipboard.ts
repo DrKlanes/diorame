@@ -1,4 +1,4 @@
-import { createStore, get, set } from 'idb-keyval';
+import { createStore, del, get, set } from 'idb-keyval';
 import type { AppState, ImageAsset, Shape } from '../types/strataTypes';
 import type { LayerBrush } from './layerBrush';
 
@@ -12,6 +12,8 @@ export type PictureMark = { w: number; h: number; cells: number[] };
 
 export type CopiedLayer = {
 	v: 1;
+	/** When it was copied (Date.now() ms). */
+	at: number;
 	/** What was left in the clipboard. */
 	as: { svg: string } | { picture: PictureMark };
 	shapes: Shape[];
@@ -59,29 +61,47 @@ export function pictureMark(source: CanvasImageSource, w: number, h: number): Pi
 export const picturesOf = (shapes: readonly Shape[], images: Readonly<Record<string, ImageAsset>>): Record<string, ImageAsset> =>
 	Object.fromEntries(shapes.flatMap(s => (s.image && images[s.image.id] ? [[s.image.id, images[s.image.id]]] : [])));
 
-const store = createStore('diorame-clipboard', 'layer');
+const slot = createStore('diorame-clipboard', 'layer');
 const KEY = 'copied';
 let here: CopiedLayer | null = null;
 
-export function rememberLayer(copied: CopiedLayer): void {
+/** The copy of a slow layer takes a while to reach the clipboard: what is pasted meanwhile is that layer, not what was there before. */
+let underWay: Promise<CopiedLayer | null> | null = null;
+export const copyUnderWay = () => underWay;
+export function setCopyUnderWay(copy: Promise<CopiedLayer | null>): void {
+	underWay = copy;
+	void copy.finally(() => { underWay = null; });
+}
+
+/** With less than this left on the disk for Diorame, the layer is not stored: that room is the autosave's. */
+const ROOM_LEFT = 200 * 1024 * 1024;
+async function store(copied: CopiedLayer): Promise<void> {
+	const { quota, usage } = await navigator.storage?.estimate?.() ?? {};
+	if (quota !== undefined && quota - (usage ?? 0) < ROOM_LEFT) await del(KEY, slot);
+	else await set(KEY, copied, slot);
+}
+
+export function rememberLayer(copied: CopiedLayer): CopiedLayer {
 	here = copied;
-	set(KEY, copied, store).catch(() => { /* no storage: it is pasted from memory, in this tab */ });
+	store(copied).catch(() => { /* no storage: it is pasted from memory, in this tab */ });
+	return copied;
 }
 
 /** The layer whose copy this is, or null when it comes from elsewhere. Windows writes its own line ends into the text. */
 export async function copiedLayer(pasted: { svg: string } | { picture: File }): Promise<CopiedLayer | null> {
-	let is: (c: CopiedLayer) => boolean;
+	const stored = await get<CopiedLayer>(KEY, slot).catch(() => undefined);
+	// The last one first, from this tab or another: the SVG does not say everything (the gradient), and two may leave the same.
+	const copies = [here, stored].filter(c => c?.v === 1).sort((a, b) => b!.at - a!.at) as CopiedLayer[];
 	if ('svg' in pasted) {
 		const svg = pasted.svg.replace(/\r/g, '');
-		is = c => 'svg' in c.as && c.as.svg === svg;
-	} else {
-		const image = await createImageBitmap(pasted.picture).catch(() => null);
-		if (!image) return null;
-		let mark: PictureMark | null = null;
-		is = c => 'picture' in c.as && c.as.picture.w === image.width && c.as.picture.h === image.height
-			&& sameMark(c.as.picture, mark ??= pictureMark(image, image.width, image.height));
+		return copies.find(c => 'svg' in c.as && c.as.svg === svg) ?? null;
 	}
-	if (here && is(here)) return here;
-	const stored = await get<CopiedLayer>(KEY, store).catch(() => undefined);
-	return stored?.v === 1 && is(stored) ? (here = stored) : null;
+	const pictures = copies.filter(c => 'picture' in c.as);
+	const image = pictures.length ? await createImageBitmap(pasted.picture).catch(() => null) : null;
+	if (!image) return null;
+	let mark: PictureMark | undefined;
+	const own = pictures.find(({ as }) => 'picture' in as && as.picture.w === image.width && as.picture.h === image.height
+		&& sameMark(as.picture, mark ??= pictureMark(image, image.width, image.height)));
+	image.close();
+	return own ?? null;
 }

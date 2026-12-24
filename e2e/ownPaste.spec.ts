@@ -63,8 +63,9 @@ test('a layer in Ink comes back in Ink, centred, on a new layer and in one step;
 	await app.page.reload();
 	await app.button('Empezar a dibujar').click();
 	await app.canvasInReach();
+	const blank = await app.colours();
 	await press(app, 'Control+v');
-	await expect.poll(() => app.colours()).toBeGreaterThan(1);
+	await expect.poll(() => app.colours()).toBeGreaterThan(blank);
 	expectSame((await saved(app, 'recargado')).shapes, before.shapes);
 
 	const page = await context.newPage();
@@ -74,7 +75,7 @@ test('a layer in Ink comes back in Ink, centred, on a new layer and in one step;
 	await other.button('Empezar a dibujar').click();
 	await other.canvasInReach();
 	await press(other, 'Control+v');
-	await expect.poll(() => other.colours()).toBeGreaterThan(1);
+	await expect.poll(() => other.colours()).toBeGreaterThan(blank);
 	expectSame((await saved(other, 'otra')).shapes, before.shapes);
 });
 
@@ -131,4 +132,22 @@ test('with the ten layers in use, it says so and pastes nothing', async ({ app }
 	await press(app, 'Control+v');
 	await toast(app, 'No queda una capa libre');
 	expect((await saved(app)).shapes).toEqual(full.shapes);
+});
+
+test('pasted before the copy has finished, it is the layer just copied, not what was in the clipboard before', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([300, 300], [500, 340]);
+	const before = await saved(app, 'seguido');
+	await app.canvasInReach();
+	await app.page.evaluate(() => {
+		const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="#f00" d="M0 0h9v9H0z"/></svg>';
+		const write = navigator.clipboard.write.bind(navigator.clipboard);
+		navigator.clipboard.write = async items => { await new Promise(r => setTimeout(r, 1500)); return write(items); };
+		return navigator.clipboard.writeText(svg);
+	});
+	await press(app, 'Control+c');
+	await press(app, 'Control+v');
+	await toast(app, 'Capa copiada');
+	await layers(app, '2/2');
+	expectSame(on(await saved(app), 1), before.shapes);
 });

@@ -1,9 +1,19 @@
 import { MAX_IMAGES } from '../constants/imageImport';
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 import { referencedImages } from '../state/images';
+import type { Dispatch } from 'react';
+import type { TranslationParams } from '../i18n';
 import type { AppState } from '../types/strataTypes';
+import type { Action } from '../types/strataActions';
 
 // Where what is imported goes (pictures, PSD, SVG), when, and how much of it fits.
+
+/** What an import works on: the open drawing, and the words of its notices. */
+export type Importing = {
+	dispatch: Dispatch<Action>;
+	getState: () => AppState;
+	t: (key: string, params?: TranslationParams) => string;
+};
 
 /** Long side of a new picture (or of a PSD's document) on screen, as a share of the window's shorter side. */
 const FIT = 0.6;

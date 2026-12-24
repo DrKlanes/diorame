@@ -6,7 +6,7 @@ import { resolveLayerBrush } from '../src/utils/layerBrush';
 import { base, blob, diorOf, layerOf, picture, PICTURE, richState, run, straight, stroke, zOf, type Action } from './helpers/fixtures';
 import type { AppState, Point, Shape } from '../src/types/strataTypes';
 
-/** What Ctrl+C remembers of a layer (hooks/useCopyLayer.ts), pasted 40 px to the right and 25 up. */
+/** What Ctrl+C remembers of a layer (canvas/copyLayer.ts), pasted 40 px to the right and 25 up. */
 const pasteOf = (s: AppState, layer: number): Action => ({ type: 'PASTE_LAYER', payload: {
 	shapes: s.shapes.filter(x => x.zIndex === zOf(layer)), images: s.images,
 	brush: resolveLayerBrush(s.shapes, layer, s.layerBrushSettings[layer]),

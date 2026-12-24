@@ -1,5 +1,5 @@
 // Reading a picture file into an image shape's parts: pixels down to IMAGE_MAX_SIDE on the long side, stored as
-// PNG (keeps the alpha, lossless), and its colours. Loaded on demand by hooks/useImageImport.ts (it carries the pixel work).
+// PNG (keeps the alpha, lossless), and its colours. Loaded on demand by utils/importPictures.ts (it carries the pixel work).
 import { cropCorners, cutBackground, findBackground, isOpaque, measureInks, visibleBox, type Background, type Rect } from './imagePixels';
 import { IMAGE_MAX_SIDE } from '../constants/imageImport';
 import type { ImageAsset, Point } from '../types/strataTypes';

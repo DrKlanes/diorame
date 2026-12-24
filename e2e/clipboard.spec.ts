@@ -168,6 +168,15 @@ test('an empty active layer takes what is pasted, and with ten layers in use it 
 	expect((await app.save()).shapes).toEqual(full.shapes);
 });
 
+test('two pastes in a row, the second before the first is read: both come in', async ({ app }) => {
+	await app.startDrawing();
+	await leave(app, { 'text/plain': SQUARE });
+	await paste(app);
+	await paste(app);
+	await layers(app, '2/2');
+	expect((await app.save('dos')).shapes.map(s => s.zIndex)).toEqual([0, -150]);
+});
+
 test('a picture comes in with its transparency and says how to get the vector; with a background, it offers to remove it', async ({ app }) => {
 	await app.startDrawing();
 	await leave(app, {}, await picture(app, 400, 400));
