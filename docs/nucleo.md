@@ -65,6 +65,7 @@ Cada línea es un commit con todas las comprobaciones en verde. Entre paréntesi
   dibujo: solo al cambiar el idioma o «Todas las capas».
 - El índice de formas por capa y las paradas de Narrativa a `useSceneIndex` y `cameraWaypoints.ts` (679).
 - Papel, grano Riso y Grunge a `useCanvasTextures` (653).
+- La caja de Mover y el Escape que cancela su arrastre a `useMoveGizmo` (613).
 
 ## Descartado
 

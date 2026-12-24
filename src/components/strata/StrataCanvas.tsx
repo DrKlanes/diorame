@@ -5,6 +5,7 @@ import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasTextures } from '../../hooks/useCanvasTextures';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useCinemaGesture } from '../../hooks/useCinemaGesture';
+import { useGizmoEscape, useMoveBox } from '../../hooks/useMoveGizmo';
 import { useSpacePan } from '../../hooks/useSpacePan';
 import { useOrbitPose } from '../../hooks/useOrbitPose';
 import { useSceneIndex } from '../../hooks/useSceneIndex';
@@ -32,7 +33,6 @@ import { registerOrbitTakeSource } from './canvas/orbitTake';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
 import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './canvas/superRiso/exportWait';
 import { useTranslation } from '../../i18n';
-import { moveBox } from './canvas/sceneBox';
 import type { TransformMode } from './canvas/moveGizmoInteraction';
 import { getAnimationFrames } from '../../utils/animationFrames';
 import type { DrawnFrameOptics, RenderContext, TransformRefState } from './canvas/renderContext';
@@ -245,24 +245,7 @@ export const StrataCanvas = () => {
 	// The orbit's pan is no longer reset when coming back to Órbita (Moisés: the pose he was working in was lost,
 	// and the video, which takes the live orbit, showed it). Angle and pan are kept together until the session ends.
 
-	const sceneLabel = state.moveAllLayers ? t('viewport.allLayers', { n: state.totalLayers }) : undefined;
-	// Auto-update Gizmo Bounding Box when shapes change (only in move tool)
-	useEffect(() => {
-		if (state.mode !== 'drawing' || state.tool !== 'move') return;
-
-		// The active layer's box, or the scene's with «Todas las capas» — canvas/sceneBox.ts
-		const bb = moveBox(state);
-		transformRef.current.sceneLabel = sceneLabel;
-
-		if (bb) {
-			transformRef.current.layerBB = bb;
-			transformRef.current.centerX = bb.cx;
-			transformRef.current.centerY = bb.cy;
-		} else {
-			transformRef.current.layerBB = null;
-		}
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- moveBox(state) reads these fields; hidden and locked layers count only with «Todas las capas»
-	}, [state.shapes, state.currentLayerIndex, state.tool, state.mode, sceneLabel, state.moveAllLayers && state.hiddenLayers, state.moveAllLayers && state.locked3DLayers]);
+	useMoveBox(state, transformRef);
 
 	// Initialize Particles (createParticles, fixed seed)
 	useEffect(() => {
@@ -507,30 +490,7 @@ export const StrataCanvas = () => {
 		poiMarkerSetAtRef.current = state.pointOfInterest ? performance.now() : 0;
 	}, [state.pointOfInterest]);
 
-	// Escape cancels an in-flight gizmo drag: isActive=false, no dispatch — the shapes
-	// were never touched (TRANSFORM_LAYER only fires on pointerup), so this discards the
-	// live preview exactly like the pointercancel path above, just from the keyboard.
-	// Scoped tightly to "a drag is active" so it can never intercept Escape meant for a
-	// modal or the text session (those own their own handlers and are not reachable
-	// while a gizmo drag holds pointer capture on the canvas).
-	//
-	// KEYBOARD-ONLY: this does nothing for the touch/pen gesture that provoked writing
-	// isDragEngaged in the first place — a tablet user with no physical keyboard has no
-	// way to reach Escape. The tablet-side equivalent isn't a cancel gesture; it's that
-	// the dead-zone already keeps an accidental touch from ever engaging the drag,
-	// so there is usually nothing here left to cancel. A deliberate touch-drag the user
-	// wants to abort mid-gesture is not covered by either fix — not addressed here.
-	useEffect(() => {
-		const handleEscape = (e: KeyboardEvent) => {
-			if (e.key !== 'Escape') return;
-			if (state.tool !== 'move' || !transformRef.current.isActive) return;
-			transformRef.current.isActive = false;
-			transformRef.current.mode = 'none';
-		};
-		window.addEventListener('keydown', handleEscape);
-		return () => window.removeEventListener('keydown', handleEscape);
-	}, [state.tool]);
-
+	useGizmoEscape(state.tool, transformRef);
 	useStrokeKeys(handleStrokeKey);
 
 	useSpacePan({ state, dispatch, isDrawingRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, setCursorOverride });
