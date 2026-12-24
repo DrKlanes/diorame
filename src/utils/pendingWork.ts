@@ -10,6 +10,7 @@ export const AUTOSAVE_KEY = 'diorame-autosave-v1';
 let work: any = null;
 let question: { go: () => void } | null = null;
 let reading: Promise<void> | null = null;
+let read = false;
 let answered = false;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach(l => l());
@@ -17,7 +18,7 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 
 /** Once per page: read again later, the autosave would be the drawing now open. */
 export function readPendingWork(): Promise<void> {
-	reading ??= readAutosave(AUTOSAVE_KEY).then(data => { if (data && !answered) { work = data; changed(); } }).catch(() => {});
+	reading ??= readAutosave(AUTOSAVE_KEY).then(data => { if (data && !answered) { work = data; changed(); } }).catch(() => {}).then(() => { read = true; });
 	return reading;
 }
 
@@ -42,6 +43,8 @@ export function discardPendingWork(): void {
 
 /** Runs `go` at once with nothing pending; otherwise it waits for the answer (PendingWorkDialog). */
 export function askAboutPendingWork(go: () => void): void {
+	// Still being read (a heavy drawing takes a while): nobody knows yet whether there is one, and `go` would write over it.
+	if (reading && !read) { void reading.then(() => askAboutPendingWork(go)); return; }
 	if (!work) { go(); return; }
 	question = { go };
 	changed();

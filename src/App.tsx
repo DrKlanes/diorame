@@ -194,6 +194,7 @@ function AppContent() {
     analytics.welcomeModal('load_example');
   };
   const handleLoadExample = async () => {
+    await readPendingWork();
     if (getPendingWork()) askAboutPendingWork(() => { loadExample().catch(() => {}); });
     else await loadExample();
   };

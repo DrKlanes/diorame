@@ -28,3 +28,38 @@ test('leaving right after a stroke keeps the stroke', async ({ app, page }) => {
 	await page.reload();
 	expect((await recovered(app)).shapes).toHaveLength(2);
 });
+
+// With a heavy drawing in the autosave, reading it takes a while: until then the app went on as if there were none.
+for (const way of ['the example scene', 'a picture dropped on the window']) {
+	test(`${way}, chosen before the last session's drawing has been read, asks about it first`, async ({ app, page }) => {
+		await app.startDrawing();
+		await app.stroke([500, 350], [800, 380]);
+		await expect.poll(() => autosaved(app), { timeout: 15_000 }).toBe(1);
+		await page.addInitScript(() => {
+			const get = IDBObjectStore.prototype.get;
+			IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey) {
+				if (key !== 'diorame-autosave-v1' || performance.now() > 2500) return get.call(this, key);
+				const { name, transaction: { db } } = this;
+				const late = {} as IDBRequest;
+				setTimeout(() => {
+					const request = get.call(db.transaction(name).objectStore(name), key);
+					request.onsuccess = event => { Object.assign(late, { result: request.result }); late.onsuccess?.(event); };
+				}, 2500);
+				return late;
+			} as typeof get;
+		});
+		await page.reload();
+		await expect(app.button('Empezar a dibujar')).toBeVisible();
+		if (way === 'the example scene') await app.button('Cargar escena de ejemplo').click();
+		else await page.evaluate(async () => {
+			const canvas = new OffscreenCanvas(40, 40);
+			canvas.getContext('2d')!.fillRect(5, 5, 30, 30);
+			const dataTransfer = new DataTransfer();
+			dataTransfer.items.add(new File([await canvas.convertToBlob()], 'foto.png', { type: 'image/png' }));
+			window.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+		});
+		await page.getByRole('button', { name: 'Recuperarlo' }).click();
+		await app.canvasInReach();
+		expect((await app.save('recuperado')).shapes).toHaveLength(1);
+	});
+}

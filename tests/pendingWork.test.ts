@@ -25,6 +25,16 @@ describe('the drawing of the last session', () => {
 		expect(p.getPendingQuestion()).toBeNull();
 	});
 
+	it('asked for before it has been read, it waits for the read and then asks', async () => {
+		const go = vi.fn();
+		const reading = p.readPendingWork();
+		p.askAboutPendingWork(go);
+		await reading;
+		await Promise.resolve();
+		expect(go).not.toHaveBeenCalled();
+		expect(p.getPendingQuestion()).not.toBeNull();
+	});
+
 	it('with it there, asking neither goes ahead nor erases, and cancelling leaves it as it was', async () => {
 		await p.readPendingWork();
 		const go = vi.fn();
