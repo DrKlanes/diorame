@@ -36,6 +36,7 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 export type Action =
 	| { type: 'ADD_SHAPE'; payload: Shape }
 	| { type: 'ADD_SHAPES'; payload: Shape[] }
+	| { type: 'ADD_SHAPE_LAYERS'; payload: Shape[][] }
 	| { type: 'ADD_IMAGE'; payload: { asset: ImageAsset; shape: Shape } }
 	| { type: 'ADD_IMAGES'; payload: { items: { asset: ImageAsset; shape: Shape }[] } }
 	| { type: 'REPLACE_IMAGE'; payload: { shapeId: string; id: string; asset: ImageAsset; inks: [string, number][]; points?: Point[] } }
