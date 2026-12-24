@@ -1180,7 +1180,7 @@ export const en: Dictionary = {
 	'toast.load.skippedDescOne': '{n} shape was damaged and has been left out. The rest of the drawing is open.',
 	'toast.load.errorTitle': 'Failed to load project',
 	'toast.load.errorDescFile': 'File too large',
-	'toast.load.errorDescSize': 'Maximum file size is 150 MB',
+	'toast.load.errorDescSize': 'Maximum file size is {mb} MB',
 	'toast.load.errorDescGeneric': 'Check file validity',
 	'toast.load.notProject': "This file isn't a Diorame project",
 

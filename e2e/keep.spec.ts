@@ -265,3 +265,47 @@ test('a file from a newer version is not written over: «Guardar» asks where', 
 	await expect.poll(() => files.shapes('elegido.dior')).toBe(5);
 	expect(await files.shapes('otro.dior')).toBe(0);
 });
+
+/** Every .dior weighs `mb` more than it does: the real thing takes ten pictures of noise. */
+const heavier = (app: App, mb: number) => app.page.addInitScript(mb => {
+	const { get } = Object.getOwnPropertyDescriptor(Blob.prototype, 'size')!;
+	Object.defineProperty(Blob.prototype, 'size', { get(this: Blob) {
+		return get!.call(this) + (this.type === 'application/octet-stream' || /\.dior$/.test((this as File).name ?? '') ? mb * 1024 * 1024 : 0);
+	} });
+}, mb);
+
+test('a file of 200 MB opens on a computer', async ({ app, page }) => {
+	await heavier(app, 200);
+	const files = await disk(app, { 'pesado.dior': drawing(3) }, 0);
+	await app.startDrawing();
+	await files.open('pesado.dior');
+	await expect(page.getByText('3 formas')).toBeVisible();
+});
+
+// It said «Proyecto guardado», erased the safety copy and then refused to open the file.
+test('saved in a file too big to open, the drawing keeps its safety copy', async ({ app, page }) => {
+	await heavier(app, 401);
+	const files = await disk(app, {}, 0);
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await page.keyboard.press('Control+s');
+	await app.nameIt('enorme');
+	await expect(page.getByText('Proyecto guardado')).toBeVisible();
+	expect(await files.shapes('enorme.dior')).toBe(1);
+	await page.waitForTimeout(500);
+	await page.reload();
+	await app.button('Continuar trabajo anterior').click();
+	await app.canvasInReach();
+	await expect.poll(() => app.colours()).toBeGreaterThan(1);
+});
+
+test.describe('on an iPad', () => {
+	test.use({ userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+	test('a file of 200 MB is still refused, and the notice says how much it can weigh', async ({ app, page }) => {
+		await heavier(app, 200);
+		const files = await disk(app, { 'pesado.dior': drawing(3) }, 0);
+		await app.startDrawing();
+		await files.open('pesado.dior');
+		await expect(page.getByText('El tamaño máximo es 150 MB')).toBeVisible();
+	});
+});

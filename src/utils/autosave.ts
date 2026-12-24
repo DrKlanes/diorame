@@ -5,7 +5,9 @@
 // remembers which one it is, so a reload finds its own.
 //
 // Where a save is a download (iPad, Safari, Firefox) the user may have cancelled it, and nothing tells: the copy stays, marked
-// `downloaded`. It is offered, but nobody is asked about it, and the next drawing goes to a copy of its own.
+// `downloaded`. It is offered, but nobody is asked about it, and the next drawing goes to a copy of its own. The same for a
+// file too big for this device to open (utils/openLimit.ts), whose copy is the only one it can go on with: that one is given
+// up as late as unsaved work.
 import { createStore, get, getMany, promisifyRequest } from 'idb-keyval';
 import type { ImageAsset, ProjectMeta } from '../types/strataTypes';
 import { readProjectMeta } from './projectMeta';
@@ -176,9 +178,12 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
 	return next;
 }
 
-/** This tab's copy, written again; `downloaded`: it is what a download has just taken away. With no space left, the oldest copies of closed tabs make room, never the latest; if
+/** What a save has just taken away, and its copy stays: `only`, this device cannot open the file. */
+type Saved = 'downloaded' | 'only';
+
+/** This tab's copy, written again. With no space left, the oldest copies of closed tabs make room, never the latest; if
  *  that is not enough it fails, and the copy stays as it was. */
-export function writeCopy(data: Copy, downloaded = false): Promise<void> {
+export function writeCopy(data: Copy, saved?: Saved): Promise<void> {
 	return inOrder(async () => {
 		await claimCopy();
 		if (!goesOn(data.meta)) {
@@ -187,28 +192,28 @@ export function writeCopy(data: Copy, downloaded = false): Promise<void> {
 			await trim();
 		}
 		for (;;) {
-			try { await write(data, downloaded); break; } catch (err) {
+			try { await write(data, saved); break; } catch (err) {
 				if (!(err instanceof DOMException && err.name === 'QuotaExceededError')) throw err;
 				const oldest = firstToGo(await closedCopies());
 				if (!oldest || !await eraseClosed(oldest)) throw err;
 			}
 		}
-		downloadedHere = downloaded ? readProjectMeta(data.meta) : null;
+		downloadedHere = saved ? readProjectMeta(data.meta) : null;
 	});
 }
 
 // Each picture is written once under its own key and the record keeps only their ids: IndexedDB clones the whole
 // record on every put, synchronously, and six 2048 px pictures made that clone 40–70 ms longer on every autosave (measured in
 // Chrome). A picture's id names one set of pixels for good (a new cut is a new id), so it never needs writing again.
-async function write({ images = {}, ...record }: Copy, downloaded: boolean): Promise<void> {
+async function write({ images = {}, ...record }: Copy, saved?: Saved): Promise<void> {
 	const prefix = picturePrefix(mine);
 	const ids = Object.keys(images);
 	const fresh = ids.filter(id => !written.has(id));
 	await store('readwrite', s => {
 		// At once, so the record never points at a picture that is not stored.
 		for (const id of fresh) s.put(images[id], prefix + id);
-		s.put({ ...record, imageIds: ids, downloaded }, recordKey(mine));
-		s.put({ id: mine, at: Date.now(), downloaded } satisfies CopyInfo, INFO + mine);
+		s.put({ ...record, imageIds: ids, downloaded: !!saved }, recordKey(mine));
+		s.put({ id: mine, at: Date.now(), downloaded: saved === 'downloaded' } satisfies CopyInfo, INFO + mine);
 		// Not left for the browser to close when it finds it idle: a page on its way out never gets there, and the last
 		// stroke before a reload or a closed tab was lost.
 		s.transaction.commit?.();

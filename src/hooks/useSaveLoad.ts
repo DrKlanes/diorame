@@ -24,7 +24,7 @@ import { setSavePrompt, type SaveIntent } from './useSavePrompt';
 import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave, askBeforeOpening } from './useOpenPrompt';
 import type { AppState, ProjectMeta } from '../types/strataTypes';
 import { recordRecent, recentsAvailable } from '../utils/galleryRecents';
-import { GALLERY_MAX_BYTES } from '../utils/diorThumbCore';
+import { openLimitMB, tooBigToOpen } from '../utils/openLimit';
 
 /** Nothing takes the drawing's place in the middle of a stroke: it would end in the one just opened. */
 const strokeOver = async (getState: () => AppState) => {
@@ -103,8 +103,9 @@ export function useSaveLoad() {
 				// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
 				const upToDate = () => stillOpen() && isStillAsSaved(data, getState());
 				if (upToDate() && !getPendingWork()) {
-					// A download can be cancelled, and nothing tells the page: its copy stays.
-					(handle ? eraseCopy(nextMeta) : writeCopy({ ...data, meta: nextMeta }, true)).catch(err => console.warn('[save] safety copy:', err));
+					// A download can be cancelled, and nothing tells the page: its copy stays. So does that of a file this device could not open.
+					const only = tooBigToOpen(blob.size);
+					(handle && !only ? eraseCopy(nextMeta) : writeCopy({ ...data, meta: nextMeta }, only ? 'only' : 'downloaded')).catch(err => console.warn('[save] safety copy:', err));
 				}
 				analytics.projectSaved();
 				await strokeOver(getState);
@@ -197,8 +198,8 @@ export function useSaveLoad() {
 	// Read, parsed and validated off the main thread (utils/diorLoader.ts), with the canvas wait up meanwhile.
 	// Another load started before this one lands drops it: nothing is asked, nothing is opened, no toast.
 	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean) => {
-		if (file.size > GALLERY_MAX_BYTES) {
-			toast.error(t('toast.load.errorDescFile'), { description: t('toast.load.errorDescSize') });
+		if (tooBigToOpen(file.size)) {
+			toast.error(t('toast.load.errorDescFile'), { description: t('toast.load.errorDescSize', { mb: openLimitMB() }) });
 			if (fileInputRef.current) fileInputRef.current.value = '';
 			return;
 		}
