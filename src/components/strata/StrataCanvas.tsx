@@ -6,6 +6,7 @@ import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useCinemaGesture } from '../../hooks/useCinemaGesture';
 import { useSpacePan } from '../../hooks/useSpacePan';
 import { useOrbitPose } from '../../hooks/useOrbitPose';
+import { useSceneIndex } from '../../hooks/useSceneIndex';
 import { useStrokeKeys } from '../../hooks/useStrokeKeys';
 import type { CanvasHandlerEnv } from './canvas/handlerEnv';
 import { createPointerMoveUpHandlers } from './canvas/pointerMoveUpHandlers';
@@ -14,13 +15,12 @@ import { createTouchHandlers } from './canvas/touchHandlers';
 import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from './canvas/quickShapeGesture';
 import { createParticles } from './canvas/renderParticles';
 import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
-import { Shape, Point, Waypoint, GestureState } from '../../types/strataTypes';
+import { Point, GestureState } from '../../types/strataTypes';
 import paperTexture from '../../assets/texture-paper.webp';
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
 import { takesDistanceGesture } from './canvas/cinemaDistance';
 import type { Framing } from './canvas/cinemaPan';
-import { depthPositions, depthZ } from '../../utils/layerDepth';
 import { toast } from 'sonner';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
 import { GizmoButtons } from './viewport/GizmoButtons';
@@ -39,7 +39,6 @@ import { getAnimationFrames } from '../../utils/animationFrames';
 import type { DrawnFrameOptics, RenderContext, TransformRefState } from './canvas/renderContext';
 import { renderFrame } from './canvas/renderPipeline';
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
-import { CINEMATIC_DEPTH_MULTIPLIER } from './canvas/cinematicCamera';
 import { useGrungeTexture } from '../../hooks/useGrungeTexture';
 import { whenGrungeReady } from './canvas/grungeTexture';
 import { useFormatGate } from '../../hooks/useFormatGate';
@@ -102,11 +101,6 @@ export const StrataCanvas = () => {
 		tapMoved: false,
 		tapTouchCount: 0
 	});
-
-	// Cached Shapes by Z
-	const shapesByZRef = useRef(new Map<number, Shape[]>());
-	const sortedZsRef = useRef<number[]>([]);
-	const waypointsRef = useRef<Waypoint[]>([]);
 
 	// Camera Ref for Animation Loop
 	const cameraRef = useRef({ x: 0, y: 0, z: 0, rotation: 0 });
@@ -297,55 +291,7 @@ export const StrataCanvas = () => {
 		}
 	}, [state.shouldFitToView, dispatch]);
 
-	// Cache Shapes by Z
-	useEffect(() => {
-		const map = new Map<number, Shape[]>();
-		state.shapes.forEach(s => {
-			if (!map.has(s.zIndex)) map.set(s.zIndex, []);
-			map.get(s.zIndex)?.push(s);
-		});
-		shapesByZRef.current = map;
-		sortedZsRef.current = Array.from(map.keys()).sort((a, b) => b - a);
-	}, [state.shapes]);
-
-	// Cache content centroids as camera waypoints for the 'storytelling' preset.
-	// Cheap centroid = average of every non-eraser shape point per layer (no getImageData).
-	// In the same pass we track the points bbox to derive radius (half the larger
-	// side) — a cheap size measure the motor uses for adaptive zoom per layer.
-	// Pinned (locked3D) layers are excluded as waypoints but still render fixed.
-	// Order back→front by layerIndex; z lives in cinematic (×depth-multiplier) space, at the layer's depth position
-	// («Espacio»): moving a layer moves its waypoint.
-	const positions = depthPositions(state);
-	useEffect(() => {
-		const acc = new Map<number, { sx: number; sy: number; n: number; minX: number; maxX: number; minY: number; maxY: number }>();
-		state.shapes.forEach(s => {
-			const layerIndex = Math.round(-s.zIndex / BASE_DEPTH_STEP);
-			if (state.locked3DLayers.includes(layerIndex)) return;
-			if (s.isEraser) return; // erasers subtract only — no visible content, must not anchor a waypoint
-			let entry = acc.get(layerIndex);
-			if (!entry) { entry = { sx: 0, sy: 0, n: 0, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }; acc.set(layerIndex, entry); }
-			s.points.forEach(p => {
-				entry!.sx += p.x; entry!.sy += p.y; entry!.n++;
-				if (p.x < entry!.minX) entry!.minX = p.x;
-				if (p.x > entry!.maxX) entry!.maxX = p.x;
-				if (p.y < entry!.minY) entry!.minY = p.y;
-				if (p.y > entry!.maxY) entry!.maxY = p.y;
-			});
-		});
-		const wps: Waypoint[] = [];
-		acc.forEach((v, layerIndex) => {
-			if (v.n === 0) return;
-			wps.push({
-				x: v.sx / v.n,
-				y: v.sy / v.n,
-				z: depthZ(positions, layerIndex * -BASE_DEPTH_STEP) * CINEMATIC_DEPTH_MULTIPLIER,
-				layerIndex,
-				radius: Math.max(v.maxX - v.minX, v.maxY - v.minY) / 2,
-			});
-		});
-		wps.sort((a, b) => a.layerIndex - b.layerIndex);
-		waypointsRef.current = wps;
-	}, [state.shapes, state.locked3DLayers, positions]);
+	const scene = useSceneIndex(state);
 
 	// Fonts now self-hosted via @fontsource (imported in src/fonts.ts); no CDN <link> needed.
 
@@ -373,8 +319,8 @@ export const StrataCanvas = () => {
 
 	// What any render away from the live loop needs, photographed now: the exports and the thumbnail add the state and their particles.
 	const sceneInputs = useCallback((canvas: HTMLCanvasElement) => ({
-		shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
-		sortedZs: sortedZsRef.current,
+		shapesByZ: scene.shapesByZRef.current, waypoints: scene.waypointsRef.current,
+		sortedZs: scene.sortedZsRef.current,
 		camera: { ...cameraRef.current },
 		w: containerRef.current?.clientWidth ?? canvas.width,
 		h: containerRef.current?.clientHeight ?? canvas.height,
@@ -384,6 +330,7 @@ export const StrataCanvas = () => {
 		noiseCanvas: noiseCanvasRef.current,
 		shapePattern: shapePatternRef.current,
 		getActiveZ,
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- refs, the same ones for the life of the canvas
 	}), []);
 
 	// --- Export Handling ---
@@ -658,8 +605,8 @@ export const StrataCanvas = () => {
 			state: stateRef.current,
 			isDrawing: isDrawingRef.current,
 			currentPoints: currentPointsRef.current,
-			shapesByZ: shapesByZRef.current, waypoints: waypointsRef.current,
-			sortedZs: sortedZsRef.current,
+			shapesByZ: scene.shapesByZRef.current, waypoints: scene.waypointsRef.current,
+			sortedZs: scene.sortedZsRef.current,
 			transformState: transformRef.current,
 			cameraRef,
 			storyFocusRef,
@@ -714,6 +661,7 @@ export const StrataCanvas = () => {
 			canvas.removeEventListener('contextlost', handleContextLost);
 			canvas.removeEventListener('contextrestored', handleContextRestored);
 		};
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- refs, the same ones for the life of the canvas: nothing restarts the loop
 	}, [dispatch]);
 
 	return (

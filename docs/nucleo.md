@@ -63,6 +63,7 @@ Cada línea es un commit con todas las comprobaciones en verde. Entre paréntesi
 
 - Los tres botones del gizmo de Mover a `viewport/GizmoButtons.tsx` (733). De paso dejan de volver a hacerse en cada cambio del
   dibujo: solo al cambiar el idioma o «Todas las capas».
+- El índice de formas por capa y las paradas de Narrativa a `useSceneIndex` y `cameraWaypoints.ts` (679).
 
 ## Descartado
 
