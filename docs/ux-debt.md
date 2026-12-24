@@ -9,6 +9,18 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Copiar y pegar (v3.39.0): lo que queda
+
+Informe: `docs/copiar-pegar.md`.
+
+- **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; copiar desde Diorame a Illustrator y Figma con un dibujo real (medido con un SVG de prueba del mismo formato); Photoshop con una capa transparente, que en la medida no dejó nada.
+- **Tableta sin teclado:** no hay cómo copiar ni pegar. Propuesta en el informe (Copiar junto a Duplicar, Pegar junto a Importar), a la espera del rediseño.
+- **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
+- **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
+- **Dos trampas de las pruebas de uso, no de la app** [VERIFICADO]: «the eraser held still cuts a clean window» (`eraser.spec.ts`) falla con el equipo saturado, porque mide una espera de 700 ms: con 16 navegadores a la vez, 13 de 40 veces en esta versión y 12 de 40 en la anterior; con 4, 10 de 10 bien. Y Playwright reutiliza lo que haya en el puerto 4173: si es la versión de otra copia del repositorio, prueba esa sin avisar.
+
+---
+
 ## Importar SVG (v3.38.0): lo que queda
 
 Informe: `docs/importar-svg.md`.

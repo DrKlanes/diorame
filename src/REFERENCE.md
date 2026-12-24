@@ -246,6 +246,15 @@ An SVG comes in through the doors of a picture (the button of the layers panel, 
 - **Someone else's file:** read by a parser of its own (`utils/svgRead/xml.ts`) in a worker; no DOM, so no script, event, style sheet, font or picture of the file is ever run or asked for. Caps on size (40 MB, also for what a `.svgz` opens into), nodes, vertices and time (60 s).
 - **The reader is a file of its own** (~110 KB, worker and main-thread copy), out of the precache: the first SVG needs a connection. Without it, «No se pudo cargar el lector de SVG» with «Recargar».
 
+### Copy and paste (v3.39.0)
+
+Ctrl/Cmd+C and Ctrl/Cmd+V in DRAW, on the active layer. What each app leaves in the clipboard and takes from it was measured with `tools/clipboard-check`; tables, limits, what is untested and the proposal for tablets: `docs/copiar-pegar.md`.
+- **Out:** the layer as the SVG «Exportar» writes (`buildSvg`: holes, no masks, text as outlines), both as `text/plain` (where Figma reads it) and as `image/svg+xml`. A layer with imported pictures goes out as a PNG with transparency and the toast says so.
+- **In:** the `paste` event, which asks for no permission. The vector wins over the picture that comes with it. An SVG goes through the importer (`oneLayer`: whole on one layer), a picture too, with a sentence on how to get the vector; what cannot be pasted (a normal copy in Figma, plain text, nothing) is told.
+- **Inside Diorame:** the layer comes back as it was drawn (`utils/layerClipboard.ts`, `PASTE_LAYER`), known by what comes back from the clipboard being what was left there. Kept in memory and in an IndexedDB of its own; the `.dior` and the autosave know nothing of it.
+- **Where it lands** (decided by Moisés, 24 dic 2026): the active layer if it is empty, else a new layer on top, so that it moves on its own; with ten layers in use, a notice and nothing pasted. Centred in the view, Move tool, one undo step.
+- **Where neither acts** (`utils/clipboardReady.ts`): CINEMA, a text box, a field, a dialog or the viewer open, a stroke, an export or an animation running.
+
 ### 3D Depth & Parallax
 - **DRAW Mode**: Shallow parallax, `DRAW_FOCAL_LENGTH / (DRAW_FOCAL_LENGTH + z − camera.z)` = `10000 / (10000 + z − camera.z)` (~1.5 % per layer; ~3 % with the 5000 of v3.25.28 and before), camera at active layer Z. Not orthographic
 - **CINEMA Mode**: Perspective projection, full parallax based on layer depth
@@ -1990,7 +1999,21 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.38.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.39.0)
+
+### 3.39.0 · feat(portapapeles): copiar y pegar con otras apps (24 dic 2026)
+
+Encargo de Moisés. Lo que deja y acepta cada app, medido con él, lo que queda sin probar y la propuesta para tableta: `docs/copiar-pegar.md`.
+
+- **Ctrl+C en Dibujar** copia la capa activa: en Illustrator y en Figma entra como vector editable, con el mismo SVG que Exportar. Una capa con imágenes importadas se copia como imagen con transparencia, y se dice.
+- **Ctrl+V en Dibujar** pega lo de fuera por la puerta de importar, con sus topes y sus avisos. Gana el vector; si solo llega una imagen, el aviso dice cómo conseguir el vector. Centrado, en un paso y con Mover en la mano; en la capa activa si está vacía y, si no, en una nueva encima.
+- **Dentro de Diorame, tal cual:** modo de línea, grosor, grano de Tinta, goma, texto, degradado e imágenes, también tras recargar o en otra pestaña (`PASTE_LAYER`, `layerClipboard.ts`).
+- **Al importar imágenes y PSD:** un trazo empezado mientras se lee el archivo ya no se pierde, lo que cae en una capa vacía oculta se ve y, con archivos de tipos distintos, entran todos y lo que no puede se dice por su nombre.
+- **En Cine, en una caja de texto o con un diálogo abierto,** copiar y pegar son los de siempre.
+- **Núcleo, handlers, pintado, `.dior`, autoguardado, guardar y abrir, sin tocar.**
+- **Comprobado** [VERIFICADO, Chromium, contra la v3.38.0]: 26 huellas de píxeles idénticas (Dibujar, Cine, pixel art, texto, `renderDior`) y el SVG exportado byte a byte. **Sin probar:** Affinity, Mac, Safari, Firefox e iPad.
+- **Tests:** `clipboardRead`, `pasteLayer`, `layerClipboard`, `e2e/clipboard.spec.ts`, `e2e/ownPaste.spec.ts` y `e2e/images.spec.ts`, nuevos.
+- REFERENCE.md §6 y §10 sync: updated (§10 y la tabla de atajos, en el commit de cada pieza).
 
 ### 3.38.0 · feat(capas): importar un SVG como dibujo editable (24 dic 2026)
 
