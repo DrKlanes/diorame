@@ -10,7 +10,7 @@ import { pruneDecodedImages } from '../utils/imageAssets';
 import { openImageAdjust } from '../utils/imageAdjust';
 import { isPsdFile, readPsdFile } from '../utils/psdImport';
 import { startCanvasWait } from '../utils/canvasWait';
-import { reloadOrStay } from '../utils/reloadFresh';
+import { reloadAction } from '../utils/reloadAction';
 import type { AppState, Shape } from '../types/strataTypes';
 import type { ImportedPicture } from '../utils/imageImport';
 
@@ -94,16 +94,7 @@ export function useImageImport() {
 				id: PSD_TOAST,
 				description: t('toast.psd.unavailableDesc'),
 				duration: 20000,
-				action: {
-					label: t('pwa.update.reload'),
-					// The toast stays, without its button, while the new version installs: it can take half a minute.
-					onClick: e => {
-						e.preventDefault();
-						toast.loading(t('pwa.update.reloading'), { id: PSD_TOAST, description: undefined, duration: Infinity, action: undefined });
-						// Still here: unsaved changes, and the browser's question was answered no.
-						void reloadOrStay().then(() => toast.dismiss(PSD_TOAST));
-					},
-				},
+				action: reloadAction(PSD_TOAST, t),
 			});
 			else toast.error(t('toast.psd.unreadableTitle'), { description: t('toast.psd.unreadableDesc') });
 			return;

@@ -1,6 +1,6 @@
 # Arranque ligero (v3.36.2)
 
-Encargo de Moisés, 24 dic 2026: que Diorame arranque más ligera, sin que cambie nada de lo que se ve ni de lo que se guarda, y dejar hueco de verdad para lo que venga. Rama `arranque-ligero`, salida de `main` en la v3.36.1 (`2c5608b7`). **Sin publicar y sin fusionar.** Falta la prueba en el iPad.
+Encargo de Moisés, 24 dic 2026: que Diorame arranque más ligera, sin que cambie nada de lo que se ve ni de lo que se guarda, y dejar hueco de verdad para lo que venga. Rama `arranque-ligero`, salida de `main` en la v3.36.1 (`2c5608b7`). Falta la prueba en el iPad.
 
 ## En corto
 
@@ -69,9 +69,19 @@ Hechas con la versión final o con la misma build y otro número de versión, sa
 
 **Idiomas** [VERIFICADO]. Al arrancar no se ve ninguna clave ni ningún texto en el otro idioma. Lo vigila una prueba, y se comprobó que falla con una versión rota a propósito.
 
-**Repositorio.** Tipos y lint limpios, 1.876 pruebas en 105 archivos, build con sus guardias y 46 de 46 pruebas de uso.
+**Repositorio.** Tipos y lint limpios, 1.876 pruebas en 105 archivos, build con sus guardias y 49 de 49 pruebas de uso (46 antes de la auditoría).
 
-**Banco de gestos.** Dos de sus 32 comprobaciones fallan: el doble clic que fija el encuadre en Cine y el pellizco con el botón central en órbita. Fallan igual en la v3.36.1 con el mismo guion, así que no vienen de aquí. No he mirado por qué.
+**Banco de gestos.** Dos de sus 32 comprobaciones fallaban, aquí y en la v3.36.1: el doble clic que fija el encuadre y el pellizco en órbita. Era la prueba la que estaba vieja: desde la v3.34.0 el doble toque encuadra solo en Libre y separar los dedos acerca. Puesta al día, 33 de 33 en las dos versiones.
+
+## Auditoría independiente (24 dic 2026)
+
+Hecha por otro Claude, antes de publicar. Apto. Tres arreglos, cada uno con una prueba que falla sin él:
+
+- **El «Recargar» del aviso de versión nueva** iba por otro camino que los demás: todavía podía perder el último trazo y, en la primera visita, no recargaba (eso último ya pasaba en la v3.36.1). Ahora todos los «Recargar» son el mismo, y el navegador pregunta una sola vez si se quiere salir. Quien siga en la primera visita con la v3.36.1 abierta aún tendrá el botón viejo.
+- **English y enseguida Español**, con el inglés aún de camino, dejaba la app en inglés. Ahora gana el último.
+- **Una prueba de idiomas fallaba a ratos** (la red se cortaba antes de que el inglés terminara de cargarse) y podía parar una publicación sin motivo.
+
+Comprobado aparte [VERIFICADO, Chromium, contra la v3.36.1]: SVG, SVG comprimido, GIF, secuencia PNG, timelapse (263 fotogramas) y vídeo de Cine (150), idénticos; doble clic en exportar, un solo archivo; cancelar a mitad y volver a exportar, el mismo resultado; cada botón y el deslizador, con las mismas clases que antes. Sin repetir: PNG, pantallas en foto y tiempos de arranque.
 
 ## Librería de estilos: dónde resolvía un choque
 
@@ -117,6 +127,5 @@ Nada de esto está probado en un iPad. Por orden de importancia:
 
 ## Para fusionar
 
-- **El número de versión puede chocar.** Aquí es la 3.36.2. Moisés vio una 3.37.0 en otra copia y en GitHub no está. Si esa sale antes, hay que renumerar esta: `version.ts`, `package.json`, `package-lock.json` y el changelog.
 - **Lo que se añada mientras tanto** puede pasar del tope de 750 KB al juntarse. El build lo dirá.
 - **Faltan** el tag y `contexto-producto.md` del proyecto de Claude.ai.

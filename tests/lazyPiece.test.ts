@@ -75,15 +75,17 @@ describe('withPiece', () => {
 	it('the page is not reloaded until the drawing is written, nor held by a write that fails', async () => {
 		const order: string[] = [];
 		const reload = async () => { order.push('reload'); };
+		vi.useFakeTimers();
 		try {
 			setSaveBeforeReload(async () => { await settle(); order.push('written'); });
 			void reloadOrStay(reload);
-			await settle(); await settle();
+			void reloadOrStay(reload);  // the new worker taking over asks for it too: one reload
+			await vi.advanceTimersByTimeAsync(5000);
 			expect(order).toEqual(['written', 'reload']);
 			setSaveBeforeReload(async () => { throw new Error('disk full'); });
 			void reloadOrStay(reload);
-			await settle();
+			await vi.advanceTimersByTimeAsync(5000);
 			expect(order).toEqual(['written', 'reload', 'reload']);
-		} finally { setSaveBeforeReload(null); }
+		} finally { setSaveBeforeReload(null); vi.useRealTimers(); }
 	});
 });
