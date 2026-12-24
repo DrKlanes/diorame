@@ -46,8 +46,11 @@ const MODIFIERS_BY_TOOL: Record<ToolType, ModifierConfig[]> = {
 		{ iconName: 'quick-shape-perfect', field: 'quickShapePerfect', actionType: 'TOGGLE_QUICKSHAPE_PERFECT', tooltipKey: 'bottombar.draw.mod.quickShapePerfect' },
 	],
 	'eraser': [
-		{ iconName: 'symmetry', field: 'isSymmetryEnabled', actionType: 'TOGGLE_SYMMETRY',       tooltipKey: 'bottombar.draw.mod.symmetry' },
-		{ iconName: 'smooth',   field: 'blobSmoothing',     actionType: 'TOGGLE_BLOB_SMOOTHING', tooltipKey: 'bottombar.draw.mod.smooth' },
+		{ iconName: 'symmetry',    field: 'isSymmetryEnabled', actionType: 'TOGGLE_SYMMETRY',       tooltipKey: 'bottombar.draw.mod.symmetry' },
+		{ iconName: 'organic',     field: 'isOrganicMode',     actionType: 'TOGGLE_ORGANIC_MODE',   tooltipKey: 'bottombar.draw.mod.organic' },
+		{ iconName: 'smooth',      field: 'blobSmoothing',     actionType: 'TOGGLE_BLOB_SMOOTHING', tooltipKey: 'bottombar.draw.mod.smooth' },
+		{ iconName: 'quick-shape', field: 'quickShapeEnabled', actionType: 'TOGGLE_QUICKSHAPE',     tooltipKey: 'bottombar.draw.mod.quickShapeEraser' },
+		{ iconName: 'quick-shape-perfect', field: 'quickShapePerfect', actionType: 'TOGGLE_QUICKSHAPE_PERFECT', tooltipKey: 'bottombar.draw.mod.quickShapePerfectEraser' },
 	],
 	'text': [],
 	'move': [],

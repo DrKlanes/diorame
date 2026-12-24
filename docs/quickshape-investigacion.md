@@ -131,7 +131,7 @@ Una forma limpia **se expresa con el modelo actual**:
 | **Dibujar detrás** | flag en `shapeProps` (`commitStroke.ts:73-83`), compone con `destination-over` (`renderPathShape.ts:152`) | Funciona igual [VERIFICADO] |
 | **Dibujar dentro** | `source-atop` sobre el canvas de la capa (`renderPathShape.ts:153`; SVG: intersección con la unión de la tinta de la capa, `svgGeometry.ts:320-343`) | Funciona igual; ver 4.1 |
 | **Orgánico/Fluido** | Solo Blob/Eraser, aplicado a cada muestra (`pointerMoveUpHandlers.ts:150-156`). Las muestras a mano ya lo llevan; la forma limpia no | Decidir: ¿la forma Blob hereda un temblor equivalente? (§7) |
-| **Goma** | F1: **excluida** (el snap solo para `brush` y `blob`). Futuro: goma rectangular/elíptica es fácil (mismo camino, `eraserPolygon` se genera de los `points`) | — |
+| **Goma** | Fuera en F1; **dentro desde v3.37.0**, por el camino de Blob (formas cerradas) y con un límite de vuelta y tercio para no confundirla con frotar | [VERIFICADO] |
 | **Grupos** | Las formas nuevas no llevan `group` (como cualquier trazo) | [VERIFICADO] |
 | **Move** | Herramienta distinta; no aplica. La forma confirmada se mueve/escala como cualquier trazo | [VERIFICADO] |
 | **Texto** | No aplica | — |

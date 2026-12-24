@@ -163,8 +163,10 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.smooth': 'Smooth',
 	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift, or a one-finger tap right after releasing: perfect shape · Esc: cancel',
 	'bottombar.draw.mod.quickShapeBlob': 'Hold to shape — keep the end of a stroke still:\na rectangle (three sides are enough) or an ellipse · Shift, or a one-finger tap on release: perfect · Esc: cancel',
+	'bottombar.draw.mod.quickShapeEraser': 'Hold to shape — keep the end of the erasing still and it cuts a clean window:\na rectangle (three sides are enough) or an ellipse · Shift, or a one-finger tap on release: perfect · Esc: cancel',
 	'bottombar.draw.mod.quickShapePerfect': 'Perfect shape — squares, circles and lines in 15° steps · On a tablet, a one-finger tap right after releasing the shape is enough; the switch keeps it on',
 	'bottombar.draw.mod.quickShapePerfectBlob': 'Perfect shape — squares and circles · On a tablet, a one-finger tap right after releasing the shape is enough; the switch keeps it on',
+	'bottombar.draw.mod.quickShapePerfectEraser': 'Perfect shape — square and round windows · On a tablet, a one-finger tap right after releasing the shape is enough; the switch keeps it on',
 
 	// Line modes (Brush types)
 	'bottombar.draw.move.allLayers': 'All layers',
@@ -997,7 +999,7 @@ export const en: Dictionary = {
 	'modal.onboarding.card.blob.title': 'Blob',
 	'modal.onboarding.card.blob.desc': 'Spray-like organic shapes',
 	'modal.onboarding.card.brush.title': 'Brush',
-	'modal.onboarding.card.brush.desc': 'Tapered, calligraphic strokes',
+	'modal.onboarding.card.brush.desc': 'Lively, calligraphic ink strokes',
 	'modal.onboarding.card.layers.title': 'Layers',
 	'modal.onboarding.card.layers.desc': 'Build depth with stacked planes',
 
