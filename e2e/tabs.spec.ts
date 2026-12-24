@@ -186,8 +186,7 @@ test('with no space left the oldest closed copies make room, and the latest neve
 	await picture(app, 1400);
 	await expect.poll(own, { timeout: 15_000 }).toMatchObject({ shapes: 2, pictures: 1 });
 	const left = await closed();
-	expect(left).toContain('diorame-copy:n6');
-	expect(left).not.toContain('diorame-copy:n1');
+	expect(left).toEqual([2, 3, 4, 5, 6].map(n => `diorame-copy:n${n}`)); // no more of them than it needs
 
 	for (let i = 0; i < 3; i++) await picture(app, 1400);
 	await expect(page.getByText('El autoguardado no funciona')).toBeVisible({ timeout: 15_000 });
@@ -204,6 +203,66 @@ test('copies of closed tabs do not pile up: the ten latest stay', async ({ app, 
 	await expect.poll(async () => (await copies(page)).length).toBe(11); // and this tab's own
 	expect((await copies(page)).map(c => c.shapes)).not.toContain(2);
 	expect(await recovered(app)).toBe(1);
+});
+
+// The last layer copied (src/utils/layerClipboard.ts) shares the browser's room with the copies.
+const layerKept = (page: Page) => page.evaluate(() => new Promise<boolean>(resolve => {
+	const request = indexedDB.open('diorame-clipboard');
+	request.onsuccess = () => {
+		const db = request.result;
+		if (!db.objectStoreNames.contains('layer')) { db.close(); resolve(false); return; }
+		const count = db.transaction('layer').objectStore('layer').count();
+		count.onsuccess = () => { db.close(); resolve(count.result > 0); };
+	};
+}));
+async function copyLayer(app: App) {
+	await app.canvasInReach();
+	await app.page.keyboard.press('Control+c');
+	await expect(app.page.getByText(/^Capa copiada/).first()).toBeVisible();
+	await expect.poll(() => layerKept(app.page)).toBe(true);
+}
+
+test('ten copies of closed tabs and a copied layer live together, and the layer is pasted in another tab', async ({ app, page, context }) => {
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await app.startDrawing();
+	await strokes(app, 1);
+	await leaveCopies(page, 10);
+	await copyLayer(app);
+	expect(await copies(page)).toHaveLength(11);
+
+	const mine = await app.save('mia'), other = await app.tab();
+	await other.open();
+	await resume(other).click(); // the latest of the ten
+	await other.canvasInReach();
+	await other.page.keyboard.press('Control+v');
+	await expect(other.page.getByText('2/2', { exact: true })).toBeVisible();
+	const { shapes: pasted } = await other.save();
+	expect(pasted).toHaveLength(11);
+	expect(pasted.at(-1)!.points).toHaveLength(mine.shapes[0].points.length); // the stroke itself, not its SVG
+	expect(await layerKept(page)).toBe(true);
+	expect((await copies(page)).map(c => c.id).filter(id => /:n\d+$/.test(id))).toHaveLength(10);
+});
+
+test('with no space left the copied layer goes before any drawing', async ({ app, page, context, baseURL }) => {
+	const cdp = await context.newCDPSession(page);
+	await cdp.send('Storage.overrideQuotaForOrigin', { origin: baseURL!, quotaSize: 64 * 1024 * 1024 });
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+	await app.startDrawing();
+	await strokes(app, 1);
+	await picture(app, 1400);
+	await expect.poll(() => copies(page), { timeout: 15_000 }).toMatchObject([{ shapes: 2, pictures: 1 }]);
+	await leaveCopies(page, 10);
+	await copyLayer(app);
+
+	await picture(app, 1400); // about 10 MB, as the copied layer
+	await expect.poll(async () => (await copies(page)).find(c => c.id === 'diorame-autosave-v1'), { timeout: 15_000 }).toMatchObject({ shapes: 3, pictures: 2 });
+	expect(await layerKept(page)).toBe(false);
+	expect(await copies(page)).toHaveLength(11);
+	await expect(page.getByText('El autoguardado no funciona')).toBeHidden();
+
+	await app.canvasInReach();
+	await page.keyboard.press('Control+v'); // still in the memory of its tab
+	await expect(page.getByText('3/3', { exact: true })).toBeVisible();
 });
 
 // Where saving is a download: the app cannot know whether the file was taken.

@@ -10,6 +10,7 @@
 // up as late as unsaved work.
 import { createStore, get, getMany, promisifyRequest } from 'idb-keyval';
 import type { ImageAsset, ProjectMeta } from '../types/strataTypes';
+import { forgetLayer } from './layerClipboard';
 import { readProjectMeta } from './projectMeta';
 
 const store = createStore('keyval-store', 'keyval');
@@ -181,8 +182,8 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
 /** What a save has just taken away, and its copy stays: `only`, this device cannot open the file. */
 type Saved = 'downloaded' | 'only';
 
-/** This tab's copy, written again. With no space left, the oldest copies of closed tabs make room, never the latest; if
- *  that is not enough it fails, and the copy stays as it was. */
+/** This tab's copy, written again. With no space left, the last layer copied makes room, and then the oldest copies of closed
+ *  tabs, never the latest; if that is not enough it fails, and the copy stays as it was. */
 export function writeCopy(data: Copy, saved?: Saved): Promise<void> {
 	return inOrder(async () => {
 		await claimCopy();
@@ -194,8 +195,12 @@ export function writeCopy(data: Copy, saved?: Saved): Promise<void> {
 		for (;;) {
 			try { await write(data, saved); break; } catch (err) {
 				if (!(err instanceof DOMException && err.name === 'QuotaExceededError')) throw err;
-				const oldest = firstToGo(await closedCopies());
-				if (!oldest || !await eraseClosed(oldest)) throw err;
+				if (!await forgetLayer()) {
+					const oldest = firstToGo(await closedCopies());
+					if (!oldest || !await eraseClosed(oldest)) throw err;
+				}
+				// Chrome goes on counting what has just been erased until it is asked: without this, more drawings go than it takes.
+				await navigator.storage?.estimate?.().catch(() => {});
 			}
 		}
 		downloadedHere = saved ? readProjectMeta(data.meta) : null;
