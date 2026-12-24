@@ -1,0 +1,62 @@
+# tools/core-check: el núcleo del lienzo, píxel a píxel y milisegundo a milisegundo
+
+Para tocar `StrataCanvas.tsx`, `renderPipeline.ts` o lo que cuelga de ellos. Dos preguntas, dos instrumentos: ¿ha cambiado algo de lo que se ve o de lo que hace un gesto? (`same.mjs`) ¿va más rápido? (`speed.mjs`). Los dos abren la app **construida**, en un navegador desechable; nada se descarga y ningún dibujo de nadie se abre.
+
+```powershell
+node tools/core-check/generate.mjs                    # los dibujos de prueba, a out/ (fuera de git)
+npx vite build --outDir <fuera del repo>/before       # la versión de antes
+npx vite build --outDir <fuera del repo>/after        # la de ahora
+node tools/core-check/same.mjs before=<dir> --save ref.json        # la referencia, una vez
+node tools/core-check/same.mjs after=<dir> --against ref.json      # cada paso: ~1 min
+node tools/core-check/speed.mjs before=<dir> after=<dir>           # a solas, sin nada más corriendo
+```
+
+## Los dibujos (`scenes.ts`, `generate.mjs`)
+
+Hechos con el propio código de la app (`buildStrokeShapes` y el reducer), así que un trazo es exactamente el que saldría de la mano.
+
+| Archivo | Qué lleva |
+|---|---|
+| `nucleo-todo.dior` | 28 formas en 6 capas: Fluido, Uniforme y Tinta con sus puntos sueltos y su simetría, Blob liso, suavizado, dentro, detrás y sobre degradado, borrador de línea y de Blob, dos imágenes (una con agujero) y cinco textos deformados |
+| `nucleo-pequeno` · `nucleo-mediano` · `nucleo-cargado` | 40, 400 y 3 000 trazos mezclados en 6 capas. El cargado son 814 000 puntos de contorno |
+
+## `same.mjs`: ni un píxel, ni un gesto
+
+Sin GPU y con el reloj parado (`page.clock`): el mismo guion da la misma imagen. `scripts.mjs` tiene los guiones.
+
+| Grupo | Qué mira |
+|---|---|
+| `draw` | 20 estados de Dibujar: zoom, giro de paleta, modo oscuro, capas ocultas, Mover, guías, marco, papel cebolla |
+| `cinema` | los presets, las vistas, cada efecto solo y varios juntos, Super Riso, Wiggle, Tinta viva y Distorsión también en Plana, la animación |
+| `gestures` | 12 gestos enteros, evento a evento: ratón en cada modo de línea, Blob y sus acabados, Pencil con presión, dedo y borrador, pellizco, dos dedos en mitad de un trazo, cancelación, deshacer y rehacer, Mover, rueda y barra espaciadora, texto, cámara de Cine a mano. Tras cada evento: el lienzo, el cursor y el estado (herramienta, capa, formas, historial, zoom, pan, trazo en curso) |
+| `exports` | PNG de pantalla, PNG de alta calidad, SVG, PNG a oscuras y con zoom, secuencia PNG, GIF (Dibujar y Cine), tres vídeos de Cine fotograma a fotograma y el timelapse |
+
+`--only draw,gestures` · `--match "Pencil"` · `--jobs 6` · `--all` (enseña también lo que coincide). Con dos versiones en la línea las alterna; con `--against` toca solo la nueva.
+
+**Lo que no ve:** Safari, el iPad, el Pencil de verdad, la GPU (la usa `speed.mjs`, que no compara píxeles) y lo que hay fuera del lienzo.
+
+**Se ha comprobado que ve:** con el trazo en vivo un 1 % más gordo caen 8 de los 12 gestos, y los cuatro que no pintan ese trazo (Blob, Mover, texto, cámara) siguen iguales.
+
+## `speed.mjs`: cuánto cuesta
+
+Con la GPU del equipo, reloj de verdad y entrada de verdad (eventos del navegador, no despachos). Versiones alternadas ronda a ronda y una sola página viva; se queda con la mediana.
+
+| Columna | Qué es |
+|---|---|
+| `work` | ms de hilo principal por fotograma, con React y lo que Chrome hace para enseñarlo |
+| `js` | de ellos, los del fotograma del lienzo |
+| `lag` | desde que llega el evento del puntero hasta que acaba el fotograma que lo pinta: mediana y p95. Es el retardo del trazo |
+| `lift` | el fotograma más largo en el medio segundo tras levantar el lápiz: lo que cuesta guardar el trazo |
+| `fps` | con tope de 60: en un dibujo ligero hay que mirar `work` |
+
+`--scenes pequeno,mediano,cargado` · `--throttle 1,4` (frena la CPU 4 veces) · `--rounds` · `--what "stroke,pan,arc,arc, effects"` · `--json`. **A solas**: con otra prueba corriendo no vale.
+
+## `profile.mjs`: en qué se va
+
+El perfil de CPU de uno de esos momentos, función a función. Con una construcción sin minificar salen los nombres: `npx vite build --minify false --outDir <dir>`.
+
+```powershell
+node tools/core-check/profile.mjs <dir> --scene mediano --what "arc, effects" --top 20
+```
+
+`moments.mjs` es lo que comparten los dos: los momentos, cómo se abre un dibujo y cómo se hace cada gesto.
