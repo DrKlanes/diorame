@@ -72,7 +72,7 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 async function states(app, list) {
 	for (const [name, actions, looks = [48]] of list) {
 		if (actions.length) await app.act(...actions);
-		if (/riso|grunge|pixel|once/i.test(name)) await app.page.waitForTimeout(/Super/.test(name) ? 4000 : 500); // textures and shaders load when first asked for
+		if (/riso|grunge|pixel|once/i.test(name)) await app.page.waitForTimeout(/Super/.test(name) ? 4000 : /pixel/.test(name) ? 500 : 2500); // textures (Grunge, 13 MB) and shaders load when first asked for
 		for (const [i, ms] of looks.entries()) { await app.tick(ms); await app.look(`${name}${looks.length > 1 ? ` · ${i + 1}` : ''}`); }
 	}
 }

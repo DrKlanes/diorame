@@ -12,7 +12,7 @@ Trabajo de la noche del 24 al 25 dic 2026 sobre la v3.38.0. Rama `nucleo`, desde
 | 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | pendiente |
 | 4 · Punto de pincel en Fluido, rama `punto-fluido` | pendiente |
 
-**Paso siguiente:** fase 2, primera pieza (los botones del gizmo de Mover).
+**Paso siguiente:** fase 2, las texturas de papel y grano y el índice de formas (`useCanvasTextures`, `useSceneIndex`).
 
 ## Cómo se comprueba cada paso
 
@@ -56,7 +56,13 @@ rato). Por eso cada mejora se mide alternando la versión vieja y la nueva en la
 
 ## Hecho en la fase 2
 
-(por llenar)
+Cada línea es un commit con todas las comprobaciones en verde. Entre paréntesis, las líneas que quedan en `StrataCanvas.tsx`
+(empezó en 793).
+
+**Partir**
+
+- Los tres botones del gizmo de Mover a `viewport/GizmoButtons.tsx` (733). De paso dejan de volver a hacerse en cada cambio del
+  dibujo: solo al cambiar el idioma o «Todas las capas».
 
 ## Descartado
 

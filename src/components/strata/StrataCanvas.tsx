@@ -23,6 +23,7 @@ import type { Framing } from './canvas/cinemaPan';
 import { depthPositions, depthZ } from '../../utils/layerDepth';
 import { toast } from 'sonner';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
+import { GizmoButtons } from './viewport/GizmoButtons';
 import { generateRisoGrain } from './canvas/postProcessing';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
 import { exportAsPNG, exportAsMP4 } from './canvas/exportHandlers';
@@ -32,7 +33,7 @@ import { registerOrbitTakeSource } from './canvas/orbitTake';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
 import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './canvas/superRiso/exportWait';
 import { useTranslation } from '../../i18n';
-import { moveBox, flipAction, centerAction } from './canvas/sceneBox';
+import { moveBox } from './canvas/sceneBox';
 import type { TransformMode } from './canvas/moveGizmoInteraction';
 import { getAnimationFrames } from '../../utils/animationFrames';
 import type { DrawnFrameOptics, RenderContext, TransformRefState } from './canvas/renderContext';
@@ -188,8 +189,7 @@ export const StrataCanvas = () => {
 		rotate: {x:number, y:number}, center: {x:number, y:number}
 	} | null>(null);
 
-	// Flip buttons overlay ref (positioned via DOM manipulation in render loop)
-	const flipButtonsRef = useRef<HTMLDivElement>(null);
+	const gizmoButtonsRef = useRef<HTMLDivElement>(null);
 
 	const isPanningRef = useRef(false);
 	const [cursorOverride, setCursorOverride] = useState<string | null>(null);
@@ -684,7 +684,7 @@ export const StrataCanvas = () => {
 			risoGrain: risoGrainRef.current,
 			grungeImg: grungeImgRef.current,
 			particles: particlesRef.current,
-			flipButtonsEl: flipButtonsRef.current,
+			flipButtonsEl: gizmoButtonsRef.current,
 			w: containerRef.current?.clientWidth ?? 0,
 			h: containerRef.current?.clientHeight ?? 0,
 			getActiveZ,
@@ -716,15 +716,6 @@ export const StrataCanvas = () => {
 		};
 	}, [dispatch]);
 
-	const handleFlip = (direction: 'horizontal' | 'vertical') => {
-		const action = flipAction(state, transformRef.current.layerBB, direction);
-		if (action) dispatch(action);
-	};
-	const handleCenterLayer = () => {
-		const action = centerAction(state, transformRef.current.layerBB);
-		if (action) dispatch(action);
-	};
-
 	return (
 		<>
 		{formatGateStyle && <>
@@ -733,62 +724,10 @@ export const StrataCanvas = () => {
 		</>}
 		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) || takesDistanceGesture(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
-			{/* Flip buttons overlay - positioned via render loop */}
-			<div
-				ref={flipButtonsRef}
-				className="absolute top-0 left-0 flex gap-1 z-10"
-				style={{ opacity: 0, pointerEvents: 'none', transition: 'opacity 0.15s ease' }}
-			>
-				<button
-					onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
-					onClick={(e) => { e.stopPropagation(); handleFlip('horizontal'); }}
-					className="flex items-center justify-center w-7 h-7 rounded-md bg-white/90 border border-slate-200 shadow-sm hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 transition-colors backdrop-blur-sm"
-					title={t('viewport.flipHorizontal')}
-				>
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgb(26, 26, 26)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-						<path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3" />
-						<path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3" />
-						<path d="M12 20v2" />
-						<path d="M12 14v2" />
-						<path d="M12 8v2" />
-						<path d="M12 2v2" />
-					</svg>
-				</button>
-				<button
-					onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
-					onClick={(e) => { e.stopPropagation(); handleFlip('vertical'); }}
-					className="flex items-center justify-center w-7 h-7 rounded-md bg-white/90 border border-slate-200 shadow-sm hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 transition-colors backdrop-blur-sm"
-					title={t('viewport.flipVertical')}
-				>
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgb(26, 26, 26)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-						<path d="M3 8V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3" />
-						<path d="M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" />
-						<path d="M20 12h2" />
-						<path d="M14 12h2" />
-						<path d="M8 12h2" />
-						<path d="M2 12h2" />
-					</svg>
-				</button>
-				<button
-					onPointerDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
-					onClick={(e) => { e.stopPropagation(); handleCenterLayer(); }}
-					className="flex items-center justify-center w-7 h-7 rounded-md bg-white/90 border border-slate-200 shadow-sm hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 transition-colors backdrop-blur-sm"
-					title={t(state.moveAllLayers ? 'viewport.centerScene' : 'viewport.centerLayer')}
-				>
-					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgb(26, 26, 26)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-						<circle cx="12" cy="12" r="3" />
-						<path d="M12 2v4" />
-						<path d="M12 18v4" />
-						<path d="M2 12h4" />
-						<path d="M18 12h4" />
-					</svg>
-				</button>
-			</div>
+			<GizmoButtons overlayRef={gizmoButtonsRef} stateRef={stateRef} transformRef={transformRef} dispatch={dispatch} allLayers={state.moveAllLayers} />
 			<OnboardingOverlay />
 		</div>
 		</>
 	);
 };
-
-// _createFadeGrain_REMOVED — dead code eliminated (was ~20 lines)
 
