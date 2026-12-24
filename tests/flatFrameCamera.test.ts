@@ -68,7 +68,7 @@ describe('Plana with a frame: a fixed frame and its own camera (v3.29.22)', () =
 		expect(to3D.flatFrameView).toBeNull();
 		expect(to3D.drawingZoom).toBe(draw.zoom);
 		// The camera is kept for the way back, and LOAD-free entry consumes it.
-		expect(toDraw.flatCamera).toEqual({ zoom: 4, pan: { x: 1, y: 2 } });
+		expect(toDraw.flatCamera).toEqual({ zoom: 4, pan: { x: 1, y: 2 }, gateZoom: draw.zoom });
 		const back = appReducer({ ...toDraw, mode: 'cinematic' }, { type: 'SET_FLAT_FRAME_VIEW', payload: { view: draw, zoom: 4, pan: { x: 1, y: 2 } } });
 		expect(back.flatCamera).toBeNull();
 	});

@@ -88,6 +88,24 @@ export function gateStageFit(state: GateState, stage: { w: number; h: number }):
 	return fitViewToRect(frameInView(state.format, flatViewCamera(state).z, state.isAnimationMode), stage.w, stage.h);
 }
 
+/** A camera inside a gate `k` times as large, showing the same picture. */
+export const scaleView = (view: View, k: number): View => ({ zoom: view.zoom * k, pan: { x: view.pan.x * k, y: view.pan.y * k } });
+
+/**
+ * The stage changed size with the gate on it (a tablet turned, a window resized): where the frame goes, placed again as on
+ * entering, so turning back finds it where it was. In Plana also its camera, scaled with the frame: the picture in it
+ * stays. Null when nothing moves.
+ */
+export function gateOnNewStage(state: GateState, stage: { w: number; h: number }): { gateView: View | null; camera: View | null } | null {
+	const free = { ...state, gateView: null };
+	const gateView = gateStageFit(free, stage);
+	if (!formatGateApplies(state) || (!gateView && !state.gateView)) return null;
+	const camera = isFlatView(state)
+		? scaleView({ zoom: state.drawingZoom, pan: state.drawingPan }, frameViewOf({ ...state, gateView }).zoom / frameViewOf(state).zoom)
+		: null;
+	return { gateView, camera };
+}
+
 /**
  * Where CINEMA's lens distortion is centred with the gate: the frame's centre, in the projection's pre-zoom
  * plane (the one `transformPoint` distorts). The render shifts the scene by `formatGateShift`, so the frame's centre is

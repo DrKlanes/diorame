@@ -30,11 +30,11 @@ export function setGateView(state: AppState, action: Extract<Action, { type: 'SE
 }
 
 /** Leaving Plana (mode or preset): DRAW gets back the view Plana kept, so Plana's camera never moves DRAW, and the camera is
- *  kept for the way back. */
+ *  kept for the way back, with the zoom of the frame it stood in. */
 export function leaveFlatFrame(state: AppState): AppState {
 	const v = state.flatFrameView;
 	return v && !isFlatView(state)
-		? { ...state, drawingZoom: v.zoom, drawingPan: v.pan, flatFrameView: null, flatCamera: { zoom: state.drawingZoom, pan: state.drawingPan } }
+		? { ...state, drawingZoom: v.zoom, drawingPan: v.pan, flatFrameView: null, flatCamera: { zoom: state.drawingZoom, pan: state.drawingPan, gateZoom: (state.gateView ?? v).zoom } }
 		: state;
 }
 

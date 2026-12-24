@@ -39,4 +39,20 @@ test('the lens of Cine reaches 600 mm, the camera backs off as far as it asks, a
 	expect(Number(await distance.inputValue())).toBe(-5000);
 	await lens.press('ArrowRight');
 	await expect(lens).toHaveAttribute('aria-valuetext', '25mm');
+
+	// Back to the long one, the camera is where it had been put.
+	await lens.press('End');
+	await expect.poll(async () => Number(await distance.inputValue())).toBeLessThan(-9900);
+});
+
+test('the lens a new drawing opens with can be found again after moving it', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([600, 380], [760, 440]);
+	await app.button('Cine').click();
+	const lens = app.page.getByRole('slider', { name: 'Distancia focal' });
+	await expect(lens).toHaveAttribute('aria-valuetext', '240mm');
+	await lens.press('ArrowLeft');
+	await expect(lens).not.toHaveAttribute('aria-valuetext', '240mm');
+	await lens.press('ArrowRight');
+	await expect(lens).toHaveAttribute('aria-valuetext', '240mm');
 });
