@@ -1936,12 +1936,12 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.36.2)
 
-### 3.36.2 · perf(arranque): la app abre con un tercio menos de código (24 dic 2026)
+### 3.36.2 · perf(arranque): el archivo principal, un tercio más pequeño (24 dic 2026)
 
 Encargo de Moisés: que Diorame arranque más ligera sin que cambie nada de lo que se ve ni de lo que se guarda, y dejar sitio para lo que venga. Medidas, lista de choques de estilo y qué probar en el iPad: `docs/arranque-ligero.md`.
 
 - **El archivo principal pasa de 1.024 KB a 693 KB, y su tope baja de 1 MB a 750 KB.** Lo que se descarga antes de poder dibujar pasa de 379 a 295 KB comprimidos. En un PC frenado ×4: de 2,44 a 2,14 s con 3 Mbps, de 1,70 a 1,58 s con 10 Mbps [VERIFICADO, Chromium].
-- **Cinco partes, cada una en su archivo y en su commit:** el panel de efectos, la ventana «Espacio», la lista de fotogramas (con la librería de animación entera), las exportaciones (SVG, GIF, secuencia PNG, timelapse y vídeo) y cada idioma. Se cargan solas en cuanto el editor está en pantalla y se quedan en memoria: abrir un panel no espera a nada. Aparte, el logo pesa 21 KB menos con los mismos píxeles, y la librería que resolvía choques de clases de estilo ya no viaja con la app (`tests/classConflicts.test.ts` vigila que no haga falta).
+- **Cinco partes, cada una en su archivo y en su commit:** el panel de efectos, la ventana «Espacio», la lista de fotogramas (con la librería de animación entera), las exportaciones (SVG, GIF, secuencia PNG, timelapse y vídeo) y cada idioma. Se cargan solas en cuanto el editor está en pantalla y se quedan en memoria: abrir un panel no espera a nada. Aparte, el logo pesa 20 KB menos con los mismos píxeles, y la librería que resolvía choques de clases de estilo ya no viaja con la app (`tests/classConflicts.test.ts` vigila que no haga falta).
 - **Si una parte no llega, se dice y se puede reintentar;** si es que una versión nueva la ha borrado del servidor, el aviso ofrece recargar y el dibujo se escribe antes en el autoguardado. Una pestaña abierta desde la primera visita ya toma sus archivos de la copia sin conexión (`clientsClaim`).
 - **Arreglado de paso:** «Recargar» pulsado antes de que pasaran 1,5 s desde el último trazo perdía ese trazo. Y en un navegador sin copia sin conexión, con una versión nueva publicada, abrir DoF tiraba el editor entero.
 - **Comprobado** [VERIFICADO, Chromium y Chrome sin GPU, contra la v3.36.1]: exportaciones reales desde el menú idénticas (SVG, SVG comprimido, PNG, GIF, secuencia PNG; timelapse y vídeo de Cine, fotograma a fotograma antes de codificar); paneles, menús y ventanas iguales en claro y oscuro, en ordenador y tableta; dos versiones seguidas con la app abierta; red cortada en la primera visita. **Sin probar:** iPad.
