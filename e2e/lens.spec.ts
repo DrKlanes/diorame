@@ -65,7 +65,7 @@ test('in Plana the lens is off and says why, until Distortion, Fog or DoF gives 
 	await app.stroke([520, 450], [820, 480]);
 	await app.button('Cine').click();
 	await app.button(/^Plana/).click();
-	const why = 'Aquí la focal solo actúa con Distorsión, Niebla o Desenfoque';
+	const why = 'Aquí la focal solo actúa con Distorsión, Niebla o DoF';
 	const slider = (name: string) => app.page.getByRole('slider', { name });
 	const lens = slider('Distancia focal');
 	const press = async (of = lens, at = 0.8) => {

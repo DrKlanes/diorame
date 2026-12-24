@@ -21,8 +21,8 @@ const tick = (type: string, handheld: boolean, camera = { x: 12, y: -7, z: 500, 
 
 describe('vista plana · la focal', () => {
 	const none = Object.fromEntries(Object.keys(initialState.postProcessingEnabled).map(k => [k, false])) as unknown as AppState['postProcessingEnabled'];
-	const uses = (on: Partial<AppState['postProcessingEnabled']>, fxMasterEnabled = true) =>
-		flatViewUsesLens({ fxMasterEnabled, postProcessingEnabled: { ...none, ...on } });
+	const uses = (on: Partial<AppState['postProcessingEnabled']>, fxMasterEnabled = true, isAnimationMode = false) =>
+		flatViewUsesLens({ fxMasterEnabled, postProcessingEnabled: { ...none, ...on }, isAnimationMode });
 
 	it('actúa con Distorsión, Niebla o DoF, uno solo basta, y solo con los FX encendidos', () => {
 		for (const fx of ['distortion', 'fog', 'dof'] as const) {
@@ -30,6 +30,11 @@ describe('vista plana · la focal', () => {
 			expect(uses({ [fx]: true }, false), `${fx}, con los FX apagados`).toBe(false);
 		}
 		expect(uses({ distortion: true, fog: true, dof: true })).toBe(true);
+	});
+
+	it('en animación el DoF no desenfoca nada en Plana: solo cuentan Distorsión y Niebla', () => {
+		expect(uses({ dof: true }, true, true)).toBe(false);
+		for (const fx of ['distortion', 'fog'] as const) expect(uses({ [fx]: true, dof: true }, true, true), fx).toBe(true);
 	});
 
 	it('no actúa con ninguno, ni con todos los demás', () => {

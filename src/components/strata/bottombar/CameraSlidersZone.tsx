@@ -42,7 +42,7 @@ export function CameraSlidersZone({ dark }: CameraSlidersZoneProps) {
 
 	return (
 		<div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 6px', flexShrink: 0 }}>
-			<OffReason name={focalName} reason={flat && focalOff ? t('bottombar.view.slider.focal.flatOff') : null} side="top">
+			<OffReason name={focalName} reason={flat && focalOff ? t(state.isAnimationMode ? 'bottombar.view.slider.focal.flatOffAnim' : 'bottombar.view.slider.focal.flatOff') : null} side="top">
 				<div style={focalOff ? DIMMED : undefined}>
 					<SliderSlot
 						icon="ctrl-focal"
