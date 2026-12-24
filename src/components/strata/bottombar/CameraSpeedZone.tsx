@@ -4,6 +4,7 @@ import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { T, dk } from '../../../design-system/tokens';
 import { isFlatView } from '../../../utils/flatView';
+import { DIMMED } from './CameraSlidersZone';
 
 interface CameraSpeedZoneProps { dark: boolean; }
 
@@ -43,7 +44,7 @@ export function CameraSpeedZone({ dark }: CameraSpeedZoneProps) {
 	const flat = isFlatView(state);
 
 	return (
-		<div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px', flexShrink: 0, ...(flat ? { opacity: 0.35, pointerEvents: 'none' as const } : {}) }}>
+		<div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px', flexShrink: 0, ...(flat ? DIMMED : undefined) }}>
 			<EnhancedTooltip content={t('bottombar.view.slider.speed')} side="top">
 				<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
 					<Ico name="ctrl-speed" size={16} color={iconColor} />

@@ -8,6 +8,11 @@ import type { AppState, DrawFormat } from '../types/strataTypes';
 export const isFlatView = (state: Pick<AppState, 'mode' | 'cinematicType'>): boolean =>
 	state.mode === 'cinematic' && state.cinematicType === 'flat';
 
+/** Whether the focal length does anything in the flat view. Its projection is DRAW's, with no lens; but Distortion, Fog and
+ *  DoF measure with CINEMA's there too (decision D5), so it counts while one of them is painted. */
+export const flatViewUsesLens = ({ fxMasterEnabled, postProcessingEnabled: on }: Pick<AppState, 'fxMasterEnabled' | 'postProcessingEnabled'>): boolean =>
+	fxMasterEnabled && (on.distortion || on.fog || on.dof);
+
 // DRAW's camera (ControlsV2 sets the same one on entering DRAW): the active layer's plane at scale 1. The render reads it
 // from the state every frame, never from cameraRef, which the CINEMA tick writes one frame ahead.
 export const flatViewCamera = (state: Pick<AppState, 'currentLayerIndex'>): { x: number; y: number; z: number; rotation: number } =>
