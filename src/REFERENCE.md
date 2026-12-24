@@ -2011,7 +2011,7 @@ Encargo de Moisés. Lo que deja y acepta cada app, medido con él, lo que queda 
 - **Al importar imágenes y PSD:** un trazo empezado mientras se lee el archivo ya no se pierde, lo que cae en una capa vacía oculta se ve y, con archivos de tipos distintos, entran todos y lo que no puede se dice por su nombre.
 - **En Cine, en una caja de texto o con un diálogo abierto,** copiar y pegar son los de siempre.
 - **Núcleo, handlers, pintado, `.dior`, autoguardado, guardar y abrir, sin tocar.**
-- **Comprobado** [VERIFICADO, Chromium, contra la v3.38.0]: 26 huellas de píxeles idénticas (Dibujar, Cine, pixel art, texto, `renderDior`) y el SVG exportado byte a byte. **Sin probar:** Affinity, Mac, Safari, Firefox e iPad.
+- **Comprobado** [VERIFICADO, Chromium, contra la v3.38.0]: 26 huellas de píxeles idénticas (Dibujar, Cine, pixel art, texto, `renderDior`) y el SVG exportado byte a byte. Un dibujo de Moisés entra bien en Illustrator y en Figma [VERIFICADO por Moisés en su PC]. **Sin probar:** Affinity, Mac, Safari, Firefox e iPad.
 - **Tests:** `clipboardRead`, `pasteLayer`, `layerClipboard`, `e2e/clipboard.spec.ts`, `e2e/ownPaste.spec.ts` y `e2e/images.spec.ts`, nuevos.
 - REFERENCE.md §6 y §10 sync: updated (§10 y la tabla de atajos, en el commit de cada pieza).
 

@@ -83,6 +83,7 @@ Resueltos igual que en el SVG, en un commit aparte. Valen para el botón, para s
 [VERIFICADO, Chromium en el PC de Moisés, en perfiles desechables]
 
 - **Los dibujos de ahora, a 0 px:** 26 huellas iguales entre la v3.38.0 y esta, en Dibujar, Cine, pixel art, texto y el archivo que usa el Super Riso Lab. El SVG exportado, byte a byte.
+- **Un dibujo de Moisés, copiado en Diorame y pegado en Illustrator y en Figma, entra bien** [VERIFICADO por Moisés en su PC, 24 dic 2026].
 - **Ctrl+C deja el mismo SVG que Exportar.**
 - **Pegado propio:** trazos, goma, texto, degradado e imágenes iguales punto por punto, salvo el sitio donde caen; tras recargar y en otra pestaña, también.
 - **Un SVG malicioso pegado** no ejecuta nada ni hace una petición a la red.
@@ -91,7 +92,6 @@ Resueltos igual que en el SVG, en un commit aparte. Valen para el botón, para s
 
 ## Sin probar
 
-- **Copiar desde Diorame y pegar en Illustrator y en Figma con un dibujo tuyo.** Lo medido es un SVG de prueba con el mismo formato.
 - **Affinity,** en los dos sentidos. **Mac** con Cmd. **Safari, Firefox y el iPad con teclado:** falta ver que el navegador avise al pegar sin nada seleccionado.
 - **Photoshop con una capa transparente:** en la medida no llegó nada.
 
