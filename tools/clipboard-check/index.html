@@ -40,6 +40,17 @@
 	<h1>Qué llega al portapapeles</h1>
 	<p class="soft">Mide lo que cada app deja al copiar y cómo entra en ellas lo que copiaría Diorame. No envía nada a ningún sitio. Puedes cerrarla y volver: guarda lo que lleves.</p>
 
+	<h2>Prueba nueva: imágenes dentro del vector</h2>
+	<p>Pulsa <b>Copia 5</b>, ve a Illustrator, pega y compara con este dibujo. Luego, lo mismo en Figma. Apunta el resultado en la tabla, columna Copia 5.</p>
+	<div class="buttons" id="copy-pictures"></div>
+	<p class="say" id="say-pictures" role="status"></p>
+	<p><img id="pictures" alt="Cómo tiene que entrar: un marco azul, una foto con un sol, una estrella roja encima, un disco morado girado y difuminado con un agujero, y una banda amarilla." style="max-width: 100%; border: 1px solid var(--line); background: repeating-conic-gradient(#d8d8d8 0 25%, #fff 0 50%) 0 0 / 14px 14px;"></p>
+	<ul class="small" style="list-style: disc; padding-left: 20px;">
+		<li>¿Están la foto y el disco morado, en su sitio y a su tamaño?</li>
+		<li>El disco: ¿se ve la foto por su agujero y por su borde difuminado, o trae un cuadro de fondo?</li>
+		<li>La estrella, el marco y la banda: ¿se pueden seleccionar y cambiar de color por separado?</li>
+	</ul>
+
 	<h2>1. De otras apps a aquí</h2>
 	<p>Copia en la app lo que pone la fila marcada, vuelve y pulsa <b>Ctrl+V</b> (Cmd+V en Mac) en cualquier punto. Pasa sola a la siguiente. Para saltar o repetir una, púlsala.</p>
 	<p class="small soft">La primera vez el navegador puede pedirte permiso para ver lo copiado: dale a Permitir. Copia cosas sencillas y que no sean privadas: su contenido sale en el informe.</p>
@@ -85,13 +96,70 @@ const ROWS = [
 	['self', 'Esta misma página: la Copia 3', 'Pulsa «Copia 3» más abajo y pega aquí.'],
 ];
 const APPS = ['Illustrator', 'Figma', 'Affinity', 'Photoshop'];
-const RESULTS = ['', 'Vector editable, bien', 'Vector, con algo mal', 'Imagen con transparencia', 'Imagen con fondo', 'Texto con el código', 'No pega nada'];
+const RESULTS = ['', 'Vector editable, bien', 'Vector e imágenes, todo bien', 'Vector e imágenes, con algo mal', 'Solo el vector, sin las imágenes', 'Vector, con algo mal', 'Imagen con transparencia', 'Imagen con fondo', 'Texto con el código', 'No pega nada'];
 const COPIES = [
 	['Copia 1', 'SVG como texto', () => navigator.clipboard.writeText(SAMPLES[0])],
 	['Copia 2', 'SVG como imagen SVG', () => write({ 'image/svg+xml': SAMPLES[1] })],
 	['Copia 3', 'las dos a la vez, más los datos de Diorame', () => write({ 'text/plain': SAMPLES[2], 'image/svg+xml': SAMPLES[2], [CUSTOM]: '{"diorame":1,"prueba":"ida y vuelta"}' })],
 	['Copia 4', 'imagen PNG con transparencia', () => navigator.clipboard.write([new ClipboardItem({ 'image/png': picture(SAMPLES[3]) })])],
+	['Copia 5', 'vector con imágenes dentro', () => write({ 'text/plain': withPictures(), 'image/svg+xml': withPictures() })],
 ];
+
+let made = '';
+/** Vector and pictures in one SVG, a group per layer, as Diorame would write a drawing with imported pictures. */
+function withPictures() {
+	if (made) return made;
+	const paint = (w, h, type, draw) => {
+		const c = document.createElement('canvas');
+		c.width = w; c.height = h;
+		draw(c.getContext('2d'));
+		return c.toDataURL(type, 0.92);
+	};
+	const photo = paint(1200, 800, 'image/jpeg', g => {
+		const sky = g.createLinearGradient(0, 0, 0, 800);
+		sky.addColorStop(0, '#2c5f8a'); sky.addColorStop(0.7, '#f3c98b'); sky.addColorStop(1, '#d9774a');
+		g.fillStyle = sky; g.fillRect(0, 0, 1200, 800);
+		g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(300, 260, 90, 0, 7); g.fill();
+		for (const [color, y, size] of [['#6d7f8f', 560, 70], ['#3f5a4c', 640, 55], ['#22362c', 720, 40]]) {
+			g.fillStyle = color; g.beginPath(); g.moveTo(0, 800);
+			for (let x = 0; x <= 1200; x += 10) g.lineTo(x, y - size * Math.sin(x / 130 + y) - size / 3 * Math.sin(x / 47));
+			g.lineTo(1200, 800); g.fill();
+		}
+		// Grain, so that it weighs what a photo does.
+		const px = g.getImageData(0, 0, 1200, 800);
+		for (let i = 0, n = 7; i < px.data.length; i += 4) { n = (n * 1103515245 + 12345) & 0x7fffffff; const v = (n >> 16) % 25 - 12; for (let c = 0; c < 3; c++) px.data[i + c] += v; }
+		g.putImageData(px, 0, 0);
+	});
+	const disc = paint(600, 600, 'image/png', g => {
+		const soft = g.createRadialGradient(300, 300, 200, 300, 300, 295);
+		soft.addColorStop(0, '#7a2fd0'); soft.addColorStop(1, 'rgba(122,47,208,0)');
+		g.fillStyle = soft; g.fillRect(0, 0, 600, 600);
+		g.fillStyle = '#fff'; g.fillRect(180, 120, 240, 40);
+		g.globalCompositeOperation = 'destination-out';
+		g.beginPath(); g.arc(300, 330, 90, 0, 7); g.fill();
+	});
+	const star = Array.from({ length: 10 }, (_, i) => { const a = Math.PI * i / 5 - Math.PI / 2, d = i % 2 ? 38 : 90; return `${(430 + d * Math.cos(a)).toFixed(1)},${(190 + d * Math.sin(a)).toFixed(1)}`; });
+	// Both ways of naming the file: older readers only know the first.
+	const image = (data, w, h, rest) => `<image width="${w}" height="${h}" ${rest} xlink:href="${data}" href="${data}"/>`;
+	return made = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="700" height="500" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1">
+  <g id="layer-1">
+    <path d="M20,20h660v460h-660z" fill="#1d3557"/>
+  </g>
+  <g id="layer-2">
+    ${image(photo, 600, 400, 'x="50" y="50"')}
+  </g>
+  <g id="layer-3">
+    <path d="M${star.join('L')}z" fill="#d64545"/>
+  </g>
+  <g id="layer-4">
+    ${image(disc, 240, 240, 'transform="translate(130 190) rotate(20 120 120)"')}
+  </g>
+  <g id="layer-5">
+    <path d="M400,380h260v50h-260z" fill="#f2c94c"/>
+  </g>
+</svg>`;
+}
 
 const $ = id => document.getElementById(id);
 const KEY = 'clipboard-check';
@@ -263,16 +331,19 @@ function report() {
 	return out.join('\n');
 }
 
+$('pictures').src = URL.createObjectURL(new Blob([withPictures()], { type: 'image/svg+xml' }));
+
 for (const [name, what, run] of COPIES) {
+	const pictures = name === 'Copia 5', say = $(pictures ? 'say-pictures' : 'say-out');
 	const b = document.createElement('button');
-	b.className = 'act';
+	b.className = pictures ? 'act main' : 'act';
 	b.textContent = `${name}: ${what}`;
 	b.onclick = async () => {
-		try { await run(); data.copies[name] = 'bien'; $('say-out').textContent = `${name} está copiada. Ve a la app y pega.`; }
-		catch (e) { data.copies[name] = `falló: ${e.name}, ${e.message}`; $('say-out').textContent = `${name} no se pudo copiar: ${e.message}`; }
+		try { await run(); data.copies[name] = 'bien'; say.textContent = `${name} está copiada. Ve a la app y pega.`; }
+		catch (e) { data.copies[name] = `falló: ${e.name}, ${e.message}`; say.textContent = `${name} no se pudo copiar: ${e.message}`; }
 		show();
 	};
-	$('copies').append(b);
+	$(pictures ? 'copy-pictures' : 'copies').append(b);
 }
 
 {
