@@ -86,7 +86,7 @@ Los dos, con el botón del aviso: deshacer y rehacer exactos y todo en su orden.
 
 De `source.svg` hice además una copia con sus 36 grupos reunidos en 6, para probarla también repartida en capas: 0,8 segundos en entrar y 2,1 MB de dibujo.
 
-**Fabricados por mí** (`tests/fixtures/svg/`), escritos a mano imitando cómo lo hace cada app: `illustrator`, `figma`, `affinity`, `inkscape`, `simbolos`, `trazos`, `reglas`, `texto-sin-trazar` y `hostil`. **No he tenido ningún archivo real de Affinity ni de Inkscape** [POR CONFIRMAR].
+**Fabricados por mí** (`tests/fixtures/svg/`), escritos a mano imitando cómo lo hace cada app: `illustrator`, `figma`, `affinity`, `inkscape`, `simbolos`, `trazos`, `reglas`, `texto-sin-trazar` y `hostil`. Los de Inkscape reales se probaron en la auditoría; **de Affinity no ha habido ninguno** [POR CONFIRMAR].
 
 ## Comprobado
 
@@ -104,18 +104,34 @@ De `source.svg` hice además una copia con sus 36 grupos reunidos en 6, para pro
 - **Lo de siempre, idéntico,** contra `main` en la escena de ejemplo: 47 de 47 comparaciones en Cine (lienzo, `.dior`, autoguardado, deshacer, PNG, Diorama). El SVG y el SVG comprimido, byte a byte, desde el menú y, en un dibujo de 593 formas, también con el atajo.
 - **El archivo que usa el Super Riso Lab** (`dior-render.js`) crece 812 bytes por la acción nueva y pinta el dibujo de ejemplo igual, píxel a píxel.
 - **Peso:** archivo principal, 697 KB de 750. El lector, 111 KB, se carga solo al abrir un SVG y queda fuera de la copia sin conexión.
-- **Repositorio:** tipos y lint limpios, 1.964 pruebas en 110 archivos, guardias del build y 62 de 62 pruebas de uso.
+- **Repositorio:** tipos y lint limpios, 1.966 pruebas en 110 archivos, guardias del build y 64 de 64 pruebas de uso.
+
+## Auditoría independiente (24 dic 2026)
+
+Hecha por una sesión que no escribió el código, en Linux, con Chromium y con WebKitGTK 2.52.
+
+**Arreglado:**
+
+- Un trazo empezado mientras se leía el archivo se perdía al llegar la importación. Ahora espera a que termine.
+- Con una capa vacía y oculta activa, la importación entraba en ella sin verse. Ahora la capa se muestra.
+- Una imagen soltada a la vez que un SVG se descartaba sin aviso. Ahora entra detrás de él.
+- Un movimiento suelto dentro de un trazado (Illustrator los deja) pintaba un punto con los extremos redondos.
+
+**Comprobado** [VERIFICADO]:
+
+- **969 SVG,** la mayoría públicos y reales (`devicon`, `openmoji`, `vscode-icons`, `gilbarbara/logos` y 19 de los ejemplos de Inkscape), contra lo que pinta Chrome: fuera de lo que el aviso dice que se pierde, solo se diferenciaba el del punto suelto y el trazo de grosor fijo del archivo `trazos`, que depende del tamaño al que se pinte. Dos ejemplos de Inkscape no caben por detalle y lo dicen.
+- **2.080 formas con hueco en 4 capas:** autoguardado, recarga y recuperación, deshacer, rehacer, guardar y reabrir, exactos. El mismo `.dior` se abre en la v3.37.1 con la misma imagen.
+- **Goma, Pintar dentro, fundir y voltear** sobre letras con hueco, y exportarlas a SVG después: huecos en su sitio. El visor, el paquete de «Enviar al móvil» (ida y vuelta) y las capas que se preparan para la mesa, también.
+- **Costura de los huecos en WebKitGTK:** la misma que en Chromium, píxeles sueltos que no forman línea. El iPad pinta con otro motor (CoreGraphics): sigue [POR CONFIRMAR].
 
 **La dependencia nueva:** `clipper2-ts`, para restar y unir formas. Licencia Boost, tan permisiva como la MIT, sin dependencias, 70 KB y solo dentro del lector. `paper`, que ya estaba en la app, pesa el triple y falla con curvas que se cruzan muchas veces.
 
 ## Sin probar
 
-- **iPad y Safari,** nada.
-- Archivos reales de Affinity y de Inkscape.
+- **iPad y Safari de Apple,** nada.
+- Archivos reales de Affinity.
 - Abrir en Illustrator el SVG exportado: comprobado solo su contenido.
-- La mesa y enviar al móvil con un dibujo importado.
-- Fundir con otra capa una capa importada.
-- Cuánto tarda el autoguardado con una ilustración de 2 MB.
+- La mesa y enviar al móvil con dos aparatos de verdad.
 
 ## Qué mirar en el iPad
 

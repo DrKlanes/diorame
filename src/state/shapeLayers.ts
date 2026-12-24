@@ -10,7 +10,7 @@ const cents = (v: number) => Math.round(v * 100) / 100;
 
 /**
  * Bottom first. The first goes onto the active layer if it is empty (and on top, or there is no other room), the rest
- * onto new layers over everything; the last one ends up active.
+ * onto new layers over everything; the last one ends up active. A hidden layer that takes some is shown.
  */
 export function addShapeLayers(state: AppState, action: Extract<Action, { type: 'ADD_SHAPE_LAYERS' }>): AppState {
 	const layers = action.payload.filter(shapes => shapes.length > 0);
@@ -21,7 +21,7 @@ export function addShapeLayers(state: AppState, action: Extract<Action, { type: 
 	const last = state.totalLayers + layers.length - (useActive ? 2 : 1);
 	const active = useActive && layers.length === 1 ? state.currentLayerIndex : last;
 	const t = Date.now();
-	let next = state;
+	let next = useActive ? { ...state, hiddenLayers: state.hiddenLayers.filter(i => i !== state.currentLayerIndex) } : state;
 	layers.forEach((shapes, i) => {
 		if (i > 0 || !useActive) next = addLayer({ ...next, currentLayerIndex: next.totalLayers - 1 });
 		// DRAW shows each layer under the active one 1.5 % smaller (DRAW_FOCAL_LENGTH), around the origin of the drawing: they

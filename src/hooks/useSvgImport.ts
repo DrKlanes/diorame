@@ -35,6 +35,8 @@ export function useSvgImport() {
 			most: roomFor(s0).layers,
 			oneLayer,
 		}).catch(() => ({ kind: 'read' as const }));
+		// A stroke begun meanwhile is finished first: picking the Move tool under it would lose it.
+		while (getState().isDrawing) await new Promise(r => setTimeout(r, 100));
 		const s = getState();
 		const free = Math.max(0, roomFor(s).layers);
 		const count = out.kind === 'tooMany' ? out.count : out.kind === 'ok' ? out.layers.length : 0;
