@@ -3,8 +3,8 @@
 Auditoría del 24 dic 2026 sobre la v3.38.0. Rama `guardado-seguro`, sin publicar. Todo lo que sigue se probó en Chromium de
 escritorio con dibujos del repo o fabricados.
 
-**En corto:** había nueve maneras de perder trabajo sin aviso que se podían arreglar sin preguntar, y están arregladas. Quedan
-seis que necesitan tu decisión. Las dos primeras pueden costar un dibujo entero.
+**En corto:** había trece maneras de perder trabajo sin aviso y están arregladas: nueve en la primera ronda y cuatro en la
+segunda, con tu decisión. Queda una confirmada que espera tu respuesta: los dibujos de más de 150 MB.
 
 ## Arreglado
 
@@ -25,39 +25,45 @@ Cada una tiene una prueba que falla en la v3.38.0 y ahora pasa. De más a menos 
 8. **Estrechar mucho la ventana justo tras un trazo.** El editor deja paso a la pantalla de móvil y el trazo no se guardaba.
 9. **Un punto suelto de pincel en Fluido.** Desaparecía al ampliar su capa más de un 6 % o al combinarla varias veces.
 
+Segunda ronda, lo que decidiste:
+
+10. **Dos pestañas a la vez.** Compartían una sola copia de seguridad: cada una pisaba la de la otra, guardar en una borraba la
+    de la otra y las fotos desaparecían. Ahora cada pestaña tiene la suya.
+    - Recargar recupera la de esa pestaña. La bienvenida ofrece la más reciente que dejó una pestaña cerrada; las demás esperan
+      a las visitas siguientes.
+    - Se guardan las diez últimas de pestañas cerradas. La undécima más antigua se borra.
+    - Si se llena el espacio, dejan sitio las más antiguas. La más reciente no se borra nunca; si aun así no cabe, sale el aviso
+      de siempre.
+    - La copia que ya tenga cada persona al actualizar se recupera igual, con sus fotos.
+11. **Descarga cancelada (iPad, Safari y Firefox).** La copia de seguridad se queda aunque la app diga «Proyecto guardado», y la
+    bienvenida la ofrece. No pregunta por ella y el dibujo siguiente no la pisa. Si hay algo sin guardar, eso va primero. De
+    estas se guardan tres.
+12. **Archivo de una versión más nueva de Diorame.** Se abre sin enlazarlo al original: «Guardar» pregunta dónde y el original
+    queda intacto. Desde ahí, todo como siempre. Los archivos antiguos no cambian.
+13. **Dibujo recuperado sin sus fotos.** Sale el aviso que ya existía al abrir un archivo así.
+
 En un commit aparte, lo que pediste de Mover: un trazo Uniforme y un punto suelto ya se ven moverse, escalar, estirar y girar. La
 última imagen del arrastre y la primera al soltar son la misma, a 0 px.
 
 ## Necesita tu decisión
 
-Ordenado por lo que puede costar. No hay nada construido.
+**Dibujos de más de 150 MB. Confirmado.** Con diez imágenes muy pesadas, el archivo salió de 183 MB. Diorame lo guarda, dice
+«Proyecto guardado» y, al abrirlo, contesta «Archivo demasiado grande. El tamaño máximo es 150 MB».
 
-1. **Descarga cancelada (iPad, Safari y Firefox).** Ahí guardar es descargar una copia, y la app no puede saber si la aceptaste.
-   Dice «Proyecto guardado» y borra la copia de seguridad: si cancelaste, al recargar no queda nada. *Propuesta:* no borrar
-   esa copia al descargar y seguir ofreciéndola en la bienvenida. No añade preguntas; a veces ofrecerá algo que ya tienes.
-2. **Dos pestañas a la vez.** Comparten una sola copia de seguridad. Se pierde exactamente esto:
-   - Gana la última que dibuja: si se cierran las dos, solo vuelve un dibujo.
-   - Guardar o descartar en una borra la copia de la otra, que no se rehace hasta su siguiente cambio.
-   - Una borra las fotos de la copia de la otra: el dibujo vuelve sin su foto y sin decirlo.
+- **En ordenador con Chrome o Edge** es lo peor: al guardar se borra la copia de seguridad, así que el único ejemplar es un
+  archivo que la app no abre. Donde se guarda descargando, la copia se queda.
+- **El archivo está entero.** Quitando solo ese tope en la prueba, abrió con sus diez imágenes en 1 a 3 segundos.
+- **Es raro.** Diez fotos de 2048 px suman entre 30 y 80 MB, y hasta unos 140 MB si son cuadradas y con mucho grano. Para
+  pasar hace falta además combinar capas y traer más fotos, o mucho vector.
 
-   *Propuesta más sencilla:* una copia por pestaña, y que la bienvenida ofrezca la más reciente de las que se quedaron sin
-   guardar. Sin avisos ni preguntas nuevas.
-3. **Archivo de una versión más nueva de Diorame.** Se abre como si nada y, al guardar, pisa el original y borra lo que esta
-   versión no entiende. Ya pasó con las imágenes de la v3.30. *Propuesta:* abrirlo sin enlazarlo al original, para que
-   «Guardar» pida dónde, con el diálogo de siempre. El original queda intacto.
-4. **Un toque de pincel en Fluido no se ve.** El punto está en el dibujo, pero Chrome y Edge de hoy no lo pintan; en Uniforme y
-   en Tinta sí. Es una línea del motor de pintado. *Ojo:* al arreglarlo reaparecerán puntos en dibujos que ya tienes, y sus
-   exportaciones cambiarán.
-5. **Dibujo recuperado sin sus fotos.** Al abrir un archivo así, la app lo avisa; al recuperar, no. *Propuesta:* usar ese mismo
-   aviso. Si eliges una copia por pestaña, casi no debería pasar.
-6. **Dibujos de más de 150 MB.** Se guardan, pero la app se niega a abrirlos. Leído en el código, sin reproducir.
-   *Propuesta:* quitar el tope al abrir en ordenador.
+*Propuesta, sin hacer:* en ordenador, subir el tope de abrir a 400 MB. Es un cambio pequeño, sin avisos nuevos. En tableta lo
+dejaría hasta probarlo en un iPad: un archivo así pide mucha memoria.
+
+**Apartado, para el encargo del núcleo:** un toque de pincel en Fluido no se ve. Sigue en `docs/ux-debt.md`.
 
 ## Sospechas, sin reproducir
 
 - El mismo archivo abierto en dos pestañas, o cambiado desde otro equipo por la nube: gana el último que guarda, sin aviso.
-- Un autoguardado en marcha justo al terminar de guardar podría dejar una copia vieja: ofrecería algo ya guardado, no perdería
-  nada.
 - Safari puede cerrar el almacén del navegador en segundo plano. Hay reintento y aviso; falta verlo en un aparato.
 - «?» recién abierta la app tenía el mismo fallo que el 4 de arriba. Pasa por el arreglo, pero no lo probé suelto.
 
@@ -67,7 +73,7 @@ Ordenado por lo que puede costar. No hay nada construido.
 - **Firefox.** Su manera de guardar, descargando, sí se probó, pero en Chromium.
 - **Un disco lleno, un permiso retirado y las ventanas de abrir y guardar del sistema, de verdad.** Se probaron con archivos
   simulados dentro del navegador, no en una carpeta tuya.
-- **Pasar de una versión publicada a la siguiente.** Está leído y tiene pruebas; no se ha hecho con dos versiones reales.
+- **Copia por pestaña en iPad y Safari.** Usa piezas del navegador que Safari tiene, pero no lo he visto funcionar ahí.
 - **.dior antiguos de cada época:** en el repo solo hay dos.
 
 ## Está bien
@@ -83,6 +89,7 @@ Ordenado por lo que puede costar. No hay nada construido.
 - Deshacer y rehacer alrededor de guardar, también con imágenes.
 - Exportar no cambia el dibujo, y lo que dibujas después sigue ahí.
 - El visor y los enlaces no sustituyen el dibujo abierto (leído en el código).
+- Actualizar de la v3.38.0 a esta, con las dos versiones de verdad y «Recargar» justo tras un trazo: vuelve entero.
 - «Nuevo» pregunta antes, y a mitad de sesión no se ofrece la escena de ejemplo.
 
 ## Comprobación
@@ -90,5 +97,6 @@ Ordenado por lo que puede costar. No hay nada construido.
 - Dibujar, Cine, Plana, combinar capas y miniaturas: 0 px de diferencia con la v3.38.0, salvo la vista previa de Mover.
 - PNG de Dibujar y de Plana, SVG y .dior de tres dibujos: idénticos byte a byte.
 - El formato .dior no cambia. `StrataCanvas.tsx` no se ha tocado. No hay preguntas ni avisos nuevos.
-- Pruebas: `e2e/keep.spec.ts`, `tests/openText.test.ts`, `tests/looseDot.test.ts`, `tests/moveTransformPreview.test.ts`,
-  `tests/pendingWork.test.ts` y `tests/isDirty.test.ts`.
+- Pruebas: `e2e/keep.spec.ts`, `e2e/tabs.spec.ts`, `tests/autosave.test.ts`, `tests/diorNewer.test.ts`,
+  `tests/openText.test.ts`, `tests/looseDot.test.ts`, `tests/moveTransformPreview.test.ts`, `tests/pendingWork.test.ts` y
+  `tests/isDirty.test.ts`.

@@ -1983,7 +1983,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.38.0)
 
-### Sin publicar · fix(guardar, abrir, recuperar): nueve maneras de perder trabajo sin aviso (24 dic 2026)
+### Sin publicar · fix(guardar, abrir, recuperar): trece maneras de perder trabajo sin aviso (24 dic 2026)
 
 Encargo de Moisés: qué puede hacerle perder un dibujo sin avisarle. Informe, lo que espera su decisión y lo que no se ha podido probar: `docs/guardado-seguro.md`. Rama `guardado-seguro`; quien publique pone la versión.
 
@@ -1992,10 +1992,15 @@ Encargo de Moisés: qué puede hacerle perder un dibujo sin avisarle. Informe, l
 - **Dibujo de la última vez:** nada lo sustituye mientras aún se está leyendo (`askAboutPendingWork` espera a la lectura).
 - **Abrir:** espera a que acabe el trazo en curso y mira si hay cambios en ese momento, no al elegir el archivo.
 - **Guardar:** un guardado en espera no escribe otra copia del mismo dibujo encima del archivo.
+- **Una copia de seguridad por pestaña** (`utils/autosave.ts`): cada una escribe, guarda y borra la suya; recargar devuelve la de esa pestaña y la bienvenida ofrece la más reciente de las cerradas (diez como mucho). Sin espacio, dejan sitio las más antiguas, nunca la más reciente. La de la v3.38.0 se queda donde estaba.
+- **Guardar descargando** (iPad, Safari, Firefox) no borra la copia: la descarga se puede cancelar y la app no lo sabe. Se ofrece sin preguntar por ella, y el dibujo siguiente no la pisa.
+- **Archivo de una versión más nueva** (`isFromNewerVersion`): se abre sin enlazar con el original; «Guardar» pregunta dónde.
+- **Recuperar un dibujo sin sus fotos** lo dice, con el aviso de abrir un archivo así.
+- **Más de 150 MB:** se guarda y no se vuelve a abrir. Confirmado, sin arreglar: decide Moisés.
 - **Punto suelto en Fluido:** ya no desaparece al ampliar o combinar capas (`enlargedSpine`).
 - **Mover:** la vista previa pinta la forma con el mismo cálculo que el gesto al soltar (`transformShape`): un trazo Uniforme y un punto suelto se ven moverse, y no hay salto al soltar. Cuesta menos que antes (2 000 trazos: 9,75 → 5,36 ms por fotograma).
 - **Comprobado** [VERIFICADO, Chromium, contra la v3.38.0 servida aparte]: `pixcheck`, `pixcheck2`, `__cinemaHash`, `__diorRenderHash`, `alphaleak`, `mergedrift` y `layercache` idénticos, salvo el caso de la vista previa de Mover; PNG, SVG y `.dior` de tres dibujos, byte a byte. El `.dior` no cambia. **Sin probar:** iPad, Safari, Firefox.
-- **Tests:** `e2e/keep.spec.ts`, `openText`, `looseDot` y `moveTransformPreview`, nuevos; `pendingWork`, `isDirty` y `dior.roundtrip`, ampliados.
+- **Tests:** `e2e/keep.spec.ts`, `e2e/tabs.spec.ts`, `autosave`, `diorNewer`, `openText`, `looseDot` y `moveTransformPreview`, nuevos; `pendingWork`, `isDirty` y `dior.roundtrip`, ampliados.
 - REFERENCE.md §8 y §10 sync: updated (en el commit de cada pieza y en el del informe).
 
 ### 3.38.0 · feat(capas): importar un SVG como dibujo editable (24 dic 2026)

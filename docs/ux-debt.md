@@ -11,14 +11,11 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## Guardar, abrir y recuperar (24 dic 2026): lo que queda
 
-Informe, con lo que se pierde en cada caso y la propuesta: `docs/guardado-seguro.md`. Todo decide Moisés.
+Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos: hechos en la rama `guardado-seguro`, sin publicar.
 
-- **Descarga cancelada (iPad, Safari, Firefox)** [VERIFICADO en Chromium con la vía de descarga]: «Proyecto guardado», el autoguardado se borra y al recargar no se ofrece nada. La app no puede saber si se aceptó.
-- **Dos pestañas:** sección «Un solo autoguardado», más abajo.
-- **Un `.dior` de una versión futura** (`formatVersion` mayor, campos que no conoce) [VERIFICADO]: abre sin decirlo, queda enlazado y «Guardar» pisa el original sin esos campos.
-- **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar.
-- **Un dibujo recuperado cuyas fotos ya no están** vuelve sin ellas y sin aviso; al abrir un archivo así sí lo hay (`toast.load.imagesLost*`).
-- **Más de 150 MB** (`GALLERY_MAX_BYTES`): se guarda, pero no se puede volver a abrir [leído en el código].
+- **Más de 150 MB** (`GALLERY_MAX_BYTES`, `useSaveLoad.handleLoadProject`) [VERIFICADO, Chromium, 183 MB]: se guarda con «Proyecto guardado» y no se vuelve a abrir; donde se escribe encima del archivo, la copia de seguridad se borra. Sin el tope abre entero (0,6 a 2,7 s, ~390 MB de memoria). Propuesta: 400 MB al abrir en ordenador; tableta, tras probarlo en iPad. **Decide Moisés.** Por lectura: por encima de ~512 MB falla el propio guardado, con su aviso (tope de texto de Chrome).
+- **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar. **Para el encargo del núcleo** (Moisés, 24 dic 2026).
+- **Copias de seguridad por pestaña** (`utils/autosave.ts`): sin probar en iPad ni Safari. Solo se ofrece una por visita; no hay una lista donde elegir.
 - **Sospechas y lo que no se ha probado** (iPad, Safari, Firefox): en el informe.
 
 ---
@@ -147,8 +144,7 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan, y en un dispositivo con sensor que sale `granted` (hasta v3.31.33 no se enviaba nunca); no se mide cuánto tiempo se mira ni si se usan los FX.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
 
-## Un solo autoguardado (v3.32.9): lo que queda
-- **Dos pestañas de Diorame comparten el autoguardado.** «Descartarlo» en la segunda (desde v3.32.11 pregunta antes) borra el de la primera, que no lo reescribe hasta el siguiente cambio (auditoría del 22 dic 2026, reproducido); guardar en una hace lo mismo. Además, cada una pisa el de la otra (al cerrar las dos solo vuelve un dibujo) y borra sus fotos, que faltan sin aviso al recuperar (reproducido el 24 dic 2026). Propuesta más sencilla: un autoguardado por pestaña y que la bienvenida ofrezca el más reciente sin guardar. Decisión de producto.
+## Trabajo sin guardar de la última vez (v3.32.9): lo que queda
 - **Sin probar en iPad:** el campo del nombre ya tiene el foco al guardar por primera vez; falta ver si el teclado de pantalla sale solo y si tapa los botones.
 
 ## Modo Diorama con separación a 0 y un solo dibujo (v3.32.7): lo que queda
@@ -378,7 +374,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **PSD (v3.30.9):** probado solo con PSD generados (ag-psd); sin probar con archivos reales de Photoshop, Procreate o Clip Studio ni en iPad [POR CONFIRMAR]. No se traen estilos de capa (sombras, trazos), máscaras vectoriales ni capas de ajuste: posible siguiente paso, aplicar las capas de ajuste a lo que tienen debajo dentro de su grupo. El modo de fusión de una capa de primer nivel no cruza a Diorame (salvo multiplicar, que es como Diorame ya posa las capas). Un PSD entra siempre en el dibujo abierto; si no caben sus capas, aviso (no abre un dibujo nuevo).
 - **Límite del `.dior` subido a 150 MB (v3.30.9):** abrir uno así en iPad, sin medir.
 - **Coste con la lente (v3.30.5):** seis imágenes de 2048 px con la lente al máximo, 73 ms por fotograma en Chrome sin GPU (tope de malla 12; con 24 eran 142). Con GPU sin medir: si en el PC de Moisés pasa de ~16 ms, siguientes pasos baratos: saltarse los triángulos fuera de pantalla, o bajar la malla mientras la cámara se mueve.
-- **Autoguardado con imágenes (v3.30.5):** cada imagen va con su propia clave y se escribe una vez; el registro clona como sin imágenes. Si se descarta el autoguardado (o se guarda el archivo), las claves de las imágenes quedan en IndexedDB hasta la siguiente escritura, que borra las que nadie usa.
+- **Autoguardado con imágenes (v3.30.5):** cada imagen va con su propia clave y se escribe una vez; el registro clona como sin imágenes. Se borran con la copia (`eraseCopy`).
 - **Apps antiguas** abren un `.dior` con imágenes y pintan cada una como un cuadrilátero de su color (el campo `images` se ignora). Si lo guardan, las imágenes se pierden; desde v3.30.2 la app nueva lo avisa al abrirlo. Afecta solo a una PWA sin actualizar.
 
 ## DoF con los bordes prolongados (v3.30.4): abierto
