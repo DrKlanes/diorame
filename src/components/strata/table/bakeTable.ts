@@ -3,10 +3,10 @@
 // fixed in 3D stands in its place like the rest.
 import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
-import { layerCanvas, layerIndexOf as indexOf } from '../viewer/layerCanvas';
+import { layerCanvas } from '../viewer/layerCanvas';
 import type { AppState } from '../../../types/strataTypes';
 import { plansOf } from './tablePlans';
-import { positionOf } from '../../../utils/layerDepth';
+import { layerIndexOf as indexOf, positionOf } from '../../../utils/layerDepth';
 
 /** x, y, w, h: the bitmap's place in the drawing (drawing units, y down). index: 0 = the back layer.
  *  position: where it stands in depth («Espacio», utils/layerDepth.ts), only while some layer is moved; absent = its index. */

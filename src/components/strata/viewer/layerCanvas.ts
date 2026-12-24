@@ -6,8 +6,6 @@ import { DRAW_FOCAL_LENGTH } from '../../../constants/renderConstants';
 import { createDrawSnapshotSession } from '../canvas/drawSnapshot';
 import type { AppState, Shape } from '../../../types/strataTypes';
 
-export const layerIndexOf = (z: number) => Math.round(Math.abs(z / BASE_DEPTH_STEP));
-
 /** `others`: the indices of the layers to hide. `at`: the region, in drawing units; `W` × `H`: the bitmap it fills. */
 export function layerCanvas(from: { state: AppState; shapesByZ: Map<number, Shape[]>; sortedZs: number[] }, z: number, others: readonly number[], at: { x: number; y: number; w: number }, W: number, H: number): HTMLCanvasElement {
 	const { state, shapesByZ, sortedZs } = from;

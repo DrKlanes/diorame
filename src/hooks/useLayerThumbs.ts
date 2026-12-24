@@ -5,6 +5,7 @@ import { getLayerBoundingBox } from '../components/strata/canvas/transformUtils'
 import { layerCanvas } from '../components/strata/viewer/layerCanvas';
 import { IMAGE_DECODED_EVENT } from '../utils/imageAssets';
 import { sheetRegion, sheetSize } from '../utils/espacioGeometry';
+import { layerIndexOf } from '../utils/layerDepth';
 import type { Shape } from '../types/strataTypes';
 
 // The pictures of the «Espacio» window: each layer painted alone by the app's own renderer (the route of «Capas (ZIP)»
@@ -47,7 +48,7 @@ export function useLayerThumbs(): LayerThumbs {
 	const layers = useMemo(() => {
 		const next: Shape[][] = Array.from({ length: totalLayers }, () => []);
 		for (const s of state.shapes) {
-			const i = Math.round(Math.abs(s.zIndex / BASE_DEPTH_STEP));
+			const i = layerIndexOf(s.zIndex);
 			if (i < totalLayers) next[i].push(s);
 		}
 		const kept = next.map((l, i) => (layersRef.current[i] && sameShapes(layersRef.current[i], l) ? layersRef.current[i] : l));

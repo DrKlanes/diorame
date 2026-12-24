@@ -5,10 +5,7 @@ import type { DrawnFrameOptics } from '../components/strata/canvas/renderContext
 import { takesDistanceGesture } from '../components/strata/canvas/cinemaDistance';
 import { createFramingGesture } from '../components/strata/canvas/cinemaGesture';
 import type { Framing, ScreenPoint } from '../components/strata/canvas/cinemaPan';
-
-// How far a point travels before it drags: a finger or a pen trembles on a tap, a mouse hardly does.
-const TOUCH_SLOP = 10;
-const MOUSE_SLOP = 4;
+import { DRAG_SLOP } from '../constants/renderConstants';
 
 /**
  * The canvas in a CINEMA preset: one finger, the Pencil or the mouse (left or middle button) drag the framing, and
@@ -64,7 +61,7 @@ export function useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFr
 			if (!touching) rect = canvas.getBoundingClientRect();
 			touching = e.touches.length > 0;
 			dropPointer();
-			gesture.set(Array.from(e.touches, at), TOUCH_SLOP);
+			gesture.set(Array.from(e.touches, at), DRAG_SLOP.touch);
 		};
 		const onTouchMove = (e: TouchEvent) => gesture.move(Array.from(e.touches, at));
 
@@ -75,7 +72,7 @@ export function useCinemaGesture({ canvasRef, state, stateRef, dispatch, drawnFr
 			pointerId = e.pointerId;
 			try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer is gone */ }
 			if (e.pointerType === 'mouse') setCursorOverride('cursor-grabbing');
-			gesture.set([at(e)], e.pointerType === 'mouse' ? MOUSE_SLOP : TOUCH_SLOP);
+			gesture.set([at(e)], e.pointerType === 'mouse' ? DRAG_SLOP.mouse : DRAG_SLOP.touch);
 		};
 		const onPointerMove = (e: PointerEvent) => {
 			if (e.pointerId === pointerId) gesture.move([at(e)]);

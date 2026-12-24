@@ -26,6 +26,12 @@ export const DOUBLE_CLICK_DELAY = 300;
  */
 export const DOUBLE_CLICK_MAX_DISTANCE = 40;
 
+/**
+ * How far (screen px) a pointer travels before it drags; less than this is still a tap. A finger and a Pencil never
+ * land and lift on the same pixel, a mouse nearly does. CINEMA's framing and the layers of «Espacio».
+ */
+export const DRAG_SLOP = { mouse: 4, touch: 10 };
+
 /** Minimum ms between render frames while drawing (~120 fps cap) */
 export const RENDER_THROTTLE_MS = 8;
 

@@ -1,8 +1,6 @@
 import type { AppState } from '../../../types/strataTypes';
-import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { clampDistance } from '../../../utils/cinemaLens';
-import { depthPositions, depthSpan, depthZ } from '../../../utils/layerDepth';
-import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
+import { framingOf, planeDepth } from './cinemaPan';
 import type { DrawnFrameOptics } from './renderContext';
 
 /**
@@ -28,18 +26,13 @@ export const takesDistanceGesture = (state: Pick<AppState, 'mode' | 'cinematicTy
 type DepthState = Pick<AppState, 'focalLength' | 'viewZoomOffset' | 'layerSpacingFactor' | 'pointOfInterest' | 'totalLayers' | 'camera' | 'layerPositions' | 'mode' | 'cinematicType' | 'isAnimationMode' | 'isAnimationFlatZ'>;
 
 /**
- * FL + dz of the plane the preset looks at, as renderLayerBody.ts projects it: its scale on screen is FL / this.
+ * FL + dz of the plane the preset looks at (cinemaPan.ts, `planeDepth`): its scale on screen is FL / this.
  * Camera and focal length are those of the frame on screen when there is one: the preset moves the first every frame
  * and Zoom sweeps the second, and the state knows neither.
  */
 export const viewDepth = (state: DepthState, optics: Pick<DrawnFrameOptics, 'camera' | 'focalLength'> | null): number => {
-	const focalLength = optics ? optics.focalLength : state.focalLength;
-	if (state.isAnimationMode && state.isAnimationFlatZ) return focalLength - state.viewZoomOffset;
-	const positions = depthPositions(state);
-	const poi = state.pointOfInterest;
-	const layerZ = poi ? depthZ(positions, poi.z) : ((depthSpan(positions, state.totalLayers) - 1) / 2) * -BASE_DEPTH_STEP;
-	const cameraZ = (optics ? optics.camera.z : state.camera.z) + state.viewZoomOffset;
-	return focalLength + layerZ * state.layerSpacingFactor * CINEMATIC_DEPTH_MULTIPLIER - cameraZ;
+	const { camera, focalLength } = optics ?? state;
+	return planeDepth(state, { frameCamera: camera, frameFocalLength: focalLength }, framingOf(state).z, state.viewZoomOffset);
 };
 
 // A camera on top of the plane (or past it) would make any gesture worth nothing: it counts as standing this far.

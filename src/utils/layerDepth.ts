@@ -38,6 +38,9 @@ export function indexAtPosition(positions: LayerPositions, position: number): nu
 	return i + (position - positions[i]) / (positions[i + 1] - positions[i]);
 }
 
+/** The index of the layer a zIndex belongs to. */
+export const layerIndexOf = (z: number): number => Math.round(Math.abs(z / BASE_DEPTH_STEP));
+
 /** A depth in layer space (index × −BASE_DEPTH_STEP, the unit of zIndex and of the point of interest) as the depth
  *  its position gives it, in the same unit. Without moved layers it is the same number, untouched. */
 export function depthZ(positions: LayerPositions, z: number): number {

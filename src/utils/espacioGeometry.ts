@@ -11,7 +11,7 @@ export const RAIL_STEP = { x: 12, y: 20 } as const;
 const STEP_LENGTH_2 = RAIL_STEP.x * RAIL_STEP.x + RAIL_STEP.y * RAIL_STEP.y;
 
 /** A sheet: its bottom left corner stands this far from its point of the rail. */
-export const SHEET_OFFSET = { x: 16, y: -4 } as const;
+const SHEET_OFFSET = { x: 16, y: -4 } as const;
 /** The slant of a sheet's top and bottom edges (CSS skewY). */
 export const SHEET_SKEW_DEG = -13;
 const SHEET_MAX = { w: 108, h: 96 } as const;
