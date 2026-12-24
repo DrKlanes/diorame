@@ -25,9 +25,8 @@ import { launchHub } from './utils/launchConsumer';
 import { dropPendingOpen } from './hooks/useOpenPrompt';
 import { useFileDrop } from './hooks/useFileDrop';
 import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
-import { isPictureFile } from './constants/imageImport';
+import { isPictureFile, isPsdFile } from './constants/imageImport';
 import { isSvgFile } from './constants/svgImport';
-import { isPsdFile } from './utils/psdImport';
 import { lostPictures } from './state/images';
 import { PendingWorkDialog } from './components/strata/modals/PendingWorkDialog';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
@@ -160,19 +159,18 @@ function AppContent() {
   // galería (que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).
   const dropRef = useRef({ exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen });
   dropRef.current = { exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen };
-  const { importPictures } = useImageImport();
+  const importPictures = useImageImport();
   useImageAssetsPrune();
   const fileDragging = useFileDrop(
     files => {
       // Pictures (several at once and PSD) and SVGs come in as layers of the open drawing; anything else is
       // opened as a project (the first file).
-      const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f) || isSvgFile(f));
-      if (pictures.length) {
+      if (files.some(f => isPictureFile(f) || isPsdFile(f) || isSvgFile(f))) {
         setViewerOpen(false); // they come in as layers, and that is seen in the editor
         openFromOutside(() => askAboutPendingWork(() => {
           discardPendingWork();
           if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-          void importPictures(pictures);
+          importPictures(files); // all of them: the ones it cannot bring in are told
         }));
         return;
       }

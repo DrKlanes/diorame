@@ -179,6 +179,10 @@ export function addLayer(state: AppState): AppState {
 	return { ...newState, history, historyIndex: index };
 }
 
+/** The active layer, shown if it was hidden: what is about to come into it is meant to be seen. */
+export const withActiveShown = (state: AppState): AppState =>
+	(state.hiddenLayers.includes(state.currentLayerIndex) ? { ...state, hiddenLayers: state.hiddenLayers.filter(i => i !== state.currentLayerIndex) } : state);
+
 export function setLayerSelected(state: AppState, action: Extract<Action, { type: 'SET_LAYER_SELECTED' }>): AppState {
 	// Pure view state: no pushHistory, no createSnapshot, no patchCurrentSnapshot.
 	// Deselecting is not an edit to the document — the geometry was already baked

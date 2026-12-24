@@ -5,6 +5,7 @@ import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useSaveLoad } from '../../hooks/useSaveLoad';
 import { useExportFlow } from '../../hooks/useExportFlow';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
+import { usePasteLayer } from '../../hooks/usePasteLayer';
 import { DiPill } from '../../design-system';
 import { TopBar } from './topbar/TopBar';
 import { BottomBar } from './bottombar/BottomBar';
@@ -77,6 +78,7 @@ export function ControlsV2() {
 	const exportFlow = useExportFlow();
 	const { handleExportRequest } = exportFlow;
 	useKeyboardShortcuts({ handleExportRequest, handleSaveProject, handleSaveProjectAs });
+	usePasteLayer();
 
 	// Side-effect 3: mode-change camera reset + first-view init
 	const prevModeRef = useRef(state.mode);
