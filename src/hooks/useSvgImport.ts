@@ -18,18 +18,22 @@ const LOST = ['gradients', 'transparency', 'effects', 'images', 'patterns', 'mas
 /**
  * An SVG into the open drawing, from the same doors as a picture (useImageImport): each main group a layer of Blobs, centred
  * in the view, in one undo step, with the Move tool picked. Everything or nothing. Answers whether it came in.
+ *
+ * With more groups than layers there are, the notice offers it whole on a single one (`oneLayer`), and then goes on with
+ * `after`: the files that came with it.
  */
 export function useSvgImport() {
 	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 
-	return useCallback(async (file: File): Promise<boolean> => {
+	return useCallback(async function importSvg(file: File, after?: () => void, oneLayer = false): Promise<boolean> {
 		const s0 = getState();
 		const wait = startCanvasWait({ title: 'viewport.svg.title', hint: 'viewport.svg.hint' });
 		const out = await readSvgFile(file, {
 			side: importSpot(s0).side,
 			budget: Math.max(ALWAYS_FITS, DRAWING_WEIGHT - weightOf(s0.shapes)),
 			most: roomFor(s0).layers,
+			oneLayer,
 		}).catch(() => ({ kind: 'read' as const }));
 		const s = getState();
 		const free = Math.max(0, roomFor(s).layers);
@@ -37,8 +41,13 @@ export function useSvgImport() {
 		if (out.kind !== 'ok' || count > free || s.isExporting) {
 			wait.end({ atOnce: true });
 			const long = { duration: 12000 };
-			if (count > MAX_LAYERS) toast.error(t('toast.svg.tooManyTitle', { count }), { description: t('toast.svg.tooManyDesc', { max: MAX_LAYERS }), ...long });
-			else if (count > free) toast.error(t('toast.svg.noRoomTitle', { count }), { description: t('toast.svg.noRoomDesc', { free }), ...long });
+			const offer = {
+				duration: 20000,
+				action: { label: t('toast.svg.oneLayer'), onClick: () => { void importSvg(file, undefined, true).then(ok => { if (ok) after?.(); }); } },
+			};
+			if (count && !free) toast.error(t('toast.image.layersFullTitle'), { description: t('toast.svg.layersFullDesc') });
+			else if (count > MAX_LAYERS) toast.error(t('toast.svg.tooManyTitle', { count }), { description: t('toast.svg.tooManyDesc', { max: MAX_LAYERS }), ...offer });
+			else if (count > free) toast.error(t('toast.svg.noRoomTitle', { count }), { description: t('toast.svg.noRoomDesc', { free }), ...offer });
 			else if (out.kind === 'tooHeavy') toast.error(t('toast.svg.tooHeavyTitle'), { description: t('toast.svg.tooHeavyDesc'), ...long });
 			else if (out.kind === 'empty' && out.lost.text) toast.error(t('toast.svg.onlyTextTitle'), { description: t('toast.svg.lostText'), ...long });
 			else if (out.kind === 'empty') toast.error(t('toast.svg.emptyTitle'), { description: t('toast.svg.emptyDesc') });

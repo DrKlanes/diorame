@@ -54,11 +54,19 @@ async function journey(file) {
 	const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'SVG' }).first();
 	await toast.waitFor({ timeout: 90_000 });
 	const ms = Date.now() - t0;
-	const said = (await toast.innerText()).replace(/\s*\n\s*/g, ' · ');
+	let said = (await toast.innerText()).replace(/\s*\n\s*/g, ' · ');
+	// More groups than layers: it is offered on a single one, and taken.
+	if (await button('En una capa').count()) {
+		await shot('aviso');
+		await button('En una capa').click();
+		const came = page.locator('[data-sonner-toast]').filter({ hasText: /import|demasiado/ }).filter({ hasNotText: /grupos|caben/ }).first();
+		await came.waitFor({ timeout: 90_000 });
+		said += ' → ' + (await came.innerText()).replace(/\s*\n\s*/g, ' · ');
+	}
 	await page.waitForTimeout(400);
 	await shot('dibujar');
 	const row = { file: path.basename(file).slice(0, 26), ms, layers: '', shapes: '', KB: '', undo: '', redo: '', outside: asked.length, errors: errors.length, said };
-	const saved = /import/.test(said) && !/^No |demasiado|grupos/.test(said) ? await save() : null;
+	const saved = /importad[oa]s? (como|del)/.test(said) ? await save() : null;
 	if (saved) {
 		const text = JSON.stringify(saved.shapes);
 		Object.assign(row, { layers: saved.totalLayers - 1, shapes: saved.shapes.length - 1, KB: Math.round(text.length / 1024) });

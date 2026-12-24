@@ -1,7 +1,7 @@
 // What Diorame makes of an SVG against what Chrome draws, pixel by pixel. For each file: how many shapes and points it
 // takes, how many pixels differ (edges fall half a pixel aside: a line) and how many of those form blocks (a shape
 // missing, misplaced or filled wrong: must be 0 but for what is told as lost). With --out, a sheet per file: Chrome |
-// Diorame | where they differ. The files are only read.
+// Diorame | where they differ. `--layers 1`: whole on a single layer, as the notice offers. The files are only read.
 //   node tools/svg-import/fidelity.mjs [--px 1600] [--side 650] [--layers 10] [--out dir] file.svg|dir…
 import fs from 'node:fs';
 import path from 'node:path';

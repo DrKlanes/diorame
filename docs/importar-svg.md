@@ -2,7 +2,7 @@
 
 Encargo de Moisés, 24 dic 2026: abrir o soltar un SVG y que entre como dibujo de Diorame, no como foto. Rama `importar-svg`, salida de `cine-fluido` (`721f90d9`, v3.37.1). Falta la prueba en el iPad.
 
-`main` ya lleva la v3.37.1 y un arreglo posterior de la focal (`879988d2`). No lo he traído a la rama; comprobado en una copia aparte que encajan sin conflictos, con los tipos y las 1.964 pruebas en verde.
+Al día con `main` (`879988d2`, v3.37.1 con el arreglo de la focal), traído a la rama a petición de Moisés, sin conflictos. De la misma tanda: Ctrl+E con más de 800 formas y la salida de «En una capa».
 
 ## En corto
 
@@ -10,7 +10,7 @@ Encargo de Moisés, 24 dic 2026: abrir o soltar un SVG y que entre como dibujo d
 - **Los huecos son huecos de verdad**, sin goma y sin grupos. No pueden borrar nada de lo que ya había en la capa.
 - El formato `.dior` no cambia. `StrataCanvas.tsx`, el motor de pintado y el autoguardado, sin tocar. Lo que ya dibujaste se ve, se guarda y se exporta igual.
 - **DMK.svg** entra en un cuarto de segundo: una capa, 865 formas, sin diferencias a la vista con el original.
-- **Una ilustración normal puede traer más de 10 grupos principales, y entonces no entra:** sale el aviso, como con un PSD. De tus archivos les pasa a dos (36 y 66 grupos).
+- **Con más de 10 grupos principales, el aviso ofrece traerlo entero en una sola capa,** con todo en su orden. Lo mismo si sus capas no caben en las que quedan libres. De tus archivos les pasa a dos (36 y 66 grupos), y entran los dos.
 - **No hay forma de cambiar el color de una sola forma de un toque**, ni en lo importado ni en lo dibujado: Diorame no tiene esa herramienta. Hoy se hace con «Pintar dentro» o con el degradado de la capa.
 
 ## Cómo entra
@@ -19,6 +19,7 @@ Encargo de Moisés, 24 dic 2026: abrir o soltar un SVG y que entre como dibujo d
 |---|---|
 | Grupo principal | Una capa. Un grupo que solo envuelve a otros, o que solo gira o mueve su contenido (así escribe Affinity), no cuenta |
 | Sin grupos | Todo en una capa |
+| Más grupos que capas | Aviso con el botón «En una capa»: entra entero en una, en el orden en que se pinta. Si por sus puntos no cabe ni así, no se ofrece: sale el aviso de demasiado detalle |
 | Formas sueltas entre grupos | En su sitio, en una capa propia; si no caben, con el grupo de debajo |
 | Relleno y trazo de una forma | Dos Blobs, el trazo encima, como contorno relleno |
 | Color | El del archivo, exacto. No se lleva a la paleta |
@@ -61,7 +62,7 @@ Medido antes de construir, con `tools/svg-import/limits.mjs`: Chromium con la GP
 - **De ahí el tope:** `puntos + 15 × formas ≤ 120.000` en el dibujo entero, unos 30 fotogramas por segundo en Cine con la CPU frenada ×4. A velocidad normal queda muy por encima.
 - Entre tandas la misma escena llega a variar un 15 o un 20 %: el tope es un orden de magnitud, no una frontera exacta.
 - **Lo que hace el importador con el tope:** cuenta lo que ya hay en el dibujo. Si no cabe, escribe las curvas con menos puntos mientras la diferencia no pase de un cuarto de punto. Si ni así cabe, avisa y no importa nada. Para un logo (12.000 de peso) siempre hay sitio.
-- **Comprobado con una ilustración real de 2.682 formas**, justo en el tope, en 6 capas y con la CPU frenada ×4: 60 fotogramas por segundo en Dibujar y 30 en Cine.
+- **Comprobado con una ilustración real de 2.682 formas**, justo en el tope y con la CPU frenada ×4. En una sola capa, como entra desde el aviso: 60 fotogramas por segundo en Dibujar y unos 39 en Cine. Repartida en 6 capas: 60 y 30.
 
 ## Archivos con los que se ha probado
 
@@ -78,10 +79,12 @@ Medido antes de construir, con `tools/svg-import/limits.mjs`: Chromium con la GP
 | `Texto.svg` y `Logo completo.svg` (Centinela) | Palabras vectorizadas | 1 capa, 26 y 27 formas |
 | `Colores.svg` (Centinela) | Palabras vectorizadas | 6 capas, 599 formas |
 | `kofi-symbol.svg` | Con máscara | 1 capa, 6 formas |
-| `source.svg` (cadaver_anima, 3,3 MB) | Ilustración pesada | 36 grupos: aviso, no entra |
-| `Diorame Icons.svg` | Con texto sin trazar | 66 grupos: aviso, no entra |
+| `source.svg` (cadaver_anima, 3,3 MB) | Ilustración pesada | 36 grupos: aviso y, con «En una capa», 1 capa, 2.682 formas |
+| `Diorame Icons.svg` | Con texto sin trazar | 66 grupos: aviso y, con «En una capa», 1 capa, 244 formas; avisa del texto y las transparencias |
 
-De `source.svg` hice una copia con sus 36 grupos reunidos en 6, para probar una ilustración pesada de verdad: 2.682 formas, 0,8 segundos en entrar y 2,1 MB de dibujo.
+Los dos, con el botón del aviso: deshacer y rehacer exactos y todo en su orden. Contra lo que pinta Chrome, `source.svg` se diferencia en 2 píxeles sueltos; `Diorame Icons.svg`, solo en el texto y las transparencias que el aviso dice que se pierden.
+
+De `source.svg` hice además una copia con sus 36 grupos reunidos en 6, para probarla también repartida en capas: 0,8 segundos en entrar y 2,1 MB de dibujo.
 
 **Fabricados por mí** (`tests/fixtures/svg/`), escritos a mano imitando cómo lo hace cada app: `illustrator`, `figma`, `affinity`, `inkscape`, `simbolos`, `trazos`, `reglas`, `texto-sin-trazar` y `hostil`. **No he tenido ningún archivo real de Affinity ni de Inkscape** [POR CONFIRMAR].
 
@@ -95,11 +98,13 @@ De `source.svg` hice una copia con sus 36 grupos reunidos en 6, para probar una 
 - **Recolorear:** Pintar dentro y Degradado. El cambio de paleta (Principal y Alt) solo cambia colores que ya sean de la paleta, y los de un SVG casi nunca lo son.
 - **Girar y voltear,** Espacio, Cine, Stop Motion, Diorama, Super Riso y modo oscuro, mirados en capturas.
 - **Exportar a SVG y volver a importar:** `DMK.svg` y `Txt horizontal.svg` van y vuelven sin un solo bloque distinto, con sus huecos y sin máscaras. Con varias capas hay una pega que ya existía: está en «Apuntado, sin tocar».
+- **«En una capa»:** con 12 grupos, y con 10 en un dibujo al que le quedaban 9 capas. El dibujo no cambia hasta pulsar el botón; después, una capa más, con los colores en su orden y un solo paso de deshacer. Si se sueltan varios SVG a la vez, los de detrás siguen.
+- **Ctrl+E y Ctrl+Mayús+E con más de 800 formas:** preguntan como el menú, también con la interfaz oculta, y el archivo es el mismo por los dos caminos.
 - **Archivo malicioso:** con código, imágenes, tipografías y estilos de fuera, enlaces en bucle y trampas de memoria. No ejecuta nada y no hace ni una petición a la red.
-- **Lo de siempre, idéntico,** contra la v3.37.1 en la escena de ejemplo: 47 de 47 comparaciones en Cine (lienzo, `.dior`, autoguardado, deshacer, PNG, Diorama), y el SVG exportado, byte a byte.
+- **Lo de siempre, idéntico,** contra `main` en la escena de ejemplo: 47 de 47 comparaciones en Cine (lienzo, `.dior`, autoguardado, deshacer, PNG, Diorama). El SVG y el SVG comprimido, byte a byte, desde el menú y, en un dibujo de 593 formas, también con el atajo.
 - **El archivo que usa el Super Riso Lab** (`dior-render.js`) crece 812 bytes por la acción nueva y pinta el dibujo de ejemplo igual, píxel a píxel.
 - **Peso:** archivo principal, 697 KB de 750. El lector, 111 KB, se carga solo al abrir un SVG y queda fuera de la copia sin conexión.
-- **Repositorio:** tipos y lint limpios, 1.963 pruebas en 110 archivos, guardias del build y 59 de 59 pruebas de uso.
+- **Repositorio:** tipos y lint limpios, 1.964 pruebas en 110 archivos, guardias del build y 62 de 62 pruebas de uso.
 
 **La dependencia nueva:** `clipper2-ts`, para restar y unir formas. Licencia Boost, tan permisiva como la MIT, sin dependencias, 70 KB y solo dentro del lector. `paper`, que ya estaba en la app, pesa el triple y falla con curvas que se cruzan muchas veces.
 
@@ -123,12 +128,12 @@ Esta rama no está publicada, así que toca cuando se publique.
 5. Super Riso sobre lo importado, en sus tres técnicas.
 6. Un toque con dos dedos quita la importación entera.
 7. Suelta un SVG desde Archivos en pantalla dividida.
+8. Importa uno con más de 10 grupos (`source.svg`) y toca «En una capa» en el aviso: entra entero y se mueve con fluidez.
 
 ## Apuntado, sin tocar
 
-Las dos primeras ya pasaban. Están en `docs/ux-debt.md`.
+La primera ya pasaba. Están en `docs/ux-debt.md`.
 
-- **El SVG exportado no cuadra las capas como se ven.** Dibujar encoge un 1,5 % cada capa que queda detrás y el SVG no lo tiene en cuenta. Medido en la v3.37.1: dos líneas a 111 puntos en pantalla, con cinco capas por medio, salen a 148 en el archivo. Con una capa no pasa. Arreglarlo cambia cómo exportan tus dibujos de ahora, y por eso no lo he hecho.
-- **Ctrl+E no hace nada con más de 800 formas.** El aviso de «Escena compleja» solo sale desde el menú Exportar. DMK.svg ya pasa de ahí: expórtalo desde el menú.
+- **El SVG exportado no cuadra las capas como se ven.** Dibujar encoge un 1,5 % cada capa que queda detrás y el SVG no lo tiene en cuenta. Medido en la v3.37.1: dos líneas a 111 puntos en pantalla, con cinco capas por medio, salen a 148 en el archivo. Con una capa no pasa. Arreglarlo cambia cómo exportan tus dibujos de ahora: va en un encargo aparte.
 - **Cambiar el color de una forma con un toque** sería el complemento natural de esto.
-- **Más de 10 grupos:** se podría ofrecer juntarlos, en vez de rechazarlos.
+- **En una sola capa no hay profundidad** entre los grupos en Cine. Se podría ofrecer también repartirlos en 10.

@@ -19,7 +19,7 @@ export async function compare(text: string, long: number, side: number, most: nu
 	const win = reader.window();
 	const { items, scale } = readToSize(reader, side);
 	const t0 = performance.now();
-	const out = readSvg(text, { side, budget: DRAWING_WEIGHT, most });
+	const out = readSvg(text, { side, budget: DRAWING_WEIGHT, most, oneLayer: most === 1 });
 	const ms = Math.round(performance.now() - t0);
 	if (out.kind !== 'ok' || !win) return { kind: out.kind, count: 'count' in out ? out.count : undefined, lost: 'lost' in out ? out.lost : undefined, ms };
 	const view = win.box, px = long / Math.max(view.w, view.h);

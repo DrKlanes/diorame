@@ -6,12 +6,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DRAWING_WEIGHT, SHAPE_WEIGHT } from '../src/constants/svgImport';
 import { openSvg } from '../src/utils/svgRead/svgOpen';
-import { readSvg, type SvgBlob, type SvgOutcome } from '../src/utils/svgRead';
+import { readSvg, type SvgBlob, type SvgOptions, type SvgOutcome } from '../src/utils/svgRead';
 
 const SIDE = 600;
 const options = { side: SIDE, budget: DRAWING_WEIGHT, most: 10 };
 const fixture = (name: string) => fs.readFileSync(path.join(__dirname, 'fixtures', 'svg', name + '.svg'), 'utf8');
-const read = (text: string, over: Partial<typeof options> = {}) => readSvg(text, { ...options, ...over });
+const read = (text: string, over: Partial<SvgOptions> = {}) => readSvg(text, { ...options, ...over });
 const ok = (out: SvgOutcome) => { if (out.kind !== 'ok') throw new Error('not read: ' + out.kind); return out; };
 const svg = (inner: string, attrs = 'viewBox="0 0 100 100"') => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ${attrs}>${inner}</svg>`;
 
@@ -126,6 +126,14 @@ describe('svg · the layers', () => {
 	it('more groups than layers: nothing comes in, and it says how many there are', () => {
 		const many = Array.from({ length: 12 }, (_, i) => `<g>${box(i * 6)}</g>`).join('');
 		expect(read(svg(many))).toEqual({ kind: 'tooMany', count: 12 });
+		// Asked for on one layer, it comes in whole, painted in the same order.
+		const colours = Array.from({ length: 12 }, (_, i) => `#0000${(i * 20).toString(16).padStart(2, '0')}`);
+		const one = ok(read(svg(colours.map((c, i) => `<g><g fill="${c}">${box(i * 6)}</g>${i === 5 ? '' : box(i * 6)}</g>`).join('')), { oneLayer: true }));
+		expect(one.layers).toHaveLength(1);
+		expect(one.layers[0].map(b => b.color)).toEqual(colours.flatMap((c, i) => (i === 5 ? [c] : [c, '#000000'])));
+		// Not offered when it does not fit there either: that is told as too much detail.
+		expect(read(svg(many), { budget: 100 })).toEqual({ kind: 'tooHeavy' });
+		expect(read(svg(many), { budget: 100, oneLayer: true })).toEqual({ kind: 'tooHeavy' });
 		// The three layers of the app it was made with, full of groups, are still three.
 		expect(layers(`<g>${many}</g><g>${box(0)}</g><g>${box(9)}</g>`)).toEqual([12, 1, 1]);
 	});

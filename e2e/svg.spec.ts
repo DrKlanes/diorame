@@ -124,6 +124,41 @@ test('what cannot come in is told, and the drawing stays as it was', async ({ ap
 	expect(app.errors).toEqual([]);
 });
 
+const blues = (n: number) => Array.from({ length: n }, (_, i) => `#0000${(i * 20).toString(16).padStart(2, '0')}`);
+const groups = (n: number) => svg(blues(n).map((c, i) => `<g><rect x="${i * 8}" width="6" height="50" fill="${c}"/></g>`).join(''));
+
+test('more groups than layers: the notice brings it in whole on a single one, in its order and in one step', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([120, 200], [220, 260]);
+	const before = await app.save('una capa');
+	await app.canvasInReach();
+	// Over the ten of Diorame, and within ten but not in the nine this drawing has left.
+	for (const [n, title] of [[12, 'El SVG tiene 12 grupos principales'], [10, 'No caben las 10 capas del SVG']] as const) {
+		await importSvg(app, groups(n));
+		await toast(app, title);
+		expect((await app.save()).shapes).toEqual(before.shapes);
+		await app.page.locator('[data-sonner-toast]').filter({ hasText: title }).getByRole('button', { name: 'En una capa', exact: true }).click();
+		await expect.poll(async () => (await app.save()).totalLayers).toBe(before.totalLayers + 1);
+		const came = (await app.save()).shapes.slice(before.shapes.length) as unknown as { color: string; zIndex: number }[];
+		expect(came.map(s => s.color)).toEqual(blues(n));
+		expect(new Set(came.map(s => s.zIndex)).size).toBe(1);
+		await app.page.keyboard.press('Control+z');
+		expect((await app.save()).shapes).toEqual(before.shapes);
+	}
+	expect(app.errors).toEqual([]);
+});
+
+test('several files at once: the ones behind follow when the first comes in on one layer', async ({ app }) => {
+	await app.startDrawing();
+	const chooser = app.page.waitForEvent('filechooser');
+	await app.button('Importar imagen o SVG').click();
+	await (await chooser).setFiles([{ ...groups(12), name: '1.svg' }, { ...groups(2), name: '2.svg' }]);
+	await app.button('En una capa').click();
+	await toast(app, '2 capas importadas del SVG');
+	expect((await app.save('varios')).totalLayers).toBe(3);
+	expect(app.errors).toEqual([]);
+});
+
 test('nothing inside the file runs, and nothing it names is asked for', async ({ app }) => {
 	const outside: string[] = [];
 	app.page.on('request', r => { if (/127\.0\.0\.1:9|malo|secreto/.test(r.url())) outside.push(r.url()); });

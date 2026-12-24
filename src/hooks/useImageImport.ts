@@ -117,8 +117,12 @@ export function useImageImport() {
 				toast.error(t('toast.image.layersFullTitle'), { description: t('toast.svg.layersFullDesc') });
 				return;
 			}
-			// Each one on its own, up to the first that does not come in.
-			for (const file of byFileNumber(svgs)) if (!await importSvg(file)) return;
+			// Each one on its own, up to the first that does not come in; if its notice then brings it in, the rest follow.
+			const queue = byFileNumber(svgs);
+			const from = async (i: number): Promise<void> => {
+				for (; i < queue.length; i++) if (!await importSvg(queue[i], () => { void from(i + 1); })) return;
+			};
+			await from(0);
 			return;
 		}
 		if (room.images <= 0) {

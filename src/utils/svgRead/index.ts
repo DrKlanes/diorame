@@ -14,6 +14,7 @@ export type { SvgLost } from './walk';
 export type SvgBlob = { color: string; kin: number; xy: Float64Array };
 export type SvgOutcome =
 	| { kind: 'ok'; layers: SvgBlob[][]; lost: SvgLost }
+	/** More layers than `most`; it does fit whole on one (`oneLayer`). */
 	| { kind: 'tooMany'; count: number }
 	| { kind: 'tooHeavy' }
 	| { kind: 'empty'; lost: SvgLost }
@@ -26,6 +27,8 @@ export type SvgOptions = {
 	budget: number;
 	/** Layers free in the drawing. */
 	most: number;
+	/** Everything on one layer, whatever its groups. */
+	oneLayer?: boolean;
 };
 
 /** How far the soft curve may stray from the outline, finest first: the last one is still under a pixel on screen. */
@@ -59,15 +62,17 @@ function blobsOf(piece: Piece, tol: number, scale: number, cx: number, cy: numbe
 	return xy;
 }
 
-export function readSvg(text: string, { side, budget, most }: SvgOptions): SvgOutcome {
+export function readSvg(text: string, { side, budget, most, oneLayer }: SvgOptions): SvgOutcome {
 	try {
 		const root = parseXml(text);
 		if (root.name !== 'svg') return { kind: 'read' };
 		const reader = new Reader(root);
 		const { items, scale } = readToSize(reader, side);
 		if (!items.length) return { kind: 'empty', lost: reader.lost };
-		const groups = intoLayers(items, reader.thin, most);
-		if (groups.length > most) return { kind: 'tooMany', count: groups.length };
+		const split = oneLayer ? [items] : intoLayers(items, reader.thin, most);
+		const tooMany = split.length > most && !oneLayer;
+		// `items` go in the order they are painted. Weighed as one layer, so that it is offered only if it fits.
+		const groups = tooMany ? [items] : split;
 		const pieces = items.reduce((n, i) => n + i.pieces.length, 0);
 		// Not even with a handful of points each.
 		if (pieces * (SHAPE_WEIGHT + 6) > budget * 1.5) return { kind: 'tooHeavy' };
@@ -88,7 +93,7 @@ export function readSvg(text: string, { side, budget, most }: SvgOptions): SvgOu
 				if (blobs.length) layers.push(blobs);
 			}
 			if (!layers.length) return { kind: 'empty', lost: reader.lost };
-			if (weight <= budget) return { kind: 'ok', layers, lost: reader.lost };
+			if (weight <= budget) return tooMany ? { kind: 'tooMany', count: split.length } : { kind: 'ok', layers, lost: reader.lost };
 		}
 		return { kind: 'tooHeavy' };
 	} catch (e) {
