@@ -26,11 +26,9 @@ import { recordRecent, recentsAvailable } from '../utils/galleryRecents';
 import { GALLERY_MAX_BYTES } from '../utils/diorThumbCore';
 
 export function useSaveLoad() {
-	const { state, dispatch, getState } = useStrata();
+	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	const fileInputRef = useRef<HTMLInputElement>(null);
-	const stateRef = useRef(state);
-	stateRef.current = state;
 
 	// Writes the file. Chromium desktop: over the file this drawing is linked to ("Guardar" with the name it was
 	// linked with), or a new one chosen in the save dialog ("Guardar como…", first save, or "Guardar" after a
@@ -205,7 +203,8 @@ export function useSaveLoad() {
 			}
 			const apply = () => applyProject(res.json, res.total, res.readable, handle, onLoaded, file);
 			if (getPendingWork()) { load.done({ atOnce: true }); askAboutPendingWork(apply); return; }
-			if (stateRef.current.isDirty) { load.done({ atOnce: true }); askBeforeOpening(apply); return; }
+			// Asked of the drawing as it is now: the card pressed in the welcome is gone since, and it remembered the one of then.
+			if (getState().isDirty) { load.done({ atOnce: true }); askBeforeOpening(apply); return; }
 			apply();
 			// The wait leaves once the drawing has been painted.
 			requestAnimationFrame(() => requestAnimationFrame(() => load.done()));
@@ -214,7 +213,7 @@ export function useSaveLoad() {
 			console.error('[load] could not open the project:', err);
 		});
 		if (fileInputRef.current) fileInputRef.current.value = '';
-	}, [t, applyProject]);
+	}, [t, applyProject, getState]);
 
 	// Answers from SaveDialogsV2. "Save first" waits for the write to succeed (performSave runs `afterSave`).
 	const confirmOpenAnyway = useCallback(() => {

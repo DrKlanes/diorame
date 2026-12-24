@@ -106,3 +106,30 @@ test('clicking elsewhere while typing leaves the text where it was', async ({ ap
 	await app.button('Listo').click();
 	expect(texts(await app.save('textos'))).toEqual(['Uno', 'Dos']);
 });
+
+/** The reading of a .dior takes `ms`, as with a heavy one. */
+const slowToRead = (app: App, ms: number) => app.page.route(/diorLoad\.worker/, async route => {
+	await new Promise(resolve => { setTimeout(resolve, ms); });
+	await route.continue();
+});
+const unsavedChanges = (app: App) => app.page.getByText('Cambios sin guardar');
+
+// The welcome steps aside for a slow file, and the card pressed in it remembered the drawing as it was then.
+test('a change made while a recent file opens is asked about', async ({ app, page }) => {
+	await page.addInitScript(() => {
+		const file = async (name: string) => (await navigator.storage.getDirectory()).getFileHandle(name, { create: true });
+		Object.assign(window, { showSaveFilePicker: (o: { suggestedName: string }) => file(o.suggestedName), showOpenFilePicker: async () => [] });
+	});
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await page.keyboard.press('Control+s');
+	await app.nameIt('uno');
+	await expect(page.getByText('Proyecto guardado')).toBeVisible();
+
+	await slowToRead(app, 3000);
+	await page.keyboard.press('Shift+?');
+	await page.getByRole('dialog').getByRole('button', { name: /^uno/ }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.keyboard.press(']'); // a new layer
+	await expect(unsavedChanges(app)).toBeVisible({ timeout: 10_000 });
+});
