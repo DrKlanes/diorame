@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useStrataLive } from './StrataContext';
 import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
+import { useCanvasTextures } from '../../hooks/useCanvasTextures';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useCinemaGesture } from '../../hooks/useCinemaGesture';
 import { useSpacePan } from '../../hooks/useSpacePan';
@@ -16,7 +17,6 @@ import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from
 import { createParticles } from './canvas/renderParticles';
 import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
 import { Point, GestureState } from '../../types/strataTypes';
-import paperTexture from '../../assets/texture-paper.webp';
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
 import { takesDistanceGesture } from './canvas/cinemaDistance';
@@ -24,7 +24,6 @@ import type { Framing } from './canvas/cinemaPan';
 import { toast } from 'sonner';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
 import { GizmoButtons } from './viewport/GizmoButtons';
-import { generateRisoGrain } from './canvas/postProcessing';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
 import { exportAsPNG, exportAsMP4 } from './canvas/exportHandlers';
 import { exportAsTimelapse, exportAsCinemaVideo, exportAsSVG, renderAnimationFrames, exportAsPNGSequence, exportAsGIF } from './canvas/exportLazy';
@@ -39,7 +38,6 @@ import { getAnimationFrames } from '../../utils/animationFrames';
 import type { DrawnFrameOptics, RenderContext, TransformRefState } from './canvas/renderContext';
 import { renderFrame } from './canvas/renderPipeline';
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
-import { useGrungeTexture } from '../../hooks/useGrungeTexture';
 import { whenGrungeReady } from './canvas/grungeTexture';
 import { useFormatGate } from '../../hooks/useFormatGate';
 import { createGateBackdrop, GATE_VEIL } from './canvas/gateBackdrop';
@@ -106,10 +104,6 @@ export const StrataCanvas = () => {
 	const cameraRef = useRef({ x: 0, y: 0, z: 0, rotation: 0 });
 	// Storytelling rack-focus: tour's current (fractional) layer for DoF lock to follow. null otherwise.
 	const storyFocusRef = useRef<number | null>(null);
-
-	const paperImgRef = useRef<HTMLImageElement | null>(null);
-	const risoGrainRef = useRef<HTMLCanvasElement | null>(null);
-	const grungeImgRef = useRef<HTMLImageElement | null>(null);
 
 	// Shared Canvas Buffers (Reused to avoid GC thrashing)
 	const offscreenCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -293,27 +287,7 @@ export const StrataCanvas = () => {
 
 	const scene = useSceneIndex(state);
 
-	// Fonts now self-hosted via @fontsource (imported in src/fonts.ts); no CDN <link> needed.
-
-	useEffect(() => {
-		const img = new Image();
-		img.src = paperTexture;
-		img.onload = () => { paperImgRef.current = img; };
-	}, []);
-
-	useEffect(() => {
-		const generate = () => {
-			const w = containerRef.current?.clientWidth || window.innerWidth;
-			const h = containerRef.current?.clientHeight || window.innerHeight;
-			if (w > 0 && h > 0) risoGrainRef.current = generateRisoGrain(w, h);
-		};
-		generate();
-		const observer = new ResizeObserver(generate);
-		if (containerRef.current) observer.observe(containerRef.current);
-		return () => observer.disconnect();
-	}, []);
-
-	const grungeMissedByExport = useGrungeTexture(state, grungeImgRef);
+	const { grungeMissedByExport, ...textures } = useCanvasTextures(containerRef, state);
 
 	const getActiveZ = (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP;
 
@@ -324,9 +298,9 @@ export const StrataCanvas = () => {
 		camera: { ...cameraRef.current },
 		w: containerRef.current?.clientWidth ?? canvas.width,
 		h: containerRef.current?.clientHeight ?? canvas.height,
-		paperImg: paperImgRef.current,
-		risoGrain: risoGrainRef.current,
-		grungeImg: grungeImgRef.current,
+		paperImg: textures.paperImgRef.current,
+		risoGrain: textures.risoGrainRef.current,
+		grungeImg: textures.grungeImgRef.current,
 		noiseCanvas: noiseCanvasRef.current,
 		shapePattern: shapePatternRef.current,
 		getActiveZ,
@@ -627,9 +601,9 @@ export const StrataCanvas = () => {
 			pixelCanvasRef,
 			tempCanvasRef,
 			noiseCanvasRef,
-			paperImg: paperImgRef.current,
-			risoGrain: risoGrainRef.current,
-			grungeImg: grungeImgRef.current,
+			paperImg: textures.paperImgRef.current,
+			risoGrain: textures.risoGrainRef.current,
+			grungeImg: textures.grungeImgRef.current,
 			particles: particlesRef.current,
 			flipButtonsEl: gizmoButtonsRef.current,
 			w: containerRef.current?.clientWidth ?? 0,
