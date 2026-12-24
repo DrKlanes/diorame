@@ -69,13 +69,36 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 	return { page, log, tick, act, look, say: (what, value) => log.push([what, value]), close: () => context.close() };
 }
 
-/** Effects with a picture (Grunge, 13 MB) or shaders that arrive in their own time when first asked for: ms to wait. */
-const LATE = { riso: 2500, grunge: 2500, pixelArt: 500, superRiso: 4000 };
+/** Effects with a picture of their own (Grunge, 13 MB) or shaders: they arrive in their own time when first asked for. */
+const LATE = ['riso', 'grunge', 'pixelArt', 'superRiso'];
+/** Asks for the late effects of a list and stays until each is seen, on a view that stands still. Then the clock goes on from the same instant for everybody. */
+async function warmUp(app, list) {
+	const { page, act, tick } = app;
+	const names = LATE.filter(fx => list.some(([, actions]) => actions.some(a => a.type === 'TOGGLE_FX' && a.payload === fx)));
+	if (!names.length) return;
+	const speed = await page.evaluate(() => window.__core.state.cinematicSpeed);
+	await act({ type: 'SET_CINEMATIC_TYPE', payload: 'flat' }, { type: 'SET_CINEMATIC_SPEED', payload: 0 });
+	await tick(100);
+	for (const fx of names) {
+		const plain = await page.evaluate(() => window.__core.picture());
+		await act({ type: 'TOGGLE_FX', payload: fx });
+		for (const t0 = Date.now(); ;) {
+			await tick(32);
+			await page.waitForTimeout(60);
+			if (await page.evaluate(p => window.__core.pending() === 0 && window.__core.picture() !== p, plain)) break;
+			if (Date.now() - t0 > 60_000) throw new Error(`${fx} never came`);
+		}
+		await act({ type: 'TOGGLE_FX', payload: fx });
+		await tick(100);
+	}
+	await act({ type: 'SET_CINEMATIC_SPEED', payload: speed });
+	await page.clock.pauseAt(START + 900_000);
+}
 
 async function states(app, list) {
+	await warmUp(app, list);
 	for (const [name, actions, looks = [48]] of list) {
 		if (actions.length) await app.act(...actions);
-		await app.page.waitForTimeout(Math.max(0, ...actions.map(a => (a.type === 'TOGGLE_FX' && LATE[a.payload]) || 0)));
 		for (const [i, ms] of looks.entries()) { await app.tick(ms); await app.look(`${name}${looks.length > 1 ? ` · ${i + 1}` : ''}`); }
 	}
 }

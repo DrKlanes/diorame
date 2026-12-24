@@ -23,6 +23,16 @@
 	// React hands its work over through a message channel: a few turns and it is done.
 	const turn = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 	const settle = async () => { for (let i = 0; i < 4; i++) await turn(); };
+	// Pictures asked for and not here yet.
+	let waiting = 0;
+	const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+	Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(url) {
+		waiting++;
+		const here = () => { waiting--; this.removeEventListener('load', here); this.removeEventListener('error', here); };
+		this.addEventListener('load', here);
+		this.addEventListener('error', here);
+		src.set.call(this, url);
+	} });
 	const n = v => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v;
 
 	const at = (x, y) => { const r = canvas().getBoundingClientRect(); return [r.left + r.width / 2 + x, r.top + r.height / 2 + y]; };
@@ -53,6 +63,6 @@
 				s.pointOfInterest ? [s.pointOfInterest.x, s.pointOfInterest.y, s.pointOfInterest.z].map(n).join() : '-', s.orbitView ? Object.values(s.orbitView).map(n).join() : '-', s.isDrawing ? 'drawing' : '', s.isDirty ? 'dirty' : '', s.textSession.isActive ? 'typing' : '', canvas().style.cursor].join(' ');
 		},
 		drawing: () => { const { shapes, history, historyIndex, layerBrushSettings, totalLayers } = live().state; return text(JSON.stringify([shapes, history.length, historyIndex, layerBrushSettings, totalLayers])); },
-		picture: () => picture(canvas()), sum, text, settle, canvas, read,
+		picture: () => picture(canvas()), pending: () => waiting, sum, text, settle, canvas, read,
 	};
 })();
