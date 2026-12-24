@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 200">
+  <style><![CDATA[
+    /* selectores en cascada */
+    #flor > .petalo { fill: #ff595e }
+    g.fria .petalo { fill: #1982c4 !important }
+    circle[r="6"] { fill: #ffca3a }
+    @media print { circle { fill: black } }
+    .petalo:hover { fill: lime }
+  ]]></style>
+  <defs>
+    <symbol id="flor" viewBox="0 0 40 40">
+      <ellipse class="petalo" cx="20" cy="9" rx="6" ry="9"/>
+      <ellipse class="petalo" cx="20" cy="31" rx="6" ry="9"/>
+      <ellipse class="petalo" cx="9" cy="20" rx="9" ry="6"/>
+      <ellipse class="petalo" cx="31" cy="20" rx="9" ry="6"/>
+      <circle cx="20" cy="20" r="6"/>
+    </symbol>
+    <g id="par"><use href="#flor" x="0" y="0" width="60" height="60"/><use href="#flor" x="70" y="0" width="60" height="60"/></g>
+  </defs>
+  <use xlink:href="#par" transform="translate(10 10)"/>
+  <g class="fria" transform="translate(160 20) skewX(-15)"><use href="#flor" width="120" height="120"/></g>
+  <svg x="280" y="100" width="100" height="80" viewBox="0 0 10 10" preserveAspectRatio="xMinYMax meet"><path d="M0 10a5 5 0 1110 0z" fill="#8ac926"/><rect x="2" y="7" width="20" height="2" fill="#6a4c93"/></svg>
+  <g style="color:#6a4c93;transform:rotate(-20deg)"><path d="M10 150q30-40 60 0t60 0T190 150v20H10z" fill="currentColor"/></g>
+</svg>

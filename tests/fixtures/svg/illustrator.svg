@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hecho a mano con la forma de escribir de Adobe Illustrator («SVG 1.1», CSS interno, conservar edición). -->
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [
+	<!ENTITY ns_extend "http://ns.adobe.com/Extensibility/1.0/">
+	<!ENTITY ns_ai "http://ns.adobe.com/AdobeIllustrator/10.0/">
+	<!ENTITY ns_svg "http://www.w3.org/2000/svg">
+	<!ENTITY ns_xlink "http://www.w3.org/1999/xlink">
+]>
+<svg version="1.1" xmlns:x="&ns_extend;" xmlns:i="&ns_ai;" xmlns="&ns_svg;" xmlns:xlink="&ns_xlink;" x="0px" y="0px"
+	 viewBox="0 0 400 240" style="enable-background:new 0 0 400 240;" xml:space="preserve">
+<style type="text/css">
+	.st0{fill:#1D3557;}
+	.st1{fill:#E63946;}
+	.st2{fill:none;stroke:#F1A208;stroke-width:8;stroke-linecap:round;stroke-miterlimit:10;}
+	.st3{fill-rule:evenodd;clip-rule:evenodd;fill:#457B9D;}
+	.st4{clip-path:url(#SVGID_2_);fill:#A8DADC;}
+	.st5{clip-path:url(#SVGID_2_);fill:#2A9D8F;}
+</style>
+<switch>
+	<foreignObject requiredExtensions="&ns_ai;" x="0" y="0" width="1" height="1">
+		<i:aipgfRef xlink:href="#adobe_illustrator_pgf"/>
+	</foreignObject>
+	<g i:extraneous="self">
+		<g id="Fondo">
+			<rect x="10" y="10" class="st0" width="380" height="220"/>
+		</g>
+		<g id="Letras">
+			<!-- Una O (hueco al revés) y una A con el hueco en el mismo sentido y evenodd -->
+			<path class="st1" d="M80,50c-27.6,0-50,31.3-50,70s22.4,70,50,70s50-31.3,50-70S107.6,50,80,50z M80,160c-11,0-20-17.9-20-40
+				s9-40,20-40s20,17.9,20,40S91,160,80,160z"/>
+			<path class="st3" d="M190,50l-45,140h30l8-28h34l8,28h30L210,50H190z M200,90l12,48h-24L200,90z"/>
+		</g>
+		<g id="Recorte">
+			<g>
+				<defs>
+					<circle id="SVGID_1_" cx="320" cy="120" r="50"/>
+				</defs>
+				<clipPath id="SVGID_2_">
+					<use xlink:href="#SVGID_1_"  style="overflow:visible;"/>
+				</clipPath>
+				<rect x="260" y="60" class="st4" width="120" height="60"/>
+				<polygon class="st5" points="260,120 380,120 380,190 300,190 "/>
+			</g>
+			<path class="st2" d="M270,205c20-15,40,15,60,0s30-10,40-5"/>
+		</g>
+	</g>
+</switch>
+<i:pgf  id="adobe_illustrator_pgf">
+	eJzsvWmP4 datos propios de Illustrator
+</i:pgf>
+</svg>

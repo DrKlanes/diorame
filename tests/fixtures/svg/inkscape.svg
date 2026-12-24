@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) · hecho a mano con su forma de escribir -->
+<svg
+   width="210mm"
+   height="148mm"
+   viewBox="0 0 210 148"
+   version="1.1"
+   id="svg5"
+   inkscape:version="1.3 (0e150ed6c4, 2023-07-21)"
+   sodipodi:docname="dibujo.svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview id="namedview7" pagecolor="#ffffff" inkscape:document-units="mm" inkscape:current-layer="layer2" />
+  <defs id="defs2">
+    <linearGradient id="linearGradient1" inkscape:swatch="solid"><stop style="stop-color:#ff6b35;stop-opacity:1;" offset="0" id="stop1" /></linearGradient>
+    <marker style="overflow:visible" id="Triangle" refX="0" refY="0" orient="auto"><path transform="scale(0.5)" style="fill:context-stroke" d="M 5.77,0 -2.88,5 V -5 Z" /></marker>
+  </defs>
+  <g inkscape:label="Capa 1" inkscape:groupmode="layer" id="layer1">
+    <path
+       style="fill:#004e89;fill-opacity:1;stroke:none"
+       d="m 20,20 h 80 v 60 h -80 z m 15,15 v 30 h 50 v -30 z"
+       id="marco" />
+    <use x="0" y="0" xlink:href="#marco" id="use1" transform="matrix(0.5,0,0,0.5,100,60)" style="fill:#f7c59f" width="100%" height="100%" />
+  </g>
+  <g inkscape:label="Oculta" inkscape:groupmode="layer" id="layer3" style="display:none">
+    <rect style="fill:#ff0000" width="210" height="148" x="0" y="0" />
+  </g>
+  <g inkscape:label="Capa 2" inkscape:groupmode="layer" id="layer2" transform="translate(110,10)">
+    <g id="g10" transform="rotate(12,40,40)">
+      <ellipse style="fill:url(#linearGradient1);stroke:#1a659e;stroke-width:3.175;stroke-linejoin:round" cx="40" cy="35" rx="30" ry="18" id="path20" />
+      <g id="g11" transform="scale(1,-1) translate(0,-90)">
+        <path style="fill:none;stroke:#1a659e;stroke-width:2.5;stroke-linecap:butt;stroke-dasharray:7.5, 2.5;stroke-dashoffset:1" d="M 5,10 C 20,30 60,30 75,10" id="path21" />
+      </g>
+    </g>
+    <path style="fill:none;stroke:#efefd0;stroke-width:4;stroke-linejoin:miter;stroke-miterlimit:4;paint-order:stroke fill" d="m 10,120 15,-35 15,35 5,-35 10,30" id="path22" />
+    <circle style="fill:#000000;visibility:hidden" cx="0" cy="0" r="50" id="path23" />
+  </g>
+</svg>
