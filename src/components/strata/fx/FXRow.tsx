@@ -8,6 +8,7 @@ import { useTranslation } from '../../../i18n';
 import { stopProp, SubControlBlock } from './fxSubControl';
 // Its own chunk: the main one sits under the 1 MB precache guard (tools/build-guards). Precached, so it opens at once.
 const DofControls = React.lazy(() => import('./DofControls').then(m => ({ default: m.DofControls })));
+const LivingInkControls = React.lazy(() => import('./LivingInkControls').then(m => ({ default: m.LivingInkControls })));
 
 // ── Pixel Art depth mapping ──────────────────────────────────────────
 // Values are i18n keys, resolved via t() at render time.
@@ -55,7 +56,7 @@ interface FXRowProps {
 	isActive: boolean;
 	dark: boolean;
 	onToggle: () => void;
-	level?: 1 | 'special' | 'bipolar' | 'discrete' | 'composite' | 'pixel' | 'dof';
+	level?: 1 | 'special' | 'bipolar' | 'discrete' | 'composite' | 'pixel' | 'dof' | 'ink';
 	valueKey?: keyof PostProcessingSettings;
 	discreteOptions?: DiscreteOption[];
 	compositeOptions?: CompositeOption[];
@@ -260,6 +261,15 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
 				<React.Suspense fallback={null}><DofControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} /></React.Suspense>
+			</button>
+		);
+	}
+
+	// --- «Tinta viva»: header + strength + rhythm, and a line when the drawing has no Ink stroke (LivingInkControls.tsx) ---
+	if (showExpanded && level === 'ink') {
+		return (
+			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
+				<React.Suspense fallback={null}><LivingInkControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} /></React.Suspense>
 			</button>
 		);
 	}

@@ -25,6 +25,8 @@ export type AnimationExportRenderOptions = {
 	noiseCanvas: HTMLCanvasElement | null;                 // snapshot of noiseCanvasRef.current
 	shapePattern: CanvasPattern | null;                   // snapshot of shapePatternRef.current
 	getActiveZ: (layerIndex: number) => number;
+	/** A single-frame render (drawSnapshot.ts): the seconds its clock shows. Absent = 0. What «Tinta viva» and the DoF sweep read. */
+	seconds?: number;
 };
 
 /**
@@ -131,12 +133,14 @@ export async function renderAnimationFrames(
 		const lastRenderTimeRef = { current: 0 }; // 0 ensures no throttle early-return
 		const orbitRef = { current: { ...IDLE_ORBIT } };
 		const accumulatedTimeRef = { current: 0 };
-		const accumulatedHandheldTimeRef = { current: 0 };
 		const lastTimeRef = { current: Date.now() };
 		// The wiggle ticks at 4 Hz in the live view (cinematicCamera: now / 250): frame i of an
 		// export played at animationFramerate falls on tick floor(i · 4 / fps). It was frozen at 0.
 		const fps = options.state.animationFramerate;
 		const wiggleFrameRef = { current: Math.floor(i * 4 / fps) };
+		// The frame's own second, as in the video: what «Tinta viva» walks by. Its other reader while painting, the DoF
+		// sweep, is off in the animation (frameFocus.ts), so nothing else changes. It was frozen at 0.
+		const accumulatedHandheldTimeRef = { current: i / fps };
 
 		const rc: RenderContext = {
 			state: frameState,

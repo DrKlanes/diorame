@@ -14,3 +14,6 @@ tools/quickshape/out/
 # Playwright
 test-results/
 playwright-report/
+
+# «Tinta viva» scenes (tools/living-ink), generated locally
+tools/living-ink/out/

@@ -270,6 +270,8 @@ export const en: Dictionary = {
 
 	// Wiggle (mantiene su nombre en EN; lleva tooltip aparte)
 	'fx.atmosphere.wiggle.tooltip': 'Wiggle',
+	'fx.atmosphere.livingInk.label': 'Living ink',
+	'fx.atmosphere.livingInk.tooltip': 'Living ink',
 
 	// ═══════════════════════════════════════════════
 	// FX — UI (panel, groups, controls)
@@ -522,6 +524,14 @@ export const en: Dictionary = {
 	'fx.subcontrol.zPlane': 'Z-Plane',
 	'fx.subcontrol.layer': 'Layer',
 	'fx.subcontrol.sweepHold': 'Time per layer',
+	'fx.subcontrol.strength': 'Strength',
+	'fx.subcontrol.markSize': 'Mark size',
+	'fx.subcontrol.rhythm': 'Rhythm',
+	'fx.livingInk.continuous': 'Continuous',
+	'fx.livingInk.continuous.tooltip': 'The ink flows without steps',
+	'fx.livingInk.perSecond': '{n} per second',
+	'fx.livingInk.rate.tooltip': 'A new pose {n} times per second',
+	'fx.livingInk.noInk': 'This drawing has no Ink strokes. They are drawn with the Brush in Ink mode.',
 
 	// DoF segment options
 	'fx.dof.free': 'Free',

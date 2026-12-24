@@ -171,6 +171,9 @@ export type PostProcessingSettings = {
     pixelArtDepth: number; // 2 to 32 (Color levels per channel)
     pixelArtDither: number; // 0 to 1 (Dither intensity, 0 = Off)
     grungeIntensity: number; // 0 (Subtle), 0.5 (Medium), 1 (Intense)
+    livingInk: number;  // «Tinta viva»: force, 0.5 to 3.5 (canvas/livingInkFrame.ts)
+    livingInkRate: number; // «Tinta viva»: steps per second, 12 or 4; 0 = continuous
+    livingInkMark: number; // «Tamaño de la mancha»: 1 = the length of the marks an Ink stroke is drawn with
     superRiso: SuperRisoSettings;
 };
 
@@ -187,6 +190,7 @@ export type PostProcessingEnabled = {
     riso: boolean;
     pixelArt: boolean;
     grunge: boolean;
+    livingInk?: boolean; // «Tinta viva». Optional: absent reads as off (a state built without it)
     superRiso: boolean;
 };
 

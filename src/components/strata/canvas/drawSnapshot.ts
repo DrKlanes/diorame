@@ -89,7 +89,7 @@ export const createSnapshotSession = (
 			orbitRef: { current: { azimuth: 0, elevation: 0.2, targetAzimuth: 0, targetElevation: 0.2, panOffsetX: 0, panOffsetY: 0 } },
 
 			accumulatedTimeRef: { current: 0 },
-			accumulatedHandheldTimeRef: { current: 0 },
+			accumulatedHandheldTimeRef: { current: options.seconds ?? 0 },
 			lastTimeRef: { current: Date.now() },
 			wiggleFrameRef: { current: 0 },
 			shapePatternRef,

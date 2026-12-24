@@ -8,6 +8,7 @@ import { renderImageShape } from './renderImageShape';
 import { renderPathShape, type PathShapeParams } from './renderPathShape';
 import { shapeWiggle } from './shapeWiggle';
 import { moveTransformPreview } from './moveTransformPreview';
+import { inkFrameOf, livingInkPoints } from './livingInkFrame';
 import { sceneProjection } from './scenePreview';
 import { renderLiveStroke } from './renderLiveStroke';
 import { composeLayer, composeLayerStart, composeLayerEnd, type ComposeLayerOpts } from './composeLayer';
@@ -40,6 +41,7 @@ const ensureCanvas = (
 
 // Wiggle offset of the shape being painted (written by shapeWiggle; one object, reused).
 const wiggle = { x: 0, y: 0 };
+const inkScale: Projection = { x: 0, y: 0, scale: 0, opacity: 0 };
 
 /**
  * Renders one layer of the layer loop (the callback of renderZs.forEach
@@ -247,6 +249,11 @@ export function renderLayer(
 		layerGradParams: currentState.layerGradParams,
 	};
 	const wiggleOn = fxEnabled && currentState.postProcessingEnabled.wiggle;
+	// «Tinta viva» (livingInkFrame.ts): an Ink stroke is painted with its moving outline. Off, nothing below runs.
+	const ink = fxEnabled && currentState.postProcessingEnabled.livingInk
+		? inkFrameOf(currentState, rc.accumulatedHandheldTimeRef.current, rc.exportFrame)
+		: null;
+	if (ink) projectInto(0, 0, inkScale);
 	const isMovePreview = isMoving && !currentState.moveAllLayers;
 	const activeLayerZ = currentState.currentLayerIndex * -BASE_DEPTH_STEP;
 	if (base?.ready) {
@@ -291,6 +298,12 @@ export function renderLayer(
 		// with the strokes (a mesh through the same projection).
 		if (shape.type === 'image') {
 			if (renderImageShape(layerCtx, shape, currentPoints.map(p => transformPoint(p.x, p.y)), currentState.images, wiggleX, wiggleY, { world: currentPoints, project: transformPoint })) hasContent = true;
+			return;
+		}
+
+		const inkPoints = ink && shape.brushMode === 'ink' ? livingInkPoints(shape, ink, layerIndex, inkScale.scale / S, projectInto, w, h) : null;
+		if (inkPoints) {
+			if (renderPathShape(layerCtx, shape, inkPoints, projectInto, transformPoint, wiggleX, wiggleY, pathParams, currentPoints)) hasContent = true;
 			return;
 		}
 

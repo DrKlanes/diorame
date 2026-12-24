@@ -30,7 +30,7 @@ type FXEntry = {
 	fxKey: keyof PostProcessingEnabled;
 	iconName: string;
 	labelKey: string;
-	level: 1 | 'special' | 'bipolar' | 'discrete' | 'composite' | 'pixel' | 'dof';
+	level: 1 | 'special' | 'bipolar' | 'discrete' | 'composite' | 'pixel' | 'dof' | 'ink';
 	valueKey?: keyof PostProcessingSettings;
 	discreteOptions?: DiscreteOption[];
 	compositeOptions?: CompositeOption[];
@@ -66,6 +66,7 @@ const ATMOSPHERE_FX: FXEntry[] = [
 		{ value: 0.5, labelKey: 'fx.intensity.medium' },
 		{ value: 1,   labelKey: 'fx.intensity.heavy'  },
 	]},
+	{ fxKey: 'livingInk', iconName: 'fx-living-ink', labelKey: 'fx.atmosphere.livingInk.label', level: 'ink' },
 	{ fxKey: 'pixelArt',  iconName: 'fx-pixel',     labelKey: 'fx.atmosphere.pixelArt.label',   level: 'pixel' },
 ];
 
@@ -235,7 +236,7 @@ export function FXPanel() {
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{TEXTURE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
-								isActive={px[fxKey]} dark={dark}
+								isActive={!!px[fxKey]} dark={dark}
 								onToggle={() => toggleFx(fxKey)}
 								level={level} valueKey={valueKey}
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
@@ -246,7 +247,7 @@ export function FXPanel() {
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{LENS_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
-								isActive={px[fxKey]} dark={dark}
+								isActive={!!px[fxKey]} dark={dark}
 								onToggle={() => toggleFx(fxKey)}
 								level={level} valueKey={valueKey}
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
@@ -257,7 +258,7 @@ export function FXPanel() {
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{ATMOSPHERE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
 							<FXRow key={fxKey} fxKey={fxKey} iconName={iconName} labelKey={labelKey}
-								isActive={px[fxKey]} dark={dark}
+								isActive={!!px[fxKey]} dark={dark}
 								onToggle={() => toggleFx(fxKey)}
 								level={level} valueKey={valueKey}
 								discreteOptions={discreteOptions} compositeOptions={compositeOptions} />
@@ -295,6 +296,7 @@ export function FXPanel() {
 				<DiActionButton name="fx-fog"       onClick={fxClick('fog')} dark={dark} active={snap ? snap.fog : px.fog}       tooltip={t('fx.atmosphere.fog.tooltip')} />
 				<DiActionButton name="fx-particles" onClick={fxClick('particles')} dark={dark} active={snap ? snap.particles : px.particles} tooltip={t('fx.atmosphere.particles.tooltip')} />
 				<DiActionButton name="fx-wiggle"    onClick={fxClick('wiggle')} dark={dark} active={snap ? snap.wiggle : px.wiggle}    tooltip={t('fx.atmosphere.wiggle.tooltip')} />
+				<DiActionButton name="fx-living-ink" onClick={fxClick('livingInk')} dark={dark} active={snap ? !!snap.livingInk : !!px.livingInk} tooltip={t('fx.atmosphere.livingInk.tooltip')} />
 				<DiActionButton name="fx-pixel"     onClick={fxClick('pixelArt')} dark={dark} active={snap ? snap.pixelArt : px.pixelArt}  tooltip={t('fx.atmosphere.pixelArt.tooltip')} />
 				<PillHSep dark={dark} />
 				<DiActionButton name="fx-super-riso" onClick={fxClick('superRiso')} dark={dark} active={snap ? snap.superRiso : px.superRiso} tooltip={t('fx.superRiso.tooltip')} />

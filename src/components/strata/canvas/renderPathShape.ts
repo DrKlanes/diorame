@@ -1,5 +1,6 @@
 import type { Point, Shape, LayerGradParams } from '../../../types/strataTypes';
 import type { Projection } from './transformPoint';
+import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { renderUniformLineShape } from './renderUniformLineShape';
 import { renderEraserShape } from './renderEraserShape';
 import { renderRegularFillShape } from './renderRegularFillShape';
@@ -10,6 +11,9 @@ import { renderRegularFillShape } from './renderRegularFillShape';
 const proj: Projection = { x: 0, y: 0, scale: 0, opacity: 0 };
 const pointPool: { x: number; y: number }[] = [];
 const projectedPoints: { x: number; y: number }[] = [];
+// The same, for the outline a gradient is laid over when it is not the one painted (`gradientPoints`).
+const gradientPool: { x: number; y: number }[] = [];
+const gradientProjected: { x: number; y: number }[] = [];
 
 export type PathShapeParams = {
 	isPixelArt: boolean;
@@ -31,7 +35,9 @@ export type PathShapeParams = {
  * Returns whether the shape counts as layer content (`hasContent`): true as soon as the outline has more than one
  * point and a visible opacity — also for a pixel-art brush tap, which is skipped without touching the context.
  *
- * @param points  The shape's points (already moved by the Move preview, if any)
+ * @param points          The shape's points (already moved by the Move preview, if any)
+ * @param gradientPoints  «Tinta viva»: `points` is a moving outline, and this the still one. A layer in gradient mode
+ *                        lays its gradient over the still one, so the colour does not breathe with the marks
  */
 export function renderPathShape(
 	layerCtx: CanvasRenderingContext2D,
@@ -42,6 +48,7 @@ export function renderPathShape(
 	wiggleX: number,
 	wiggleY: number,
 	params: PathShapeParams,
+	gradientPoints?: Point[],
 ): boolean {
 	const { isPixelArt, pSize, S, viewZoom } = params;
 	const currentPoints = points;
@@ -160,10 +167,22 @@ export function renderPathShape(
 		layerCtx.lineTo(px, py);
 		layerCtx.stroke();
 	} else {
+		let gradientBox = projectedPoints;
+		if (gradientPoints && params.layerRenderModes?.[Math.round(Math.abs(shape.zIndex / BASE_DEPTH_STEP))] === 'grad') {
+			for (let i = 0; i < gradientPoints.length; i++) {
+				projectInto(gradientPoints[i].x, gradientPoints[i].y, proj);
+				const p = gradientPool[i] ??= { x: 0, y: 0 };
+				p.x = proj.x + wiggleX;
+				p.y = proj.y + wiggleY;
+				gradientProjected[i] = p;
+			}
+			gradientProjected.length = gradientPoints.length;
+			gradientBox = gradientProjected;
+		}
 		renderRegularFillShape(
 			layerCtx,
 			shape,
-			projectedPoints,
+			gradientBox,
 			renderPoints,
 			useStraightLines,
 			{

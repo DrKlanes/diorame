@@ -19,6 +19,7 @@ import { pixelArtGlFor } from './pixelArtGl';
 import { applyRisoV2 } from './postProcessing';
 import { quantizePixelArtCamera } from './quantizePixelArtCamera';
 import type { PerFrameComputed, RenderContext } from './renderContext';
+import { inkFrameOf } from './livingInkFrame';
 import { renderLayer } from './renderLayerBody';
 import type { SuperRisoInput } from './superRiso/applySuperRiso';
 import { isSuperRisoSessionOff } from './superRiso/failure';
@@ -44,8 +45,8 @@ function drawOnionSkin(rc: RenderContext, offCtx: CanvasRenderingContext2D, pfc:
 /**
  * Tells Super Riso what moved. `motion` and `scene`: what the USER moves (camera without the handheld shake — cameraRef,
  * unquantised, minus lastShakeRef —, optics, a running camera preset, the gizmo) and edits; while none of it changes, preview
- * devices refine to full quality. `anim`: what animates on its own (wiggle, particles, handheld, and the stop-motion playback
- * via `playing`): preview devices re-refine at ≤ 8/s.
+ * devices refine to full quality. `anim`: what animates on its own (wiggle, particles, handheld, the stop-motion playback
+ * via `playing`, and the step of «Tinta viva»): preview devices re-refine at ≤ 8/s.
  */
 function describeMotion(input: SuperRisoInput, rc: RenderContext, FL: number, sweep: ReturnType<typeof dofSweepAt>, renderTime: number): void {
 	const state = rc.state;
@@ -60,6 +61,7 @@ function describeMotion(input: SuperRisoInput, rc: RenderContext, FL: number, sw
 		state.postProcessingEnabled.wiggle ? rc.wiggleFrameRef.current : 0,
 		state.postProcessingEnabled.particles ? renderTime : 0,
 		sh.x, sh.y, sh.z, sh.r ?? 0,
+		state.postProcessingEnabled.livingInk ? inkFrameOf(state, rc.accumulatedHandheldTimeRef.current, rc.exportFrame).time : 0,
 	];
 	input.playing = state.isAnimationMode && state.isAnimationPlaying;
 }
