@@ -1,6 +1,6 @@
 # «Tinta viva»: la tinta camina por el trazo
 
-Documento vivo del encargo. Rama `tinta-viva`, salida de `encuadre` (7ee9420a, que ya lleva `main` v3.33.2) el 23 dic 2026. Sin versión ni tags hasta fusionar.
+Documento del encargo. **Publicada en la v3.36.0 (24 dic 2026).** Se hizo en la rama `tinta-viva`, salida de `encuadre` (7ee9420a, que ya llevaba `main` v3.33.2) el 23 dic 2026; el informe de cierre y las tareas cuentan cómo estaba la rama antes de fusionarla.
 
 ## Informe de cierre (24 dic 2026)
 
