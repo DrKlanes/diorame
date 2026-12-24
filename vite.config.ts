@@ -31,6 +31,10 @@
           // /compartir/ is another worker's (public/share-sw.js).
           navigateFallbackDenylist: [/\/welcome-videos\//, /\/tour\/video\//, /[?&]conexion(=|&|$)/, /[?&]ver(=|&|$)/, /^\/compartir\//],  // los .mp4 NUNCA caen al fallback HTML
           cleanupOutdatedCaches: true,       // purga precaches viejos al activar
+          // The first visit too: once the offline copy is in, the page that is open takes its files from it. Without this, a
+          // tab left open since its first visit asked the network for a file that a deploy had deleted. It does not bring a
+          // new version forward: that one still waits for «Recargar».
+          clientsClaim: true,
           // maximumFileSizeToCacheInBytes: default 2 MiB → texturas grandes fuera del PRECACHE
           // (siguen fuera; se cachean por RUNTIME abajo, no por precache).
           runtimeCaching: [

@@ -15,6 +15,8 @@ import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave } from './hooks/useAutoSave';
 import { askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork, takePendingWork, usePendingQuestion, usePendingWork } from './utils/pendingWork';
 import { useMarkerPrewarm } from './hooks/useMarkerPrewarm';
+import { usePieceWarmUp } from './hooks/usePieceWarmUp';
+import { useSaveBeforeReload } from './hooks/useSaveBeforeReload';
 import { initSoundsFromStorage } from './utils/soundManager';
 import { analytics } from './analytics/analytics';
 import { useIsStandalone } from './hooks/useIsStandalone';
@@ -174,6 +176,8 @@ function AppContent() {
   // Mantener el autosave actualizado cada 30s cuando isDirty
   useAutoSave();
   useMarkerPrewarm();
+  usePieceWarmUp();
+  useSaveBeforeReload();
 
   const loadExample = async () => {
     // On a slow network the welcome is still there meanwhile: whatever was chosen in it since then stands.
