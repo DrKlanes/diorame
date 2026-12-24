@@ -221,6 +221,8 @@ describe('svg · the bytes', () => {
 	});
 	it('a .svgz that opens into more than the limit is not unzipped to the end', async () => {
 		const { gzipSync } = await import('node:zlib');
-		expect(await openSvg(bytes(gzipSync(Buffer.alloc(41 * 1024 * 1024, 32))), options)).toEqual({ kind: 'tooHeavy' });
+		const bomb = bytes(gzipSync(Buffer.alloc(100_000, 32)));
+		expect(await openSvg(bomb, options, 60_000)).toEqual({ kind: 'tooHeavy' });
+		expect((await openSvg(bomb, options, 200_000)).kind).toBe('read');
 	});
 });
