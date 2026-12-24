@@ -1,4 +1,5 @@
 import { useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import { del } from 'idb-keyval';
 import { AUTOSAVE_KEY, askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork } from '../utils/pendingWork';
@@ -6,6 +7,7 @@ import { playSound } from '../utils/soundManager';
 import { useStrata } from '../components/strata/StrataContext';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
+import { hasWords } from '../state/textSession';
 import { inTurn, savesWaiting } from '../utils/saveQueue';
 import { buildDiorData, isStillAsSaved } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
@@ -107,10 +109,13 @@ export function useSaveLoad() {
 
 	// Before writing: an empty canvas asks first, and a drawing without a name gets one.
 	const startSave = useCallback((intent: 'save' | 'saveAs', emptyConfirmed = false) => {
-		if (!emptyConfirmed && state.shapes.length === 0) { setSavePrompt({ step: 'empty', intent }); return; }
-		if (state.projectName === UNTITLED_PROJECT_SENTINEL) { setSavePrompt({ step: 'name', intent }); return; }
-		void performSave(intent, state.projectName);
-	}, [state.shapes.length, state.projectName, performSave]);
+		// A text being typed is placed first, as with «Listo»: what is saved is what is on the canvas.
+		if (hasWords(getState())) flushSync(() => dispatch({ type: 'COMMIT_TEXT_SESSION' }));
+		const { shapes, projectName } = getState();
+		if (!emptyConfirmed && shapes.length === 0) { setSavePrompt({ step: 'empty', intent }); return; }
+		if (projectName === UNTITLED_PROJECT_SENTINEL) { setSavePrompt({ step: 'name', intent }); return; }
+		void performSave(intent, projectName);
+	}, [dispatch, getState, performSave]);
 
 	const handleSaveProject = useCallback(() => startSave('save'), [startSave]);
 	const handleSaveProjectAs = useCallback(() => startSave('saveAs'), [startSave]);

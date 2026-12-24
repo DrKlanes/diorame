@@ -1,5 +1,5 @@
 // The ways a drawing used to be lost without a word (docs/guardado-seguro.md): each one, done as a person would.
-import { test, expect, type App } from './app';
+import { test, expect, contentOf, type App } from './app';
 
 /** What the autosave holds: how many shapes, 0 with none. */
 const autosaved = (app: App) => app.page.evaluate(() => new Promise<number>(resolve => {
@@ -12,11 +12,11 @@ const autosaved = (app: App) => app.page.evaluate(() => new Promise<number>(reso
 	};
 }));
 
-/** What is on the canvas after recovering the last session's drawing. */
-async function recovered(app: App) {
+/** What is on the canvas after recovering the last session's drawing, which has a name already or gets this one. */
+async function recovered(app: App, name?: string) {
 	await app.button('Continuar trabajo anterior').click();
 	await app.canvasInReach();
-	return app.save('recuperado');
+	return app.save(name);
 }
 
 // The write was asked for, and the page went before the database had closed it.
@@ -26,7 +26,7 @@ test('leaving right after a stroke keeps the stroke', async ({ app, page }) => {
 	await expect.poll(() => autosaved(app), { timeout: 15_000 }).toBe(1);
 	await app.stroke([500, 500], [800, 470]);
 	await page.reload();
-	expect((await recovered(app)).shapes).toHaveLength(2);
+	expect((await recovered(app, 'recuperado')).shapes).toHaveLength(2);
 });
 
 // With a heavy drawing in the autosave, reading it takes a while: until then the app went on as if there were none.
@@ -63,3 +63,36 @@ for (const way of ['the example scene', 'a picture dropped on the window']) {
 		expect((await app.save('recuperado')).shapes).toHaveLength(1);
 	});
 }
+
+const texts = (dior: { shapes: { type: string }[] }) => dior.shapes.flatMap(s => (s.type === 'text' ? [(s as unknown as { text: string }).text] : []));
+
+/** The Text tool, a click on the canvas, and the words, without «Listo». */
+async function type(app: App, at: [number, number], words: string) {
+	await app.page.keyboard.press('t');
+	await app.page.mouse.click(...at);
+	await app.page.keyboard.type(words);
+}
+
+// Until «Listo» the words were in neither the file nor the autosave, and the app said «Proyecto guardado».
+test('a text still being typed is in the file and in the autosave', async ({ app, page }) => {
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await type(app, [600, 500], 'Uno');
+	const download = page.waitForEvent('download');
+	await app.button('Guardar una copia').or(page.getByRole('button', { name: /^Guardar/ })).first().click();
+	await app.nameIt('texto');
+	expect(texts(JSON.parse((await contentOf(await download)).toString('utf8')))).toEqual(['Uno']);
+
+	await type(app, [600, 600], 'Dos');
+	await expect.poll(() => autosaved(app), { timeout: 15_000 }).toBe(3);
+	await page.reload();
+	expect(texts(await recovered(app))).toEqual(['Uno', 'Dos']);
+});
+
+test('a text left open does not follow into a new drawing', async ({ app, page }) => {
+	await app.startDrawing();
+	await type(app, [600, 500], 'Uno');
+	await app.button('Nuevo').click();
+	await app.button('Borrar').click();
+	await expect(page.locator('textarea')).toHaveCount(0);
+});

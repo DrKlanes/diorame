@@ -206,6 +206,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		currentLayerIndex: 0,
 		mode: 'drawing',
 		tool: safeTool,
+		textSession: initialState.textSession,
 		hiddenLayers: safeHiddenLayers,
 		locked3DLayers: safeLocked3DLayers,
 		// Re-derived, never restored from the file — it is not serialized. Opening a

@@ -51,6 +51,7 @@ export function clearCanvas(state: AppState): AppState {
 		locked3DLayers: [],
 		isLayerSelected: true,
 		moveAllLayers: false,
+		textSession: initialState.textSession,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
 		// Emptied from CINEMA, DRAW starts again from the centre too.

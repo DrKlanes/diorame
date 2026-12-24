@@ -1,5 +1,6 @@
 // The text session: the text being typed on the canvas before it becomes a shape. Starting, updating and cancelling
-// leave no trace in the history; committing adds the text shape (one undo step) unless it is empty.
+// leave no trace in the history; committing adds the text shape (one undo step) unless it is empty. What is typed is part of
+// the drawing from the first letter: a save and the autosave write it as committed (utils/diorPayload.ts), so it dirties.
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState, Shape } from '../types/strataTypes';
@@ -25,12 +26,16 @@ export function updateTextSession(state: AppState, action: Extract<Action, { typ
 		textSession: {
 			...state.textSession,
 			...action.payload
-		}
+		},
+		isDirty: state.isDirty || hasWords(state) || !!action.payload.content?.trim(),
 	};
 }
 
+/** A text open on the canvas with something typed in it. */
+export const hasWords = ({ textSession }: AppState): boolean => textSession.isActive && textSession.content.trim() !== '';
+
 export function commitTextSession(state: AppState): AppState {
-	if (!state.textSession.isActive || !state.textSession.content.trim()) {
+	if (!hasWords(state)) {
 		return { ...state, textSession: { ...state.textSession, isActive: false } };
 	}
 
@@ -66,6 +71,7 @@ export function commitTextSession(state: AppState): AppState {
 export function cancelTextSession(state: AppState): AppState {
 	return {
 		...state,
-		textSession: { ...state.textSession, isActive: false, content: '' }
+		textSession: { ...state.textSession, isActive: false, content: '' },
+		isDirty: state.isDirty || hasWords(state),
 	};
 }

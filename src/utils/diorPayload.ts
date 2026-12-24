@@ -1,6 +1,7 @@
 import { cinemaViewForSave } from './cinemaView';
 import { cinemaWindow } from './orbitView';
 import { referencedImages } from '../state/images';
+import { commitTextSession, hasWords } from '../state/textSession';
 import type { DiorFileMeta } from './projectMeta';
 import type { AppState } from '../types/strataTypes';
 
@@ -9,7 +10,8 @@ import type { AppState } from '../types/strataTypes';
 // into its reader, LOAD_PROJECT (state/loadProject.ts).
 export function buildDiorFields(state: AppState, name: string) {
 	return {
-		shapes: state.shapes, palette: state.palette, totalLayers: state.totalLayers,
+		// A text still open goes in as if it had been committed: «Guardado» must hold for what is on the screen.
+		shapes: hasWords(state) ? commitTextSession(state).shapes : state.shapes, palette: state.palette, totalLayers: state.totalLayers,
 		isDarkMode: state.isDarkMode, postProcessing: state.postProcessing,
 		postProcessingEnabled: state.postProcessingEnabled,
 		// Master FX OFF: the flags are all false and the look that was on is the snapshot.
