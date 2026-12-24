@@ -9,8 +9,12 @@ import { inkBaseOf, inkHalfWidths, inkOutline, inkSpeed, INK_CAP, type InkBase }
 export const INK_RATES: readonly number[] = [0, 12, 4];
 export const INK_FORCE_MIN = 0.5;
 export const INK_FORCE_MAX = 3.5;
-/** «Tamaño de la mancha», in the sample's scale: 1 is the length of the marks an Ink stroke is drawn with. */
-export const INK_MARK_MIN = 0.2;
+/**
+ * «Tamaño de la mancha», in the sample's scale: 1 is the length of the marks an Ink stroke is drawn with. The sample
+ * stopped at 0.2; under it (Moisés, 24 Dec 2026) the marks are short enough to read as the rough edge of the stroke
+ * as drawn. Near the bottom they are as short as the points of the axis are apart: they change shape more than they walk.
+ */
+export const INK_MARK_MIN = 0.05;
 export const INK_MARK_MAX = 1.5;
 /** A stroke thinner than `from` px on screen stays still; from `to` px on it moves in full. Gradual in between: see inkAmount. */
 export const INK_THIN = { from: 2.5, to: 5 } as const;

@@ -270,7 +270,7 @@ describe('Tinta viva · the marks travel, they do not tremble', () => {
 	it('the strength and the mark size of the frame are the ones of the drawing, inside their range', () => {
 		expect(inkFrameOf(on({ livingInk: 2.2, livingInkMark: 1 }), 1)).toMatchObject({ force: 2.2, mark: 1 });
 		expect(inkFrameOf(on({ livingInk: 99, livingInkMark: 99 }), 1)).toMatchObject({ force: 3.5, mark: 1.5 });
-		expect(inkFrameOf(on({ livingInk: -1, livingInkMark: 0 }), 1)).toMatchObject({ force: 0.5, mark: 0.2 });
+		expect(inkFrameOf(on({ livingInk: -1, livingInkMark: 0 }), 1)).toMatchObject({ force: 0.5, mark: 0.05 });
 		const shape = ink('a', wavy());
 		const at = (mark: number) => JSON.stringify(livingInkPoints(shape, inkFrameOf(on({ livingInkMark: mark }), 1), 0, 1, flat, 4000, 4000));
 		expect(at(1)).not.toBe(at(0.65));
