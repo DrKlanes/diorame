@@ -25,6 +25,11 @@ describe('ADD_SHAPE_LAYERS', () => {
 		expect([undone.shapes, undone.totalLayers]).toEqual([before.shapes, before.totalLayers]);
 		expect(diorOf(appReducer(undone, { type: 'REDO' })).shapes).toEqual(diorOf(s).shapes);
 	});
+	it('onto an empty layer that was hidden, it is shown: what came in is seen', () => {
+		const hidden = run(richState(1), { type: 'ADD_LAYER' }), i = hidden.currentLayerIndex;
+		const s = run(run(hidden, { type: 'TOGGLE_LAYER_VISIBILITY', payload: i }), add(1));
+		expect([at(s, 'svg-0'), s.hiddenLayers.includes(i)]).toEqual([i, false]);
+	});
 	it('one layer more than there is room for: nothing at all', () => {
 		const s = run(base(), add(10));
 		expect(s.totalLayers).toBe(10);

@@ -189,7 +189,8 @@ export class Reader {
 		const tol = FLAT_TOL / k;
 		const dashes = isOn(s['stroke-dasharray']) ? s['stroke-dasharray'].split(/[\s,]+/).filter(Boolean).map(d => readLength(d, diag, -1) * (still ? this.rootScale : 1)) : [];
 		const cap = s['stroke-linecap'], join = s['stroke-linejoin'];
-		const polys = curves.flatMap(c => strokeOutline(tidy(flatten(still ? transformCurve(c, ctx.m) : c, tol), tol / 10), c.closed, {
+		// A move with nothing after it has no ink, round ends or not: Illustrator leaves them behind.
+		const polys = curves.filter(c => c.kinds.length || c.closed).flatMap(c => strokeOutline(tidy(flatten(still ? transformCurve(c, ctx.m) : c, tol), tol / 10), c.closed, {
 			half: width / 2, tol, dashes,
 			cap: cap === 'round' || cap === 'square' ? cap : 'butt',
 			join: join === 'round' || join === 'bevel' ? join : 'miter',

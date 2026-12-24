@@ -159,6 +159,30 @@ test('several files at once: the ones behind follow when the first comes in on o
 	expect(app.errors).toEqual([]);
 });
 
+test('a picture dropped along with an SVG comes in too', async ({ app }) => {
+	await app.startDrawing();
+	const dot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+	const chooser = app.page.waitForEvent('filechooser');
+	await app.button('Importar imagen o SVG').click();
+	await (await chooser).setFiles([{ name: 'foto.png', mimeType: 'image/png', buffer: dot }, { ...groups(2), name: 'dibujo.svg' }]);
+	await toast(app, '2 capas importadas del SVG');
+	await expect.poll(async () => (await app.save('mezcla')).totalLayers).toBe(3);
+	expect(app.errors).toEqual([]);
+});
+
+test('a stroke begun while the file is read is not lost', async ({ app }) => {
+	await app.startDrawing();
+	await importSvg(app, svg(Array.from({ length: 1500 }, (_, i) => `<circle cx="${i % 50 * 2}" cy="${Math.floor(i / 50) * 3}" r=".9"/>`).join('')));
+	const { mouse } = app.page;
+	await mouse.move(120, 200);
+	await mouse.down();
+	for (let i = 1; i <= 25; i++) { await mouse.move(120 + i * 4, 200 + i * 2); await app.page.waitForTimeout(50); }
+	await mouse.up();
+	await toast(app, 'SVG importado como dibujo');
+	expect((await app.save('trazo')).shapes).toHaveLength(1501);
+	expect(app.errors).toEqual([]);
+});
+
 test('nothing inside the file runs, and nothing it names is asked for', async ({ app }) => {
 	const outside: string[] = [];
 	app.page.on('request', r => { if (/127\.0\.0\.1:9|malo|secreto/.test(r.url())) outside.push(r.url()); });

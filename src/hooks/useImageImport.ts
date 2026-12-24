@@ -107,7 +107,7 @@ export function useImageImport() {
 		});
 	}, [place, t, getState]);
 
-	const importPictures = useCallback(async (files: readonly File[]) => {
+	const importPictures = useCallback(async function importAll(files: readonly File[]): Promise<void> {
 		const s0 = getState();
 		if (s0.isExporting || files.length === 0) return;
 		const room = roomFor(s0);
@@ -123,6 +123,8 @@ export function useImageImport() {
 				for (; i < queue.length; i++) if (!await importSvg(queue[i], () => { void from(i + 1); })) return;
 			};
 			await from(0);
+			// The pictures dropped along with them.
+			await importAll(files.filter(f => !isSvgFile(f)));
 			return;
 		}
 		if (room.images <= 0) {

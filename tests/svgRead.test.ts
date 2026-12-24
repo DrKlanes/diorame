@@ -91,6 +91,10 @@ describe('svg · strokes, clips and transforms', () => {
 		const [fill, stroke] = ok(read(svg('<rect x="10" y="10" width="80" height="80" fill="#ff0000" stroke="#000" stroke-width="4"/>'))).layers[0];
 		expect([fill.color, stroke.color, fill.kin === stroke.kin]).toEqual(['#ff0000', '#000000', true]);
 	});
+	it('a move with nothing after it leaves no ink, and a line of no length does with round ends', () => {
+		const at = look(read(svg(FRAME + '<path d="M20 20H80M50 50M50 80h0" fill="none" stroke="#ff0000" stroke-width="8" stroke-linecap="round"/>')), WHOLE);
+		expect([at(50, 20), at(50, 50), at(50, 80)]).toEqual(['#ff0000', null, '#ff0000']);
+	});
 	it('nested transforms, rotation included', () => {
 		const at = look(read(svg(FRAME + '<g transform="translate(50 50)"><g transform="rotate(90)"><g transform="scale(2 1)"><rect x="5" y="-5" width="15" height="10" fill="#ff0000"/></g></g></g>')), WHOLE);
 		expect([at(50, 65), at(50, 85), at(65, 50), at(50, 55)]).toEqual(['#ff0000', '#ff0000', null, null]);
