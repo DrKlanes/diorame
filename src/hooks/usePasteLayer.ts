@@ -2,10 +2,9 @@ import { useEffect } from 'react';
 import { useStrata } from '../components/strata/StrataContext';
 import { useTranslation } from '../i18n';
 import { whatIsPasted } from '../utils/clipboardRead';
-import { clipboardReady } from '../utils/clipboardReady';
+import { clipboardReady, copyUnderWay } from '../utils/clipboardReady';
 import { importPieces } from '../utils/importLazy';
 import { shouldIgnoreGlobalKey } from '../utils/keyboardShortcuts';
-import { copyUnderWay } from '../utils/layerClipboard';
 import { withPiece } from '../utils/lazyPiece';
 
 /**

@@ -5,11 +5,11 @@ import { useTranslation } from '../i18n';
 import { clipboardReady } from '../utils/clipboardReady';
 import { withPiece } from '../utils/lazyPiece';
 
-/** Ctrl/Cmd+C in DRAW: the active layer into the clipboard (canvas/copyLayer.ts), within the key press, which the browser asks for. */
+/** Ctrl/Cmd+C in DRAW: the active layer, or every visible one, into the clipboard (canvas/copyLayer.ts), within the key press, which the browser asks for. */
 export function useCopyLayer(): () => void {
 	const { getState } = useStrata();
 	const { t } = useTranslation();
 	return useCallback(() => {
-		if (clipboardReady(getState())) withPiece(exportPieces, t, () => exportPieces.now()!.copyActiveLayer({ getState, t }));
+		if (clipboardReady(getState())) withPiece(exportPieces, t, () => exportPieces.now()!.copyLayers({ getState, t }));
 	}, [getState, t]);
 }

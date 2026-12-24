@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import {
 	positionOf, indexAtPosition, depthZ, depthSpan, depthPositions, positionRange,
-	withLayerPosition, withLayerPositionReset, withLayerInserted, withLayerRemoved, readLayerPositions,
+	withLayerPosition, withLayerPositionReset, withLayerInserted, withBlockOnTop, withLayerRemoved, readLayerPositions,
 	MIN_LAYER_GAP, MAX_LAYER_POSITION,
 } from '../src/utils/layerDepth';
 
@@ -188,5 +188,24 @@ describe('Espacio · lo que dice un archivo', () => {
 
 	it('si todas están en su número de orden, no hay posiciones', () => {
 		expect(readLayerPositions([0, 1, 2], 3)).toBeNull();
+	});
+});
+
+describe('Espacio · varias capas pegadas juntas encima', () => {
+	it('conservan sus distancias a partir de donde iría una capa nueva; las de antes no se mueven', () => {
+		expect(withBlockOnTop(null, 2, [0, 1, 2])).toBeNull();
+		expect(withBlockOnTop(null, 2, [0, 2.5, 3])).toEqual([0, 1, 2, 4.5, 5]);
+		expect(withBlockOnTop([0, 0.5], 2, [0, 1])).toEqual([0, 0.5, 1.5, 2.5]);
+		expect(withBlockOnTop(null, 0, [0, 0.4])).toEqual([0, 0.4]);
+	});
+	it('si no caben a un paso, el bloque retrocede; si aun así no cabe, se junta, y las de antes solo ceden cuando no queda sitio', () => {
+		expect(withBlockOnTop(null, 4, [0, 5.5])).toEqual([0, 1, 2, 3, 3.5, 9]);
+		const tight = withBlockOnTop(null, 4, [0, 3, 9])!;
+		expect(tight.slice(0, 5)).toEqual([0, 1, 2, 3, 3.1]);
+		expect(tight[5]).toBeCloseTo(3.1 + 5.9 / 3, 2);
+		expect(tight[6]).toBe(MAX_LAYER_POSITION);
+		const full = withBlockOnTop([0, 9], 2, [0, 1])!;
+		expect(full[3]).toBe(MAX_LAYER_POSITION);
+		full.slice(1).forEach((p, i) => expect(p - full[i]).toBeGreaterThanOrEqual(MIN_LAYER_GAP - 1e-9));
 	});
 });

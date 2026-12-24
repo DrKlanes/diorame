@@ -42,7 +42,7 @@ export const mergeChangesGradient = (state: UIState): boolean => {
 const planeScale = (fromZ: number, toZ: number, cameraZ: number) =>
 	(DRAW_FOCAL_LENGTH + toZ - cameraZ) / (DRAW_FOCAL_LENGTH + fromZ - cameraZ);
 
-const onPlane = (unseeded: Shape, toZ: number, k: number): Shape => {
+export const onPlane = (unseeded: Shape, toZ: number, k: number): Shape => {
 	const shape = withInkSeed(unseeded);
 	const scaled = (p: Point): Point => ({ ...p, x: p.x * k, y: p.y * k });
 	const out: Shape = { ...shape, zIndex: toZ, points: shape.points.map(scaled) };

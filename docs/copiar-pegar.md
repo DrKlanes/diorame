@@ -1,10 +1,87 @@
-# Copiar y pegar con otras apps (v3.39.0)
+# Copiar y pegar (v3.39.0 y v3.40.0)
 
-Encargo de Moisés, 24 dic 2026: Ctrl+C y Ctrl+V entre Diorame y las apps de diseño. Rama `copiar-pegar`, salida de `importar-svg` y al día con `main` (`7c7ff14f`, v3.38.0). Sin publicar.
+Encargo de Moisés, 24 dic 2026: Ctrl+C y Ctrl+V entre Diorame y las apps de diseño. Rama `copiar-pegar`, salida de `importar-svg` y al día con `main` (`7c7ff14f`, v3.38.0). Auditada y en `main` (`20b70ab5`).
+
+Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-todo`, salida de `copiar-pegar` y al día con `main` (`20b70ab5`, v3.39.0 auditada). Auditada el 25 dic 2026, más abajo.
+
+## Copiar todas las capas (v3.40.0)
+
+**La regla: se copia lo que abarca el marco.** Con Mover y «Todas las capas», Ctrl+C copia el dibujo entero. En cualquier otro caso, la capa activa. El aviso dice cuántas capas se han copiado y, si hay alguna oculta, que esa no va.
+
+### Hacia Illustrator y Figma
+
+- Un solo SVG, con un grupo por capa, en orden. **Las capas de Diorame no tienen nombre,** así que cada grupo lleva su número: `layer-1`, `layer-2`…
+- **Las capas salen cuadradas como en Dibujar.** Antes no: Dibujar encoge un 1,5 % cada capa que queda detrás de la activa y el SVG no lo sabía. Está resuelto en la pieza común (`buildSvg`). Medido contra lo que pinta Dibujar, en porcentaje de la tinta que no coincide:
+
+| Dibujo | Sin cuadrar | Cuadrado |
+|---|---|---|
+| Paisaje de ejemplo, 7 capas | 37,5 % | 0,04 % |
+| Una cara repartida en 7 capas | 36 % | 0,3 % |
+
+- **Exportar a SVG usa la misma pieza y sale igual de cuadrado** (visto bueno de Moisés, 25 dic 2026, con el antes y el después delante). Cambia los SVG de varias capas; los de una sola, activa, salen igual que antes.
+
+### Si alguna capa lleva imágenes
+
+Hoy sale todo junto en una imagen con transparencia, y el aviso lo dice. Lo ideal sería el vector con las imágenes dentro, pero **no se sabe si Illustrator y Figma lo aceptan al pegar:** no lo aclara su documentación. Hay una prueba lista, «Copia 5», en `tools/clipboard-check/todas-las-capas.html`, junto al antes y después de Exportar a SVG y un dibujo de siete capas para copiar entero [POR CONFIRMAR con Moisés, antes de decidir].
+
+### Dentro de Diorame
+
+- Capas nuevas encima, en su orden, con sus trazos, su acabado y su separación en Espacio. Un paso de deshacer.
+- **Entre ellas se ven como se veían.** Si al copiar quedó fuera una capa del medio, oculta o vacía, las de detrás se ajustan un 1,5 % por cada una que falta, trazo incluido. Si no falta ninguna, los trazos son exactamente los mismos.
+- **Si no caben, no se pega nada** y el aviso ofrece «En una capa», como al importar un SVG: todo junto, en su orden, como lo deja Acoplar.
+- **Espacio tiene tope:** si la separación no cabe delante, el bloque retrocede y, si aun así no cabe, se junta.
+- **En un dibujo en blanco quedan listas para moverse como un bloque:** se enciende «Todas las capas».
+- **Encima de un dibujo que ya tiene algo, no se puede sin inventar una selección nueva.** Queda activa la capa de arriba de lo pegado y cada una se mueve por separado; «Todas las capas» movería también lo que ya había. El aviso lo dice. El rodeo es «En una capa» o pegar en un dibujo nuevo.
+- Un dibujo entero sobre otro tiene el mismo tope de peso que un SVG. En un dibujo en blanco siempre entra.
+- El anclaje de una capa en 3D no viaja con la copia, igual que con una sola.
+
+### Lo que arregló la auditoría, también con varias capas
+
+Al juntar `main` mandan sus arreglos, y con todas las capas se cumple lo mismo. Cada caso tiene su prueba de uso, que falla si se quita el arreglo:
+
+- **Pegar justo después de copiar:** entra el dibujo recién copiado, aunque aún no haya llegado al portapapeles.
+- **Dos pegados seguidos:** entran los dos, cada uno en su paso de deshacer. «En una capa» también espera su turno.
+- **Dos pestañas con el mismo SVG,** una plana y otra con degradado: vuelve la última copia, se pegue donde se pegue.
+- **Poco disco:** no se guarda nada si a Diorame le fueran a quedar menos de 200 MB, y en esa pestaña se pega igual. Un dibujo entero puede llevar muchas imágenes, así que ahora se cuenta también lo que pesan.
+
+### Comprobado en la v3.40.0
+
+[VERIFICADO, Chromium en el PC de Moisés, en perfiles desechables, contra `main` (`20b70ab5`)]
+
+- **Los dibujos de ahora, a 0 px:** 26 huellas iguales de 26. El SVG de cada capa suelta, byte a byte (13 casos).
+- **Pruebas de uso nuevas:** siete. El dibujo entero copiado, pegado encima, pegado en blanco y arrastrado como un bloque, sin sitio, con una foto, y los casos de la auditoría.
+- **Repositorio:** tipos y lint limpios, 1.999 pruebas, guardias del build y 93 de 93 pruebas de uso, en una pasada a solas. Archivo principal, 709,8 KB (`main`, 710,7).
+- **Con Exportar a SVG cuadrado:** una prueba más, que el archivo exportado sea el mismo que se copia. La pasada final, con todo junto: 94 de 94. En la anterior, 93 de 94: «in a text field, in the text tool and in CINEMA, Ctrl+C is the usual one» no llegó a abrir la app, porque el servidor de pruebas rechazó la conexión de un archivo (`ERR_CONNECTION_REFUSED`, en su traza) con otra sesión pasando pruebas a la vez. Repetidas las 23 de copiar, pegar y exportar, 69 de 69.
+- **El rojo sin nombre de una pasada anterior** (28 pruebas, un fallo de comparación exacta): lo más probable es que probara la versión de la otra copia del repositorio, abierta en el mismo puerto (4173). Reproducido en la auditoría: con la versión sin el cambio de Exportar a SVG en ese puerto falla justo una prueba, la que compara el archivo exportado con el copiado. Con la versión buena y el equipo cargado, 132 de 132.
+
+### Auditoría (25 dic 2026)
+
+Hecha en la nube, en Chromium, sobre `1a37c859`. Arreglado, con su prueba:
+
+- **Con la animación encendida, pegar varias capas descuadraba los fotogramas:** Dibujar enseña ahí cada uno a su tamaño, y se movían y agrandaban un 1,5 % por capa. Pasaba también al importar un SVG con varios grupos, desde la v3.38.0.
+- **En el SVG, dos trozos que comparten contorno** (un Pintar dentro cuyo recorte falla dos veces) se habrían encogido dos veces. No se ha visto en un dibujo real.
+
+Mirado sin encontrar fallos: turnos de pegado, deshacer y rehacer, topes de capas, imágenes y peso, copia guardada por la v3.39.0, disco lleno y separación en Espacio.
+
+### Sin probar en la v3.40.0
+
+- **Un dibujo de varias capas pegado en Illustrator y en Figma.** El de una capa sí lo probó Moisés, y es el mismo formato.
+- Affinity, Mac, Safari, Firefox y el iPad con teclado, igual que antes.
+
+### De paso, sin tocar
+
+- **Un toque suelto con el pincel en modo Fluido se guarda y no se ve,** en Chrome y en Edge. Ya pasaba. Es pintado, vetado en este encargo.
+- **Exportar a SVG saca también las capas ocultas.** Ya pasaba. Copiar, no.
+
+Los dos, en `docs/ux-debt.md`.
+
+---
+
+Lo que sigue es el informe de la v3.39.0.
 
 ## En corto
 
-- **Ctrl+C** en Dibujar copia la capa activa. En Illustrator y en Figma entra como vector editable, con sus colores y sus huecos.
+- **Ctrl+C** en Dibujar copia la capa activa (o todas, desde la v3.40.0). En Illustrator y en Figma entra como vector editable, con sus colores y sus huecos.
 - **Ctrl+V** en Dibujar pega lo que venga de fuera: un vector entra como formas editables y una imagen, con su transparencia.
 - **Dentro de Diorame no se pierde nada:** modo de línea, grosor, grano de Tinta, goma, texto, degradado e imágenes vuelven como estaban, también en otra pestaña o después de recargar.
 - Lo pegado cae centrado en lo que ves, con Mover en la mano y en un solo paso de deshacer. En Mac, con Cmd.
@@ -52,9 +129,9 @@ Una capa que lleve imágenes importadas se copia como imagen con transparencia, 
 
 ## Copiar y pegar dentro de Diorame
 
-Diorame guarda aparte la última capa copiada, entera, y la reconoce al pegar porque lo que vuelve es exactamente lo que dejó: el mismo SVG o la misma imagen. A las otras apps no les llega nada de más. Si la editas en Illustrator y la copias allí, entra como editada.
+Diorame guarda aparte lo último copiado, entero, y la reconoce al pegar porque lo que vuelve es exactamente lo que dejó: el mismo SVG o la misma imagen. A las otras apps no les llega nada de más. Si la editas en Illustrator y la copias allí, entra como editada.
 
-Esa copia vive en la memoria de la pestaña y en un almacén del navegador que solo usa esto (`diorame-clipboard`, un hueco). No toca el autoguardado ni el `.dior`. Guarda una capa como mucho y, si al navegador le quedan menos de 200 MB para Diorame, ninguna: ese sitio es del autoguardado.
+Esa copia vive en la memoria de la pestaña y en un almacén del navegador que solo usa esto (`diorame-clipboard`, un hueco). No toca el autoguardado ni el `.dior`. Guarda la última copia y, si al navegador le fueran a quedar menos de 200 MB para Diorame, ninguna: ese sitio es del autoguardado.
 
 Si pegas antes de que termine de copiarse una capa con mucho detalle, espera y pega esa capa, no lo que hubiera antes en el portapapeles.
 
@@ -115,4 +192,4 @@ Hecha en la nube, en Chromium, sobre `2c1de92c`. Arreglado:
 - Lo que va a otras apps no lleva el degradado de la capa, igual que al exportar el SVG.
 - Una captura de pantalla pegada también dice «Si era un vector…»: el navegador no distingue una captura de un dibujo.
 - Varios archivos `.svg` copiados de una carpeta se pegan como al soltarlos: un paso de deshacer cada uno.
-- Una capa oculta también se copia.
+- Una capa oculta también se copia, si es la activa y se copia sola.
