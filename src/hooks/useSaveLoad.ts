@@ -9,6 +9,7 @@ import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { hasWords } from '../state/textSession';
 import { inTurn, savesWaiting } from '../utils/saveQueue';
+import { lostPictures } from '../state/images';
 import { buildDiorData, isFromNewerVersion, isStillAsSaved } from '../utils/diorPayload';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
@@ -178,9 +179,7 @@ export function useSaveLoad() {
 			if (skipped > 0) toast.warning(t('toast.load.skippedTitle'), { description: t(skipped === 1 ? 'toast.load.skippedDescOne' : 'toast.load.skippedDesc', { n: skipped }), duration: 8000 });
 			// Pictures whose pixels the file no longer carries: an app older than v3.30 opened and saved it, and
 			// dropped the `images` field. LOAD_PROJECT leaves those shapes out; say so instead of losing them in silence.
-			const pics = json.images && typeof json.images === 'object' ? json.images : {};
-			const lost = Array.isArray(json.shapes) ? json.shapes.filter((s: any) => s?.type === 'image' && !pics[s?.image?.id]).length : 0;
-			if (lost > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
+			if (lostPictures(json) > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
 			analytics.projectLoaded();
 			// Gallery «Recientes»: whatever path the file came by (gallery, picker, drop, OS launch); only where a card can reopen its file.
 			if (file && recentsAvailable()) void recordRecent({ name: file.name, size: file.size, lastModified: file.lastModified, handle, thumbDataUrl: json.meta?.thumbnail, projectId: meta.projectId, file });

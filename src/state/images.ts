@@ -78,6 +78,12 @@ const isInks = (v: any): boolean => Array.isArray(v) && v.every((e: any) => Arra
 // one costs its decoded pixels.
 const MAX_FILE_IMAGES = MAX_IMAGES * 4;
 
+/** Pictures a payload lists without their pixels: LOAD_PROJECT leaves them out, and whoever opens it says so. */
+export function lostPictures(json: any): number {
+	const pics = json.images && typeof json.images === 'object' ? json.images : {};
+	return Array.isArray(json.shapes) ? json.shapes.filter((s: any) => s?.type === 'image' && !pics[s?.image?.id]).length : 0;
+}
+
 /**
  * LOAD_PROJECT's reader of the pictures: a picture shape needs its 4 corners and a readable picture, or it is left out
  * (older apps draw it as a filled quad of its colour); the map keeps only well-formed pictures a shape uses.

@@ -137,6 +137,27 @@ test('the one copy of the version before is recovered, with its picture', async 
 	expect(await recovered(back)).toBe(2);
 });
 
+// It came back with the pictures gone and not a word; a file in the same state says so.
+test('a drawing recovered without its pictures says so', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	await picture(app);
+	await expect.poll(() => copies(page), { timeout: 15_000 }).toMatchObject([{ shapes: 2, pictures: 1 }]);
+	await page.evaluate(() => new Promise<void>(resolve => {
+		const request = indexedDB.open('keyval-store');
+		request.onsuccess = () => {
+			const t = request.result.transaction('keyval', 'readwrite');
+			t.objectStore('keyval').delete(IDBKeyRange.bound('diorame-autosave-image:', 'diorame-autosave-image:\uffff'));
+			t.oncomplete = () => { request.result.close(); resolve(); };
+		};
+	}));
+	await page.reload();
+	await resume(app).click();
+	await expect(page.getByText('Faltan las imágenes de este dibujo')).toBeVisible();
+	await app.canvasInReach();
+	expect((await app.save('sin fotos')).shapes).toHaveLength(1);
+});
+
 /** Copies left by closed tabs, the oldest first, with 1, 2, 3… shapes and 4 MB each. */
 const leaveCopies = (page: Page, n: number) => page.evaluate(n => new Promise<void>(resolve => {
 	const request = indexedDB.open('keyval-store');

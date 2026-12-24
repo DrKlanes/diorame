@@ -28,6 +28,7 @@ import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
 import { isPictureFile } from './constants/imageImport';
 import { isSvgFile } from './constants/svgImport';
 import { isPsdFile } from './utils/psdImport';
+import { lostPictures } from './state/images';
 import { PendingWorkDialog } from './components/strata/modals/PendingWorkDialog';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
@@ -205,6 +206,7 @@ function AppContent() {
 
     // Recovered work is unsaved work: it stays in the autosave until it is saved, and opening another file asks. Unless it was downloaded.
     dispatch({ type: 'LOAD_PROJECT', payload: autosaveData, unsaved: !autosaveData.downloaded });
+    if (lostPictures(autosaveData) > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
 
     onLanded();
     analytics.welcomeModal('restore_autosave');
