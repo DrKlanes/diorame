@@ -5,13 +5,15 @@ import { downloadBlob } from '../../../utils/downloadBlob';
 import { analytics } from '../../../analytics/analytics';
 import { Shape, type AppMode } from '../../../types/strataTypes';
 import { buildSvg } from './svgDocument';
+import { renderInputs } from './projectThumbnail';
+import { scenePlaneScale } from '../../../utils/scenePlane';
 import { getFilenameBase, UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
 import type { TranslationParams } from '../../../i18n';
 
 // Same signature as in exportHandlers.ts: the caller passes its t() so toasts translate.
 type TFunction = (key: string, params?: TranslationParams) => string;
 
-/** Exports all visible shapes as an SVG (or SVGZ) file. */
+/** Exports all the shapes as an SVG (or SVGZ) file, a group per layer, where DRAW shows them. */
 export const exportAsSVG = async (
 	exportRequest: 'svg' | 'svgz',
 	shapes: Shape[],
@@ -32,7 +34,8 @@ export const exportAsSVG = async (
 			return;
 		}
 
-		const { svg: svgContent, failures, fallbackChars } = await buildSvg(visibleShapes);
+		const seen = renderInputs()?.state;
+		const { svg: svgContent, failures, fallbackChars } = await buildSvg(visibleShapes, seen && (z => scenePlaneScale(seen, z)));
 
 		const displayName = projectName === UNTITLED_PROJECT_SENTINEL
 			? t('topbar.file.untitledProject')

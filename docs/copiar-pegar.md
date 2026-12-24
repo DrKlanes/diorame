@@ -18,7 +18,7 @@ Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-t
 | Paisaje de ejemplo, 7 capas | 37,5 % | 0,04 % |
 | Una cara repartida en 7 capas | 36 % | 0,3 % |
 
-- **Exportar a SVG usa la misma pieza.** Cambiarlo cambia los archivos que ya exportas, así que **está pendiente del visto bueno de Moisés:** va aparte, en la rama `copiar-todo-svg`, que sale de esta.
+- **Exportar a SVG usa la misma pieza y sale igual de cuadrado** [PENDIENTE del visto bueno de Moisés: por eso va en esta rama aparte, `copiar-todo-svg`]. Cambia los SVG de varias capas; los de una sola, activa, salen igual que antes.
 
 ### Si alguna capa lleva imágenes
 
@@ -51,6 +51,8 @@ Al juntar `main` mandan sus arreglos, y con todas las capas se cumple lo mismo. 
 - **Los dibujos de ahora, a 0 px:** 26 huellas iguales de 26. El SVG de cada capa suelta, byte a byte (13 casos).
 - **Pruebas de uso nuevas:** siete. El dibujo entero copiado, pegado encima, pegado en blanco y arrastrado como un bloque, sin sitio, con una foto, y los casos de la auditoría.
 - **Repositorio:** tipos y lint limpios, 1.999 pruebas, guardias del build y 93 de 93 pruebas de uso, en una pasada a solas. Archivo principal, 709,8 KB (`main`, 710,7).
+- **Con Exportar a SVG cuadrado (`copiar-todo-svg`):** una prueba más, que el archivo exportado sea el mismo que se copia. Pasada entera, 93 de 94: «in a text field, in the text tool and in CINEMA, Ctrl+C is the usual one» no llegó a abrir la app, porque el servidor de pruebas rechazó la conexión de un archivo (`ERR_CONNECTION_REFUSED`, en su traza) con otra sesión pasando pruebas a la vez. Repetidas las 23 de copiar, pegar y exportar, 69 de 69.
+- **Un rojo sin nombre, sin explicar** [POR CONFIRMAR]: una pasada anterior de 28 pruebas con ese mismo cambio dio un fallo de comparación exacta que no quedó registrado. No ha vuelto.
 
 ### Sin probar en la v3.40.0
 

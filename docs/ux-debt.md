@@ -30,7 +30,6 @@ Informe: `docs/copiar-pegar.md`.
 Informe: `docs/importar-svg.md`.
 
 - **iPad, sin probar** [POR CONFIRMAR]: que no se vea una línea fina entre el borde de una letra y su hueco (Safari pinta con otro motor), la fluidez con muchas formas y el botón de importar desde Archivos.
-- **El SVG exportado no cuadra las capas como se ven** (ya pasaba antes) [VERIFICADO en la v3.37.1]: Dibujar encoge un 1,5 % cada capa que queda detrás de la activa y `exportAsSVG` no lo tiene en cuenta. Dos líneas a 111 px en pantalla, con cinco capas por medio, salen a 148. Arreglarlo cambia cómo exportan los dibujos de ahora: decide Moisés.
 - **No hay forma de cambiar el color de una forma de un toque,** ni importada ni dibujada: Pintar dentro, o el degradado de la capa. Sería el complemento natural de esto.
 - **Un SVG con más de 10 grupos entra en una sola capa** si se le dice que sí en el aviso. Ahí no se puede separar en Cine por profundidad: para eso hay que juntar sus grupos en la app de origen. Siguiente paso posible: repartirlos en 10 capas. Un PSD con más de 10 se sigue rechazando sin esa salida.
 - **Importar el primer SVG pide conexión:** el lector no va en la copia sin conexión, como el del PSD.

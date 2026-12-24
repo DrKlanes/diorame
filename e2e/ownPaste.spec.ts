@@ -1,4 +1,4 @@
-import { test as base, expect, type App } from './app';
+import { test as base, expect, contentOf, type App } from './app';
 
 // A layer copied and pasted inside Diorame: as it was drawn, not as the SVG or the picture other apps get.
 const test = base.extend({
@@ -390,4 +390,16 @@ test('every layer, with little room left on the disk: whole in this tab, and not
 		};
 	}));
 	expect(await stored()).toBe(0);
+});
+
+test('«Exportar a SVG» puts the layers where DRAW shows them: the same file that is copied', async ({ app }) => {
+	await app.startDrawing();
+	await boxLayers(app, 3);
+	await moveAll(app);
+	await press(app, 'Control+c');
+	await toast(app, '3 capas copiadas');
+	const download = app.page.waitForEvent('download');
+	await press(app, 'Control+e');
+	const exported = (await contentOf(await download)).toString('utf8');
+	expect((await copiedSvg(app)).replace(/\r/g, '')).toBe(exported); // Windows writes its own line ends
 });
