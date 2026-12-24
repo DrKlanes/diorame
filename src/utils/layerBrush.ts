@@ -1,9 +1,11 @@
-import type { BrushMode, HistorySnapshot, Shape } from '../types/strataTypes';
+import type { BrushMode, HistorySnapshot, Point, Shape } from '../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { BRUSH_THICKNESS_MIN, BRUSH_THICKNESS_MAX } from '../constants/brush';
 import { inkSeedFor } from './strokeGenerators';
 
 export type LayerBrush = { thickness: number; mode: BrushMode };
+
+const DOT_SPAN = 0.15;
 
 const isRegenerable = (s: Shape) => !!s.originalPoints && s.originalPoints.length > 0;
 
@@ -15,6 +17,19 @@ const isRegenerable = (s: Shape) => !!s.originalPoints && s.originalPoints.lengt
  */
 export const withInkSeed = (s: Shape): Shape =>
 	(s.brushMode === 'ink' && s.inkSeed === undefined && isRegenerable(s) ? { ...s, inkSeed: inkSeedFor(s.originalPoints!) } : s);
+
+/**
+ * The spine of a stroke after enlarging it. A loose dot (one tap) is two points a hair apart, and the hair is how the
+ * canvas and the SVG export know it for a dot (< 0.15: renderPathShape, renderUniformLineShape, svgGeometry). Grown past
+ * that it became a line of no width, and a Fluido dot was gone. So a dot keeps its hair: its size is its thickness.
+ */
+export const enlargedSpine = (before: Point[], after: Point[]): Point[] => {
+	if (before.length !== 2) return after;
+	const [a, b] = after;
+	const was = Math.hypot(before[0].x - before[1].x, before[0].y - before[1].y), is = Math.hypot(a.x - b.x, a.y - b.y);
+	if (was >= DOT_SPAN || is < DOT_SPAN) return after;
+	return [a, { ...b, x: a.x + (b.x - a.x) * was / is, y: a.y + (b.y - a.y) * was / is }];
+};
 
 /**
  * A layer's brush is a document property its regenerable strokes already carry: a thickness
