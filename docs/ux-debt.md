@@ -9,6 +9,20 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Guardar, abrir y recuperar (24 dic 2026): lo que queda
+
+Informe, con lo que se pierde en cada caso y la propuesta: `docs/guardado-seguro.md`. Todo decide Moisés.
+
+- **Descarga cancelada (iPad, Safari, Firefox)** [VERIFICADO en Chromium con la vía de descarga]: «Proyecto guardado», el autoguardado se borra y al recargar no se ofrece nada. La app no puede saber si se aceptó.
+- **Dos pestañas:** sección «Un solo autoguardado», más abajo.
+- **Un `.dior` de una versión futura** (`formatVersion` mayor, campos que no conoce) [VERIFICADO]: abre sin decirlo, queda enlazado y «Guardar» pisa el original sin esos campos.
+- **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar.
+- **Un dibujo recuperado cuyas fotos ya no están** vuelve sin ellas y sin aviso; al abrir un archivo así sí lo hay (`toast.load.imagesLost*`).
+- **Más de 150 MB** (`GALLERY_MAX_BYTES`): se guarda, pero no se puede volver a abrir [leído en el código].
+- **Sospechas y lo que no se ha probado** (iPad, Safari, Firefox): en el informe.
+
+---
+
 ## Importar SVG (v3.38.0): lo que queda
 
 Informe: `docs/importar-svg.md`.
@@ -134,7 +148,7 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
 
 ## Un solo autoguardado (v3.32.9): lo que queda
-- **Dos pestañas de Diorame comparten el autoguardado.** «Descartarlo» en la segunda (desde v3.32.11 pregunta antes) borra el de la primera, que no lo reescribe hasta el siguiente cambio (auditoría del 22 dic 2026, reproducido). Arreglarlo pide un autoguardado por pestaña o avisar de la otra: decisión de producto.
+- **Dos pestañas de Diorame comparten el autoguardado.** «Descartarlo» en la segunda (desde v3.32.11 pregunta antes) borra el de la primera, que no lo reescribe hasta el siguiente cambio (auditoría del 22 dic 2026, reproducido); guardar en una hace lo mismo. Además, cada una pisa el de la otra (al cerrar las dos solo vuelve un dibujo) y borra sus fotos, que faltan sin aviso al recuperar (reproducido el 24 dic 2026). Propuesta más sencilla: un autoguardado por pestaña y que la bienvenida ofrezca el más reciente sin guardar. Decisión de producto.
 - **Sin probar en iPad:** el campo del nombre ya tiene el foco al guardar por primera vez; falta ver si el teclado de pantalla sale solo y si tapa los botones.
 
 ## Modo Diorama con separación a 0 y un solo dibujo (v3.32.7): lo que queda
@@ -1257,7 +1271,7 @@ El lienzo guarda un punto por `pointermove`; el navegador junta los demás del m
 `RENDER_THROTTLE_MS` = 8 salta uno de cada dos frames cuando duran 6,9 ms. Medido el 21 dic 2026 con reloj simulado: 144 Hz → 72 fps, 120 Hz → 118, 60 Hz → 60.
 
 ### Un `.dior` de sesión larga puede pasar del límite de apertura
-Con contornos en float completo, 5 000 trazos de pincel sintéticos pesaban ~66 MB; abrir rechaza > 50 MB. [POR CONFIRMAR con un archivo real.]
+Con contornos en float completo, 5 000 trazos de pincel sintéticos pesaban ~66 MB; abrir rechaza > 150 MB (50 hasta la v3.30.9). [POR CONFIRMAR con un archivo real.]
 
 ### El popover de exportación no se navega por teclado hasta los segmentos
 La navegación Tab/flechas del popover solo cicla por `role="option"`; los segmentos (`DiSegmentControl`, ya `role="radio"` y con foco visible desde v3.25.22) no se alcanzan desde ahí. Ya era así antes; el control es alcanzable con Tab fuera de esa navegación.
