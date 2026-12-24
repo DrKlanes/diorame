@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useStrata } from '../components/strata/StrataContext';
-import { writeAutosave } from '../utils/autosaveImages';
+import { writeCopy } from '../utils/autosave';
 import { buildAutosaveData } from '../utils/diorPayload';
-import { AUTOSAVE_KEY, getPendingWork } from '../utils/pendingWork';
+import { getPendingWork } from '../utils/pendingWork';
 import { setSaveBeforeReload } from '../utils/reloadFresh';
 
 /** «Recargar» in a notice promises the drawing comes back, and the autosave writes 1.5 s after the last change: pressed
@@ -14,7 +14,7 @@ export function useSaveBeforeReload(): void {
 			const state = getState();
 			// As in useAutoSave: with last session's drawing still waiting for an answer, it is not written over.
 			if (!state.isDirty || (getPendingWork() && state.isWelcomeModalOpen)) return;
-			await writeAutosave(AUTOSAVE_KEY, buildAutosaveData(state));
+			await writeCopy(buildAutosaveData(state));
 		});
 		return () => setSaveBeforeReload(null);
 	}, [getState]);

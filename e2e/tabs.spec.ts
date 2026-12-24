@@ -1,0 +1,186 @@
+// One safety copy per tab (src/utils/autosave.ts). Until v3.38.0 there was a single one, and each tab wrote over the other's.
+import type { Page } from '@playwright/test';
+import { test, expect, type App } from './app';
+
+type Copy = { id: string; shapes: number; pictures: number };
+
+/** Every copy there is, whatever tab it belongs to. */
+const copies = (page: Page) => page.evaluate(() => new Promise<Copy[]>(resolve => {
+	const request = indexedDB.open('keyval-store');
+	request.onsuccess = () => {
+		const db = request.result;
+		if (!db.objectStoreNames.contains('keyval')) { db.close(); resolve([]); return; }
+		const store = db.transaction('keyval').objectStore('keyval');
+		const all = store.getAll(), keys = store.getAllKeys();
+		store.transaction.oncomplete = () => {
+			db.close();
+			resolve(keys.result.map(String).flatMap((key, i) => (/^diorame-(autosave-v1$|copy:)/.test(key) ? [{
+				id: key, shapes: all.result[i].shapes.length,
+				pictures: keys.result.filter(k => String(k).startsWith(key === 'diorame-autosave-v1' ? 'diorame-autosave-image:' : key.replace('copy:', 'copy-image:') + ':')).length,
+			}] : [])));
+		};
+	};
+}));
+const shapes = async (page: Page) => (await copies(page)).map(c => c.shapes).sort();
+
+/** Another tab with `n` strokes on its canvas, written in its copy. */
+async function tabWith(app: App, n: number) {
+	const other = await app.tab();
+	await other.startDrawing();
+	await strokes(other, n);
+	return other;
+}
+async function strokes(app: App, n: number) {
+	for (let i = 0; i < n; i++) await app.stroke([500, 300 + 60 * i], [800, 320 + 60 * i]);
+	await expect.poll(async () => shapes(app.page), { timeout: 15_000 }).toContain(n);
+}
+/** Noise, which no compression makes lighter: 4 bytes per pixel and a third more in base64. */
+async function picture(app: App, side = 40) {
+	const chooser = app.page.waitForEvent('filechooser');
+	await app.button('Importar imagen o SVG').click();
+	const png = await app.page.evaluate(async side => {
+		const canvas = new OffscreenCanvas(side, side), ctx = canvas.getContext('2d')!, image = ctx.createImageData(side, side);
+		for (let k = 0; k < image.data.length; k += 65536) crypto.getRandomValues(image.data.subarray(k, k + 65536));
+		for (let k = 3; k < image.data.length; k += 4) image.data[k] = 255;
+		ctx.putImageData(image, 0, 0);
+		const reader = new FileReader();
+		reader.readAsDataURL(await canvas.convertToBlob());
+		await new Promise(resolve => { reader.onload = resolve; });
+		return (reader.result as string).split(',')[1];
+	}, side);
+	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+}
+const resume = (app: App) => app.button('Continuar trabajo anterior');
+async function recovered(app: App) {
+	await resume(app).click();
+	await app.canvasInReach();
+	return (await app.save('recuperado')).shapes.length;
+}
+
+test('two tabs closed with unsaved work: both drawings come back, the latest first', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	const other = await tabWith(app, 2);
+	expect(await shapes(page)).toEqual([1, 2]);
+	const back = await app.tab(), again = await app.tab();
+	await page.close();
+	await other.page.close();
+
+	await back.open();
+	expect(await recovered(back)).toBe(2);
+	await again.open();
+	expect(await recovered(again)).toBe(1);
+});
+
+test('saving and discarding in one tab leave the copy of the other alone, its pictures too', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	await picture(app);
+	await expect.poll(() => copies(page), { timeout: 15_000 }).toMatchObject([{ shapes: 2, pictures: 1 }]);
+	const other = await tabWith(app, 3);
+	await other.stroke([500, 600], [800, 620]);
+	await expect.poll(() => shapes(page), { timeout: 15_000 }).toEqual([2, 4]);
+	await other.save('otro');
+	await other.page.close();
+	expect(await copies(page)).toMatchObject([{ shapes: 2, pictures: 1 }]);
+	await page.reload();
+	await resume(app).click();
+	await app.canvasInReach();
+	const saved = await app.save('con foto') as unknown as { shapes: unknown[]; images: object };
+	expect([saved.shapes.length, Object.keys(saved.images).length]).toEqual([2, 1]);
+});
+
+test('a reload brings back the drawing of that tab, not a later one from a closed tab', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	const other = await tabWith(app, 2);
+	await other.page.close();
+	await page.reload();
+	expect(await recovered(app)).toBe(1);
+});
+
+test('a duplicated tab is offered nothing of the first, and does not write over it', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	const popup = page.waitForEvent('popup');
+	await page.evaluate(() => { window.open(location.href); }); // it takes a copy of sessionStorage with it, as «Duplicar»
+	const twin = await app.tab();
+	await twin.page.close();
+	Object.assign(twin, { page: await popup });
+	await expect(twin.button('Empezar a dibujar')).toBeVisible();
+	await twin.page.waitForTimeout(1500);
+	await expect(resume(twin)).toHaveCount(0);
+	await twin.button('Empezar a dibujar').click();
+	await twin.canvasInReach();
+	await strokes(twin, 2);
+	expect(await shapes(page)).toEqual([1, 2]);
+});
+
+test('the one copy of the version before is recovered, with its picture', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	await picture(app);
+	await expect.poll(() => copies(page), { timeout: 15_000 }).toMatchObject([{ id: 'diorame-autosave-v1', shapes: 2, pictures: 1 }]);
+	// As v3.38.0 leaves it: the drawing and its pictures, and nothing about whose they are.
+	await page.evaluate(() => new Promise<void>(resolve => {
+		sessionStorage.clear();
+		const request = indexedDB.open('keyval-store');
+		request.onsuccess = () => {
+			const t = request.result.transaction('keyval', 'readwrite');
+			t.objectStore('keyval').delete(IDBKeyRange.bound('diorame-copy', 'diorame-copy\uffff'));
+			t.oncomplete = () => { request.result.close(); resolve(); };
+		};
+	}));
+	const back = await app.tab();
+	await page.close();
+	await back.open();
+	expect(await recovered(back)).toBe(2);
+});
+
+/** Copies left by closed tabs, the oldest first, with 1, 2, 3… shapes and 4 MB each. */
+const leaveCopies = (page: Page, n: number) => page.evaluate(n => new Promise<void>(resolve => {
+	const request = indexedDB.open('keyval-store');
+	request.onsuccess = () => {
+		const t = request.result.transaction('keyval', 'readwrite'), store = t.objectStore('keyval');
+		for (let i = 1; i <= n; i++) {
+			const weight = new Uint8Array(4 * 1024 * 1024);
+			for (let k = 0; k < weight.length; k += 65536) crypto.getRandomValues(weight.subarray(k, k + 65536));
+			const shape = (k: number) => ({ id: `s${k}`, type: 'blob', color: '#1a1a1a', zIndex: 0, points: [{ x: -200, y: k * 40 }, { x: 200, y: k * 40 }, { x: 200, y: k * 40 + 20 }] });
+			store.put({ shapes: Array.from({ length: i }, (_, k) => shape(k)), totalLayers: 1, projectName: `copia ${i}`, imageIds: [], weight }, `diorame-copy:n${i}`);
+			store.put({ id: `n${i}`, at: Date.now() - 1e6 + i }, `diorame-copy-info:n${i}`);
+		}
+		t.oncomplete = () => { request.result.close(); resolve(); };
+	};
+}), n);
+
+test('with no space left the oldest closed copies make room, and the latest never goes', async ({ app, page, baseURL }) => {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Storage.overrideQuotaForOrigin', { origin: baseURL!, quotaSize: 30 * 1024 * 1024 });
+	await app.startDrawing();
+	await strokes(app, 1);
+	await leaveCopies(page, 6);
+	const own = async () => (await copies(page)).find(c => c.id === 'diorame-autosave-v1');
+	const closed = async () => (await copies(page)).map(c => c.id).filter(id => id !== 'diorame-autosave-v1');
+
+	await picture(app, 1400);
+	await expect.poll(own, { timeout: 15_000 }).toMatchObject({ shapes: 2, pictures: 1 });
+	const left = await closed();
+	expect(left).toContain('diorame-copy:n6');
+	expect(left).not.toContain('diorame-copy:n1');
+
+	for (let i = 0; i < 3; i++) await picture(app, 1400);
+	await expect(page.getByText('El autoguardado no funciona')).toBeVisible({ timeout: 15_000 });
+	expect(await closed()).toEqual(['diorame-copy:n6']);
+	expect((await own())!.shapes).toBeGreaterThanOrEqual(2);
+});
+
+test('copies of closed tabs do not pile up: the ten latest stay', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	await leaveCopies(page, 12);
+	await page.reload();
+	await expect(resume(app)).toBeVisible();
+	await expect.poll(async () => (await copies(page)).length).toBe(11); // and this tab's own
+	expect((await copies(page)).map(c => c.shapes)).not.toContain(2);
+	expect(await recovered(app)).toBe(1);
+});

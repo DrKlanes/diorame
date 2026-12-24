@@ -72,6 +72,13 @@ export class App {
 		await this.canvasInReach();
 	}
 
+	/** Another tab of the same browser, still blank. */
+	async tab(): Promise<App> {
+		const page = await this.page.context().newPage();
+		await prepare(page);
+		return new App(page);
+	}
+
 	/** How many different colours the canvas shows, on a coarse grid: 1 on a blank sheet. */
 	colours(): Promise<number> {
 		return this.canvas.evaluate((canvas: HTMLCanvasElement) => {
@@ -109,20 +116,24 @@ export async function contentOf(download: Download): Promise<Buffer> {
 	return readFile(await download.path());
 }
 
+async function prepare(page: Page) {
+	await page.route(/goatcounter|gc\.zgo|welcome-videos/, route => route.abort());
+	await page.addInitScript(() => {
+		localStorage.setItem('diorame-language', 'es');
+		localStorage.setItem('diorame-onboarding-seen', 'true');
+		localStorage.setItem('diorame-tour-seen', 'true');
+		// Saving by download, as Safari and Firefox do; e2e/save.spec.ts brings the file picker back.
+		for (const picker of ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker']) {
+			Reflect.deleteProperty(Window.prototype, picker);
+			Reflect.deleteProperty(window, picker);
+		}
+	});
+}
+
 export const test = base.extend<{ app: App }>({
 	app: async ({ page }, use) => {
 		// No analytics, and none of the welcome's videos: nothing here is about them.
-		await page.route(/goatcounter|gc\.zgo|welcome-videos/, route => route.abort());
-		await page.addInitScript(() => {
-			localStorage.setItem('diorame-language', 'es');
-			localStorage.setItem('diorame-onboarding-seen', 'true');
-			localStorage.setItem('diorame-tour-seen', 'true');
-			// Saving by download, as Safari and Firefox do; e2e/save.spec.ts brings the file picker back.
-			for (const picker of ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker']) {
-				Reflect.deleteProperty(Window.prototype, picker);
-				Reflect.deleteProperty(window, picker);
-			}
-		});
+		await prepare(page);
 		const app = new App(page);
 		await use(app);
 		expect(app.errors, 'uncaught errors in the page').toEqual([]);

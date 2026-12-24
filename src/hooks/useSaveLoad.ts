@@ -1,8 +1,8 @@
 import { useRef, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
-import { del } from 'idb-keyval';
-import { AUTOSAVE_KEY, askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork } from '../utils/pendingWork';
+import { eraseCopy } from '../utils/autosave';
+import { askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork } from '../utils/pendingWork';
 import { playSound } from '../utils/soundManager';
 import { useStrata } from '../components/strata/StrataContext';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
@@ -101,7 +101,7 @@ export function useSaveLoad() {
 				if (stillOpen()) dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
 				// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
 				const upToDate = () => stillOpen() && isStillAsSaved(data, getState());
-				if (upToDate() && !getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
+				if (upToDate() && !getPendingWork()) eraseCopy().catch(() => {});
 				analytics.projectSaved();
 				await strokeOver(getState);
 				if (savesWaiting()) return; // «Guardar antes» is answered by the last one

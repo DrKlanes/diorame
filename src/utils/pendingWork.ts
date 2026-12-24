@@ -1,11 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { del } from 'idb-keyval';
-import { readAutosave } from './autosaveImages';
+import { claimCopy, eraseCopy } from './autosave';
 
-export const AUTOSAVE_KEY = 'diorame-autosave-v1';
-
-// The unsaved drawing of the last session, found in the autosave when the app opens and offered by the welcome.
-// There is one autosave: whatever is drawn next takes its place. So nothing that starts another drawing goes ahead until
+// The unsaved drawing of the last session, found in this tab's copy when the app opens and offered by the welcome.
+// Whatever is drawn next takes its place. So nothing that starts another drawing goes ahead until
 // the user has answered what to do with this one, and the autosave does not write meanwhile (useAutoSave).
 let work: any = null;
 let question: { go: () => void } | null = null;
@@ -18,7 +15,7 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => { listener
 
 /** Once per page: read again later, the autosave would be the drawing now open. */
 export function readPendingWork(): Promise<void> {
-	reading ??= readAutosave(AUTOSAVE_KEY).then(data => { if (data && !answered) { work = data; changed(); } }).catch(() => {}).then(() => { read = true; });
+	reading ??= claimCopy().then(data => { if (data && !answered) { work = data; changed(); } }).catch(() => {}).then(() => { read = true; });
 	return reading;
 }
 
@@ -38,7 +35,7 @@ export function discardPendingWork(): void {
 	answered = true;
 	if (!work) return;
 	takePendingWork();
-	del(AUTOSAVE_KEY).catch(() => {});
+	eraseCopy().catch(() => {});
 }
 
 /** Runs `go` at once with nothing pending; otherwise it waits for the answer (PendingWorkDialog). */

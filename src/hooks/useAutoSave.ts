@@ -4,8 +4,8 @@ import { useTranslation } from '../i18n';
 import { useStrata } from '../components/strata/StrataContext';
 import type { AppState } from '../types/strataTypes';
 import { buildAutosaveData } from '../utils/diorPayload';
-import { writeAutosave } from '../utils/autosaveImages';
-import { AUTOSAVE_KEY, getPendingWork } from '../utils/pendingWork';
+import { writeCopy } from '../utils/autosave';
+import { getPendingWork } from '../utils/pendingWork';
 
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
 // Quiet time after the last change before it is written: the 30 s interval alone lost up to
@@ -86,8 +86,7 @@ export function useAutoSave() {
 		const data = buildAutosaveData(currentState);
 
 		try {
-			// Pictures under their own keys, each written once (utils/autosaveImages.ts).
-			await writeAutosave(AUTOSAVE_KEY, data);
+			await writeCopy(data);
 			lastWrittenRef.current = currentState;
 			failuresRef.current = 0;
 		} catch (err) {
