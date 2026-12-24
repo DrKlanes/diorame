@@ -272,9 +272,8 @@ export function renderLayer(
 		let currentPoints = shape.points;
 		let previewShape = shape;
 		if (isMovePreview && shape.zIndex === activeLayerZ) {
-			const preview = moveTransformPreview(shape, rc.transformState);
-			currentPoints = preview.points;
-			previewShape = preview.previewShape;
+			previewShape = moveTransformPreview(shape, rc.transformState);
+			currentPoints = previewShape.points;
 		}
 
 		if (shape.type === 'text' && shape.text) {
@@ -307,7 +306,7 @@ export function renderLayer(
 			return;
 		}
 
-		if (renderPathShape(layerCtx, shape, currentPoints, projectInto, transformPoint, wiggleX, wiggleY, pathParams)) hasContent = true;
+		if (renderPathShape(layerCtx, previewShape, currentPoints, projectInto, transformPoint, wiggleX, wiggleY, pathParams)) hasContent = true;
 	});
 	base?.keep(layerCtx.canvas, hasContent);
 
