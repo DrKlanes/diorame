@@ -29,7 +29,7 @@ export interface ShortcutGroup { categoryKey: string; items: ShortcutItem[]; }
  * comment on the Space keyup in StrataCanvas.
  */
 export function shouldIgnoreGlobalKey(
-	e: KeyboardEvent,
+	e: Pick<KeyboardEvent, 'key'>,
 	ctx: { textSessionActive: boolean; animationBlocking: boolean },
 ): boolean {
 	// A text session owns every key while it is open.
@@ -113,6 +113,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.undo', shortcut: 'Ctrl+Z' },
 		{ labelKey: 'shortcuts.label.redo', shortcut: 'Ctrl+Shift+Z / Ctrl+Y' },
 		{ labelKey: 'shortcuts.label.copyLayer', shortcut: 'Ctrl+C' },
+		{ labelKey: 'shortcuts.label.paste', shortcut: 'Ctrl+V' },
 	] },
 	{ categoryKey: 'shortcuts.category.view', items: [
 		{ labelKey: 'shortcuts.label.darkMode',       shortcut: 'Shift+D' },

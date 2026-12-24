@@ -21,6 +21,8 @@ const PSD_TOAST = 'psd-unavailable';
 type Pic = ImportedPicture & { id: string };
 /** Where a picture sits in its source document (a PSD); without one, each picture is centred on its own. */
 type Box = { x: number; y: number; w: number; h: number };
+/** For what is pasted. `oneLayer`: an SVG whole on one layer. `note`: a sentence its notice also says. */
+type How = { oneLayer?: boolean; note?: string };
 
 /**
  * Importing pictures as layers, from a drop on the window or the layers panel's button. A picture goes onto
@@ -107,7 +109,7 @@ export function useImageImport() {
 		});
 	}, [place, t, getState]);
 
-	const importPictures = useCallback(async (files: readonly File[]) => {
+	const importPictures = useCallback(async (files: readonly File[], { oneLayer, note }: How = {}) => {
 		const s0 = getState();
 		if (s0.isExporting || files.length === 0) return;
 		const room = roomFor(s0);
@@ -120,7 +122,7 @@ export function useImageImport() {
 			// Each one on its own, up to the first that does not come in; if its notice then brings it in, the rest follow.
 			const queue = byFileNumber(svgs);
 			const from = async (i: number): Promise<void> => {
-				for (; i < queue.length; i++) if (!await importSvg(queue[i], () => { void from(i + 1); })) return;
+				for (; i < queue.length; i++) if (!await importSvg(queue[i], () => { void from(i + 1); }, oneLayer)) return;
 			};
 			await from(0);
 			return;
@@ -160,11 +162,11 @@ export function useImageImport() {
 		const opaque = ids.filter((_, i) => pics[i].opaque);
 		if (opaque.length) {
 			toast(t('toast.image.hasBackgroundTitle'), {
-				description: opaque.length > 1 ? t('toast.image.hasBackgroundManyDesc', { count: opaque.length }) : t('toast.image.hasBackgroundDesc'),
+				description: [opaque.length > 1 ? t('toast.image.hasBackgroundManyDesc', { count: opaque.length }) : t('toast.image.hasBackgroundDesc'), note].filter(Boolean).join(' '),
 				duration: 12000,
 				action: { label: t('toast.image.removeBackground'), onClick: () => openImageAdjust(opaque[0]) },
 			});
-		}
+		} else if (note) toast(t('toast.paste.pictureTitle'), { description: note, duration: 8000 });
 	}, [importPsd, importSvg, place, t, getState]);
 
 	const importPicture = useCallback((file: File) => importPictures([file]), [importPictures]);

@@ -106,6 +106,8 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				if (!e.repeat) copyLayer();
 				return;
 			}
+			// Pasting is the browser's `paste` event (usePasteLayer): held down, it is still one paste.
+			if (cmd && e.repeat && e.key.toLowerCase() === 'v') { e.preventDefault(); return; }
 
 			if (state.isAnimationMode && !cmd && !e.altKey && !state.isAnimationPlaying) {
 				if (shift && e.key.toLowerCase() === 'n') {
