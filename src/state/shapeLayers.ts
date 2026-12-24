@@ -19,6 +19,9 @@ export function landing(state: AppState, n: number): { onActive: boolean; top: n
 	return { onActive, top: onActive && n === 1 ? state.currentLayerIndex : state.totalLayers + n - (onActive ? 2 : 1) };
 }
 
+/** How far apart DRAW shows two neighbours: in animation each frame is seen from itself (utils/scenePlane.ts), and none is resized. */
+export const stepSeen = (state: AppState): number => (state.isAnimationMode ? 0 : BASE_DEPTH_STEP);
+
 /** Bottom first. A hidden layer that takes some is shown. */
 export function addShapeLayers(state: AppState, action: Extract<Action, { type: 'ADD_SHAPE_LAYERS' }>): AppState {
 	const layers = action.payload.filter(shapes => shapes.length > 0);
@@ -30,7 +33,7 @@ export function addShapeLayers(state: AppState, action: Extract<Action, { type: 
 		if (i > 0 || !land.onActive) next = addLayer({ ...next, currentLayerIndex: next.totalLayers - 1 });
 		// DRAW shows each layer under the active one 1.5 % smaller (DRAW_FOCAL_LENGTH), around the origin of the drawing: they
 		// come in that much larger, so the drawing is seen as it was in its file.
-		const k = 1 + (land.top - next.currentLayerIndex) * BASE_DEPTH_STEP / DRAW_FOCAL_LENGTH;
+		const k = 1 + (land.top - next.currentLayerIndex) * stepSeen(state) / DRAW_FOCAL_LENGTH;
 		const zIndex = next.currentLayerIndex * -BASE_DEPTH_STEP || 0;
 		next = { ...next, shapes: [...next.shapes, ...shapes.map(s => ({ ...s, zIndex, t, points: s.points.map(p => ({ x: cents(p.x * k), y: cents(p.y * k) })) }))] };
 	});

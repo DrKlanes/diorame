@@ -138,6 +138,12 @@ describe('PASTE_LAYERS · several at once', () => {
 		expect(s.layerBrushSettings[0].thickness).toBeCloseTo(10 * k, 9);
 	});
 
+	it('in animation, where each frame is seen from itself, none drifts from the others nor changes size', () => {
+		const before = richState(2), s = run({ ...base(), isAnimationMode: true }, pasteOf(before, 0, 2));
+		for (const [to, from] of [[0, 0], [1, 2]]) expect(on(s, to).map(x => x.points)).toEqual(on(before, from).map(x => moved(x.points)));
+		expect(on(s, 0)[0].brushThickness).toBe(on(before, 0)[0].brushThickness);
+	});
+
 	it('they keep their distances in «Espacio», without moving what was there', () => {
 		const spread = { ...richState(1), layerPositions: [0, 2.5, 3] };
 		const blank = run(base(), pasteOf(spread, 0, 1, 2));

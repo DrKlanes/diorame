@@ -2,7 +2,7 @@
 
 Encargo de Moisés, 24 dic 2026: Ctrl+C y Ctrl+V entre Diorame y las apps de diseño. Rama `copiar-pegar`, salida de `importar-svg` y al día con `main` (`7c7ff14f`, v3.38.0). Auditada y en `main` (`20b70ab5`).
 
-Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-todo`, salida de `copiar-pegar` y al día con `main` (`20b70ab5`, v3.39.0 auditada). Sin publicar.
+Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-todo`, salida de `copiar-pegar` y al día con `main` (`20b70ab5`, v3.39.0 auditada). Auditada el 25 dic 2026, más abajo.
 
 ## Copiar todas las capas (v3.40.0)
 
@@ -52,7 +52,16 @@ Al juntar `main` mandan sus arreglos, y con todas las capas se cumple lo mismo. 
 - **Pruebas de uso nuevas:** siete. El dibujo entero copiado, pegado encima, pegado en blanco y arrastrado como un bloque, sin sitio, con una foto, y los casos de la auditoría.
 - **Repositorio:** tipos y lint limpios, 1.999 pruebas, guardias del build y 93 de 93 pruebas de uso, en una pasada a solas. Archivo principal, 709,8 KB (`main`, 710,7).
 - **Con Exportar a SVG cuadrado:** una prueba más, que el archivo exportado sea el mismo que se copia. La pasada final, con todo junto: 94 de 94. En la anterior, 93 de 94: «in a text field, in the text tool and in CINEMA, Ctrl+C is the usual one» no llegó a abrir la app, porque el servidor de pruebas rechazó la conexión de un archivo (`ERR_CONNECTION_REFUSED`, en su traza) con otra sesión pasando pruebas a la vez. Repetidas las 23 de copiar, pegar y exportar, 69 de 69.
-- **Un rojo sin nombre, sin explicar** [POR CONFIRMAR]: una pasada anterior de 28 pruebas con ese mismo cambio dio un fallo de comparación exacta que no quedó registrado. No ha vuelto.
+- **El rojo sin nombre de una pasada anterior** (28 pruebas, un fallo de comparación exacta): lo más probable es que probara la versión de la otra copia del repositorio, abierta en el mismo puerto (4173). Reproducido en la auditoría: con la versión sin el cambio de Exportar a SVG en ese puerto falla justo una prueba, la que compara el archivo exportado con el copiado. Con la versión buena y el equipo cargado, 132 de 132.
+
+### Auditoría (25 dic 2026)
+
+Hecha en la nube, en Chromium, sobre `1a37c859`. Arreglado, con su prueba:
+
+- **Con la animación encendida, pegar varias capas descuadraba los fotogramas:** Dibujar enseña ahí cada uno a su tamaño, y se movían y agrandaban un 1,5 % por capa. Pasaba también al importar un SVG con varios grupos, desde la v3.38.0.
+- **En el SVG, dos trozos que comparten contorno** (un Pintar dentro cuyo recorte falla dos veces) se habrían encogido dos veces. No se ha visto en un dibujo real.
+
+Mirado sin encontrar fallos: turnos de pegado, deshacer y rehacer, topes de capas, imágenes y peso, copia guardada por la v3.39.0, disco lleno y separación en Espacio.
 
 ### Sin probar en la v3.40.0
 

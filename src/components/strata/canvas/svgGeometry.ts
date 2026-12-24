@@ -367,7 +367,13 @@ export const buildLayerGeometry = async (
 ): Promise<{ pieces: GeometryPiece[]; failures: number; fallbackChars: number }> => {
 	const count: Counters = { failures: 0, fallbackChars: 0 };
 	const pieces = await resolveRun(P, shapes, 0, ox / scale, oy / scale, maybeYield, text, count);
-	const enlarge = (item: paper.PathItem) => { if (scale !== 1) item.scale(scale, new P.Point(0, 0)); return pathD(item); };
+	// On a copy: two pieces may share their outline (a drawInside whose intersection failed twice).
+	const enlarge = (item: paper.PathItem) => {
+		if (scale === 1) return pathD(item);
+		const copy = item.clone({ insert: false }) as paper.PathItem;
+		copy.scale(scale, new P.Point(0, 0));
+		return pathD(copy);
+	};
 	const enlargeD = (d: string) => {
 		if (scale === 1) return d;
 		const item = P.PathItem.create(d);

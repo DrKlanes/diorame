@@ -6,7 +6,7 @@ import { withBlockOnTop } from '../utils/layerDepth';
 import { onPlane } from '../utils/mergeLayers';
 import { addLayer, withActiveShown } from './layerNav';
 import { pushHistory, createSnapshot } from './history';
-import { landing } from './shapeLayers';
+import { landing, stepSeen } from './shapeLayers';
 import type { CopiedLayer } from '../utils/layerClipboard';
 import type { AppState, Point, Shape } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
@@ -34,14 +34,14 @@ function fill(base: AppState, { brush, renderMode, gradParams }: CopiedLayer, sh
 }
 
 /**
- * Back to front, where `landing` says, moved (dx, dy) as seen from the layer that ends up active: they keep the places and the sizes they had
- * with each other seen from the front one, and their distances in «Espacio».
+ * Back to front, where `landing` says, moved (dx, dy) as seen from the layer that ends up active: they keep the
+ * places and the sizes they had with each other seen from the front one, and their distances in «Espacio».
  */
 export function pasteLayers(state: AppState, action: Extract<Action, { type: 'PASTE_LAYERS' }>): AppState {
 	const { layers, images, dx, dy } = action.payload;
 	const land = landing(state, layers.length);
 	if (!land) return state;
-	const t = Date.now(), front = layers[layers.length - 1].index;
+	const t = Date.now(), front = layers[layers.length - 1].index, step = stepSeen(state);
 	// Groups of its own: under the layer it was copied from, both would act as one after «Acoplar abajo».
 	const tag = '~' + t.toString(36);
 	let next = land.onActive ? withActiveShown(state) : state;
@@ -49,8 +49,8 @@ export function pasteLayers(state: AppState, action: Extract<Action, { type: 'PA
 		if (i > 0 || !land.onActive) next = addLayer({ ...next, currentLayerIndex: next.totalLayers - 1 });
 		const zIndex = next.currentLayerIndex * -BASE_DEPTH_STEP || 0;
 		// Layers left out between two of them (hidden, empty) bring them a step closer: DRAW would show the back one larger.
-		const plane = DRAW_FOCAL_LENGTH + (land.top - next.currentLayerIndex) * BASE_DEPTH_STEP;
-		const k = plane / (DRAW_FOCAL_LENGTH + (front - copied.index) * BASE_DEPTH_STEP);
+		const plane = DRAW_FOCAL_LENGTH + (land.top - next.currentLayerIndex) * step;
+		const k = plane / (DRAW_FOCAL_LENGTH + (front - copied.index) * step);
 		const mx = dx * plane / DRAW_FOCAL_LENGTH, my = dy * plane / DRAW_FOCAL_LENGTH;
 		const move = (points: Point[]) => points.map(p => ({ ...p, x: p.x + mx, y: p.y + my }));
 		next = fill(next, copied, copied.shapes.map(shape => {
