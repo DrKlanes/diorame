@@ -22,7 +22,7 @@ Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-t
 
 ### Si alguna capa lleva imágenes
 
-Hoy sale todo junto en una imagen con transparencia, y el aviso lo dice. Lo ideal sería el vector con las imágenes dentro, pero **no se sabe si Illustrator y Figma lo aceptan al pegar:** no lo aclara su documentación. Hay una prueba lista en `tools/clipboard-check`, «Copia 5» [POR CONFIRMAR con Moisés, antes de decidir].
+Hoy sale todo junto en una imagen con transparencia, y el aviso lo dice. Lo ideal sería el vector con las imágenes dentro, pero **no se sabe si Illustrator y Figma lo aceptan al pegar:** no lo aclara su documentación. Hay una prueba lista, «Copia 5», en `tools/clipboard-check/todas-las-capas.html`, junto al antes y después de Exportar a SVG y un dibujo de siete capas para copiar entero [POR CONFIRMAR con Moisés, antes de decidir].
 
 ### Dentro de Diorame
 
