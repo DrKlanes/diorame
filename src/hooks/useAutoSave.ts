@@ -118,7 +118,11 @@ export function useAutoSave() {
 		if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1000 });
 		else requestAnimationFrame(() => setTimeout(run, 0));
 	};
-	useEffect(() => () => { if (scheduledRef.current !== null) clearTimeout(scheduledRef.current); }, []);
+	// Below 768 px the phone screen takes the editor's place, and this hook goes with it: what was waiting is written now.
+	useEffect(() => () => {
+		if (scheduledRef.current !== null) clearTimeout(scheduledRef.current);
+		void saveNowRef.current();
+	}, []);
 
 	// Interval estable — se crea una sola vez
 	useEffect(() => {

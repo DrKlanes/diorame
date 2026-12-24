@@ -233,3 +233,11 @@ test('a save still waiting never writes another copy of the drawing over the fil
 	await page.waitForTimeout(500);
 	expect([await files.shapes('nuevo.dior'), await files.shapes('viejo.dior')]).toEqual([6, 2]);
 });
+
+// Below 768 px the phone screen takes the place of the editor, and the autosave went with it (Split View on an iPad).
+test('narrowing the window right after a stroke keeps the stroke', async ({ app, page }) => {
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await page.setViewportSize({ width: 600, height: 900 });
+	await expect.poll(() => autosaved(app), { timeout: 5000 }).toBe(1);
+});
