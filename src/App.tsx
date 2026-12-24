@@ -5,7 +5,7 @@ import { ControlsV2 } from './components/strata/ControlsV2';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
 import { MobileBlockScreenV2, ExportProgressV2, WelcomeModalV2, TourModalV2 } from './components/strata/modals';
-import { TimelapseProgressV2 } from './components/strata/modals/TimelapseProgressV2';
+import { lazyPanel } from './components/strata/lazyPanel';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
@@ -42,6 +42,9 @@ import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } fro
 import { dropAllowed } from './utils/fileDropGate';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
+// It comes with the exports, which are there before it shows.
+const TimelapseProgressV2 = lazyPanel(() => import('./components/strata/canvas/exportPieces').then(p => p.TimelapseProgressV2));
+
 // El autosave escribe cuando se deja de tocar, también la cámara de CINEMA: oye cada paso. Va en su propio componente
 // porque con AppContent cada paso repintaría toda la interfaz.
 function AutoSave() {
@@ -54,6 +57,7 @@ function AppContent() {
   // The CINEMA video shows the timelapse's progress modal once its frames start (until then, a Super Riso wait
   // shows in ExportProgressV2).
   const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
+  const showsProgress = state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding);
   const loadExampleScene = useLoadExampleScene();
   const isStandalone = useIsStandalone();
   const pendingWork = usePendingWork();
@@ -267,7 +271,7 @@ function AppContent() {
         exportType={state.exportRequest ?? 'png'}
         dark={state.isDarkMode}
       />
-      <TimelapseProgressV2 open={state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding)} dark={state.isDarkMode} />
+      <TimelapseProgressV2 needed={showsProgress} open={showsProgress} dark={state.isDarkMode} />
     </div>
   );
 }

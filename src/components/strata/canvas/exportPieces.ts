@@ -8,3 +8,4 @@ export { exportAsPNGSequence } from './pngSequenceHandler';
 export { exportAsGIF } from './gifHandler';
 export { TimelapseSection } from '../topbar/TimelapseSection';
 export { CinemaVideoSection } from '../topbar/CinemaVideoSection';
+export { TimelapseProgressV2 } from '../modals/TimelapseProgressV2';
