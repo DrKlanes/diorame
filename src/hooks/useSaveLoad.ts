@@ -21,9 +21,14 @@ import {
 import { renderProjectThumbnail } from '../components/strata/canvas/projectThumbnail';
 import { setSavePrompt, type SaveIntent } from './useSavePrompt';
 import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave, askBeforeOpening } from './useOpenPrompt';
-import type { ProjectMeta } from '../types/strataTypes';
+import type { AppState, ProjectMeta } from '../types/strataTypes';
 import { recordRecent, recentsAvailable } from '../utils/galleryRecents';
 import { GALLERY_MAX_BYTES } from '../utils/diorThumbCore';
+
+/** Nothing takes the drawing's place in the middle of a stroke: it would end in the one just opened. */
+const strokeOver = async (getState: () => AppState) => {
+	while (getState().isDrawing) await new Promise(resolve => setTimeout(resolve, 100));
+};
 
 export function useSaveLoad() {
 	const { dispatch, getState } = useStrata();
@@ -89,13 +94,13 @@ export function useSaveLoad() {
 				playSound('success');
 				dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
 				// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
-				const current = getState();
-				const upToDate = current.projectMeta.projectId === projectId && isStillAsSaved(data, current);
-				if (upToDate && !getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
+				const upToDate = () => getState().projectMeta.projectId === projectId && isStillAsSaved(data, getState());
+				if (upToDate() && !getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
 				analytics.projectSaved();
+				await strokeOver(getState);
 				if (savesWaiting()) return; // «Guardar antes» is answered by the last one
 				const next = takeAfterSave();
-				if (next) { if (upToDate) next(); else askBeforeOpening(next); }
+				if (next) { if (upToDate()) next(); else askBeforeOpening(next); }
 			} catch (err) {
 				console.warn('[save] failed:', err);
 				if (!savesWaiting()) setAfterSave(null);
@@ -189,6 +194,7 @@ export function useSaveLoad() {
 		const load = startDiorLoad(file);
 		void load.result.then(async res => {
 			await readPendingWork(); // a file opened from the OS can be faster than the autosave's read
+			await strokeOver(getState);
 			if (res.kind === 'aborted' || (isCurrent && !isCurrent())) { load.done({ atOnce: true }); return; }
 			if (res.kind === 'read') {
 				load.done({ atOnce: true });

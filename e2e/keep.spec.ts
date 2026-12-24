@@ -112,6 +112,11 @@ const slowToRead = (app: App, ms: number) => app.page.route(/diorLoad\.worker/, 
 	await new Promise(resolve => { setTimeout(resolve, ms); });
 	await route.continue();
 });
+/** A blank sheet with `n` strokes, as a file. */
+const drawing = (n: number, meta?: object) => ({
+	totalLayers: 1, projectName: 'fabricado', ...(meta ? { meta } : {}),
+	shapes: Array.from({ length: n }, (_, i) => ({ id: `s${i}`, type: 'blob', color: '#1a1a1a', zIndex: 0, points: [{ x: -200, y: i * 40 }, { x: 200, y: i * 40 }, { x: 200, y: i * 40 + 20 }] })),
+});
 const unsavedChanges = (app: App) => app.page.getByText('Cambios sin guardar');
 
 // The welcome steps aside for a slow file, and the card pressed in it remembered the drawing as it was then.
@@ -132,4 +137,76 @@ test('a change made while a recent file opens is asked about', async ({ app, pag
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await page.keyboard.press(']'); // a new layer
 	await expect(unsavedChanges(app)).toBeVisible({ timeout: 10_000 });
+});
+
+// It ended up in the drawing that had just opened.
+test('a stroke under way when a file finishes opening stays in its own drawing', async ({ app, page }) => {
+	await slowToRead(app, 500);
+	await app.startDrawing();
+	await page.keyboard.press('Control+o');
+	const chooser = page.waitForEvent('filechooser');
+	await app.button('Abrir archivo…').click();
+	await (await chooser).setFiles({ name: 'otro.dior', mimeType: 'application/octet-stream', buffer: Buffer.from(JSON.stringify(drawing(5))) });
+	await app.canvasInReach();
+	await page.mouse.move(500, 350);
+	await page.mouse.down();
+	await page.mouse.move(600, 360, { steps: 5 });
+	await page.waitForTimeout(1500);
+	await page.mouse.move(800, 380, { steps: 5 });
+	await page.mouse.up();
+	await expect(unsavedChanges(app)).toBeVisible();
+	await app.button('Cancelar').click();
+	await app.canvasInReach();
+	expect((await app.save('mío')).shapes).toHaveLength(1);
+});
+
+/** Files whose first write takes `ms` from the moment `slow()` is called. `open` is the one the open dialog gives. */
+async function disk(app: App, files: Record<string, object>, ms: number) {
+	await app.page.addInitScript(({ files, ms }) => {
+		const w = window as unknown as { content: Record<string, string>; open: string; wait: number };
+		Object.assign(w, { content: files, open: '', wait: 0 });
+		const handle = (name: string) => ({
+			kind: 'file', name, queryPermission: async () => 'granted', requestPermission: async () => 'granted', isSameEntry: async () => false,
+			getFile: async () => new File([w.content[name] ?? ''], name),
+			createWritable: async () => {
+				const wait = w.wait;
+				w.wait = 0;
+				await new Promise(resolve => { setTimeout(resolve, wait ? ms : 0); });
+				let text = '';
+				return { write: async (data: BodyInit) => { text += await new Response(data).text(); }, close: async () => { w.content[name] = text; }, abort: async () => {} };
+			},
+		});
+		Object.assign(window, { showOpenFilePicker: async () => [handle(w.open)], showSaveFilePicker: async (o: { suggestedName: string }) => handle(o.suggestedName) });
+	}, { files: Object.fromEntries(Object.entries(files).map(([name, content]) => [name, JSON.stringify(content)])), ms });
+	return {
+		open: async (name: string) => {
+			await app.page.evaluate(name => { (window as unknown as { open: string }).open = name; }, name);
+			await app.page.keyboard.press('Control+o');
+			await app.button('Abrir archivo…').dispatchEvent('click');
+		},
+		slow: () => app.page.evaluate(() => { (window as unknown as { wait: number }).wait = 1; }),
+		shapes: (name: string) => app.page.evaluate(name => JSON.parse((window as unknown as { content: Record<string, string> }).content[name] ?? '{"shapes":[]}').shapes.length as number, name),
+	};
+}
+
+test('nor does it with «Guardar antes», when the save ends in the middle of the stroke', async ({ app, page }) => {
+	const files = await disk(app, { 'otro.dior': drawing(5) }, 2000);
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await page.keyboard.press('Control+s');
+	await app.nameIt('mío');
+	await expect.poll(() => files.shapes('mío.dior')).toBe(1);
+	await app.stroke([500, 500], [800, 470]);
+	await files.slow();
+	await files.open('otro.dior');
+	await app.button('Guardar antes').click();
+	await app.canvasInReach();
+	await page.mouse.move(500, 600);
+	await page.mouse.down();
+	await page.mouse.move(600, 610, { steps: 5 });
+	await expect.poll(() => files.shapes('mío.dior'), { timeout: 10_000 }).toBe(2);
+	await page.waitForTimeout(500);
+	await page.mouse.move(800, 620, { steps: 5 });
+	await page.mouse.up();
+	await expect(unsavedChanges(app)).toBeVisible();
 });
