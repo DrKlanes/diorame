@@ -96,3 +96,13 @@ test('a text left open does not follow into a new drawing', async ({ app, page }
 	await app.button('Borrar').click();
 	await expect(page.locator('textarea')).toHaveCount(0);
 });
+
+// It opened an empty text in the new spot, and the words in the first one were gone.
+test('clicking elsewhere while typing leaves the text where it was', async ({ app, page }) => {
+	await app.startDrawing();
+	await type(app, [600, 500], 'Uno');
+	await page.mouse.click(600, 650);
+	await page.keyboard.type('Dos');
+	await app.button('Listo').click();
+	expect(texts(await app.save('textos'))).toEqual(['Uno', 'Dos']);
+});

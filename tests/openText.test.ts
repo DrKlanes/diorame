@@ -24,6 +24,14 @@ describe('un texto a medio escribir', () => {
 		expect(saved(run(base(), ...open(10, 'Uno'), { type: 'CANCEL_TEXT_SESSION' }))).toEqual([]);
 	});
 
+	it('empezar otro lo deja donde estaba, en un paso de deshacer', () => {
+		const s = run(base(), ...open(10, 'Uno'), ...open(500, 'Dos'));
+		expect(texts(s.shapes)).toEqual([['Uno', 10]]);
+		expect(saved(s)).toEqual([['Uno', 10], ['Dos', 500]]);
+		expect(s.history).toHaveLength(base().history.length + 1);
+		expect(run(base(), ...open(10, ''), ...open(500, 'Dos')).shapes).toEqual([]);
+	});
+
 	it('no pasa a un dibujo nuevo ni al que se abre', () => {
 		const s = run(base(), ...open(10, 'Uno'));
 		for (const after of [run(s, { type: 'CLEAR_CANVAS' }), run(s, { type: 'LOAD_PROJECT', payload: diorOf(base()) as never })]) {

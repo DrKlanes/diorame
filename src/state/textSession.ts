@@ -8,7 +8,8 @@ import type { Action } from '../types/strataActions';
 
 export function startTextSession(state: AppState, action: Extract<Action, { type: 'START_TEXT_SESSION' }>): AppState {
 	return {
-		...state,
+		// Clicking elsewhere with words typed leaves them where they were.
+		...commitTextSession(state),
 		textSession: {
 			isActive: true,
 			x: action.payload.x,
