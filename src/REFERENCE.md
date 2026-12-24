@@ -2014,7 +2014,7 @@ Encargo de Moisés. Decisiones, límites y lo que queda sin probar: `docs/copiar
 
 - **Con Mover y «Todas las capas», Ctrl+C copia el dibujo entero;** en cualquier otro caso, la capa activa. Se copia lo que abarca el marco, solo lo visible, y el aviso dice cuántas capas son.
 - **Hacia otras apps:** un SVG con un grupo por capa, en orden y cuadradas como se ven en Dibujar (`buildSvg(shapes, scaleOf)`). Si alguna lleva imágenes importadas sale una imagen con transparencia de todo, y se dice.
-- **Exportar a SVG cuadra las capas como se ven en Dibujar,** con la misma pieza. Cambia los SVG de varias capas; los de una sola, activa, salen igual que antes. Pendiente del visto bueno de Moisés: va en su rama, `copiar-todo-svg`.
+- **Exportar a SVG cuadra las capas como se ven en Dibujar,** con la misma pieza. Cambia los SVG de varias capas; los de una sola, activa, salen igual que antes. Visto bueno de Moisés, 25 dic 2026.
 - **Dentro de Diorame:** capas nuevas encima, en su orden, con sus trazos, su acabado y su separación en Espacio, en un paso de deshacer (`PASTE_LAYERS`, antes `PASTE_LAYER`; `utils/pasteOwn.ts`). Si no caben, no se pega nada y se ofrece «En una capa». En un dibujo en blanco quedan listas para moverse como un bloque.
 - **Núcleo, handlers, pintado, `.dior`, autoguardado, guardar y abrir, sin tocar.** El archivo principal baja de 711 a 710 KB: lo que Diorame recuerda de una copia sale de él (`layerClipboard.ts`).
 - **Lo que arregló la auditoría de la 3.39.0 vale también para varias capas:** pegar justo después de copiar, dos pegados seguidos, dos pestañas y poco disco, que ahora cuenta lo que pesan las imágenes.
