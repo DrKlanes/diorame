@@ -76,7 +76,7 @@ export function perfectQuickShapeShapes(state: AppState, action: Extract<Action,
 	if (!state.shapes.some(s => byId.has(s.id))) return state;
 	const newShapes = state.shapes.map(s => {
 		const p = byId.get(s.id);
-		return p ? { ...s, points: p.points, originalPoints: p.originalPoints } : s;
+		return p ? { ...s, points: p.points, originalPoints: p.originalPoints, eraserPolygon: p.eraserPolygon } : s;
 	});
 	const snapshot = createSnapshot({ ...state, shapes: newShapes });
 	const { history, index } = pushHistory(state.history, state.historyIndex, snapshot);

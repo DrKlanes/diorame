@@ -133,7 +133,7 @@ export const initialState: AppState = {
 	gradParamsPendingCommit: false,
 	isHandheldEnabled: false,
 	handheldIntensity: 'medium',
-	brushMode: 'tapered',
+	brushMode: 'ink',
 	projectName: UNTITLED_PROJECT_SENTINEL, // Default project name (sentinel; resolved via t() at render time)
 	projectMeta: createProjectMeta(),
 	paletteApplyToAllActive: false,

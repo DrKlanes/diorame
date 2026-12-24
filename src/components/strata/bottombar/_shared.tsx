@@ -47,16 +47,16 @@ export function ToolBtn({
 	);
 }
 
-const BRUSH_MODE_ORDER: BrushMode[] = ['tapered', 'uniform', 'ink'];
+const BRUSH_MODE_ORDER: BrushMode[] = ['ink', 'tapered', 'uniform'];
 const BRUSH_MODE_ICONS: Record<string, string> = {
+	ink: 'line-ink',
 	tapered: 'line-tapered',
 	uniform: 'line-uniform',
-	ink: 'line-ink',
 };
 const BRUSH_MODE_NEXT: Record<BrushMode, BrushMode> = {
+	ink: 'tapered',
 	tapered: 'uniform',
 	uniform: 'ink',
-	ink: 'tapered',
 };
 
 interface BrushModeButtonProps { dark: boolean; }

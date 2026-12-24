@@ -156,8 +156,10 @@ export const es: Dictionary = {
 	'bottombar.draw.mod.smooth': 'Suavizado',
 	'bottombar.draw.mod.quickShape': 'Formas al mantener — deja quieto el final del trazo y se convierte en línea, rectángulo o elipse · Mayús, o un toque con un dedo justo al soltar: forma perfecta · Esc: cancelar',
 	'bottombar.draw.mod.quickShapeBlob': 'Formas al mantener — deja quieto el final del trazo:\nrectángulo (bastan tres lados) o elipse · Mayús, o un toque con un dedo al soltar: perfecta · Esc: cancelar',
+	'bottombar.draw.mod.quickShapeEraser': 'Formas al mantener — deja quieto el final del borrado y recorta una ventana limpia:\nrectángulo (bastan tres lados) o elipse · Mayús, o un toque con un dedo al soltar: perfecta · Esc: cancelar',
 	'bottombar.draw.mod.quickShapePerfect': 'Forma perfecta — cuadrados, círculos y líneas en pasos de 15° · En tablet basta con tocar con un dedo justo al soltar la forma; el interruptor la deja fija',
 	'bottombar.draw.mod.quickShapePerfectBlob': 'Forma perfecta — cuadrados y círculos · En tablet basta con tocar con un dedo justo al soltar la forma; el interruptor la deja fija',
+	'bottombar.draw.mod.quickShapePerfectEraser': 'Forma perfecta — ventanas cuadradas y redondas · En tablet basta con tocar con un dedo justo al soltar la forma; el interruptor la deja fija',
 
 	'bottombar.draw.move.allLayers': 'Todas las capas',
 	'bottombar.draw.move.allLayersTooltip': 'Mover, escalar, girar, voltear y centrar todas las capas como un bloque; siguen separadas',
@@ -966,7 +968,7 @@ export const es: Dictionary = {
 	'modal.onboarding.card.blob.title': 'Blob',
 	'modal.onboarding.card.blob.desc': 'Formas orgánicas tipo aerosol',
 	'modal.onboarding.card.brush.title': 'Pincel',
-	'modal.onboarding.card.brush.desc': 'Trazos fluidos y caligráficos',
+	'modal.onboarding.card.brush.desc': 'Trazos de tinta, vivos y caligráficos',
 	'modal.onboarding.card.layers.title': 'Capas',
 	'modal.onboarding.card.layers.desc': 'Crea profundidad apilando planos',
 

@@ -398,6 +398,11 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **iPad sin verificar según el changelog:** v3.26.111 a v3.26.116 se publicaron tras el OK en local, sin pasar por el iPad.
   La ronda de v3.26.117 probó allí el toque tras soltar; del resto no consta. En particular, si el temblor del Pencil al
   levantar saca la forma del ángulo enderezado (v3.26.112, sin imán) [POR CONFIRMAR en iPad].
+- **Con Orgánico, las formas pequeñas no se reconocen** (Blob desde siempre, goma desde v3.37.0) [medido sobre trazos
+  simulados]. Se reconoce el trazo ya ondulado, y la onda mide lo mismo sea cual sea el tamaño: por debajo de ~180 px de ancho
+  no engancha nunca, a ~260 px la mitad de las veces y desde ~360 px siempre. Arreglo posible: reconocer sobre las muestras sin ondular. Va con
+  la onda proporcional al tamaño que Moisés tiene pendiente de elegir.
+- **Formas con la goma (v3.37.0), sin probar en el iPad:** el enganche y el toque al soltar con Pencil real.
 
 ---
 
