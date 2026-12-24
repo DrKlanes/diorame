@@ -34,7 +34,7 @@ describe('reducer · humo', () => {
 	beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-15T12:00:00.000Z')); });
 	afterEach(() => { vi.useRealTimers(); });
 
-	it('el catálogo cubre exactamente las acciones del reducer (112 desde v3.39.0: PASTE_LAYER; 111 desde v3.38.0: ADD_SHAPE_LAYERS; 110 desde v3.33.1: SET_GATE_VIEW; 109 desde «Espacio»: las cuatro de la posición de una capa; 105 desde v3.31.72)', () => {
+	it('el catálogo cubre exactamente las acciones del reducer (112 desde v3.39.0: PASTE_LAYER, que desde v3.40.0 es PASTE_LAYERS; 111 desde v3.38.0: ADD_SHAPE_LAYERS; 110 desde v3.33.1: SET_GATE_VIEW; 109 desde «Espacio»: las cuatro de la posición de una capa; 105 desde v3.31.72)', () => {
 		const cases = reducerCases();
 		const covered = [...new Set(CATALOGUE.map(e => e.action.type))].sort();
 		expect(covered).toEqual(cases);

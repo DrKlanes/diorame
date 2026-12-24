@@ -5,7 +5,7 @@ import type {
 	TextSession, ProjectMeta, DrawFormat, SuperRisoStyle, XeroxStyle, StencilStyle, ImageAsset, Point, OrbitView,
 } from './strataTypes';
 import type { SavedFields } from '../utils/diorPayload';
-import type { CopiedLayer } from '../utils/layerClipboard';
+import type { Copied } from '../utils/layerClipboard';
 import type { SuperRisoPatch } from '../constants/superRiso';
 
 // LOAD_PROJECT's payload is JSON.parse() of a saved .dior file (or an
@@ -38,7 +38,7 @@ export type Action =
 	| { type: 'ADD_SHAPE'; payload: Shape }
 	| { type: 'ADD_SHAPES'; payload: Shape[] }
 	| { type: 'ADD_SHAPE_LAYERS'; payload: Shape[][] }
-	| { type: 'PASTE_LAYER'; payload: Pick<CopiedLayer, 'shapes' | 'images' | 'brush' | 'renderMode' | 'gradParams'> & { dx: number; dy: number } }
+	| { type: 'PASTE_LAYERS'; payload: Pick<Copied, 'layers' | 'images'> & { dx: number; dy: number } }
 	| { type: 'ADD_IMAGE'; payload: { asset: ImageAsset; shape: Shape } }
 	| { type: 'ADD_IMAGES'; payload: { items: { asset: ImageAsset; shape: Shape }[] } }
 	| { type: 'REPLACE_IMAGE'; payload: { shapeId: string; id: string; asset: ImageAsset; inks: [string, number][]; points?: Point[] } }

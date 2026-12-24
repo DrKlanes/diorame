@@ -5,18 +5,23 @@ import { loadPaper, buildLayerGeometry } from './svgGeometry';
 import { prepareText, textCorners, type TextEngine, type TextRun } from './svgText';
 import { TEXT_FONTS } from '../../../utils/textLayout';
 
+/** How large the plane at a depth is seen: DRAW shows each layer behind the active one a little smaller (utils/scenePlane.ts). */
+export type PlaneScale = (z: number) => number;
+const asDrawn: PlaneScale = () => 1;
+
 /**
  * World-space extent the SVG canvas must cover. Text counts by its whole block, not its anchor
  * (without it, a title at the edge of the scene is cut off by the SVG's own frame).
  * Exported for tools/svg-diff, which must frame the SVG exactly like this.
  */
-export const svgBounds = (shapes: Shape[]) => {
+export const svgBounds = (shapes: Shape[], scaleOf = asDrawn) => {
 	let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-	const add = (p: { x: number; y: number }) => {
-		minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-		maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-	};
 	shapes.forEach(shape => {
+		const k = scaleOf(shape.zIndex);
+		const add = (p: { x: number; y: number }) => {
+			minX = Math.min(minX, p.x * k); minY = Math.min(minY, p.y * k);
+			maxX = Math.max(maxX, p.x * k); maxY = Math.max(maxY, p.y * k);
+		};
 		shape.points.forEach(add);
 		if (shape.isEraser && shape.eraserPolygon) shape.eraserPolygon.forEach(add);
 		if (shape.type === 'text' && shape.text && shape.points.length > 0) textCorners(shape).forEach(add);
@@ -42,8 +47,8 @@ const runElement = (r: TextRun, color: string) => {
 
 export type SvgDocument = {
 	svg: string;
-	/** Paths and live texts in it: 0 when all that was drawn has been erased. */
-	pieces: number;
+	/** The layers with something to see in it, back to front (index in the drawing): none when all that was drawn has been erased. */
+	layers: number[];
 	/** Boolean ops that fell back to a mask or a clip. */
 	failures: number;
 	/** Characters left as live text. */
@@ -51,10 +56,10 @@ export type SvgDocument = {
 };
 
 /**
- * One `<g>` per layer, back to front.
+ * One `<g>` per layer, back to front. `scaleOf` puts them in register as DRAW shows them; without it, each as it is on its plane.
  * Async: loads paper.js lazily and yields every ~30 ms so large scenes do not freeze the UI.
  */
-export async function buildSvg(shapes: Shape[]): Promise<SvgDocument> {
+export async function buildSvg(shapes: Shape[], scaleOf = asDrawn): Promise<SvgDocument> {
 	// Text → outlines needs fontkit + the faces in use (lazy, only if the scene has text).
 	// If that fails (e.g. a font cannot be fetched), text is exported as live text and counted.
 	let textEngine: TextEngine | null = null;
@@ -64,7 +69,7 @@ export async function buildSvg(shapes: Shape[]): Promise<SvgDocument> {
 		console.warn('[svg] text engine unavailable, text stays live', e);
 	}
 
-	const { minX, minY, maxX, maxY } = svgBounds(shapes);
+	const { minX, minY, maxX, maxY } = svgBounds(shapes, scaleOf);
 
 	const padding = 50;
 	const width = Math.ceil(maxX - minX + padding * 2);
@@ -106,14 +111,14 @@ export async function buildSvg(shapes: Shape[]): Promise<SvgDocument> {
 	let defsCounter = 0;
 	let failures = 0;
 	let fallbackChars = 0;
-	let pieces = 0;
+	const layers: number[] = [];
 
 	for (const zIndex of sortedZIndices) {
 		const layerIndex = Math.round(Math.abs(zIndex / BASE_DEPTH_STEP));
-		const layer = await buildLayerGeometry(P, shapesByLayer.get(zIndex)!, offsetX, offsetY, maybeYield, textEngine);
+		const layer = await buildLayerGeometry(P, shapesByLayer.get(zIndex)!, offsetX, offsetY, maybeYield, textEngine, scaleOf(zIndex));
 		failures += layer.failures;
 		fallbackChars += layer.fallbackChars;
-		pieces += layer.pieces.length;
+		if (layer.pieces.length) layers.push(layerIndex);
 
 		parts.push(`  <g id="layer-${layerIndex + 1}">\n`);
 		layer.pieces.forEach(piece => {
@@ -137,5 +142,5 @@ export async function buildSvg(shapes: Shape[]): Promise<SvgDocument> {
 
 	parts.push(`</svg>`);
 
-	return { svg: parts.join(''), pieces, failures, fallbackChars };
+	return { svg: parts.join(''), layers, failures, fallbackChars };
 }

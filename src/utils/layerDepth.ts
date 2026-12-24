@@ -127,6 +127,17 @@ export function withLayerInserted(positions: LayerPositions, totalLayers: number
 	return normalized(fitted(list));
 }
 
+/** Layers that came in together on top, from index `first` on, as far apart as they were (`offsets`, from the first of
+ *  them). The first stands where a new layer would; when the last one would pass the front end the block steps back, and
+ *  closes up only if there is no other room. The ones that were there do not move while the gaps fit. */
+export function withBlockOnTop(positions: LayerPositions, first: number, offsets: readonly number[]): LayerPositions {
+	const list = positionList(positions, first), span = offsets[offsets.length - 1];
+	const nearest = first > 0 ? list[first - 1] + MIN_LAYER_GAP : 0;
+	const start = Math.max(nearest, Math.min(positionOf(positions, first), MAX_LAYER_POSITION - span));
+	const k = Math.max(0, Math.min(1, (MAX_LAYER_POSITION - start) / span));
+	return normalized(fitted([...list, ...offsets.map(o => round3(start + o * k))]));
+}
+
 /** A layer gone (deleted, or merged onto the one below): the others stay where they were. */
 export function withLayerRemoved(positions: LayerPositions, totalLayers: number, index: number): LayerPositions {
 	if (!positions) return null;

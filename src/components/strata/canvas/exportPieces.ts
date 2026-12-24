@@ -1,8 +1,9 @@
-// What the exports (and copying a layer) bring to the app and nothing else uses, in one file of its own (exportLazy.ts asks for it).
+// What the exports (and copying and pasting layers) bring to the app and nothing else uses, in one file of its own (exportLazy.ts asks for it).
 export { exportAsTimelapse } from './timelapseExport';
 export { exportAsCinemaVideo } from './cinemaVideoExport';
 export { exportAsSVG } from './svgExport';
-export { copyAsImage, copyAsVector, NothingToCopyError } from './copyLayer';
+export { copyLayers } from './copyLayer';
+export { pasteOwn } from './pasteOwn';
 export { renderAnimationFrames } from './animationExportRender';
 export { exportAsPNGSequence } from './pngSequenceHandler';
 export { exportAsGIF } from './gifHandler';

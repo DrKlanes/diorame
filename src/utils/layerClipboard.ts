@@ -2,7 +2,7 @@ import { createStore, get, set } from 'idb-keyval';
 import type { AppState, ImageAsset, Shape } from '../types/strataTypes';
 import type { LayerBrush } from './layerBrush';
 
-// The last layer copied in Diorame, whole: other apps get an SVG or a picture of it, which do not carry its strokes. A paste
+// The last copy made in Diorame, whole: other apps get an SVG or a picture of it, which do not carry its strokes. A paste
 // is known to be ours by what comes back from the clipboard, the same SVG or the same picture, so nothing is added to what
 // the other apps get, and an SVG edited elsewhere comes in edited. Kept in memory and in a store of its own (another tab, a
 // reload); neither the drawing nor the autosave know about it.
@@ -11,14 +11,22 @@ import type { LayerBrush } from './layerBrush';
 export type PictureMark = { w: number; h: number; cells: number[] };
 
 export type CopiedLayer = {
-	v: 1;
-	/** What was left in the clipboard. */
-	as: { svg: string } | { picture: PictureMark };
+	/** Which layer of its drawing it was, and where it stood in depth («Espacio», utils/layerDepth.ts). */
+	index: number;
+	position: number;
 	shapes: Shape[];
-	images: Record<string, ImageAsset>;
 	brush?: LayerBrush;
 	renderMode: AppState['paletteMode'];
 	gradParams: AppState['layerGradParams'][number];
+};
+
+export type Copied = {
+	v: 2;
+	/** What was left in the clipboard. */
+	as: { svg: string } | { picture: PictureMark };
+	/** Back to front. */
+	layers: CopiedLayer[];
+	images: Record<string, ImageAsset>;
 };
 
 const CELLS = 48;
@@ -61,16 +69,16 @@ export const picturesOf = (shapes: readonly Shape[], images: Readonly<Record<str
 
 const store = createStore('diorame-clipboard', 'layer');
 const KEY = 'copied';
-let here: CopiedLayer | null = null;
+let here: Copied | null = null;
 
-export function rememberLayer(copied: CopiedLayer): void {
+export function rememberCopied(copied: Copied): void {
 	here = copied;
 	set(KEY, copied, store).catch(() => { /* no storage: it is pasted from memory, in this tab */ });
 }
 
-/** The layer whose copy this is, or null when it comes from elsewhere. Windows writes its own line ends into the text. */
-export async function copiedLayer(pasted: { svg: string } | { picture: File }): Promise<CopiedLayer | null> {
-	let is: (c: CopiedLayer) => boolean;
+/** What this is the copy of, or null when it comes from elsewhere. Windows writes its own line ends into the text. */
+export async function copiedHere(pasted: { svg: string } | { picture: File }): Promise<Copied | null> {
+	let is: (c: Copied) => boolean;
 	if ('svg' in pasted) {
 		const svg = pasted.svg.replace(/\r/g, '');
 		is = c => 'svg' in c.as && c.as.svg === svg;
@@ -82,6 +90,6 @@ export async function copiedLayer(pasted: { svg: string } | { picture: File }): 
 			&& sameMark(c.as.picture, mark ??= pictureMark(image, image.width, image.height));
 	}
 	if (here && is(here)) return here;
-	const stored = await get<CopiedLayer>(KEY, store).catch(() => undefined);
-	return stored?.v === 1 && is(stored) ? (here = stored) : null;
+	const stored = await get<Copied>(KEY, store).catch(() => undefined);
+	return stored?.v === 2 && is(stored) ? (here = stored) : null;
 }
