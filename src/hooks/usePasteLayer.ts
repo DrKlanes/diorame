@@ -29,7 +29,6 @@ export function usePasteLayer(): void {
 				const { files } = found, text = await askForSvg();
 				found = text ? { kind: 'svg', text } : files.length ? { kind: 'files', files, loose: true } : { kind: 'nothing' };
 			}
-			if (found.kind === 'unknownFiles') { toast.error(t('toast.image.unreadableTitle'), { id: PASTE_TOAST, description: t('toast.image.unreadableDesc') }); return; }
 			if (found.kind !== 'svg' && found.kind !== 'files') { say(found.kind); return; }
 			// «Todas las capas» would drag the whole drawing with what has just been pasted.
 			if (getState().moveAllLayers) dispatch({ type: 'SET_MOVE_ALL_LAYERS', payload: false });

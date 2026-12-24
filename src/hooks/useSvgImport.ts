@@ -5,19 +5,22 @@ import { useTranslation } from '../i18n/useTranslation';
 import { MAX_LAYERS } from '../constants/layers';
 import { ALWAYS_FITS, DRAWING_WEIGHT, weightOf } from '../constants/svgImport';
 import { startCanvasWait } from '../utils/canvasWait';
-import { importSpot, roomFor } from '../utils/importSpot';
+import { importSpot, roomFor, strokeFinished } from '../utils/importSpot';
 import { reloadAction } from '../utils/reloadAction';
 import { readSvgFile, svgShapes } from '../utils/svgImport';
 import type { SvgLost } from '../utils/svgRead';
 
 const SVG_TOAST = 'svg-unavailable';
+/** One notice, however many files find no layer. */
+const LAYERS_TOAST = 'svg-no-layer';
 
 /** What could not be brought in, in the order it is told; the text has its own sentence. */
 const LOST = ['gradients', 'transparency', 'effects', 'images', 'patterns', 'masks', 'blend', 'markers'] as const satisfies readonly (keyof SvgLost)[];
 
 /**
  * An SVG into the open drawing, from the same doors as a picture (useImageImport): each main group a layer of Blobs, centred
- * in the view, in one undo step, with the Move tool picked. Everything or nothing. Answers whether it came in.
+ * in the view, in one undo step, with the Move tool picked. Everything or nothing. Answers whether the files that came with
+ * it can follow: not while its notice offers to bring it in another way.
  *
  * With more groups than layers there are, the notice offers it whole on a single one (`oneLayer`), and then goes on with
  * `after`: the files that came with it.
@@ -35,8 +38,7 @@ export function useSvgImport() {
 			most: roomFor(s0).layers,
 			oneLayer,
 		}).catch(() => ({ kind: 'read' as const }));
-		// A stroke begun meanwhile is finished first: picking the Move tool under it would lose it.
-		while (getState().isDrawing) await new Promise(r => setTimeout(r, 100));
+		await strokeFinished(getState);
 		const s = getState();
 		const free = Math.max(0, roomFor(s).layers);
 		const count = out.kind === 'tooMany' ? out.count : out.kind === 'ok' ? out.layers.length : 0;
@@ -47,9 +49,12 @@ export function useSvgImport() {
 				duration: 20000,
 				action: { label: t('toast.svg.oneLayer'), onClick: () => { void importSvg(file, undefined, true).then(ok => { if (ok) after?.(); }); } },
 			};
-			if (count && !free) toast.error(t('toast.image.layersFullTitle'), { description: t('toast.svg.layersFullDesc') });
-			else if (count > MAX_LAYERS) toast.error(t('toast.svg.tooManyTitle', { count }), { description: t('toast.svg.tooManyDesc', { max: MAX_LAYERS }), ...offer });
-			else if (count > free) toast.error(t('toast.svg.noRoomTitle', { count }), { description: t('toast.svg.noRoomDesc', { free }), ...offer });
+			if (count && !free) toast.error(t('toast.image.layersFullTitle'), { id: LAYERS_TOAST, description: t('toast.svg.layersFullDesc') });
+			else if (count > free) {
+				if (count > MAX_LAYERS) toast.error(t('toast.svg.tooManyTitle', { count }), { description: t('toast.svg.tooManyDesc', { max: MAX_LAYERS }), ...offer });
+				else toast.error(t('toast.svg.noRoomTitle', { count }), { description: t('toast.svg.noRoomDesc', { free }), ...offer });
+				return false;
+			}
 			else if (out.kind === 'tooHeavy') toast.error(t('toast.svg.tooHeavyTitle'), { description: t('toast.svg.tooHeavyDesc'), ...long });
 			else if (out.kind === 'empty' && out.lost.text) toast.error(t('toast.svg.onlyTextTitle'), { description: t('toast.svg.lostText'), ...long });
 			else if (out.kind === 'empty') toast.error(t('toast.svg.emptyTitle'), { description: t('toast.svg.emptyDesc') });
@@ -60,7 +65,7 @@ export function useSvgImport() {
 				action: reloadAction(SVG_TOAST, t),
 			});
 			else if (out.kind === 'read') toast.error(t('toast.svg.unreadableTitle'), { description: t('toast.svg.unreadableDesc') });
-			return false;
+			return true;
 		}
 		wait.end();
 		const { cx, cy } = importSpot(s);

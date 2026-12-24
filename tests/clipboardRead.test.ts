@@ -51,10 +51,11 @@ describe('whatIsPasted', () => {
 		expect(whatIsPasted(given({}, [file]))).toEqual({ kind: 'files', files: [file], loose: false });
 	});
 
-	it('files of a folder: the vectors win, and what is neither a picture nor an SVG is told', () => {
+	it('files of a folder: all of them, whatever they are; next to an SVG file, the loose picture of it is not one', () => {
 		const svg = new File([SVG], 'DMK.svg', { type: 'image/svg+xml' });
-		expect(whatIsPasted(given({}, [png('a.png'), svg]))).toEqual({ kind: 'files', files: [svg], loose: false });
-		expect(whatIsPasted(given({}, [new File(['x'], 'a.pdf', { type: 'application/pdf' })]))).toEqual({ kind: 'unknownFiles' });
+		const a = png('a.png'), pdf = new File(['x'], 'a.pdf', { type: 'application/pdf' });
+		expect(whatIsPasted(given({}, [a, svg, pdf]))).toEqual({ kind: 'files', files: [a, svg, pdf], loose: false });
+		expect(whatIsPasted(given({}, [svg, png()]))).toEqual({ kind: 'files', files: [svg], loose: false });
 	});
 
 	it('an SVG that is announced and not given is asked for, with the picture at hand', () => {

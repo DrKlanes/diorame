@@ -1,6 +1,4 @@
-import { isPictureFile } from '../constants/imageImport';
 import { isSvgFile } from '../constants/svgImport';
-import { isPsdFile } from './psdImport';
 
 // What a paste brings. Each app leaves its own thing in the clipboard; what they leave was measured with
 // tools/clipboard-check (docs/copiar-pegar.md).
@@ -18,7 +16,6 @@ export type Pasted =
 	/** A normal copy in Figma: its own data, which only Figma reads. */
 	| { kind: 'figma' }
 	| { kind: 'text' }
-	| { kind: 'unknownFiles' }
 	| { kind: 'nothing' };
 
 /**
@@ -41,19 +38,16 @@ export function isSvgText(text: string): boolean {
 	return false;
 }
 
-const isImportable = (f: File) => isPictureFile(f) || isSvgFile(f) || isPsdFile(f);
-
-/** The vector always wins over the picture that comes with it. */
+/** The vector always wins over the picture an app leaves with it. Files copied in a folder all count: the importer tells those it cannot take. */
 export function whatIsPasted(given: ClipboardGiven): Pasted {
 	const types = [...given.types];
 	const text = given.getData('text/plain');
 	if (isSvgText(text)) return { kind: 'svg', text };
-	const all = [...given.files], files = all.filter(isImportable);
-	const vectors = files.filter(isSvgFile);
-	if (vectors.length) return { kind: 'files', files: vectors, loose: false };
+	const isLoose = (f: File) => /^image\.png$/.test(f.name);
+	const files = [...given.files];
+	if (files.some(isSvgFile)) return { kind: 'files', files: files.filter(f => !isLoose(f)), loose: false };
 	if (types.includes('image/svg+xml')) return { kind: 'svgToAsk', files };
-	if (files.length) return { kind: 'files', files, loose: files.length === 1 && /^image\.png$/.test(files[0].name) };
-	if (all.length) return { kind: 'unknownFiles' };
+	if (files.length) return { kind: 'files', files, loose: files.length === 1 && isLoose(files[0]) };
 	if (/\((figmeta|figma)\)/.test(given.getData('text/html'))) return { kind: 'figma' };
 	return text.trim() ? { kind: 'text' } : { kind: 'nothing' };
 }

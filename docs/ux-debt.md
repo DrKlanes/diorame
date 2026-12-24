@@ -19,7 +19,6 @@ Informe: `docs/importar-svg.md`.
 - **Un SVG con más de 10 grupos entra en una sola capa** si se le dice que sí en el aviso. Ahí no se puede separar en Cine por profundidad: para eso hay que juntar sus grupos en la app de origen. Siguiente paso posible: repartirlos en 10 capas. Un PSD con más de 10 se sigue rechazando sin esa salida.
 - **Importar el primer SVG pide conexión:** el lector no va en la copia sin conexión, como el del PSD.
 - **Una forma importada sin huecos sale al exportar con un punto de más en cada recta,** igual que hoy los rectángulos hechos al mantener. No se ve; se nota al editar en Illustrator.
-- **Imágenes y PSD, ya pasaba antes** [VERIFICADO en el código; arreglado solo para el SVG]: si llegan mientras dibujas, el trazo en curso se pierde al pasar a Mover; si la capa vacía activa está oculta, entran sin verse; y lo que se suelta junto a un PSD se descarta sin aviso.
 
 
 ## «Tinta viva» (v3.36.0): lo que queda

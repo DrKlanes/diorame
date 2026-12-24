@@ -8,7 +8,7 @@ import { isSvgFile } from '../constants/svgImport';
 import { byFileNumber } from '../utils/fileOrder';
 import { pruneDecodedImages } from '../utils/imageAssets';
 import { openImageAdjust } from '../utils/imageAdjust';
-import { importSpot, roomFor } from '../utils/importSpot';
+import { importSpot, roomFor, strokeFinished } from '../utils/importSpot';
 import { isPsdFile, readPsdFile } from '../utils/psdImport';
 import { startCanvasWait } from '../utils/canvasWait';
 import { reloadAction } from '../utils/reloadAction';
@@ -21,8 +21,8 @@ const PSD_TOAST = 'psd-unavailable';
 type Pic = ImportedPicture & { id: string };
 /** Where a picture sits in its source document (a PSD); without one, each picture is centred on its own. */
 type Box = { x: number; y: number; w: number; h: number };
-/** For what is pasted. `oneLayer`: an SVG whole on one layer. `note`: a sentence its notice also says. */
-type How = { oneLayer?: boolean; note?: string };
+/** For what is pasted, `oneLayer`: an SVG whole on one layer, and `note`: a sentence its notice also says. `among`: other files came with these. */
+type How = { oneLayer?: boolean; note?: string; among?: boolean };
 
 /**
  * Importing pictures as layers, from a drop on the window or the layers panel's button. A picture goes onto
@@ -31,7 +31,8 @@ type How = { oneLayer?: boolean; note?: string };
  * (modals/ImageAdjustPanel.tsx; automatic, no AI; one undo step).
  * Several pictures at once (ADD_IMAGES: one layer each, ordered by the number in the name, one undo step), and
  * a PSD, whose top-level layers and groups come in as pictures in register (utils/psdCompose.ts); more than 10 → warning.
- * An SVG comes in as shapes, not as a picture (useSvgImport).
+ * An SVG comes in as shapes, not as a picture (useSvgImport). Files of different kinds: the SVGs, then the PSDs, then the
+ * pictures; what does not come in is told.
  */
 export function useImageImport() {
 	const { dispatch, getState } = useStrata();
@@ -67,7 +68,6 @@ export function useImageImport() {
 	}, [dispatch, getState]);
 
 	const importPsd = useCallback(async (file: File) => {
-		const room = roomFor(getState());
 		const wait = startCanvasWait({ title: 'viewport.psd.title', hint: 'viewport.psd.hint' });
 		const reader = await import('../utils/imageImport');
 		const out = await readPsdFile(file).catch(() => ({ kind: 'read' as const }));
@@ -88,17 +88,22 @@ export function useImageImport() {
 			else toast.error(t('toast.psd.unreadableTitle'), { description: t('toast.psd.unreadableDesc') });
 			return;
 		}
-		const fit = Math.min(room.images, room.layers);
-		if (out.parts.length > fit) {
+		const noRoom = () => {
+			const room = roomFor(getState()), fit = Math.min(room.images, room.layers);
+			if (out.parts.length <= fit) return false;
 			wait.end({ atOnce: true });
 			toast.error(t('toast.psd.noRoomTitle', { count: out.parts.length }), { description: t('toast.psd.noRoomDesc', { free: Math.max(0, fit) }), duration: 12000 });
-			return;
-		}
+			return true;
+		};
+		if (noRoom()) return;
 		const pics: Pic[] = [], boxes: Box[] = [];
 		for (const part of out.parts) {
 			const pic = await reader.readPictureFile(new File([part.png], (part.name || 'layer') + '.png', { type: 'image/png' })).catch(() => null);
 			if (pic) { pics.push(pic); boxes.push(part); }
 		}
+		await strokeFinished(getState);
+		// That stroke may have taken the empty layer.
+		if (noRoom()) return;
 		wait.end();
 		if (!pics.length) { toast.error(t('toast.psd.unreadableTitle'), { description: t('toast.psd.unreadableDesc') }); return; }
 		place(pics, boxes, { w: out.width, h: out.height });
@@ -113,54 +118,67 @@ export function useImageImport() {
 		const { oneLayer, note } = how;
 		const s0 = getState();
 		if (s0.isExporting || files.length === 0) return;
-		const room = roomFor(s0);
 		const svgs = files.filter(isSvgFile);
 		if (svgs.length) {
-			if (room.layers <= 0) {
+			if (roomFor(s0).layers <= 0) {
 				toast.error(t('toast.image.layersFullTitle'), { description: t('toast.svg.layersFullDesc') });
 				return;
 			}
-			// Each one on its own, up to the first that does not come in; if its notice then brings it in, the rest follow.
+			// Each one on its own, up to one whose notice offers another way in; if it is taken, the rest follow.
 			const queue = byFileNumber(svgs);
 			const from = async (i: number): Promise<void> => {
 				for (; i < queue.length; i++) if (!await importSvg(queue[i], () => { void from(i + 1); }, oneLayer)) return;
 			};
 			await from(0);
 			// The pictures dropped along with them.
-			await importAll(files.filter(f => !isSvgFile(f)), how);
+			await importAll(files.filter(f => !isSvgFile(f)), { ...how, among: true });
 			return;
 		}
-		if (room.images <= 0) {
-			toast.error(t('toast.image.tooManyTitle'), { description: t('toast.image.tooManyDesc', { count: MAX_IMAGES }) });
-			return;
-		}
-		if (room.layers <= 0) {
-			toast.error(t('toast.image.layersFullTitle'), { description: t('toast.image.layersFullDesc') });
-			return;
-		}
-		// A PSD comes in alone: its layers are the import.
-		const psd = files.find(isPsdFile);
-		if (psd) { await importPsd(psd); return; }
-		// Several at once: by the number in the name, 1 at the bottom; those that do not fit are left out.
-		const ordered = byFileNumber(files);
-		const fit = Math.min(room.images, room.layers);
-		const taken = ordered.slice(0, fit), left = ordered.slice(fit);
-		const reader = await import('../utils/imageImport');
-		const pics: Pic[] = [];
-		let unreadable = 0;
-		// One at a time: each decode holds a full-size bitmap (iPad memory).
-		for (const file of taken) {
-			const pic = await reader.readPictureFile(file).catch(() => null);
-			if (pic) pics.push(pic); else unreadable++;
-		}
-		if (unreadable) toast.error(t('toast.image.unreadableTitle'), { description: t('toast.image.unreadableDesc') });
-		if (left.length) {
-			toast.error(t('toast.image.leftOutTitle', { count: left.length }), {
-				description: t('toast.image.leftOutDesc', { names: left.map(f => f.name).join(', '), count: MAX_IMAGES, layers: MAX_LAYERS }),
+		const leftOut = (names: string[]) => {
+			toast.error(t('toast.image.leftOutTitle', { count: names.length }), {
+				description: t('toast.image.leftOutDesc', { names: names.join(', '), count: MAX_IMAGES, layers: MAX_LAYERS }),
 				duration: 12000,
 			});
+		};
+		/** How many pictures fit now; with none, it says so. */
+		const fitting = () => {
+			const room = roomFor(getState()), fit = Math.max(0, Math.min(room.images, room.layers));
+			if (fit) return fit;
+			if (how.among) leftOut(files.map(f => f.name));
+			else if (room.images <= 0) toast.error(t('toast.image.tooManyTitle'), { description: t('toast.image.tooManyDesc', { count: MAX_IMAGES }) });
+			else toast.error(t('toast.image.layersFullTitle'), { description: t('toast.image.layersFullDesc') });
+			return 0;
+		};
+		const fit = fitting();
+		if (!fit) return;
+		// Each PSD on its own, its layers in register, and then the pictures dropped along with them.
+		const psds = files.filter(isPsdFile);
+		if (psds.length) {
+			for (const psd of byFileNumber(psds)) await importPsd(psd);
+			await importAll(files.filter(f => !isPsdFile(f)), { ...how, among: true });
+			return;
+		}
+		// Several at once: by the number in the name, 1 at the bottom; those that do not fit are left out.
+		const reader = await import('../utils/imageImport');
+		const pics: Pic[] = [], names: string[] = [], left: string[] = [], unreadable: string[] = [];
+		// One at a time: each decode holds a full-size bitmap (iPad memory).
+		for (const file of byFileNumber(files)) {
+			if (pics.length === fit) { left.push(file.name); continue; }
+			const pic = await reader.readPictureFile(file).catch(() => null);
+			if (pic) { pics.push(pic); names.push(file.name); } else unreadable.push(file.name);
+		}
+		await strokeFinished(getState);
+		if (unreadable.length) {
+			if (how.among || files.length > 1) toast.error(t('toast.image.notAllTitle'), { description: t('toast.image.notAllDesc', { names: unreadable.join(', ') }), duration: 12000 });
+			else toast.error(t('toast.image.unreadableTitle'), { description: t('toast.image.unreadableDesc') });
 		}
 		if (!pics.length) return;
+		// That stroke may have taken the empty layer.
+		const fitNow = fitting();
+		if (!fitNow) return;
+		left.unshift(...names.slice(fitNow));
+		pics.length = Math.min(pics.length, fitNow);
+		if (left.length) leftOut(left);
 		const ids = place(pics, null, null);
 		const opaque = ids.filter((_, i) => pics[i].opaque);
 		if (opaque.length) {

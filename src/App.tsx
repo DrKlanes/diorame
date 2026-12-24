@@ -165,13 +165,12 @@ function AppContent() {
     files => {
       // Pictures (several at once and PSD) and SVGs come in as layers of the open drawing; anything else is
       // opened as a project (the first file).
-      const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f) || isSvgFile(f));
-      if (pictures.length) {
+      if (files.some(f => isPictureFile(f) || isPsdFile(f) || isSvgFile(f))) {
         setViewerOpen(false); // they come in as layers, and that is seen in the editor
         openFromOutside(() => askAboutPendingWork(() => {
           discardPendingWork();
           if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-          void importPictures(pictures);
+          void importPictures(files); // all of them: the ones it cannot bring in are told
         }));
         return;
       }
