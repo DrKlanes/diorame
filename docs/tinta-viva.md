@@ -35,7 +35,7 @@ Para quien revise la rama por su cuenta. Rama `tinta-viva`, salida de `encuadre`
 
 - **Hacia 0,05 de mancha el borde tiembla más de lo que camina** (las manchas son tan cortas como la separación de los puntos del eje). Moisés lo vio y lo dio por bueno.
 - **Un trazo estirado en una sola dirección** se pinta con un grosor parejo mientras el efecto está encendido. Sin resolver; apuntado en `docs/ux-debt.md`.
-- **El archivo principal de la app está a 3 KB de su tope de 1 MB** (guardia del build). El siguiente cambio que añada código al arranque tendrá que sacar algo fuera.
+- **Peso:** el motor va en el archivo principal, porque el pintado es síncrono. Desde la v3.36.2 ese archivo tiene ~57 KB de margen hasta su tope de 750 KB (`docs/arranque-ligero.md`).
 - **Para fusionar:** la rama sale de `encuadre`, que tiene que entrar en `main` antes o a la vez. Faltan la versión, el tag y la entrada del changelog con su número (hoy está como «Sin publicar»).
 - **`contexto-producto.md`** del proyecto de Claude.ai no se ha tocado: hay que añadirle Tinta viva al fusionar.
 

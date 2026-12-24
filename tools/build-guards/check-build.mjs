@@ -19,7 +19,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const PRECACHE_MAX_BYTES = 3.5 * 1024 * 1024;
-export const FILE_MAX_BYTES = 1024 * 1024;
+// 750 KB since v3.36.2, with the app's main file at 693: what is not needed to start drawing goes in a file of its own
+// (src/utils/lazyPiece.ts) before this is raised (docs/arranque-ligero.md).
+export const FILE_MAX_BYTES = 750 * 1024;
 export const IMAGE_MAX_BYTES = 300 * 1024;
 const MEDIA = /\.(mp4|webm|mov|m4v|mp3|wav|ogg)$/i;
 const IMAGE = /\.(png|jpe?g|webp|avif|gif)$/i;
@@ -49,7 +51,7 @@ export function checkPrecache(entries) {
 	for (const e of entries) {
 		if (MEDIA.test(e.url)) problems.push(`precaches a video/audio file: ${e.url}`);
 		else if (IMAGE.test(e.url) && e.bytes > IMAGE_MAX_BYTES) problems.push(`precaches a ${(e.bytes / 1024).toFixed(0)} KB image (limit ${IMAGE_MAX_BYTES / 1024} KB): ${e.url}`);
-		else if (e.bytes > FILE_MAX_BYTES) problems.push(`precaches a ${(e.bytes / 1048576).toFixed(2)} MB file (limit ${FILE_MAX_BYTES / 1048576} MB): ${e.url}`);
+		else if (e.bytes > FILE_MAX_BYTES) problems.push(`precaches a ${(e.bytes / 1024).toFixed(0)} KB file (limit ${FILE_MAX_BYTES / 1024} KB): ${e.url}`);
 	}
 	return problems;
 }

@@ -53,8 +53,13 @@ describe('build guard · service-worker precache', () => {
 	it('fails on any video', () => {
 		expect(checkPrecache([{ url: 'welcome-videos/9.mp4', bytes: 7330939 }]).some((p: string) => p.includes('video'))).toBe(true);
 	});
-	it('passes the v3.26.89 shape: small logo, app shell only', () => {
-		expect(checkPrecache([{ url: 'assets/logo-symbol-ui-x.png', bytes: 99118 }, ...V3_26_87.slice(1, 5)])).toEqual([]);
+	it('passes the v3.36.2 shape: small logo, app shell only, the main file under 750 KB', () => {
+		expect(checkPrecache([{ url: 'assets/logo-symbol-ui-x.png', bytes: 79762 }, { url: 'assets/index-jArsVUnL.js', bytes: 709422 }, ...V3_26_87.slice(2, 5)])).toEqual([]);
+	});
+	it('fails on the main file of v3.36.1 (1 MB), and one byte over 750 KB', () => {
+		expect(checkPrecache([{ url: 'assets/index-CPmjCn3s.js', bytes: 1048071 }]).some((p: string) => p.includes('1024 KB file (limit 750 KB)'))).toBe(true);
+		expect(checkPrecache([{ url: 'assets/index-x.js', bytes: 768000 }])).toEqual([]);
+		expect(checkPrecache([{ url: 'assets/index-x.js', bytes: 768001 }])).toHaveLength(1);
 	});
 	it('reads the Workbox manifest, and skips a sw.js without one (the kill-switch)', () => {
 		expect(precacheUrls('e.precacheAndRoute([{url:"index.html",revision:"a"},{url:"assets/x.js",revision:null}],{})')).toEqual(['index.html', 'assets/x.js']);
