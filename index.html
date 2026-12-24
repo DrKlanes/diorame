@@ -19,9 +19,9 @@
       <!-- A page kept by the browser from before a deploy names scripts that are gone: without this it stays blank. It says so
            and offers to reload, which asks for the page again (v3.31.50). Inline and in both languages: nothing else loaded. -->
       <script>
-        window.addEventListener('error', function (e) {
-          var el = e.target;
-          if (!el || el.tagName !== 'SCRIPT' || el.type !== 'module' || document.getElementById('load-failed')) return;
+        // main.tsx calls it too, when the file with the app's words does not arrive.
+        window.diorameLoadFailed = function () {
+          if (document.getElementById('load-failed')) return;
           var chosen; try { chosen = localStorage.getItem('diorame-language'); } catch (_) { /* no storage */ }
           var es = /^es/i.test(chosen || navigator.language || '');
           var box = document.createElement('div');
@@ -36,6 +36,10 @@
           button.onclick = function () { button.disabled = true; location.reload(); };
           box.appendChild(button);
           document.body.appendChild(box);
+        };
+        window.addEventListener('error', function (e) {
+          var el = e.target;
+          if (el && el.tagName === 'SCRIPT' && el.type === 'module') window.diorameLoadFailed();
         }, true);
       </script>
     </head>
