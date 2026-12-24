@@ -1,11 +1,11 @@
 import React from 'react';
 import { useStrata } from '../StrataContext';
 import type { PostProcessingSettings, PostProcessingEnabled } from '../../../types/strataTypes';
-import { Ico, DiMiniSlider, DiSegmentControl } from '../../../design-system';
+import { Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
-import { stopProp, SubControlBlock } from './fxSubControl';
+import { RowHeader, RowSegment, RowSlider, stopProp, SubControlBlock } from './fxSubControl';
 import { lazyPanel } from '../lazyPanel';
 // Its own chunk: the main one sits under the 1 MB precache guard (tools/build-guards). Precached, so it opens at once.
 const DofControls = lazyPanel(() => import('./DofControls').then(m => m.DofControls));
@@ -93,7 +93,6 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		boxSizing: 'border-box' as const,
 		opacity: isMuted ? 0.5 : 1,
 	};
-	const headerRowStyle = { display: 'flex', alignItems: 'center', gap: 10 };
 	const colStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column' as const, gap: 6, width: '100%', pointerEvents: isMuted ? 'none' : undefined };
 
 	// --- Level 1: header + slider (0–1) ---
@@ -101,18 +100,9 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
 				<div style={colStyle}>
-					<div style={headerRowStyle}>
-						<Ico name={iconName} size={16} color={accentColor} />
-						<span style={{ flex: 1, fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: accentColor }}>
-							{label}
-						</span>
-						<span style={{ fontFamily: TYPE.numericValue.family, fontWeight: TYPE.numericValue.weight, fontSize: TYPE.numericValue.size, color: accentColor }}>
-							{Math.round(sliderValue * 100)}
-						</span>					</div>
-					<div onPointerDown={stopProp} onClick={stopProp} onMouseDown={stopProp}>
-						<DiMiniSlider dark={dark} value={sliderValue} min={0} max={1} step={0.01}
-							onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })} />
-					</div>
+					<RowHeader iconName={iconName} label={label} value={Math.round(sliderValue * 100)} accentColor={accentColor} />
+					<RowSlider dark={dark} value={sliderValue} min={0} max={1} step={0.01}
+						onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })} />
 				</div>
 			</button>
 		);
@@ -124,19 +114,9 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
 				<div style={colStyle}>
-					<div style={headerRowStyle}>
-						<Ico name={iconName} size={16} color={accentColor} />
-						<span style={{ flex: 1, fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: accentColor }}>
-							{label}
-						</span>
-						<span style={{ fontFamily: TYPE.numericValue.family, fontWeight: TYPE.numericValue.weight, fontSize: TYPE.numericValue.size, color: accentColor }}>
-							{formatBipolar(bv)}
-						</span>					</div>
-					<div onPointerDown={stopProp} onClick={stopProp} onMouseDown={stopProp} style={{ position: 'relative' }}>
-						<DiMiniSlider dark={dark} value={bv} min={-1} max={1} step={0.01}
-							onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })} />
-						<div style={{ position: 'absolute', left: 'calc(50% - 0.5px)', top: 5, height: 4, width: 1, backgroundColor: accentColor, opacity: 0.4, pointerEvents: 'none' }} />
-					</div>
+					<RowHeader iconName={iconName} label={label} value={formatBipolar(bv)} accentColor={accentColor} />
+					<RowSlider centreTick={accentColor} dark={dark} value={bv} min={-1} max={1} step={0.01}
+						onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })} />
 				</div>
 			</button>
 		);
@@ -150,20 +130,13 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
 				<div style={colStyle}>
-					<div style={headerRowStyle}>
-						<Ico name={iconName} size={16} color={accentColor} />
-						<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: accentColor }}>
-							{label}
-						</span>					</div>
-					<div onPointerDown={stopProp} onClick={stopProp} style={{ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: dk(dark, T.white, T.panelDarkOpaque) }}>
-						<DiSegmentControl<number>
-							dark={dark}
-							options={discreteOptions.map(o => ({ value: o.value, label: t(o.labelKey) }))}
-							value={currentValue}
-							onChange={(v) => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })}
-							small
-						/>
-					</div>
+					<RowHeader iconName={iconName} label={label} accentColor={accentColor} />
+					<RowSegment<number>
+						dark={dark}
+						options={discreteOptions.map(o => ({ value: o.value, label: t(o.labelKey) }))}
+						value={currentValue}
+						onChange={(v) => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })}
+					/>
 				</div>
 			</button>
 		);
@@ -177,36 +150,21 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
 				<div style={colStyle}>
-					<div style={headerRowStyle}>
-						<Ico name={iconName} size={16} color={accentColor} />
-						<span style={{ flex: 1, fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: accentColor }}>
-							{label}
-						</span>
-						<span style={{ fontFamily: TYPE.numericValue.family, fontWeight: TYPE.numericValue.weight, fontSize: TYPE.numericValue.size, color: accentColor }}>
-							{Math.round(cv * 100)}
-						</span>					</div>
-					<div onPointerDown={stopProp} onClick={stopProp} onMouseDown={stopProp}>
-						<DiMiniSlider dark={dark} value={cv} min={0} max={1} step={0.01}
-							onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })} />
-					</div>
-					<div onPointerDown={stopProp} onClick={stopProp} style={{ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: dk(dark, T.white, T.panelDarkOpaque) }}>
-						<DiSegmentControl<'circle' | 'square' | 'stroke'>
-							dark={dark}
-							options={compositeOptions.map(o => ({ value: o.value, label: t(o.labelKey) }))}
-							value={pType}
-							onChange={(v) => dispatch({ type: 'SET_PARTICLE_TYPE', payload: v })}
-							small
-						/>
-					</div>
-					<div onPointerDown={stopProp} onClick={stopProp} style={{ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: dk(dark, T.white, T.panelDarkOpaque) }}>
-						<DiSegmentControl<number>
-							dark={dark}
-							options={PARTICLE_SIZES.map(o => ({ value: o.value, label: t(o.labelKey) }))}
-							value={state.postProcessing.particleSize}
-							onChange={(v) => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'particleSize', value: v } })}
-							small
-						/>
-					</div>
+					<RowHeader iconName={iconName} label={label} value={Math.round(cv * 100)} accentColor={accentColor} />
+					<RowSlider dark={dark} value={cv} min={0} max={1} step={0.01}
+						onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: valueKey, value: v } })} />
+					<RowSegment<'circle' | 'square' | 'stroke'>
+						dark={dark}
+						options={compositeOptions.map(o => ({ value: o.value, label: t(o.labelKey) }))}
+						value={pType}
+						onChange={(v) => dispatch({ type: 'SET_PARTICLE_TYPE', payload: v })}
+					/>
+					<RowSegment<number>
+						dark={dark}
+						options={PARTICLE_SIZES.map(o => ({ value: o.value, label: t(o.labelKey) }))}
+						value={state.postProcessing.particleSize}
+						onChange={(v) => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'particleSize', value: v } })}
+					/>
 				</div>
 			</button>
 		);
@@ -223,16 +181,10 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
 				<div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', pointerEvents: isMuted ? 'none' : undefined }}>
-					<div style={headerRowStyle}>
-						<Ico name={iconName} size={16} color={accentColor} />
-						<span style={{ flex: 1, fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: accentColor }}>
-							{label}
-						</span>					</div>
+					<RowHeader iconName={iconName} label={label} accentColor={accentColor} />
 					<SubControlBlock accentColor={accentColor} label={t('fx.subcontrol.size')} value={`${sz}px`} dark={dark}>
-						<div onPointerDown={stopProp} onClick={stopProp} onMouseDown={stopProp}>
-							<DiMiniSlider dark={dark} value={sz} min={2} max={12} step={1}
-								onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'pixelArtSize', value: v } })} />
-						</div>
+						<RowSlider dark={dark} value={sz} min={2} max={12} step={1}
+							onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'pixelArtSize', value: v } })} />
 					</SubControlBlock>
 					<SubControlBlock accentColor={accentColor} label={t('fx.subcontrol.depth')} value="" dark={dark}>
 						<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}
@@ -247,10 +199,8 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 						</div>
 					</SubControlBlock>
 					<SubControlBlock accentColor={accentColor} label={t('fx.subcontrol.dither')} value={ditherDisplay} dark={dark}>
-						<div onPointerDown={stopProp} onClick={stopProp} onMouseDown={stopProp}>
-							<DiMiniSlider dark={dark} value={di} min={0} max={1} step={0.1}
-								onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'pixelArtDither', value: v } })} />
-						</div>
+						<RowSlider dark={dark} value={di} min={0} max={1} step={0.1}
+							onChange={v => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx: 'pixelArtDither', value: v } })} />
 					</SubControlBlock>
 				</div>
 			</button>
@@ -261,7 +211,7 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 	if (showExpanded && level === 'dof') {
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
-				<DofControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} />
+				<DofControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} />
 			</button>
 		);
 	}
@@ -270,7 +220,7 @@ export function FXRow({ fxKey, iconName, labelKey, isActive, dark, onToggle, lev
 	if (showExpanded && level === 'ink') {
 		return (
 			<button onClick={handleClick} onMouseDown={(e) => e.preventDefault()} style={expandedBtnStyle}>
-				<LivingInkControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} headerRowStyle={headerRowStyle} />
+				<LivingInkControls dark={dark} label={label} iconName={iconName} accentColor={accentColor} isMuted={isMuted} />
 			</button>
 		);
 	}
