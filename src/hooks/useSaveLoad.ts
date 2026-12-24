@@ -30,6 +30,10 @@ const strokeOver = async (getState: () => AppState) => {
 	while (getState().isDrawing) await new Promise(resolve => setTimeout(resolve, 100));
 };
 
+// Copies of a drawing share its identity (projectId): a save under way tells the one it was asked for from another
+// copy opened meanwhile by how many files have been opened since.
+let openings = 0;
+
 export function useSaveLoad() {
 	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
@@ -42,6 +46,8 @@ export function useSaveLoad() {
 		let name = requestedName;
 		const requested = getState();
 		const { projectId } = requested.projectMeta;
+		const opening = openings;
+		const stillOpen = () => openings === opening && getState().projectMeta.projectId === projectId;
 		let handle: ProjectFileHandle | null = null;
 		if (canOverwriteFiles()) {
 			try {
@@ -60,10 +66,10 @@ export function useSaveLoad() {
 		// The name typed in the dialog wins: the field and the file agree, so the next save overwrites.
 		if (handle && handle.name !== getProjectFileLink(projectId)?.handle.name) {
 			const typed = diorNameFromFile(handle.name);
-			if (typed && typed !== name) { name = typed; dispatch({ type: 'SET_PROJECT_NAME', payload: name }); }
+			if (typed && typed !== name) { name = typed; if (stillOpen()) dispatch({ type: 'SET_PROJECT_NAME', payload: name }); }
 		}
 		// Linked before it is written: «Guardar» again meanwhile goes to the same file, without another dialog.
-		if (handle) setProjectFileLink(projectId, handle, name);
+		if (handle && stillOpen()) setProjectFileLink(projectId, handle, name);
 
 		await inTurn(async () => {
 			try {
@@ -72,7 +78,7 @@ export function useSaveLoad() {
 				// With the drawing view: the file keeps the window CINEMA shows (cinemaWindow).
 				let full = getState();
 				// Another drawing was opened meanwhile: this save is of the one it was asked for.
-				if (full.projectMeta.projectId !== projectId) { full = requested; thumbnail = null; }
+				if (!stillOpen()) { full = requested; thumbnail = null; }
 				const now = new Date();
 				const nextMeta: ProjectMeta = { ...full.projectMeta, version: full.projectMeta.version + 1, updatedAt: now.toISOString() };
 				const fileMeta: DiorFileMeta = { formatVersion: DIOR_FORMAT_VERSION, ...nextMeta, shapeCount: full.shapes.length, thumbnail };
@@ -82,7 +88,7 @@ export function useSaveLoad() {
 				if (handle) {
 					await writeProjectFile(handle, blob);
 					// Again: a failed save before this one may have undone the link.
-					if (getState().projectMeta.projectId === projectId && !getProjectFileLink(projectId)) setProjectFileLink(projectId, handle, name);
+					if (stillOpen() && !getProjectFileLink(projectId)) setProjectFileLink(projectId, handle, name);
 					filename = handle.name;
 				} else {
 					filename = `${projectFileStem(name, now)}.dior`;
@@ -92,9 +98,9 @@ export function useSaveLoad() {
 				if (recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: thumbnail, projectId });
 				toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
 				playSound('success');
-				dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
+				if (stillOpen()) dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
 				// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
-				const upToDate = () => getState().projectMeta.projectId === projectId && isStillAsSaved(data, getState());
+				const upToDate = () => stillOpen() && isStillAsSaved(data, getState());
 				if (upToDate() && !getPendingWork()) del(AUTOSAVE_KEY).catch(() => {});
 				analytics.projectSaved();
 				await strokeOver(getState);
@@ -152,6 +158,7 @@ export function useSaveLoad() {
 			// and the date of a download, so a dated copy opens as its drawing. No file (autosave, example) → the saved one.
 			const fileName = file ? diorNameFromFile(file.name) : '';
 			const payload = fileName ? { ...json, meta, projectName: fileName } : { ...json, meta };
+			openings++;
 			dispatch({ type: 'LOAD_PROJECT', payload });
 			discardPendingWork(); // only here once the user answered so
 			const loadedName = typeof payload.projectName === 'string' ? payload.projectName.slice(0, 100) : '';

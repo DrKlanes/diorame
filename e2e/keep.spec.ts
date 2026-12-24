@@ -210,3 +210,26 @@ test('nor does it with «Guardar antes», when the save ends in the middle of th
 	await page.mouse.up();
 	await expect(unsavedChanges(app)).toBeVisible();
 });
+
+// Copies of a drawing share its identity: the save took the one just opened for its own, and wrote it over the newer file.
+test('a save still waiting never writes another copy of the drawing over the file', async ({ app, page }) => {
+	const meta = { projectId: 'the-same-drawing', version: 3, createdAt: '2026-01-01T00:00:00.000Z', updatedAt: null, derivedFrom: null };
+	const files = await disk(app, { 'nuevo.dior': drawing(5, meta), 'viejo.dior': drawing(2, meta) }, 3000);
+	await app.startDrawing();
+	await files.open('nuevo.dior');
+	await expect(page.getByText('5 formas')).toBeVisible();
+	await app.canvasInReach();
+	await app.stroke([500, 350], [800, 380]);
+	await files.slow();
+	await page.keyboard.press('Control+s');
+	await page.waitForTimeout(200);
+	await page.keyboard.press('Control+s');
+	await files.open('viejo.dior');
+	await app.button('Abrir igualmente').click();
+	await page.waitForTimeout(4500); // both writes over
+	expect([await files.shapes('nuevo.dior'), await files.shapes('viejo.dior')]).toEqual([6, 2]);
+	// And «Guardar» goes on writing the open one to its own file.
+	await page.keyboard.press('Control+s');
+	await page.waitForTimeout(500);
+	expect([await files.shapes('nuevo.dior'), await files.shapes('viejo.dior')]).toEqual([6, 2]);
+});
