@@ -12,7 +12,7 @@ La columna **máscaras** cuenta `<mask>`/`<clipPath>` en el SVG: debe ser 0 (Ill
 Verde (≤10 px y 0 máscaras) = fiel. Rojo en las imágenes = tinta que solo está en el SVG; azul = tinta que
 solo está en Canvas.
 
-Pasar la tabla antes y después de tocar `exportAsSVG` (`src/components/strata/canvas/svgExport.ts`).
+Pasar la tabla antes y después de tocar `exportAsSVG` o `buildSvg` (`src/components/strata/canvas/svgExport.ts`, `svgDocument.ts`).
 Detalle técnico en `src/REFERENCE.md` §10 «Dev Tools».
 
 `fixtures/text-legacy-v3.17.55.dior` — textos guardados antes de `textMatrix` (v3.17.56): cinco fuentes, rotados, multilínea, modo degradado y capas volteadas con el comportamiento antiguo. Debe abrirse y pintarse idéntico; cargarlo aquí con el selector para pasarlo por el export.

@@ -3,7 +3,8 @@
 //   candidate = exportAsSVG output, rasterized by the browser
 // Everything is flattened to a binary ink mask so the diff measures geometry, not color/FX.
 import { renderFrame, type RenderContext } from '../../src/components/strata/canvas/renderPipeline';
-import { exportAsSVG, svgBounds } from '../../src/components/strata/canvas/svgExport';
+import { svgBounds } from '../../src/components/strata/canvas/svgDocument';
+import { exportAsSVG } from '../../src/components/strata/canvas/svgExport';
 import { prepareText, textOutline } from '../../src/components/strata/canvas/svgText';
 import { TEXT_FONTS, type TextFontKey } from '../../src/utils/textLayout';
 import { loadPaper, buildLayerGeometry, smoothPathData } from '../../src/components/strata/canvas/svgGeometry';
