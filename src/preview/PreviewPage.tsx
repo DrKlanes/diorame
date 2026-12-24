@@ -313,7 +313,7 @@ function PreviewPageContent() {
 					borderRadius: 12,
 					overflow: 'hidden',
 				}}>
-					<TopBar />
+					<TopBar onExportSvg={() => {}} />
 				</div>
 			</Section>
 

@@ -1,0 +1,32 @@
+<svg width="400" height="240" viewBox="0 0 400 240" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g clip-path="url(#clip0_12_34)">
+<g id="tarjeta">
+<rect x="20" y="20" width="170" height="200" rx="24" fill="#FFD166" style="fill:#FFD166;fill:color(display-p3 1.0000 0.8196 0.4000);fill-opacity:1;"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M105 60C138.137 60 165 86.8629 165 120C165 153.137 138.137 180 105 180C71.8629 180 45 153.137 45 120C45 86.8629 71.8629 60 105 60ZM105 90C88.4315 90 75 103.431 75 120C75 136.569 88.4315 150 105 150C121.569 150 135 136.569 135 120C135 103.431 121.569 90 105 90Z" fill="#EF476F"/>
+<rect x="95" y="60" width="20" height="120" fill="black" fill-opacity="0.2"/>
+</g>
+<g id="mascara">
+<mask id="mask0_12_34" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="210" y="20" width="170" height="90">
+<rect x="210" y="20" width="170" height="90" rx="45" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_12_34)">
+<rect x="210" y="20" width="170" height="90" fill="#118AB2"/>
+<circle cx="225" cy="100" r="50" fill="#06D6A0"/>
+<circle cx="370" cy="40" r="42" fill="#073B4C"/>
+</g>
+</g>
+<g id="trazos" filter="url(#filter0_d_12_34)">
+<path d="M220 150L260 210L300 150L340 210L380 150" stroke="url(#paint0_linear_12_34)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_12_34" x="0" y="0" width="400" height="240" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feBlend mode="normal" in="SourceGraphic" in2="shape" result="shape"/></filter>
+<linearGradient id="paint0_linear_12_34" x1="220" y1="150" x2="380" y2="150" gradientUnits="userSpaceOnUse">
+<stop stop-color="#EF476F"/>
+<stop offset="1" stop-color="#118AB2"/>
+</linearGradient>
+<clipPath id="clip0_12_34">
+<rect width="400" height="240" fill="white"/>
+</clipPath>
+</defs>
+</svg>

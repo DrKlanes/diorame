@@ -2,35 +2,25 @@ import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useStrata } from '../components/strata/StrataContext';
 import { useTranslation } from '../i18n/useTranslation';
-import { referencedImages } from '../state/images';
 import { MAX_IMAGES } from '../constants/imageImport';
-import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
+import { MAX_LAYERS } from '../constants/layers';
+import { isSvgFile } from '../constants/svgImport';
 import { byFileNumber } from '../utils/fileOrder';
 import { pruneDecodedImages } from '../utils/imageAssets';
 import { openImageAdjust } from '../utils/imageAdjust';
+import { importSpot, roomFor } from '../utils/importSpot';
 import { isPsdFile, readPsdFile } from '../utils/psdImport';
 import { startCanvasWait } from '../utils/canvasWait';
 import { reloadAction } from '../utils/reloadAction';
-import type { AppState, Shape } from '../types/strataTypes';
-import type { ImportedPicture } from '../utils/imageImport';
+import { useSvgImport } from './useSvgImport';
+import type { Shape } from '../types/strataTypes';
+import type { ImportedPicture } from '../utils/imageImport';
 
 const PSD_TOAST = 'psd-unavailable';
-
-/** Long side of a new picture (or of a PSD's document) on screen, as a share of the window's shorter side. */
-const FIT = 0.6;
 
 type Pic = ImportedPicture & { id: string };
 /** Where a picture sits in its source document (a PSD); without one, each picture is centred on its own. */
 type Box = { x: number; y: number; w: number; h: number };
-
-/** Free picture slots and free layers for an import (the active layer counts when empty). */
-function roomFor(s: AppState): { images: number; layers: number } {
-	const activeEmpty = !s.shapes.some(x => x.zIndex === s.currentLayerIndex * -BASE_DEPTH_STEP);
-	return {
-		images: MAX_IMAGES - Object.keys(referencedImages(s.shapes, s.images)).length,
-		layers: MAX_LAYERS - s.totalLayers + (activeEmpty ? 1 : 0),
-	};
-}
 
 /**
  * Importing pictures as layers, from a drop on the window or the layers panel's button. A picture goes onto
@@ -39,21 +29,18 @@ function roomFor(s: AppState): { images: number; layers: number } {
  * (modals/ImageAdjustPanel.tsx; automatic, no AI; one undo step).
  * Several pictures at once (ADD_IMAGES: one layer each, ordered by the number in the name, one undo step), and
  * a PSD, whose top-level layers and groups come in as pictures in register (utils/psdCompose.ts); more than 10 → warning.
+ * An SVG comes in as shapes, not as a picture (useSvgImport).
  */
 export function useImageImport() {
 	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
+	const importSvg = useSvgImport();
 
 	/** Adds the pictures, bottom first, in one undo step. `doc`: the source document they share (PSD). */
 	const place = useCallback((pics: Pic[], boxes: Box[] | null, doc: { w: number; h: number } | null) => {
 		const s = getState();
-		// Centre of the view on the picture's layer plane (the camera sits on the active layer: scale 1 there). All the
-		// pictures of one import share the scale, so layers exported at one size (or a PSD's) stay in register.
-		// In CINEMA, the view DRAW was left with: that is where the picture will be looked for.
-		const view = s.mode === 'cinematic' && s.otherView ? s.otherView : { zoom: s.drawingZoom, pan: s.drawingPan };
-		const zoom = view.zoom || 1;
-		const cx = -view.pan.x / zoom, cy = -view.pan.y / zoom;
-		const side = Math.min(window.innerWidth, window.innerHeight) * FIT / zoom;
+		// All the pictures of one import share the scale, so layers exported at one size (or a PSD's) stay in register.
+		const { cx, cy, side } = importSpot(s);
 		const longest = doc ? Math.max(doc.w, doc.h) : Math.max(...pics.map(p => Math.max(p.asset.w, p.asset.h)));
 		const k = Math.min(1, side / longest);
 		const items = pics.map((pic, i) => {
@@ -120,10 +107,26 @@ export function useImageImport() {
 		});
 	}, [place, t, getState]);
 
-	const importPictures = useCallback(async (files: readonly File[]) => {
+	const importPictures = useCallback(async function importAll(files: readonly File[]): Promise<void> {
 		const s0 = getState();
 		if (s0.isExporting || files.length === 0) return;
 		const room = roomFor(s0);
+		const svgs = files.filter(isSvgFile);
+		if (svgs.length) {
+			if (room.layers <= 0) {
+				toast.error(t('toast.image.layersFullTitle'), { description: t('toast.svg.layersFullDesc') });
+				return;
+			}
+			// Each one on its own, up to the first that does not come in; if its notice then brings it in, the rest follow.
+			const queue = byFileNumber(svgs);
+			const from = async (i: number): Promise<void> => {
+				for (; i < queue.length; i++) if (!await importSvg(queue[i], () => { void from(i + 1); })) return;
+			};
+			await from(0);
+			// The pictures dropped along with them.
+			await importAll(files.filter(f => !isSvgFile(f)));
+			return;
+		}
 		if (room.images <= 0) {
 			toast.error(t('toast.image.tooManyTitle'), { description: t('toast.image.tooManyDesc', { count: MAX_IMAGES }) });
 			return;
@@ -164,7 +167,7 @@ export function useImageImport() {
 				action: { label: t('toast.image.removeBackground'), onClick: () => openImageAdjust(opaque[0]) },
 			});
 		}
-	}, [importPsd, place, t, getState]);
+	}, [importPsd, importSvg, place, t, getState]);
 
 	const importPicture = useCallback((file: File) => importPictures([file]), [importPictures]);
 

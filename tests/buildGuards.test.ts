@@ -100,7 +100,7 @@ describe('build guard · share target', () => {
 // the real one, minified as Vite writes it.
 describe('build guard · what the precached shell asks for', () => {
 	const CHUNKS: Record<string, string> = {
-		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./psdCompose-C9.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
+		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./psdCompose-C9.js"),G=()=>import("./svgOpen-B2.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/svgRead.worker-Qk.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
 		'react-Dp8UUQdH.js': 'export{e as r}',
 		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";import{S}from"./sendLazy-Lz.js";const T=()=>import("./TableHost-J5.js");',
 		// v3.32.0: «Ponerlo en la mesa»; only its Android side, with three.js, is out.
@@ -120,9 +120,11 @@ describe('build guard · what the precached shell asks for', () => {
 		'trystero-torrent-tJ.js': 'import{j}from"./trystero-BS.js";',
 		'psdCompose-C9.js': 'export{c}',
 		'psdRead.worker-vz.js': 'self.onmessage=0',
+		'svgOpen-B2.js': 'export{o}',
+		'svgRead.worker-Qk.js': 'self.onmessage=0',
 		'ConnectionTest-CU.js': 'import{j}from"./trystero-torrent-tJ.js";',
 	};
-	const OUT = ['trystero-BS.js', 'trystero-torrent-tJ.js', 'psdCompose-C9.js', 'psdRead.worker-vz.js', 'ConnectionTest-CU.js', 'arTable-Bz.js', 'three-Dz.js'];
+	const OUT = ['trystero-BS.js', 'trystero-torrent-tJ.js', 'psdCompose-C9.js', 'psdRead.worker-vz.js', 'svgOpen-B2.js', 'svgRead.worker-Qk.js', 'ConnectionTest-CU.js', 'arTable-Bz.js', 'three-Dz.js'];
 	const HTML = '<link rel="stylesheet" crossorigin href="/assets/index-E_x.css"><script type="module" crossorigin src="/assets/index-D0GM4I7b.js"></script><link rel="modulepreload" crossorigin href="/assets/react-Dp8UUQdH.js">';
 	// The denylists as Workbox wrote them: v3.31.46, and v3.31.47. The word is also a cache's name further on.
 	const DENY_3_31_46 = String.raw`/\/welcome-videos\//,/\/tour\/video\//`;
@@ -181,7 +183,7 @@ describe('build guard · what the precached shell asks for', () => {
 	});
 	it('every import() and worker of a source that says it tells the failure is caught where it is asked', () => {
 		const source = (file: string) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/send/sendLazy.tsx', 'src/components/strata/table/TableHost.tsx', 'src/utils/psdImport.ts']);
+		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/send/sendLazy.tsx', 'src/components/strata/table/TableHost.tsx', 'src/utils/psdImport.ts', 'src/utils/svgImport.ts']);
 		const lazy = source('src/components/strata/send/sendLazy.tsx');
 		expect(lazy.match(/import\('[^']+'\)/g)).toHaveLength(3);
 		expect(lazy.match(/import\('[^']+'\)\.catch\(/g)).toHaveLength(3);
@@ -192,6 +194,10 @@ describe('build guard · what the precached shell asks for', () => {
 		expect(psd.match(/await loadReader\(\)/g)).toHaveLength(2);
 		expect(psd.match(/try \{[^}]*await loadReader\(\);[^}]*\} catch \{ return \{ kind: 'unavailable' \}; \}/g)).toHaveLength(2);
 		expect(psd.match(/inWorker\(file, structureOnly\)\.catch\(/g)).toHaveLength(1);
+		const svg = source('src/utils/svgImport.ts');
+		expect(svg.match(/await loadReader\(\)/g)).toHaveLength(1);
+		expect(svg.match(/try \{[^}]*await loadReader\(\);[^}]*\} catch \{ return \{ kind: 'unavailable' \}; \}/g)).toHaveLength(1);
+		expect(svg.match(/inWorker\(file, options\)\.catch\(/g)).toHaveLength(1);
 	});
 });
 

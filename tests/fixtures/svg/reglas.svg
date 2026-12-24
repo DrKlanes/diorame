@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
+  <!-- La misma estrella y los mismos anillos con las dos reglas de relleno -->
+  <path d="M60 10L95 118L3 51H117L25 118Z" fill="#264653"/>
+  <path d="M180 10L215 118L123 51H237L145 118Z" fill="#264653" fill-rule="evenodd"/>
+  <path d="M260 20h120v90h-120zM275 35h90v60h-90zM290 50h60v30h-60z" fill="#e76f51"/>
+  <path d="M10 130h80v60h-80zM20 140h60v40h-60zM30 150h40v20h-40z" fill="#2a9d8f" fill-rule="evenodd"/>
+  <path d="M110 130h80v60h-80zM120 140v40h60v-40zM130 150h40v20h-40z" fill="#2a9d8f"/>
+  <path d="M210 130h60v60h-60zM240 145h60v30h-60z" fill="#e9c46a" fill-rule="evenodd"/>
+  <path d="M320 130h60v60h-60z M330 140h10v10h-10z M360 140h10v10h-10z M330 170h10v10h-10z M360 170h10v10h-10z M345 155v10h10v-10z" fill="#f4a261" fill-rule="evenodd"/>
+</svg>

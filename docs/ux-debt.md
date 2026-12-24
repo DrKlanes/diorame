@@ -9,6 +9,19 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Importar SVG (v3.38.0): lo que queda
+
+Informe: `docs/importar-svg.md`.
+
+- **iPad, sin probar** [POR CONFIRMAR]: que no se vea una línea fina entre el borde de una letra y su hueco (Safari pinta con otro motor), la fluidez con muchas formas y el botón de importar desde Archivos.
+- **El SVG exportado no cuadra las capas como se ven** (ya pasaba antes) [VERIFICADO en la v3.37.1]: Dibujar encoge un 1,5 % cada capa que queda detrás de la activa y `exportAsSVG` no lo tiene en cuenta. Dos líneas a 111 px en pantalla, con cinco capas por medio, salen a 148. Arreglarlo cambia cómo exportan los dibujos de ahora: decide Moisés.
+- **No hay forma de cambiar el color de una forma de un toque,** ni importada ni dibujada: Pintar dentro, o el degradado de la capa. Sería el complemento natural de esto.
+- **Un SVG con más de 10 grupos entra en una sola capa** si se le dice que sí en el aviso. Ahí no se puede separar en Cine por profundidad: para eso hay que juntar sus grupos en la app de origen. Siguiente paso posible: repartirlos en 10 capas. Un PSD con más de 10 se sigue rechazando sin esa salida.
+- **Importar el primer SVG pide conexión:** el lector no va en la copia sin conexión, como el del PSD.
+- **Una forma importada sin huecos sale al exportar con un punto de más en cada recta,** igual que hoy los rectángulos hechos al mantener. No se ve; se nota al editar en Illustrator.
+- **Imágenes y PSD, ya pasaba antes** [VERIFICADO en el código; arreglado solo para el SVG]: si llegan mientras dibujas, el trazo en curso se pierde al pasar a Mover; si la capa vacía activa está oculta, entran sin verse; y lo que se suelta junto a un PSD se descarta sin aviso.
+
+
 ## «Tinta viva» (v3.36.0): lo que queda
 
 Publicada el 24 dic 2026, con el visto bueno de Moisés en el PC. Contrato, decisiones y números en `docs/tinta-viva.md`.

@@ -50,7 +50,7 @@
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd: only for whoever opens a PSD; ConnectionTest: a measuring page with its own libraries, only with ?conexion=1; arTable and three: the table on Android, only once it is asked for
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/svgRead.worker-*.js', '**/svgOpen-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd: only for whoever opens a PSD; svgRead and svgOpen, the SVG reader: only for whoever opens an SVG; ConnectionTest: a measuring page with its own libraries, only with ?conexion=1; arTable and three: the table on Android, only once it is asked for
           // «Compartir → Diorame»: the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline

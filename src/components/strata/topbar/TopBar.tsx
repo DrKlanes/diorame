@@ -4,7 +4,7 @@ import { ModeSwitchPill } from './ModeSwitchPill';
 import { ThemeTogglePill } from './ThemeTogglePill';
 import { AnimationPlayerUI, AnimationRow } from './AnimationPlayerUI';
 import { DocumentPill } from './DocumentPill';
-import { ExportPill } from './ExportPill';
+import { ExportPill, type ExportPillProps } from './ExportPill';
 
 /**
  * TopBar — three-column grid layout (auto / 1fr / auto).
@@ -18,7 +18,7 @@ import { ExportPill } from './ExportPill';
  * Grid prevents center group from overlapping left/right cells on any screen
  * width, fixing the tablet overlap issue without conditional pill positions.
  */
-export function TopBar() {
+export function TopBar({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	const { dark } = useTheme();
 	const isStandalone = useIsStandalone();
 
@@ -53,7 +53,7 @@ export function TopBar() {
 
 			{/* Right cell — export (contextual) + theme toggle */}
 			<div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end', pointerEvents: 'auto' }}>
-				<ExportPill dark={dark} />
+				<ExportPill dark={dark} onExportSvg={onExportSvg} />
 				<ThemeTogglePill dark={dark} />
 			</div>
 

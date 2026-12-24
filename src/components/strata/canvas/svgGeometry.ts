@@ -3,6 +3,7 @@
 // paper.js is loaded lazily — only an SVG export pays for it.
 import type paper from 'paper/dist/paper-core';
 import type { Point, Shape } from '../../../types/strataTypes';
+import { outlinePathData } from './holePaths';
 import { textOutline, textAsRuns, runBounds, type TextEngine, type TextRun } from './svgText';
 
 type Paper = typeof paper;
@@ -146,7 +147,8 @@ const shapeItem = (P: Paper, s: Shape, ox: number, oy: number): paper.PathItem |
 	if (!s.isEraser && s.brushMode === 'uniform' && o != null && o.length > 0) {
 		return roundStrokeItem(P, o.map(shift), r);
 	}
-	const d = smoothPathData(s.points.map(shift), true);
+	const points = s.points.map(shift);
+	const d = (!s.isEraser && !o && !s.brushMode && outlinePathData(points)) || smoothPathData(points, true);
 	return d ? resolved(P, d) : null;
 };
 

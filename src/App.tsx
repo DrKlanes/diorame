@@ -26,6 +26,7 @@ import { dropPendingOpen } from './hooks/useOpenPrompt';
 import { useFileDrop } from './hooks/useFileDrop';
 import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
 import { isPictureFile } from './constants/imageImport';
+import { isSvgFile } from './constants/svgImport';
 import { isPsdFile } from './utils/psdImport';
 import { PendingWorkDialog } from './components/strata/modals/PendingWorkDialog';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
@@ -162,9 +163,9 @@ function AppContent() {
   useImageAssetsPrune();
   const fileDragging = useFileDrop(
     files => {
-      // Pictures (several at once and PSD) come in as layers of the open drawing; anything else is
+      // Pictures (several at once and PSD) and SVGs come in as layers of the open drawing; anything else is
       // opened as a project (the first file).
-      const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f));
+      const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f) || isSvgFile(f));
       if (pictures.length) {
         setViewerOpen(false); // they come in as layers, and that is seen in the editor
         openFromOutside(() => askAboutPendingWork(() => {

@@ -27,6 +27,7 @@ import { SuperRisoHealth } from './fx/SuperRisoHealth';
 import { CanvasWaitHost } from './viewport/CanvasWaitHost';
 import { OrbitTakePill } from './viewport/OrbitTakePill';
 import { SaveDialogsV2 } from './modals/SaveDialogsV2';
+import { ComplexSceneModalV2 } from './modals/ComplexSceneModalV2';
 import { GalleryPanel } from './gallery/GalleryPanel';
 import { useBeforeUnload } from '../../hooks/useBeforeUnload';
 import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
@@ -53,9 +54,8 @@ const OVERLAY_BOTTOM = 'calc(env(safe-area-inset-bottom, 0px) + 60px)';
  *   2) mode-change effect — camera reset + first-view init when entering cinematic
  *      (first-view defaults only for a new project: `cinemaViewInitialized`)
  *
- * Note: useSaveLoad and useExportFlow are also instantiated by DocumentPill
- * internally. Light duplication is intentional and harmless (both hooks rely on
- * useStrata context, not local state). May be hoisted in a future housekeeping pass.
+ * Note: useSaveLoad is also instantiated by DocumentPill: harmless, it holds no state of its own.
+ * useExportFlow does (its question about heavy drawings), so there is one, here, for the shortcut and the menu.
  *
  * Must be mounted inside a position:relative container.
  * LayerDotsRail + ResetViewPill use position:fixed (viewport-relative).
@@ -74,7 +74,8 @@ export function ControlsV2() {
 	const isCameraBarNarrow = useIsCameraBarNarrow();
 
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
-	const { handleExportRequest } = useExportFlow();
+	const exportFlow = useExportFlow();
+	const { handleExportRequest } = exportFlow;
 	useKeyboardShortcuts({ handleExportRequest, handleSaveProject, handleSaveProjectAs });
 
 	// Side-effect 3: mode-change camera reset + first-view init
@@ -114,7 +115,7 @@ export function ControlsV2() {
 			{!state.isUIHidden && (
 				<div style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
 					{/* TopBar — absolute top-12, three slots */}
-					<TopBar />
+					<TopBar onExportSvg={handleExportRequest} />
 
 					{/* BottomBar — absolute bottom-12 center. DrawingToolbar in draw, CameraBar in view */}
 					<BottomBar />
@@ -185,6 +186,15 @@ export function ControlsV2() {
 
 			{/* Save flow questions (empty canvas, name) — outside the hidden-UI block: Ctrl+S works with the UI hidden */}
 			<SaveDialogsV2 dark={dark} />
+			{/* The question of a heavy SVG export — here for the same reason: Ctrl+E */}
+			<ComplexSceneModalV2
+				open={exportFlow.showComplexityWarning}
+				onClose={exportFlow.handleCancelExport}
+				onContinue={exportFlow.handleProceedWithExport}
+				onUseCompressed={exportFlow.handleUseCompressedExport}
+				shapeCount={exportFlow.shapeCount}
+				dark={dark}
+			/>
 			<GalleryPanel dark={dark} />
 
 			{/* Canvas waits (utils/canvasWait.ts): the one veil over the canvas, under the panels. Super Riso's cold compile is its first user */}
