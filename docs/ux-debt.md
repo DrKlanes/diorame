@@ -13,7 +13,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 Informe: `docs/copiar-pegar.md`.
 
-- **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; copiar desde Diorame a Illustrator y Figma con un dibujo real (medido con un SVG de prueba del mismo formato); Photoshop con una capa transparente, que en la medida no dejó nada.
+- **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; Photoshop con una capa transparente, que en la medida no dejó nada.
 - **Tableta sin teclado:** no hay cómo copiar ni pegar. Propuesta en el informe (Copiar junto a Duplicar, Pegar junto a Importar), a la espera del rediseño.
 - **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
 - **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
