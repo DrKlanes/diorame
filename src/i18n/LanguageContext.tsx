@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react';
 import type { Language, LanguageContextValue } from './types';
 import { getInitialLanguage, persistLanguage } from './detectLanguage';
 import { dictionaries, translate } from './dictionary';
@@ -15,9 +15,12 @@ export function LanguageProvider({ children, initial }: { children: ReactNode; i
 		document.documentElement.lang = language;
 	}, [language]);
 
+	const wanted = useRef(language);
 	const setLanguage = useCallback((lang: Language) => {
+		wanted.current = lang;
 		// Its words first: until they are here, the app stays in the language it was.
 		withPiece(dictionaries[lang], (key, params) => translate(language, key, params), () => {
+			if (wanted.current !== lang) return;  // the other one was chosen while this one was on its way
 			setLanguageState(lang);
 			persistLanguage(lang);
 		});

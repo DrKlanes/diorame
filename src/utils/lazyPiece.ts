@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 import { ChunkError, loadChunk } from './loadChunk';
-import { reloadOrStay } from './reloadFresh';
+import { reloadAction } from './reloadAction';
 import type { TranslationParams } from '../i18n';
 
 // Pieces of the editor that are not needed to start drawing, each in a file of its own. They are all loaded in the background
@@ -55,11 +55,5 @@ function pieceFailed(error: unknown, t: TFunction, retry: () => void): void {
 		toast.loading(t('toast.piece.loading'), { id: TOAST, description: undefined, duration: Infinity, action: undefined });
 		setTimeout(retry, RETRY_MS);
 	} };
-	const reload = { label: t('pwa.update.reload'), onClick: (e: { preventDefault: () => void }) => {
-		e.preventDefault();
-		toast.loading(t('pwa.update.reloading'), { id: TOAST, description: undefined, duration: Infinity, action: undefined });
-		// Still here: unsaved changes, and the browser's question was answered no.
-		void reloadOrStay().then(() => toast.dismiss(TOAST));
-	} };
-	toast.error(t('toast.piece.title'), { id: TOAST, description: t(gone ? 'toast.piece.goneDesc' : 'toast.piece.offlineDesc'), duration: 20000, action: gone ? reload : again });
+	toast.error(t('toast.piece.title'), { id: TOAST, description: t(gone ? 'toast.piece.goneDesc' : 'toast.piece.offlineDesc'), duration: 20000, action: gone ? reloadAction(TOAST, t) : again });
 }

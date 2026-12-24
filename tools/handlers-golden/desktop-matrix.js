@@ -210,19 +210,26 @@ window.__handlersMatrix = async () => {
 
 	// ── CINEMA ──────────────────────────────────────────────────────────────────────────────────
 	await d({ type: 'SET_MODE', payload: 'cinematic' }); await sleep(400);
-	{
+	const doubleClick = async () => {
 		const c = C(); const click = async (x, y) => { pe('pointerdown', c.x + x, c.y + y); await sleep(20); pe('pointerup', c.x + x, c.y + y); await sleep(60); };
 		await click(40, 30); const armed = st().pointOfInterest;
 		await click(42, 31); const poi = st().pointOfInterest;
-		check('CINEMA: a double click sets the framing point, a single one does not', poi !== armed && poi && Number.isFinite(poi.x) && Number.isFinite(poi.y), { poi });
-	}
+		return { armed, poi };
+	};
+	// v3.34.0: the double click frames in Órbita only; in the presets the drag does it.
+	{ const { armed, poi } = await doubleClick(); check('CINEMA preset: neither a click nor a double click sets a framing point', !armed && !poi, { poi }); }
 	await d({ type: 'SET_CINEMATIC_TYPE', payload: 'orbit' }); await sleep(200);
+	{
+		const { armed, poi } = await doubleClick();
+		check('CINEMA orbit: a double click sets the framing point, a single one does not', !armed && poi && Number.isFinite(poi.x) && Number.isFinite(poi.y), { poi });
+		await d({ type: 'CLEAR_POINT_OF_INTEREST' });
+	}
 	{
 		const v0 = st().viewZoomOffset;
 		te('touchstart', [[-100, 0], [100, 0]]); await sleep(30); te('touchmove', [[-110, 5], [110, 5]]); await sleep(30); te('touchend', []); await sleep(80);
 		const v1 = st().viewZoomOffset;
 		await drag([[0, 0], [0, 30]], { button: 1 });
-		check('CINEMA orbit: a pinch and the middle button move the view zoom', near(v1 - v0, -700, 1e-6) && near(st().viewZoomOffset - v1, -300, 1e-6), { pinch: v1 - v0, middle: st().viewZoomOffset - v1 });
+		check('CINEMA orbit: fingers apart come closer (v3.34.0), and the middle button moves the view zoom', near(v1 - v0, 700, 1e-6) && near(st().viewZoomOffset - v1, -300, 1e-6), { pinch: v1 - v0, middle: st().viewZoomOffset - v1 });
 		const h0 = hist(); await drag([[0, 0], [30, 10], [60, 20]]);
 		check('CINEMA orbit: dragging neither draws nor adds history', hist() === h0, {});
 	}

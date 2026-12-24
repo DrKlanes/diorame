@@ -7,7 +7,7 @@ import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { RowHeader, RowSegment, RowSlider, stopProp, SubControlBlock } from './fxSubControl';
 import { lazyPanel } from '../lazyPanel';
-// Its own chunk: the main one sits under the 1 MB precache guard (tools/build-guards). Precached, so it opens at once.
+// Each in a file of its own (utils/lazyPiece.ts): the main one has a limit (tools/build-guards).
 const DofControls = lazyPanel(() => import('./DofControls').then(m => m.DofControls));
 const LivingInkControls = lazyPanel(() => import('./LivingInkControls').then(m => m.LivingInkControls));
 

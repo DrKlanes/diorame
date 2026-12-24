@@ -39,15 +39,31 @@ for (const [language, own, file, mine, theirs] of [['es', 'Empezar a dibujar', E
 }
 
 test('switching language works with the network cut, there and back', async ({ app, page, context }) => {
-	const other = page.waitForResponse(EN);
+	// The pieces load one after another, the languages first: once the next one is asked for, English is in memory.
+	const next = page.waitForRequest(/\/assets\/FXPanel-[^/]+\.js$/);
 	await app.open();
-	await (await other).finished();
+	await next;
 	await context.setOffline(true);
 	await app.button('English').click();
 	await expect(app.button('Start drawing')).toBeVisible();
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 	await app.button('Español').click();
 	await expect(app.button('Empezar a dibujar')).toBeVisible();
+});
+
+test('the last language chosen is the one that stays, though the other arrives later', async ({ app, page }) => {
+	let arrive = () => {};
+	const held = new Promise<void>(resolve => { arrive = resolve; });
+	await page.route(EN, async route => { await held; await route.continue(); });
+	const next = page.waitForRequest(/\/assets\/FXPanel-[^/]+\.js$/);
+	await app.open();
+	await app.button('English').click();
+	await app.button('Español').click();
+	arrive();
+	await next;  // English has arrived
+	await expect(app.button('Empezar a dibujar')).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+	expect(await page.evaluate(() => localStorage.getItem('diorame-language'))).toBe('es');
 });
 
 test('a language whose file does not arrive leaves the app in the one it had, says so, and «Reintentar» switches', async ({ app, page }) => {
