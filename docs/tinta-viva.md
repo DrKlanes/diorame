@@ -2,16 +2,53 @@
 
 Documento vivo del encargo. Rama `tinta-viva`, salida de `encuadre` (7ee9420a, que ya lleva `main` v3.33.2) el 23 dic 2026. Sin versión ni tags hasta fusionar.
 
+## Informe de cierre (24 dic 2026)
+
+Para quien revise la rama por su cuenta. Rama `tinta-viva`, salida de `encuadre` (`7ee9420a`). El código no cambia desde `79e3fe66`; lo posterior son solo documentos. Sin versión, sin tags, sin nada en `main`. Árbol limpio.
+
+**Qué funciona y cómo se comprobó**
+
+- **El efecto:** en Cine («Plana» incluida), los gordos y finos de los trazos de Tinta caminan por la línea. Solo Tinta, no cambia el dibujo, nada sincronizado, tres controles (Fuerza, Tamaño de la mancha, Ritmo) que viajan en el `.dior`. Moisés lo vio en `localhost:3000` y dio el visto bueno: «la tinta está perfecta ahora», «Vale, ciérrala».
+- **Apagado, 0 píxeles de diferencia** con la rama de partida: 32 casos con la misma huella (Dibujar, Cine con FX, texto, alta calidad y más); encendido, 8 de 8 cambian. `tools/living-ink/offcheck.mjs`.
+- **Exportaciones de verdad, pedidas desde el menú Exportar** (`tools/living-ink/exports.mjs`, repetido con el código final): dos exportaciones seguidas dan los mismos fotogramas (vídeo 150 de 150, GIF 3 de 3, secuencia PNG 3 de 3); apagado, los mismos que la rama de partida en las tres; el bucle del vídeo cierra (del último fotograma al primero 0,36 de diferencia media, entre 0,34 y 0,38 de un paso normal, frente a 7,13 de dos fotogramas lejanos; a 12 por segundo, 0,88 entre 0,87 y 0,92); el PNG de «Plana» es idéntico al píxel a lo que se ve en pantalla.
+- **Frente a la muestra de Moisés:** el borde queda a 0,36 px como mucho del de la muestra y sin dientes (`tools/living-ink/compare.html`).
+- **Pruebas:** tipos, lint (0 avisos), 1849 tests en 101 archivos, build con sus guardias y 28 de 28 pruebas de uso. Nuevos de esta rama: `tests/livingInk.test.ts` (27), `tests/livingInkExport.test.ts` (4) y `e2e/livingInk.spec.ts` (2). Ningún test que existiera se ha tocado.
+
+**Fluidez** (RTX 5070 Ti, Chromium desechable; fotogramas por segundo con la cámara en marcha, sin efecto / a 12 por segundo / Continua): 12 trazos gordos, 60 / 60 / 60; trama de 324 trazos, 42 / 44 / 44; 600 trazos largos, 40 / 42 / 36,5. En un dibujo normal no quita fotogramas.
+
+**Qué no se pudo probar**
+
+- iPad. Super Riso con el efecto encendido.
+- A mano: «Grabar toma», «Redes», el PNG de «Alta calidad» de un preset 3D y la grabación en tiempo real (comparten camino con lo comprobado).
+- 2000 trazos y CPU frenada con el motor definitivo. La fluidez se midió con la velocidad 1,7; la velocidad no cambia el trabajo por fotograma.
+
+**Qué cambió Moisés sobre el encargo** (manda sobre él): un tercer control, Tamaño de la mancha; con el efecto encendido el grano del borde desaparece y el contorno se construye liso desde la línea dibujada; la tinta más lenta (1,3 en vez de 1,7); la mancha baja hasta 0,05 para acercarse al trazo rugoso de Dibujar.
+
+**Qué decidí yo** (detalle en «Decisiones propias»)
+
+- Los bucles cierran fundiendo la tinta consigo misma una vuelta atrás.
+- El PNG que se vuelve a pintar solo recibe el reloj de la vista con el efecto encendido, para que apagado salga byte a byte como antes.
+- Por debajo de 2,5 px en pantalla el trazo se queda quieto y parejo; de 2,5 a 5 px la Fuerza entra poco a poco.
+- El valor 1,3 de la velocidad (Moisés pidió «un poquito más lenta») y el suelo 0,05 de la mancha.
+
+**Avisos**
+
+- **Hacia 0,05 de mancha el borde tiembla más de lo que camina** (las manchas son tan cortas como la separación de los puntos del eje). Moisés lo vio y lo dio por bueno.
+- **Un trazo estirado en una sola dirección** se pinta con un grosor parejo mientras el efecto está encendido. Sin resolver; apuntado en `docs/ux-debt.md`.
+- **El archivo principal de la app está a 3 KB de su tope de 1 MB** (guardia del build). El siguiente cambio que añada código al arranque tendrá que sacar algo fuera.
+- **Para fusionar:** la rama sale de `encuadre`, que tiene que entrar en `main` antes o a la vez. Faltan la versión, el tag y la entrada del changelog con su número (hoy está como «Sin publicar»).
+- **`contexto-producto.md`** del proyecto de Claude.ai no se ha tocado: hay que añadirle Tinta viva al fusionar.
+
 ## Retomar
 
 Si la sesión se corta, empieza por aquí.
 
 - **Dónde:** `C:\Users\Usuario\Desktop\diorame-espacio`, rama `tinta-viva`. Nunca `main`, nunca la carpeta `Desktop\Diorame\`. No se sube nada más a `encuadre` ni a `espacio`.
-- **Estado:** fases 1 y 2 subidas (`9603012e`, `a1a448d9`); Moisés dio por bueno el trazo liso frente a su muestra el 24 dic 2026 («Vale, sigue»). Fase 3 (exportaciones y bucles) hecha. **Fase 4: enseñarla en el PC y parar.** Mira «Tareas».
+- **Estado:** **cerrada el 24 dic 2026.** Las cinco fases hechas y subidas a `tinta-viva`; Moisés la vio en el PC, pidió la tinta más lenta (1,3) y la mancha hasta 0,05, y dio el visto bueno («la tinta está perfecta ahora», «Vale, ciérrala»). Queda fuera de esta rama: fusionarla en `main` con su versión y su tag (lo decide Moisés; sale de `encuadre`, que tiene que entrar antes o a la vez) y `contexto-producto.md` del proyecto de Claude.ai. Lo que quedó sin probar: `docs/ux-debt.md`.
 - **Para verla:** `npm run dev -- --open false`, Cine, panel de FX, fila «Tinta viva». Sin interfaz: `node tools/living-ink/generate.mjs` y, en la consola de `localhost:3000`, el instrumento de `tools/living-ink/README.md`.
 - **La muestra:** `muestra-sin-grano.html` (Moisés, 23 dic 2026), que sustituye a la `muestra.html` del encargo. El lienzo de arriba es el trazo que se quiere; el de abajo, el problema (el borde guardado con su grano). Su código está copiado tal cual en `tools/living-ink/compare.html`, que la pone al lado de la app, y sus fórmulas en `tests/livingInk.test.ts`.
 - **Comprobar antes de seguir:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run e2e`.
-- **Regla de parada:** la fase 4 es enseñarla en el PC y parar. No se pasa a la 5 sin la ronda de ajustes de Moisés.
+- **Si se retoma para un ajuste:** el valor se cambia, se mira en `localhost:3000` con las escenas de `tools/living-ink/out/` y lo juzga Moisés; después, las cinco comprobaciones, `offcheck.mjs` (apagado, 0 píxeles) y, si toca exportaciones, `exports.mjs`.
 - **Lo que no se toca:** el ciclo de vida del bucle RAF, el trazo en vivo, los handlers de puntero, lo que dibuja hoy `generateInkStroke` y `_inkSmoothPass`, la versión y los tags.
 
 ## El efecto
@@ -153,11 +190,11 @@ Comprobado con las exportaciones de verdad, pedidas desde la interfaz (`tools/li
 - [x] Tests (`tests/livingInkExport.test.ts`, 4). `REFERENCE.md`, `ux-debt.md`, push.
 
 ### Fase 4 · Enseñarla en el PC y parar
-- [ ] Dos escenas de prueba: trazo gordo y trama fina.
-- [ ] Una sola versión en `localhost:3000`. Ronda de ajustes de Moisés.
+- [x] Dos escenas de prueba: trazo gordo y trama fina (`tools/living-ink/out/`, abren con el efecto encendido).
+- [x] Una sola versión en `localhost:3000`. Ronda de ajustes de Moisés (24 dic 2026): la tinta, un poco más lenta (1,7 → 1,3), y el Tamaño de la mancha, por debajo de 0,20 (hasta 0,05). «La tinta está perfecta ahora.»
 
 ### Fase 5 · Cierre
-- [ ] Ajustes de la ronda. Changelog. Informe de menos de una página.
+- [x] Ajustes de la ronda. Changelog. Informe de menos de una página (en el mensaje de cierre de la sesión). «Vale, ciérrala» (Moisés, 24 dic 2026).
 
 ## Cambio de modelo (23 y 24 dic 2026)
 
@@ -168,7 +205,7 @@ Moisés, al ver la fase 1 en marcha: «es un fluir extraño que no se correspond
 - **Lo que vale:** con el efecto encendido el grano desaparece. El contorno se construye entero desde `originalPoints`, liso; nada del borde guardado, ni sumado ni mezclado. Ver «La pieza central». Lo que en la fase 1 se descartó («sustituir el ancho entero quedaba más liso que el trazo quieto») era justo lo que se buscaba.
 - **Comparación con la muestra antes de enseñarlo** (pedida por Moisés): `localhost:3000/tools/living-ink/compare.html`. El perro de la muestra, con sus semillas y grosor 8, fuerza 1,9, mancha 0,65, Continua, en tres instantes (1, 2,5 y 4 s): a la izquierda el render real de la app, a la derecha el código de la muestra. Borde a 0,36 px como mucho; dientes, los mismos en los dos (0,03 px), frente a 1,13 px del trazo quieto. La muestra mueve todos sus trazos desde el mismo punto de arranque; la app da a cada trazo el suyo y su velocidad (contrato), así que a cada trazo de la muestra se le da el avance que le da la app.
 - **AVISO: trazos estirados en una sola dirección.** `originalPoints` coincide con lo que se ve en todo lo probado (la diferencia entre el eje liso y el centro del trazo guardado es el propio grano: hasta un 16 a 22 % del grosor), salvo en un caso: un trazo estirado con un tirador lateral. El contorno guardado se estira con él y queda más gordo donde corre a través del estirón; el grosor que guarda el trazo es uno solo (la media de los dos factores). Medido con el reducer real, estirando ×2 a lo ancho un trazo de 20: el horizontal se ve de 22 px y el vertical de 38, y con el efecto encendido los dos miden 28. Agrandar en proporción, girar y voltear coinciden (40 frente a 39,6). **Sin resolver: lo decide Moisés.**
-- **Visto bueno de Moisés al trazo liso** (24 dic 2026). **Pendiente de su ojo:** la velocidad nueva (1,3; antes 1,7) y el umbral de lo fino.
+- **Visto bueno de Moisés al trazo liso y a la velocidad nueva** (1,3; antes 1,7), 24 dic 2026. Del umbral de lo fino y de los trazos estirados en una sola dirección no dijo nada al verla: se quedan como están.
 
 ## Fase 3: lo comprobado (24 dic 2026)
 
@@ -187,7 +224,7 @@ Moisés, al ver la fase 1 en marcha: «es un fluir extraño que no se correspond
 
 - **Los dos fallos, metidos a propósito:** con el reloj del GIF a cero, `tests/livingInkExport.test.ts` falla 3 de 4; con el PNG sin el segundo de la vista, el instrumento da MAL (a 6,29 del lienzo, 4,35 % de los píxeles). Los dos cazados.
 - **Un fotograma exportado, mirado** (el 75 del vídeo): el dibujo entero, con los trazos lisos y el papel.
-- **Medido con la velocidad 1,7;** la bajada a 1,3 vino después y no cambia ninguna de estas comprobaciones (tests y 0 píxeles apagado, repetidos).
+- **La tabla es de la pasada con la velocidad 1,7.** Repetida al cerrar, con la velocidad 1,3 y el código final: todo bien otra vez; bucle de continuo, paso normal 0,36 (de 0,34 a 0,38), del último al primero 0,36, lejanos 7,13; a 12 por segundo, 0,89 (de 0,87 a 0,92), 0,88 y 7,13; el PNG de «Plana», 0 píxeles distintos.
 - **Sin probar:** «Grabar toma» a mano (mismo camino que el vídeo), «Redes», el PNG de «Alta calidad» de un preset 3D frente a la pantalla (mismo camino que el de «Plana», a ×2), la grabación en tiempo real, iPad.
 
 ### Fluidez con la cámara en marcha

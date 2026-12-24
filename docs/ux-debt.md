@@ -11,9 +11,9 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## «Tinta viva» (rama `tinta-viva`, sin publicar): lo que queda
 
-Fases 1 a 3 de 5 cerradas: el motor, la fila del panel y las exportaciones. Contrato, decisiones y números en `docs/tinta-viva.md`.
+Cerrada en su rama el 24 dic 2026, con el visto bueno de Moisés en el PC. **Falta fusionarla en `main`** (versión y tag; sale de `encuadre`) y anotarla en `contexto-producto.md`. Contrato, decisiones y números en `docs/tinta-viva.md`.
 
-- **Sin el veredicto de Moisés** sobre la velocidad nueva (1,3; la bajó de 1,7 el 24 dic 2026 por «un poco demasiado rápido») y el umbral de lo fino (2,5 a 5 px en pantalla). El trazo liso ya tiene su visto bueno.
+- **El umbral de lo fino (2,5 a 5 px en pantalla) no tiene un veredicto expreso de Moisés:** vio la trama fina en el PC y no pidió cambios. El trazo liso, la velocidad (1,3) y el rango de la mancha sí lo tienen.
 - **Exportaciones sin probar a mano:** «Grabar toma», «Redes», el PNG de «Alta calidad» de un preset 3D frente a la pantalla y la grabación en tiempo real. Comparten camino con lo comprobado (vídeo, GIF, secuencia PNG y PNG de «Plana»: `tools/living-ink/exports.mjs`).
 - **El PNG que se vuelve a pintar solo recibe el reloj de la vista con Tinta viva encendida.** Con ella apagada sigue saliendo con el reloj a cero, como siempre: un PNG de «Alta calidad» con el Barrido del foco lo saca en su primera capa, no donde se ve. Arreglarlo para todos cambiaría píxeles con el efecto apagado, que el contrato de esta rama prohíbe: decisión aparte. El Wiggle de esos PNG sale siempre del instante cero.
 - **GIF y secuencia PNG:** cada fotograma es otra capa, así que el cierre del bucle no se puede ver ni medir ahí; la tinta de cada fotograma va en su segundo.
