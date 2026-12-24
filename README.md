@@ -21,9 +21,9 @@ No generative AI anywhere in Diorame: no stroke, texture or effect comes from an
 
 Two tools. Not one more.
 
-- **Blob** for filled, organic shapes. **Brush** for tapered, uniform or ink lines.
+- **Blob** for filled, organic shapes. **Brush** for ink, tapered or uniform lines.
 - Eraser, text with 5 custom fonts, symmetry, draw inside and draw behind.
-- **Perfect shapes:** draw freehand, hold the end still and it becomes a line, a rectangle or an ellipse.
+- **Perfect shapes:** draw freehand, hold the end still and it becomes a line, a rectangle or an ellipse. With the eraser, it cuts a clean window onto the layers behind.
 - **Two fixed palettes**, on purpose. Switch palette and the whole drawing is recoloured.
 - Up to 10 layers. Background far, foreground close.
 

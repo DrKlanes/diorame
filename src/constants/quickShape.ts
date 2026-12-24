@@ -23,7 +23,7 @@ export const QUICKSHAPE_SQUARE_TOLERANCE = 0.06;
 /** Perfect: an ellipse whose axes differ by at most this fraction becomes a circle. */
 export const QUICKSHAPE_CIRCLE_TOLERANCE = 0.08;
 
-// Blob closes every stroke with the chord end → start. These apply only when that chord is all that closes
+// Blob and the eraser close every stroke with the chord end → start. These apply only when that chord is all that closes
 // it (the ends are neither near each other nor overshot): a «U» held still is a rectangle.
 /** The chord is a rectangle's fourth side only if parallel to the opposite side within this angle… */
 export const QUICKSHAPE_BLOB_SIDE_PARALLEL_DEG = 10;
@@ -33,6 +33,12 @@ export const QUICKSHAPE_BLOB_SIDE_LENGTH_TOLERANCE = 0.2;
 export const QUICKSHAPE_BLOB_SIDE_SQUARE_DEG = 15;
 /** An ellipse only if the chord is at most this fraction of the closed outline (stroke + chord). */
 export const QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD = 0.25;
+
+/**
+ * The eraser reads a shape only from an outline drawn once: each turn around adds its area again, so this is how many
+ * turns it takes before the stroke is someone rubbing in circles. The overshoot past the start fits under it.
+ */
+export const QUICKSHAPE_SINGLE_LOOP_MAX_TURNS = 1.35;
 
 /** Perfect form (Shift held, or the «Forma perfecta» switch): a line is laid on a multiple of this angle. */
 export const QUICKSHAPE_PERFECT_LINE_STEP_DEG = 15;

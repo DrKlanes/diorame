@@ -90,6 +90,13 @@ const ELLIPSE: [number, number][] = Array.from({ length: 26 }, (_, i) => {
 const hold = (pts: [number, number][], o: PointerOpts = {}): Step[] => [p('down', pts[0][0], pts[0][1], o), ...pts.slice(1).map(([x, y]) => p('move', x, y, o))];
 const last = (pts: [number, number][]) => pts[pts.length - 1];
 
+/** Rubbing: back and forth down a patch, and round and round in the same place (three turns, never quite the same). */
+const SCRUB = handPath([[-90, -50], [90, -40], [-90, -20], [90, -10], [-90, 10], [90, 20], [-90, 40]]);
+const ROUNDS: [number, number][] = Array.from({ length: 73 }, (_, i) => {
+	const t = i * Math.PI / 12;
+	return [(80 + 3 * Math.sin(t * 0.4)) * Math.cos(t), (70 + 3 * Math.cos(t * 0.3)) * Math.sin(t)] as [number, number];
+});
+
 const threeStrokes: Action[] = [add(square('a', 0, 0, 0, 20, 20)), add(square('b', 0, 30, 0, 50, 20)), add(square('c', 0, 60, 0, 80, 20))];
 
 const cinema = (cinematicType: AppState['cinematicType'], extra: Partial<AppState> = {}): Partial<AppState> =>
@@ -102,6 +109,37 @@ const threeLayers: Action[] = [
 const OPTICS = {
 	camera: { x: 30, y: -12, z: 480, rotation: 0 }, viewZoomOffset: -550, focalLength: 760,
 	isArcOrOrbit: true, arcPivotScale: 0.35, pivotPoiX: 10, pivotPoiY: 5, cinematicType: 'arc', shake: { x: 2, y: -1 },
+};
+
+/**
+ * QuickShape with the eraser. Frozen with the handlers of v3.36.2, where the eraser never snapped: the ones that end in
+ * `stays`, `switched-off` or `no-pause` must come out the same after it.
+ */
+const quickShapeEraserScenarios = (): HandlerScenario[] => {
+	const eraser = (extra: Partial<AppState> = {}): Partial<AppState> => ({ tool: 'eraser', ...extra });
+	const pen = { type: 'pen', id: 2 } as const;
+	const finger: Step[] = [touch('start', [300, 200]), p('down', 300, 200, { type: 'touch', id: 7 }), tick(80), p('up', 300, 200, { type: 'touch', id: 7 }), touch('end')];
+	const held = (pts: [number, number][], o: PointerOpts = {}): Step[] => [...hold(pts, o), tick(600), p('up', ...last(pts), o)];
+	const freeEllipse = [...hold(ELLIPSE, pen), tick(600), p('move', 130, -20, pen), p('up', 130, -20, pen), tick(300)];
+	return [
+		{ name: 'quickshape/eraser/ellipse/held/snaps', state: eraser(), steps: held(ELLIPSE) },
+		{ name: 'quickshape/eraser/u/held/snaps', state: eraser(), steps: held(U) },
+		{ name: 'quickshape/eraser/rect/held/rotate-and-scale', state: eraser(), steps: [...hold(RECT), tick(600), p('move', 110, 90), p('move', 60, 150), p('up', 60, 150)] },
+		{ name: 'quickshape/eraser/ellipse/held/shift/circle', state: eraser(), steps: [...hold(ELLIPSE), tick(600), key('Shift'), p('up', ...last(ELLIPSE), { shift: true })] },
+		{ name: 'quickshape/eraser/rect/held/esc/back-to-hand', state: eraser(), steps: [...hold(RECT), tick(600), key('Escape'), p('move', 40, -40), tick(600), p('up', 40, -40)] },
+		{ name: 'quickshape/eraser/ellipse/perfect-switch/circle', state: eraser({ quickShapePerfect: true }), steps: held(ELLIPSE) },
+		{ name: 'quickshape/eraser/rect/held/smoothing-symmetry', state: eraser({ blobSmoothing: true, isSymmetryEnabled: true }), steps: held(RECT, pen) },
+		{ name: 'quickshape/eraser/ellipse/held/organic', state: eraser({ isOrganicMode: true }), steps: held(ELLIPSE, pen) },
+		{ name: 'quickshape/eraser/rect/held/switched-off', state: eraser({ quickShapeEnabled: false }), steps: held(RECT) },
+		{ name: 'quickshape/eraser/rect/no-pause', state: eraser(), steps: [...hold(RECT), tick(300), p('up', ...last(RECT))] },
+		{ name: 'quickshape/eraser/line/held/stays', state: eraser(), steps: held(LINE) },
+		{ name: 'quickshape/eraser/c/held/stays', state: eraser(), steps: held(CEE) },
+		{ name: 'quickshape/eraser/scrub/held/stays', state: eraser(), steps: held(SCRUB) },
+		{ name: 'quickshape/eraser/rounds/held/stays', state: eraser(), steps: held(ROUNDS) },
+		{ name: 'quickshape/eraser/tap-after/ellipse/circle', state: eraser(), steps: [...freeEllipse, ...finger] },
+		{ name: 'quickshape/eraser/tap-after/ellipse/symmetry/both', state: eraser({ isSymmetryEnabled: true }), steps: [...freeEllipse, ...finger] },
+		{ name: 'quickshape/eraser/tap-after/then-undo-three-times/free-hand-nothing', state: eraser(), steps: [...freeEllipse, ...finger, key('z', { ctrl: true }), key('z', { ctrl: true }), key('z', { ctrl: true })] },
+	];
 };
 
 /** QuickShape · a one-finger tap right after the release (v3.26.117): Pencil = pen 2, finger = touch 7, 8. */
@@ -319,7 +357,7 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'quickshape/blob/rect/held/snaps', state: { tool: 'blob' }, steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
 	{ name: 'quickshape/ink/rect/held/symmetry', state: brush('ink', { isSymmetryEnabled: true }), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
 	{ name: 'quickshape/ink/rect/held/switched-off', state: brush('ink', { quickShapeEnabled: false } as Partial<AppState>), steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
-	{ name: 'quickshape/eraser/rect/held/stays', state: { tool: 'eraser' }, steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
+	{ name: 'quickshape/eraser/rect/held/snaps', state: { tool: 'eraser' }, steps: [...hold(RECT), tick(600), p('up', ...last(RECT))] },
 	{ name: 'quickshape/pen/rect/jitter-inside-radius/snaps', state: brush('ink'), steps: [...hold(RECT, { type: 'pen' }), tick(200), p('move', last(RECT)[0] + 3, last(RECT)[1] - 2, { type: 'pen' }), tick(200), p('move', last(RECT)[0] - 2, last(RECT)[1] + 3, { type: 'pen' }), tick(400), p('up', ...last(RECT), { type: 'pen' })] },
 	{ name: 'quickshape/ink/rect/moving-on/no-snap', state: brush('ink'), steps: [...hold(RECT), tick(300), p('move', 40, -40), tick(300), p('move', 20, -10), tick(300), p('up', 20, -10)] },
 	{ name: 'quickshape/touch/rect/held/second-finger-cancels', state: brush('ink'), steps: [...hold(RECT, { type: 'touch' }), tick(600), touch('start', [0, 0], [80, 40]), touch('end'), p('up', ...last(RECT), { type: 'touch' })] },
@@ -354,6 +392,7 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'quickshape/blob/c/held/stays', state: { tool: 'blob' }, steps: [...hold(CEE), tick(600), p('up', ...last(CEE))] },
 	{ name: 'quickshape/blob/l/held/stays', state: { tool: 'blob' }, steps: [...hold(ELL), tick(600), p('up', ...last(ELL))] },
 	{ name: 'quickshape/ink/u/held/stays', state: brush('ink'), steps: [...hold(U), tick(600), p('up', ...last(U))] },
+	...quickShapeEraserScenarios(),
 	// QuickShape · a one-finger tap right after releasing a snapped shape makes it perfect (v3.26.117): on iPad, WebKit
 	// delivers no finger while the Pencil touches the screen, so the finger comes after. Frozen with the handlers of
 	// v3.26.116, where that tap was a finger micro-stroke, discarded.

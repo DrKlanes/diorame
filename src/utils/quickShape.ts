@@ -7,7 +7,7 @@ import {
 	QUICKSHAPE_MIN_SIZE_PX, QUICKSHAPE_LINE_STRAIGHTEN_DEG, QUICKSHAPE_RECT_STRAIGHTEN_DEG, QUICKSHAPE_ELLIPSE_STRAIGHTEN_DEG,
 	QUICKSHAPE_SQUARE_TOLERANCE, QUICKSHAPE_CIRCLE_TOLERANCE, QUICKSHAPE_PERFECT_LINE_STEP_DEG,
 	QUICKSHAPE_BLOB_SIDE_PARALLEL_DEG, QUICKSHAPE_BLOB_SIDE_LENGTH_TOLERANCE, QUICKSHAPE_BLOB_SIDE_SQUARE_DEG,
-	QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD,
+	QUICKSHAPE_BLOB_ELLIPSE_MAX_CHORD, QUICKSHAPE_SINGLE_LOOP_MAX_TURNS,
 } from '../constants/quickShape';
 
 type XY = { x: number; y: number };
@@ -23,8 +23,10 @@ export type QuickShape = { fit: QuickShapeFit; start: XY; sign: 1 | -1 };
 export type RecognizeOptions = {
 	/** CSS px of the screen per world unit on the active layer (zoom × projection). */
 	pxPerWorld: number;
-	/** Blob: only closed shapes (a filled line has no area), and the fill closes the stroke end → start. */
+	/** Blob and the eraser: only closed shapes (a filled line has no area), and the fill closes the stroke end → start. */
 	closedOnly?: boolean;
+	/** The eraser: the outline goes round once. Round and round in the same place is rubbing, not a shape. */
+	singleLoop?: boolean;
 };
 
 const RESAMPLE = 96;
@@ -250,6 +252,8 @@ export const recognizeQuickShape = (points: readonly Point[], opts: RecognizeOpt
 	const loopArea = shoelace(body);
 	// One loop around the shape: not a back-and-forth scribble, not a figure of eight.
 	if (hullArea === 0 || Math.abs(loopArea) / hullArea < 0.8) return null;
+	// Measured on the whole stroke, tail included: the turns the cut above left out are rubbing too.
+	if (opts.singleLoop && Math.abs(shoelace(r)) / hullArea > QUICKSHAPE_SINGLE_LOOP_MAX_TURNS) return null;
 	const sign: 1 | -1 = loopArea >= 0 ? 1 : -1;
 	const box = minAreaRect(hull);
 	const fill = hullArea / box.area;

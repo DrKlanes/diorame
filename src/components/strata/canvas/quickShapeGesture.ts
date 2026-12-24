@@ -1,5 +1,6 @@
-// QuickShape on the canvas (docs/quickshape-investigacion.md §2.2–2.3, §3.1): a stroke of Brush or Blob
-// held still at its end becomes a straight line, a rectangle or an ellipse, and while still held it can be adjusted.
+// QuickShape on the canvas (docs/quickshape-investigacion.md §2.2–2.3, §3.1): a stroke of Brush, Blob or
+// the eraser held still at its end becomes a straight line, a rectangle or an ellipse, and while still held it can be
+// adjusted. The eraser takes what Blob takes, closed shapes: a clean window cut in the layer.
 //
 // A held mouse sends no pointermove, so stillness needs a timer: every pointermove that leaves a small radius
 // around where the pointer stopped re-arms it, and when it fires the samples are recognized (utils/quickShape.ts)
@@ -69,7 +70,7 @@ export const clearQuickShape = (qs: QuickShapeGesture): void => {
 };
 
 const quickShapeApplies = (state: AppState) =>
-	state.quickShapeEnabled && state.mode === 'drawing' && (state.tool === 'brush' || state.tool === 'blob');
+	state.quickShapeEnabled && state.mode === 'drawing' && (state.tool === 'brush' || state.tool === 'blob' || state.tool === 'eraser');
 
 /**
  * The shape as shown now: the snap, adjusted by the pointer's displacement, and perfect while Shift or the switch
@@ -98,7 +99,7 @@ export const quickShapeStroke = (shape: QuickShape, hand: Point[], state: Pick<A
 		// renderPathShape.ts) — measured with tools/quickshape: a closed Tapered loop came out as a dot.
 		return quickShapeOutline(shape, { step, seam: tapered ? 'start' : 'flat', overlap: step });
 	}
-	// Blob: spaced like the hand's samples, so that smoothing (Chaikin, in commitStroke) rounds the corners as
+	// Blob and the eraser: spaced like the hand's samples, so that smoothing (Chaikin, in commitStroke) rounds the corners as
 	// it rounds a drawn blob's, and the organic tremor runs at the same rate.
 	let len = 0;
 	for (let i = 1; i < hand.length; i++) len += Math.hypot(hand[i].x - hand[i - 1].x, hand[i].y - hand[i - 1].y);
@@ -125,7 +126,7 @@ const snapQuickShape = (env: CanvasHandlerEnv): void => {
 	qs.timer = null;
 	if (!isDrawingRef.current || gestureRef.current.isPinching || qs.hand || qs.cancelled || !quickShapeApplies(state)) return;
 	const hand = currentPointsRef.current;
-	const shape = recognizeQuickShape(hand, { pxPerWorld: qs.pxPerWorld, closedOnly: state.tool === 'blob' });
+	const shape = recognizeQuickShape(hand, { pxPerWorld: qs.pxPerWorld, closedOnly: state.tool !== 'brush', singleLoop: state.tool === 'eraser' });
 	if (!shape) return;
 	qs.hand = hand;
 	qs.shape = shape;
@@ -160,7 +161,7 @@ export const cancelQuickShape = (env: CanvasHandlerEnv): boolean => {
 };
 
 /**
- * handlePointerMove, DRAW, a stroke of Brush or Blob in progress. Snapped: edit the shape and return true (the
+ * handlePointerMove, DRAW, a stroke of Brush, Blob or the eraser in progress. Snapped: edit the shape and return true (the
  * caller adds no sample). Otherwise: re-arm the timer when the pointer leaves the stillness radius, return false.
  */
 export const trackQuickShape = (env: CanvasHandlerEnv, clientX: number, clientY: number, worldX: number, worldY: number, pxPerWorld: number, shiftKey = false): boolean => {
