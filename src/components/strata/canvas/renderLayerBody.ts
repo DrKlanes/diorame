@@ -19,6 +19,7 @@ import type { RenderContext, PerFrameComputed } from './renderContext';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
 import { formatGateApplies } from '../../../utils/formatGate';
 import { scenePlaneScale } from '../../../utils/scenePlane';
+import { effectsFocalLength, fogDepth } from '../../../utils/cinemaLens';
 import { depthPositions, depthZ } from '../../../utils/layerDepth';
 
 /**
@@ -346,7 +347,8 @@ export function renderLayer(
 			shapePattern,
 			isPixelArt,
 			fxEnabled,
-			FL,
+			FL: effectsFocalLength(FL, currentState.cinematicType),
+			fogDepth: fogDepth(FL, currentState.cinematicType, layerAvgZ, isLocked3D || flatLocked ? 0 : currentState.viewZoomOffset),
 			layerAvgZ,
 			fxFocusDist,
 			isDarkMode: currentState.isDarkMode,

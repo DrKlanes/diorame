@@ -2,6 +2,7 @@ import { Toaster } from 'sonner';
 import { useStrata } from '../strata/StrataContext';
 import { T, dk, SPACE } from '../../design-system/tokens';
 import { useIsStandalone } from '../../hooks/useIsStandalone';
+import { useIsAnimationBarStacked } from '../../hooks/useTopBarRoom';
 import { rightPanelInsets } from '../../utils/panelLayout';
 
 export function ToastProvider() {
@@ -9,7 +10,8 @@ export function ToastProvider() {
 	const dark = state.isDarkMode;
 	const isStandalone = useIsStandalone();
 	// Below the TopBar pills (export, theme), same band as the right-hand panels: a toast never covers them
-	const top = rightPanelInsets(0, isStandalone).top;
+	const secondRow = useIsAnimationBarStacked() && state.isAnimationMode;
+	const top = rightPanelInsets(0, isStandalone, secondRow).top;
 
 	return (
 		<Toaster

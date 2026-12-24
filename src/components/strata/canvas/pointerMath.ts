@@ -1,4 +1,5 @@
 import { MIN_TOUCH_STROKE_POINTS } from '../../../constants/renderConstants';
+import { clampDistance, distanceReach } from '../../../utils/cinemaLens';
 
 /**
  * Pure maths of the single-pointer gestures of the canvas: where a pointer is in the world, the
@@ -85,10 +86,10 @@ export const dragPan = (
 	return { x: newPanX, y: newPanY };
 };
 
-/** CINEMA orbit, middle button: view zoom offset from the vertical travel, within −5000 … 2000. */
-export const orbitDragZoomOffset = (startZoom: number, dy: number): number => {
+/** CINEMA orbit, middle button: view zoom offset from the vertical travel, within the range of the lens. */
+export const orbitDragZoomOffset = (startZoom: number, dy: number, focalLength: number): number => {
 	const zoomSensitivity = 10;
-	const newOffset = Math.min(Math.max(startZoom - dy * zoomSensitivity, -5000), 2000);
+	const newOffset = clampDistance(startZoom - dy * zoomSensitivity * distanceReach(focalLength), focalLength);
 	return newOffset;
 };
 

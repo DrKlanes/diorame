@@ -1,6 +1,6 @@
 import type { AppState } from '../../../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
-import { VIEW_ZOOM_RANGE } from '../../../constants/cinemaView';
+import { clampDistance } from '../../../utils/cinemaLens';
 import { depthPositions, depthSpan, depthZ } from '../../../utils/layerDepth';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import type { DrawnFrameOptics } from './renderContext';
@@ -25,7 +25,7 @@ export const distanceIsSeen = (state: Pick<AppState, 'cinematicType'>): boolean 
 export const takesDistanceGesture = (state: Pick<AppState, 'mode' | 'cinematicType'>): boolean =>
 	state.mode === 'cinematic' && state.cinematicType !== 'orbit' && state.cinematicType !== 'flat' && distanceIsSeen(state);
 
-type DepthState = Pick<AppState, 'focalLength' | 'viewZoomOffset' | 'layerSpacingFactor' | 'pointOfInterest' | 'totalLayers' | 'camera' | 'layerPositions' | 'isAnimationMode' | 'isAnimationFlatZ'>;
+type DepthState = Pick<AppState, 'focalLength' | 'viewZoomOffset' | 'layerSpacingFactor' | 'pointOfInterest' | 'totalLayers' | 'camera' | 'layerPositions' | 'mode' | 'cinematicType' | 'isAnimationMode' | 'isAnimationFlatZ'>;
 
 /**
  * FL + dz of the plane the preset looks at, as renderLayerBody.ts projects it: its scale on screen is FL / this.
@@ -45,11 +45,11 @@ export const viewDepth = (state: DepthState, optics: Pick<DrawnFrameOptics, 'cam
 // A camera on top of the plane (or past it) would make any gesture worth nothing: it counts as standing this far.
 const MIN_DEPTH = 200;
 
-/** The distance at which the plane `depth` away is seen `scale` times as large, within the slider's limits. */
-export const distanceForScale = (offset: number, depth: number, scale: number): number => {
+/** The distance at which the plane `depth` away is seen `scale` times as large, within the slider's limits for the lens of the state. */
+export const distanceForScale = (offset: number, depth: number, scale: number, focalLength: number): number => {
 	if (!Number.isFinite(scale) || scale <= 0 || scale === 1) return offset;
 	const next = offset + Math.max(depth, MIN_DEPTH) * (1 - 1 / scale);
-	return Math.round(Math.min(Math.max(next, VIEW_ZOOM_RANGE.min), VIEW_ZOOM_RANGE.max));
+	return Math.round(clampDistance(next, focalLength));
 };
 
 /**

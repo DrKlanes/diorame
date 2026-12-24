@@ -85,7 +85,7 @@ export const createFramingGesture = (io: FramingGestureIO) => {
 				return;
 			}
 
-			const offset = live.pinch && spread > 0 ? distanceForScale(live.pinch.offset, live.pinch.depth, spread / live.pinch.spread) : live.offset;
+			const offset = live.pinch && spread > 0 ? distanceForScale(live.pinch.offset, live.pinch.depth, spread / live.pinch.spread, state.focalLength) : live.offset;
 			const step = panStep(state, optics, size, live.grabbedZ, live.prev, centre, live.offset, offset);
 			live.prev = centre;
 			if (offset !== live.offset) { live.offset = offset; io.setDistance(offset); }

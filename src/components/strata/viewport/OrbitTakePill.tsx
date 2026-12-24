@@ -2,6 +2,8 @@ import React, { useSyncExternalStore } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 import { DiPill, DiVSep, DiActionButton, Ico, T, TYPE, Z_INDEX, dk } from '../../../design-system';
+import { useStrata } from '../StrataContext';
+import { useIsAnimationBarStacked } from '../../../hooks/useTopBarRoom';
 import { rightPanelInsets } from '../../../utils/panelLayout';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { orbitTake, TAKE_MAX_SECONDS } from '../canvas/orbitTake';
@@ -21,6 +23,8 @@ export function OrbitTakePill() {
 	const { dark } = useTheme();
 	const { t } = useTranslation();
 	const isStandalone = useIsStandalone();
+	const { state } = useStrata();
+	const secondRow = useIsAnimationBarStacked() && state.isAnimationMode;
 	if (!status.recording) return null;
 	const numeric: React.CSSProperties = {
 		fontFamily: TYPE.numericValue.family, fontWeight: TYPE.numericValue.weight, fontSize: 11,
@@ -28,7 +32,7 @@ export function OrbitTakePill() {
 	};
 	return (
 		<div role="status" aria-label={t('take.recording')} style={{
-			position: 'fixed', top: rightPanelInsets(0, isStandalone).top, left: '50%', transform: 'translateX(-50%)', zIndex: Z_INDEX.takePill,
+			position: 'fixed', top: rightPanelInsets(0, isStandalone, secondRow).top, left: '50%', transform: 'translateX(-50%)', zIndex: Z_INDEX.takePill,
 		}}>
 			<DiPill dark={dark} padding="0 4px 0 12px" gap={6}>
 				<Ico name="record" size={14} color={T.purple} style={{ animation: 'ico-pulse 1.5s ease-in-out infinite' }} />

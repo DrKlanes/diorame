@@ -43,7 +43,7 @@ describe('the distance for a scale', () => {
 	it('the plane the preset looks at is seen as many times larger as the fingers ask', () => {
 		for (const scale of [0.8, 1.25, 1.5, 2]) {
 			const s = cinema();
-			const next = distanceForScale(s.viewZoomOffset, viewDepth(s, opticsOf(s)), scale);
+			const next = distanceForScale(s.viewZoomOffset, viewDepth(s, opticsOf(s)), scale, s.focalLength);
 			expect(middleScale({ ...s, viewZoomOffset: next }) / middleScale(s)).toBeCloseTo(scale, 2);
 		}
 	});
@@ -51,7 +51,7 @@ describe('the distance for a scale', () => {
 	it('with other separations of the layers and other lenses too', () => {
 		for (const patch of [{ layerSpacingFactor: 0.4 }, { layerSpacingFactor: 2 }, { focalLength: 800 }, { totalLayers: 10 }]) {
 			const s = cinema(patch);
-			const next = distanceForScale(s.viewZoomOffset, viewDepth(s, opticsOf(s)), 1.3);
+			const next = distanceForScale(s.viewZoomOffset, viewDepth(s, opticsOf(s)), 1.3, s.focalLength);
 			expect(middleScale({ ...s, viewZoomOffset: next }) / middleScale(s)).toBeCloseTo(1.3, 2);
 		}
 	});
@@ -59,27 +59,27 @@ describe('the distance for a scale', () => {
 	it('fingers apart bring the camera closer, together take it away, and back again', () => {
 		const s = cinema();
 		const depth = viewDepth(s, opticsOf(s));
-		const closer = distanceForScale(s.viewZoomOffset, depth, 1.5);
+		const closer = distanceForScale(s.viewZoomOffset, depth, 1.5, s.focalLength);
 		expect(closer).toBeGreaterThan(s.viewZoomOffset);
-		expect(distanceForScale(s.viewZoomOffset, depth, 1 / 1.5)).toBeLessThan(s.viewZoomOffset);
-		const back = distanceForScale(closer, viewDepth({ ...s, viewZoomOffset: closer }, opticsOf(s)), 1 / 1.5);
+		expect(distanceForScale(s.viewZoomOffset, depth, 1 / 1.5, s.focalLength)).toBeLessThan(s.viewZoomOffset);
+		const back = distanceForScale(closer, viewDepth({ ...s, viewZoomOffset: closer }, opticsOf(s)), 1 / 1.5, s.focalLength);
 		expect(Math.abs(back - s.viewZoomOffset)).toBeLessThanOrEqual(1);
 	});
 
 	it('never leaves the limits of the slider', () => {
 		const s = cinema();
 		const depth = viewDepth(s, opticsOf(s));
-		expect(distanceForScale(s.viewZoomOffset, depth, 50)).toBe(VIEW_ZOOM_RANGE.max);
-		expect(distanceForScale(s.viewZoomOffset, depth, 0.02)).toBe(VIEW_ZOOM_RANGE.min);
+		expect(distanceForScale(s.viewZoomOffset, depth, 50, s.focalLength)).toBe(VIEW_ZOOM_RANGE.max);
+		expect(distanceForScale(s.viewZoomOffset, depth, 0.02, s.focalLength)).toBe(VIEW_ZOOM_RANGE.min);
 	});
 
 	it('a scale of 1, or one that is no scale, leaves the distance as it is', () => {
-		for (const scale of [1, 0, -2, NaN, Infinity]) expect(distanceForScale(-1234.5, 4000, scale)).toBe(-1234.5);
+		for (const scale of [1, 0, -2, NaN, Infinity]) expect(distanceForScale(-1234.5, 4000, scale, 3840)).toBe(-1234.5);
 	});
 
 	it('a camera on top of its plane still answers to the gesture', () => {
-		expect(distanceForScale(0, 0, 2)).toBeGreaterThan(0);
-		expect(distanceForScale(0, -900, 0.5)).toBeLessThan(0);
+		expect(distanceForScale(0, 0, 2, 3840)).toBeGreaterThan(0);
+		expect(distanceForScale(0, -900, 0.5, 3840)).toBeLessThan(0);
 	});
 
 	it('the depth follows the camera of the frame on screen, the point of interest and the animation mode', () => {

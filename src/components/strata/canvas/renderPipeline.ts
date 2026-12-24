@@ -144,7 +144,7 @@ export function renderFrame(
 	const pSize = isPixelArt ? Math.max(2, state.postProcessing.pixelArtSize || 4) : 1;
 	const currentCamera = isFlat ? flatViewCamera(state) : { ...rc.cameraRef.current };
 	// «Espacio»: the layers' depth positions, for everything in this frame that measures a distance. Null (and every
-	// number below untouched) while no layer is moved, in DRAW and in animation mode.
+	// number below untouched) while no layer is moved, in DRAW and in a flat animation.
 	const positions = isCinematic ? depthPositions(state) : null;
 	const poiDepth = positions && state.pointOfInterest ? { ...state.pointOfInterest, z: depthZ(positions, state.pointOfInterest.z) } : state.pointOfInterest;
 	const { viewZoomOffset } = quantizePixelArtCamera(

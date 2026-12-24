@@ -182,6 +182,9 @@ describe('the plane a drag holds', () => {
 		expect(grabbedLayerZ({ ...s, locked3DLayers: [1, 3] }, opticsOf(live), SIZE, finger)).toBeNull();
 		expect(grabbedLayerZ({ ...s, hiddenLayers: [3] }, opticsOf(live), SIZE, finger)).toBe(zOf(1));
 		expect(grabbedLayerZ(cinema(), opticsOf(live), SIZE, finger)).toBeNull();
+		// An animation: the frame on screen, never one that is not being shown.
+		expect(grabbedLayerZ({ ...s, isAnimationMode: true, currentLayerIndex: 1 }, opticsOf(live), SIZE, finger)).toBe(zOf(1));
+		expect(grabbedLayerZ({ ...s, isAnimationMode: true, currentLayerIndex: 0 }, opticsOf(live), SIZE, finger)).toBeNull();
 	});
 
 	it('a layer the camera has reached or left behind hands the drag to the plane the preset looks at, and nothing counts as nearer than a layer still in sight', () => {

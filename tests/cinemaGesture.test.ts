@@ -7,6 +7,7 @@ import { BASE_DEPTH_STEP } from '../src/constants/layers';
 import { CINEMA_VIEW_DEFAULTS, VIEW_ZOOM_RANGE } from '../src/constants/cinemaView';
 import { createFramingGesture, PINCH_SLOP } from '../src/components/strata/canvas/cinemaGesture';
 import { framingOf, type Framing } from '../src/components/strata/canvas/cinemaPan';
+import { distanceRange } from '../src/utils/cinemaLens';
 import { layerScaleOf } from '../src/utils/parallaxFrame';
 import type { AppState, Shape } from '../src/types/strataTypes';
 import { SIZE, advance, cinema, opticsOf, project, startLive, type Live } from './helpers/cinemaLive';
@@ -224,6 +225,14 @@ describe('two fingers drag and zoom at once', () => {
 		expect(r.state().viewZoomOffset).toBe(VIEW_ZOOM_RANGE.min);
 		r.move(fingers(180));
 		expect(r.state().viewZoomOffset).toBeGreaterThan(VIEW_ZOOM_RANGE.min);
+	});
+
+	it('a lens past 300 mm has a longer travel: the pinch reaches its limits, not those of a short one', () => {
+		const r = rig({ focalLength: 9600 });
+		r.gesture.set(fingers(200), SLOP);
+		for (let half = 180; half >= 20; half -= 20) r.move(fingers(half));
+		expect(r.state().viewZoomOffset).toBe(distanceRange(9600).min);
+		expect(r.state().viewZoomOffset).toBeLessThan(VIEW_ZOOM_RANGE.min);
 	});
 
 	it('the zoom is the value outright: the same fingers give the same distance, whatever came between', () => {

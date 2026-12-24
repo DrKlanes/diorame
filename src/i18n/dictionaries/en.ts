@@ -192,7 +192,8 @@ export const en: Dictionary = {
 	'topbar.anim.frameForward':  'Next frame',
 	'topbar.anim.playbackLoop':  'Loop',
 	'topbar.anim.playbackPingpong': 'Ping-pong',
-	'topbar.anim.depthToggle':   'Depth (parallax)',
+	'topbar.anim.flat':          'Flat animation (no depth)',
+	'topbar.anim.flatView':      'The Flat camera has no depth: choose another camera',
 	'topbar.anim.onionSkin':     'Onion skin',
 	'topbar.anim.newFrame': 'Duplicate frame',
 	'topbar.anim.blankFrame': 'New blank frame',
@@ -580,14 +581,18 @@ export const en: Dictionary = {
 	// LAYERS
 	// ═══════════════════════════════════════════════
 
-	'layers.panel.header': 'Layers',
 	'layers.panel.expand': 'Expand layers panel',
 	'layers.panel.collapse': 'Collapse',
 	'layers.action.show': 'Show layer',
 	'layers.action.hide': 'Hide layer',
 	'layers.action.importImage': 'Import image (PNG, JPG)',
 	'layers.action.adjustImage': 'Remove background and trim',
-	'layers.row.frame': 'F{n}',
+	'layers.frames.title': 'Frames',
+	'layers.frames.close': 'Close Frames',
+	'layers.row.frame': 'Frame {n}',
+	'layers.row.background': 'Background',
+	'layers.row.hidden': 'Hidden',
+	'layers.row.empty': 'Empty',
 	'layers.row.frame.hidden': 'Not a frame: the layer is hidden',
 	'layers.row.frame.pinned': 'Not a frame: the layer is pinned, so it stays as a fixed background',
 	'layers.action.pin': 'Pin layer (ignores the camera in CINEMA)',
@@ -606,21 +611,19 @@ export const en: Dictionary = {
 	'layers.row.goTo': 'Go to layer {n}',
 
 	// Color mode badges
-	'layers.badge.empty': 'Empty',
-	'layers.badge.flat': 'Flat',
-	'layers.badge.grad': 'Grad',
-	'layers.badge.fade': 'Fade',
-
 	'layers.discoveryTooltip.title': 'Try layers',
 	'layers.discoveryTooltip.body': 'Each layer sits at a different point in 3D space. That\'s what turns your drawing into a diorama.',
 
 	// «Espacio» (Space): the window that places the layers in depth
 	'espacio.title': 'Space',
 	'espacio.open': 'Space: place each layer in depth',
+	'espacio.open.anim': 'Space: place each frame in depth',
+	'espacio.off.flatAnim': 'The animation is flat: turn off “Flat animation”, above, to place its frames',
 	'espacio.close': 'Close Space',
 	'espacio.spread': 'Spread out',
 	'espacio.spread.tooltip': 'Put every layer back in its place',
 	'espacio.hint.drag': 'Drag a layer',
+	'espacio.hint.drag.anim': 'Drag a frame',
 	'espacio.hint.reset': 'Double tap: back in place',
 	'espacio.readout': 'Layer {n} · {p}',
 	'espacio.layer.position': 'Position {p} of 9',

@@ -99,7 +99,8 @@ export function stepAnimationFrame(state: AppState, action: Extract<Action, { ty
 	return {
 		...state,
 		currentLayerIndex: nextIndex,
-		camera: { ...state.camera, z: newZ, rotation: 0 },
+		// CINEMA's camera is the preset's: going to another frame there never moves it (as SET_CURRENT_LAYER, layerNav.ts).
+		camera: state.mode === 'cinematic' ? state.camera : { ...state.camera, z: newZ, rotation: 0 },
 		isDrawInside: hasShapesInNewLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInNewLayer ? state.isDrawBehind : false,
 		paletteMode: state.layerRenderModes[nextIndex] || 'flat',

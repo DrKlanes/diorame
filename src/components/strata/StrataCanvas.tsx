@@ -320,8 +320,8 @@ export const StrataCanvas = () => {
 	// Pinned (locked3D) layers are excluded as waypoints but still render fixed.
 	// Order back→front by layerIndex; z lives in cinematic (×depth-multiplier) space, at the layer's depth position
 	// («Espacio»): moving a layer moves its waypoint.
+	const positions = depthPositions(state);
 	useEffect(() => {
-		const positions = depthPositions({ layerPositions: state.layerPositions, isAnimationMode: state.isAnimationMode });
 		const acc = new Map<number, { sx: number; sy: number; n: number; minX: number; maxX: number; minY: number; maxY: number }>();
 		state.shapes.forEach(s => {
 			const layerIndex = Math.round(-s.zIndex / BASE_DEPTH_STEP);
@@ -350,7 +350,7 @@ export const StrataCanvas = () => {
 		});
 		wps.sort((a, b) => a.layerIndex - b.layerIndex);
 		waypointsRef.current = wps;
-	}, [state.shapes, state.locked3DLayers, state.layerPositions, state.isAnimationMode]);
+	}, [state.shapes, state.locked3DLayers, positions]);
 
 	// Fonts now self-hosted via @fontsource (imported in src/fonts.ts); no CDN <link> needed.
 

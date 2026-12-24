@@ -49,9 +49,15 @@ describe('Espacio · de orden a posición', () => {
 		expect(depthSpan([0, 1, 4.5], 3)).toBe(5.5);
 	});
 
-	it('en modo animación no hay posiciones: las capas son fotogramas', () => {
-		expect(depthPositions({ layerPositions: [0, 5], isAnimationMode: true })).toBeNull();
-		expect(depthPositions({ layerPositions: [0, 5], isAnimationMode: false })).toEqual([0, 5]);
+	it('en modo animación cada fotograma está en su posición, salvo en plano', () => {
+		const view = { layerPositions: [0, 5], mode: 'cinematic', cinematicType: 'arc', isAnimationMode: true, isAnimationFlatZ: false } as const;
+		expect(depthPositions(view)).toEqual([0, 5]);
+		expect(depthPositions({ ...view, isAnimationFlatZ: true })).toBeNull();
+		// «Plana» trata igual a todos los fotogramas: su niebla y su DoF no leen la profundidad de cada uno.
+		expect(depthPositions({ ...view, cinematicType: 'flat' })).toBeNull();
+		// Sin animación, «Animación plana» no dice nada, y «Plana» sí lee las posiciones (niebla y DoF).
+		expect(depthPositions({ ...view, isAnimationMode: false, isAnimationFlatZ: true })).toEqual([0, 5]);
+		expect(depthPositions({ ...view, isAnimationMode: false, cinematicType: 'flat' })).toEqual([0, 5]);
 	});
 });
 

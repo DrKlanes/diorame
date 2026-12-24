@@ -19,7 +19,7 @@ export function useIsCameraBarNarrow(): boolean {
 	return useMatches(NARROW_QUERY);
 }
 
-function useMatches(query: string): boolean {
+export function useMatches(query: string): boolean {
 	const [matches, setMatches] = useState<boolean>(() => window.matchMedia(query).matches);
 
 	useEffect(() => {

@@ -137,6 +137,8 @@ export const pickCinemaLayer = (p: FrameCinemaPointParams, skip?: (layerIndex: n
 	for (let i = 0; i < state.totalLayers; i++) {
 		if (state.hiddenLayers.includes(i)) continue;
 		if (isLayerEmpty(state, i)) continue;
+		// In an animation only the frame on screen, and the pinned background, can be pointed at.
+		if (state.isAnimationMode && i !== state.currentLayerIndex && !state.locked3DLayers.includes(i)) continue;
 		if (skip && skip(i)) continue;
 		candidates.push(i);
 	}

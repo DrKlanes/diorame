@@ -107,10 +107,25 @@ describe('«Espacio» · colocar una capa', () => {
 		expect(run(saved(after), { type: 'RESET_LAYER_POSITION', payload: 2 }).isDirty).toBe(true);
 	});
 
-	it('en modo animación las capas son fotogramas: el 3D no lee posiciones', () => {
-		const s = run(richState(1), ...drag(2, 6.5));
+	it('con la animación puesta los fotogramas conservan su posición; en plano, el 3D no la lee', () => {
+		const s = { ...run(richState(1), ...drag(2, 6.5), { type: 'TOGGLE_ANIMATION_MODE' }), mode: 'cinematic' as const, cinematicType: 'arc' as const };
 		expect(depthPositions(s)).toEqual([0, 1, 6.5]);
-		expect(depthPositions({ ...s, isAnimationMode: true })).toBeNull();
+		const flat = run(s, { type: 'TOGGLE_ANIMATION_FLAT_Z' });
+		expect(depthPositions(flat)).toBeNull();
+		expect(flat.layerPositions).toEqual([0, 1, 6.5]);
+		// Reproducir no mueve ninguna, y colocar un fotograma mientras se reproduce es un paso de deshacer.
+		const playing = run(s, { type: 'SET_ANIMATION_PLAYING', payload: true }, { type: 'ADVANCE_ANIMATION_FRAME' }, ...drag(2, 8), { type: 'ADVANCE_ANIMATION_FRAME' });
+		expect(playing.layerPositions).toEqual([0, 1, 8]);
+		expect(playing.historyIndex).toBe(s.historyIndex + 1);
+		expect(run(playing, { type: 'UNDO' }).layerPositions).toEqual([0, 1, 6.5]);
+	});
+
+	it('en Cine, pasar de fotograma o elegirlo no mueve la cámara del preset; en Dibujar sí', () => {
+		const s = { ...run(richState(1), { type: 'TOGGLE_ANIMATION_MODE' }), mode: 'cinematic' as const, camera: { x: 0, y: 0, z: 500, rotation: 0 } };
+		const next = run(s, { type: 'STEP_ANIMATION_FRAME', payload: 1 });
+		expect(next.currentLayerIndex).not.toBe(s.currentLayerIndex);
+		expect(next.camera).toEqual(s.camera);
+		expect(run({ ...s, mode: 'drawing' as const }, { type: 'STEP_ANIMATION_FRAME', payload: 1 }).camera.z).toBe(next.currentLayerIndex * -150);
 	});
 
 	it('limpiar el lienzo las quita', () => {

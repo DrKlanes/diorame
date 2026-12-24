@@ -2,9 +2,11 @@
 // its POSITION is a number from 0 (back of the panel's list, the far end) to 9, with decimals, and by default its own
 // index. `positions` is null while no layer has been moved: every function here then answers exactly as the app did
 // before positions existed. Whoever needs a distance asks depthZ / positionOf, never index × BASE_DEPTH_STEP.
-// Only CINEMA's 3D (and what is made from it: exports, the diorama, the table) reads positions: DRAW, «Plana»'s
-// geometry and animation mode do not. Contract and decisions: docs/espacio.md.
+// Only CINEMA's 3D (and what is made from it: exports, the diorama, the table) reads positions: DRAW and «Plana»'s
+// geometry do not, nor an animation played flat. Contract and decisions: docs/espacio.md.
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
+import { isFlatView } from './flatView';
+import type { AppState } from '../types/strataTypes';
 
 export type LayerPositions = readonly number[] | null;
 
@@ -49,9 +51,16 @@ export function depthSpan(positions: LayerPositions, totalLayers: number): numbe
 	return positions && positions.length > 0 ? positions[positions.length - 1] + 1 : totalLayers;
 }
 
-/** The positions the 3D view reads: none in animation mode, where layers are frames. */
-export function depthPositions(state: { layerPositions: LayerPositions; isAnimationMode: boolean }): LayerPositions {
-	return state.isAnimationMode ? null : state.layerPositions;
+export type DepthView = Pick<AppState, 'mode' | 'cinematicType' | 'isAnimationMode' | 'isAnimationFlatZ'>;
+
+/** Whether the frames of an animation have no depth to stand in: with «Animación plana» on, and always in «Plana»,
+ *  whose fog and DoF treat every frame alike so that they do not flicker on playback (renderLayerBody.ts). */
+export const isAnimationFlat = (state: DepthView): boolean =>
+	state.isAnimationMode && (state.isAnimationFlatZ || isFlatView(state));
+
+/** The positions the 3D view reads. In animation mode each frame stands at its own, unless the animation is flat. */
+export function depthPositions(state: DepthView & { layerPositions: LayerPositions }): LayerPositions {
+	return isAnimationFlat(state) ? null : state.layerPositions;
 }
 
 /** The positions as a list, one per layer. */
