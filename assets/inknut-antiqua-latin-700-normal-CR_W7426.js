@@ -1,0 +1,1 @@
+const a="/assets/inter-latin-700-normal-Yt3aPRUw.woff2",s="/assets/courier-prime-latin-700-normal-D1YCjmaD.woff2",n="/assets/cinzel-latin-700-normal-Dkw14w9r.woff2",r="/assets/bangers-latin-400-normal-DeHY8Ncq.woff2",t="/assets/inknut-antiqua-latin-700-normal-CzrtjrSc.woff2";export{s as a,r as b,n as c,a as d,t as i};
