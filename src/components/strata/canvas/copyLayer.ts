@@ -3,6 +3,7 @@
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { maxExportArea } from '../../../utils/formatExport';
 import { decodeImages } from '../../../utils/imageAssets';
+import { picturesOf, pictureMark, type PictureMark } from '../../../utils/layerClipboard';
 import { renderRectSnapshot } from './formatSnapshot';
 import { renderInputs } from './projectThumbnail';
 import { buildSvg, type SvgDocument } from './svgDocument';
@@ -45,13 +46,15 @@ function density(shape: Shape, asset: ImageAsset | undefined): number {
 	return asset ? asset.w / Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)) : 0;
 }
 
-async function layerPicture(layerIndex: number): Promise<Blob> {
+type LayerPicture = { blob: Blob; mark: PictureMark };
+
+async function layerPicture(layerIndex: number): Promise<LayerPicture> {
 	const inputs = renderInputs();
 	if (!inputs) throw new Error('no canvas to copy from');
 	const z = layerIndex * -BASE_DEPTH_STEP;
 	const shapes = inputs.state.shapes.filter(s => s.zIndex === z);
-	const { images } = inputs.state;
-	await decodeImages(Object.fromEntries(shapes.flatMap(s => (s.image && images[s.image.id] ? [[s.image.id, images[s.image.id]]] : []))));
+	const images = picturesOf(shapes, inputs.state.images);
+	await decodeImages(images);
 	const box = getLayerBoundingBox(shapes);
 	if (!box) throw new NothingToCopyError();
 	const rect = { x: box.minX - MARGIN, y: box.minY - MARGIN, w: box.width + 2 * MARGIN, h: box.height + 2 * MARGIN };
@@ -70,10 +73,10 @@ async function layerPicture(layerIndex: number): Promise<Blob> {
 	}, rect, Math.max(1, Math.round(rect.w * scale)), Math.max(1, Math.round(rect.h * scale)), 'transparent');
 	const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
 	if (!blob) throw new Error('the picture of the layer could not be written');
-	return blob;
+	return { blob, mark: pictureMark(canvas, canvas.width, canvas.height) };
 }
 
 /** A layer with imported pictures: as it is seen on the drawing, alone and with its transparency. */
-export function copyAsImage(layerIndex: number): Promise<Blob> {
-	return write(layerPicture(layerIndex), { 'image/png': blob => blob });
+export function copyAsImage(layerIndex: number): Promise<LayerPicture> {
+	return write(layerPicture(layerIndex), { 'image/png': made => made.blob });
 }
