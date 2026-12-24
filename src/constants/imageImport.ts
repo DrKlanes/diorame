@@ -7,7 +7,7 @@ export const IMAGE_MAX_SIDE = 2048;
  * to ~16 MB decoded and a few MB to the .dior (whose load limit is 150 MB).
  */
 export const MAX_IMAGES = 10;
-/** Also PSD (utils/psdImport.ts), whose layers come in as pictures. */
-export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.psd,image/vnd.adobe.photoshop';
+/** Also PSD (utils/psdImport.ts), whose layers come in as pictures, and SVG (utils/svgImport.ts), which comes in as shapes. */
+export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.psd,image/vnd.adobe.photoshop,.svg,.svgz,image/svg+xml';
 
 export const isPictureFile = (f: File) => /^image\/(png|jpeg|webp)$/.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name);

@@ -2,7 +2,7 @@
 // apart from a file that cannot be read, as with the PSD (psdImport.test.ts). Node has no Worker: the main-thread path.
 import { describe, expect, it } from 'vitest';
 import { ALWAYS_FITS, DRAWING_WEIGHT, isSvgFile, SHAPE_WEIGHT, SVG_MAX_BYTES, weightOf } from '../src/constants/svgImport';
-import { isPictureFile } from '../src/constants/imageImport';
+import { IMAGE_ACCEPT, isPictureFile } from '../src/constants/imageImport';
 import { readSvgFile } from '../src/utils/svgImport';
 
 const options = { side: 600, budget: DRAWING_WEIGHT, most: 10 };
@@ -27,6 +27,7 @@ describe('what counts as an SVG', () => {
 	it('by its name or its type, and never as a picture', () => {
 		for (const f of [file(GOOD), new File([], 'LOGO.SVGZ'), new File([], 'logo', { type: 'image/svg+xml' })]) expect([isSvgFile(f), isPictureFile(f)]).toEqual([true, false]);
 		expect(isSvgFile(new File([], 'svg.png'))).toBe(false);
+		for (const kind of ['.svg', '.svgz', 'image/svg+xml']) expect(IMAGE_ACCEPT.split(',')).toContain(kind);
 	});
 	it('the limit counts shapes and points, and always leaves room for a logo', () => {
 		expect(weightOf([{ points: [1, 2, 3] }, { points: [] }])).toBe(3 + 2 * SHAPE_WEIGHT);

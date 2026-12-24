@@ -50,6 +50,7 @@ For real print, send the drawing to **[Super Riso Lab](https://super-riso.dumake
 ## And much more
 
 - **Import** PNG, JPG, WebP or PSD. Each image or PSD layer becomes a Diorame layer (up to 10).
+- **Import SVG as a drawing:** logos, outlined text and illustrations come in as editable shapes, group by group, sharp at any zoom.
 - **Diorama mode:** tilt your phone and look into your drawing. Send it with a QR code or a link, straight from one device to the other.
 - **Animation:** frame by frame, with onion skin, at 4 to 12 fps.
 - **Format:** a guide frame (A sizes, 16:9, 4:3, 4:5, 1:1) in Draw and Cinema; snapshots and video can follow it.
