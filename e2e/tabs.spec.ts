@@ -82,7 +82,7 @@ test('saving and discarding in one tab leave the copy of the other alone, its pi
 	await expect.poll(() => shapes(page), { timeout: 15_000 }).toEqual([2, 4]);
 	await other.save('otro');
 	await other.page.close();
-	expect(await copies(page)).toMatchObject([{ shapes: 2, pictures: 1 }]);
+	expect((await copies(page)).find(c => c.shapes === 2)).toMatchObject({ pictures: 1 });
 	await page.reload();
 	await resume(app).click();
 	await app.canvasInReach();
@@ -183,4 +183,62 @@ test('copies of closed tabs do not pile up: the ten latest stay', async ({ app, 
 	await expect.poll(async () => (await copies(page)).length).toBe(11); // and this tab's own
 	expect((await copies(page)).map(c => c.shapes)).not.toContain(2);
 	expect(await recovered(app)).toBe(1);
+});
+
+// Where saving is a download: the app cannot know whether the file was taken.
+test('a cancelled download loses nothing: the drawing is offered on the next visit', async ({ app, page }) => {
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	const download = page.waitForEvent('download');
+	await page.keyboard.press('Control+s');
+	await app.nameIt('mío');
+	await (await download).cancel();
+	await expect.poll(() => shapes(page)).toEqual([1]);
+	await page.reload();
+	await resume(app).click();
+	await app.canvasInReach();
+	expect((await app.save()).shapes).toHaveLength(1);
+});
+
+test('a downloaded drawing is not asked about, and the next one does not take its place', async ({ app, page }) => {
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await app.save('uno');
+	await expect.poll(() => shapes(page)).toEqual([1]);
+
+	// In the same visit…
+	await app.button('Nuevo').click();
+	await app.button('Borrar').click();
+	await app.canvasInReach();
+	await strokes(app, 2);
+	expect(await shapes(page)).toEqual([1, 2]);
+	await app.save('dos');
+
+	// …and in the next one: nothing in the way.
+	await page.reload();
+	await expect(resume(app)).toBeVisible();
+	await app.button('Empezar a dibujar').click();
+	await app.canvasInReach();
+	await strokes(app, 3);
+	expect(await shapes(page)).toEqual([1, 2, 3]);
+
+	// What was never saved comes first.
+	const next = await app.tab();
+	await page.close();
+	await next.open();
+	expect(await recovered(next)).toBe(3);
+});
+
+test('an older file of a downloaded drawing does not take its place', async ({ app, page }) => {
+	await app.startDrawing();
+	await app.stroke([500, 300], [800, 320]);
+	const first = await app.save('mío');
+	await strokes(app, 1);
+	await app.stroke([500, 360], [800, 380]);
+	await app.save();
+	await expect.poll(() => shapes(page)).toEqual([3]);
+	await page.reload();
+	await app.openFile('mío.dior', first);
+	await app.stroke([500, 500], [800, 520]);
+	await expect.poll(() => shapes(page), { timeout: 15_000 }).toEqual([2, 3]);
 });

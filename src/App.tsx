@@ -203,8 +203,8 @@ function AppContent() {
     const autosaveData = takePendingWork();
     if (!autosaveData) return;
 
-    // Recovered work is unsaved work: it stays in the autosave until it is saved, and opening another file asks.
-    dispatch({ type: 'LOAD_PROJECT', payload: autosaveData, unsaved: true });
+    // Recovered work is unsaved work: it stays in the autosave until it is saved, and opening another file asks. Unless it was downloaded.
+    dispatch({ type: 'LOAD_PROJECT', payload: autosaveData, unsaved: !autosaveData.downloaded });
 
     onLanded();
     analytics.welcomeModal('restore_autosave');

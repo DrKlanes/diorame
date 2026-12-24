@@ -3,8 +3,12 @@
 //
 // A tab holds a lock on its copy for as long as it lives: a copy nobody holds is one a closed tab left behind. sessionStorage
 // remembers which one it is, so a reload finds its own.
+//
+// Where a save is a download (iPad, Safari, Firefox) the user may have cancelled it, and nothing tells: the copy stays, marked
+// `downloaded`. It is offered, but nobody is asked about it, and the next drawing goes to a copy of its own.
 import { createStore, get, getMany, promisifyRequest } from 'idb-keyval';
-import type { ImageAsset } from '../types/strataTypes';
+import type { ImageAsset, ProjectMeta } from '../types/strataTypes';
+import { readProjectMeta } from './projectMeta';
 
 const store = createStore('keyval-store', 'keyval');
 
@@ -23,14 +27,22 @@ const session = () => { try { return window.sessionStorage; } catch { return und
 const RELOAD_PATIENCE_MS = 1000;
 /** Copies of closed tabs that are kept: one is offered at a time, and the rest wait for the next visits. */
 const MAX_CLOSED = 10;
+const MAX_DOWNLOADED = 3;
 
-export type CopyInfo = { id: string; at: number };
+export type CopyInfo = { id: string; at: number; downloaded?: boolean };
 
-/** What is offered first, and given up last. */
-export const byWorth = (copies: CopyInfo[]): CopyInfo[] => [...copies].sort((a, b) => b.at - a.at);
-/** The copies of closed tabs that go when there are too many, or to make room for one more; never the latest. */
-export const tooMany = (closed: CopyInfo[]): CopyInfo[] => byWorth(closed).slice(MAX_CLOSED);
-export const firstToGo = (closed: CopyInfo[]): CopyInfo | undefined => byWorth(closed).slice(1).pop();
+/** What is offered first, and given up last: what was never saved, then the latest. */
+export const byWorth = (copies: CopyInfo[]): CopyInfo[] => [...copies].sort((a, b) => Number(!!a.downloaded) - Number(!!b.downloaded) || b.at - a.at);
+/** The copies of closed tabs that go when there are too many. */
+export const tooMany = (closed: CopyInfo[]): CopyInfo[] => {
+	const sorted = byWorth(closed);
+	return [...sorted.filter(c => !c.downloaded).slice(MAX_CLOSED), ...sorted.filter(c => c.downloaded).slice(MAX_DOWNLOADED)];
+};
+/** The one that goes to make room; never the latest, nor the latest unsaved one. */
+export const firstToGo = (closed: CopyInfo[]): CopyInfo | undefined => {
+	const latest = Math.max(...closed.map(c => c.at));
+	return byWorth(closed).slice(1).filter(c => c.at !== latest).pop();
+};
 
 const held = new Map<string, () => void>();
 
@@ -93,10 +105,18 @@ const eraseClosed = ({ id }: CopyInfo): Promise<boolean> => navigator.locks.requ
 let mine = FIRST;
 /** Pictures already in it. */
 const written = new Set<string>();
+/** The downloaded drawing it holds, if that is what it holds. */
+let downloadedHere: ProjectMeta | null = null;
+/** The same drawing, gone on with: another one, or an older file of it, must not take its place. */
+const goesOn = (meta: unknown) => {
+	const now = meta as ProjectMeta | undefined;
+	return !downloadedHere || (now?.projectId === downloadedHere.projectId && now.version >= downloadedHere.version);
+};
 
-function settle(id: string): void {
+function settle(id: string, found?: { downloaded?: boolean; meta?: unknown }): void {
 	mine = id;
 	written.clear();
+	downloadedHere = found?.downloaded ? readProjectMeta(found.meta) : null;
 	try { session()?.setItem(TAB, id); } catch { /* a reload will find it among the closed ones */ }
 }
 
@@ -130,7 +150,7 @@ async function claim(): Promise<any> {
 		const found = await read(id);
 		if (found) {
 			if (free && id !== own) letGo(own);
-			settle(id);
+			settle(id, found);
 			void trim();
 			return found;
 		}
@@ -156,33 +176,39 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
 	return next;
 }
 
-/** This tab's copy, written again. With no space left, the oldest copies of closed tabs make room, never the latest; if
+/** This tab's copy, written again; `downloaded`: it is what a download has just taken away. With no space left, the oldest copies of closed tabs make room, never the latest; if
  *  that is not enough it fails, and the copy stays as it was. */
-export function writeCopy(data: Copy): Promise<void> {
+export function writeCopy(data: Copy, downloaded = false): Promise<void> {
 	return inOrder(async () => {
 		await claimCopy();
+		if (!goesOn(data.meta)) {
+			letGo(mine);
+			await settleInNew();
+			await trim();
+		}
 		for (;;) {
-			try { await write(data); return; } catch (err) {
+			try { await write(data, downloaded); break; } catch (err) {
 				if (!(err instanceof DOMException && err.name === 'QuotaExceededError')) throw err;
 				const oldest = firstToGo(await closedCopies());
 				if (!oldest || !await eraseClosed(oldest)) throw err;
 			}
 		}
+		downloadedHere = downloaded ? readProjectMeta(data.meta) : null;
 	});
 }
 
 // Each picture is written once under its own key and the record keeps only their ids: IndexedDB clones the whole
 // record on every put, synchronously, and six 2048 px pictures made that clone 40–70 ms longer on every autosave (measured in
 // Chrome). A picture's id names one set of pixels for good (a new cut is a new id), so it never needs writing again.
-async function write({ images = {}, ...record }: Copy): Promise<void> {
+async function write({ images = {}, ...record }: Copy, downloaded: boolean): Promise<void> {
 	const prefix = picturePrefix(mine);
 	const ids = Object.keys(images);
 	const fresh = ids.filter(id => !written.has(id));
 	await store('readwrite', s => {
 		// At once, so the record never points at a picture that is not stored.
 		for (const id of fresh) s.put(images[id], prefix + id);
-		s.put({ ...record, imageIds: ids }, recordKey(mine));
-		s.put({ id: mine, at: Date.now() } satisfies CopyInfo, INFO + mine);
+		s.put({ ...record, imageIds: ids, downloaded }, recordKey(mine));
+		s.put({ id: mine, at: Date.now(), downloaded } satisfies CopyInfo, INFO + mine);
 		// Not left for the browser to close when it finds it idle: a page on its way out never gets there, and the last
 		// stroke before a reload or a closed tab was lost.
 		s.transaction.commit?.();
@@ -199,10 +225,11 @@ async function write({ images = {}, ...record }: Copy): Promise<void> {
 	});
 }
 
-/** The drawing is in a file, or was given up. In its turn: a write under way would bring it back. */
-export function eraseCopy(): Promise<void> {
+/** The drawing (`meta`) is in a file, or was given up. In its turn: a write under way would bring it back. */
+export function eraseCopy(meta?: ProjectMeta): Promise<void> {
 	return inOrder(async () => {
 		await claimCopy();
+		if (!goesOn(meta)) return;
 		await erase(mine);
 		written.clear();
 	});

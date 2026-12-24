@@ -61,6 +61,18 @@ describe('the drawing of the last session', () => {
 		expect(p.getPendingWork()).toBeNull();
 	});
 
+	it('downloaded, it is offered, but nothing asks about it nor erases it', async () => {
+		stored = { projectName: 'last time', downloaded: true };
+		await p.readPendingWork();
+		expect(p.getPendingWork()).toEqual(stored);
+		const go = vi.fn(() => p.discardPendingWork());
+		p.askAboutPendingWork(go);
+		expect(go).toHaveBeenCalledOnce();
+		expect(p.getPendingQuestion()).toBeNull();
+		expect(p.getPendingWork()).toBeNull();
+		expect(eraseCopy).not.toHaveBeenCalled();
+	});
+
 	it('read once: afterwards the autosave is the open drawing, never offered nor erased by the welcome', async () => {
 		await p.readPendingWork();
 		p.takePendingWork();

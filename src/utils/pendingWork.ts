@@ -2,8 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { claimCopy, eraseCopy } from './autosave';
 
 // The unsaved drawing of the last session, found in this tab's copy when the app opens and offered by the welcome.
-// Whatever is drawn next takes its place. So nothing that starts another drawing goes ahead until
-// the user has answered what to do with this one, and the autosave does not write meanwhile (useAutoSave).
+// Whatever is drawn next takes its place, so nothing that starts another drawing goes ahead until the user has
+// answered what to do with this one, and the autosave does not write meanwhile (useAutoSave). A downloaded one keeps its
+// copy (utils/autosave.ts), so nobody is asked about it.
 let work: any = null;
 let question: { go: () => void } | null = null;
 let reading: Promise<void> | null = null;
@@ -33,8 +34,7 @@ export function takePendingWork(): any {
 /** Given up by the user. */
 export function discardPendingWork(): void {
 	answered = true;
-	if (!work) return;
-	takePendingWork();
+	if (!work || takePendingWork().downloaded) return;
 	eraseCopy().catch(() => {});
 }
 
@@ -42,7 +42,7 @@ export function discardPendingWork(): void {
 export function askAboutPendingWork(go: () => void): void {
 	// Still being read (a heavy drawing takes a while): nobody knows yet whether there is one, and `go` would write over it.
 	if (reading && !read) { void reading.then(() => askAboutPendingWork(go)); return; }
-	if (!work) { go(); return; }
+	if (!work || work.downloaded) { go(); return; }
 	question = { go };
 	changed();
 }
