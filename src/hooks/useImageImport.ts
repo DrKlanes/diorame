@@ -12,7 +12,7 @@ import { isPsdFile, readPsdFile } from '../utils/psdImport';
 import { startCanvasWait } from '../utils/canvasWait';
 import { reloadAction } from '../utils/reloadAction';
 import type { AppState, Shape } from '../types/strataTypes';
-import type { ImportedPicture } from '../utils/imageImport';
+import type { ImportedPicture } from '../utils/imageImport';
 
 const PSD_TOAST = 'psd-unavailable';
 
