@@ -1,12 +1,13 @@
 import { test, expect, type App } from './app';
 
 // «Suavizado» of the Pincel (docs/suavizado-pincel.md): its switch, one per line mode, and that letting go changes nothing.
+type LineMode = 'Tinta' | 'Tinta limpia' | 'Fluido' | 'Uniforme';
 
 const smooth = (app: App) => app.button(/^Suavizado/);
 
-async function withMode(app: App, name: 'Tinta' | 'Fluido' | 'Uniforme') {
+async function withMode(app: App, name: LineMode) {
 	const mode = app.page.getByRole('button', { name: /^Modo de trazo/ }).first();
-	while (!(await mode.getAttribute('aria-label') ?? await mode.getAttribute('title'))?.includes(name)) await mode.click();
+	while (!(await mode.getAttribute('aria-label') ?? await mode.getAttribute('title'))?.includes(`: ${name} (`)) await mode.click();
 }
 
 /** A wave with a corner, drawn by a hand that is not quite steady. The button stays down. */
@@ -38,10 +39,9 @@ const changed = (app: App) => app.canvas.evaluate((canvas: HTMLCanvasElement) =>
 test('each line mode has its own switch, and the browser remembers it', async ({ app }) => {
 	await app.startDrawing();
 	await app.button('Pincel').click();
-	const comes = { Uniforme: 'true', Fluido: 'true', Tinta: 'false' } as const, modes = ['Uniforme', 'Fluido', 'Tinta'] as const;
-	for (const mode of modes) {
+	for (const mode of ['Uniforme', 'Fluido', 'Tinta limpia', 'Tinta'] as const) {
 		await withMode(app, mode);
-		await expect(smooth(app)).toHaveAttribute('aria-pressed', comes[mode]);
+		await expect(smooth(app)).toHaveAttribute('aria-pressed', 'false');
 	}
 	await smooth(app).click(); // Ink's
 	await withMode(app, 'Uniforme');
@@ -52,17 +52,19 @@ test('each line mode has its own switch, and the browser remembers it', async ({
 	const later = await app.tab();
 	await later.startDrawing();
 	await later.button('Pincel').click();
-	for (const [mode, on] of [['Uniforme', 'false'], ['Fluido', 'true'], ['Tinta', 'true']] as const) {
+	for (const [mode, on] of [['Uniforme', 'true'], ['Fluido', 'false'], ['Tinta', 'true'], ['Tinta limpia', 'false']] as const) {
 		await withMode(later, mode);
 		await expect(smooth(later)).toHaveAttribute('aria-pressed', on);
 	}
 });
 
-for (const mode of ['Uniforme', 'Fluido', 'Tinta'] as const) for (const symmetry of [false, true]) test(`${mode} smoothed: what is seen is what stays${symmetry ? ', on both sides' : ''}`, async ({ app }) => {
+const MODES: LineMode[] = ['Uniforme', 'Fluido', 'Tinta', 'Tinta limpia'];
+for (const mode of MODES) for (const [on, symmetry] of [[false, false], [true, false], [true, true]]) test(`${mode}, «Suavizado» ${on ? 'on' : 'off'}: what is seen is what stays${symmetry ? ', on both sides' : ''}`, async ({ app }) => {
 	await app.startDrawing();
 	await app.button('Pincel').click();
 	await withMode(app, mode);
-	if (await smooth(app).getAttribute('aria-pressed') === 'false') await smooth(app).click();
+	if (on) await smooth(app).click();
+	await expect(smooth(app)).toHaveAttribute('aria-pressed', String(on));
 	if (symmetry) await app.button('Simetría').click();
 	await keep(app);
 	await wave(app);
@@ -73,4 +75,19 @@ for (const mode of ['Uniforme', 'Fluido', 'Tinta'] as const) for (const symmetry
 	await expect(app.button('Deshacer')).toBeEnabled();
 	await app.page.waitForTimeout(150);
 	expect(await changed(app)).toBe(0);
+});
+
+test('«Tinta limpia» is a kind of stroke: its name in the bar, and its own drawing', async ({ app }) => {
+	await app.startDrawing();
+	await app.button('Pincel').click();
+	await withMode(app, 'Tinta');
+	await wave(app);
+	await app.page.mouse.up();
+	await expect(app.button('Deshacer')).toBeEnabled();
+	await app.page.waitForTimeout(150);
+	await keep(app);
+	await withMode(app, 'Tinta limpia'); // the stroke of the layer changes with it, like with the others
+	await expect.poll(() => changed(app)).toBeGreaterThan(300);
+	await withMode(app, 'Tinta');
+	await expect.poll(() => changed(app)).toBe(0);
 });

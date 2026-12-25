@@ -1,4 +1,4 @@
-import { BrushMode } from '../types/strataTypes';
+import type { Shape } from '../types/strataTypes';
 
 export const generateTaperedStroke = (points: {x:number, y:number}[], maxThickness: number = 20) => {
     if (points.length < 2) return points;
@@ -225,8 +225,8 @@ export const inkSegment = (thickness: number): number => Math.max(thickness / 5,
 export const curveThrough = (points: {x:number,y:number}[], step: number, at?: number[]): {x:number,y:number}[] => _inkDensify(points, step, at);
 
 /**
- * Ink's centre line before its wobble: the light smoothing Moisés takes as the reference. The Suavizado of Uniforme and
- * Fluido is this same line (utils/strokeSmoothing.ts), so neither the weight nor the passes can change here (PROTECTED).
+ * Ink's centre line before its wobble: the light smoothing Moisés takes as the reference. Uniforme and Fluido are drawn on
+ * this same line (utils/strokeSmoothing.ts), so neither the weight nor the passes can change here (PROTECTED).
  */
 export const inkCentreLine = (points: {x:number,y:number}[], thickness: number, at?: number[]): {x:number,y:number}[] => {
 	let spine = _inkDensify(points, inkSegment(thickness), at);
@@ -239,20 +239,19 @@ export const inkCentreLine = (points: {x:number,y:number}[], thickness: number, 
 // re-styling it gives the same pattern, not a new one.
 export const inkSeedFor = (points: {x:number,y:number}[]): number => _spineSeed(points);
 
-/** `wobble`: how much of its wobble it has (Shape.inkWobble). At 0, a clean line with its thick and thin. */
-export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean, wobble: number = 1): {x:number,y:number}[] => {
+export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean): {x:number,y:number}[] => {
 	if (points.length < 2) return points;
 	// A stroke flipped after it was drawn (Shape.inkMirrored). The noise is laid along the line's
 	// normal, and a mirror turns the normal over: the same seed on the flipped spine would put the wobble and
 	// the edge bumps on the other side. So it is drawn as the mirror image of its own mirror.
 	if (mirrored) {
 		const flipX = (p: {x:number,y:number}) => ({ x: -p.x, y: p.y });
-		return generateInkStroke(points.map(flipX), thickness, inkSeed ?? _spineSeed(points), false, wobble).map(flipX);
+		return generateInkStroke(points.map(flipX), thickness, inkSeed ?? _spineSeed(points)).map(flipX);
 	}
 	const seed = inkSeed ?? _spineSeed(points);
 	const spine = inkCentreLine(points, thickness);
 	// Path wobble — organic sway
-	const wobbleAmp = thickness * 0.10 * wobble;
+	const wobbleAmp = thickness * 0.10;
 	const wobbleFreq = 0.05;
 	for (let i = 1; i < spine.length - 1; i++) {
 		const prev = spine[i-1], next = spine[Math.min(i+1, spine.length-1)];
@@ -263,6 +262,15 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 		const n = _noise2(seed, Math.round(i*wobbleFreq*1000)) + 0.5*_noise2(seed+9991, Math.round(i*wobbleFreq*2000));
 		spine[i] = { x: spine[i].x + nx*n*wobbleAmp, y: spine[i].y + ny*n*wobbleAmp };
 	}
+	return inkOutline(spine, thickness, seed);
+};
+
+/**
+ * Ink's thick and thin, its edge bumps and its round ends around a line that is already as it must be. `turns`: for the points
+ * that go round a corner, where its inner edge goes through (`side`: 1 left, -1 right). Moved along the normal like the rest, it
+ * would come back on its own steps and leave a hole.
+ */
+export const inkOutline = (spine: {x:number,y:number}[], thickness: number, seed: number, turns?: readonly ({ side: number; pivot: {x:number,y:number} } | undefined)[]): {x:number,y:number}[] => {
 	// Cumulative arc-length
 	const arcLen: number[] = new Array(spine.length);
 	arcLen[0] = 0;
@@ -288,8 +296,9 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 		const bumpPos = arcLen[i] / bumpWaveLen;
 		const bumpL = 1 + 0.15*_smoothNoise(seed+7727, bumpPos) + 0.08*_smoothNoise(seed+1123, bumpPos*2.5);
 		const bumpR = 1 + 0.15*_smoothNoise(seed+8839, bumpPos+0.5) + 0.08*_smoothNoise(seed+2237, bumpPos*2.5+0.5);
-		leftSide.push({ x: curr.x + nx*halfW*bumpL, y: curr.y + ny*halfW*bumpL });
-		rightSide.push({ x: curr.x - nx*halfW*bumpR, y: curr.y - ny*halfW*bumpR });
+		const turn = turns?.[i];
+		leftSide.push(turn?.side === 1 ? turn.pivot : { x: curr.x + nx*halfW*bumpL, y: curr.y + ny*halfW*bumpL });
+		rightSide.push(turn?.side === -1 ? turn.pivot : { x: curr.x - nx*halfW*bumpR, y: curr.y - ny*halfW*bumpR });
 	}
 	// Round end caps — semi-ellipse seamlessly connecting left and right sides
 	const capSteps = 8;
@@ -332,16 +341,15 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 	return [...startCap, ...leftSide, ...endCap, ...rightSide.reverse()];
 };
 
-/** Route to the correct stroke generator based on BrushMode. */
+/** Route to the correct stroke generator based on Shape.brushMode. */
 export const generateStrokeForMode = (
-    mode: BrushMode,
+    mode: NonNullable<Shape['brushMode']>,
     points: {x:number, y:number}[],
     thickness: number,
     inkSeed?: number,
     inkMirrored?: boolean,
-    inkWobble?: number,
 ): {x:number, y:number}[] => {
     if (mode === 'tapered') return generateTaperedStroke(points, thickness);
-    if (mode === 'ink') return generateInkStroke(points, thickness, inkSeed, inkMirrored, inkWobble);
+    if (mode === 'ink') return generateInkStroke(points, thickness, inkSeed, inkMirrored);
     return generateUniformStroke(points, thickness);
 };

@@ -1,6 +1,6 @@
-// A sheet to try the Suavizado of the Pincel, with the three strengths of Ink's extra (docs/suavizado-pincel.md). The strokes are
+// A sheet to try the Suavizado of the Pincel, in every line mode and with its three strengths (docs/suavizado-pincel.md). The strokes are
 // made and painted by the app's own code; only the sheet around them is of this page.
-import { BRUSH_SMOOTHING_DEFAULTS, INK_EXTRA, INK_EXTRA_PX } from '../../src/constants/brushSmoothing';
+import { SMOOTHING, SMOOTHING_PX } from '../../src/constants/brushSmoothing';
 import { buildStrokeShapes, type CommitStrokeState } from '../../src/components/strata/canvas/commitStroke';
 import { createLayerProjector } from '../../src/components/strata/canvas/layerProjector';
 import { renderLiveStroke } from '../../src/components/strata/canvas/renderLiveStroke';
@@ -13,10 +13,10 @@ let made = 0;
 if (!crypto.randomUUID) crypto.randomUUID = () => `0-0-0-0-${made++}`;
 
 type Mode = BrushMode | 'blob';
-type Strength = keyof typeof INK_EXTRA_PX;
+type Strength = keyof typeof SMOOTHING_PX;
 type Stroke = { mode: Mode; thickness: number; symmetry: boolean; smooth: boolean; strength: Strength; hand: Point[]; shapes: Shape[] };
 
-const NAMES: Record<Mode, string> = { uniform: 'Uniforme', tapered: 'Fluido', ink: 'Tinta', blob: 'Blob' };
+const NAMES: Record<Mode, string> = { uniform: 'Uniforme', tapered: 'Fluido', ink: 'Tinta', cleanInk: 'Tinta limpia', blob: 'Blob' };
 const STRENGTHS: Record<Strength, string> = { soft: 'suave', medium: 'media', strong: 'fuerte' };
 const COLOR = '#1D2A4A';
 /** The app keeps a sample of the pen every this many units. */
@@ -27,10 +27,10 @@ const canvas = $<HTMLCanvasElement>('canvas'), ctx = canvas.getContext('2d')!;
 const thickness = $<HTMLInputElement>('thickness'), symmetry = $<HTMLInputElement>('symmetry'), again = $<HTMLInputElement>('again'), hand = $<HTMLInputElement>('hand');
 const settled = document.createElement('canvas'), under = settled.getContext('2d')!;
 
-/** Like the app out of the box, but for Ink's extra and Blob: they are what there is to look at here. */
-const smooth: Record<Mode, boolean> = { ...BRUSH_SMOOTHING_DEFAULTS, ink: true, blob: true };
+/** Like the app out of the box, but for Blob: its seam only changes with it on. */
+const smooth: Record<Mode, boolean> = { uniform: false, tapered: false, ink: false, cleanInk: false, blob: true };
 let mode: Mode = 'ink';
-let strength = (Object.keys(INK_EXTRA_PX) as Strength[]).find(s => INK_EXTRA_PX[s] === INK_EXTRA)!;
+let strength = (Object.keys(SMOOTHING_PX) as Strength[]).find(s => SMOOTHING_PX[s] === SMOOTHING)!;
 let strokes: Stroke[] = [];
 let live: Stroke | null = null;
 let pen: number | null = null;
@@ -38,7 +38,7 @@ let pen: number | null = null;
 const stateOf = (s: Stroke): CommitStrokeState => ({
 	tool: s.mode === 'blob' ? 'blob' : 'brush',
 	brushMode: s.mode === 'blob' ? 'uniform' : s.mode,
-	brushSmoothing: { uniform: s.smooth, tapered: s.smooth, ink: s.smooth },
+	brushSmoothing: { uniform: s.smooth, tapered: s.smooth, ink: s.smooth, cleanInk: s.smooth },
 	blobSmoothing: s.smooth,
 	currentBrushThickness: s.thickness,
 	isSymmetryEnabled: s.symmetry,
@@ -47,7 +47,7 @@ const stateOf = (s: Stroke): CommitStrokeState => ({
 
 function make(s: Stroke): Shape[] {
 	const state = stateOf(s), how = brushSmoothingFor(state, 0);
-	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(s.hand, state, 0, how && { ...how, inkExtra: INK_EXTRA_PX[s.strength] });
+	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(s.hand, state, 0, how && s.smooth ? { ...how, reachPx: SMOOTHING_PX[s.strength] } : how);
 	return shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal];
 }
 
@@ -86,8 +86,8 @@ function frame(): void {
 	}
 	ctx.drawImage(settled, 0, 0);
 	if (live && live.hand.length > 1) {
-		// As in the app: with Suavizado, the stroke that would stay if the pen lifted now; without it, and in Blob, what the hand does.
-		if (live.smooth && live.mode !== 'blob') paint(ctx, make(live));
+		// As in the app: the stroke that would stay if the pen lifted now; in Blob, what the hand does.
+		if (live.mode !== 'blob') paint(ctx, make(live));
 		else renderLiveStroke(ctx, live.hand, projector().point, { ...stateOf(live), viewZoom: canvas.width / canvas.clientWidth });
 	}
 	if (hand.checked) for (const s of live ? [...strokes, live] : strokes) paintHand(s.hand);
@@ -104,12 +104,12 @@ function controls(): void {
 	document.querySelectorAll<HTMLElement>('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
 	document.querySelectorAll<HTMLButtonElement>('[data-strength]').forEach(b => {
 		b.setAttribute('aria-pressed', String(b.dataset.strength === strength));
-		b.disabled = mode !== 'ink' || !smooth.ink;
+		b.disabled = mode === 'blob' || !smooth[mode];
 	});
 	$('smooth').setAttribute('aria-pressed', String(smooth[mode]));
 	$('smooth').textContent = `Suavizado: ${smooth[mode] ? 'sí' : 'no'}`;
 	$('px').textContent = thickness.value;
-	$('now').textContent = `${NAMES[mode]} · ${smooth[mode] ? `con suavizado${mode === 'ink' ? `, fuerza ${STRENGTHS[strength]}` : ''}` : 'sin suavizado'}`;
+	$('now').textContent = `${NAMES[mode]} · ${smooth[mode] ? `con suavizado${mode !== 'blob' ? `, fuerza ${STRENGTHS[strength]}` : ''}` : 'sin suavizado'}`;
 	show();
 }
 

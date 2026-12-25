@@ -49,8 +49,8 @@ let ids = 0;
 const named = (shapes: Shape[]) => shapes.map(s => ({ ...s, id: `core-${ids++}` }));
 const start = (layers: number): AppState => {
 	ids = 0;
-	// Off, as every stroke was before the Suavizado of the Pincel: the files stay the ones the earlier versions were measured with.
-	let s: AppState = { ...initialState, isWelcomeModalOpen: false, quickShapeEnabled: true, brushSmoothing: { uniform: false, tapered: false, ink: false } };
+	// Without the switches of the Suavizado of the Pincel a stroke is the hand's, as before it: the files stay the ones the earlier versions were measured with.
+	let s: AppState = { ...initialState, isWelcomeModalOpen: false, quickShapeEnabled: true, brushSmoothing: undefined as never };
 	for (let i = 1; i < layers; i++) s = appReducer(s, { type: 'ADD_LAYER' });
 	return appReducer(s, { type: 'SET_CURRENT_LAYER', payload: 0 });
 };

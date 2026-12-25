@@ -80,7 +80,7 @@ const ROWS: { tool: Tool; cases: typeof SHAPES }[] = [
 
 const commitState = (t: Tool, layer: number): AppState => ({
 	...initialState, tool: t.tool, brushMode: t.mode ?? 'ink', currentBrushThickness: t.thickness ?? 8,
-	blobSmoothing: !!t.smoothing, brushSmoothing: { uniform: false, tapered: false, ink: false }, isOrganicMode: !!t.organic, isSymmetryEnabled: !!t.symmetry,
+	blobSmoothing: !!t.smoothing, brushSmoothing: undefined as never, isOrganicMode: !!t.organic, isSymmetryEnabled: !!t.symmetry,
 	palette: initialState.palette.map(() => INK), currentLayerIndex: layer,
 });
 const z = (layer: number) => layer * -150 || 0;

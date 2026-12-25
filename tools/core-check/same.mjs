@@ -8,7 +8,7 @@
 //   [--only draw,cinema,gestures,exports] [--match <text>] [--jobs 8] [--all] [--strokes] [--no-dots] [--no-smoothing]
 //
 // `--no-dots`: the drawings without the taps of Fluido, which before utils/brushTap.ts were kept and not painted.
-// `--no-smoothing`: the Suavizado of the Pincel off in its three modes, to compare with a version from before it.
+// `--no-smoothing`: the Suavizado of the Pincel off in every mode. A stroke drawn there still is not the one of v3.44.0 or before.
 //
 // While Cine's camera moves the live view is pictures of the layers (canvas/movingPictures.ts): `--strokes` compares the strokes.
 //
@@ -60,7 +60,7 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 		Element.prototype.setPointerCapture = () => {};
 		Element.prototype.releasePointerCapture = () => {};
 	});
-	if (process.argv.includes('--no-smoothing')) await page.addInitScript(() => { for (const mode of ['uniform', 'tapered', 'ink']) localStorage.setItem(`diorame-brush-smoothing-${mode}`, 'false'); });
+	if (process.argv.includes('--no-smoothing')) await page.addInitScript(() => { for (const mode of ['uniform', 'tapered', 'ink', 'cleanInk']) localStorage.setItem(`diorame-brush-smoothing-${mode}`, 'false'); });
 	await page.addInitScript({ path: join(here, 'page.js') });
 	await page.addInitScript({ path: join(here, 'catch.js') });
 	await page.goto(`${url}${process.argv.includes('--strokes') ? '?pictures=0' : ''}`, { waitUntil: 'load' });

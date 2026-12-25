@@ -8,7 +8,7 @@ const curve = (f: (t: number) => [number, number], n: number): Point[] => Array.
 export function sample(): object {
 	const shapes: Shape[] = [];
 	const put = (points: Point[], pen: Partial<AppState>) => {
-		const { shapeOriginal } = buildStrokeShapes(points, { ...initialState, brushSmoothing: { uniform: false, tapered: false, ink: false }, tool: 'brush', brushMode: 'tapered', currentBrushThickness: 14, isSymmetryEnabled: false, ...pen }, 0);
+		const { shapeOriginal } = buildStrokeShapes(points, { ...initialState, brushSmoothing: undefined as never, tool: 'brush', brushMode: 'tapered', currentBrushThickness: 14, isSymmetryEnabled: false, ...pen }, 0);
 		shapes.push({ ...shapeOriginal, id: `tap-${shapes.length}` });
 	};
 	const tap = (x: number, y: number, pen: Partial<AppState>) => put([{ x, y, pressure: 0.5 }], pen); // what a tap leaves: one point

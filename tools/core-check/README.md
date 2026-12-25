@@ -31,7 +31,7 @@ Sin GPU y con el reloj parado (`page.clock`): el mismo guion da la misma imagen.
 | `gestures` | 12 gestos enteros, evento a evento: ratón en cada modo de línea, Blob y sus acabados, Pencil con presión, dedo y borrador, pellizco, dos dedos en mitad de un trazo, cancelación, deshacer y rehacer, Mover, rueda y barra espaciadora, texto, cámara de Cine a mano. Tras cada evento: el lienzo, el cursor y el estado (herramienta, capa, formas, historial, zoom, pan, trazo en curso) |
 | `exports` | PNG de pantalla, PNG de alta calidad, SVG, PNG a oscuras y con zoom, secuencia PNG, GIF (Dibujar y Cine), tres vídeos de Cine fotograma a fotograma, el timelapse y el PNG de Cine con la cámara en marcha |
 
-`--no-smoothing` (el Suavizado del Pincel apagado en los tres modos: para comparar con una versión anterior a él) · `--only draw,gestures` · `--match "Pencil"` · `--jobs 6` · `--all` (enseña también lo que coincide). Con dos versiones en la línea las alterna; con `--against` toca solo la nueva.
+`--no-smoothing` (el Suavizado del Pincel apagado en todos los modos; un trazo nuevo del Pincel sigue siendo distinto del de v3.44.0 y anteriores: `docs/suavizado-pincel.md`) · `--only draw,gestures` · `--match "Pencil"` · `--jobs 6` · `--all` (enseña también lo que coincide). Con dos versiones en la línea las alterna; con `--against` toca solo la nueva.
 
 **Lo que no ve:** Safari, el iPad, el Pencil de verdad, la GPU (la usa `speed.mjs`, que no compara píxeles) y lo que hay fuera del lienzo.
 

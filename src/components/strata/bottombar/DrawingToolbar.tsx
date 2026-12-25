@@ -127,7 +127,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 						active={modifierFields[mod.field]}
 						activeStyle="wash"
 						iconWeight="secondary"
-						tooltip={t(mod.field === 'brushSmoothing' && state.brushMode === 'ink' ? 'bottombar.draw.mod.smoothInk' : mod.tooltipKey)}
+						tooltip={t(mod.tooltipKey)}
 						disabled={isPlaybackLocked || (!layerHasInk && (mod.field === 'isDrawInside' || mod.field === 'isDrawBehind')) || (mod.field === 'quickShapePerfect' && !state.quickShapeEnabled)}
 					/>
 				))}

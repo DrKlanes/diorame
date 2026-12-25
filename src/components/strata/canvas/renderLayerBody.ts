@@ -12,7 +12,7 @@ import { moveTransformPreview } from './moveTransformPreview';
 import { inkFrameOf, livingInkPoints } from './livingInkFrame';
 import { sceneProjection } from './scenePreview';
 import { renderLiveStroke } from './renderLiveStroke';
-import { smoothedLiveShapes } from './smoothedLiveStroke';
+import { liveBrushShapes } from './liveBrushShapes';
 import { composeLayer, composeLayerStart, composeLayerEnd, type ComposeLayerOpts } from './composeLayer';
 import type { PixelArtBatch } from './pixelArtBatch';
 import type { LayerBase } from './drawLayerCache';
@@ -316,9 +316,9 @@ export function renderLayer(
 
 	// Draw Current Stroke
 	// Override: skipLiveStroke=true (animation playback) skips this entirely
-	const smoothed = !rc.skipLiveStroke && isDrawing && z === activeZ ? smoothedLiveShapes(currentPoints, currentState, z, rc.quickShapeHand) : null;
-	if (smoothed) {
-		for (const shape of smoothed) if (renderPathShape(layerCtx, shape, shape.points, project, 0, 0, pathParams, true)) hasContent = true;
+	const live = !rc.skipLiveStroke && isDrawing && z === activeZ ? liveBrushShapes(currentPoints, currentState, z, rc.quickShapeHand) : null;
+	if (live) {
+		for (const shape of live) if (renderPathShape(layerCtx, shape, shape.points, project, 0, 0, pathParams, true)) hasContent = true;
 	} else if (!rc.skipLiveStroke && isDrawing && currentPoints.length > 0 && z === activeZ) {
 		const liveStrokeHadContent = renderLiveStroke(
 			layerCtx,
@@ -328,8 +328,6 @@ export function renderLayer(
 				tool: currentState.tool,
 				palette: currentState.palette,
 				currentColorIndex: currentState.currentColorIndex,
-				currentBrushThickness: currentState.currentBrushThickness,
-				brushMode: currentState.brushMode,
 				isDrawBehind: currentState.isDrawBehind,
 				isDrawInside: currentState.isDrawInside,
 				isSymmetryEnabled: currentState.isSymmetryEnabled,

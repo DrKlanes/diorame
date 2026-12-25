@@ -20,6 +20,7 @@ Mientras se dibuja se ve la línea entera, así que al soltar parece que desapar
   las dos puntas, con el grosor de la línea en el centro y nunca más corto que ancho. Con simetría, el reflejo es exacto.
 - **Lo que se ve bajo el lápiz es lo que queda.** Mientras el trazo es pequeño se pinta ese mismo contorno. Desde ahí hasta el doble de
   largo que de ancho va entrando poco a poco la línea redonda de siempre, y después solo ella.
+  Desde la rama `suavizado-pincel` ya no hace falta ese paso: Fluido enseña siempre bajo el lápiz el trazo que va a quedar, afinado.
 - **Los trazos normales quedan idénticos**, y la goma también. Siguen afinándose al soltar, como hoy.
 - **Los trazos ya guardados no cambian**, y al cambiar el grosor de su capa conservan su contorno de siempre: el contorno nuevo tiene un número impar de puntos
   y el antiguo, par, y así se distinguen sin tocar el formato `.dior`.
