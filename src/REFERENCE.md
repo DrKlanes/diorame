@@ -2012,7 +2012,7 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.39.0)
 
-### Sin publicar · fix(guardar, abrir, recuperar): trece maneras de perder trabajo sin aviso (24 dic 2026)
+### Sin publicar · fix(guardar, abrir, recuperar): catorce maneras de perder trabajo sin aviso (24 dic 2026)
 
 Encargo de Moisés: qué puede hacerle perder un dibujo sin avisarle. Informe, lo que espera su decisión y lo que no se ha podido probar: `docs/guardado-seguro.md`. Rama `guardado-seguro`; quien publique pone la versión.
 

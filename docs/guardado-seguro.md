@@ -1,10 +1,10 @@
 # Guardar, abrir y recuperar: de qué maneras se podía perder un dibujo
 
-Auditoría del 24 dic 2026 sobre la v3.38.0. Rama `guardado-seguro`, sin publicar. Todo lo que sigue se probó en Chromium de
-escritorio con dibujos del repo o fabricados.
+Auditoría del 24 y 25 dic 2026. Empezó sobre la v3.38.0 y ya lleva dentro la v3.39.0. Rama `guardado-seguro`, sin publicar.
+Todo lo que sigue se probó en Chromium de escritorio con dibujos del repo o fabricados.
 
-**En corto:** había trece maneras de perder trabajo sin aviso y están arregladas: nueve en la primera ronda y cuatro en la
-segunda, con tu decisión. Queda una confirmada que espera tu respuesta: los dibujos de más de 150 MB.
+**En corto:** había catorce maneras de perder trabajo sin aviso y están arregladas: nueve en la primera ronda, cuatro en la
+segunda y los dibujos de más de 150 MB en la tercera. No queda ninguna confirmada esperando tu respuesta.
 
 ## Arreglado
 
@@ -45,19 +45,29 @@ Segunda ronda, lo que decidiste:
 En un commit aparte, lo que pediste de Mover: un trazo Uniforme y un punto suelto ya se ven moverse, escalar, estirar y girar. La
 última imagen del arrastre y la primera al soltar son la misma, a 0 px.
 
-## Necesita tu decisión
+Tercera ronda:
 
-**Dibujos de más de 150 MB. Confirmado.** Con diez imágenes muy pesadas, el archivo salió de 183 MB. Diorame lo guarda, dice
-«Proyecto guardado» y, al abrirlo, contesta «Archivo demasiado grande. El tamaño máximo es 150 MB».
+14. **Dibujos de más de 150 MB.** Se guardaban con «Proyecto guardado» y no se volvían a abrir. En ordenador el tope sube a
+    400 MB: uno de 384 MB se abre en unos 3 segundos y se vuelve a guardar. En tableta sigue en 150.
+    - En cualquier aparato, si el archivo guardado pesa más de lo que ese aparato puede abrir, la copia de seguridad se queda.
+      Sin preguntas ni avisos nuevos.
 
-- **En ordenador con Chrome o Edge** es lo peor: al guardar se borra la copia de seguridad, así que el único ejemplar es un
-  archivo que la app no abre. Donde se guarda descargando, la copia se queda.
-- **El archivo está entero.** Quitando solo ese tope en la prueba, abrió con sus diez imágenes en 1 a 3 segundos.
-- **Es raro.** Diez fotos de 2048 px suman entre 30 y 80 MB, y hasta unos 140 MB si son cuadradas y con mucho grano. Para
-  pasar hace falta además combinar capas y traer más fotos, o mucho vector.
+## Con copiar y pegar (v3.39.0)
 
-*Propuesta, sin hacer:* en ordenador, subir el tope de abrir a 400 MB. Es un cambio pequeño, sin avisos nuevos. En tableta lo
-dejaría hasta probarlo en un iPad: un archivo así pide mucha memoria.
+La capa copiada y las copias de seguridad comparten el espacio del navegador.
+
+- **Conviven.** Con diez copias de pestañas cerradas y una capa copiada, no se pierde ninguna y la capa se pega en otra pestaña.
+- **Si falta sitio, gana el dibujo.** Antes de este arreglo se borraba un dibujo de una pestaña cerrada y la capa se quedaba.
+  Ahora la capa es lo primero que se va. En la pestaña donde la copiaste se sigue pegando.
+- **Se borraban copias de más.** Al hacer sitio se iban tres donde bastaba una. Corregido.
+
+La batería sacó además dos fallos de mis copias por pestaña, ya corregidos:
+
+- **Reabrir Diorame nada más cerrarlo, con el equipo cargado.** El navegador tardaba hasta un segundo en soltar la pestaña que
+  se iba, y la bienvenida ofrecía un dibujo más viejo, o ninguno. Ahora la pestaña suelta su copia al cerrarse. Con la
+  máquina saturada a propósito, la copia seguía cogida al reabrir en 18 de 29 casos; ahora, en ninguno de 32.
+- **En ese mismo instante, muy raro,** la pestaña nueva podía quedarse la copia sin leerla y escribir encima. Ahora la lee
+  siempre.
 
 **Apartado, para el encargo del núcleo:** un toque de pincel en Fluido no se ve. Sigue en `docs/ux-debt.md`.
 
@@ -66,6 +76,9 @@ dejaría hasta probarlo en un iPad: un archivo así pide mucha memoria.
 - El mismo archivo abierto en dos pestañas, o cambiado desde otro equipo por la nube: gana el último que guarda, sin aviso.
 - Safari puede cerrar el almacén del navegador en segundo plano. Hay reintento y aviso; falta verlo en un aparato.
 - «?» recién abierta la app tenía el mismo fallo que el 4 de arriba. Pasa por el arreglo, pero no lo probé suelto.
+
+- Al actualizar con dos pestañas abiertas, la que siga en la versión vieja puede escribir encima de la copia de la otra hasta que
+  se recargue. Es lo que ya pasaba antes; solo puede ocurrir en esa actualización (leído en el código).
 
 ## No he podido probar
 
@@ -89,14 +102,17 @@ dejaría hasta probarlo en un iPad: un archivo así pide mucha memoria.
 - Deshacer y rehacer alrededor de guardar, también con imágenes.
 - Exportar no cambia el dibujo, y lo que dibujas después sigue ahí.
 - El visor y los enlaces no sustituyen el dibujo abierto (leído en el código).
-- Actualizar de la v3.38.0 a esta, con las dos versiones de verdad y «Recargar» justo tras un trazo: vuelve entero.
+- Actualizar de la v3.39.0 a esta, con las dos versiones de verdad y «Recargar» justo tras un trazo: vuelve entero. Con dos
+  pestañas, vuelve el último dibujo.
 - «Nuevo» pregunta antes, y a mitad de sesión no se ofrece la escena de ejemplo.
 
 ## Comprobación
 
-- Dibujar, Cine, Plana, combinar capas y miniaturas: 0 px de diferencia con la v3.38.0, salvo la vista previa de Mover.
+- Dibujar, Cine, Plana, combinar capas y miniaturas: 0 px de diferencia con la v3.39.0, salvo la vista previa de Mover.
 - PNG de Dibujar y de Plana, SVG y .dior de tres dibujos: idénticos byte a byte.
+- 2.090 pruebas y 117 de uso, todas bien. El archivo principal pesa 710,5 KB; el de main, 710,7. Para que cupiera, el medidor de
+  `?perf=1` y la ventana de progreso del timelapse y del vídeo se cargan aparte; los dos se ven igual que antes.
 - El formato .dior no cambia. `StrataCanvas.tsx` no se ha tocado. No hay preguntas ni avisos nuevos.
 - Pruebas: `e2e/keep.spec.ts`, `e2e/tabs.spec.ts`, `tests/autosave.test.ts`, `tests/diorNewer.test.ts`,
-  `tests/openText.test.ts`, `tests/looseDot.test.ts`, `tests/moveTransformPreview.test.ts`, `tests/pendingWork.test.ts` y
-  `tests/isDirty.test.ts`.
+  `tests/openLimit.test.ts`, `tests/openText.test.ts`, `tests/looseDot.test.ts`, `tests/moveTransformPreview.test.ts`,
+  `tests/pendingWork.test.ts` y `tests/isDirty.test.ts`.

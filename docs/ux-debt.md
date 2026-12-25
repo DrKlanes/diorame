@@ -11,9 +11,9 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## Guardar, abrir y recuperar (24 dic 2026): lo que queda
 
-Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos: hechos en la rama `guardado-seguro`, sin publicar.
+Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos y archivos de más de 150 MB: hechos en la rama `guardado-seguro`, sin publicar.
 
-- **Más de 150 MB** (`GALLERY_MAX_BYTES`, `useSaveLoad.handleLoadProject`) [VERIFICADO, Chromium, 183 MB]: se guarda con «Proyecto guardado» y no se vuelve a abrir; donde se escribe encima del archivo, la copia de seguridad se borra. Sin el tope abre entero (0,6 a 2,7 s, ~390 MB de memoria). Propuesta: 400 MB al abrir en ordenador; tableta, tras probarlo en iPad. **Decide Moisés.** Por lectura: por encima de ~512 MB falla el propio guardado, con su aviso (tope de texto de Chrome).
+- **Archivos muy pesados** (`utils/openLimit.ts`): 400 MB en ordenador y 150 en tableta, a la espera de probar uno grande en un iPad. [POR CONFIRMAR, por lectura] Por encima de ~512 MB falla el propio guardado, con su aviso (tope de texto de Chrome).
 - **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar. **Para el encargo del núcleo** (Moisés, 24 dic 2026).
 - **Copias de seguridad por pestaña** (`utils/autosave.ts`): sin probar en iPad ni Safari. Solo se ofrece una por visita; no hay una lista donde elegir.
 - **Sospechas y lo que no se ha probado** (iPad, Safari, Firefox): en el informe.
@@ -383,7 +383,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **Quitar fondo y recortar** (panel desde v3.30.2): tolerancia, huecos interiores, migas y recorte. Queda: «Huecos interiores» no distingue el papel de un pendiente del blanco de un ojo (los dos son del color del fondo); la goma sigue siendo la herramienta fina. Tras recargar el dibujo, el panel trabaja sobre la imagen ya recortada (el original no se guarda en el `.dior`, para no duplicar su peso). Sin construir: «tinta sobre papel» (alfa por luminancia frente al papel, para escaneos con sombras). Los bordes de inicio resuelven lo que toca el marco (una camiseta cortada por abajo), no una zona del color del fondo que toque un borde por el que sí entra el fondo: para eso, la goma o una variante «tocar para proteger» (sin construir). La vista previa enseña el corte de la imagen entera al soltar los ajustes (~0,4 s en PC con 2048 px; en iPad sin medir).
 - **Sin probar en iPad** [POR CONFIRMAR]: memoria con 10 imágenes de 2048 px (~160 MB decodificadas desde que el tope pasó a 10 en v3.30.9) y coste de la malla con la lente (crece con el número de imágenes: con 10, ~70 % más que con 6).
 - **PSD (v3.30.9):** probado solo con PSD generados (ag-psd); sin probar con archivos reales de Photoshop, Procreate o Clip Studio ni en iPad [POR CONFIRMAR]. No se traen estilos de capa (sombras, trazos), máscaras vectoriales ni capas de ajuste: posible siguiente paso, aplicar las capas de ajuste a lo que tienen debajo dentro de su grupo. El modo de fusión de una capa de primer nivel no cruza a Diorame (salvo multiplicar, que es como Diorame ya posa las capas). Un PSD entra siempre en el dibujo abierto; si no caben sus capas, aviso (no abre un dibujo nuevo).
-- **Límite del `.dior` subido a 150 MB (v3.30.9):** abrir uno así en iPad, sin medir.
+- **Límite del `.dior` en tableta, 150 MB (v3.30.9):** abrir uno así en iPad, sin medir.
 - **Coste con la lente (v3.30.5):** seis imágenes de 2048 px con la lente al máximo, 73 ms por fotograma en Chrome sin GPU (tope de malla 12; con 24 eran 142). Con GPU sin medir: si en el PC de Moisés pasa de ~16 ms, siguientes pasos baratos: saltarse los triángulos fuera de pantalla, o bajar la malla mientras la cámara se mueve.
 - **Autoguardado con imágenes (v3.30.5):** cada imagen va con su propia clave y se escribe una vez; el registro clona como sin imágenes. Se borran con la copia (`eraseCopy`).
 - **Apps antiguas** abren un `.dior` con imágenes y pintan cada una como un cuadrilátero de su color (el campo `images` se ignora). Si lo guardan, las imágenes se pierden; desde v3.30.2 la app nueva lo avisa al abrirlo. Afecta solo a una PWA sin actualizar.
@@ -1278,7 +1278,7 @@ El lienzo guarda un punto por `pointermove`; el navegador junta los demás del m
 `RENDER_THROTTLE_MS` = 8 salta uno de cada dos frames cuando duran 6,9 ms. Medido el 21 dic 2026 con reloj simulado: 144 Hz → 72 fps, 120 Hz → 118, 60 Hz → 60.
 
 ### Un `.dior` de sesión larga puede pasar del límite de apertura
-Con contornos en float completo, 5 000 trazos de pincel sintéticos pesaban ~66 MB; abrir rechaza > 150 MB (50 hasta la v3.30.9). [POR CONFIRMAR con un archivo real.]
+Con contornos en float completo, 5 000 trazos de pincel sintéticos pesaban ~66 MB; abrir rechaza > 400 MB en ordenador y > 150 MB en tableta. [POR CONFIRMAR con un archivo real.]
 
 ### El popover de exportación no se navega por teclado hasta los segmentos
 La navegación Tab/flechas del popover solo cicla por `role="option"`; los segmentos (`DiSegmentControl`, ya `role="radio"` y con foco visible desde v3.25.22) no se alcanzan desde ahí. Ya era así antes; el control es alcanzable con Tab fuera de esa navegación.
