@@ -57,6 +57,15 @@ export async function kept(context: BrowserContext): Promise<Kept> {
 	return all[0];
 }
 
+/** Until the browser has let go of the copies of the pages just closed: on a busy computer it takes longer than the 1 s the app
+ *  waits for them (PATIENCE_MS), and it would leave the drawing for the next visit. */
+export async function letGo(context: BrowserContext): Promise<void> {
+	const page = await context.newPage();
+	await page.goto('/favicon.png');
+	await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held!.length)).toBe(0);
+	await page.close();
+}
+
 export async function openIn(context: BrowserContext): Promise<App> {
 	const page = await context.newPage();
 	page.setDefaultTimeout(15_000);

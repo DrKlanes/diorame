@@ -2,7 +2,7 @@
 // recovered is always the drawing from before or the one from after, whole. In Chromium, and in WebKit where it is installed.
 import type { BrowserContext, Page } from '@playwright/test';
 import type { App } from './app';
-import { drawing, ENGINES, expect, kept, openIn, recover, test } from './heavy';
+import { drawing, ENGINES, expect, kept, letGo, openIn, recover, test } from './heavy';
 
 type Cut = { after: number; seen: number; gone: boolean; safe: number; round: number };
 /** From the request number `after` on, nothing else reaches the database: what was not closed is undone, as when the browser dies. */
@@ -107,6 +107,7 @@ for (const engine of ENGINES) {
 					else expect([touched.length, lost.length, now.shapes.at(-1)!.id]).toEqual([1, 0, touched[0].id]);
 				}
 				// And the app brings back that same drawing.
+				await letGo(context);
 				const back = await openIn(context);
 				await recover(back);
 				expect(JSON.stringify((await back.save()).shapes)).toBe(JSON.stringify(now.shapes));
