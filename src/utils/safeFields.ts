@@ -1,6 +1,7 @@
 // What a .dior may say, field by field: LOAD_PROJECT reads files that can come from someone else («Enviar al
 // móvil», «Compartir → Diorame»). Anything Diorame itself ever wrote passes through untouched.
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
+import { isShapeNodes } from './originalNodes';
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -34,5 +35,6 @@ export function dropBadFields(shape: Record<string, unknown>): void {
 	keep('fontSize', v => isNumber(v) && v > 0 && v <= 1e5);
 	keep('rotation', isNumber);
 	keep('brushThickness', v => isNumber(v) && v > 0);
+	keep('nodes', isShapeNodes);
 	keep('textMatrix', v => Array.isArray(v) && v.length === 4 && v.every(n => isNumber(n) && Math.abs(n) <= 1e4) && Math.abs(v[0] * v[3] - v[1] * v[2]) > 1e-12);
 }

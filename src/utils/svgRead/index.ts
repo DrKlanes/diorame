@@ -1,17 +1,20 @@
 // An SVG file as Blobs, layer by layer: the text in, plain numbers out. No DOM, so it runs in the worker
 // (workers/svgRead.worker.ts), on the main thread if there is none, and in Node for the tests.
 // Everything or nothing: what does not fit is told, never cut.
-import { SHAPE_WEIGHT } from '../../constants/svgImport';
+import { NODE_NUMBERS_ALWAYS, NODE_NUMBERS_PER_POINT, SHAPE_WEIGHT } from '../../constants/svgImport';
 import { intoLayers } from './layers';
+import { tracer } from './nodes';
 import { outerFirst, outlinePoints } from './outline';
+import type { Curve } from './pathData';
 import { boxOf, type Box, type Piece } from './regions';
 import { FLAT_TOL, Reader, SvgTooHeavyError, type Painted, type SvgLost } from './walk';
 import { parseXml } from './xml';
 
 export type { SvgLost } from './walk';
 
-/** One Blob: `xy` is x0, y0, x1, y1… around the centre of the drawing; `kin` is shared by the pieces of one element. */
-export type SvgBlob = { color: string; kin: number; xy: Float64Array };
+/** One Blob: `xy` is x0, y0, x1, y1… around the centre of the drawing; `kin` is shared by the pieces of one element. `curves`:
+ *  the path it was in the file, in the same place, when it is still that one. */
+export type SvgBlob = { color: string; kin: number; xy: Float64Array; curves?: Curve[] };
 export type SvgOutcome =
 	| { kind: 'ok'; layers: SvgBlob[][]; lost: SvgLost }
 	/** More layers than `most`; it does fit whole on one (`oneLayer`). */
@@ -51,15 +54,34 @@ export function readToSize(reader: Reader, side: number): { items: Painted[]; sc
 	}
 }
 
-function blobsOf(piece: Piece, tol: number, scale: number, cx: number, cy: number): Float64Array | null {
-	// What is smaller than the tolerance in both directions cannot be seen.
-	const seen = piece.filter(p => sideOf(boxOf([p])) * scale > tol * 2);
-	if (!seen.length) return null;
-	const scaled = outerFirst(seen).map(p => p.map((v, i) => (v - (i % 2 ? cy : cx)) * scale));
-	const points = outlinePoints(scaled, FLAT_TOL * scale, tol);
+/** What is smaller than the tolerance in both directions cannot be seen. */
+const seenOf = (piece: Piece, tol: number, scale: number): Piece => outerFirst(piece.filter(p => sideOf(boxOf([p])) * scale > tol * 2));
+
+function pointsOf(seen: Piece, tol: number, scale: number, place: (v: number[]) => number[]): Float64Array {
+	const points = outlinePoints(seen.map(place), FLAT_TOL * scale, tol);
 	const xy = new Float64Array(points.length * 2);
 	points.forEach((p, i) => { xy[i * 2] = p.x; xy[i * 2 + 1] = p.y; });
 	return xy;
+}
+
+/** Next to each Blob, the curves it comes from. If all of them weigh too much, those with the most nodes go without. */
+function keepCurves(drawn: readonly { blob: SvgBlob; seen: Piece; item: Painted }[], place: (v: number[]) => number[]) {
+	const traces = new Map<Painted, ReturnType<typeof tracer>>();
+	for (const { blob, seen, item } of drawn) {
+		if (!item.from.length) continue;
+		if (!traces.has(item)) traces.set(item, tracer(item.from));
+		const curves = traces.get(item)!(seen);
+		if (curves) blob.curves = curves.map(c => ({ ...c, xy: place(c.xy) }));
+	}
+	const numbers = ({ curves }: SvgBlob) => curves?.reduce((n, c) => n + c.xy.length, 0) ?? 0;
+	const most = Math.max(NODE_NUMBERS_ALWAYS, NODE_NUMBERS_PER_POINT * drawn.reduce((n, d) => n + d.blob.xy.length / 2, 0));
+	let total = drawn.reduce((n, d) => n + numbers(d.blob), 0);
+	if (total <= most) return;
+	for (const { blob } of [...drawn].sort((a, b) => numbers(b.blob) - numbers(a.blob))) {
+		if (total <= most) return;
+		total -= numbers(blob);
+		delete blob.curves;
+	}
 }
 
 export function readSvg(text: string, { side, budget, most, oneLayer }: SvgOptions): SvgOutcome {
@@ -77,23 +99,29 @@ export function readSvg(text: string, { side, budget, most, oneLayer }: SvgOptio
 		// Not even with a handful of points each.
 		if (pieces * (SHAPE_WEIGHT + 6) > budget * 1.5) return { kind: 'tooHeavy' };
 		const box = inkBox(items), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+		const place = (xy: number[]) => xy.map((v, i) => (v - (i % 2 ? cy : cx)) * scale);
 		for (const tol of FITS) {
 			let weight = 0;
-			const layers: SvgBlob[][] = [];
+			const layers: SvgBlob[][] = [], drawn: { blob: SvgBlob; seen: Piece; item: Painted }[] = [];
 			for (const group of groups) {
 				const blobs: SvgBlob[] = [];
 				for (const item of group) {
 					for (const piece of item.pieces) {
-						const xy = weight > budget ? null : blobsOf(piece, tol, scale, cx, cy);
-						if (!xy) continue;
-						weight += xy.length / 2 + SHAPE_WEIGHT;
-						blobs.push({ color: item.color, kin: item.element, xy });
+						const seen = weight > budget ? [] : seenOf(piece, tol, scale);
+						if (!seen.length) continue;
+						const blob: SvgBlob = { color: item.color, kin: item.element, xy: pointsOf(seen, tol, scale, place) };
+						weight += blob.xy.length / 2 + SHAPE_WEIGHT;
+						blobs.push(blob);
+						drawn.push({ blob, seen, item });
 					}
 				}
 				if (blobs.length) layers.push(blobs);
 			}
 			if (!layers.length) return { kind: 'empty', lost: reader.lost };
-			if (weight <= budget) return tooMany ? { kind: 'tooMany', count: split.length } : { kind: 'ok', layers, lost: reader.lost };
+			if (weight > budget) continue;
+			if (tooMany) return { kind: 'tooMany', count: split.length };
+			keepCurves(drawn, place);
+			return { kind: 'ok', layers, lost: reader.lost };
 		}
 		return { kind: 'tooHeavy' };
 	} catch (e) {

@@ -16,5 +16,11 @@ export const DRAWING_WEIGHT = 120_000;
 /** A logo always fits, however full the drawing is. */
 export const ALWAYS_FITS = 12_000;
 
+// What the nodes of the file (utils/originalNodes.ts) may add to a drawing. Each number of a path is about 8 bytes in a .dior and
+// each point 26, so three numbers per point is as much again: what comes in never weighs more than twice what it did.
+export const NODE_NUMBERS_PER_POINT = 3;
+/** Always kept, about 250 KB: small lettering has more nodes than the points it is painted with. */
+export const NODE_NUMBERS_ALWAYS = 32_000;
+
 export const weightOf = (shapes: readonly { points: readonly unknown[] }[]): number =>
 	shapes.reduce((sum, s) => sum + s.points.length + SHAPE_WEIGHT, 0);

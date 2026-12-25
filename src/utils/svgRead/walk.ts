@@ -2,6 +2,7 @@
 // groups it hangs from, and a note of what could not be brought in. Nothing outside the file is ever asked for.
 import { averageOf, over, readColor, readShare, type Ink } from './color';
 import { tidy } from './fit';
+import type { Traced } from './nodes';
 import { IDENTITY, fitViewBox, multiply, numbersIn, readLength, readTransform, readViewBox, scaleOf, type Matrix } from './matrix';
 import { ellipse, flatten, polyline, readPath, rect, segment, transformCurve, type Curve } from './pathData';
 import { asRect, boxOf, intersect, overlap, resolve, splitApart, windingAt, type Box, type Piece, type Poly } from './regions';
@@ -12,8 +13,8 @@ import type { XmlNode } from './xml';
 /** What the file has and the drawing cannot: said in one line after the import. */
 export type SvgLost = Partial<Record<'text' | 'gradients' | 'transparency' | 'images' | 'patterns' | 'effects' | 'masks' | 'blend' | 'markers', true>>;
 
-/** One paint of one element (its fill or its stroke). */
-export type Painted = { pieces: Piece[]; box: Box; color: string; trail: readonly number[]; element: number };
+/** One paint of one element (its fill or its stroke). `from`: the curves of the file it was filled from; a stroke has none. */
+export type Painted = { pieces: Piece[]; box: Box; color: string; trail: readonly number[]; element: number; from: readonly Traced[] };
 
 export class SvgTooHeavyError extends Error {}
 
@@ -175,9 +176,10 @@ export class Reader {
 	}
 
 	/** The inside of the curves under a fill rule, in units of the drawing. */
-	private filled(curves: Curve[], m: Matrix, evenodd: boolean): Piece[] {
-		const polys = this.count(curves.map(c => tidy(flatten(transformCurve(c, m), FLAT_TOL))).filter(p => p.length >= 6 && p.every(Number.isFinite)));
-		return evenodd ? resolve(polys, true) : splitApart(polys);
+	private filled(curves: Curve[], m: Matrix, evenodd: boolean): { pieces: Piece[]; from: Traced[] } {
+		const from = curves.map(c => transformCurve(c, m)).map(curve => ({ curve, poly: tidy(flatten(curve, FLAT_TOL)) })).filter(t => t.poly.length >= 6 && t.poly.every(Number.isFinite));
+		const polys = this.count(from.map(t => t.poly));
+		return { pieces: evenodd ? resolve(polys, true) : splitApart(polys), from };
 	}
 
 	private stroked(curves: Curve[], ctx: Ctx): Piece[] {
@@ -207,17 +209,18 @@ export class Reader {
 		const curves = this.curves(n, ctx);
 		if (!curves.length) return;
 		const element = this.visits;
-		const paint = (ink: Ink | null, pieces: () => Piece[]) => {
+		const paint = (ink: Ink | null, region: () => { pieces: Piece[]; from: Traced[] }) => {
 			if (!ink || ink.alpha < 0.02) return;
-			const cut = this.cut(pieces(), ctx.clips);
+			const { pieces, from } = region();
+			const cut = this.cut(pieces, ctx.clips);
 			if (!cut.length) return;
 			const box = boxOf(cut.flat());
 			let color = ink.hex;
 			if (ink.alpha < 0.995) { this.lost.transparency = true; color = over(ink, this.under(cut[0])); }
-			this.out.push({ pieces: cut, box, color, trail: ctx.trail, element });
+			this.out.push({ pieces: cut, box, color, trail: ctx.trail, element, from });
 		};
 		const fill = () => paint(this.ink(s.fill ?? '#000000', s['fill-opacity'], ctx), () => this.filled(curves, ctx.m, s['fill-rule'] === 'evenodd'));
-		const stroke = () => paint(this.ink(s.stroke, s['stroke-opacity'], ctx), () => this.stroked(curves, ctx));
+		const stroke = () => paint(this.ink(s.stroke, s['stroke-opacity'], ctx), () => ({ pieces: this.stroked(curves, ctx), from: [] }));
 		if (/^\s*stroke/.test(s['paint-order'] ?? '')) { stroke(); fill(); } else { if (n.name !== 'line') fill(); stroke(); }
 		if (/^(path|line|poly)/.test(n.name) && ['marker-start', 'marker-mid', 'marker-end'].some(k => refOf(s[k]) && this.ids.has(refOf(s[k])!))) this.lost.markers = true;
 	}
@@ -347,8 +350,8 @@ export class Reader {
 			const target = this.ids.get(n.attrs.href?.replace(/^#/, '') ?? '');
 			if (target && !up.uses.includes(target)) this.clipShape(target, { ...ctx, uses: [...up.uses, target], m: multiply(ctx.m, [1, 0, 0, 1, readLength(n.attrs.x, up.w, 0), readLength(n.attrs.y, up.h, 0)]) });
 		} else if (SHAPES.has(n.name)) {
-			const pieces = this.filled(this.curves(n, ctx), ctx.m, style['clip-rule'] === 'evenodd');
-			if (pieces.length) this.out.push({ pieces, box: boxOf(pieces.flat()), color: '#ffffff', trail: [], element: 0 });
+			const { pieces, from } = this.filled(this.curves(n, ctx), ctx.m, style['clip-rule'] === 'evenodd');
+			if (pieces.length) this.out.push({ pieces, box: boxOf(pieces.flat()), color: '#ffffff', trail: [], element: 0, from });
 		} else if (n.name === 'text') this.lost.text = true;
 	}
 }
