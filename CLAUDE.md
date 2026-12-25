@@ -18,7 +18,7 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 | **Build** | `npm run build` — siempre verificar antes de hacer commit |
 | **Lint** | `npm run lint` (Oxlint, `.oxlintrc.json`): 0 avisos; bloquea el deploy |
 | **Tests** | `npm test` (Vitest, ~1,5 s) — reducer y generadores de trazo en Node; ver «Verificación» |
-| **E2E** | `npm run build` y `npm run e2e` (Playwright, Chromium, ~30 s) — abre la app construida y la usa: `e2e/`. En el CI, `checks.yml`; bloquea el deploy |
+| **E2E** | `npm run build` y `npm run e2e` (Playwright, Chromium, ~20 min entera; un archivo, `npx playwright test e2e/<archivo>`) — abre la app construida y la usa: `e2e/`. En el CI, `checks.yml`, en cuatro partes a la vez; bloquea el deploy |
 
 ---
 

@@ -2110,6 +2110,7 @@ Encargo de Moisés. Informe, medidas en los dos motores y qué pasaría al volve
 - **fix: en Chrome, recargar justo tras un trazo en un dibujo cargado** solía perder ese trazo.
 - **fix: un dibujo descomunal** (12 000 trazos) no llegaba a tener copia.
 - **fix: con el equipo muy ocupado al abrir** (la página parada más de 1 s), la bienvenida no ofrecía «Continuar trabajo anterior» y dejaba el dibujo para la visita siguiente (desde v3.41.0). Ahora pregunta cada 50 ms si la copia está libre, y una última vez al acabarse la espera (`hold`, `utils/autosave.ts`; `e2e/tabs.spec.ts`).
+- **chore(ci): las pruebas que usan la app corren en cuatro partes a la vez** (trabajo `e2e` de `checks.yml`). Seguidas pasaban de los 20 minutos de tope y GitHub las cancelaba. Son las mismas.
 - **Regla nueva:** ninguna acción cambia una forma por dentro, siempre hace otra (CLAUDE.md, `tests/shapesInPlace.test.ts`).
 - **Una versión anterior** no ofrece las copias de dibujos cargados, pero tampoco las borra. Los `.dior` no cambian.
 - **Tests:** `copyBlocks.test.ts`, `shapesInPlace.test.ts`, `e2e/cutSave.spec.ts` y `e2e/heavyCopy.spec.ts`, nuevos.
