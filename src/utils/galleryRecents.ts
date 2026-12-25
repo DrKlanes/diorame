@@ -1,7 +1,7 @@
 import { createStore, get, set, del } from 'idb-keyval';
 import { dataUrlToBlob } from './dataUrl';
 import { renderDiorThumb } from './galleryThumbs';
-import { GALLERY_MAX_BYTES } from './diorThumbCore';
+import { tooBigToOpen } from './openLimit';
 import { readStoredImage, toStoredImage, isStoredImage, type StoredImage } from './storedImage';
 import { canOverwriteFiles, type ProjectFileHandle } from './projectFile';
 
@@ -152,7 +152,7 @@ const triedFromDisk = new Set<string>();
 
 function renderInto(id: string, getFile: () => Promise<File>): Promise<void> {
 	return getFile()
-		.then(file => file.size <= GALLERY_MAX_BYTES ? renderDiorThumb(file) : null)
+		.then(file => tooBigToOpen(file.size) ? null : renderDiorThumb(file))
 		.then(blob => { if (blob) return serial(async () => {
 			const cur = await read();
 			if (cur.some(e => e.id === id && !e.thumb)) await write(cur.map(e => e.id === id ? { ...e, thumb: blob } : e));

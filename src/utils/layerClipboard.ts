@@ -1,4 +1,4 @@
-import { createStore, del, get, set } from 'idb-keyval';
+import { createStore, del, get, promisifyRequest, set } from 'idb-keyval';
 import type { AppState, ImageAsset, Shape } from '../types/strataTypes';
 import type { LayerBrush } from './layerBrush';
 
@@ -77,6 +77,7 @@ let here: Copied | null = null;
 
 /** With less than this left on the disk for Diorame once it is stored, the copy is not: that room is the autosave's. */
 const ROOM_LEFT = 200 * 1024 * 1024;
+let storing: Promise<void> = Promise.resolve();
 async function store(copied: Copied): Promise<void> {
 	const { quota, usage } = await navigator.storage?.estimate?.() ?? {};
 	// A whole drawing weighs what its pictures do.
@@ -87,8 +88,19 @@ async function store(copied: Copied): Promise<void> {
 
 export function rememberCopied(copied: Copied): Copied {
 	here = copied;
-	store(copied).catch(() => { /* no storage: it is pasted from memory, in this tab */ });
+	storing = store(copied).catch(() => { /* no storage: it is pasted from memory, in this tab */ });
 	return copied;
+}
+
+/** Gives its room to a drawing that needs it (utils/autosave.ts); false when there was none to give. In this tab it is
+ *  still pasted, from memory. */
+export async function forgetLayer(): Promise<boolean> {
+	await storing;
+	try {
+		if (!await slot('readonly', s => promisifyRequest(s.count(KEY)))) return false;
+		await del(KEY, slot);
+		return true;
+	} catch { return false; }
 }
 
 /** What this is the copy of, or null when it comes from elsewhere. Windows writes its own line ends into the text. */

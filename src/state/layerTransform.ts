@@ -2,7 +2,7 @@
 // and matrix), one undo step each. The eraser polygon follows only in transformLayer (H8 of docs/audit-2026-11.md).
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { bakeTextTransform, flipTextProps } from '../utils/textTransform';
-import { resolveLayerBrush, withInkSeed } from '../utils/layerBrush';
+import { enlargedSpine, resolveLayerBrush, withInkSeed } from '../utils/layerBrush';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState, LayerTransform, Point, Shape } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
@@ -101,7 +101,7 @@ export function transformShape(unseeded: Shape, transform: LayerTransform): Shap
 	};
 
 	if (shape.originalPoints) {
-		updatedShape.originalPoints = shape.originalPoints.map(transformPoint);
+		updatedShape.originalPoints = enlargedSpine(shape.originalPoints, shape.originalPoints.map(transformPoint));
 	}
 
 	// #7: bake eraserPolygon with the SAME transformPoint so the eraser's SVG-export

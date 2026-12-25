@@ -2,7 +2,7 @@ import { DRAW_FOCAL_LENGTH } from '../constants/renderConstants';
 import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { isLayerEmpty } from './animationFrames';
 import { bakeTextTransform } from './textTransform';
-import { resolveLayerBrush, withInkSeed } from './layerBrush';
+import { enlargedSpine, resolveLayerBrush, withInkSeed } from './layerBrush';
 import { withLayerRemoved } from './layerDepth';
 import type { AppState, UIState, HistorySnapshot, LayerGradParams, Point, Shape } from '../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../constants/layers';
@@ -46,7 +46,7 @@ export const onPlane = (unseeded: Shape, toZ: number, k: number): Shape => {
 	const shape = withInkSeed(unseeded);
 	const scaled = (p: Point): Point => ({ ...p, x: p.x * k, y: p.y * k });
 	const out: Shape = { ...shape, zIndex: toZ, points: shape.points.map(scaled) };
-	if (shape.originalPoints) out.originalPoints = shape.originalPoints.map(scaled);
+	if (shape.originalPoints) out.originalPoints = enlargedSpine(shape.originalPoints, shape.originalPoints.map(scaled));
 	if (shape.eraserPolygon) out.eraserPolygon = shape.eraserPolygon.map(scaled);
 	if (shape.brushThickness !== undefined) out.brushThickness = shape.brushThickness * k;
 	// nonUniform: the matrix absorbs the scale and fontSize stays, so the glyphs rasterize as they did.

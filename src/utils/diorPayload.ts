@@ -1,7 +1,8 @@
 import { cinemaViewForSave } from './cinemaView';
 import { cinemaWindow } from './orbitView';
 import { referencedImages } from '../state/images';
-import type { DiorFileMeta } from './projectMeta';
+import { commitTextSession, hasWords } from '../state/textSession';
+import { DIOR_FORMAT_VERSION, type DiorFileMeta } from './projectMeta';
 import type { AppState } from '../types/strataTypes';
 
 // What a project saves besides its identity: the ONE list of fields a .dior and the autosave both hold.
@@ -9,7 +10,8 @@ import type { AppState } from '../types/strataTypes';
 // into its reader, LOAD_PROJECT (state/loadProject.ts).
 export function buildDiorFields(state: AppState, name: string) {
 	return {
-		shapes: state.shapes, palette: state.palette, totalLayers: state.totalLayers,
+		// A text still open goes in as if it had been committed: «Guardado» must hold for what is on the screen.
+		shapes: hasWords(state) ? commitTextSession(state).shapes : state.shapes, palette: state.palette, totalLayers: state.totalLayers,
 		isDarkMode: state.isDarkMode, postProcessing: state.postProcessing,
 		postProcessingEnabled: state.postProcessingEnabled,
 		// Master FX OFF: the flags are all false and the look that was on is the snapshot.
@@ -47,6 +49,19 @@ export function buildDiorFields(state: AppState, name: string) {
 		// leaves the JSON without the key). Older apps ignore it and show the layers evenly spaced.
 		layerPositions: state.layerPositions ?? undefined,
 	};
+}
+
+// What files of before v2.3.0 call two of those fields.
+const OLD_NAMES = ['lineMode', 'currentLineThickness'];
+const SHAPE_TYPES = ['stroke', 'text', 'image'];
+
+/** Whether a file carries something this version does not know, and would drop on saving. `formatVersion` alone does not
+ *  tell: a new field does not raise it (`images`, `layerPositions`). */
+export function isFromNewerVersion(json: any, state: AppState): boolean {
+	const known = new Set(['meta', ...OLD_NAMES, ...Object.keys(buildDiorFields(state, ''))]);
+	return json.meta?.formatVersion > DIOR_FORMAT_VERSION
+		|| Object.keys(json).some(k => !known.has(k))
+		|| json.shapes.some((s: any) => s?.type != null && !SHAPE_TYPES.includes(s.type));
 }
 
 /** What a save wrote, to be compared with the drawing once the write has finished. */

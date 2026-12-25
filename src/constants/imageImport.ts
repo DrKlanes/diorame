@@ -4,7 +4,7 @@
 export const IMAGE_MAX_SIDE = 2048;
 /**
  * Pictures one drawing can hold: one per layer, so a 10-layer PSD fits. Each adds up
- * to ~16 MB decoded and a few MB to the .dior (whose load limit is 150 MB).
+ * to ~16 MB decoded and a few MB to the .dior (whose load limit is utils/openLimit.ts).
  */
 export const MAX_IMAGES = 10;
 /** Also PSD (utils/psdImport.ts), whose layers come in as pictures, and SVG (utils/svgImport.ts), which comes in as shapes. */

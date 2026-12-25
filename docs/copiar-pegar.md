@@ -131,7 +131,7 @@ Una capa que lleve imágenes importadas se copia como imagen con transparencia, 
 
 Diorame guarda aparte lo último copiado, entero, y la reconoce al pegar porque lo que vuelve es exactamente lo que dejó: el mismo SVG o la misma imagen. A las otras apps no les llega nada de más. Si la editas en Illustrator y la copias allí, entra como editada.
 
-Esa copia vive en la memoria de la pestaña y en un almacén del navegador que solo usa esto (`diorame-clipboard`, un hueco). No toca el autoguardado ni el `.dior`. Guarda la última copia y, si al navegador le fueran a quedar menos de 200 MB para Diorame, ninguna: ese sitio es del autoguardado.
+Esa copia vive en la memoria de la pestaña y en un almacén del navegador que solo usa esto (`diorame-clipboard`, un hueco). No toca el autoguardado ni el `.dior`. Guarda la última copia y, si al navegador le fueran a quedar menos de 200 MB para Diorame, ninguna: ese sitio es del autoguardado. Pero con el sitio lleno a propósito, Chrome seguía diciendo que quedaban 10 GB. Por eso, si a la copia de seguridad de un dibujo le falta sitio, lo copiado es lo primero que se va; en la pestaña donde lo copiaste se sigue pegando.
 
 Si pegas antes de que termine de copiarse una capa con mucho detalle, espera y pega esa capa, no lo que hubiera antes en el portapapeles.
 

@@ -1,5 +1,6 @@
 import { createStore, get, set, entries, delMany } from 'idb-keyval';
-import { readDiorThumb, GALLERY_MAX_BYTES, THUMB_MAX, type ThumbOutcome } from './diorThumbCore';
+import { tooBigToOpen } from './openLimit';
+import { readDiorThumb, THUMB_MAX, type ThumbOutcome } from './diorThumbCore';
 import { thumbKeysToPrune } from './thumbCachePrune';
 import { readStoredImage, toStoredImage, type StoredImage } from './storedImage';
 
@@ -171,7 +172,7 @@ async function load(key: string, getFile: () => Promise<File>): Promise<ThumbRes
 	if (cached) return { kind: 'ok', url: URL.createObjectURL(cached) };
 	let file: File;
 	try { file = await getFile(); } catch { return { kind: 'read' }; }
-	if (file.size > GALLERY_MAX_BYTES) return { kind: 'big' };
+	if (tooBigToOpen(file.size)) return { kind: 'big' };
 	const out = await readInWorker(key, file);
 	let blob: Blob | null;
 	if (out.kind === 'thumb') blob = out.thumb;

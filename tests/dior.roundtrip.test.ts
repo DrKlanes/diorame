@@ -342,7 +342,6 @@ describe('.dior · ida y vuelta', () => {
 			expect(survived).toEqual([
 				'isWelcomeModalOpen',       // session UI (the fixtures close the welcome modal)
 				'projectMeta',              // a file without meta gets a fresh random identity each time
-				'textSession',              // where the last text was typed; inactive
 			]);
 		});
 

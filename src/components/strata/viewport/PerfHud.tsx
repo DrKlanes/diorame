@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
-import { AUTOSAVE_KEY } from '../../../utils/pendingWork';
 import { renderStats, IDLE_SKIP_ENABLED } from '../canvas/idleGuard';
 
 /**
@@ -11,8 +10,6 @@ import { renderStats, IDLE_SKIP_ENABLED } from '../canvas/idleGuard';
  * Gaps > 50 ms are counted since the last reset (an autosave clone or a GC pause shows up there).
  * The autosave clone is timed by wrapping IDBObjectStore.put, whose structured clone is synchronous.
  */
-export const PERF_ENABLED = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('perf') === '1';
-
 const WINDOW_MS = 5000;
 const GAP_MS = 50;
 const HIDDEN_MS = 1000; // a longer interval is a hidden tab or a dialog, not a slow frame
@@ -27,7 +24,7 @@ function wrapPut(shapeCount: () => number) {
 	IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
 		const t0 = performance.now();
 		const req = put.call(this, value, key);
-		if (key === AUTOSAVE_KEY) {
+		if ((value as { imageIds?: unknown } | null)?.imageIds) {
 			const ms = performance.now() - t0;
 			autosave.last = ms; autosave.max = Math.max(autosave.max, ms); autosave.count++;
 			console.log(`[perf] autosave clone ${ms.toFixed(1)} ms (${shapeCount()} shapes)`);
