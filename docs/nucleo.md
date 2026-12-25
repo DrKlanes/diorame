@@ -8,11 +8,11 @@ Trabajo de la noche del 24 al 25 dic 2026 sobre la v3.38.0. Rama `nucleo`, desde
 | Fase | Estado |
 |---|---|
 | 1 · Red de seguridad: referencia de píxeles, gestos y tiempos | hecha |
-| 2 · Partir `StrataCanvas.tsx` y quitar trabajo repetido | en curso |
-| 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | pendiente |
+| 2 · Partir `StrataCanvas.tsx` y quitar trabajo repetido | hecha |
+| 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | en curso |
 | 4 · Punto de pincel en Fluido, rama `punto-fluido` | pendiente |
 
-**Paso siguiente:** fase 2, mirar los renders de React al mover la vista; después, la fase 3.
+**Paso siguiente:** fase 3, en su rama: `docs/ensayo-cine.md`.
 
 ## Cómo se comprueba cada paso
 
@@ -99,6 +99,10 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 - **Afinar más el código que pinta un dibujo muy cargado.** Con 3 000 trazos, el JavaScript de Diorame ya es menos del 5 % del
   fotograma (perfil de Mover la vista). El resto es el navegador rellenando tinta: solo lo baja no volver a pintar los trazos, que
   es el ensayo de la fase 3.
+- **Menos renders de React.** Al mover la vista React gasta 0,1 ms por fotograma, y al dibujar menos: no hay nada que ganar. La
+  separación ya estaba hecha (`useStrataLive`, v3.31.67).
+- **Cine con efectos y con Tinta viva.** Tras el pintor único, el código propio es menos del 5 % en Arco, con efectos o sin ellos, y un
+  10 % con Tinta viva, que recalcula el contorno de cada trazo porque la tinta se mueve.
 - **Guardar cada trazo como `Path2D` y moverlo con una transformación.** Los bordes no salen iguales: no son 0 px.
 - **Mover la vista en Dibujar desplazando lo ya pintado.** Solo es exacto con saltos de píxel entero y sin perspectiva por capa: cambia
   píxeles mientras se mueve. Si el ensayo de Cine te convence, el mismo truco vale aquí.
