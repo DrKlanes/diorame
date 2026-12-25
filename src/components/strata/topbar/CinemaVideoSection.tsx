@@ -13,6 +13,7 @@ import { timelapseCodec } from '../canvas/timelapseEncode';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { fitsInstagram, socialVideoFactor, socialVideoSize } from '../../../utils/socialExport';
 import { flatExportState } from '../../../utils/formatGate';
+import { pixelGridOf } from '../../../utils/pixelGrid';
 import { toast } from 'sonner';
 import { orbitTake, isOrbitView, TAKE_MAX_SECONDS } from '../canvas/orbitTake';
 
@@ -58,12 +59,15 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const [framingChoice, setFraming] = useState<VideoFraming>('format');
 	const framing: VideoFraming = hasFrame ? framingChoice : 'view';
 	const frame = framing === 'format' && state.format ? frameInView(state.format, flatViewCamera(state).z, state.isAnimationMode) : null;
-	const w = frame ? frame.w : state.viewportSize.w;
-	const h = frame ? frame.h : state.viewportSize.h;
-
 	// Pixel art: sizes are the view × k, k whole (the PNG's ×1 / ×2), keyed by k in `long`; any other scale
-	// draws art pixels of uneven width. No «Máx.» search: a factor that does not encode is disabled.
-	const isPixel = state.fxMasterEnabled && state.postProcessingEnabled.pixelArt;
+	// draws art pixels of uneven width. No «Máx.» search: a factor that does not encode is disabled. A frame counts by its
+	// cells on screen, as the export does (utils/pixelGrid.ts).
+	const cells = pixelGridOf(state, state.viewportSize);
+	const isPixel = !!cells;
+	const grid = frame ? cells : null;
+	const w = grid ? grid.cols * grid.size : frame ? frame.w : state.viewportSize.w;
+	const h = grid ? grid.rows * grid.size : frame ? frame.h : state.viewportSize.h;
+
 	const sizes = useMemo(() => {
 		if (!(w > 0 && h > 0)) return [];
 		if (isPixel) {
@@ -77,8 +81,9 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const isSocial = prefs.quality === 'social';
 	const seen = flatExportState(getState());
 	const seenFrame = frame && seen.format ? frameInView(seen.format, flatViewCamera(seen).z, seen.isAnimationMode) : { w, h };
-	const socialFactor = isPixel ? socialVideoFactor(seenFrame.w, seenFrame.h) : undefined;
-	const socialSize = !(w > 0 && h > 0) ? null : socialFactor ? pixelVideoSize(seenFrame.w, seenFrame.h, socialFactor) : socialVideoSize(seenFrame.w, seenFrame.h);
+	const counted = grid ? { w: grid.cols, h: grid.rows } : seenFrame;
+	const socialFactor = isPixel ? socialVideoFactor(counted.w, counted.h) : undefined;
+	const socialSize = !(w > 0 && h > 0) ? null : socialFactor ? pixelVideoSize(counted.w, counted.h, socialFactor) : socialVideoSize(seenFrame.w, seenFrame.h);
 	const [support, setSupport] = useState<Record<string, boolean>>({});
 	const key = (s: { width: number; height: number }, fps: number) => `${s.width}x${s.height}@${fps}`;
 	useEffect(() => {
@@ -210,7 +215,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 			{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
 			{sizeSegment}
 			{qualitySegment}
-			{isSocial && chosen && !fitsInstagram(chosen.width, chosen.height, 'video') && <ExportHelper dark={dark}>{t('topbar.video.socialAspect')}</ExportHelper>}
+			{isSocial && chosen && !(grid ? fitsInstagram(seenFrame.w, seenFrame.h, 'video') : fitsInstagram(chosen.width, chosen.height, 'video')) && <ExportHelper dark={dark}>{t('topbar.video.socialAspect')}</ExportHelper>}
 			<ExportPrimary
 				label={t('topbar.export.video')}
 				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`

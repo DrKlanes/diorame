@@ -15,6 +15,7 @@ import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { frameInView } from '../../../utils/formatFrame';
 import type { OrbitTake } from './orbitTake';
 import { socialVideoFactor, socialVideoSize } from '../../../utils/socialExport';
+import { pixelGridOf } from '../../../utils/pixelGrid';
 
 type TFunction = (key: string, params?: TranslationParams) => string;
 
@@ -60,8 +61,12 @@ export async function exportAsCinemaVideo(
 		const rect = request.framing === 'format' && isFlatView(s) && s.format ? frameInView(s.format, flatViewCamera(s).z, s.isAnimationMode) : undefined;
 		const w = rect ? rect.w : options.w, h = rect ? rect.h : options.h;
 		const social = request.quality === 'social';
-		const k = request.pixelFactor && social ? socialVideoFactor(w, h) : request.pixelFactor;
-		const size = k ? pixelVideoSize(w, h, k)
+		// The frame with pixel art: the live canvas, counted in cells (utils/pixelGrid.ts).
+		const grid = rect && request.pixelFactor ? pixelGridOf(s, options) : null;
+		const cell = !grid ? 0 : social ? socialVideoFactor(grid.cols, grid.rows) : grid.size * request.pixelFactor!;
+		const k = grid ? undefined : request.pixelFactor && social ? socialVideoFactor(w, h) : request.pixelFactor;
+		const size = grid ? pixelVideoSize(grid.cols, grid.rows, cell)
+			: k ? pixelVideoSize(w, h, k)
 			: social ? socialVideoSize(w, h)
 			: rect ? videoSize(rect.w, rect.h, request.long) : videoSize(options.w, options.h, request.long);
 		timelapseProgress.start(controller, 'video');
@@ -74,8 +79,9 @@ export async function exportAsCinemaVideo(
 			start: request.start,
 			quality: request.quality,
 			scale: k,
+			cells: grid ? { grid, cell } : undefined,
 			live,
-			rect,
+			rect: grid ? undefined : rect,
 			take: request.take,
 			signal: controller.signal,
 			onProgress: info => timelapseProgress.update(info),

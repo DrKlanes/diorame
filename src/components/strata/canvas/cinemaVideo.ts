@@ -9,6 +9,8 @@ import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
 import type { AppState, UIState, Waypoint } from '../../../types/strataTypes';
 import type { Rect } from '../../../utils/formatFrame';
+import { cellScale } from '../../../utils/pixelGrid';
+import { askWholeCells, type WholeCells } from './wholeCells';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { takeAt, type OrbitTake } from './orbitTake';
 
@@ -48,8 +50,11 @@ export type CinemaVideoOptions = {
 	start: VideoStart;
 	live: LiveCameraClock;
 	quality: VideoQuality;
-	/** Pixel art: the exact render scale k (the clip is the view, or the frame, × k, cut to even sides). */
+	/** Pixel art: the exact render scale k (the clip is the view × k, cut to even sides). */
 	scale?: number;
+	/** Pixel art in the flat view, «Encuadre: Formato»: the live canvas, which is the frame, in whole cells instead of `rect`
+	 * (formatSnapshot.ts, renderPixelFrame); width × height are the cells', cut to even sides. */
+	cells?: WholeCells;
 	/** Flat view, «Encuadre: Formato»: the frame in the active plane (frameInView); width × height has its aspect. */
 	rect?: Rect;
 	/** «Grabar toma» (orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
@@ -145,7 +150,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	// at zoom 1 with the pan that puts its corner at (0, 0), drawn at S = width / rect.w; half a pixel more so the raster,
 	// truncated by the canvas, is exactly width × height. Without a rect, the view, as before.
 	const r = o.rect;
-	const scale = o.scale ?? (r ? o.width / r.w : o.width / options.w);
+	const scale = o.cells ? cellScale(o.cells.grid, o.cells.cell, options) : o.scale ?? (r ? o.width / r.w : o.width / options.w);
 	const vw = r ? (o.width + 0.5) / scale : options.w;
 	const vh = r ? (o.height + 0.5) / scale : options.h;
 	const take = o.take;
@@ -162,6 +167,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const composition = document.createElement('canvas');
 	const pixel = document.createElement('canvas');
 	pixel.width = 1; pixel.height = 1;
+	const pixelLayer = o.cells ? askWholeCells(pixel, o.cells) : null;
 	// Pixel art: the art-pixel buffer gets NO context here. processPixelArt asks for willReadFrequently, as in the live
 	// view, and that must be its first context: read through a GPU context, Chrome ends up creating every
 	// later 2D canvas of the page on the CPU until reload (the next export took 4× as long) and the bytes read differ
@@ -271,7 +277,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 				Date.now = realNow;
 			}
 			// Pixel art: 1:1, cut to the even sides (scaling it would undo the whole factor); otherwise fitted, as before.
-			if (o.scale) feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height, 0, 0, o.width, o.height);
+			if (o.scale || o.cells) feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height, 0, 0, o.width, o.height);
 			else feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height);
 			writer ??= await createMp4Writer(feed, codec, o.fps, rate);
 			await writer.add(i);
@@ -291,7 +297,7 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	} finally {
 		Date.now = realNow;
 		if (writer) await writer.cancel().catch(() => {});
-		for (const c of [exportCanvas, offscreen, helper, composition, pixel, feed, tempCanvasRef.current]) {
+		for (const c of [exportCanvas, offscreen, helper, composition, pixel, pixelLayer, feed, tempCanvasRef.current]) {
 			if (c) c.width = c.height = 0;
 		}
 	}

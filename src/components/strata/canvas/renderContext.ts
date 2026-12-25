@@ -237,4 +237,8 @@ export type PerFrameComputed = {
 
 	// DoF over Super Riso (?dofprint=0 off): the frame's blur masks, or null (the per-layer DoF).
 	dofPrint: DofPrintFrame | null;
+
+	// This same frame at the size of the screen, for the layers of a pixel-art export that only enlarges their cells
+	// (wholeCells.ts). Without it they are drawn at w × h.
+	onScreen?: PerFrameComputed;
 };

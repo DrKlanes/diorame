@@ -24,6 +24,7 @@ import { renderLayer } from './renderLayerBody';
 import type { SuperRisoInput } from './superRiso/applySuperRiso';
 import { isSuperRisoSessionOff } from './superRiso/failure';
 import { getSuperRiso } from './superRiso/flag';
+import { wholeCellsOf } from './wholeCells';
 
 export type { RenderContext, TransformRefState } from './renderContext';
 
@@ -209,6 +210,9 @@ export function renderFrame(
 		shapePattern: rc.shapePatternRef.current,
 		dofPrint,
 	};
+	if (isPixelArt && wholeCellsOf(rc.pixelCanvasRef.current)) {
+		pfc.onScreen = { ...pfc, viewZoom, viewPan, centerXScreen: logicalW / 2, centerYScreen: logicalH / 2, w: logicalW, h: logicalH };
+	}
 
 	// Before the active frame, which composites on top at full opacity. In DRAW composeLayer is a plain drawImage, so the
 	// globalAlpha set there has no side effects. Off while exporting: the MP4 recorder captures THIS live canvas, and the

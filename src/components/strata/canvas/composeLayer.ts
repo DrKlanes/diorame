@@ -6,6 +6,7 @@ import { processPixelArt } from './PixelArtProcessor';
 import { processPixelArtGl } from './pixelArtGl';
 import { addDofLayer, type DofPrintFrame } from './dofOverPrint';
 import type { PerFrameComputed } from './renderContext';
+import type { PixelArtOut } from './wholeCells';
 
 export type ComposeLayerOpts = {
 	w: number;
@@ -38,6 +39,8 @@ export type ComposeLayerOpts = {
 	};
 	// DoF over Super Riso (dofOverPrint.ts): the layer is composed sharp and its blur goes to the frame's masks.
 	dofPrint?: DofPrintFrame | null;
+	/** Where the pixel art of the layer goes, if not back over it (wholeCells.ts). */
+	pixelOut?: PixelArtOut;
 };
 
 /** What composeLayer needs of a layer at `layerAvgZ` in this frame. `isPinned`: it does not move with the camera's distance. */
@@ -108,8 +111,8 @@ export const composeLayer = (
 	if (opts.isPixelArt && pixelCanvas) {
 		const depth = opts.postProcessing.pixelArtDepth ?? 4, dither = opts.postProcessing.pixelArtDither ?? 0;
 		// On the GPU when it can (pixelArtGl.ts, default everywhere); otherwise the canvas path.
-		if (!processPixelArtGl(layerCtx, opts.w, opts.h, pixelCanvas.width, pixelCanvas.height, depth, dither)) {
-			processPixelArt(layerCtx, opts.w, opts.h, pixelCanvas, depth, dither, opts.palette);
+		if (!processPixelArtGl(layerCtx, opts.w, opts.h, pixelCanvas.width, pixelCanvas.height, depth, dither, opts.pixelOut)) {
+			processPixelArt(layerCtx, opts.w, opts.h, pixelCanvas, depth, dither, opts.palette, opts.pixelOut);
 		}
 	}
 

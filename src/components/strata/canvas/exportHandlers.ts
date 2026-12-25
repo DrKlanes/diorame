@@ -9,12 +9,13 @@ import { projectFileStem } from '../../../utils/projectMeta';
 import { exportLayersZip, type LayerRender } from './layersZip';
 import type { TranslationParams } from '../../../i18n';
 import { renderSnapshot, renderDrawSnapshot } from './drawSnapshot';
-import { renderFormatSnapshot, renderRectSnapshot } from './formatSnapshot';
+import { renderFormatSnapshot, renderPixelFrame, renderRectSnapshot } from './formatSnapshot';
 import { drawingBounds } from './drawingBounds';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { canvasFits, sizeForLongSide, viewScale, MAX_DIMENSION } from '../../../utils/formatExport';
 import { pauseLiveViewForEncode } from './idleGuard';
 import { frameInView } from '../../../utils/formatFrame';
+import { pixelGridOf } from '../../../utils/pixelGrid';
 import { socialImage, socialJpeg } from '../../../utils/socialExport';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { Action } from '../../../types/strataActions';
@@ -113,6 +114,8 @@ export const exportAsPNG = (
 	const socialSize = socialImage(options.w, options.h, isPixel);
 	const socialView = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => ({ ...o, w: (socialSize.width + 0.5) / socialSize.scale, h: (socialSize.height + 0.5) / socialSize.scale });
 	const format = (isDraw || isFlat) && formatSize ? options.state.format : null;
+	// Plana with a frame and pixel art: the cells of the live canvas, which is the frame.
+	const grid = format && isFlat ? pixelGridOf(options.state, options) : null;
 	// The flat view frames through DRAW's camera; the snapshot's camera is the CINEMA tick's.
 	const framed = (o: AnimationExportRenderOptions): AnimationExportRenderOptions => (isFlat ? { ...o, camera: flatViewCamera(o.state) } : o);
 	// Super Riso failed while rendering: no file without the effect; the notice is SuperRisoHealth's.
@@ -130,10 +133,14 @@ export const exportAsPNG = (
 			const size = sizeForLongSide(box, drawingLong);
 			if (!canvasFits(size.width, size.height)) throw new Error(`canvas ${size.width}×${size.height} too big for this device`);
 			renderDraw = (o, bg) => renderRectSnapshot(o, box, size.width, size.height, bg);
+		} else if (grid && formatSize) {
+			const s = social ? socialImage(grid.cols, grid.rows, true) : formatSize;
+			if (!canvasFits(s.width, s.height)) throw new Error(`canvas ${s.width}×${s.height} too big for this device`);
+			renderDraw = o => renderPixelFrame(framed(o), grid, s.width, s.height);
 		} else if (format && social) {
 			const r = frameInView(format, flatViewCamera(options.state).z, options.state.isAnimationMode);
-			const s = socialImage(r.w, r.h, isPixel);
-			renderDraw = (o, bg) => renderRectSnapshot(framed(o), r, s.width, s.height, bg, s.scale);
+			const s = socialImage(r.w, r.h, false);
+			renderDraw = (o, bg) => renderRectSnapshot(framed(o), r, s.width, s.height, bg);
 		} else if (format && formatSize) {
 			// The device may refuse a canvas this big (it comes back blank): say so instead of saving an empty PNG.
 			if (!canvasFits(formatSize.width, formatSize.height)) throw new Error(`canvas ${formatSize.width}×${formatSize.height} too big for this device`);

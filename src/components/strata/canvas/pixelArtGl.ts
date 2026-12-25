@@ -1,4 +1,5 @@
 import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HANDHELD, PALETTE_STYLIZED } from '../pixelArtPalettes';
+import type { PixelArtOut } from './wholeCells';
 
 // The pixel art of a layer in a WebGL2 shader instead of reading the layer back to the CPU (docs/ux-debt.md, «Velocidad
 // del vídeo de CINE»). Nothing is read from the GPU, so the main thread never waits for it. Only the fixed palettes
@@ -82,10 +83,10 @@ export const pixelArtGlFor = (depth: number): boolean => ON && paletteFor(depth)
 
 /**
  * The layer's pixel art, in place, on the GPU. `sw` × `sh`: the art-pixel grid (the size of the buffer the canvas path
- * uses). False when it could not run (no WebGL2, context lost, a layer larger than the GPU's texture limit): the caller
- * takes the canvas path for that layer.
+ * uses). `out`: where it goes, if not back over the layer (wholeCells.ts). False when it could not run (no WebGL2, context
+ * lost, a layer larger than the GPU's texture limit): the caller takes the canvas path for that layer.
  */
-export function processPixelArtGl(targetCtx: CanvasRenderingContext2D, w: number, h: number, sw: number, sh: number, depth: number, dither: number): boolean {
+export function processPixelArtGl(targetCtx: CanvasRenderingContext2D, w: number, h: number, sw: number, sh: number, depth: number, dither: number, out: PixelArtOut = { ctx: targetCtx, w, h }): boolean {
 	const palette = paletteFor(depth);
 	if (!ON || !palette) return false;
 	if (engine === undefined || (engine === null && performance.now() >= retryAt)) {
@@ -110,10 +111,10 @@ export function processPixelArtGl(targetCtx: CanvasRenderingContext2D, w: number
 	gl.uniform1f(u.uDScale, dither > 0 ? (32 * 0.4) * dither : 0);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-	targetCtx.save();
-	targetCtx.globalCompositeOperation = 'copy';
-	targetCtx.imageSmoothingEnabled = false;
-	targetCtx.drawImage(canvas, 0, 0, sw, sh, 0, 0, w, h);
-	targetCtx.restore();
+	out.ctx.save();
+	out.ctx.globalCompositeOperation = 'copy';
+	out.ctx.imageSmoothingEnabled = false;
+	out.ctx.drawImage(canvas, 0, 0, sw, sh, 0, 0, out.w, out.h);
+	out.ctx.restore();
 	return true;
 }
