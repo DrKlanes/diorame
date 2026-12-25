@@ -89,8 +89,39 @@ empezados en una punta, de 15 a 200 px y a tres zooms: la punta donde se empieza
 
 El borrador tiene el mismo pico por la misma causa. No lo he tocado: su lógica está protegida y no estaba en el encargo.
 
+## Comprobado
+
+En Chromium, sobre la v3.44.0. «Momentos» son vistas, gestos evento a evento y exportaciones (`tools/core-check`).
+
+- [VERIFICADO] **Con el botón apagado, 0 px de diferencia** en los tres modos, con ratón, dedo, Pencil con presión simulado, pellizco,
+  zoom y simetría, y en todas las exportaciones: 1 858 de 1 858 momentos idénticos antes de tocar Blob. Con el arreglo de Blob solo
+  cambian los del dibujo que lleva un Blob con Suavizado, desde que se suelta.
+- [VERIFICADO] **Sin salto al soltar:** el lienzo de justo antes y el de después son iguales, en los tres modos y con simetría. También en
+  el WebKit de Playwright, en la página de prueba.
+- [VERIFICADO] Los dibujos guardados se abren igual, y cambiar su grosor o su modo da lo mismo que antes.
+- [VERIFICADO] **Dibujar cuesta lo mismo** con lo que viene de fábrica. Con el extra de Tinta, algo más, siempre a 60 fotogramas por segundo:
+
+| Trazo sobre un dibujo de 400 | Antes | Ahora |
+|---|---|---|
+| De fábrica | 0,61 ms por fotograma | 0,63 ms |
+| Tinta con el extra | 0,62 ms | 0,94 ms |
+| Tinta con el extra, 6 segundos sin levantar, CPU frenada 4 veces | 2,2 ms | 5,5 ms |
+
+- [VERIFICADO] Batería completa: 2 355 pruebas, tipos, lint y build, sin avisos. De extremo a extremo, 154 de 155 en la pasada completa. La
+  que falló (`update.spec.ts`, segunda visita) no llegó a conectar con su propio servidor, antes de abrir la app y con el equipo cargado
+  con otra prueba. Repetida sola pasa 6 de 6.
+
+## Queda por probar en el iPad
+
+- [POR CONFIRMAR] El tacto con el Pencil de verdad, y qué fuerza de Tinta te gusta. Es lo que decide la página.
+- [POR CONFIRMAR] Que la línea no se note detrás del lápiz con el extra encendido, también en un trazo largo y con un dibujo cargado.
+- [POR CONFIRMAR] El botón en la barra, en vertical y en horizontal. Medido en Chromium a esos tamaños, no visto en Safari.
+
 ## Límites conocidos
 
 - La línea puede ir hasta 3 unidades por detrás del lápiz, como hoy: el lienzo solo anota una muestra cada 3. No lo he tocado.
 - En estrellas muy pequeñas y temblorosas el extra puede redondear alguna esquina interior [medido con trazos simulados: entre 11 y 18 de
   unas 7 000 esquinas].
+- Blob con Suavizado sigue enseñando la mano mientras dibujas y se suaviza al soltar, como hoy.
+- Por la wifi se abre esta página, no la app entera: a una dirección sin https el navegador no le da `crypto.randomUUID` y la app no arranca
+  [VERIFICADO en Chromium]. Ya pasaba antes. La página la suple. En diorame.dumaker.com no pasa.
