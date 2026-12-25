@@ -161,8 +161,12 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 ## Dudas, ya decididas (Moisés, 25 dic 2026)
 
 - **Pixel art con líneas Uniforme.** Una línea tan corta que cabe en una sola celda no deja trazo propio, y el lienzo repite
-  encima el de la línea anterior con el color de esta. Es un fallo de antes; aquí sigue igual porque arreglarlo cambia
-  píxeles. Se arregla en `nucleo-mejoras`: pinta su celda.
+  encima el de la línea anterior con el color de esta. Es un fallo de antes; en `nucleo` sigue igual porque arreglarlo cambia
+  píxeles. **Arreglado en `nucleo-mejoras`** (`renderPathShape.ts`): pinta su celda con su color o, si la línea es más ancha que
+  celda y media, un punto de su grosor. Lo mismo hace el toque, que con líneas más finas que la celda tampoco se veía. Medido con
+  celdas de 2, 3, 4, 5 y 8 px y líneas de 2, 6, 12 y 25 px, por la GPU y sin ella (`tools/core-check/cells.mjs`): antes, ninguna
+  dejaba nada con celdas de 3 o más; ahora se ven todas y la línea larga de al lado conserva su color. En una capa con degradado
+  lleva el color plano.
 - **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del
   fotograma anterior, así que se quedan donde están y solo se balancean (`cinematicCamera.ts`). Comprobado en el código; es así en la
   versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos. Irá aparte: `docs/ux-debt.md`.

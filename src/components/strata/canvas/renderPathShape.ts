@@ -35,6 +35,30 @@ function isOffCanvas(o: Outline, project: LayerProjector, reach: number, w: numb
 	return left || right || above || below;
 }
 
+/** A dot as wide as the line. In pixel art (`cell`) it keeps to the cells, and one narrower than two of them fills the cell it is in. */
+function paintDot(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, color: string, cell: number | null): void {
+	const cells = cell ? Math.round(width / cell) : 0;
+	if (cell && cells < 2) {
+		// Round, it would fall between the points where the layer is read when it is reduced to its cells.
+		ctx.fillStyle = color;
+		ctx.fillRect(Math.floor(x / cell) * cell, Math.floor(y / cell) * cell, cell, cell);
+		return;
+	}
+	if (cell) {
+		x = Math.round(x / cell) * cell;
+		y = Math.round(y / cell) * cell;
+		width = cells * cell;
+	}
+	ctx.strokeStyle = color;
+	ctx.lineWidth = width;
+	ctx.lineCap = 'round';
+	ctx.beginPath();
+	ctx.moveTo(x, y);
+	// A hair of length: Chrome and Edge paint nothing for a line from a point to itself, round caps or not.
+	ctx.lineTo(x + 0.01, y);
+	ctx.stroke();
+}
+
 /**
  * Paints one stroke, blob or eraser of a layer (texts and pictures have painters of their own).
  *
@@ -81,29 +105,18 @@ export function renderPathShape(
 		: shape.isDrawBehind ? 'destination-over'
 		: shape.isDrawInside ? 'source-atop' : 'source-over';
 
-	// A tap: a round dot as wide as the line. An outline of its two points would have no area (Fluido), and pixel art would
-	// collapse them into one cell (Uniforme).
-	if (isUniform ? isPixelArt && isTap(spine) : fluidDot(shape)) {
-		const p = project.point(spine![0].x, spine![0].y);
-		let x = p.x + wiggleX, y = p.y + wiggleY, size = thickness * p.scale;
-		if (isPixelArt) {
-			x = Math.round(x / pSize) * pSize;
-			y = Math.round(y / pSize) * pSize;
-			size = Math.max(pSize, Math.round(size / pSize) * pSize);
-		}
-		ctx.strokeStyle = shape.color;
-		ctx.lineWidth = size;
-		ctx.lineCap = 'round';
-		ctx.beginPath();
-		ctx.moveTo(x, y);
-		// A hair of length: Chrome and Edge paint nothing for a line from a point to itself, round caps or not.
-		ctx.lineTo(x + 0.01, y);
-		ctx.stroke();
-	} else {
+	const isTapped = isUniform ? isPixelArt && isTap(spine) : !!fluidDot(shape);
+	if (!isTapped) {
 		project.run(line.xy, line.n, wiggleX, wiggleY, run.resize(line.n));
+		if (isUniform && isPixelArt) run.snap(pSize);
+	}
+	// A tap is a dot: an outline of its two points would have no area (Fluido). So is a line of Uniforme that pixel art takes to
+	// one single point: with no path of its own, the canvas would paint the line before it again, in this one's colour.
+	if (isTapped || (isUniform && run.n < 2)) {
+		const p = project.point(spine![0].x, spine![0].y);
+		paintDot(ctx, p.x + wiggleX, p.y + wiggleY, thickness * p.scale, shape.color, isPixelArt ? pSize : null);
+	} else {
 		if (isUniform) {
-			// A line within one cell of pixel art leaves no path of its own (docs/nucleo.md, «Dudas»).
-			if (isPixelArt) run.snap(pSize);
 			const width = thickness * project.scale;
 			ctx.strokeStyle = isGradient ? gradient(run) : shape.color;
 			ctx.lineWidth = isPixelArt ? Math.max(width, params.pixelArtSize || 4) : width;

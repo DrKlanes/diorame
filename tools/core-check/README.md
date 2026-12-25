@@ -81,3 +81,12 @@ Dibuja diez gestos cortos con el ratón del navegador, en tres grosores y con si
 ```
 node tools/core-check/small.mjs before=<dir> after=<dir>
 ```
+
+## `cells.mjs`: líneas de Uniforme que caben en una celda de pixel art
+
+Pone una línea larga, una que cabe en una celda, un toque y una de dos celdas, con cinco tamaños de celda y cuatro grosores, y dice cuántas
+celdas pinta cada una y de qué color. `--query pixelgl=0` mide el camino sin GPU.
+
+```
+node tools/core-check/cells.mjs before=<dir> after=<dir>
+```
