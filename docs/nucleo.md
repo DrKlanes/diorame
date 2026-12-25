@@ -12,7 +12,7 @@ Trabajo de la noche del 24 al 25 dic 2026 sobre la v3.38.0. Rama `nucleo`, desde
 | 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | pendiente |
 | 4 · Punto de pincel en Fluido, rama `punto-fluido` | pendiente |
 
-**Paso siguiente:** fase 2, no repintar una vista de Cine que está quieta y no recorrer el dibujo entero al soltar cada trazo.
+**Paso siguiente:** fase 2, mirar los renders de React al mover la vista; después, la fase 3.
 
 ## Cómo se comprueba cada paso
 
@@ -87,11 +87,24 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
   sin cambios, el lienzo se queda como está y solo avanza el reloj. Plana, con 400 trazos: 3,3 → 0,8 ms por fotograma, y con la CPU a
   un cuarto 14,2 → 3,7, casi todo en ese primer medio segundo; después, 0. Con 3 000 trazos, 71,5 → 6,0. Es batería del iPad.
 - **Las paradas de Narrativa, solo en Cine** (`useSceneIndex.ts`): en Dibujar se recalculaban recorriendo todos los puntos del dibujo al
-  soltar cada trazo. Con 3 000 trazos y la CPU a un cuarto, el fotograma más largo al levantar el lápiz baja de 183 a 150 ms.
+  soltar cada trazo. Con 3 000 trazos (814 000 puntos), 2,7 ms menos por trazo, medidos aparte.
+- **Un trazo más sobre una capa con borrador ya no la pinta entera otra vez** (`utils/layerInk.ts`): para saber si quedaba tinta y dejar
+  activos «Dentro» y «Detrás», cada trazo volvía a pintar y a leer la capa entera. Si ya había tinta y solo se añade un trazo, la
+  respuesta no cambia. Con 3 000 trazos y la CPU a un cuarto, el fotograma más largo al levantar el lápiz baja de 150 a 17 ms.
 
 ## Descartado
 
-(por llenar)
+Medido y sin ganancia, o con un precio que no toca pagar aquí:
+
+- **Afinar más el código que pinta un dibujo muy cargado.** Con 3 000 trazos, el JavaScript de Diorame ya es menos del 5 % del
+  fotograma (perfil de Mover la vista). El resto es el navegador rellenando tinta: solo lo baja no volver a pintar los trazos, que
+  es el ensayo de la fase 3.
+- **Guardar cada trazo como `Path2D` y moverlo con una transformación.** Los bordes no salen iguales: no son 0 px.
+- **Mover la vista en Dibujar desplazando lo ya pintado.** Solo es exacto con saltos de píxel entero y sin perspectiva por capa: cambia
+  píxeles mientras se mueve. Si el ensayo de Cine te convence, el mismo truco vale aquí.
+- **Lienzo `desynchronized` (menos retardo del lápiz).** Cambia cuándo sale el trazo a la pantalla y no se puede juzgar sin tu iPad.
+- **Pintar a 120 Hz mientras se dibuja, y usar todos los puntos intermedios del Pencil** (`getCoalescedEvents`). Tocan el momento del
+  trazo en vivo y la forma del trazo: fuera por tus límites.
 
 ## Dudas para Moisés
 

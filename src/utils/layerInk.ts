@@ -12,7 +12,23 @@ const cache = new Map<number, { shapes: Shape[]; hasInk: boolean }>();
 
 const sameShapes = (a: Shape[], b: Shape[]): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
 
-export function layerHasInk(state: Pick<AppState, 'shapes'>, layerIndex: number, scan: Scan = layerHasVisibleInk): boolean {
+/**
+ * The scan, with a memory of the last layer that showed ink: only an eraser can take ink away, so a layer that is that one
+ * and some more strokes shows it too, and is not painted again (one stroke after another on a layer that holds an eraser).
+ */
+export function createInkScan(paint: Scan = layerHasVisibleInk): Scan {
+	let inked: Shape[] = [];
+	return shapes => {
+		const isAdded = inked.length > 0 && inked.length < shapes.length && inked.every((s, i) => s === shapes[i])
+			&& shapes.every((s, i) => i < inked.length || !s.isEraser);
+		if (!isAdded && !paint(shapes)) return false;
+		inked = shapes;
+		return true;
+	};
+}
+const inkScan = createInkScan();
+
+export function layerHasInk(state: Pick<AppState, 'shapes'>, layerIndex: number, scan: Scan = inkScan): boolean {
 	const z = layerIndex * -BASE_DEPTH_STEP;
 	const shapes = state.shapes.filter(s => s.zIndex === z);
 	if (!shapes.some(s => !s.isEraser)) return false;
