@@ -79,6 +79,8 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
   5 efectos 6,7 → 3,8; con Tinta viva 7,8 → 4,6; Plana 5,8 → 2,9. Con la CPU a un cuarto: mover la vista 39,7 → 18,0 (41 → 60
   fotogramas por segundo), Arco 40,3 → 19,0 (40 → 60). Con 3 000 trazos gana menos: mover la vista 44,6 → 33,5 (21 → 27); Arco,
   dentro del ruido.
+- Las referencias de los gestos (`useGestureRefs`), las que el render guarda de un fotograma a otro (`frameRefs.ts`) y la
+  limpieza de un gesto cortado (`gestureReset.ts`) (432).
 
 ## Descartado
 

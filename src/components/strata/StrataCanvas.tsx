@@ -5,6 +5,7 @@ import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasTextures } from '../../hooks/useCanvasTextures';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
 import { useCinemaGesture } from '../../hooks/useCinemaGesture';
+import { useGestureRefs } from '../../hooks/useGestureRefs';
 import { useGizmoEscape, useMoveBox } from '../../hooks/useMoveGizmo';
 import { useSpacePan } from '../../hooks/useSpacePan';
 import { useOrbitPose } from '../../hooks/useOrbitPose';
@@ -14,10 +15,10 @@ import type { CanvasHandlerEnv } from './canvas/handlerEnv';
 import { createPointerMoveUpHandlers } from './canvas/pointerMoveUpHandlers';
 import { createPointerDownHandler } from './canvas/pointerDownHandler';
 import { createTouchHandlers } from './canvas/touchHandlers';
-import { createQuickShapeGesture, clearQuickShape, type QuickShapeGesture } from './canvas/quickShapeGesture';
-import { createParticles } from './canvas/renderParticles';
+import { createFrameRefs } from './canvas/frameRefs';
+import { createGestureReset } from './canvas/gestureReset';
+import { createParticles, type Particle } from './canvas/renderParticles';
 import { createStrokeKeyHandler } from './canvas/strokeKeyHandler';
-import { Point, GestureState } from '../../types/strataTypes';
 import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
 import { takesDistanceGesture } from './canvas/cinemaDistance';
@@ -33,9 +34,8 @@ import { registerOrbitTakeSource } from './canvas/orbitTake';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
 import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './canvas/superRiso/exportWait';
 import { useTranslation } from '../../i18n';
-import type { TransformMode } from './canvas/moveGizmoInteraction';
 import { getAnimationFrames } from '../../utils/animationFrames';
-import type { DrawnFrameOptics, RenderContext, TransformRefState } from './canvas/renderContext';
+import type { RenderContext } from './canvas/renderContext';
 import { renderFrame } from './canvas/renderPipeline';
 import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { whenGrungeReady } from './canvas/grungeTexture';
@@ -49,7 +49,6 @@ export const StrataCanvas = () => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	// Outside the 3D Formato gate: the scene without FX, veiled (canvas/gateBackdrop.ts).
 	const backdropRef = useRef<HTMLCanvasElement>(null);
-	const canvasRectRef = useRef<DOMRect | null>(null);
 	const { state, dispatch } = useStrataLive();
 	// Formato in CINEMA's 3D presets: the container is sized to the format gate (utils/formatGate.ts).
 	const formatGateStyle = useFormatGate(containerRef, state, dispatch);
@@ -61,9 +60,24 @@ export const StrataCanvas = () => {
 	const MAX_PAN = 1500;
 
 	const stateRef = useRef(state);
-	const currentPointsRef = useRef<Point[]>([]);
-	const quickShapeRef = useRef<QuickShapeGesture>(createQuickShapeGesture());
-	const isDrawingRef = useRef(false);
+	const {
+		canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
+		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
+		orbitRef, lastClickTimeRef, lastClickPosRef, moveRef, transformRef, hoverGizmoModeRef, pendingDeselectRef,
+	} = useGestureRefs();
+	const [frame] = useState(createFrameRefs);
+	const { cameraRef, drawnFrameRef, transformHandlesRef } = frame;
+	const particlesRef = useRef<Particle[]>([]);
+	// When the framing point was set (performance.now(), 0 = never): its marker fades by it.
+	const poiMarkerSetAtRef = useRef(0);
+	const draggedFramingRef = useRef<Framing | null>(null);
+	const gizmoButtonsRef = useRef<HTMLDivElement>(null);
+
+	// Of a pan or a zoom, and of the Move gizmo's handle under the pointer: apart, so that one left over from a hover cannot
+	// reach another tool.
+	const [cursorOverride, setCursorOverride] = useState<string | null>(null);
+	const [gizmoCursor, setGizmoCursor] = useState<string | null>(null);
+
 	// Sync isDrawingRef with React state for pass-through behavior on panels.
 	// Guard avoids redundant dispatches when value is unchanged.
 	const setIsDrawing = (v: boolean) => {
@@ -72,140 +86,8 @@ export const StrataCanvas = () => {
 			dispatch({ type: 'SET_DRAWING_ACTIVE', payload: v });
 		}
 	};
-	const drawingPointerTypeRef = useRef<string | null>(null);
-	const pinchEndTimestampRef = useRef(0); // Cooldown after pinch to prevent ghost strokes
-	const drawingPressureRef = useRef(0.5);
-
-	const gestureRef = useRef<GestureState>({
-		isPinching: false,
-		startDist: 0,
-		startZoom: 1,
-		startPan: { x: 0, y: 0 },
-		startCenter: { x: 0, y: 0 },
-		isOrbitTouch: false,
-		orbitTouchStartAzimuth: 0,
-		orbitTouchStartElevation: 0,
-		orbitTouchStartPanX: 0,
-		orbitTouchStartPanY: 0,
-		orbitTouchStartZoom: 0,
-		orbitTouchLastPos: { x: 0, y: 0 },
-		// Tap-detection fields. These were missing here while GestureState had them
-		// optional, so on a fresh mount `Date.now() - tapStartTime` evaluated to NaN
-		// until the first two/three-finger touch. Harmless in practice — the
-		// `tapTouchCount === 2` guard runs first and was also undefined — but the
-		// correctness depended on a DIFFERENT field's guard, which is the kind of
-		// coupling that breaks silently when someone reorders the conditions.
-		tapStartTime: 0,
-		tapMoved: false,
-		tapTouchCount: 0
-	});
-
-	// Camera Ref for Animation Loop
-	const cameraRef = useRef({ x: 0, y: 0, z: 0, rotation: 0 });
-	// Storytelling rack-focus: tour's current (fractional) layer for DoF lock to follow. null otherwise.
-	const storyFocusRef = useRef<number | null>(null);
-
-	// Shared Canvas Buffers (Reused to avoid GC thrashing)
-	const offscreenCanvasRef = useRef<HTMLCanvasElement | null>(null);
-	const helperCanvasRef = useRef<HTMLCanvasElement | null>(null);
-	const compositionCanvasRef = useRef<HTMLCanvasElement | null>(null);
-	const pixelCanvasRef = useRef<HTMLCanvasElement | null>(null);
-
-	const tempCanvasRef = useRef<HTMLCanvasElement | null>(null); // For Ghost Preview
-	const noiseCanvasRef = useRef<HTMLCanvasElement | null>(null);
-
 	const recordedChunksRef = useRef<Blob[]>([]);
 
-	const orbitRef = useRef({
-		azimuth: 0,
-		elevation: 0.2,
-		targetAzimuth: 0,
-		targetElevation: 0.2,
-		panOffsetX: 0,
-		panOffsetY: 0
-	});
-
-	const moveRef = useRef<{ startX: number; startY: number; offsetX: number; offsetY: number } | null>(null);
-
-	const particlesRef = useRef<{
-		x: number, y: number, z: number, r: number, a: number,
-		vx: number, vy: number, shade: number,
-		rotation: number, rotationSpeed: number,
-		strokeShape: {x: number, y: number}[]
-	}[]>([]);
-
-	const lastClickTimeRef = useRef(0);
-	// Position of the click that armed lastClickTimeRef, in canvas px. Pairs with it
-	// so a double-click has to be close in space as well as in time.
-	const lastClickPosRef = useRef({ x: 0, y: 0 });
-	// performance.now() de cuando se fijó el POI, para el desvanecido del marcador.
-	// 0 = nunca fijado. Ref y no estado: cambia una vez por doble click y solo lo lee
-	// el bucle de render, así que un re-render de React no aportaría nada.
-	const poiMarkerSetAtRef = useRef(0);
-	const draggedFramingRef = useRef<Framing | null>(null);
-	// Ópticas del último frame dibujado (cámara ya cuantizada, viewZoomOffset y focal
-	// length efectivos). Lo estampa renderFrame a mitad de frame; lo lee el doble click
-	// de CINEMA para invertir exactamente el frame que el usuario está viendo.
-	const drawnFrameRef = useRef<DrawnFrameOptics | null>(null);
-
-	const organicPhaseRef = useRef(0);
-
-	const lastRenderTimeRef = useRef(0);
-
-	// Frame-persistent state (was let vars inside render useEffect, migrated for renderPipeline extraction)
-	const accumulatedTimeRef = useRef(0);
-	const accumulatedHandheldTimeRef = useRef(0);
-	const lastTimeRef = useRef(Date.now());
-	const wiggleFrameRef = useRef(0);
-	const shapePatternRef = useRef<CanvasPattern | null>(null);
-
-	const transformRef = useRef<TransformRefState>({
-		isActive: false, mode: 'none', startP: {x:0,y:0},
-		startTransform: {x:0,y:0,scale:1,rotation:0},
-		centerX: 0, centerY: 0,
-		layerBB: null,
-		currentTransform: {x:0,y:0,scale:1,rotation:0},
-		engaged: false,
-	});
-
-	// Handheld Shake State (to sync with orbit logic)
-	const lastShakeRef = useRef({ x: 0, y: 0, z: 0 });
-
-	const transformHandlesRef = useRef<{
-		tl: {x:number, y:number}, tr: {x:number, y:number},
-		br: {x:number, y:number}, bl: {x:number, y:number},
-		rotate: {x:number, y:number}, center: {x:number, y:number}
-	} | null>(null);
-
-	const gizmoButtonsRef = useRef<HTMLDivElement>(null);
-
-	const isPanningRef = useRef(false);
-	const [cursorOverride, setCursorOverride] = useState<string | null>(null);
-
-	// Space = hold to pan, tap to reset the view. Exists because a graphics tablet has
-	// no middle button: without it, panning meant putting the pen down and reaching for
-	// a mouse, which breaks the drawing flow. Refs, not state — only the cursor needs a
-	// render, and that rides on the cursorOverride that already exists.
-	const isSpaceDownRef = useRef(false);
-	// Whether this Space press ever became a real pan (crossed the 3px dead zone).
-	// Decides hold vs tap on release: a press that never moved is a tap → reset view.
-	const spacePanEngagedRef = useRef(false);
-
-	// Move-gizmo hover cursor. Kept separate from cursorOverride (pan/zoom) so it is
-	// only ever read while tool === 'move': a value left over from a hover cannot leak
-	// onto another tool. The ref mirrors the state so a pointermove that stays over the
-	// same node costs one hit-test and no setState.
-	const hoverGizmoModeRef = useRef<TransformMode | null>(null);
-	const [gizmoCursor, setGizmoCursor] = useState<string | null>(null);
-
-	// Last captured pointer id — lets resetGestureState release an orphaned capture
-	// when the app returns from background mid-gesture (no pointerup/cancel delivered).
-	const activePointerIdRef = useRef<number | null>(null);
-
-	// A deselection the Move tool has decided but not yet committed — see the selection
-	// decision table in handlePointerDown, and the release that confirms it in
-	// handlePointerUp.
-	const pendingDeselectRef = useRef(false);
 
 	// --- Event Listeners & Initialization ---
 
@@ -257,7 +139,7 @@ export const StrataCanvas = () => {
 		if (state.mode === 'drawing') {
 			cameraRef.current = { ...state.camera };
 		}
-	}, [state]);
+	}, [state, cameraRef]);
 
 	useEffect(() => {
 		if (state.shouldFitToView) {
@@ -284,8 +166,8 @@ export const StrataCanvas = () => {
 		paperImg: textures.paperImgRef.current,
 		risoGrain: textures.risoGrainRef.current,
 		grungeImg: textures.grungeImgRef.current,
-		noiseCanvas: noiseCanvasRef.current,
-		shapePattern: shapePatternRef.current,
+		noiseCanvas: frame.noiseCanvasRef.current,
+		shapePattern: frame.shapePatternRef.current,
 		getActiveZ,
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- refs, the same ones for the life of the canvas
 	}), []);
@@ -312,7 +194,7 @@ export const StrataCanvas = () => {
 				...sceneInputs(canvas),
 				particles: particlesRef.current.map(p => ({ ...p })), // a copy: the render moves particles
 				// «Tinta viva»: the re-render shows the ink of the instant on screen. Off, the clock stays at 0 as it always was.
-				seconds: state.postProcessingEnabled.livingInk ? accumulatedHandheldTimeRef.current : 0,
+				seconds: state.postProcessingEnabled.livingInk ? frame.accumulatedHandheldTimeRef.current : 0,
 			};
 			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
 		};
@@ -378,8 +260,8 @@ export const StrataCanvas = () => {
 				...sceneInputs(canvas),
 				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
 			}, {
-				accumulatedTime: accumulatedTimeRef.current,
-				accumulatedHandheldTime: accumulatedHandheldTimeRef.current,
+				accumulatedTime: frame.accumulatedTimeRef.current,
+				accumulatedHandheldTime: frame.accumulatedHandheldTimeRef.current,
 				orbit: { ...orbitRef.current },
 			}, state.projectName, onFinish, t, missedSuperRiso);
 		};
@@ -405,7 +287,7 @@ export const StrataCanvas = () => {
 	}), [sceneInputs]);
 
 	// «Grabar toma» of Órbita (canvas/orbitTake.ts): reads the live orbit and state each frame, never writes them.
-	useEffect(() => registerOrbitTakeSource(() => ({ orbit: orbitRef.current, state: stateRef.current })), []);
+	useEffect(() => registerOrbitTakeSource(() => ({ orbit: orbitRef.current, state: stateRef.current })), [orbitRef]);
 
 	// --- Event Handlers ---
 	// What the handlers below close over (canvas/handlerEnv.ts): built once per render, right where the
@@ -428,54 +310,7 @@ export const StrataCanvas = () => {
 	// Extracted to canvas/strokeKeyHandler.ts: Shift / Esc of QuickShape, no shortcuts mid-stroke
 	const handleStrokeKey = createStrokeKeyHandler(handlerEnv);
 
-	// Clears every gesture flag that can be left orphaned when the app is backgrounded
-	// mid-gesture (iOS may not deliver pointerup/cancel/touchend). Called by
-	// useCanvasRecovery on foreground return and by the canvas onPointerCancel.
-	const resetGestureState = useCallback(() => {
-		// Release any orphaned pointer capture (same try/catch shape as handlePointerUp).
-		const canvas = canvasRef.current;
-		const pid = activePointerIdRef.current;
-		if (canvas && pid !== null) {
-			try { if (canvas.hasPointerCapture(pid)) canvas.releasePointerCapture(pid); } catch (err) {}
-		}
-		activePointerIdRef.current = null;
-
-		// Gesture flags. isPinching is the one that blocks both drawing (handlePointerDown)
-		// and stroke processing (handlePointerMove) while it stays true.
-		gestureRef.current.isPinching = false;
-		gestureRef.current.isOrbitTouch = false;
-		pinchEndTimestampRef.current = Date.now();
-
-		// Pan + in-progress stroke. The stroke is discarded (no dispatch) — an interrupted
-		// gesture is not a committed shape.
-		isPanningRef.current = false;
-		setCursorOverride(null);
-		currentPointsRef.current = [];
-		clearQuickShape(quickShapeRef.current);
-		drawingPointerTypeRef.current = null;
-
-		// In-progress gizmo drag. Same reasoning as the stroke above: no dispatch, so the
-		// shapes are never touched — but unlike the stroke, an abandoned drag also leaves
-		// isActive=true with a live currentTransform, which the render loop keeps painting
-		// as a deformed preview with nothing pending underneath it. A cancel/background
-		// gesture on iPad (palm rejection, app backgrounding mid-drag) hits exactly this
-		// path with no pointerup to clear it otherwise — it previously sat wrong until the
-		// next pointerdown on the canvas overwrote the whole ref.
-		transformRef.current.isActive = false;
-		transformRef.current.mode = 'none';
-		// The dead zone's hysteresis is per-gesture state, so it has to die with the
-		// gesture. Left at true it survives into the NEXT drag, which then skips its
-		// 3px threshold from the very first pixel — the cancelled gesture silently
-		// disarms the guard for the one after it.
-		transformRef.current.engaged = false;
-		// An interrupted gesture must not deselect once it is over.
-		pendingDeselectRef.current = false;
-
-		if (isDrawingRef.current) {
-			isDrawingRef.current = false;
-			dispatch({ type: 'SET_DRAWING_ACTIVE', payload: false });
-		}
-	}, [dispatch]);
+	const resetGestureState = createGestureReset(handlerEnv);
 
 	// Recover orphaned gesture state when the app returns to the foreground.
 	useCanvasRecovery(resetGestureState);
@@ -536,31 +371,15 @@ export const StrataCanvas = () => {
 
 		// Render loop — body extracted to canvas/renderPipeline.ts
 		const buildRenderContext = (): RenderContext => ({
+			...frame,
 			state: stateRef.current,
 			isDrawing: isDrawingRef.current,
 			currentPoints: currentPointsRef.current,
 			shapesByZ: scene.shapesByZRef.current, waypoints: scene.waypointsRef.current,
 			sortedZs: scene.sortedZsRef.current,
 			transformState: transformRef.current,
-			cameraRef,
-			storyFocusRef,
-			lastShakeRef,
-			transformHandlesRef,
 			poiMarkerSetAtRef,
-			drawnFrameRef,
-			lastRenderTimeRef,
 			orbitRef,
-			accumulatedTimeRef,
-			accumulatedHandheldTimeRef,
-			lastTimeRef,
-			wiggleFrameRef,
-			shapePatternRef,
-			offscreenCanvasRef,
-			helperCanvasRef,
-			compositionCanvasRef,
-			pixelCanvasRef,
-			tempCanvasRef,
-			noiseCanvasRef,
 			paperImg: textures.paperImgRef.current,
 			risoGrain: textures.risoGrainRef.current,
 			grungeImg: textures.grungeImgRef.current,
