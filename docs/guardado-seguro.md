@@ -82,6 +82,18 @@ La batería sacó además dos fallos de mis copias por pestaña, ya corregidos:
 
 **Apartado, para el encargo del núcleo:** un toque de pincel en Fluido no se ve. Sigue en `docs/ux-debt.md`.
 
+## Por bloques (v3.48.0, 25 dic 2026)
+
+La copia de un dibujo cargado ya no es un registro único: va en bloques, y cada trazo escribe solo lo suyo. Cómo, cifras y pruebas:
+`docs/autoguardado-ligero.md`. Todo lo de arriba sigue igual, y además:
+
+- **Nunca a medias.** Cortado en cualquier punto, se recupera la copia anterior entera. Probado corte a corte y matando el
+  navegador, en Chromium y en el motor de Safari.
+- **El punto 2 no se cumplía en Chrome con dibujos cargados** (desde unos 100 000 puntos, unos 400 trazos): al recargar o cerrar justo tras un
+  trazo, ese trazo se perdía a menudo, y con 3 000 trazos siempre. La prueba usaba un dibujo de un trazo y no lo veía. Ahora se guarda.
+- **Si hubiera que volver a la v3.45.0:** esa versión recupera las copias de los dibujos ligeros. Las de los cargados no las ofrece,
+  pero tampoco las toca: vuelven a salir al publicar de nuevo una versión con bloques.
+
 ## Sospechas, sin reproducir
 
 - El mismo archivo abierto en dos pestañas, o cambiado desde otro equipo por la nube: gana el último que guarda, sin aviso.

@@ -4,15 +4,18 @@ import { useTranslation } from '../i18n';
 import { useStrata } from '../components/strata/StrataContext';
 import type { AppState } from '../types/strataTypes';
 import { buildAutosaveData } from '../utils/diorPayload';
-import { comeBack, leaveCopy, writeCopy } from '../utils/autosave';
+import { comeBack, leaveCopy, storeAhead, writeCopy } from '../utils/autosave';
 import { getPendingWork } from '../utils/pendingWork';
 
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
 // Quiet time after the last change before it is written: the 30 s interval alone lost up to
 // 30 s of adjustments when the browser killed the tab, and the PWA on iPad is killed in the background.
 const AUTOSAVE_DEBOUNCE_MS = 1500;
-// The write clones the whole scene synchronously (35-50 ms on desktop for 2 400 shapes, more on iPad), so a
-// scheduled write never runs during a gesture: it waits and asks again.
+// What a heavy drawing needs written is stored little by little (storeAhead), so that the write, which goes in one piece, has
+// only the last strokes left. If that is not done in this long, the write goes ahead with the rest.
+const AHEAD_DEBOUNCE_MS = 200;
+const AHEAD_PATIENCE_MS = 10 * 1000;
+// Storing clones what it is given synchronously, so nothing is stored during a gesture: it waits and asks again.
 const GESTURE_RETRY_MS = 400;
 const WHEEL_GESTURE_MS = 300;
 // A pointer that never reported its end (released outside the window, lost capture) must not block the
@@ -76,11 +79,15 @@ export function useAutoSave() {
 
 	// Escribe el estado actual si hay cambios sin guardar. Estable: solo lee refs.
 	const saveNowRef = useRef(async () => {});
-	saveNowRef.current = async () => {
-		const currentState = getState();
-		if (!currentState.isDirty || currentState === lastWrittenRef.current) return;
+	const unsaved = (): AppState | undefined => {
+		const now = getState();
+		if (!now.isDirty || now === lastWrittenRef.current) return undefined;
 		// The last session's drawing is still in there, and the welcome is asking about it.
-		if (getPendingWork() && currentState.isWelcomeModalOpen) return;
+		return getPendingWork() && now.isWelcomeModalOpen ? undefined : now;
+	};
+	saveNowRef.current = async () => {
+		const currentState = unsaved();
+		if (!currentState) return;
 
 		// One list of fields for the .dior and the autosave (utils/diorPayload.ts).
 		const data = buildAutosaveData(currentState);
@@ -101,8 +108,26 @@ export function useAutoSave() {
 		}
 	};
 
-	// Scheduled write (interval and debounce): never during a gesture — it asks again until the gesture ends —
-	// and in an idle slot where the browser has one (Safari has no requestIdleCallback: next frame, then task).
+	// An idle slot where the browser has one (Safari has no requestIdleCallback: next frame, then task).
+	const whenIdle = (run: () => void) => {
+		if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1000 });
+		else requestAnimationFrame(() => setTimeout(run, 0));
+	};
+	const idle = () => new Promise<void>(resolve => {
+		const ask = () => {
+			if (gestureActive()) setTimeout(ask, GESTURE_RETRY_MS);
+			else whenIdle(() => { if (gestureActive()) ask(); else resolve(); });
+		};
+		ask();
+	});
+	const aheadRef = useRef<Promise<void> | null>(null);
+	const storeAheadRef = useRef(() => Promise.resolve());
+	storeAheadRef.current = () => (aheadRef.current ??= storeAhead(() => { const now = unsaved(); return now && buildAutosaveData(now); }, idle)
+		// With no room for it, the write makes some, or says so.
+		.catch(err => { console.warn('[autosave] could not store ahead:', err); })
+		.finally(() => { aheadRef.current = null; }));
+
+	// Scheduled write (interval and debounce): never during a gesture — it asks again until the gesture ends.
 	const scheduledRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const scheduleSaveRef = useRef(() => {});
 	scheduleSaveRef.current = () => {
@@ -116,8 +141,8 @@ export function useAutoSave() {
 			if (gestureActive()) { scheduleSaveRef.current(); return; }
 			void saveNowRef.current();
 		};
-		if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1000 });
-		else requestAnimationFrame(() => setTimeout(run, 0));
+		const patience = new Promise(resolve => { setTimeout(resolve, AHEAD_PATIENCE_MS); });
+		void Promise.race([storeAheadRef.current(), patience]).then(() => whenIdle(run));
 	};
 	// Below 768 px the phone screen takes the editor's place, and this hook goes with it: what was waiting is written now.
 	useEffect(() => () => {
@@ -134,8 +159,9 @@ export function useAutoSave() {
 	// Debounce corto tras cada cambio de estado: se escribe cuando el usuario deja de tocar.
 	useEffect(() => {
 		if (!state.isDirty) return;
+		const ahead = setTimeout(() => void storeAheadRef.current(), AHEAD_DEBOUNCE_MS);
 		const timer = setTimeout(() => scheduleSaveRef.current(), AUTOSAVE_DEBOUNCE_MS);
-		return () => clearTimeout(timer);
+		return () => { clearTimeout(ahead); clearTimeout(timer); };
 	}, [state]);
 
 	// Volcado inmediato al ocultar la página: el iPad manda la PWA a segundo plano y puede matarla

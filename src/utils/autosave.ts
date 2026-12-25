@@ -8,23 +8,23 @@
 // `downloaded`. It is offered, but nobody is asked about it, and the next drawing goes to a copy of its own. The same for a
 // file too big for this device to open (utils/openLimit.ts), whose copy is the only one it can go on with: that one is given
 // up as late as unsaved work.
-import { createStore, get, getMany, promisifyRequest } from 'idb-keyval';
-import type { ImageAsset, ProjectMeta } from '../types/strataTypes';
+//
+// Under which keys, and how it is read back: utils/copyStore.ts. How a heavy drawing is shared out: utils/copyBlocks.ts.
+import { promisifyRequest } from 'idb-keyval';
+import type { ImageAsset, ProjectMeta, Shape } from '../types/strataTypes';
+import { forRecord, missing, type Block } from './copyBlocks';
+import {
+	allCopies, blockPrefix, BLOCKS, erase, finished, FIRST, HEAVY_INFO, heavyKey, INFO, lastWrite, move, picturePrefix, read, recordKey,
+	startingWith, store, type CopyInfo,
+} from './copyStore';
 import { forgetLayer } from './layerClipboard';
 import { readProjectMeta } from './projectMeta';
 
-const store = createStore('keyval-store', 'keyval');
-
-// Until v3.40.0 every tab shared one copy, under these keys. It is only ever read, and moved to a copy of its own: a tab still
-// open with one of those versions goes on writing there, over whatever it finds, and erases the pictures of others.
-const FIRST = 'v1';
-const recordKey = (id: string) => (id === FIRST ? 'diorame-autosave-v1' : `diorame-copy:${id}`);
-const picturePrefix = (id: string) => (id === FIRST ? 'diorame-autosave-image:' : `diorame-copy-image:${id}:`);
-// Apart from the drawing, so that knowing which copies there are reads none of them.
-const INFO = 'diorame-copy-info:';
-const startingWith = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}\uffff`);
+export { finished, type CopyInfo };
 
 const TAB = 'diorame-copy';
+// Where a version from before the blocks does not look: it would go on with this id, and write next to its copy.
+const HEAVY_TAB = 'diorame-heavy';
 const lockName = (id: string) => `diorame-copy:${id}`;
 const session = () => { try { return window.sessionStorage; } catch { return undefined; } };
 // The page being reloaded, or the tab just closed, may still be on its way out.
@@ -33,19 +33,8 @@ const PATIENCE_MS = 1000;
 const MAX_CLOSED = 10;
 const MAX_DOWNLOADED = 3;
 
-export type CopyInfo = { id: string; at: number; downloaded?: boolean };
-
 /** What is offered first, and given up last: what was never saved, then the latest. */
 export const byWorth = (copies: CopyInfo[]): CopyInfo[] => [...copies].sort((a, b) => Number(!!a.downloaded) - Number(!!b.downloaded) || b.at - a.at);
-/** A transaction to its end, with what broke it. Not idb-keyval's: in WebKit, `transaction.error` is null when it was a request
- *  that failed, and with it went the only sign that there is no space left. */
-export const finished = (transaction: IDBTransaction): Promise<void> => new Promise((resolve, reject) => {
-	let why: DOMException | null = null;
-	transaction.oncomplete = () => resolve();
-	transaction.onerror = e => { why ??= (e.target as IDBRequest).error; };
-	transaction.onabort = () => reject(transaction.error ?? why);
-});
-
 /** The copies of closed tabs that go when there are too many. */
 export const tooMany = (closed: CopyInfo[]): CopyInfo[] => {
 	const sorted = byWorth(closed);
@@ -74,53 +63,11 @@ function letGo(id: string): void {
 	held.delete(id);
 }
 
-async function allCopies(): Promise<CopyInfo[]> {
-	const [infos, first] = await store('readonly', s => Promise.all([
-		promisifyRequest<CopyInfo[]>(s.getAll(startingWith(INFO))),
-		promisifyRequest(s.getKey(recordKey(FIRST))),
-	]));
-	// Written by a version from before there were several: nothing says when, and it is not left waiting behind the rest.
-	return first && !infos.some(c => c.id === FIRST) ? [...infos, { id: FIRST, at: Date.now() }] : infos;
-}
-
 async function closedCopies(): Promise<CopyInfo[]> {
 	const { held: locks = [] } = await navigator.locks.query();
 	const open = new Set(locks.map(l => l.name));
 	return (await allCopies()).filter(c => !open.has(lockName(c.id)));
 }
-
-/** The copy as LOAD_PROJECT reads it: its pictures put back (a record from before v3.30.5 keeps them inline). */
-async function read(id: string): Promise<any> {
-	const data: any = await get(recordKey(id), store);
-	if (!data || !Array.isArray(data.imageIds)) return data;
-	const ids: string[] = data.imageIds.filter((i: unknown) => typeof i === 'string');
-	const assets = await getMany(ids.map(i => picturePrefix(id) + i), store);
-	const images: Record<string, ImageAsset> = {};
-	ids.forEach((picture, i) => { if (assets[i]) images[picture] = assets[i]; });
-	const { imageIds: _ids, ...rest } = data;
-	return { ...rest, images };
-}
-
-const erase = (id: string): Promise<void> => store('readwrite', s => {
-	s.delete(recordKey(id));
-	s.delete(INFO + id);
-	s.delete(startingWith(picturePrefix(id)));
-	return finished(s.transaction);
-});
-
-/** All of it or nothing: with no room for it, it stays where it was. */
-const move = (from: string, to: string): Promise<void> => store('readwrite', async s => {
-	// One picture at a time, which together may weigh too much for a tablet.
-	for (const key of await promisifyRequest(s.getAllKeys(startingWith(picturePrefix(from))))) {
-		s.put(await promisifyRequest(s.get(key)), picturePrefix(to) + String(key).slice(picturePrefix(from).length));
-		s.delete(key);
-	}
-	s.put(await promisifyRequest(s.get(recordKey(from))), recordKey(to));
-	s.delete(recordKey(from));
-	s.put({ id: to, at: Date.now() } satisfies CopyInfo, INFO + to);
-	s.delete(INFO + from);
-	return finished(s.transaction);
-});
 
 /** Only while nobody holds it: a tab may have taken it since it was listed. */
 const eraseClosed = ({ id }: CopyInfo): Promise<boolean> => navigator.locks.request(lockName(id), { ifAvailable: true }, async lock => {
@@ -134,6 +81,25 @@ let mine = '';
 let writtenAt: number | undefined;
 /** Pictures already in it. */
 const written = new Set<string>();
+/** Blocks already in it, whether its record names them yet or not. Added once stored and taken out before being deleted, so
+ *  whatever is here can be named. Another copy starts another set, and a block that arrives late stays in the old one. */
+let stored = new Set<Block>();
+/** Blocks on their way there, by `storeAhead`: no record names them until they arrive. */
+let coming = new Set<Block>();
+const forgetBlocks = () => { stored = new Set(); coming = new Set(); };
+/** Blocks are named after the page that writes them: any other in its copy is of a drawing no longer there. */
+const page = crypto.randomUUID();
+let blocksMade = 0;
+let othersGone = false;
+const newBlock = (shapes: readonly Shape[]): Block => ({ key: `${blockPrefix(mine)}${page}:${blocksMade++}`, shapes });
+/** The connection they were written through. The browser may close it, and the next one may find nothing there. */
+let database: IDBDatabase | undefined;
+function check({ transaction: { db } }: IDBObjectStore): void {
+	if (db === database) return;
+	database = db;
+	written.clear();
+	forgetBlocks();
+}
 /** The downloaded drawing it holds, if that is what it holds. */
 let downloadedHere: ProjectMeta | null = null;
 /** The same drawing, gone on with: another one, or an older file of it, must not take its place. */
@@ -142,14 +108,21 @@ const goesOn = (meta: unknown) => {
 	return !downloadedHere || (now?.projectId === downloadedHere.projectId && now.version >= downloadedHere.version);
 };
 
-const lastWrite = async (id: string) => (await get<CopyInfo>(INFO + id, store))?.at;
+/** A reload will find it; with no sessionStorage, among the closed ones. */
+function remember(heavy: boolean): void {
+	try {
+		session()?.setItem(heavy ? HEAVY_TAB : TAB, mine);
+		session()?.removeItem(heavy ? TAB : HEAVY_TAB);
+	} catch { /* found all the same */ }
+}
 
 function settle(id: string, found?: { downloaded?: boolean; meta?: unknown }, at?: number): void {
 	mine = id;
 	writtenAt = at;
 	written.clear();
+	forgetBlocks();
+	othersGone = false;
 	downloadedHere = found?.downloaded ? readProjectMeta(found.meta) : null;
-	try { session()?.setItem(TAB, id); } catch { /* a reload will find it among the closed ones */ }
 }
 
 async function newCopy(): Promise<string> {
@@ -157,7 +130,7 @@ async function newCopy(): Promise<string> {
 	await hold(id);
 	return id;
 }
-const settleInNew = async (): Promise<void> => settle(await newCopy());
+const settleInNew = async (): Promise<void> => { settle(await newCopy()); remember(false); };
 
 let claimed: Promise<any> | null = null;
 
@@ -169,12 +142,12 @@ export function claimCopy(): Promise<any> {
 		console.warn('[autosave] could not read the copies:', err);
 		await settleInNew();
 		return null;
-	});
+	}).finally(() => { eraseStrays().catch(() => {}); });
 	return claimed;
 }
 
 async function claim(): Promise<any> {
-	const own = session()?.getItem(TAB);
+	const own = session()?.getItem(HEAVY_TAB) ?? session()?.getItem(TAB);
 	// Not free: a duplicated tab, which starts with a copy of the other's sessionStorage.
 	const free = !!own && await hold(own, PATIENCE_MS);
 	const waiting = byWorth(await allCopies()).map(c => c.id).filter(id => id !== own);
@@ -186,7 +159,9 @@ async function claim(): Promise<any> {
 		if (found) {
 			if (free && id !== own) letGo(own);
 			const at = await adopt(id);
-			settle(at, found, await lastWrite(at));
+			const last = await lastWrite(at);
+			settle(at, found, last.at);
+			remember(last.heavy);
 			void trim();
 			return found;
 		}
@@ -215,7 +190,7 @@ export const leaveCopy = (): Promise<void> => inOrder(async () => letGo(mine));
 export const comeBack = (): Promise<void> => inOrder(async () => {
 	await claimCopy();
 	letGo(mine);
-	if (await hold(mine, PATIENCE_MS) && await lastWrite(mine).catch(() => NaN) === writtenAt) return;
+	if (await hold(mine, PATIENCE_MS) && await lastWrite(mine).then(w => w.at, () => NaN) === writtenAt) return;
 	letGo(mine);
 	await settleInNew();
 });
@@ -224,7 +199,17 @@ async function trim(): Promise<void> {
 	for (const copy of tooMany(await closedCopies())) await eraseClosed(copy);
 }
 
-type Copy = { images?: Record<string, ImageAsset> } & Record<string, unknown>;
+/** Blocks stored ahead by a page that was gone before its record named them, in a copy that has none. */
+async function eraseStrays(): Promise<void> {
+	const keys = await store('readonly', s => promisifyRequest(s.getAllKeys(startingWith(BLOCKS))));
+	for (const id of new Set(keys.map(key => String(key).slice(BLOCKS.length).split('/')[0]))) {
+		await navigator.locks.request(lockName(id), { ifAvailable: true }, async lock => {
+			if (lock && !(await lastWrite(id)).heavy) await store('readwrite', s => { s.delete(startingWith(blockPrefix(id))); return finished(s.transaction); });
+		});
+	}
+}
+
+export type Copy = { shapes: Shape[]; images?: Record<string, ImageAsset> } & Record<string, unknown>;
 
 // One at a time: an older write's clean-up must never delete a picture a newer record points at.
 let queue: Promise<unknown> = Promise.resolve();
@@ -234,6 +219,50 @@ function inOrder<T>(work: () => Promise<T>): Promise<T> {
 	return next;
 }
 
+/** In the copy where this drawing goes. */
+async function place(meta: unknown): Promise<void> {
+	await claimCopy();
+	if (goesOn(meta)) return;
+	letGo(mine);
+	await settleInNew();
+	await trim();
+}
+
+/** How long blocks may be stored for in a row, in ms: what a frame can spare. */
+const SLICE_MS = 6;
+
+/** Before the write, what it would have to store of a heavy drawing, a little each time the page is `idle`. The copy is
+ *  still the one before: nothing names these blocks until `writeCopy`, which does not wait for this and stores what is
+ *  missing. `drawing`: as it is now, or nothing when there is nothing to write. */
+export async function storeAhead(drawing: () => Copy | undefined, idle: () => Promise<unknown>): Promise<void> {
+	const ends: Promise<void>[] = [];
+	for (;;) {
+		await idle();
+		const now = drawing();
+		if (!now) break;
+		await inOrder(() => place(now.meta));
+		const next = missing(now.shapes, [...stored, ...coming]);
+		if (!next.length) break;
+		await store('readwrite', async s => {
+			check(s);
+			const here = stored, start = performance.now();
+			const blocks: Block[] = [];
+			do {
+				const block = newBlock(next[blocks.length]);
+				s.put(block.shapes, block.key);
+				coming.add(block);
+				blocks.push(block);
+			} while (blocks.length < next.length && performance.now() - start < SLICE_MS);
+			s.transaction.commit?.();
+			// Not waited for before the next ones: on a tablet each takes longer to reach the disk than to ask for.
+			ends.push(finished(s.transaction).then(() => { for (const block of blocks) { here.add(block); coming.delete(block); } }));
+			ends.at(-1)!.catch(() => {});
+		});
+	}
+	// What did not arrive is still to be stored.
+	try { await Promise.all(ends); } finally { coming.clear(); }
+}
+
 /** What a save has just taken away, and its copy stays: `only`, this device cannot open the file. */
 type Saved = 'downloaded' | 'only';
 
@@ -241,12 +270,7 @@ type Saved = 'downloaded' | 'only';
  *  tabs, never the latest; if that is not enough it fails, and the copy stays as it was. */
 export function writeCopy(data: Copy, saved?: Saved): Promise<void> {
 	return inOrder(async () => {
-		await claimCopy();
-		if (!goesOn(data.meta)) {
-			letGo(mine);
-			await settleInNew();
-			await trim();
-		}
+		await place(data.meta);
 		for (;;) {
 			try { await write(data, saved); break; } catch (err) {
 				if (!(err instanceof DOMException && err.name === 'QuotaExceededError')) throw err;
@@ -265,23 +289,59 @@ export function writeCopy(data: Copy, saved?: Saved): Promise<void> {
 // Each picture is written once under its own key and the record keeps only their ids: IndexedDB clones the whole
 // record on every put, synchronously, and six 2048 px pictures made that clone 40–70 ms longer on every autosave (measured in
 // Chrome). A picture's id names one set of pixels for good (a new cut is a new id), so it never needs writing again.
-async function write({ images = {}, ...record }: Copy, saved?: Saved): Promise<void> {
+//
+// All in one transaction, blocks included: cut short, the copy is the one before, whole.
+async function write({ images = {}, shapes, ...rest }: Copy, saved?: Saved): Promise<void> {
 	const prefix = picturePrefix(mine);
 	const ids = Object.keys(images);
-	const fresh = ids.filter(id => !written.has(id));
 	const at = Date.now();
-	await store('readwrite', s => {
-		// At once, so the record never points at a picture that is not stored.
-		for (const id of fresh) s.put(images[id], prefix + id);
-		s.put({ ...record, imageIds: ids, downloaded: !!saved }, recordKey(mine));
-		s.put({ id: mine, at, downloaded: saved === 'downloaded' } satisfies CopyInfo, INFO + mine);
-		// Not left for the browser to close when it finds it idle: a page on its way out never gets there, and the last
-		// stroke before a reload or a closed tab was lost.
-		s.transaction.commit?.();
-		return finished(s.transaction);
+	await store('readwrite', async s => {
+		check(s);
+		const here = stored, added: Block[] = [], gone: Block[] = [];
+		const fresh = ids.filter(id => !written.has(id));
+		const done = finished(s.transaction);
+		try {
+			// At once, so the record never points at a picture, or a block, that is not stored.
+			for (const id of fresh) s.put(images[id], prefix + id);
+			const { blocks: parts, last } = forRecord(shapes, here);
+			const blocks = parts.map(part => {
+				if (!Array.isArray(part)) return part;
+				const block = newBlock(part);
+				s.put(block.shapes, block.key);
+				added.push(block);
+				return block;
+			});
+			const named = new Set(blocks);
+			for (const block of here) if (!named.has(block)) gone.push(block);
+			for (const block of gone) { here.delete(block); s.delete(block.key); }
+			if (!othersGone) {
+				const all = blockPrefix(mine);
+				s.delete(IDBKeyRange.bound(all, all + page, false, true));
+				s.delete(IDBKeyRange.bound(`${all}${page}\uffff`, `${all}\uffff`));
+			}
+			const heavy = blocks.length > 0;
+			const record = { ...rest, shapes: last, imageIds: ids, downloaded: !!saved, ...(heavy && { blocks: blocks.map(b => b.key) }) };
+			s.put(record, heavy ? heavyKey(mine) : recordKey(mine));
+			s.put({ id: mine, at, downloaded: saved === 'downloaded' } satisfies CopyInfo, (heavy ? HEAVY_INFO : INFO) + mine);
+			s.delete(heavy ? recordKey(mine) : heavyKey(mine));
+			s.delete((heavy ? INFO : HEAVY_INFO) + mine);
+			remember(heavy);
+			// Not left for the browser to close when it finds it idle: a page on its way out never gets there, and the last
+			// stroke before a reload or a closed tab was lost.
+			s.transaction.commit?.();
+			await done;
+		} catch (err) {
+			// Something that cannot be copied throws here and not in the transaction, which would go on with the half it had.
+			try { s.transaction.abort(); } catch { /* it had failed by itself */ }
+			done.catch(() => {});
+			for (const block of gone) here.add(block);
+			throw err;
+		}
+		for (const block of added) here.add(block);
+		for (const id of fresh) written.add(id);
+		othersGone = true;
 	});
 	writtenAt = at;
-	for (const id of fresh) written.add(id);
 	const keep = new Set(ids.map(id => prefix + id));
 	await store('readwrite', async s => {
 		for (const key of await promisifyRequest(s.getAllKeys(startingWith(prefix)))) {
@@ -297,6 +357,7 @@ export function eraseCopy(meta?: ProjectMeta): Promise<void> {
 	return inOrder(async () => {
 		await claimCopy();
 		if (!goesOn(meta)) return;
+		forgetBlocks();
 		await erase(mine);
 		writtenAt = undefined;
 		written.clear();

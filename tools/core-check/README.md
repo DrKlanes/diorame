@@ -87,6 +87,16 @@ npx vite build --outDir tools/core-check/out/despues   # y la de antes, desde su
 node tools/core-check/compare.mjs
 ```
 
+## `autosave.mjs`, `autosave-kill.mjs`: la copia de seguridad
+
+```powershell
+node tools/core-check/autosave.mjs before=<dir> after=<dir> --scenes cargado --throttle 1,4
+node tools/core-check/autosave.mjs before=<dir> after=<dir> --scenes cargado --browser webkit
+node tools/core-check/autosave-kill.mjs <dir> --browser chromium --times 12
+```
+
+El primero dice cuánto para la página guardar la copia tras el primer trazo, otro trazo y una capa movida, y cuánto tarda ese cambio en estar en el disco. **A solas.** El segundo mata los procesos del navegador mientras escribe y mira qué encuentra el siguiente: el dibujo entero de antes o el de después. Usa perfiles desechables y solo mata los navegadores que abre él. Para WebKit, `npx playwright install webkit`. Informe: `docs/autoguardado-ligero.md`.
+
 ## `profile.mjs`: en qué se va
 
 El perfil de CPU de uno de esos momentos, función a función. Con una construcción sin minificar salen los nombres: `npx vite build --minify false --outDir <dir>`.

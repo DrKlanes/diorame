@@ -116,7 +116,7 @@ export async function contentOf(download: Download): Promise<Buffer> {
 	return readFile(await download.path());
 }
 
-async function prepare(page: Page) {
+export async function prepare(page: Page) {
 	await page.route(/goatcounter|gc\.zgo|welcome-videos/, route => route.abort());
 	await page.addInitScript(() => {
 		localStorage.setItem('diorame-language', 'es');
