@@ -119,11 +119,14 @@ node tools/core-check/compare.mjs
 Desde `taller\efectos-ipad`. Abre una ventana del motor de Safari con las dos versiones. Con el botón Mover la pieza da vueltas; con Parar se
 queda quieta. En reposo, cambiar entre Antes y Después no mueve ni un píxel. Las dos versiones están en `tools/core-check/out/` (fuera de git).
 
-## Por probar en el iPad [POR CONFIRMAR]
+## En el iPad
 
-Todo lo de arriba es el motor de Safari en Windows, sin GPU: sirve para comparar antes y después, no para saber a cuántos fotogramas irá el iPad.
+[VERIFICADO por Moisés, 25 dic 2026, con la página de comparar en su iPad]: «Va fluido». Sin cifras apuntadas: las de arriba son del motor de Safari en
+Windows, sin GPU, y sirven para comparar antes y después, no para saber a cuántos fotogramas va el iPad.
 
-1. **Fluidez** en Plana, moviendo la pieza con Resplandor, con DoF y con los dos, en un dibujo tuyo de muchas capas.
+Queda por mirar [POR CONFIRMAR]:
+
+1. **Un dibujo tuyo de muchas capas,** en la app entera: la página usa el de ejemplo y los de prueba.
 2. **Al parar,** si el fundido se nota o si algo salta.
 3. **Travelling y Grúa** con DoF: si se ve algún escalón cuando cambia el desenfoque.
 4. **Los bordes del lienzo,** con una capa muy desenfocada que se sale.
@@ -134,3 +137,6 @@ Para abrir la misma página en el iPad, con la misma wifi (el cortafuegos de Win
 ```powershell
 node tools/core-check/compare.mjs --wifi
 ```
+
+Por la wifi la página no es https, y ahí Safari no ofrece `crypto.randomUUID`: la app no arranca. `compare/child.js` lo suple solo en esa página; la web
+publicada va por https y no le afecta. Vale para cualquier prueba en el iPad contra un servidor local.

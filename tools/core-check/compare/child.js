@@ -4,6 +4,8 @@
 	set('diorame-language', 'es'); set('diorame-onboarding-seen', 'true'); set('diorame-tour-seen', 'true');
 	// Chrome blurs by itself: here it does it as Safari.
 	set('diorame-force-blur-compat', 'true');
+	// Over the network the page is not https, and there browsers leave this one out: the app asks for it as it starts.
+	crypto.randomUUID ??= () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
 	const say = (what, value) => parent.postMessage({ what, value }, '*');
 	const core = () => window.__core, act = (...a) => core().do(...a.map(([type, payload]) => ({ type, payload })));
 	const CAMERA = 'SET_CINEMATIC_TYPE', SPEED = 'SET_CINEMATIC_SPEED';

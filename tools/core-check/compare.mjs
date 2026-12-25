@@ -38,7 +38,7 @@ const ofBuild = dir => path => path === '/__compare/child.js' ? [page, '/child.j
 
 await Promise.all([site(PORT, path => [page, path === '/' ? '/index.html' : path]), ...builds.map((dir, i) => site(PORT + 1 + i, ofBuild(dir)))]);
 console.log(`Antes y después: http://localhost:${PORT}/`);
-if (wifi) for (const a of Object.values(networkInterfaces()).flat()) if (a.family === 'IPv4' && !a.internal) console.log(`En el iPad, con la misma wifi: http://${a.address}:${PORT}/`);
+if (wifi) for (const a of Object.values(networkInterfaces()).flat()) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) console.log(`En el iPad, con la misma wifi: http://${a.address}:${PORT}/`);
 if (!process.argv.includes('--no-window') && !wifi) {
 	const browser = await webkit.launch({ headless: false }), context = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'es-ES' }), tab = await context.newPage();
 	await tab.goto(`http://localhost:${PORT}/`);
