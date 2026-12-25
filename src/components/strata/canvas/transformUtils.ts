@@ -5,15 +5,18 @@ import { textMatrix } from '../../../utils/textTransform';
 import { paintedBox } from '../../../utils/paintedBox';
 import { paintShapeRun } from './renderShapeRun';
 import { renderImageShape } from './renderImageShape';
+import { fluidDot } from '../../../utils/brushTap';
 
 // Bounds of the non-eraser geometry plus padding for line thickness and effects; null when there is none.
-const roughInkBounds = (shapes: Shape[], padding = 100) => {
+export const roughInkBounds = (shapes: Shape[], padding = 100) => {
 	let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
 	shapes.forEach(s => {
 		if (s.isEraser) return; // Skip erasers for rough bounds
 		// A text shape's points is a lone anchor: its extent is the measured ink, mapped by its matrix.
-		const extent = s.type === 'text' && s.text && s.points.length > 0
+		const dot = fluidDot(s);
+		const extent = dot ? [{ x: dot.x - dot.r, y: dot.y - dot.r }, { x: dot.x + dot.r, y: dot.y + dot.r }]
+			: s.type === 'text' && s.text && s.points.length > 0
 			? [...s.points, ...boxCorners(measureTextBlock(s).ink, s.points[0], textMatrix(s))]
 			: s.points;
 		extent.forEach(p => {
@@ -79,9 +82,13 @@ const paintBoundsShape = (tempCtx: CanvasRenderingContext2D, s: Shape, ox: numbe
 		}
 
 		tempCtx.beginPath();
-		tempCtx.moveTo(localPoints[0].x, localPoints[0].y);
-		for (let i = 1; i < localPoints.length; i++) {
-			tempCtx.lineTo(localPoints[i].x, localPoints[i].y);
+		const dot = fluidDot(s);
+		if (dot) tempCtx.arc((dot.x - ox) * k, (dot.y - oy) * k, dot.r * k, 0, Math.PI * 2);
+		else {
+			tempCtx.moveTo(localPoints[0].x, localPoints[0].y);
+			for (let i = 1; i < localPoints.length; i++) {
+				tempCtx.lineTo(localPoints[i].x, localPoints[i].y);
+			}
 		}
 		tempCtx.closePath();
 		tempCtx.fill();

@@ -3,6 +3,7 @@
 // handler still decides WHEN (pointerup, after the touch micro-stroke filter) and dispatches.
 // Pinned by tests/commitStroke.test.ts.
 import { generateStrokeForMode } from '../../../utils/strokeGenerators';
+import { brushOutline } from '../../../utils/smallStroke';
 import type { AppState, Point, Shape } from '../../../types/strataTypes';
 
 export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>;
@@ -53,7 +54,7 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		}
 		originalPoints = [...finalPoints];
 		const thicknessVal = state.currentBrushThickness;
-		finalPoints = generateStrokeForMode(state.brushMode, finalPoints, thicknessVal);
+		finalPoints = brushOutline(state.brushMode, finalPoints, thicknessVal);
 	} else if (finalPoints.length < 3) {
 		const offset = 1.5 / (state.drawingZoom || 1);
 		const last = finalPoints[finalPoints.length - 1];
@@ -94,7 +95,7 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		if (isBrushTool) {
 			const mirroredOriginals = originalPoints.map(p => ({ ...p, x: -p.x }));
 			const thicknessVal = state.currentBrushThickness;
-			const mirroredFinals = generateStrokeForMode(state.brushMode, mirroredOriginals, thicknessVal);
+			const mirroredFinals = brushOutline(state.brushMode, mirroredOriginals, thicknessVal);
 			shapeMirrored = {
 				id: crypto.randomUUID(),
 				points: mirroredFinals,

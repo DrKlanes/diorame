@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>El toque de pincel en Fluido: antes y después</title>
+	<style>
+		body { font: 15px/1.5 system-ui, sans-serif; margin: 24px; background: #f4f1ea; color: #1b1b1b; }
+		h1 { font-size: 22px; margin: 0 0 4px; }
+		p { max-width: 70ch; }
+		#pair { display: flex; flex-wrap: wrap; gap: 20px; }
+		figure { margin: 0; flex: 1 1 420px; min-width: 0; }
+		canvas { width: 100%; border: 1px solid #d8d2c4; background: #fff; }
+		figcaption { margin-bottom: 6px; font-weight: 600; }
+		#answer { font-size: 17px; }
+	</style>
+</head>
+<body>
+	<h1>El toque de pincel en Fluido: antes y después</h1>
+	<p>Un toque suelto con Fluido se guarda en el dibujo, pero Chrome y Edge no lo pintan. Con el arreglo se pinta como un punto del grosor de la línea. Lo mismo le pasa a un trazo de Fluido que acaba justo donde empezó. Aquí se ve qué aparecería en un dibujo ya hecho. El archivo solo se lee: no se cambia ni sale de este equipo.</p>
+	<p><label>Un dibujo tuyo (.dior): <input id="file" type="file" accept=".dior,.json" /></label></p>
+	<p id="answer" role="status">Dibujo de prueba…</p>
+	<label><input id="rings" type="checkbox" checked /> Rodear lo que aparece</label>
+	<div id="pair">
+		<figure><figcaption>Hoy</figcaption><canvas id="before"></canvas></figure>
+		<figure><figcaption>Con el arreglo</figcaption><canvas id="after"></canvas></figure>
+	</div>
+	<script type="module" src="./main.ts"></script>
+</body>
+</html>

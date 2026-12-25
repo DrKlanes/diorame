@@ -2,6 +2,7 @@
 // instead of masks, so Illustrator's Outline view and Pathfinder see exactly what Canvas draws.
 // paper.js is loaded lazily — only an SVG export pays for it.
 import type paper from 'paper/dist/paper-core';
+import { fluidDot } from '../../../utils/brushTap';
 import type { Point, Shape } from '../../../types/strataTypes';
 import { outlinePathData } from './holePaths';
 import { textOutline, textAsRuns, runBounds, type TextEngine, type TextRun } from './svgText';
@@ -138,11 +139,9 @@ const shapeItem = (P: Paper, s: Shape, ox: number, oy: number): paper.PathItem |
 	const shift = (p: Point) => ({ x: p.x + ox, y: p.y + oy });
 	const o = s.originalPoints;
 	const r = (s.brushThickness || 20) / 2;
-	// Tapered tap: zero-area polygon, painted as a full-thickness dot (`isTap`, renderPathShape.ts)
-	if (!s.isEraser && s.brushMode === 'tapered' && o != null && o.length >= 2
-		&& Math.hypot(o[0].x - o[o.length - 1].x, o[0].y - o[o.length - 1].y) < 0.15) {
-		return new P.Path.Circle({ center: [o[0].x + ox, o[0].y + oy], radius: r, insert: false });
-	}
+	// Tapered tap: zero-area polygon, painted as a full-thickness dot (`fluidDot`, utils/brushTap.ts)
+	const dot = fluidDot(s);
+	if (dot) return new P.Path.Circle({ center: [dot.x + ox, dot.y + oy], radius: dot.r, insert: false });
 	// Uniform brush: round-capped stroke of the ORIGINAL spine (renderPathShape)
 	if (!s.isEraser && s.brushMode === 'uniform' && o != null && o.length > 0) {
 		return roundStrokeItem(P, o.map(shift), r);

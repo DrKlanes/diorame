@@ -1,5 +1,6 @@
 // What a frame is rendered from (RenderContext) and what renderFrame works out once for all its layers (PerFrameComputed).
 import React from 'react';
+import type { MovingPictures } from './movingPictures';
 import type { AppState, Shape, Point, Waypoint } from '../../../types/strataTypes';
 import type { Particle } from './renderParticles';
 import type { GizmoHandles } from './drawGizmo';
@@ -95,6 +96,8 @@ export type DrawnFrameOptics = {
  * frames.
  */
 export type RenderContext = {
+	/** The live CINEMA view while its camera moves (movingPictures.ts). Absent: the strokes. */
+	movingPictures?: MovingPictures;
 	// AppState snapshot + transient ref snapshots (read-only inputs)
 	state: AppState;
 	isDrawing: boolean;

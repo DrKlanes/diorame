@@ -3,6 +3,7 @@ import { exportAsPNG, exportAsMP4 } from '../components/strata/canvas/exportHand
 import { exportAsTimelapse, exportAsCinemaVideo, exportAsSVG, renderAnimationFrames, exportAsPNGSequence, exportAsGIF } from '../components/strata/canvas/exportLazy';
 import type { FrameRefs } from '../components/strata/canvas/frameRefs';
 import { whenGrungeReady } from '../components/strata/canvas/grungeTexture';
+import { liveCanvas } from '../components/strata/canvas/movingPictures';
 import { registerOrbitTakeSource } from '../components/strata/canvas/orbitTake';
 import { registerThumbnailSource } from '../components/strata/canvas/projectThumbnail';
 import { createParticles, type Particle } from '../components/strata/canvas/renderParticles';
@@ -79,6 +80,7 @@ export function useCanvasExports({ canvasRef, containerRef, state, stateRef, dis
 				// «Tinta viva»: the re-render shows the ink of the instant on screen. Off, the clock stays at 0 as it always was.
 				seconds: state.postProcessingEnabled.livingInk ? frame.accumulatedHandheldTimeRef.current : 0,
 			};
+			liveCanvas.withStrokes();
 			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
 		};
 		if (state.exportRequest === 'timelapse') {

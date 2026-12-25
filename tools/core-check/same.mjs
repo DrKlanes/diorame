@@ -5,7 +5,11 @@
 //   node tools/core-check/same.mjs before=<dir> --save ref.json       plays everything once and writes down what it saw
 //   node tools/core-check/same.mjs after=<dir> --against ref.json     plays the new build and compares
 //   node tools/core-check/same.mjs before=<dir> after=<dir>           both, side by side
-//   [--only draw,cinema,gestures,exports] [--match <text>] [--jobs 8] [--all]
+//   [--only draw,cinema,gestures,exports] [--match <text>] [--jobs 8] [--all] [--strokes] [--no-dots]
+//
+// `--no-dots`: the drawings without the taps of Fluido, which before utils/brushTap.ts were kept and not painted.
+//
+// While Cine's camera moves the live view is pictures of the layers (canvas/movingPictures.ts): `--strokes` compares the strokes.
 //
 // The same build against its own reference must come out identical: that is the control.
 // Without GPU: the accelerated raster is not repeatable from one page to the next.
@@ -22,7 +26,11 @@ const versions = versionsFrom(process.argv);
 const only = arg('--only', 'draw,cinema,gestures,exports').split(','), match = arg('--match', '');
 const against = arg('--against') ? JSON.parse(readFileSync(arg('--against'), 'utf8')) : null, saved = {};
 const START = new Date('2026-01-01T10:00:00Z').getTime();
-const drawing = name => JSON.parse(readFileSync(join(here, 'out', `${name}.dior`), 'utf8'));
+const isDot = ({ brushMode, isEraser, originalPoints: o }) => brushMode === 'tapered' && !isEraser && o?.length >= 2 && Math.hypot(o[0].x - o.at(-1).x, o[0].y - o.at(-1).y) < 0.15;
+const drawing = name => {
+	const d = JSON.parse(readFileSync(join(here, 'out', `${name}.dior`), 'utf8'));
+	return process.argv.includes('--no-dots') ? { ...d, shapes: d.shapes.filter(s => !isDot(s)) } : d;
+};
 if (!existsSync(join(here, 'out', 'nucleo-todo.dior'))) { console.error('first: node tools/core-check/generate.mjs'); process.exit(2); }
 
 const browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] });
@@ -53,7 +61,7 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 	});
 	await page.addInitScript({ path: join(here, 'page.js') });
 	await page.addInitScript({ path: join(here, 'catch.js') });
-	await page.goto(url, { waitUntil: 'load' });
+	await page.goto(`${url}${process.argv.includes('--strokes') ? '?pictures=0' : ''}`, { waitUntil: 'load' });
 	await page.waitForSelector('[data-drawing-canvas]');
 	await page.waitForTimeout(300);
 	if (held) await page.clock.pauseAt(START + 600_000);
@@ -167,6 +175,15 @@ job('exports', 'animation', { held: false }, async app => {
 	await app.act(A('SET_MODE', 'cinematic'), A('SET_CINEMATIC_TYPE', 'flat'), ...FX('livingInk', 'wiggle', 'grain'));
 	await app.page.waitForTimeout(500);
 	await exported(app, 'GIF, Cine with effects', request(app, 'gif'), { frames: 'reads' });
+});
+// The PNG at screen resolution copies the live canvas: what it held at that instant, whatever it was painted with (canvas/movingPictures.ts).
+job('exports', 'Cine on the move', {}, async app => {
+	for (const camera of ['arc', 'zoom', 'storytelling']) {
+		await app.act(A('SET_MODE', 'cinematic'), A('SET_CINEMATIC_TYPE', camera));
+		await app.tick(500);
+		await exported(app, `PNG, ${camera}`, request(app, 'png'));
+		await app.tick(100);
+	}
 });
 for (const [name, actions] of Object.entries({
 	'Arco': [A('SET_CINEMATIC_TYPE', 'arc')],

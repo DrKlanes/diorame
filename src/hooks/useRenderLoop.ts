@@ -2,8 +2,9 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react'
 import { toast } from 'sonner';
 import type { FrameRefs } from '../components/strata/canvas/frameRefs';
 import { advanceCinema } from '../components/strata/canvas/cinemaTick';
-import { createGateBackdrop } from '../components/strata/canvas/gateBackdrop';
+import { createGateBackdrop, snapshotOf, type Snapshot } from '../components/strata/canvas/gateBackdrop';
 import { createIdleGuard, renderStats } from '../components/strata/canvas/idleGuard';
+import { liveCanvas, MovingPictures } from '../components/strata/canvas/movingPictures';
 import type { RenderContext } from '../components/strata/canvas/renderContext';
 import { renderFrame } from '../components/strata/canvas/renderPipeline';
 import type { Particle } from '../components/strata/canvas/renderParticles';
@@ -45,6 +46,9 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 
 		const idle = createIdleGuard();
 		const backdrop = createGateBackdrop();
+		const pictures = new MovingPictures();
+		// What the frame on screen was painted from, when it is made of pictures; null when it is made of strokes.
+		let soft: Snapshot | null = null;
 
 		let contextLossCount = 0;
 		const handleContextLost = (e: Event) => {
@@ -58,6 +62,7 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 		};
 		const handleContextRestored = () => {
 			idle.markDirty();
+			pictures.release();
 			console.warn(`[Diorame] Canvas 2D context restored at ${new Date().toISOString()}`);
 			toast.success(tRef.current('toast.canvas.restoredTitle'), {
 				duration: 2000,
@@ -87,12 +92,24 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 			getActiveZ,
 		});
 
+		liveCanvas.withStrokes = () => {
+			if (!soft) return;
+			const rc = { ...buildRenderContext(), ...soft };
+			// Super Riso prints the frame before (REFERENCE.md §14): the first pass gives it the strokes, the second one shows them.
+			for (let pass = rc.state.postProcessingEnabled.superRiso ? 2 : 1; pass > 0; pass--) renderFrame(ctx, { ...rc, ...snapshotOf(rc) });
+			soft = null;
+		};
+
 		let animationFrameId: number;
 		const render = () => {
 			try {
 				const rc = buildRenderContext();
 				const tick = idle.tick(rc);
-				if (tick === 'paint') {
+				const moves = pictures.follow(rc, tick === 'rest');
+				// A view that has just stopped is painted once more, in strokes.
+				if (tick === 'paint' || (tick === 'advance' && soft)) {
+					if (moves) rc.movingPictures = pictures;
+					soft = moves ? snapshotOf(rc) : null;
 					renderStats.count++;
 					const snap = backdrop.before(rc);
 					renderFrame(ctx, rc);
@@ -110,6 +127,8 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 			cancelAnimationFrame(animationFrameId);
 			idle.dispose();
 			backdrop.release();
+			pictures.stop();
+			liveCanvas.withStrokes = () => {};
 			canvas.removeEventListener('contextlost', handleContextLost);
 			canvas.removeEventListener('contextrestored', handleContextRestored);
 		};

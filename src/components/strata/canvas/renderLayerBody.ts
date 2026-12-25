@@ -250,9 +250,18 @@ export function renderLayer(
 		: null;
 	const isMovePreview = isMoving && !currentState.moveAllLayers;
 	const activeLayerZ = currentState.currentLayerIndex * -BASE_DEPTH_STEP;
+	// While CINEMA's camera moves, the layer's picture (movingPictures.ts), if nothing in it moves by itself. Over particles, only
+	// what is laid on top of them; a gradient follows the screen, not the layer, so a view that turns paints it again. What is
+	// outside the Formato gate (gateBackdrop.ts) has pictures of its own.
+	const isPicture = rc.movingPictures && isCinematic && project.isStraight && project.opacity >= 1 && !isPixelArt && !wiggleOn && !ink
+		&& !(hasContent && shapes.some(s => s.isEraser || s.isDrawInside || s.isDrawBehind))
+		&& !(currentState.layerRenderModes?.[layerIndex] === 'grad' && !isLocked3D && Math.abs(camRot) > 0.05);
+	const moved = isPicture ? rc.movingPictures!.draw(layerCtx, rc.skipCinematicOverlays ? z + 1 : z, currentState, shapes, project, w, h) : null;
 	if (base?.ready) {
 		base.drawTo(layerCtx);
 		hasContent = base.inked;
+	} else if (moved !== null) {
+		if (moved) hasContent = true;
 	} else paintShapeRun(layerCtx, shapes, (layerCtx, shape) => {
 		if (shape.points.length === 0) return;
 		let wiggleX = 0, wiggleY = 0;
@@ -316,6 +325,7 @@ export function renderLayer(
 				palette: currentState.palette,
 				currentColorIndex: currentState.currentColorIndex,
 				currentBrushThickness: currentState.currentBrushThickness,
+				brushMode: currentState.brushMode,
 				isDrawBehind: currentState.isDrawBehind,
 				isDrawInside: currentState.isDrawInside,
 				isSymmetryEnabled: currentState.isSymmetryEnabled,

@@ -1,6 +1,7 @@
 import type { Shape } from '../../../types/strataTypes';
 import { measureTextBlock } from '../../../utils/textMetrics';
 import { textMatrix } from '../../../utils/textTransform';
+import { fluidDot } from '../../../utils/brushTap';
 
 /**
  * Which layer holds content under a screen point, and where in the world that is.
@@ -85,8 +86,11 @@ const isPointInTextBox = (px: number, py: number, shape: Shape): boolean => {
 };
 
 /** True when this shape puts visible content under the point. */
-const shapeCoversPoint = (px: number, py: number, shape: Shape): boolean =>
-	shape.type === 'text' ? isPointInTextBox(px, py, shape) : isPointInPolygon(px, py, shape.points);
+const shapeCoversPoint = (px: number, py: number, shape: Shape): boolean => {
+	const dot = fluidDot(shape);
+	if (dot) return Math.hypot(px - dot.x, py - dot.y) <= dot.r;
+	return shape.type === 'text' ? isPointInTextBox(px, py, shape) : isPointInPolygon(px, py, shape.points);
+};
 
 /**
  * Finds the frontmost layer with content under the pointer.

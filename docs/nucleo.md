@@ -14,8 +14,8 @@ v3.41.1. Rama `nucleo`.
 | 5 · La v3.41.0 dentro y las exportaciones fuera de `StrataCanvas.tsx` | hecha |
 | 6 · Auditoría independiente, también en el motor de Safari | hecha («Auditoría», más abajo) |
 
-**Paso siguiente:** nada pendiente en esta rama, que se publica primero y sola. Lo que cambia algo a la vista va en `nucleo-mejoras`,
-que sale de aquí. Queda la ronda de iPad y Pencil (al final).
+**Estado:** publicada en la v3.42.0. Moisés pasó la ronda de iPad y Pencil el 25 dic 2026: «funciona genial». Lo que cambia algo a la vista va en la
+v3.43.0 (rama `nucleo-mejoras`).
 
 ## Cómo se comprueba cada paso
 
@@ -152,6 +152,19 @@ Otra cuenta, sin haber escrito el código, contra la v3.41.1. No encontró ning�
 - **Trampa del instrumento:** con el lienzo por GPU, WebKitGTK no repite sus propios píxeles de una vez a otra (397 instantes distintos comparando las
   dos versiones, y dos pasadas de la misma tampoco coinciden). Con `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1` y `WEBKIT_SKIA_CPU_PAINTING_THREADS=0`, sí.
 
+### La de `nucleo-mejoras`
+
+La misma, una vez, sobre `e16ed20f` y contra la v3.41.0.
+
+- **Vistas, gestos y exportaciones:** 1 852 de 1 858 momentos idénticos, con las 11 exportaciones, en un dibujo sin toques de Fluido y con los
+  trazos pintados en Cine (`same.mjs --no-dots --strokes`). Los seis distintos son el arranque de un trazo de Fluido bajo el lápiz (dos) y un
+  toque que ahora se ve (cuatro). Con las imágenes de Cine puestas, las exportaciones y el PNG con la cámara en marcha, a 0 px.
+- 2 203 pruebas, las 133 de uso, `typecheck`, `lint` y `build`: en verde. Archivo principal: 722 451 bytes.
+- Los arneses de arriba: `pass: true`. Huellas: las mismas, salvo un caso de `pixcheck2`, la escena de ejemplo en pixel art: aparecen los puntos
+  que antes no se veían (1 832 píxeles, cada uno su celda entera).
+- `text-check`, el mismo resultado. En `svg-diff`, los tres casos de toques (T8, T8b y T8c) pasan de diferir entre pantalla y SVG a coincidir.
+- **Sin probar:** iPad, Pencil de verdad, Safari y Firefox.
+
 ## Descartado
 
 Medido y sin ganancia, o con un precio que no toca pagar aquí:
@@ -177,8 +190,20 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 ## Dudas, ya decididas (Moisés, 25 dic 2026)
 
 - **Pixel art con líneas Uniforme.** Una línea tan corta que cabe en una sola celda no deja trazo propio, y el lienzo repite
-  encima el de la línea anterior con el color de esta. Es un fallo de antes; aquí sigue igual porque arreglarlo cambia
-  píxeles. Se arregla en `nucleo-mejoras`: pinta su celda.
+  encima el de la línea anterior con el color de esta. Es un fallo de antes; en `nucleo` sigue igual porque arreglarlo cambia
+  píxeles. **Arreglado en `nucleo-mejoras`** (`renderPathShape.ts`): pinta su celda con su color o, si la línea es más ancha que
+  celda y media, un punto de su grosor. Lo mismo hace el toque, que con líneas más finas que la celda tampoco se veía. Medido con
+  celdas de 2, 3, 4, 5 y 8 px y líneas de 2, 6, 12 y 25 px, por la GPU y sin ella (`tools/core-check/cells.mjs`): antes, ninguna
+  dejaba nada con celdas de 3 o más; ahora se ven todas y la línea larga de al lado conserva su color. En una capa con degradado
+  lleva el color plano. **En dibujos ya hechos, con pixel art aparecen los puntos que no se veían:** en la escena de ejemplo, las chispas y
+  las motas del humo.
+
+  **Lo mismo pasaba con los trazos que se rellenan (Fluido, Tinta y Blob) cuando son más finos que la celda** [VERIFICADO, auditoría]: al llevar el
+  contorno a la rejilla quedaba sin superficie y no se pintaba nada, tampoco un trazo recto largo. Una línea de 30 px y 1 de alto: 0 celdas con celda de
+  4, 5 u 8; ahora 8, 6 y 3. Llena su celda, su fila o su columna (`ScreenRun.snapOutline`). Un trazo fino en diagonal sí se veía y sigue igual.
+  Queda a medias el que solo cae a ratos en la línea de la rejilla: sale a trozos, como antes (`docs/ux-debt.md`).
+
+  ![Pixel art en la escena de ejemplo, antes y después](media/pixel-art-uniforme/antes-y-despues.png)
 - **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del
   fotograma anterior, así que se quedan donde están y solo se balancean (`cinematicCamera.ts`). Comprobado en el código; es así en la
   versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos. Irá aparte: `docs/ux-debt.md`.

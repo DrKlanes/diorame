@@ -29,7 +29,7 @@ Sin GPU y con el reloj parado (`page.clock`): el mismo guion da la misma imagen.
 | `draw` | 20 estados de Dibujar: zoom, giro de paleta, modo oscuro, capas ocultas, Mover, guías, marco, papel cebolla |
 | `cinema` | los presets, las vistas, cada efecto solo y varios juntos, Super Riso, Wiggle, Tinta viva y Distorsión también en Plana, la animación |
 | `gestures` | 12 gestos enteros, evento a evento: ratón en cada modo de línea, Blob y sus acabados, Pencil con presión, dedo y borrador, pellizco, dos dedos en mitad de un trazo, cancelación, deshacer y rehacer, Mover, rueda y barra espaciadora, texto, cámara de Cine a mano. Tras cada evento: el lienzo, el cursor y el estado (herramienta, capa, formas, historial, zoom, pan, trazo en curso) |
-| `exports` | PNG de pantalla, PNG de alta calidad, SVG, PNG a oscuras y con zoom, secuencia PNG, GIF (Dibujar y Cine), tres vídeos de Cine fotograma a fotograma y el timelapse |
+| `exports` | PNG de pantalla, PNG de alta calidad, SVG, PNG a oscuras y con zoom, secuencia PNG, GIF (Dibujar y Cine), tres vídeos de Cine fotograma a fotograma, el timelapse y el PNG de Cine con la cámara en marcha |
 
 `--only draw,gestures` · `--match "Pencil"` · `--jobs 6` · `--all` (enseña también lo que coincide). Con dos versiones en la línea las alterna; con `--against` toca solo la nueva.
 
@@ -51,6 +51,18 @@ Con la GPU del equipo, reloj de verdad y entrada de verdad (eventos del navegado
 
 `--scenes pequeno,mediano,cargado` · `--throttle 1,4` (frena la CPU 4 veces) · `--rounds` · `--what "stroke,pan,arc,arc, effects"` · `--json`. **A solas**: con otra prueba corriendo no vale.
 
+## `pictures.mjs`: Cine con imágenes de las capas y sin ellas
+
+Mientras la cámara se mueve, el lienzo en vivo son imágenes de las capas (`docs/cine-imagenes.md`), así que `same.mjs` ve distintas las vistas de Cine en marcha. Con `--strokes` compara los trazos, que tienen que salir a 0 px. Este otro mide lo demás en una misma página, alternando: milisegundos, fotogramas por segundo, memoria, y cuánto cambia la imagen en el instante de parar.
+
+```powershell
+node tools/core-check/pictures.mjs <dir> --scene cargado --cameras arc,zoom --rounds 2
+```
+
+En un dibujo con toques de Fluido, las versiones anteriores a `utils/brushTap.ts` los guardaban sin pintarlos: `same.mjs --no-dots` compara sin ellos.
+
+`--throttle 4` · `--effects` · `--format` (con marco) · `--shots <carpeta>`. **A solas.**
+
 ## `profile.mjs`: en qué se va
 
 El perfil de CPU de uno de esos momentos, función a función. Con una construcción sin minificar salen los nombres: `npx vite build --minify false --outDir <dir>`.
@@ -60,3 +72,21 @@ node tools/core-check/profile.mjs <dir> --scene mediano --what "arc, effects" --
 ```
 
 `moments.mjs` es lo que comparten los dos: los momentos, cómo se abre un dibujo y cómo se hace cada gesto.
+
+## `small.mjs`: un trazo pequeño, antes y después de soltar
+
+Dibuja diez gestos cortos con el ratón del navegador, en tres grosores y con simetría, y cuenta la tinta que se ve justo antes de soltar y la que queda.
+`--mode uniform` o `ink` cambia de modo; `--shot <dir>` guarda las capturas.
+
+```
+node tools/core-check/small.mjs before=<dir> after=<dir>
+```
+
+## `cells.mjs`: líneas de Uniforme que caben en una celda de pixel art, y trazos rellenos más finos que ella
+
+Pone una línea larga, una que cabe en una celda, un toque, una de dos celdas, un contorno que cabe en una y otro largo de 1 px de alto, con cinco tamaños de celda y cuatro grosores, y dice cuántas
+celdas pinta cada una y de qué color. `--query pixelgl=0` mide el camino sin GPU.
+
+```
+node tools/core-check/cells.mjs before=<dir> after=<dir>
+```

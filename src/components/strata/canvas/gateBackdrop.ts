@@ -26,7 +26,20 @@ const EVERY = Math.round(num('gateevery', 1, 1, 8));
 /** How much of the stage colour veils the scene outside the gate (1 = a solid stage; 1 also without backdrop). */
 export const GATE_VEIL = ENABLED ? num('gateveil', 0.8, 0, 1) : 1;
 
-type Snapshot = Pick<RenderContext, 'cameraRef' | 'lastShakeRef' | 'storyFocusRef' | 'orbitRef' | 'accumulatedTimeRef' | 'accumulatedHandheldTimeRef' | 'lastTimeRef' | 'wiggleFrameRef'>;
+export type Snapshot = Pick<RenderContext, 'cameraRef' | 'lastShakeRef' | 'storyFocusRef' | 'orbitRef' | 'accumulatedTimeRef' | 'accumulatedHandheldTimeRef' | 'lastTimeRef' | 'wiggleFrameRef'>;
+const copy = <T,>(v: T): { current: T } => ({ current: (v && typeof v === 'object' ? { ...v } : v) as T });
+
+/** What the last frame painted was painted from: the live render's camera tick, at its end, moves these on to the next one. */
+export const snapshotOf = (rc: RenderContext): Snapshot => ({
+	cameraRef: copy(rc.cameraRef.current),
+	lastShakeRef: copy(rc.lastShakeRef.current),
+	storyFocusRef: copy(rc.storyFocusRef.current),
+	orbitRef: copy(rc.orbitRef.current),
+	accumulatedTimeRef: copy(rc.accumulatedTimeRef.current),
+	accumulatedHandheldTimeRef: copy(rc.accumulatedHandheldTimeRef.current),
+	lastTimeRef: copy(rc.lastTimeRef.current),
+	wiggleFrameRef: copy(rc.wiggleFrameRef.current),
+});
 
 export type GateBackdrop = {
 	/** Call right before the live renderFrame: the frame's refs as that render will read them, null without a gate, or
@@ -48,19 +61,8 @@ export function createGateBackdrop(): GateBackdrop {
 	let cleared: HTMLCanvasElement | null = null;
 	let frame = 0;
 
-	const copy = <T,>(v: T): { current: T } => ({ current: (v && typeof v === 'object' ? { ...v } : v) as T });
-
 	return {
-		before: (rc) => (!(ENABLED && formatGateApplies(rc.state)) ? null : (frame++ % EVERY !== 0) ? 'keep' : {
-			cameraRef: copy(rc.cameraRef.current),
-			lastShakeRef: copy(rc.lastShakeRef.current),
-			storyFocusRef: copy(rc.storyFocusRef.current),
-			orbitRef: copy(rc.orbitRef.current),
-			accumulatedTimeRef: copy(rc.accumulatedTimeRef.current),
-			accumulatedHandheldTimeRef: copy(rc.accumulatedHandheldTimeRef.current),
-			lastTimeRef: copy(rc.lastTimeRef.current),
-			wiggleFrameRef: copy(rc.wiggleFrameRef.current),
-		}),
+		before: (rc) => (!(ENABLED && formatGateApplies(rc.state)) ? null : (frame++ % EVERY !== 0) ? 'keep' : snapshotOf(rc)),
 
 		after: (rc, snap, canvas, w, h) => {
 			if (!canvas || snap === 'keep') return;
