@@ -1,4 +1,5 @@
 import type { GizmoHandles } from './drawGizmo';
+import type { TransformRefState } from './renderContext';
 
 /**
  * Pure interaction logic for the Move tool's transform gizmo.
@@ -41,6 +42,7 @@ export const hitTestGizmo = (
 	pointerX: number,
 	pointerY: number,
 	handles: GizmoHandles | null,
+	radius = HIT_RADIUS,
 ): TransformMode => {
 	let mode: TransformMode = 'move';
 	if (handles) {
@@ -50,7 +52,7 @@ export const hitTestGizmo = (
 			// Mid-side handles (squash & stretch). Optional in the type, but drawGizmo always sets them.
 			['scale_t', handles.mt], ['scale_b', handles.mb], ['scale_l', handles.ml], ['scale_r', handles.mr],
 		];
-		let best = HIT_RADIUS;
+		let best = radius;
 		for (const [m, p] of candidates) {
 			if (!p) continue;
 			const d = Math.hypot(p.x - pointerX, p.y - pointerY);
@@ -217,8 +219,23 @@ export const isDragEngaged = (
 	pointerX: number,
 	pointerY: number,
 	alreadyEngaged: boolean,
+	deadZone = DRAG_DEAD_ZONE_PX,
 ): boolean =>
-	alreadyEngaged || Math.hypot(pointerX - startP.x, pointerY - startP.y) >= DRAG_DEAD_ZONE_PX;
+	alreadyEngaged || Math.hypot(pointerX - startP.x, pointerY - startP.y) >= deadZone;
+
+/** A drag of `box` that begins at `startP` (canvas px), before it has moved. */
+export const startTransformAt = (
+	box: NonNullable<TransformRefState['layerBB']>,
+	mode: TransformMode,
+	startP: { x: number; y: number },
+): TransformRefState => ({
+	isActive: true, mode, startP,
+	startTransform: { x: 0, y: 0, scale: 1, rotation: 0 },
+	centerX: box.cx, centerY: box.cy,
+	layerBB: box,
+	currentTransform: { x: 0, y: 0, scale: 1, rotation: 0 },
+	engaged: false,
+});
 
 /**
  * True when the transform departs enough from identity to be worth committing
@@ -230,7 +247,8 @@ export const isSignificantTransform = (t: Transform): boolean =>
 	|| (t.scaleY !== undefined && Math.abs(t.scaleY - 1) > 0.001);
 
 /**
- * What a Move-tool pointerdown means for the selection:
+ * What a Move-tool pointerdown means for the selection with «Todas las capas», where a tap chooses no layer (for one layer,
+ * see canvas/layerTap.ts):
  *
  *                | inside the box               | outside
  *   selected     | 'drag'                       | 'deselect-on-release'

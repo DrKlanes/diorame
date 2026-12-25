@@ -4,17 +4,19 @@ import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { CanvasPointerInput } from '../../../types/strataTypes';
 import { toast } from 'sonner';
 import { getLayerBoundingBox } from './transformUtils';
-import { hitTestGizmo, decideMoveSelection } from './moveGizmoInteraction';
+import { isGrab, isPickClick, layerPress } from './layerTap';
+import { hitTestGizmo, decideMoveSelection, startTransformAt } from './moveGizmoInteraction';
 import { clientToWorld } from './pointerMath';
 import { isDoubleClick, frameCinemaPoint } from './cinemaFraming';
 import { isFlatView } from '../../../utils/flatView';
+import { endLayerFlash } from '../../../utils/layerFlash';
 import { takesDistanceGesture } from './cinemaDistance';
 
 /**
  * The pointerdown handler of the canvas: which pointers may start a gesture (pen priority, pinch
  * in progress, post-pinch cooldown), middle-button and Space pan, the CINEMA double click, and
- * in DRAW the text tool, the Move tool's selection table and gizmo grab, and the first sample of
- * a stroke.
+ * in DRAW the press that may choose a layer (canvas/layerTap.ts), the text tool, the Move tool's gizmo
+ * grab, and the first sample of a stroke.
  *
  * What it reads from the component arrives in `env` (canvas/handlerEnv.ts): the state of the render that
  * created it and the component's refs, read at event time. StrataCanvas calls this once per render and
@@ -23,7 +25,7 @@ import { takesDistanceGesture } from './cinemaDistance';
  * Maths and decisions: canvas/pointerMath.ts, canvas/cinemaFraming.ts, canvas/moveGizmoInteraction.ts.
  */
 export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, t, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, quickShapeRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
+	const { state, dispatch, t, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, layerTapRef, quickShapeRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
 
 	const handlePointerDown = (e: CanvasPointerInput) => {
 		// Pen Priority: If using a pen, ignore/cancel pinch and allow secondary pointer (palm rejection)
@@ -34,11 +36,15 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 			if (!e.isPrimary) return;
 				// Post-pinch cooldown: ignore touch shortly after pinch to prevent ghost strokes
 				if (e.pointerType === 'touch' && (Date.now() - pinchEndTimestampRef.current) < 150) return;
+				// The palm under a Pencil that is choosing or moving a layer
+				if (e.pointerType === 'touch' && layerTapRef.current.press?.pointerType === 'pen') return;
 		}
 
 		// Track the active pointer so an orphaned capture (app sent to background mid-gesture)
 		// can be released later by resetGestureState. Harmless for gestures that never capture.
 		activePointerIdRef.current = e.pointerId;
+		layerTapRef.current.press = null;
+		endLayerFlash();
 
 		if (e.button === 1) { // Middle Mouse Button: Pan/Zoom
 			e.preventDefault();
@@ -160,6 +166,15 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 		}
 
 		if (state.mode === 'drawing') {
+			// Choosing a layer by touching it: nothing happens until the release, or until a drag. Before the check below: it is
+			// also the way out of a hidden layer.
+			const isPick = isPickClick(e, state);
+			if (isPick || (state.tool === 'move' && !state.moveAllLayers && isGrab(env, e))) {
+				e.currentTarget.setPointerCapture(e.pointerId);
+				layerTapRef.current.press = layerPress(e, isPick ? 'pick' : 'grab');
+				return;
+			}
+
 			// Block all interactions on hidden layers («Todas las capas» acts on the scene, whichever layer is active)
 			if (!(state.tool === 'move' && state.moveAllLayers) && state.hiddenLayers.includes(state.currentLayerIndex)) {
 				toast.error(t('toast.layers.hiddenTitle'), {
@@ -174,22 +189,24 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 				return;
 			}
 			if (state.tool === 'move') {
-				// --- Selection decision ---
+				// --- Selection decision, «Todas las capas» ---
 				//                | inside the box        | outside
 				//   selected     | drag (as before)      | deselect, do NOT move
 				//   deselected   | select AND drag, one gesture | no-op
 				//
 				// Runs FIRST so a click that only changes the selection never captures the
-				// pointer, never sets isDrawing and never opens a transform. Everything
-				// after this block is the pre-existing drag start, unchanged.
+				// pointer, never sets isDrawing and never opens a transform.
 				//
-				// handles === null means no gizmo is possible at all (empty layer, or the
+				// handles === null means no gizmo is possible at all (an empty drawing, or the
 				// very first frame before the RAF has projected one). Nothing to select or
-				// deselect there, so the legacy path runs untouched.
+				// deselect there.
+				//
+				// One chosen layer has no table: the drag moves it wherever it begins, and what a
+				// press that stays still means is decided on the release (canvas/layerTap.ts).
 				const handles = transformHandlesRef.current;
 				const wasSelected = state.isLayerSelected;
 				// The decision table: canvas/moveGizmoInteraction.ts
-				const selection = decideMoveSelection(pointerX, pointerY, handles, wasSelected);
+				const selection = state.moveAllLayers ? decideMoveSelection(pointerX, pointerY, handles, wasSelected) : 'drag';
 				if (selection === 'deselect-on-release') {
 					// Deselecting is a TAP, and at pointerdown we cannot yet know
 					// whether this finger is the first of a two-finger gesture. So it
@@ -218,6 +235,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 				e.currentTarget.setPointerCapture(e.pointerId);
 				setIsDrawing(true);
 				drawingPointerTypeRef.current = e.pointerType;
+				if (!state.moveAllLayers) layerTapRef.current.press = layerPress(e, 'drag');
 
 				// Gizmo Interaction
 				// Same visibility rule as above: a gesture that began on a deselected layer
@@ -231,16 +249,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 					: getLayerBoundingBox(state.shapes.filter(s => s.zIndex === activeLayerZ));
 
 				if (bb) {
-					transformRef.current = {
-						isActive: true, mode,
-						startP: { x: pointerX, y: pointerY },
-						startTransform: { x: 0, y: 0, scale: 1, rotation: 0 },
-						centerX: bb.cx, centerY: bb.cy,
-						layerBB: bb,
-						currentTransform: { x: 0, y: 0, scale: 1, rotation: 0 },
-						engaged: false,
-						sceneLabel: transformRef.current.sceneLabel,
-					};
+					transformRef.current = { ...startTransformAt(bb, mode, { x: pointerX, y: pointerY }), sceneLabel: transformRef.current.sceneLabel };
 				} else {
 					// An empty layer has no gizmo, so this gesture is a plain layer move and
 					// the transform ref must be left INERT — not merely unused. Skipping this

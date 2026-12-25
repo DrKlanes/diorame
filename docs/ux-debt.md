@@ -701,9 +701,11 @@ validarlo con Pencil y palma reales.
 
 ---
 
-## La celda "deseleccionada × dentro" decide en el press
+## La celda "deseleccionada × dentro" decide en el press — resuelto (tocar para elegir capa, sin publicar)
 
-**Estado:** decisión consciente, no arreglar sin datos.
+**Estado:** resuelto en la rama `capas-a-mano`. Con una sola capa, la selección se decide al soltar o al empezar a arrastrar
+(`canvas/layerTap.ts`): un pellizco no selecciona ni cambia de capa, y si el arrastre ya había cogido una, el segundo dedo la
+devuelve. Con «Todas las capas» sigue la tabla de antes. Lo que sigue es la historia.
 
 La tabla de decisión del Move (`handlePointerDown`) resuelve tres de sus cuatro
 celdas de forma inmediata. La deselección se movió al `pointerup` en v3.17.39

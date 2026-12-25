@@ -1250,6 +1250,7 @@ export const en: Dictionary = {
 	'shortcuts.label.move': 'Move',
 	'shortcuts.label.previousLayer': 'Previous layer',
 	'shortcuts.label.nextLayer': 'Next layer',
+	'shortcuts.label.pickLayer': 'Choose the layer you point at',
 	'shortcuts.label.mergeDown': 'Merge down',
 	'shortcuts.category.animation': 'Animation',
 	'shortcuts.label.animPlay': 'Play / pause',
@@ -1262,6 +1263,7 @@ export const en: Dictionary = {
 	// Key names as the keyboard prints them (localizeShortcut)
 	'shortcuts.key.shift': 'Shift',
 	'shortcuts.key.space': 'Space',
+	'shortcuts.key.click': 'Click',
 	'shortcuts.qualifier.hold': 'hold',
 	'shortcuts.qualifier.tap': 'tap',
 

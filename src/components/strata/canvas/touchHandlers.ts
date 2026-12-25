@@ -1,4 +1,5 @@
 import type React from 'react';
+import { dropLayerPress } from './layerTap';
 import { clearQuickShape } from './quickShapeGesture';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { isFlatView } from '../../../utils/flatView';
@@ -16,7 +17,7 @@ import { twoTouchMetrics, threeTouchCenter, hasTapMoved, canStartPinch, tapGestu
  * two-finger tap — current behaviour, pinned by tests/handlers.characterization.test.ts.
  */
 export const createTouchHandlers = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, gestureRef, pinchEndTimestampRef, isPanningRef, orbitRef, transformRef, pendingDeselectRef, quickShapeRef, setIsDrawing, MAX_PAN } = env;
+	const { state, dispatch, canvasRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, gestureRef, pinchEndTimestampRef, isPanningRef, orbitRef, transformRef, pendingDeselectRef, layerTapRef, quickShapeRef, setIsDrawing, MAX_PAN } = env;
 
 	const handleTouchStart = (e: React.TouchEvent) => {
 		if (state.textSession.isActive) return;
@@ -24,6 +25,8 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 		if (state.mode === 'drawing' || isFlatView(state)) {
 			// Protect Pen Drawing: If we are already drawing with a pen, ignore touch gestures (palm rejection)
 			if (isDrawingRef.current && drawingPointerTypeRef.current === 'pen') return;
+			// Nor with one that is choosing a layer.
+			if (layerTapRef.current.press?.pointerType === 'pen') return;
 
 			if (e.touches.length === 2) {
 				setIsDrawing(false);
@@ -45,6 +48,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 				// gesture cancels it for the same reason it cancels the drag above — this
 				// was never the tap the table thought it was.
 				pendingDeselectRef.current = false;
+				dropLayerPress(env);
 				const { dist, cx, cy } = twoTouchMetrics(e.touches[0], e.touches[1]);
 				drawingPointerTypeRef.current = null; // Clear to prevent orphan touch strokes
 				gestureRef.current = {
@@ -68,6 +72,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 				transformRef.current.mode = 'none';
 				transformRef.current.engaged = false;
 				pendingDeselectRef.current = false;
+				dropLayerPress(env);
 				const { cx, cy } = threeTouchCenter(e.touches[0], e.touches[1], e.touches[2]);
 				gestureRef.current = {
 					...gestureRef.current,

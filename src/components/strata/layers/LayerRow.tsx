@@ -10,6 +10,7 @@ import { useTranslation } from '../../../i18n';
 import { SHEET_ASPECT } from '../../../utils/espacioGeometry';
 import { KindMark, LayerNumber, colourKind } from '../espacio/EspacioMarks';
 import { SheetPicture } from '../espacio/SheetPicture';
+import { LayerGlow } from './LayerGlow';
 
 interface LayerRowProps {
 	index: number;
@@ -132,9 +133,10 @@ export function LayerRow({ index, dark, sortableId, frame, picture, aspect }: La
 				transform: CSS.Transform.toString(transform),
 				transition: isDragging ? transition : undefined,
 				zIndex: isDragging ? 10 : undefined,
-				position: isDragging ? 'relative' : undefined,
+				position: 'relative',
 			}}
 		>
+			<LayerGlow layer={index} radius={RADIUS.iconBtn} width={2} inside />
 			{/* Drag handle — only this element initiates drag */}
 			<span
 				ref={setActivatorNodeRef}

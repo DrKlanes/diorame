@@ -4,6 +4,7 @@ import { DiPill } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
+import { LayerGlow } from './LayerGlow';
 
 interface LayerDotsRailProps { inline?: boolean; }
 
@@ -56,6 +57,7 @@ export function LayerDotsRail({ inline = false }: LayerDotsRailProps) {
 						}}
 					>
 						<div style={{
+							position: 'relative',
 							width: 8,
 							height: 8,
 							borderRadius: '50%',
@@ -63,7 +65,9 @@ export function LayerDotsRail({ inline = false }: LayerDotsRailProps) {
 							opacity: isHidden ? 0.4 : 1,
 							boxShadow: isLocked && dotBgColor !== T.purple ? `inset 0 0 0 1px ${T.purple}` : 'none',
 							flexShrink: 0,
-						}} />
+						}}>
+							<LayerGlow layer={i} radius="50%" width={4} />
+						</div>
 					</button>
 				);
 			})}

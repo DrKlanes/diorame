@@ -1212,6 +1212,7 @@ export const es: Dictionary = {
 	'shortcuts.label.move': 'Mover',
 	'shortcuts.label.previousLayer': 'Capa anterior',
 	'shortcuts.label.nextLayer': 'Capa siguiente',
+	'shortcuts.label.pickLayer': 'Elegir la capa que señalas',
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
 	'shortcuts.category.animation': 'Animación',
 	'shortcuts.label.animPlay': 'Reproducir / pausar',
@@ -1224,6 +1225,7 @@ export const es: Dictionary = {
 	// Key names as the keyboard prints them (localizeShortcut)
 	'shortcuts.key.shift': 'Mayús',
 	'shortcuts.key.space': 'Espacio',
+	'shortcuts.key.click': 'Clic',
 	'shortcuts.qualifier.hold': 'mantener',
 	'shortcuts.qualifier.tap': 'toque',
 
