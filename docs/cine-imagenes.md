@@ -11,6 +11,7 @@ toda exportación, se pintan los trazos de siempre. No hay botón ni ajuste. `?p
 - **Se pinta una imagen por fotograma**, un cuarto más fina de lo que pide la vista, y se repite cuando la cámara se acerca y le falta
   resolución. Mientras una capa no tiene la suya, va con sus trazos.
 - **Una capa mayor que el lienzo** se guarda recortada a lo que se ve y un margen.
+- **Resplandor y DoF en Safari** van guardados con la imagen de cada capa, y al parar hay un fundido corto (v3.45.0: `efectos-ipad.md`).
 - **La captura «Resolución de pantalla»** copia el lienzo en vivo: antes se repinta con los trazos ese mismo fotograma.
 
 ## Si algo falla
@@ -60,7 +61,7 @@ fotogramas por segundo), alternando con y sin en la misma página: `tools/core-c
 
 ## Sin probar
 
-iPad y Firefox [POR CONFIRMAR]. En el iPad es donde más falta hace, y donde la memoria y la nitidez pueden decir otra cosa.
+iPad y Firefox [POR CONFIRMAR]; con Resplandor y DoF, visto en el iPad: `efectos-ipad.md`. En el iPad es donde más falta hace, y donde la memoria y la nitidez pueden decir otra cosa.
 
 **Motor de Safari** [VERIFICADO, auditoría, WebKitGTK 2.52 sin GPU, con el tope de 96 MB del iPad]: con 3 000 trazos, Arco pasa de 2,4 a 10,5 fotogramas por
 segundo (61 MB) y Zoom de 2,1 a 10,8 (85 MB), con todas las capas en imagen. Parada, la vista es la de los trazos píxel a píxel, y al parar cambia
