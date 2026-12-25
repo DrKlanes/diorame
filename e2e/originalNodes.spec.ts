@@ -59,7 +59,7 @@ test('pasted, copied and exported, a logo has the nodes it came with: moved, mir
 	await layers(app, '2/2');
 	await app.stroke([640, 520], [600, 380]);
 	expect(await copied(app)).toEqual(NODES);
-	await app.button('Acoplar con la capa de abajo').click();
+	await app.button('Acoplar abajo').click();
 	await layers(app, '1/1');
 	expect(await exported(app)).toEqual([...NODES, ...NODES]);
 	await press(app, 'Control+z');
