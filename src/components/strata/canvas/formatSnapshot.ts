@@ -1,7 +1,7 @@
 import { createDrawSnapshotSession, type DrawSnapshotSession } from './drawSnapshot';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { DrawFormat, ExportBackground } from '../../../types/strataTypes';
-import { frameInView, type Rect } from '../../../utils/formatFrame';
+import { drawnRect, frameInView, type Rect } from '../../../utils/formatFrame';
 import { cellFor, cellScale, type PixelGrid } from '../../../utils/pixelGrid';
 
 /**
@@ -11,9 +11,10 @@ import { cellFor, cellScale, type PixelGrid } from '../../../utils/pixelGrid';
  *
  * `format.rect` is in layer 0's plane: it is taken to the active layer's plane through the same camera
  * (frameInView), so the frame always crops the same region of layer 0. That plane has DRAW scale 1, so it is the
- * canvas at zoom 1 with the pan that puts its corner at (0, 0), re-drawn at renderScale S = width / rect.w — the
- * same recipe as renderDior (diorRender.ts). The logical size carries half a pixel more so the physical raster,
- * truncated by the canvas, is exactly W × H.
+ * canvas with the pan that puts its corner at (0, 0) (drawnRect), the same recipe as renderDior (diorRender.ts).
+ *
+ * `zoom`: the view's, in Plana, whose FX are measured in screen pixels. At zoom 1 a frame seen at ×2 was half as large
+ * on the render's «screen», and its Resplandor came out twice as wide against the drawing.
  */
 export const renderFormatSnapshot = (
 	options: AnimationExportRenderOptions,
@@ -21,7 +22,8 @@ export const renderFormatSnapshot = (
 	width: number,
 	height: number,
 	background: ExportBackground,
-): HTMLCanvasElement => renderRectSnapshot(options, frameInView(format, options.camera.z, options.state.isAnimationMode), width, height, background);
+	zoom?: number,
+): HTMLCanvasElement => renderRectSnapshot(options, frameInView(format, options.camera.z, options.state.isAnimationMode), width, height, background, zoom);
 
 /** Any rectangle of the active layer's plane (the frame through frameInView, or «Dibujo completo»'s box). */
 export const renderRectSnapshot = (
@@ -30,7 +32,8 @@ export const renderRectSnapshot = (
 	width: number,
 	height: number,
 	background: ExportBackground,
-): HTMLCanvasElement => createRectSession(options, r, width, height, background).render();
+	zoom?: number,
+): HTMLCanvasElement => createRectSession(options, r, width, height, background, zoom).render();
 
 /** The same rectangle rendered many times into the same canvases (timelapse). */
 export const createRectSession = (
@@ -39,20 +42,19 @@ export const createRectSession = (
 	width: number,
 	height: number,
 	background: ExportBackground,
+	zoom?: number,
 ): DrawSnapshotSession => {
-	const S = width / r.w;
-	const w = (width + 0.5) / S;
-	const h = (height + 0.5) / S;
+	const { scale, w, h, ...view } = drawnRect(r, width, height, zoom);
 	return createDrawSnapshotSession({
 		...options,
 		w, h,
-		state: { ...options.state, drawingZoom: 1, drawingPan: { x: -w / 2 - r.x, y: -h / 2 - r.y } },
-	}, S, background);
+		state: { ...options.state, drawingZoom: view.zoom, drawingPan: view.pan },
+	}, scale, background);
 };
 
 /**
- * The frame in Plana with pixel art, always on the paper. Not the recipe above: at zoom 1 the drawing would change size and
- * the cells, which are screen pixels, would not. Here the live canvas, which is the frame, is drawn again with its own zoom
+ * The frame in Plana with pixel art, always on the paper. Not the recipe above: its canvas is a fraction of a pixel off
+ * the live one, and so would the cells be. Here the live canvas, which is the frame, is drawn again with its own zoom
  * and pan, so the same cells fall on the same places, each of them `cell` whole px (utils/pixelGrid.ts). If they do not
  * add up to width × height the finished picture is resized, never cell by cell: some would come out wider than others.
  */

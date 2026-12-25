@@ -140,11 +140,11 @@ export const exportAsPNG = (
 		} else if (format && social) {
 			const r = frameInView(format, flatViewCamera(options.state).z, options.state.isAnimationMode);
 			const s = socialImage(r.w, r.h, false);
-			renderDraw = (o, bg) => renderRectSnapshot(framed(o), r, s.width, s.height, bg);
+			renderDraw = (o, bg) => renderRectSnapshot(framed(o), r, s.width, s.height, bg, options.state.drawingZoom);
 		} else if (format && formatSize) {
 			// The device may refuse a canvas this big (it comes back blank): say so instead of saving an empty PNG.
 			if (!canvasFits(formatSize.width, formatSize.height)) throw new Error(`canvas ${formatSize.width}×${formatSize.height} too big for this device`);
-			renderDraw = (o, bg) => renderFormatSnapshot(framed(o), format, formatSize.width, formatSize.height, bg);
+			renderDraw = (o, bg) => renderFormatSnapshot(framed(o), format, formatSize.width, formatSize.height, bg, isFlat ? options.state.drawingZoom : 1);
 		} else if (isDraw || isFlat) {
 			const scale = quality === 'hq' ? hqScale(options) : 1;
 			renderDraw = (o, bg) => (social ? renderDrawSnapshot(socialView(o), socialSize.scale, bg) : renderDrawSnapshot(o, scale, bg));

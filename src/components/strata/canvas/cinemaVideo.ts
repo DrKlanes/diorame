@@ -8,7 +8,7 @@ import { depthPositions, depthSpan, depthZ } from '../../../utils/layerDepth';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
 import type { AppState, UIState, Waypoint } from '../../../types/strataTypes';
-import type { Rect } from '../../../utils/formatFrame';
+import { drawnRect, type Rect } from '../../../utils/formatFrame';
 import { cellScale } from '../../../utils/pixelGrid';
 import { askWholeCells, type WholeCells } from './wholeCells';
 import { isTouchDevice } from '../../../utils/formatExport';
@@ -146,15 +146,14 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 		codec = await timelapseCodec(o.width, o.height, o.fps);
 	}
 	if (!codec) throw new Error(`no H.264 encoder for ${o.width}×${o.height} at ${o.fps} fps here`);
-	// «Encuadre: Formato» in the flat view: the PNG Formato's recipe (formatSnapshot.ts createRectSession) — the frame's plane
-	// at zoom 1 with the pan that puts its corner at (0, 0), drawn at S = width / rect.w; half a pixel more so the raster,
-	// truncated by the canvas, is exactly width × height. Without a rect, the view, as before.
-	const r = o.rect;
-	const scale = o.cells ? cellScale(o.cells.grid, o.cells.cell, options) : o.scale ?? (r ? o.width / r.w : o.width / options.w);
-	const vw = r ? (o.width + 0.5) / scale : options.w;
-	const vh = r ? (o.height + 0.5) / scale : options.h;
+	// «Encuadre: Formato» in the flat view: the PNG Formato's recipe (formatSnapshot.ts), at the zoom of the view so the FX
+	// keep the size they have on screen. Without a rect, the view, as before.
+	const r = o.rect && drawnRect(o.rect, o.width, o.height, options.state.drawingZoom);
+	const scale = o.cells ? cellScale(o.cells.grid, o.cells.cell, options) : r?.scale ?? o.scale ?? o.width / options.w;
+	const vw = r?.w ?? options.w;
+	const vh = r?.h ?? options.h;
 	const take = o.take;
-	const base: AppState = take ? takeAt(take, 0).state : r ? { ...options.state, drawingZoom: 1, drawingPan: { x: -vw / 2 - r.x, y: -vh / 2 - r.y } } : options.state;
+	const base: AppState = take ? takeAt(take, 0).state : r ? { ...options.state, drawingZoom: r.zoom, drawingPan: r.pan } : options.state;
 	const total = take ? Math.max(1, Math.round(take.durationMs / 1000 * o.fps)) : videoFrameCount(base, o.fps, o.duration, o.loops);
 	// A take keeps the flipbook frame the artist saw in each live frame.
 	const cycle = base.isAnimationMode && !take ? flipbookCycle(base) : [];

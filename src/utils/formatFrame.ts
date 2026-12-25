@@ -85,6 +85,20 @@ export function reshapeFormat(format: DrawFormat, type: PresetFormatType, orient
 export const aspectOf = (format: DrawFormat): number =>
 	(format.type === 'custom' ? format.rect.w / format.rect.h : formatAspect(format.type, format.orientation));
 
+/**
+ * A rectangle of the active layer's plane drawn at width × height px: a canvas of `w` × `h` logical px at this `scale`
+ * (renderScale), with the zoom and pan that put the rectangle's corner at (0, 0). The logical size carries half a pixel more
+ * so the raster, truncated by the canvas, is exactly width × height.
+ *
+ * `zoom` moves nothing. It says how large the rectangle is on the screen, and with it how much of it a screen pixel is: the
+ * unit of Wiggle, Resplandor, DoF and the grain. 1 where none of them is painted (DRAW).
+ */
+export function drawnRect(r: Rect, width: number, height: number, zoom = 1): { scale: number; w: number; h: number; zoom: number; pan: { x: number; y: number } } {
+	const scale = width / (r.w * zoom);
+	const w = (width + 0.5) / scale, h = (height + 0.5) / scale;
+	return { scale, w, h, zoom, pan: { x: -w / 2 - r.x * zoom, y: -h / 2 - r.y * zoom } };
+}
+
 /** «Ajustar a la vista»: the same frame (type, orientation, aspect) re-placed at ~88 % of the current view. */
 export function fitFormat(format: DrawFormat, view: Rect): DrawFormat {
 	return { type: format.type, orientation: format.orientation, rect: rectIn(view, aspectOf(format)) };

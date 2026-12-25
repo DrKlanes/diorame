@@ -1,4 +1,4 @@
-# Pulido de Cine: píxel art al exportar y Wiggle en SVG
+# Pulido de Cine: el marco al exportar y Wiggle en SVG
 
 Encargo de Moisés, 25 dic 2026. Rama `pulido-cine`, salida de la v3.48.0.
 
@@ -21,9 +21,7 @@ Encargo de Moisés, 25 dic 2026. Rama `pulido-cine`, salida de la v3.48.0.
 - **«Redes» y vídeo ×1 a ×4:** celdas enteras y bordes limpios; el que cede es el tamaño, que ya no es el de antes (un 4:5 en «Redes» sale, por ejemplo, a 1430 × 1793). El vídeo recorta a lo sumo un píxel para que los lados sean pares.
 - **En un iPad con un tamaño que no cabe en memoria,** se dibuja algo menor y se amplía: hasta dos píxeles mezclados por borde.
 
-**Lo que no cambia, comprobado píxel a píxel contra la v3.48.0:** vistas de Dibujar y Cine, exportaciones y vídeos sin Formato, y Formato y «Redes» sin Pixel art (`tools/core-check/same.mjs`, 21 partes, más seis exportaciones con marco sin Pixel art y una con Pixel art sin marco).
-
-**Visto de paso, sin tocar.** El zoom perdido afecta también a los efectos que se miden en píxeles de pantalla cuando se exporta un marco SIN Pixel art: Wiggle, Resplandor, DoF y grano salen algo más suaves o más fuertes que en pantalla si la vista está ampliada o alejada. El encargo pide que sin Pixel art no cambie ni un píxel.
+**Lo que no cambia, comprobado píxel a píxel contra la v3.48.0:** vistas de Dibujar y Cine, y exportaciones y vídeos sin Formato (`tools/core-check/same.mjs`, 21 partes, más una exportación con Pixel art sin marco). Formato y «Redes» sin Pixel art no cambiaron con este arreglo; cambian con el del apartado 3.
 
 **Por probar** [POR CONFIRMAR]: el iPad.
 
@@ -61,5 +59,30 @@ Si la regla del punto falla, el punto va por su cuenta o, en un «ij» en cursiv
 - Lo ya importado sigue igual: el movimiento se decide al importar y va en el id. El `.dior` y el id tienen la misma forma que antes.
 - El dibujo en reposo: contra Chrome, los rellenos de las 27 tipografías salen sin una sola zona distinta. Contra la v3.48.0 cambian los que ahora se separan, en píxeles del borde.
 - Lo que cabía, cabe. Más piezas pesan más: si separadas no entran (una trama en un solo trazado), el archivo se lee como antes, con lo entrelazado en una forma. Rechazar un archivo demasiado pesado tarda hasta el doble.
+
+**Por probar** [POR CONFIRMAR]: el iPad.
+
+## 3. Los demás efectos con Formato en Plana
+
+**Qué pasaba.** Sin Pixel art, Wiggle, Resplandor, DoF y grano salían en el archivo más fuertes que en pantalla con la vista ampliada, y más suaves con la vista alejada. El encargo pedía no tocar nada sin Pixel art; Moisés lo aprobó después, el mismo día.
+
+**Causa** [VERIFICADO, medido]. La misma del apartado 1. Estos efectos se miden en píxeles de pantalla y el marco se volvía a dibujar a zoom 1: visto a zoom 3, un desenfoque de 10 píxeles contaba en el archivo como uno de 30.
+
+**Ahora.** El marco se dibuja con el zoom de la vista (`drawnRect`, `utils/formatFrame.ts`), en PNG, «Redes» y vídeo. El encuadre, los tamaños y las formas son los mismos: solo cambia cuánto mide un píxel de pantalla.
+
+Diferencia media con la pantalla, en % (con el archivo reducido a su tamaño; sin ningún efecto, el propio reducir deja entre 0,3 y 0,7):
+
+| | Zoom 0,6 antes | ahora | Zoom 1,9 antes | ahora | Zoom 3 antes | ahora |
+|---|---|---|---|---|---|---|
+| DoF | 4,1 | 0,3 | 5,4 | 0,3 | 8,7 | 0,3 |
+| Wiggle | 2,2 | 0,7 | 1,9 | 0,4 | 2,5 | 0,3 |
+| Resplandor | 1,7 | 0,6 | 1,7 | 0,4 | 2,1 | 0,3 |
+| Los tres juntos, primer fotograma del vídeo | 3,9 | 0,3 | 5,2 | 0,3 | sin medir | sin medir |
+
+- **El grano** es azar y no se compara punto a punto. Usa la misma medida: su punto vuelve a tener el tamaño de la pantalla.
+- **La textura de la tinta** también se mide en píxeles de pantalla y está siempre, así que un marco sin efectos cambia un poco con la vista ampliada o alejada: su textura es ahora la que se ve. «Tinta viva» usa el mismo zoom.
+- **Super Riso y Fotocopia** apenas varían.
+
+**Lo que no cambia, comprobado byte a byte:** a zoom 1, con siete efectos, el PNG y «Redes» son los mismos archivos. Tampoco cambian Formato, Vista y «Dibujo completo» en Dibujar; Vista en Plana; Pixel art con marco; ni Plana sin marco. Las 20 partes de vistas de Cine, exportaciones, vídeos y timelapse de `tools/core-check/same.mjs`, idénticas.
 
 **Por probar** [POR CONFIRMAR]: el iPad.
