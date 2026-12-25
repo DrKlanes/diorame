@@ -16,6 +16,10 @@ describe('ADD_SHAPE_LAYERS', () => {
 		expect([s.totalLayers, s.currentLayerIndex, s.isLayerSelected, s.isDirty]).toEqual([3, 2, true, true]);
 		expect([0, 1, 2].map(i => at(s, `svg-${i}`))).toEqual([0, 1, 2]);
 	});
+	it('in animation, where each frame is seen from itself, every one comes in at the size it has in the file', () => {
+		const s = run({ ...base(), isAnimationMode: true }, add(3));
+		expect(s.shapes.map(x => x.points)).toEqual(layersOf(3).map(([x]) => x.points));
+	});
 	it('over a drawing they go on top, in order, and one undo takes them all away', () => {
 		const before = richState(1), s = run(before, add(2));
 		expect(s.totalLayers).toBe(before.totalLayers + 2);

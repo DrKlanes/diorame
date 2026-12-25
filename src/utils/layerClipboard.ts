@@ -2,7 +2,7 @@ import { createStore, del, get, promisifyRequest, set } from 'idb-keyval';
 import type { AppState, ImageAsset, Shape } from '../types/strataTypes';
 import type { LayerBrush } from './layerBrush';
 
-// The last layer copied in Diorame, whole: other apps get an SVG or a picture of it, which do not carry its strokes. A paste
+// The last copy made in Diorame, whole: other apps get an SVG or a picture of it, which do not carry its strokes. A paste
 // is known to be ours by what comes back from the clipboard, the same SVG or the same picture, so nothing is added to what
 // the other apps get, and an SVG edited elsewhere comes in edited. Kept in memory and in a store of its own (another tab, a
 // reload); neither the drawing nor the autosave know about it.
@@ -11,16 +11,26 @@ import type { LayerBrush } from './layerBrush';
 export type PictureMark = { w: number; h: number; cells: number[] };
 
 export type CopiedLayer = {
-	v: 1;
+	/** Which layer of its drawing it was, and where it stood in depth («Espacio», utils/layerDepth.ts). */
+	index: number;
+	position: number;
+	shapes: Shape[];
+	brush?: LayerBrush;
+	renderMode: AppState['paletteMode'];
+	gradParams: AppState['layerGradParams'][number];
+};
+
+export type Copied = {
+	v: 2;
 	/** When it was copied (Date.now() ms). */
 	at: number;
 	/** What was left in the clipboard. */
 	as: { svg: string } | { picture: PictureMark };
-	shapes: Shape[];
+	/** Back to front. */
+	layers: CopiedLayer[];
 	images: Record<string, ImageAsset>;
-	brush?: LayerBrush;
-	renderMode: AppState['paletteMode'];
-	gradParams: AppState['layerGradParams'][number];
+	/** Centre of their ink, as seen from the front one. */
+	centre: { x: number; y: number };
 };
 
 const CELLS = 48;
@@ -63,33 +73,27 @@ export const picturesOf = (shapes: readonly Shape[], images: Readonly<Record<str
 
 const slot = createStore('diorame-clipboard', 'layer');
 const KEY = 'copied';
-let here: CopiedLayer | null = null;
+let here: Copied | null = null;
 
-/** The copy of a slow layer takes a while to reach the clipboard: what is pasted meanwhile is that layer, not what was there before. */
-let underWay: Promise<CopiedLayer | null> | null = null;
-export const copyUnderWay = () => underWay;
-export function setCopyUnderWay(copy: Promise<CopiedLayer | null>): void {
-	underWay = copy;
-	void copy.finally(() => { underWay = null; });
-}
-
-/** With less than this left on the disk for Diorame, the layer is not stored: that room is the autosave's. */
+/** With less than this left on the disk for Diorame once it is stored, the copy is not: that room is the autosave's. */
 const ROOM_LEFT = 200 * 1024 * 1024;
 let storing: Promise<void> = Promise.resolve();
-async function store(copied: CopiedLayer): Promise<void> {
+async function store(copied: Copied): Promise<void> {
 	const { quota, usage } = await navigator.storage?.estimate?.() ?? {};
-	if (quota !== undefined && quota - (usage ?? 0) < ROOM_LEFT) await del(KEY, slot);
+	// A whole drawing weighs what its pictures do.
+	const bytes = Object.values(copied.images).reduce((sum, image) => sum + image.src.length, 0);
+	if (quota !== undefined && quota - (usage ?? 0) - bytes < ROOM_LEFT) await del(KEY, slot);
 	else await set(KEY, copied, slot);
 }
 
-export function rememberLayer(copied: CopiedLayer): CopiedLayer {
+export function rememberCopied(copied: Copied): Copied {
 	here = copied;
 	storing = store(copied).catch(() => { /* no storage: it is pasted from memory, in this tab */ });
 	return copied;
 }
 
-/** Gives its room to a drawing that needs it (utils/autosave.ts); false when there was none to give. In this tab the layer
- *  is still pasted, from memory. */
+/** Gives its room to a drawing that needs it (utils/autosave.ts); false when there was none to give. In this tab it is
+ *  still pasted, from memory. */
 export async function forgetLayer(): Promise<boolean> {
 	await storing;
 	try {
@@ -99,11 +103,11 @@ export async function forgetLayer(): Promise<boolean> {
 	} catch { return false; }
 }
 
-/** The layer whose copy this is, or null when it comes from elsewhere. Windows writes its own line ends into the text. */
-export async function copiedLayer(pasted: { svg: string } | { picture: File }): Promise<CopiedLayer | null> {
-	const stored = await get<CopiedLayer>(KEY, slot).catch(() => undefined);
+/** What this is the copy of, or null when it comes from elsewhere. Windows writes its own line ends into the text. */
+export async function copiedHere(pasted: { svg: string } | { picture: File }): Promise<Copied | null> {
+	const stored = await get<Copied>(KEY, slot).catch(() => undefined);
 	// The last one first, from this tab or another: the SVG does not say everything (the gradient), and two may leave the same.
-	const copies = [here, stored].filter(c => c?.v === 1).sort((a, b) => b!.at - a!.at) as CopiedLayer[];
+	const copies = [here, stored].filter(c => c?.v === 2).sort((a, b) => b!.at - a!.at) as Copied[];
 	if ('svg' in pasted) {
 		const svg = pasted.svg.replace(/\r/g, '');
 		return copies.find(c => 'svg' in c.as && c.as.svg === svg) ?? null;
