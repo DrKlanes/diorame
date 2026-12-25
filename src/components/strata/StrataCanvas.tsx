@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStrataLive } from './StrataContext';
 import { BASE_DEPTH_STEP } from '../../constants/layers';
+import { useCanvasExports } from '../../hooks/useCanvasExports';
 import { useCanvasRecovery } from '../../hooks/useCanvasRecovery';
 import { useCanvasTextures } from '../../hooks/useCanvasTextures';
 import { useCanvasWheelZoom } from '../../hooks/useCanvasWheelZoom';
@@ -27,18 +28,9 @@ import type { Framing } from './canvas/cinemaPan';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
 import { GizmoButtons } from './viewport/GizmoButtons';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
-import { exportAsPNG, exportAsMP4 } from './canvas/exportHandlers';
-import { exportAsTimelapse, exportAsCinemaVideo, exportAsSVG, renderAnimationFrames, exportAsPNGSequence, exportAsGIF } from './canvas/exportLazy';
-import { registerThumbnailSource } from './canvas/projectThumbnail';
-import { registerOrbitTakeSource } from './canvas/orbitTake';
-import { watchSuperRisoExport } from './canvas/superRiso/failure';
-import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './canvas/superRiso/exportWait';
 import { useTranslation } from '../../i18n';
-import { getAnimationFrames } from '../../utils/animationFrames';
-import { whenGrungeReady } from './canvas/grungeTexture';
 import { useFormatGate } from '../../hooks/useFormatGate';
 import { GATE_VEIL } from './canvas/gateBackdrop';
-import { flatExportState } from '../../utils/formatGate';
 import { T } from '../../design-system';
 
 export const StrataCanvas = () => {
@@ -81,7 +73,6 @@ export const StrataCanvas = () => {
 			dispatch({ type: 'SET_DRAWING_ACTIVE', payload: v });
 		}
 	};
-	const recordedChunksRef = useRef<Blob[]>([]);
 
 	// --- Event Listeners & Initialization ---
 
@@ -150,138 +141,7 @@ export const StrataCanvas = () => {
 
 	const getActiveZ = (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP;
 
-	// What any render away from the live loop needs, photographed now: the exports and the thumbnail add the state and their particles.
-	const sceneInputs = useCallback((canvas: HTMLCanvasElement) => ({
-		shapesByZ: scene.shapesByZRef.current, waypoints: scene.waypointsRef.current,
-		sortedZs: scene.sortedZsRef.current,
-		camera: { ...cameraRef.current },
-		w: containerRef.current?.clientWidth ?? canvas.width,
-		h: containerRef.current?.clientHeight ?? canvas.height,
-		paperImg: textures.paperImgRef.current,
-		risoGrain: textures.risoGrainRef.current,
-		grungeImg: textures.grungeImgRef.current,
-		noiseCanvas: frame.noiseCanvasRef.current,
-		shapePattern: frame.shapePatternRef.current,
-		getActiveZ,
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- refs, the same ones for the life of the canvas
-	}), []);
-
-	// --- Export Handling ---
-	useEffect(() => {
-		if (!state.exportRequest) return;
-		const canvas = canvasRef.current;
-		if (!canvas) { dispatch({ type: 'FINISH_EXPORT' }); return; }
-		const onFinish = () => dispatch({ type: 'FINISH_EXPORT' });
-		// Super Riso failed while rendering the frames: no file without the effect; the notice is SuperRisoHealth's.
-		const missedSuperRiso = watchSuperRisoExport();
-		// The frames render with the FX of this click, not with those of after the wait below (exportWait.ts).
-		// Plana with its own camera: every export sees what the camera shows in the frame as the frame itself.
-		const exportState = () => flatExportState(fxAtClick(stateRef.current, state));
-
-		// The exports that render frames, and the video of the live canvas, wait for the grunge texture (canvas/grungeTexture.ts) and
-		// for Super Riso while it compiles (superRiso/exportWait.ts), without blocking; otherwise they run here and now.
-		const png = () => {
-			// Snapshot all inputs so HQ can re-render the scene at 2× off the live RAF.
-			// (device quality ignores these and upscales the live canvas bitmap.)
-			const pngOptions = {
-				state: exportState(),
-				...sceneInputs(canvas),
-				particles: particlesRef.current.map(p => ({ ...p })), // a copy: the render moves particles
-				// «Tinta viva»: the re-render shows the ink of the instant on screen. Off, the clock stays at 0 as it always was.
-				seconds: state.postProcessingEnabled.livingInk ? frame.accumulatedHandheldTimeRef.current : 0,
-			};
-			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
-		};
-		if (state.exportRequest === 'timelapse') {
-			// Same snapshot as the PNG; the video is rendered off the live loop (canvas/timelapseExport.ts).
-			exportAsTimelapse({
-				state: stateRef.current,
-				...sceneInputs(canvas),
-				particles: particlesRef.current,
-			}, state.projectName, onFinish, t);
-		}
-		if (state.exportRequest === 'svg' || state.exportRequest === 'svgz') {
-			exportAsSVG(state.exportRequest, state.shapes, state.projectName, onFinish, t, state.mode);
-		}
-		const mp4 = () => {
-			// In animation mode, record the live flipbook for the chosen loops.
-			// Otherwise keep the legacy fixed-length static-scene recording.
-			const animFrames = getAnimationFrames(state);
-			const animationOptions = (state.isAnimationMode && animFrames.length > 0)
-				? {
-					dispatch,
-					framerate: state.animationFramerate,
-					frameCount: animFrames.length,
-					firstFrameIndex: animFrames[0],
-					loops: state.animationExportLoops,
-				}
-				: undefined;
-			exportAsMP4(canvas, state.projectName, recordedChunksRef, onFinish, t, state.mode, animationOptions, onFail => watchSuperRisoRecording(stateRef.current, onFail));
-		};
-		const pngSequence = () => {
-			// Snapshot all inputs so the frame-by-frame renderer is decoupled from the RAF.
-			const exportOptions = {
-				state: exportState(),
-				...sceneInputs(canvas),
-				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
-			};
-			renderAnimationFrames(exportOptions).then(frames =>
-				missedSuperRiso() ? onFinish() : exportAsPNGSequence(frames, state.projectName, onFinish, t, state.mode)
-			);
-		};
-		const gif = () => {
-			// Same snapshot pattern as png-sequence; exportAsGIF uses the same infrastructure.
-			const exportOptions = {
-				state: exportState(),
-				...sceneInputs(canvas),
-				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
-			};
-			renderAnimationFrames(exportOptions).then(frames =>
-				missedSuperRiso() ? onFinish() : exportAsGIF(frames, {
-					framerate: state.animationFramerate,
-					scale: state.gifExportScale,
-					projectName: state.projectName,
-					playbackMode: state.animationPlaybackMode,
-					mode: state.mode,
-				}, onFinish, t)
-			);
-		};
-		const video = () => {
-			// CINEMA video rendered frame by frame (canvas/cinemaVideo.ts): the snapshot of the GIF, plus the live
-			// camera's clock and orbit, only read, for a clip that starts where the view is now.
-			exportAsCinemaVideo({
-				state: exportState(),
-				...sceneInputs(canvas),
-				particles: createParticles(PARTICLE_COUNT), // fresh, seeded: frame i is always the same
-			}, {
-				accumulatedTime: frame.accumulatedTimeRef.current,
-				accumulatedHandheldTime: frame.accumulatedHandheldTimeRef.current,
-				orbit: { ...orbitRef.current },
-			}, state.projectName, onFinish, t, missedSuperRiso);
-		};
-		const framed = state.exportRequest === 'png' ? png : state.exportRequest === 'png-sequence' ? pngSequence : state.exportRequest === 'gif' ? gif : state.exportRequest === 'mp4' ? mp4 : state.exportRequest === 'video' ? video : null;
-		if (!framed) return;
-		let stopSuperRisoWait = () => {};
-		const stopGrungeWait = whenGrungeReady(stateRef.current,
-			() => { stopSuperRisoWait = whenSuperRisoExportReady(stateRef.current, framed, onFinish); },
-			onFinish, () => { grungeMissedByExport(); onFinish(); });
-		return () => { stopGrungeWait(); stopSuperRisoWait(); };
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- an export photographs the state it was asked with; it does not start again when anything else changes
-	}, [state.exportRequest, dispatch, state.shapes, state.projectName, t]);
-
-	// Thumbnail of the .dior: the save reads the same snapshot inputs as the PNG export, on demand.
-	useEffect(() => registerThumbnailSource(() => {
-		const canvas = canvasRef.current;
-		if (!canvas) return null;
-		return {
-			state: stateRef.current,
-			...sceneInputs(canvas),
-			particles: particlesRef.current,
-		};
-	}), [sceneInputs]);
-
-	// «Grabar toma» of Órbita (canvas/orbitTake.ts): reads the live orbit and state each frame, never writes them.
-	useEffect(() => registerOrbitTakeSource(() => ({ orbit: orbitRef.current, state: stateRef.current })), [orbitRef]);
+	useCanvasExports({ canvasRef, containerRef, state, stateRef, dispatch, scene, textures, grungeMissedByExport, particlesRef, frame, orbitRef, getActiveZ });
 
 	// --- Event Handlers ---
 	// What the handlers below close over (canvas/handlerEnv.ts), built once per render.

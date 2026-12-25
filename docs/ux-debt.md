@@ -9,6 +9,16 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## El núcleo del lienzo (25 dic 2026): lo que queda
+
+Informe: `docs/nucleo.md`. Las dos primeras las aparta Moisés para un encargo propio (25 dic 2026).
+
+- **Adelante, Espiral, Pulso y Giro no avanzan** [VERIFICADO en el código; igual en la versión publicada]: `computeCinematicTick` (`canvas/cinematicCamera.ts`) parte en cada fotograma de la cámara guardada del proyecto y le resta un solo paso, así que no llega a acumularse: solo se balancean alrededor de donde están. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos y en sus vídeos.
+- **Parón del autoguardado en dibujos muy cargados** [VERIFICADO, Chromium]: cerca de 1,5 s después de soltar un trazo, `IDBObjectStore.put` copia el dibujo entero en el hilo principal. Con 3 000 trazos, 115 ms; con la CPU a un cuarto, unos 570. Es el parón más largo que queda al dibujar. Salida posible: guardar solo las capas que han cambiado.
+- **iPad, Pencil, Safari y Firefox, sin probar** [POR CONFIRMAR]: lista de pruebas en el informe.
+
+---
+
 ## Guardar, abrir y recuperar (24 dic 2026): lo que queda
 
 Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos y archivos de más de 150 MB: hechos en la v3.41.0.
@@ -31,7 +41,7 @@ Informe: `docs/copiar-pegar.md`.
 - **Las imágenes no van dentro del vector:** copiar varias capas con alguna imagen saca una sola imagen de todo. Falta saber si Illustrator y Figma aceptan un SVG con imágenes dentro: `tools/clipboard-check`, «Copia 5» [POR CONFIRMAR con Moisés].
 - **Sobre un dibujo que ya tiene algo, lo pegado no se mueve como un bloque:** «Todas las capas» arrastraría también lo de antes. Haría falta elegir varias capas, que no existe.
 - **Un toque suelto con el pincel en Fluido se guarda y no se ve** (ya pasaba antes) [VERIFICADO en Chrome 159, Edge 159 y Chromium 153, v3.39.0]: `renderPathShape.ts` lo pinta como una línea de longitud cero con remate redondo, y ahí esos navegadores no pintan nada (0 px; con 0,01 px de largo, el punto entero). Lo mismo hace `renderUniformLineShape.ts` con un toque en Uniforme y pixel art [POR CONFIRMAR en pantalla]. El SVG sí saca el punto. Al arreglarlo, mirar también el umbral de 0,15: una capa agrandada más de un 6 % dejaría de reconocer sus toques. Es pintado: decide Moisés. En Safari, sin mirar.
-- **Exportar a SVG saca también las capas ocultas** (ya pasaba antes) [VERIFICADO en el código: `StrataCanvas.tsx` le pasa todas las formas y `exportAsSVG` solo aparta las imágenes]. Copiar todas las capas, en cambio, deja fuera las ocultas.
+- **Exportar a SVG saca también las capas ocultas** (ya pasaba antes) [VERIFICADO en el código: `useCanvasExports.ts` le pasa todas las formas y `exportAsSVG` solo aparta las imágenes]. Copiar todas las capas, en cambio, deja fuera las ocultas.
 - **Trampas de las pruebas de uso, no de la app** [VERIFICADO]: «Tinta viva» (`livingInk.spec.ts`) falla con el equipo saturado, igual en la versión anterior (14 a la vez: falla casi siempre en las dos); suelta, 4 de 4 bien. «the eraser held still cuts a clean window» (`eraser.spec.ts`) falla con el equipo saturado, porque mide una espera de 700 ms: con 16 navegadores a la vez, 13 de 40 veces en esta versión y 12 de 40 en la anterior; con 4, 10 de 10 bien. Y Playwright reutiliza lo que haya en el puerto 4173: si es la versión de otra copia del repositorio, prueba esa sin avisar.
 
 ---
@@ -1400,9 +1410,6 @@ el changelog (REFERENCE.md, Apéndice C) y en la historia de git. Sin agenda.
 - **Progreso real de las exportaciones.** `modals/ExportProgressV2.tsx` sigue pintando una curva asintótica simulada; solo el
   timelapse tiene progreso real.
 - **Cancelar una exportación en curso.** Solo el timelapse tiene «Cancelar».
-- **`StrataCanvas.tsx` por encima de 400 líneas** (~790). Los handlers ya salieron (v3.26.53–3.26.65) y `renderFrame` está partido
-  (v3.32.15). Queda dentro el efecto de exportación (~100 líneas, zona normal: es lo siguiente que puede salir), los efectos de
-  carga y el bucle RAF (núcleo, solo con GO). Aplazado a propósito el 23 dic 2026. CLAUDE.md, regla dorada 2.
 - **Comentarios en dos idiomas.** La mayoría está en inglés; unos 30 archivos de `src/` y parte de los de configuración los tienen
   en español. No afecta a la app. Aplazado el 23 dic 2026: se unifica en inglés en una tanda solo de comentarios, comprobando como
   en v3.32.14 y v3.32.16 que el código sin comentarios queda idéntico. Lo nuevo, en inglés.

@@ -1,6 +1,6 @@
 # El núcleo del lienzo: más fluido y más legible, sin cambiar un píxel
 
-Trabajo de la noche del 24 al 25 dic 2026 sobre la v3.38.0. Rama `nucleo`, desde `guardado-seguro` (f5e3c590), sin publicar. Clon:
+Trabajo del 24 y 25 dic 2026. Empezó sobre la v3.38.0 y ya lleva dentro la v3.41.0. Rama `nucleo`, sin publicar. Clon:
 `Desktop\diorame-nucleo`. Este archivo es el diario: si el trabajo se corta, se retoma por «Paso siguiente».
 
 ## Dónde va
@@ -68,8 +68,9 @@ Cada línea es un commit con todas las comprobaciones en verde. Entre paréntesi
 - La caja de Mover y el Escape que cancela su arrastre a `useMoveGizmo` (613).
 - Las referencias de los gestos (`useGestureRefs`), las que el render guarda de un fotograma a otro (`frameRefs.ts`) y la
   limpieza de un gesto cortado (`gestureReset.ts`) (432).
-- El bucle de fotogramas a `useRenderLoop` (345). `StrataCanvas.tsx` queda como índice: crea las referencias, monta las
-  piezas, pide las exportaciones y pinta el lienzo.
+- El bucle de fotogramas a `useRenderLoop` (345).
+- Las exportaciones, la miniatura y la toma de Órbita a `useCanvasExports` (206), con permiso de Moisés para cambiar una ruta en
+  `superRisoExportWait.test.ts`. `StrataCanvas.tsx` queda como índice: crea las referencias, monta las piezas y pinta el lienzo.
 
 **Más rápido**
 
@@ -159,9 +160,6 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 - **Pixel art con líneas Uniforme.** Una línea tan corta que cabe en una sola celda no deja trazo propio, y el lienzo repite
   encima el de la línea anterior con el color de esta. Es un fallo de antes; se ha dejado igual porque arreglarlo cambia
   píxeles. Arreglo propuesto: que pinte su celda.
-- **La exportación sigue dentro de `StrataCanvas.tsx`.** La pieza está escrita y probada, pero `superRisoExportWait.test.ts` lee ese
-  código en ese archivo, y la regla es no tocar un test en un cambio de orden. Con tu permiso se cambia el test (una ruta) y el
-  archivo baja de 345 a unas 205 líneas.
 - **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del
   fotograma anterior, así que se quedan donde están y solo se balancean (`cinematicCamera.ts`). Comprobado en el código; es así en la
   versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos.
