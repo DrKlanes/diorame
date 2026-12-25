@@ -1998,6 +1998,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ## Appendix C: Changelog Highlights (1.7.3 → 3.38.0)
 
+### Sin publicar · perf(lienzo): el núcleo, más fluido y en piezas (25 dic 2026)
+
+Encargo de Moisés: que Dibujar y Cine vayan más fluidos y que el núcleo se lea, sin cambiar un píxel. Medidas, descartes, dudas y lista para el iPad: `docs/nucleo.md`. Rama `nucleo`, encima de `guardado-seguro`; quien publique pone la versión.
+
+- **`StrataCanvas.tsx`, de 793 a 345 líneas:** crea las referencias, monta las piezas, pide las exportaciones y pinta el lienzo. El bucle vive en `useRenderLoop`, las referencias en `useGestureRefs` y `frameRefs.ts`, y el resto en `useSceneIndex`, `useCanvasTextures`, `useMoveGizmo` y `GizmoButtons`.
+- **Un solo pintor de trazos** (`renderPathShape.ts`, con `outline.ts`, `screenRun.ts` y `layerProjector.ts`): el contorno se guarda una vez y se proyecta de golpe, y lo que cae fuera del lienzo no se dibuja. Con 400 trazos, cerca de la mitad de trabajo por fotograma al mover la vista, en el pellizco y en Cine; con 3 000, entre un 10 y un 35 % menos (la mitad con la CPU a un cuarto).
+- **Una vista de Cine quieta no se repinta** (`cinemaTick.ts`, `idleGuard.ts`).
+- **Al levantar el lápiz:** la capa no se vuelve a pintar para saber si queda tinta (`createInkScan`), su caja se busca desde los bordes (`paintedBox.ts`) y las paradas de Narrativa solo se calculan en Cine.
+- **Comprobado** [VERIFICADO, Chromium, contra la v3.38.0 servida aparte]: 169 vistas, 1 675 instantes de gestos y 11 exportaciones idénticos (`tools/core-check`), y los arneses de `tools/`. El `.dior` y el autoguardado no cambian. **Sin probar:** iPad, Pencil, Safari, Firefox.
+- **Tests:** `cinemaTick`, `layerInkAdded` y `paintedBox`, entre los nuevos; ninguno de los que había cambia.
+- REFERENCE.md §10 sync: updated (en el commit de cada pieza).
+
 ### Sin publicar · fix(guardar, abrir, recuperar): nueve maneras de perder trabajo sin aviso (24 dic 2026)
 
 Encargo de Moisés: qué puede hacerle perder un dibujo sin avisarle. Informe, lo que espera su decisión y lo que no se ha podido probar: `docs/guardado-seguro.md`. Rama `guardado-seguro`; quien publique pone la versión.

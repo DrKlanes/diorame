@@ -9,10 +9,10 @@ Trabajo de la noche del 24 al 25 dic 2026 sobre la v3.38.0. Rama `nucleo`, desde
 |---|---|
 | 1 · Red de seguridad: referencia de píxeles, gestos y tiempos | hecha |
 | 2 · Partir `StrataCanvas.tsx` y quitar trabajo repetido | hecha |
-| 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | en curso |
-| 4 · Punto de pincel en Fluido, rama `punto-fluido` | pendiente |
+| 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | hecha: `docs/ensayo-cine.md`, en esa rama |
+| 4 · Punto de pincel en Fluido, rama `punto-fluido` | hecha: `docs/punto-fluido.md`, en esa rama |
 
-**Paso siguiente:** fase 3, en su rama: `docs/ensayo-cine.md`.
+**Paso siguiente:** nada pendiente de hacer. Quedan las decisiones de Moisés («Dudas») y la ronda de iPad y Pencil (al final).
 
 ## Cómo se comprueba cada paso
 
@@ -88,13 +88,49 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
   un cuarto 14,2 → 3,7, casi todo en ese primer medio segundo; después, 0. Con 3 000 trazos, 71,5 → 6,0. Es batería del iPad.
 - **Las paradas de Narrativa, solo en Cine** (`useSceneIndex.ts`): en Dibujar se recalculaban recorriendo todos los puntos del dibujo al
   soltar cada trazo. Con 3 000 trazos (814 000 puntos), 2,7 ms menos por trazo, medidos aparte.
-- **Un trazo más sobre una capa con borrador ya no la pinta entera otra vez** (`utils/layerInk.ts`): para saber si quedaba tinta y dejar
+- **Un trazo más ya no hace pintar otra vez la capa entera** (`utils/layerInk.ts`): para saber si quedaba tinta y dejar
   activos «Dentro» y «Detrás», cada trazo volvía a pintar y a leer la capa entera. Si ya había tinta y solo se añade un trazo, la
-  respuesta no cambia. Con 3 000 trazos y la CPU a un cuarto, el fotograma más largo al levantar el lápiz baja de 150 a 17 ms.
+  respuesta no cambia. Con 3 000 trazos y la CPU a un cuarto, el fotograma más largo al levantar el lápiz baja de 150 a 17 ms desde el
+  segundo trazo seguido en la misma capa; el primero sigue pagando una lectura (183 → 133).
 - **La caja de la tinta de una capa se busca desde los bordes** (`utils/paintedBox.ts`), sin leer todos sus píxeles: la misma caja, número a
   número. Se nota al dibujar con el panel de capas desplegado, que la pide tras cada trazo para sus miniaturas. Parón al levantar el lápiz, con la
   CPU a un cuarto: 162 → 66 ms con 400 trazos y 319 → 195 con 3 000; sin frenar, con 3 000, de 68 a menos de 50. También al coger una capa con
   «Mover».
+
+## Resultado final, contra la v3.38.0
+
+`tools/core-check/speed.mjs`, a solas, 3 rondas alternadas, el mismo equipo y lienzo que arriba. Milisegundos por fotograma y, entre
+paréntesis, fotogramas por segundo. En negrita, lo que se nota.
+
+| | 400 trazos | 3 000 | 400, CPU ÷4 | 3 000, CPU ÷4 |
+|---|---|---|---|---|
+| Mover la vista | 5,1 → 2,0 (60) | 33 → 26 (30 → 35) | **23 → 9 (43 → 60)** | **127 → 64 (8 → 15)** |
+| Pellizco | 5,1 → 2,3 (60) | 51 → 46 (15 → 17) | **23 → 11 (42 → 60)** | **137 → 60 (7 → 16)** |
+| Cine, Arco | 5,0 → 2,2 (60) | 43 → 36 (23 → 28) | **25 → 12 (41 → 58)** | 203 → 151 (6 → 7) * |
+| Arco con 5 efectos | 5,4 → 2,5 (60) | 39 → 34 (26 → 29) | **26 → 13 (38 → 58)** | **201 → 80 (6 → 13)** |
+| Arco con Tinta viva | 6,3 → 3,8 (60) | **50 → 32 (20 → 31)** | **31 → 18 (33 → 56)** | 301 → 173 (4 → 6) |
+| Cine, arrastrar la cámara | 5,8 → 2,8 (60) | 37 → 30 (28 → 32) | **26 → 14 (38 → 60)** | **177 → 76 (6 → 13)** |
+| Cine, Plana quieta | 5,1 → 1,1 | **42 → 9** | **24 → 5** | **201 → 39** |
+
+- \* En esa medida cae el autoguardado, que para el hilo 570 ms en las dos versiones.
+- Plana quieta cuenta el primer medio segundo; después no gasta nada.
+- **Con 40 trazos** todo iba ya a 60 y sigue: entre un 20 y un 65 % menos de trabajo por fotograma.
+- **El trazo no cambia**: 0,5 ms por fotograma y el mismo retardo (14 a 16 ms) en todos los dibujos. Ya estaba en el mínimo.
+- **Memoria:** los contornos guardados suman 1 MB con 400 trazos y 11 MB con 3 000.
+- **Archivo principal:** 713 615 bytes, 642 menos que la v3.38.0.
+
+## Batería final
+
+Todo sobre la versión final, comparada con la v3.38.0 servida aparte. Chromium, en perfil desechable.
+
+- 169 vistas, 1 675 instantes de gestos y 11 exportaciones: idénticos.
+- 2 104 pruebas, las 75 de uso (`e2e/`), `typecheck`, `lint` y `build`: en verde.
+- `alphaleak`, `mergedrift`, `layercache`, `timelapse`, `flatcheck` (las tres), `espacio` (las dos), `markeredge`, `g1toner` y la matriz de
+  gestos de escritorio: `pass: true`.
+- Huellas de `pixcheck`, `pixcheck2`, `__cinemaHash`, `__diorRenderHash` y `__superRisoHash`: las mismas en las dos versiones.
+- `tools/text-check` y `tools/svg-diff`: el mismo resultado línea a línea. El único aviso de texto (sección 5, la referencia es de otro
+  navegador) sale igual en las dos.
+- **Sin probar:** iPad, Pencil de verdad, Safari y Firefox.
 
 ## Descartado
 
@@ -126,5 +162,23 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 - **La exportación sigue dentro de `StrataCanvas.tsx`.** La pieza está escrita y probada, pero `superRisoExportWait.test.ts` lee ese
   código en ese archivo, y la regla es no tocar un test en un cambio de orden. Con tu permiso se cambia el test (una ruta) y el
   archivo baja de 345 a unas 205 líneas.
-- **Adelante, Espiral, Pulso y Giro casi no avanzan.** La cuenta de la cámara parte siempre de la posición guardada, no de la
-  del fotograma anterior, así que el avance no se acumula. Es así en la versión publicada. Por lectura; falta que lo mires.
+- **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del
+  fotograma anterior, así que se quedan donde están y solo se balancean (`cinematicCamera.ts`). Comprobado en el código; es así en la
+  versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos.
+- **El parón del autoguardado** (arriba, en «Descartado»). ¿Se abre como encargo aparte?
+
+## Para probar con el iPad y el Pencil
+
+Nada de esto llega al iPad hasta que se publique una versión.
+
+1. **Trazo con el Pencil**, rápido y lento, en Uniforme, Fluido y Tinta: sigue la punta, la presión responde y al levantarlo no salta.
+2. **La palma apoyada** mientras dibujas, y **dos dedos en mitad de un trazo**: el trazo se cancela y la vista se mueve, sin dejar restos.
+3. **Pellizco y mover la vista** en un dibujo cargado: más suelto que antes, y al dibujar justo después el trazo cae donde tocas.
+4. **Borrar toda la tinta de una capa** y volver a dibujar en ella: «Dentro» y «Detrás» se apagan y se encienden cuando toca.
+5. **Mover** una capa: tiradores, girar, estirar, los tres botones, y soltar fuera del lienzo.
+6. **Cine quieto** (Plana, Libre sin tocar, velocidad 0): cambiar un efecto, un color o el tema se ve al momento. Salir a otra app,
+   volver, y girar el iPad: el dibujo sigue ahí.
+7. **Cine en marcha** con un dibujo cargado y varios efectos: Arco, Grúa, Zoom y Narrativa.
+8. **Dibujar con el panel de capas desplegado**: las miniaturas se ponen al día y no hay tirón al levantar el lápiz.
+9. **Deshacer y rehacer** varias veces seguidas, con dos y tres dedos si los usas.
+10. **Exportar** un PNG, un SVG y un vídeo corto.
