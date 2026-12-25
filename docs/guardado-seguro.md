@@ -1,10 +1,11 @@
 # Guardar, abrir y recuperar: de qué maneras se podía perder un dibujo
 
-Auditoría del 24 y 25 dic 2026. Empezó sobre la v3.38.0 y ya lleva dentro la v3.39.0. Rama `guardado-seguro`, sin publicar.
-Todo lo que sigue se probó en Chromium de escritorio con dibujos del repo o fabricados.
+Auditoría del 24 y 25 dic 2026. Empezó sobre la v3.38.0 y ya lleva dentro la v3.40.0. Sale en la v3.41.0.
+Todo lo que sigue se probó en Chromium de escritorio con dibujos del repo o fabricados; la auditoría final, también con el
+motor de Safari.
 
-**En corto:** había catorce maneras de perder trabajo sin aviso y están arregladas: nueve en la primera ronda, cuatro en la
-segunda y los dibujos de más de 150 MB en la tercera. No queda ninguna confirmada esperando tu respuesta.
+**En corto:** había dieciocho maneras de perder trabajo sin aviso y están arregladas: nueve en la primera ronda, cuatro en la
+segunda, los dibujos de más de 150 MB en la tercera y cuatro en la auditoría final. No queda ninguna confirmada esperando tu respuesta.
 
 ## Arreglado
 
@@ -52,7 +53,17 @@ Tercera ronda:
     - En cualquier aparato, si el archivo guardado pesa más de lo que ese aparato puede abrir, la copia de seguridad se queda.
       Sin preguntas ni avisos nuevos.
 
-## Con copiar y pegar (v3.39.0)
+Auditoría final, de otra sesión, con el motor de Safari (WebKitGTK):
+
+15. **Recargar o irse justo tras un trazo, en Safari.** El trazo se perdía: Safari tira lo que se escribe en el último momento.
+    Ahora se escribe un paso antes.
+16. **Volver a Diorame con «atrás» o «adelante», en Safari.** La página volvía sin su copia reservada, y otra pestaña podía coger
+    la misma: cada una pisaba la de la otra. Ahora cada una sigue en la suya.
+17. **Sin espacio, en Safari.** No se hacía sitio borrando copias viejas y el aviso tardaba en salir. Ahora sí.
+18. **Una pestaña abierta con la versión anterior y otra con la nueva.** La vieja escribía encima de la copia de la nueva y le
+    borraba las fotos. Ahora la nueva pasa el dibujo a una copia suya y no vuelve a tocar la de antes.
+
+## Con copiar y pegar (v3.39.0 y v3.40.0)
 
 La capa copiada y las copias de seguridad comparten el espacio del navegador.
 
@@ -66,8 +77,8 @@ La batería sacó además dos fallos de mis copias por pestaña, ya corregidos:
 - **Reabrir Diorame nada más cerrarlo, con el equipo cargado.** El navegador tardaba hasta un segundo en soltar la pestaña que
   se iba, y la bienvenida ofrecía un dibujo más viejo, o ninguno. Ahora la pestaña suelta su copia al cerrarse. Con la
   máquina saturada a propósito, la copia seguía cogida al reabrir en 18 de 29 casos; ahora, en ninguno de 32.
-- **En ese mismo instante, muy raro,** la pestaña nueva podía quedarse la copia sin leerla y escribir encima. Ahora la lee
-  siempre.
+- **En ese mismo instante, muy raro,** la pestaña nueva podía quedarse la copia sin leerla y escribir encima. Ahora empieza en
+  una nueva, y la otra se ofrece en la visita siguiente.
 
 **Apartado, para el encargo del núcleo:** un toque de pincel en Fluido no se ve. Sigue en `docs/ux-debt.md`.
 
@@ -76,17 +87,17 @@ La batería sacó además dos fallos de mis copias por pestaña, ya corregidos:
 - El mismo archivo abierto en dos pestañas, o cambiado desde otro equipo por la nube: gana el último que guarda, sin aviso.
 - Safari puede cerrar el almacén del navegador en segundo plano. Hay reintento y aviso; falta verlo en un aparato.
 - «?» recién abierta la app tenía el mismo fallo que el 4 de arriba. Pasa por el arreglo, pero no lo probé suelto.
-
-- Al actualizar con dos pestañas abiertas, la que siga en la versión vieja puede escribir encima de la copia de la otra hasta que
-  se recargue. Es lo que ya pasaba antes; solo puede ocurrir en esa actualización (leído en el código).
+- Cerrar la pestaña en Safari justo tras un trazo: puede perderse lo último, 1,5 segundos como mucho.
+- Si hubiera que volver a publicar la v3.40.0, esa versión no vería las copias de seguridad hechas con la v3.41.0. Seguirían ahí
+  para cuando se publique la siguiente.
 
 ## No he podido probar
 
-- **iPad y Safari, nada.** Lo primero que miraría: cambiar de app justo tras un trazo, Split View estrecho y cancelar la descarga.
+- **iPad y Safari de verdad.** Solo su motor, en Linux. Lo primero que miraría: cambiar de app justo tras un trazo, Split View
+  estrecho y cancelar la descarga.
 - **Firefox.** Su manera de guardar, descargando, sí se probó, pero en Chromium.
 - **Un disco lleno, un permiso retirado y las ventanas de abrir y guardar del sistema, de verdad.** Se probaron con archivos
   simulados dentro del navegador, no en una carpeta tuya.
-- **Copia por pestaña en iPad y Safari.** Usa piezas del navegador que Safari tiene, pero no lo he visto funcionar ahí.
 - **.dior antiguos de cada época:** en el repo solo hay dos.
 
 ## Está bien

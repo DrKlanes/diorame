@@ -11,11 +11,11 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## Guardar, abrir y recuperar (24 dic 2026): lo que queda
 
-Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos y archivos de más de 150 MB: hechos en la rama `guardado-seguro`, sin publicar.
+Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos y archivos de más de 150 MB: hechos en la v3.41.0.
 
 - **Archivos muy pesados** (`utils/openLimit.ts`): 400 MB en ordenador y 150 en tableta, a la espera de probar uno grande en un iPad. [POR CONFIRMAR, por lectura] Por encima de ~512 MB falla el propio guardado, con su aviso (tope de texto de Chrome).
 - **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar. **Para el encargo del núcleo** (Moisés, 24 dic 2026).
-- **Copias de seguridad por pestaña** (`utils/autosave.ts`): sin probar en iPad ni Safari. Solo se ofrece una por visita; no hay una lista donde elegir.
+- **Copias de seguridad por pestaña** (`utils/autosave.ts`): probadas en WebKitGTK, sin probar en iPad. Al cerrar la pestaña en Safari puede perderse lo último dibujado, 1,5 s como mucho: WebKit tira lo que se escribe desde `pagehide` [VERIFICADO en WebKitGTK]. Solo se ofrece una por visita; no hay una lista donde elegir.
 - **Sospechas y lo que no se ha probado** (iPad, Safari, Firefox): en el informe.
 
 ---

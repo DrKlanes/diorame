@@ -7,8 +7,8 @@ const autosaved = (app: App) => app.page.evaluate(() => new Promise<number>(reso
 	request.onsuccess = () => {
 		const db = request.result;
 		if (!db.objectStoreNames.contains('keyval')) { db.close(); resolve(0); return; }
-		const get = db.transaction('keyval').objectStore('keyval').get('diorame-autosave-v1');
-		get.onsuccess = () => { db.close(); resolve(get.result?.shapes.length ?? 0); };
+		const get = db.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('diorame-copy:', 'diorame-copy:\uffff'));
+		get.onsuccess = () => { db.close(); resolve(get.result[0]?.shapes.length ?? 0); };
 	};
 }));
 
@@ -38,7 +38,7 @@ for (const way of ['the example scene', 'a picture dropped on the window']) {
 		await page.addInitScript(() => {
 			const get = IDBObjectStore.prototype.get;
 			IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey) {
-				if (key !== 'diorame-autosave-v1' || performance.now() > 2500) return get.call(this, key);
+				if (!String(key).startsWith('diorame-copy:') || performance.now() > 2500) return get.call(this, key);
 				const { name, transaction: { db } } = this;
 				const late = {} as IDBRequest;
 				setTimeout(() => {

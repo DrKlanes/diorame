@@ -85,10 +85,10 @@ async function run(url, scene) {
 		request.onsuccess = () => {
 			const db = request.result;
 			if (!db.objectStoreNames.contains('keyval')) { db.close(); resolve(null); return; }
-			const get = db.transaction('keyval').objectStore('keyval').get('diorame-autosave-v1');
+			const get = db.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('diorame-copy:', 'diorame-copy:\uffff'));
 			get.onsuccess = () => {
 				db.close();
-				const d = get.result;
+				const d = get.result[0];
 				resolve(d ? JSON.stringify([d.pointOfInterest, d.viewZoomOffset, d.focalLength, d.layerSpacingFactor, d.cinematicSpeed, d.shapes?.length, d.timestamp ?? d.savedAt ?? null]) : null);
 			};
 		};
