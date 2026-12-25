@@ -36,6 +36,9 @@ const RADIUS = 9;
 const TICK_GAP = 4;
 const TICK_LEN = 6;
 
+/** Still on the canvas, in full or fading out? */
+export const isPoiMarkerVisible = (setAt: number, now: number): boolean => now >= setAt && now - setAt < HOLD_MS + FADE_MS;
+
 /**
  * @param ctx        Canvas 2D context. Left with an identity transform.
  * @param screenX    POI projected to screen space by the caller (see rule 1).
@@ -51,9 +54,9 @@ export const drawPoiMarker = (
 	setAt: number,
 	now: number,
 ): boolean => {
-	const age = now - setAt;
-	if (age < 0 || age >= HOLD_MS + FADE_MS) return false;
+	if (!isPoiMarkerVisible(setAt, now)) return false;
 
+	const age = now - setAt;
 	const alpha = age <= HOLD_MS ? 1 : 1 - (age - HOLD_MS) / FADE_MS;
 	if (alpha <= 0) return false;
 

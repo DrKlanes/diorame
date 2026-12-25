@@ -186,7 +186,7 @@ describe('super riso export wait', () => {
 	});
 
 	it('the export effect of the canvas takes the FX of the click for PNG, PNG sequence, GIF and the CINEMA video', () => {
-		const src = readFileSync(new URL('../src/components/strata/StrataCanvas.tsx', import.meta.url), 'utf8');
+		const src = readFileSync(new URL('../src/hooks/useCanvasExports.ts', import.meta.url), 'utf8');
 		const effect = src.slice(src.indexOf('// --- Export Handling ---'), src.indexOf('// Thumbnail of the .dior'));
 		// v3.29.22: Plana with its own camera hands the exports what the camera shows in the frame (flatExportState).
 		expect(effect).toContain('const exportState = () => flatExportState(fxAtClick(stateRef.current, state));');

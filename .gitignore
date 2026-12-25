@@ -17,3 +17,6 @@ playwright-report/
 
 # «Tinta viva» scenes (tools/living-ink), generated locally
 tools/living-ink/out/
+
+# Core scenes (tools/core-check), generated locally
+tools/core-check/out/

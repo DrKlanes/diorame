@@ -138,12 +138,12 @@ const shapeItem = (P: Paper, s: Shape, ox: number, oy: number): paper.PathItem |
 	const shift = (p: Point) => ({ x: p.x + ox, y: p.y + oy });
 	const o = s.originalPoints;
 	const r = (s.brushThickness || 20) / 2;
-	// Tapered tap: zero-area polygon, painted as a full-thickness dot (isTaperedDot, renderLayerBody.ts)
+	// Tapered tap: zero-area polygon, painted as a full-thickness dot (`isTap`, renderPathShape.ts)
 	if (!s.isEraser && s.brushMode === 'tapered' && o != null && o.length >= 2
 		&& Math.hypot(o[0].x - o[o.length - 1].x, o[0].y - o[o.length - 1].y) < 0.15) {
 		return new P.Path.Circle({ center: [o[0].x + ox, o[0].y + oy], radius: r, insert: false });
 	}
-	// Uniform brush: round-capped stroke of the ORIGINAL spine (renderUniformLineShape)
+	// Uniform brush: round-capped stroke of the ORIGINAL spine (renderPathShape)
 	if (!s.isEraser && s.brushMode === 'uniform' && o != null && o.length > 0) {
 		return roundStrokeItem(P, o.map(shift), r);
 	}

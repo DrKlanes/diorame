@@ -1,7 +1,8 @@
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import { DRAW_FOCAL_LENGTH, NEAR_CLIP } from '../../../constants/renderConstants';
-import { createProjectInto, type LayerProjectionParams, type FrameProjectionParams, type Projection } from './transformPoint';
+import type { LayerProjectionParams, FrameProjectionParams } from './transformPoint';
+import { createLayerProjector, projectorOf } from './layerProjector';
 import { renderParticles } from './renderParticles';
 import { renderTextShape } from './renderTextShape';
 import { renderImageShape } from './renderImageShape';
@@ -41,7 +42,6 @@ const ensureCanvas = (
 
 // Wiggle offset of the shape being painted (written by shapeWiggle; one object, reused).
 const wiggle = { x: 0, y: 0 };
-const inkScale: Projection = { x: 0, y: 0, scale: 0, opacity: 0 };
 
 /**
  * Renders one layer of the layer loop (the callback of renderZs.forEach
@@ -50,9 +50,9 @@ const inkScale: Projection = { x: 0, y: 0, scale: 0, opacity: 0 };
  * Sub-phases:
  *   1. Per-layer projection setup (dz, scale, opacity, near-clip)
  *   2. Layer ctx init (clearRect on helperCanvas)
- *   3. transformPoint factory for this layer/frame
+ *   3. The projector of this layer in this frame
  *   4. Particles (if cinematic + particles enabled)
- *   5. Shapes loop (delegates to renderText/UniformLine/Eraser/RegularFill)
+ *   5. Shapes loop (delegates to renderPathShape, renderTextShape and renderImageShape)
  *   6. Live stroke (if drawing + this is the active z) — SKIPPED when
  *      rc.skipLiveStroke is true (animation playback)
  *   7. composeLayer (if any content was drawn)
@@ -212,21 +212,16 @@ export function renderLayer(
 	// Move tool, drag in flight: the active layer's shapes are previewed one by one (moveTransformPreview, below); with
 	// «Todas las capas» every layer's projection carries the transform (scenePreview.ts).
 	const isMoving = currentState.mode === 'drawing' && currentState.tool === 'move' && rc.transformState.isActive;
-	const projectLayer = createProjectInto(layerProjection, frameProjection);
-	const projectInto = isMoving && currentState.moveAllLayers
-		? sceneProjection(projectLayer, rc.transformState, scenePlaneScale(currentState, z))
-		: projectLayer;
-	const transformPoint = (x: number, y: number): Projection => {
-		const out: Projection = { x: 0, y: 0, scale: 0, opacity: 0 };
-		projectInto(x, y, out);
-		return out;
-	};
+	const layerProjector = createLayerProjector(layerProjection, frameProjection);
+	const project = isMoving && currentState.moveAllLayers
+		? projectorOf(sceneProjection(layerProjector.into, rc.transformState, scenePlaneScale(currentState, z)))
+		: layerProjector;
 
 	if (fxEnabled && currentState.postProcessingEnabled.particles && currentState.postProcessing.particles > 0.01) {
 		const particlesHadContent = renderParticles(
 			layerCtx,
 			rc.particles,
-			transformPoint,
+			project.point,
 			{
 				z: projCinematic ? zDepth : z,
 				intensity: currentState.postProcessing.particles,
@@ -242,18 +237,17 @@ export function renderLayer(
 	const pathParams: PathShapeParams = {
 		isPixelArt,
 		pSize,
-		S,
-		viewZoom,
 		pixelArtSize: currentState.postProcessing.pixelArtSize,
 		layerRenderModes: currentState.layerRenderModes,
 		layerGradParams: currentState.layerGradParams,
+		w,
+		h,
 	};
 	const wiggleOn = fxEnabled && currentState.postProcessingEnabled.wiggle;
 	// «Tinta viva» (livingInkFrame.ts): an Ink stroke is painted with its moving outline. Off, nothing below runs.
 	const ink = fxEnabled && currentState.postProcessingEnabled.livingInk
 		? inkFrameOf(currentState, rc.accumulatedHandheldTimeRef.current, rc.exportFrame)
 		: null;
-	if (ink) projectInto(0, 0, inkScale);
 	const isMovePreview = isMoving && !currentState.moveAllLayers;
 	const activeLayerZ = currentState.currentLayerIndex * -BASE_DEPTH_STEP;
 	if (base?.ready) {
@@ -281,7 +275,7 @@ export function renderLayer(
 				layerCtx,
 				previewShape,
 				currentPoints[0],
-				transformPoint,
+				project.point,
 				wiggleX,
 				wiggleY,
 				{
@@ -296,17 +290,17 @@ export function renderLayer(
 		// Imported picture: its corners projected like any point, painted in shape order; under a lens it bends
 		// with the strokes (a mesh through the same projection).
 		if (shape.type === 'image') {
-			if (renderImageShape(layerCtx, shape, currentPoints.map(p => transformPoint(p.x, p.y)), currentState.images, wiggleX, wiggleY, { world: currentPoints, project: transformPoint })) hasContent = true;
+			if (renderImageShape(layerCtx, shape, currentPoints.map(p => project.point(p.x, p.y)), currentState.images, wiggleX, wiggleY, { world: currentPoints, project: project.point })) hasContent = true;
 			return;
 		}
 
-		const inkPoints = ink && shape.brushMode === 'ink' ? livingInkPoints(shape, ink, layerIndex, inkScale.scale / S, projectInto, w, h) : null;
+		const inkPoints = ink && shape.brushMode === 'ink' ? livingInkPoints(shape, ink, layerIndex, project.scale / S, project.into, w, h) : null;
 		if (inkPoints) {
-			if (renderPathShape(layerCtx, shape, inkPoints, projectInto, transformPoint, wiggleX, wiggleY, pathParams, currentPoints)) hasContent = true;
+			if (renderPathShape(layerCtx, shape, inkPoints, project, wiggleX, wiggleY, pathParams, true, currentPoints)) hasContent = true;
 			return;
 		}
 
-		if (renderPathShape(layerCtx, previewShape, currentPoints, projectInto, transformPoint, wiggleX, wiggleY, pathParams)) hasContent = true;
+		if (renderPathShape(layerCtx, previewShape, currentPoints, project, wiggleX, wiggleY, pathParams, previewShape !== shape)) hasContent = true;
 	});
 	base?.keep(layerCtx.canvas, hasContent);
 
@@ -316,7 +310,7 @@ export function renderLayer(
 		const liveStrokeHadContent = renderLiveStroke(
 			layerCtx,
 			currentPoints,
-			transformPoint,
+			project.point,
 			{
 				tool: currentState.tool,
 				palette: currentState.palette,
