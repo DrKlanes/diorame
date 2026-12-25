@@ -34,7 +34,7 @@ Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo d
 Informe: `docs/copiar-pegar.md`.
 
 - **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; Photoshop con una capa transparente, que en la medida no dejó nada.
-- **Tableta sin teclado:** no hay cómo copiar ni pegar. Propuesta en el informe (Copiar junto a Duplicar, Pegar junto a Importar), a la espera del rediseño.
+- ~~**Tableta sin teclado:** no hay cómo copiar ni pegar.~~ Cerrada en la rama `capas-a-mano` (sin publicar): Copiar y Pegar en la barra de Mover. Falta verlos en el iPad.
 - **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
 - **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
 - **Las imágenes no van dentro del vector:** copiar varias capas con alguna imagen saca una sola imagen de todo. Falta saber si Illustrator y Figma aceptan un SVG con imágenes dentro: `tools/clipboard-check`, «Copia 5» [POR CONFIRMAR con Moisés].
