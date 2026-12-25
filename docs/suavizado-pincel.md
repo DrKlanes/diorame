@@ -19,6 +19,22 @@ El botón Suavizado de Blob y del borrador está ahora también en el Pincel, un
 - **La fuerza del extra se mide en píxeles de pantalla**: la mano tiembla igual a cualquier zoom.
 - **Solo afecta a trazos nuevos.** Un dibujo guardado se ve igual, también al cambiar el grosor o el modo de su capa.
 
+## La página para probarlo
+
+```powershell
+npm run dev -- --host --port 4180 --strictPort --open /tools/suavizado/
+```
+
+Se lanza desde esta carpeta y abre la página en el ordenador. En el iPad, con la misma wifi: la dirección que el comando enseña como
+`Network`, con `tools/suavizado/` detrás.
+
+- Uniforme, Fluido, Tinta y Blob, con y sin suavizado, y las tres fuerzas del extra de Tinta.
+- **Cambiar también lo dibujado:** al cambiar el botón o la fuerza, lo hecho con esa herramienta se rehace. Así se compara el mismo gesto.
+  En la app no pasa: allí solo cambian los trazos nuevos.
+- **Ver mi pulso** pone encima, en rojo, lo que hizo la mano.
+- El trazo lo hace y lo pinta el código de la app. La página arranca con el extra de Tinta y el de Blob encendidos, para verlos; en la app
+  vienen apagados.
+
 ## Decisiones que tomé solo
 
 Todas son reversibles. Las cinco primeras se notan al dibujar.
