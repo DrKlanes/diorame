@@ -1,11 +1,12 @@
 // The state a new session starts from, evaluated once when the module loads: a fresh project identity
-// (createProjectMeta) and the grid and QuickShape preferences read from localStorage.
+// (createProjectMeta) and the grid, QuickShape and Suavizado preferences read from localStorage.
 import type { AppState } from '../types/strataTypes';
 import { FIXED_PALETTE } from './palette';
 import { SUPER_RISO_DEFAULTS } from './superRiso';
 import { UNTITLED_PROJECT_SENTINEL } from './project';
 import { createProjectMeta } from '../utils/projectMeta';
 import { readQuickShapeEnabled, readQuickShapePerfect } from './quickShape';
+import { readBrushSmoothing } from './brushSmoothing';
 
 export const initialState: AppState = {
 	shapes: [],
@@ -124,6 +125,7 @@ export const initialState: AppState = {
 	isDrawInside: false,
 	isOrganicMode: false,
 	blobSmoothing: false,
+	brushSmoothing: readBrushSmoothing(),
 	quickShapeEnabled: readQuickShapeEnabled(),
 	quickShapePerfect: readQuickShapePerfect(),
 	currentBrushThickness: 25,

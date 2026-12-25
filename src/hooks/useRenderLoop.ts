@@ -30,7 +30,7 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 	particlesRef: MutableRefObject<Particle[]>;
 	poiMarkerSetAtRef: MutableRefObject<number>;
 	frame: FrameRefs;
-	gestures: Pick<GestureRefs, 'isDrawingRef' | 'currentPointsRef' | 'transformRef' | 'orbitRef'>;
+	gestures: Pick<GestureRefs, 'isDrawingRef' | 'currentPointsRef' | 'quickShapeRef' | 'transformRef' | 'orbitRef'>;
 	getActiveZ: (layerIndex: number) => number;
 }): void {
 	const { t } = useTranslation();
@@ -76,6 +76,7 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 			state: stateRef.current,
 			isDrawing: gestures.isDrawingRef.current,
 			currentPoints: gestures.currentPointsRef.current,
+			quickShapeHand: gestures.quickShapeRef.current.hand,
 			transformState: gestures.transformRef.current,
 			orbitRef: gestures.orbitRef,
 			shapesByZ: scene.shapesByZRef.current,

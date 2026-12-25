@@ -24,6 +24,7 @@ export interface Shape {
   brushMode?: BrushMode; // Store brush mode (tapered, uniform or ink)
   inkSeed?: number; // Seed of an Ink stroke's noise: stamped when the stroke is added, kept through moves, flips, resizes and re-styles. Absent = older stroke: it gets one, from its coordinates at that moment, the first time it is transformed or re-styled
   inkMirrored?: boolean; // The stroke was flipped an odd number of times since its seed was set: its noise is drawn mirrored, so a re-style after a flip keeps the pattern. Absent = not mirrored
+  inkWobble?: number; // How much of Ink's wobble the stroke has, 0 to 1: drawn with the Suavizado of Ink on, it has none (its thick and thin stay). Absent = all of it
   eraserPolygon?: Point[]; // Expanded polygon for SVG mask export
   group?: string[]; // Isolated group chain, outermost first (merged layers); absent = top level
   image?: ShapeImage; // type 'image': which picture (AppState.images) and its colours; points = its 4 corners TL, TR, BR, BL
@@ -394,7 +395,8 @@ export interface AppState {
   isDrawBehind: boolean; // Draw Behind mode
   isDrawInside: boolean; // Draw Inside (Alpha Lock) mode
   isOrganicMode: boolean; // Organic/Fluid line mode
-  blobSmoothing: boolean;
+  blobSmoothing: boolean; // «Suavizado» of Blob and the eraser
+  brushSmoothing: Readonly<Record<BrushMode, boolean>>; // «Suavizado» of the Pincel, one per line mode. localStorage only, like quickShapeEnabled
   quickShapeEnabled: boolean; // «Formas al mantener». UI preference persisted in localStorage. NOT in .dior or history
   quickShapePerfect: boolean; // «Forma perfecta»: every recognized shape square / circle / line at 15°. localStorage only, like quickShapeEnabled
   currentBrushThickness: number; // Brush Thickness (continuous value)

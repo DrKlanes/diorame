@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { buildStrokeShapes } from './commitStroke';
+import { brushSmoothingFor } from '../../../utils/strokeSmoothing';
 import { analytics } from '../../../analytics/analytics';
 import { dragDeadZone, endLayerPress, followDrag, followLayerPress } from './layerTap';
 import { hitTestGizmo, isSignificantTransform, isDragEngaged, transformLayerPayload, isSignificantMove } from './moveGizmoInteraction';
@@ -239,17 +240,18 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 						tapQuickShapePerfect(env);
 						return;
 					}
-				const { shapeOriginal, shapeMirrored } = buildStrokeShapes(currentPointsRef.current, state, getActiveZ(state.currentLayerIndex));
+				const strokeZ = getActiveZ(state.currentLayerIndex);
+				const { shapeOriginal, shapeMirrored } = buildStrokeShapes(currentPointsRef.current, state, strokeZ, brushSmoothingFor(state, strokeZ, quickShapeHand));
 				if (quickShapeHand) {
 					// The shape, and one undo step behind it the stroke as drawn (pairs with symmetry).
-					const hand = buildStrokeShapes(quickShapeHand, state, getActiveZ(state.currentLayerIndex));
+					const hand = buildStrokeShapes(quickShapeHand, state, strokeZ);
 					dispatch({ type: 'ADD_QUICKSHAPE', payload: {
 						hand: hand.shapeMirrored ? [hand.shapeOriginal, hand.shapeMirrored] : [hand.shapeOriginal],
 						shape: shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal],
 					} });
 					// Its perfect form, for a one-finger tap right after (built then, with these ids).
 					quickShapeRef.current.perfectAfter = quickShapePerfect ? {
-						at: Date.now(), points: quickShapePerfect, state, z: getActiveZ(state.currentLayerIndex),
+						at: Date.now(), points: quickShapePerfect, hand: quickShapeHand, state, z: strokeZ,
 						ids: shapeMirrored ? [shapeOriginal.id, shapeMirrored.id] : [shapeOriginal.id],
 					} : null;
 				} else if (shapeMirrored) {

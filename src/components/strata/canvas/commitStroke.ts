@@ -4,12 +4,17 @@
 // Pinned by tests/commitStroke.test.ts.
 import { generateStrokeForMode } from '../../../utils/strokeGenerators';
 import { brushOutline } from '../../../utils/smallStroke';
+import { brushSmoothingFor, smoothGrain, smoothSpine, type BrushSmoothing } from '../../../utils/strokeSmoothing';
 import type { AppState, Point, Shape } from '../../../types/strataTypes';
 
-export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>;
+export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>
+	& Partial<Pick<AppState, 'brushSmoothing' | 'camera'>>;
 
-/** `shapeMirrored` only with symmetry on: the caller dispatches ADD_SHAPES for the pair, ADD_SHAPE otherwise. */
-export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, newZ: number): { shapeOriginal: Shape; shapeMirrored?: Shape } => {
+/**
+ * `shapeMirrored` only with symmetry on: the caller dispatches ADD_SHAPES for the pair, ADD_SHAPE otherwise.
+ * `smoothing`: the Suavizado of the Pincel, that of the state unless the points are a recognized shape.
+ */
+export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, newZ: number, smoothing: BrushSmoothing | null = brushSmoothingFor(state, newZ)): { shapeOriginal: Shape; shapeMirrored?: Shape } => {
 		// Ensure visibility for small shapes (dots/lines) since fill() requires area
 	let finalPoints = [...points];
 	const isBrushTool = state.tool === 'brush';
@@ -46,15 +51,17 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 	}
 
 	let originalPoints: Point[] = [];
+	const grain = isBrushTool ? smoothGrain(points, state.brushMode, state.currentBrushThickness, smoothing) : null;
 
 	if (isBrushTool) {
+		finalPoints = [...smoothSpine(points, state.brushMode, state.currentBrushThickness, smoothing)];
 		if (finalPoints.length === 1) {
 			const p = finalPoints[0];
 			finalPoints.push({ ...p, x: p.x + 0.1, y: p.y + 0.1 });
 		}
 		originalPoints = [...finalPoints];
 		const thicknessVal = state.currentBrushThickness;
-		finalPoints = brushOutline(state.brushMode, finalPoints, thicknessVal);
+		finalPoints = brushOutline(state.brushMode, finalPoints, thicknessVal, undefined, grain?.inkSeed, grain?.inkWobble);
 	} else if (finalPoints.length < 3) {
 		const offset = 1.5 / (state.drawingZoom || 1);
 		const last = finalPoints[finalPoints.length - 1];
@@ -81,6 +88,7 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		brushThickness: (isBrushTool || isEraserTool) ? state.currentBrushThickness : undefined,
 		brushMode: isBrushTool ? state.brushMode : undefined,
 		eraserPolygon: isEraserTool ? eraserPolygon : undefined,
+		...grain,
 	};
 	const shapeOriginal: Shape = {
 		id: crypto.randomUUID(),
@@ -95,12 +103,14 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		if (isBrushTool) {
 			const mirroredOriginals = originalPoints.map(p => ({ ...p, x: -p.x }));
 			const thicknessVal = state.currentBrushThickness;
-			const mirroredFinals = brushOutline(state.brushMode, mirroredOriginals, thicknessVal);
+			const mirroredGrain = smoothGrain(points, state.brushMode, thicknessVal, smoothing, true);
+			const mirroredFinals = brushOutline(state.brushMode, mirroredOriginals, thicknessVal, undefined, mirroredGrain?.inkSeed, mirroredGrain?.inkWobble);
 			shapeMirrored = {
 				id: crypto.randomUUID(),
 				points: mirroredFinals,
 				...shapeProps,
-				originalPoints: mirroredOriginals
+				originalPoints: mirroredOriginals,
+				...mirroredGrain,
 		};
 		} else {
 			shapeMirrored = {

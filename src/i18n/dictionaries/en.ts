@@ -161,6 +161,8 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.drawBehind': 'Draw Behind',
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
+	'bottombar.draw.mod.smoothBrush': 'Smooth — takes the shake out of your hand and keeps the corners · Each line mode remembers its own',
+	'bottombar.draw.mod.smoothInk': 'Extra smooth — long, clean curves for calligraphy; keeps the thick and thin · Each line mode remembers its own',
 	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift, or a one-finger tap right after releasing: perfect shape · Esc: cancel',
 	'bottombar.draw.mod.quickShapeBlob': 'Hold to shape — keep the end of a stroke still:\na rectangle (three sides are enough) or an ellipse · Shift, or a one-finger tap on release: perfect · Esc: cancel',
 	'bottombar.draw.mod.quickShapeEraser': 'Hold to shape — keep the end of the erasing still and it cuts a clean window:\na rectangle (three sides are enough) or an ellipse · Shift, or a one-finger tap on release: perfect · Esc: cancel',

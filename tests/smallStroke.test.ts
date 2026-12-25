@@ -7,7 +7,8 @@ import { fluidWhileShort, isSmallStroke, smallStroke } from '../src/utils/smallS
 import { generateStrokeForMode, generateTaperedStroke } from '../src/utils/strokeGenerators';
 import { SPINES, type P } from './helpers/fixtures';
 
-const pen = (state: Partial<AppState> = {}): AppState => ({ ...initialState, tool: 'brush', brushMode: 'tapered', currentBrushThickness: 25, isSymmetryEnabled: false, ...state });
+// With the Suavizado of the Pincel off: what it does to a stroke is in brushSmoothing.test.ts.
+const pen = (state: Partial<AppState> = {}): AppState => ({ ...initialState, brushSmoothing: { uniform: false, tapered: false, ink: false }, tool: 'brush', brushMode: 'tapered', currentBrushThickness: 25, isSymmetryEnabled: false, ...state });
 const spine = (...xy: [number, number][]): Point[] => xy.map(([x, y]) => ({ x: 30 + x, y: 40 + y, pressure: 0.5 }));
 const line = (dx: number, dy: number, n: number) => spine(...Array.from({ length: n }, (_, i) => [dx * i / (n - 1), dy * i / (n - 1)] as [number, number]));
 const hook = spine(...Array.from({ length: 6 }, (_, i) => [9 - 9 * Math.cos(i * 0.55), 9 * Math.sin(i * 0.55)] as [number, number]));

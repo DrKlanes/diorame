@@ -194,15 +194,18 @@ const _crCentripetal = (p0: {x:number,y:number} | undefined, p1: {x:number,y:num
 // points, not on the chord — a fast stroke's sparse samples used to come out as straight facets
 // that the (deliberately light) smoothing below cannot round. Same segLen, same count per span:
 // spans ≤ segLen get nothing inserted, so slow strokes stay byte-identical.
-const _inkDensify = (pts: {x:number,y:number}[], segLen: number) => {
+// `at`, when given, receives where along the original points each one is: 2.5 = half way from the third to the fourth.
+const _inkDensify = (pts: {x:number,y:number}[], segLen: number, at?: number[]) => {
     const out: {x:number,y:number}[] = [];
     for (let i = 0; i < pts.length - 1; i++) {
         const p1 = pts[i], p2 = pts[i+1];
         const dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy);
         out.push(p1);
-        if (d > segLen) { const n = Math.ceil(d / segLen); for (let j = 1; j < n; j++) out.push(_crCentripetal(pts[i-1], p1, p2, pts[i+2], j / n)); }
+        at?.push(i);
+        if (d > segLen) { const n = Math.ceil(d / segLen); for (let j = 1; j < n; j++) { out.push(_crCentripetal(pts[i-1], p1, p2, pts[i+2], j / n)); at?.push(i + j / n); } }
     }
     out.push(pts[pts.length - 1]);
+    at?.push(pts.length - 1);
     return out;
 };
 const _inkSmoothPass = (pts: {x:number,y:number}[], w: number) => {
@@ -215,26 +218,41 @@ const _inkSmoothPass = (pts: {x:number,y:number}[], w: number) => {
     return out;
 };
 
+/** The longest step between two points of Ink's centre line. */
+export const inkSegment = (thickness: number): number => Math.max(thickness / 5, 1.5);
+
+/** The curve through the points, with no step longer than `step`. `at`: see _inkDensify. */
+export const curveThrough = (points: {x:number,y:number}[], step: number, at?: number[]): {x:number,y:number}[] => _inkDensify(points, step, at);
+
+/**
+ * Ink's centre line before its wobble: the light smoothing Moisés takes as the reference. The Suavizado of Uniforme and
+ * Fluido is this same line (utils/strokeSmoothing.ts), so neither the weight nor the passes can change here (PROTECTED).
+ */
+export const inkCentreLine = (points: {x:number,y:number}[], thickness: number, at?: number[]): {x:number,y:number}[] => {
+	let spine = _inkDensify(points, inkSegment(thickness), at);
+	for (let p = 0; p < 3; p++) spine = _inkSmoothPass(spine, 0.3);
+	return spine;
+};
+
 // The seed a stroke's noise is drawn with when it carries none of its own: a hash of its coordinates.
 // A stroke stores it (Shape.inkSeed) so that moving, flipping or resizing it and then
 // re-styling it gives the same pattern, not a new one.
 export const inkSeedFor = (points: {x:number,y:number}[]): number => _spineSeed(points);
 
-export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean): {x:number,y:number}[] => {
+/** `wobble`: how much of its wobble it has (Shape.inkWobble). At 0, a clean line with its thick and thin. */
+export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean, wobble: number = 1): {x:number,y:number}[] => {
 	if (points.length < 2) return points;
 	// A stroke flipped after it was drawn (Shape.inkMirrored). The noise is laid along the line's
 	// normal, and a mirror turns the normal over: the same seed on the flipped spine would put the wobble and
 	// the edge bumps on the other side. So it is drawn as the mirror image of its own mirror.
 	if (mirrored) {
 		const flipX = (p: {x:number,y:number}) => ({ x: -p.x, y: p.y });
-		return generateInkStroke(points.map(flipX), thickness, inkSeed ?? _spineSeed(points)).map(flipX);
+		return generateInkStroke(points.map(flipX), thickness, inkSeed ?? _spineSeed(points), false, wobble).map(flipX);
 	}
 	const seed = inkSeed ?? _spineSeed(points);
-	const segLen = Math.max(thickness / 5, 1.5);
-	let spine = _inkDensify(points, segLen);
-	for (let p = 0; p < 3; p++) spine = _inkSmoothPass(spine, 0.3);
+	const spine = inkCentreLine(points, thickness);
 	// Path wobble — organic sway
-	const wobbleAmp = thickness * 0.10;
+	const wobbleAmp = thickness * 0.10 * wobble;
 	const wobbleFreq = 0.05;
 	for (let i = 1; i < spine.length - 1; i++) {
 		const prev = spine[i-1], next = spine[Math.min(i+1, spine.length-1)];
@@ -321,8 +339,9 @@ export const generateStrokeForMode = (
     thickness: number,
     inkSeed?: number,
     inkMirrored?: boolean,
+    inkWobble?: number,
 ): {x:number, y:number}[] => {
     if (mode === 'tapered') return generateTaperedStroke(points, thickness);
-    if (mode === 'ink') return generateInkStroke(points, thickness, inkSeed, inkMirrored);
+    if (mode === 'ink') return generateInkStroke(points, thickness, inkSeed, inkMirrored, inkWobble);
     return generateUniformStroke(points, thickness);
 };

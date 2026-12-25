@@ -13,7 +13,7 @@ const FEW = 4;
 const STEPS = 16;
 
 const far = (a: P, b: P) => Math.hypot(b.x - a.x, b.y - a.y);
-const lengthOf = (spine: readonly P[]) => spine.reduce((sum, p, i) => (i ? sum + far(spine[i - 1], p) : 0), 0);
+export const lengthOf = (spine: readonly P[]) => spine.reduce((sum, p, i) => (i ? sum + far(spine[i - 1], p) : 0), 0);
 const half = (a: P, b: P): P => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const way = (a: P, b: P): P => { const d = far(a, b) || 1; return { x: (b.x - a.x) / d, y: (b.y - a.y) / d }; };
 
@@ -65,11 +65,11 @@ export function smallStroke(spine: readonly P[], thickness: number): P[] {
 }
 
 /** The outline of a brush stroke, drawn now or made again. `was`: the stroke as it is, when its layer takes another thickness or mode. */
-export function brushOutline(mode: BrushMode, spine: Point[], thickness: number, was?: Shape, inkSeed?: number): P[] {
+export function brushOutline(mode: BrushMode, spine: Point[], thickness: number, was?: Shape, inkSeed?: number, inkWobble = was?.inkWobble): P[] {
 	const isOld = was?.brushMode === 'tapered' && was.points.length % 2 === 0 && isSmallStroke(spine, was.brushThickness ?? thickness);
 	return mode === 'tapered' && !isOld && isSmallStroke(spine, thickness)
 		? smallStroke(spine, thickness)
-		: generateStrokeForMode(mode, spine, thickness, inkSeed, was?.inkMirrored);
+		: generateStrokeForMode(mode, spine, thickness, inkSeed, was?.inkMirrored, inkWobble);
 }
 
 /**
