@@ -27,3 +27,21 @@ for (const [width, height] of [[768, 1024], [820, 1180], [1180, 820], [1366, 900
 		});
 	});
 }
+
+// The bar has a row more up to 1360 px, and the FX panel counts it: until this fix the app came down on crossing that width.
+for (const mode of ['Cine', 'Dibujar'] as const) {
+	test(`a large tablet turned upright and back in ${mode}, once Cine has been open, goes on working`, async ({ app }) => {
+		const landscape = { width: 1366, height: 1024 }, upright = { width: 1024, height: 1366 };
+		await app.page.setViewportSize(landscape);
+		await app.startDrawing();
+		await app.button('Cine').click();
+		await expect(app.button('Arco')).toBeVisible();
+		await expect(app.button('Expandir panel de FX')).toBeVisible();
+		await app.button(mode).click();
+		for (const size of [upright, landscape]) {
+			await app.page.setViewportSize(size);
+			await expect(app.button(/^Exportar/).first()).toBeInViewport();
+			await expect(app.page.getByText('Algo ha fallado')).toHaveCount(0);
+		}
+	});
+}
