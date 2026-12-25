@@ -55,12 +55,14 @@ const CHANGES: Record<string, { from: object; /** A change made and written befo
 	'the stroke that makes it heavy': { from: drawing(11, 899), change: stroke },
 	'light again': { from: drawing(11, 899), first: stroke, change: app => app.page.keyboard.press('Control+z') },
 };
-const AT_ONCE = 5;
+const AT_ONCE = 3;
+/** On a computer this busy the write alone may wait 10 s for the blocks (AHEAD_PATIENCE_MS). */
+const SLOW = 40_000;
 
 for (const engine of ENGINES) {
 	test.describe(engine, () => {
 		test.use({ engine });
-		test.beforeEach(() => { test.setTimeout(240_000); });
+		test.beforeEach(() => { test.setTimeout(360_000); });
 
 		for (const [name, { from, first, change }] of Object.entries(CHANGES)) test(`cut at every point: ${name}`, async ({ browserOf, options }) => {
 			// What a closed tab leaves, before the change.
@@ -80,9 +82,11 @@ for (const engine of ENGINES) {
 				let before = await kept(context);
 				await recover(app);
 				if (first) {
+					const opened = JSON.stringify(before.shapes);
 					await mark(app.page);
 					await first(app);
-					await written(app.page);
+					// Not just any write: on a busy computer, the one of opening the drawing may still be on its way.
+					await expect.poll(async () => JSON.stringify((await kept(context)).shapes) !== opened, { timeout: SLOW }).toBe(true);
 					// The clean-up that comes after a write is not the next one's.
 					await app.page.waitForTimeout(200);
 					before = await kept(context);
@@ -91,7 +95,7 @@ for (const engine of ENGINES) {
 				await change(app);
 				// Until the change is in the copy: picking a tool is written too, and would pass for it.
 				const was = JSON.stringify(before.shapes);
-				await expect.poll(async () => (await cutOf(app.page)).gone || JSON.stringify((await kept(context)).shapes) !== was, { timeout: 15_000 }).toBe(true);
+				await expect.poll(async () => (await cutOf(app.page)).gone || JSON.stringify((await kept(context)).shapes) !== was, { timeout: SLOW }).toBe(true);
 				await app.page.waitForTimeout(100);
 				const { gone } = await cutOf(app.page);
 				await app.page.close();

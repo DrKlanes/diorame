@@ -33,6 +33,7 @@ Informe: `docs/nucleo.md`. Las dos primeras las aparta Moisés para un encargo p
 
 ## Guardar, abrir y recuperar (24 dic 2026): lo que queda
 
+- **Dos pruebas de uso pasan a veces solo a la segunda, sin causa cerrada (v3.48.0):** `e2e/ownPaste.spec.ts` («el trazo tras pulsar Pincel») y, con la máquina de GitHub muy cargada, `e2e/cutSave.spec.ts` (con la CPU frenada ×6 el trazo llegó a la copia 20 de 20 veces). Si `cutSave` falla con sus 40 s de margen, mirar la app.
 Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos y archivos de más de 150 MB: hechos en la v3.41.0.
 
 - **Archivos muy pesados** (`utils/openLimit.ts`): 400 MB en ordenador y 150 en tableta, a la espera de probar uno grande en un iPad. [POR CONFIRMAR, por lectura] Por encima de ~512 MB falla el propio guardado, con su aviso (tope de texto de Chrome).

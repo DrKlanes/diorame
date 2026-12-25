@@ -68,7 +68,7 @@ export async function letGo(context: BrowserContext): Promise<void> {
 
 export async function openIn(context: BrowserContext): Promise<App> {
 	const page = await context.newPage();
-	page.setDefaultTimeout(15_000);
+	page.setDefaultTimeout(30_000);
 	await prepare(page);
 	return new App(page);
 }
