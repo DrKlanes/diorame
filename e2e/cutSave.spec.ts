@@ -80,9 +80,11 @@ for (const engine of ENGINES) {
 				let before = await kept(context);
 				await recover(app);
 				if (first) {
+					const opened = JSON.stringify(before.shapes);
 					await mark(app.page);
 					await first(app);
-					await written(app.page);
+					// Not just any write: on a busy computer, the one of opening the drawing may still be on its way.
+					await expect.poll(async () => JSON.stringify((await kept(context)).shapes) !== opened, { timeout: 15_000 }).toBe(true);
 					// The clean-up that comes after a write is not the next one's.
 					await app.page.waitForTimeout(200);
 					before = await kept(context);
