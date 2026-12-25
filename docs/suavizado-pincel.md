@@ -36,11 +36,17 @@ Se lanza desde esta carpeta y abre la página en el ordenador. En el iPad, con l
 - **Ver mi pulso** pone encima, en rojo, lo que hizo la mano.
 - El trazo lo hace y lo pinta el código de la app. Solo Blob arranca con Suavizado, para ver la costura; en la app viene apagado.
 
+## Decidido por Moisés (25 dic 2026)
+
+- La fuerza de Suavizado es la media, y el botón viene apagado en todos los modos.
+- El suavizado ligero es el trazo normal de Uniforme y Fluido.
+- **«Tinta limpia» se queda**, como cuarto modo y con ese nombre.
+
 ## Decisiones que tomé solo
 
 Todas son reversibles.
 
-1. **El nombre «Tinta limpia»** («Clean ink») y su sitio en el botón: justo después de Tinta.
+1. **El sitio de Tinta limpia en el botón:** justo después de Tinta. En inglés se llama «Clean ink».
 2. **Una versión anterior abre un trazo de Tinta limpia como Tinta**, con el dibujo intacto. Solo si allí se le cambia el grosor o el modo
    vuelve al borde irregular.
 3. **El reparto de gordos y finos se decide al empezar el trazo** (con sus dos primeras muestras). Es lo que permite enseñarlo en directo
