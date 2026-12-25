@@ -12,8 +12,8 @@ import { parseXml } from './xml';
 
 export type { SvgLost } from './walk';
 
-/** One Blob: `xy` is x0, y0, x1, y1… around the centre of the drawing; `kin` is shared by the pieces of one element. `curves`:
- *  the path it was in the file, in the same place, when it is still that one. */
+/** One Blob: `xy` is x0, y0, x1, y1… around the centre of the drawing; `kin` is shared by those that move together in the
+ *  Wiggle (kin.ts). `curves`: the path it was in the file, in the same place, when it is still that one. */
 export type SvgBlob = { color: string; kin: number; xy: Float64Array; curves?: Curve[] };
 export type SvgOutcome =
 	| { kind: 'ok'; layers: SvgBlob[][]; lost: SvgLost }
@@ -84,47 +84,52 @@ function keepCurves(drawn: readonly { blob: SvgBlob; seen: Piece; item: Painted 
 	}
 }
 
-export function readSvg(text: string, { side, budget, most, oneLayer }: SvgOptions): SvgOutcome {
+export function readSvg(text: string, options: SvgOptions): SvgOutcome {
 	try {
 		const root = parseXml(text);
 		if (root.name !== 'svg') return { kind: 'read' };
-		const reader = new Reader(root);
-		const { items, scale } = readToSize(reader, side);
-		if (!items.length) return { kind: 'empty', lost: reader.lost };
-		const split = oneLayer ? [items] : intoLayers(items, reader.thin, most);
-		const tooMany = split.length > most && !oneLayer;
-		// `items` go in the order they are painted. Weighed as one layer, so that it is offered only if it fits.
-		const groups = tooMany ? [items] : split;
-		const pieces = items.reduce((n, i) => n + i.pieces.length, 0);
-		// Not even with a handful of points each.
-		if (pieces * (SHAPE_WEIGHT + 6) > budget * 1.5) return { kind: 'tooHeavy' };
-		const box = inkBox(items), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
-		const place = (xy: number[]) => xy.map((v, i) => (v - (i % 2 ? cy : cx)) * scale);
-		for (const tol of FITS) {
-			let weight = 0;
-			const layers: SvgBlob[][] = [], drawn: { blob: SvgBlob; seen: Piece; item: Painted }[] = [];
-			for (const group of groups) {
-				const blobs: SvgBlob[] = [];
-				for (const item of group) {
-					for (const piece of item.pieces) {
-						const seen = weight > budget ? [] : seenOf(piece, tol, scale);
-						if (!seen.length) continue;
-						const blob: SvgBlob = { color: item.color, kin: item.element, xy: pointsOf(seen, tol, scale, place) };
-						weight += blob.xy.length / 2 + SHAPE_WEIGHT;
-						blobs.push(blob);
-						drawn.push({ blob, seen, item });
-					}
-				}
-				if (blobs.length) layers.push(blobs);
-			}
-			if (!layers.length) return { kind: 'empty', lost: reader.lost };
-			if (weight > budget) continue;
-			if (tooMany) return { kind: 'tooMany', count: split.length };
-			keepCurves(drawn, place);
-			return { kind: 'ok', layers, lost: reader.lost };
-		}
-		return { kind: 'tooHeavy' };
+		// Every piece weighs as a shape: a halftone in one path may only fit with its dots by the handful.
+		return fit(new Reader(root), options) ?? fit(new Reader(root, true), options) ?? { kind: 'tooHeavy' };
 	} catch (e) {
 		return { kind: e instanceof SvgTooHeavyError ? 'tooHeavy' : 'read' };
 	}
+}
+
+/** Null: it weighs more than it may. */
+function fit(reader: Reader, { side, budget, most, oneLayer }: SvgOptions): SvgOutcome | null {
+	const { items, scale } = readToSize(reader, side);
+	if (!items.length) return { kind: 'empty', lost: reader.lost };
+	const split = oneLayer ? [items] : intoLayers(items, reader.thin, most);
+	const tooMany = split.length > most && !oneLayer;
+	// `items` go in the order they are painted. Weighed as one layer, so that it is offered only if it fits.
+	const groups = tooMany ? [items] : split;
+	const pieces = items.reduce((n, i) => n + i.pieces.length, 0);
+	// Not even with a handful of points each.
+	if (pieces * (SHAPE_WEIGHT + 6) > budget * 1.5) return null;
+	const box = inkBox(items), cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+	const place = (xy: number[]) => xy.map((v, i) => (v - (i % 2 ? cy : cx)) * scale);
+	for (const tol of FITS) {
+		let weight = 0;
+		const layers: SvgBlob[][] = [], drawn: { blob: SvgBlob; seen: Piece; item: Painted }[] = [];
+		for (const group of groups) {
+			const blobs: SvgBlob[] = [];
+			for (const item of group) {
+				for (const [i, piece] of item.pieces.entries()) {
+					const seen = weight > budget ? [] : seenOf(piece, tol, scale);
+					if (!seen.length) continue;
+					const blob: SvgBlob = { color: item.color, kin: item.kin[i], xy: pointsOf(seen, tol, scale, place) };
+					weight += blob.xy.length / 2 + SHAPE_WEIGHT;
+					blobs.push(blob);
+					drawn.push({ blob, seen, item });
+				}
+			}
+			if (blobs.length) layers.push(blobs);
+		}
+		if (!layers.length) return { kind: 'empty', lost: reader.lost };
+		if (weight > budget) continue;
+		if (tooMany) return { kind: 'tooMany', count: split.length };
+		keepCurves(drawn, place);
+		return { kind: 'ok', layers, lost: reader.lost };
+	}
+	return null;
 }

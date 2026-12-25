@@ -2,6 +2,7 @@
 // groups it hangs from, and a note of what could not be brought in. Nothing outside the file is ever asked for.
 import { averageOf, over, readColor, readShare, type Ink } from './color';
 import { tidy } from './fit';
+import { kinOf, type Drawn } from './kin';
 import type { Traced } from './nodes';
 import { IDENTITY, fitViewBox, multiply, numbersIn, readLength, readTransform, readViewBox, scaleOf, type Matrix } from './matrix';
 import { ellipse, flatten, polyline, readPath, rect, segment, transformCurve, type Curve } from './pathData';
@@ -13,8 +14,9 @@ import type { XmlNode } from './xml';
 /** What the file has and the drawing cannot: said in one line after the import. */
 export type SvgLost = Partial<Record<'text' | 'gradients' | 'transparency' | 'images' | 'patterns' | 'effects' | 'masks' | 'blend' | 'markers', true>>;
 
-/** One paint of one element (its fill or its stroke). `from`: the curves of the file it was filled from; a stroke has none. */
-export type Painted = { pieces: Piece[]; box: Box; color: string; trail: readonly number[]; element: number; from: readonly Traced[] };
+/** One paint of one element (its fill or its stroke). `kin`: the number of the group each piece moves with (kin.ts). `from`: the
+ *  curves of the file it was filled from; a stroke has none. */
+export type Painted = { pieces: Piece[]; kin: readonly number[]; box: Box; color: string; trail: readonly number[]; element: number; from: readonly Traced[] };
 
 export class SvgTooHeavyError extends Error {}
 
@@ -39,6 +41,7 @@ export class Reader {
 	private visits = 0;
 	private vertices = 0;
 	private groups = 0;
+	private kins = 0;
 	private clipCache = new Map<string, Clip | null>();
 	private rootScale = 1;
 	/** Groups that are only the transform of what they hold: Affinity puts one around every object. */
@@ -46,7 +49,8 @@ export class Reader {
 	out: Painted[] = [];
 	lost: SvgLost = {};
 
-	constructor(private root: XmlNode) {
+	/** `loose`: outlines whose boxes touch come in as one shape (regions.ts, splitApart). */
+	constructor(private root: XmlNode, private loose = false) {
 		const css: string[] = [];
 		const index = (n: XmlNode) => {
 			if (n.attrs.id && !this.ids.has(n.attrs.id)) this.ids.set(n.attrs.id, n);
@@ -69,7 +73,7 @@ export class Reader {
 
 	/** Reads the whole file at `scale` units of the drawing per unit of the file. */
 	read(scale: number): Painted[] {
-		this.out = []; this.lost = {}; this.visits = this.vertices = this.groups = 0;
+		this.out = []; this.lost = {}; this.visits = this.vertices = this.groups = this.kins = 0;
 		this.thin.clear();
 		this.clipCache.clear();
 		const win = this.window();
@@ -175,32 +179,43 @@ export class Reader {
 		return polys;
 	}
 
-	/** The inside of the curves under a fill rule, in units of the drawing. */
-	private filled(curves: Curve[], m: Matrix, evenodd: boolean): { pieces: Piece[]; from: Traced[] } {
-		const from = curves.map(c => transformCurve(c, m)).map(curve => ({ curve, poly: tidy(flatten(curve, FLAT_TOL)) })).filter(t => t.poly.length >= 6 && t.poly.every(Number.isFinite));
-		const polys = this.count(from.map(t => t.poly));
-		return { pieces: evenodd ? resolve(polys, true) : splitApart(polys), from };
+	/** The inside of the curves under a fill rule, in units of the drawing; `closed`: of those that say they are. */
+	private filled(curves: Curve[], m: Matrix, evenodd: boolean, closed = false): Drawn & { from: Traced[] } {
+		const of: number[] = [], from: Traced[] = [];
+		curves.forEach((c, i) => {
+			if (closed && !c.closed) return;
+			const curve = transformCurve(c, m), poly = tidy(flatten(curve, FLAT_TOL));
+			if (poly.length >= 6 && poly.every(Number.isFinite)) { of.push(i); from.push({ curve, poly }); }
+		});
+		const outlines = this.count(from.map(t => t.poly));
+		return { pieces: evenodd ? resolve(outlines, true) : splitApart(outlines, this.loose), outlines, of, from };
 	}
 
-	private stroked(curves: Curve[], ctx: Ctx): Piece[] {
+	private stroked(curves: Curve[], ctx: Ctx): Drawn | null {
 		const s = ctx.style, still = s['vector-effect'] === 'non-scaling-stroke';
 		const diag = Math.hypot(ctx.w, ctx.h) / Math.SQRT2;
 		const width = readLength(s['stroke-width'], diag, 1) * (still ? this.rootScale : 1);
 		const k = still ? 1 : scaleOf(ctx.m);
-		if (!(width * k > 0.01) || !Number.isFinite(width * k)) return [];
+		if (!(width * k > 0.01) || !Number.isFinite(width * k)) return null;
 		const tol = FLAT_TOL / k;
 		const dashes = isOn(s['stroke-dasharray']) ? s['stroke-dasharray'].split(/[\s,]+/).filter(Boolean).map(d => readLength(d, diag, -1) * (still ? this.rootScale : 1)) : [];
 		const cap = s['stroke-linecap'], join = s['stroke-linejoin'];
 		// A move with nothing after it has no ink, round ends or not: Illustrator leaves them behind.
-		const polys = curves.filter(c => c.kinds.length || c.closed).flatMap(c => strokeOutline(tidy(flatten(still ? transformCurve(c, ctx.m) : c, tol), tol / 10), c.closed, {
-			half: width / 2, tol, dashes,
-			cap: cap === 'round' || cap === 'square' ? cap : 'butt',
-			join: join === 'round' || join === 'bevel' ? join : 'miter',
-			miterLimit: Math.max(1, numbersIn(s['stroke-miterlimit'] ?? '')[0] ?? 4),
-			dashOffset: readLength(s['stroke-dashoffset'], diag, 0) * (still ? this.rootScale : 1),
-		}));
-		const m = still ? IDENTITY : ctx.m;
-		return resolve(this.count(polys.map(p => transformCurve({ xy: p, kinds: [], closed: true }, m).xy).filter(p => p.length >= 6 && p.every(Number.isFinite))), false);
+		const m = still ? IDENTITY : ctx.m, outlines: Poly[] = [], of: number[] = [];
+		curves.forEach((c, i) => {
+			if (!c.kinds.length && !c.closed) return;
+			for (const xy of strokeOutline(tidy(flatten(still ? transformCurve(c, ctx.m) : c, tol), tol / 10), c.closed, {
+				half: width / 2, tol, dashes,
+				cap: cap === 'round' || cap === 'square' ? cap : 'butt',
+				join: join === 'round' || join === 'bevel' ? join : 'miter',
+				miterLimit: Math.max(1, numbersIn(s['stroke-miterlimit'] ?? '')[0] ?? 4),
+				dashOffset: readLength(s['stroke-dashoffset'], diag, 0) * (still ? this.rootScale : 1),
+			})) {
+				const p = transformCurve({ xy, kinds: [], closed: true }, m).xy;
+				if (p.length >= 6 && p.every(Number.isFinite)) { outlines.push(p); of.push(i); }
+			}
+		});
+		return { pieces: resolve(this.count(outlines), false), outlines, of };
 	}
 
 	private shape(n: XmlNode, ctx: Ctx) {
@@ -208,20 +223,26 @@ export class Reader {
 		if (s.visibility === 'hidden' || s.visibility === 'collapse') return;
 		const curves = this.curves(n, ctx);
 		if (!curves.length) return;
-		const element = this.visits;
-		const paint = (ink: Ink | null, region: () => { pieces: Piece[]; from: Traced[] }) => {
-			if (!ink || ink.alpha < 0.02) return;
-			const { pieces, from } = region();
-			const cut = this.cut(pieces, ctx.clips);
+		const element = this.visits, evenodd = s['fill-rule'] === 'evenodd';
+		const seen = (ink: Ink | null) => (ink && ink.alpha >= 0.02 ? ink : null);
+		const fillInk = n.name === 'line' ? null : seen(this.ink(s.fill ?? '#000000', s['fill-opacity'], ctx)), strokeInk = seen(this.ink(s.stroke, s['stroke-opacity'], ctx));
+		const fill = fillInk && this.filled(curves, ctx.m, evenodd), stroke = strokeInk && this.stroked(curves, ctx);
+		// Letters with no fill still have an inside: what holds together the two edges of an «o».
+		const kin = kinOf(curves.length, fill ?? (stroke && curves.length > 1 ? this.filled(curves, ctx.m, evenodd, true) : null), stroke);
+		const paint = (ink: Ink | null, drawn: Drawn | null, groups: readonly number[], from: Traced[]) => {
+			if (!ink || !drawn) return;
+			const cut: Piece[] = [], own: number[] = [];
+			drawn.pieces.forEach((piece, i) => { for (const p of this.cut([piece], ctx.clips)) { cut.push(p); own.push(this.kins + groups[i]); } });
 			if (!cut.length) return;
 			const box = boxOf(cut.flat());
 			let color = ink.hex;
 			if (ink.alpha < 0.995) { this.lost.transparency = true; color = over(ink, this.under(cut[0])); }
-			this.out.push({ pieces: cut, box, color, trail: ctx.trail, element, from });
+			this.out.push({ pieces: cut, kin: own, box, color, trail: ctx.trail, element, from });
 		};
-		const fill = () => paint(this.ink(s.fill ?? '#000000', s['fill-opacity'], ctx), () => this.filled(curves, ctx.m, s['fill-rule'] === 'evenodd'));
-		const stroke = () => paint(this.ink(s.stroke, s['stroke-opacity'], ctx), () => ({ pieces: this.stroked(curves, ctx), from: [] }));
-		if (/^\s*stroke/.test(s['paint-order'] ?? '')) { stroke(); fill(); } else { if (n.name !== 'line') fill(); stroke(); }
+		const paints = [() => paint(fillInk, fill, kin.inside, fill?.from ?? []), () => paint(strokeInk, stroke, kin.line, [])];
+		if (/^\s*stroke/.test(s['paint-order'] ?? '')) paints.reverse();
+		for (const put of paints) put();
+		this.kins += kin.size;
 		if (/^(path|line|poly)/.test(n.name) && ['marker-start', 'marker-mid', 'marker-end'].some(k => refOf(s[k]) && this.ids.has(refOf(s[k])!))) this.lost.markers = true;
 	}
 
@@ -351,7 +372,7 @@ export class Reader {
 			if (target && !up.uses.includes(target)) this.clipShape(target, { ...ctx, uses: [...up.uses, target], m: multiply(ctx.m, [1, 0, 0, 1, readLength(n.attrs.x, up.w, 0), readLength(n.attrs.y, up.h, 0)]) });
 		} else if (SHAPES.has(n.name)) {
 			const { pieces, from } = this.filled(this.curves(n, ctx), ctx.m, style['clip-rule'] === 'evenodd');
-			if (pieces.length) this.out.push({ pieces, box: boxOf(pieces.flat()), color: '#ffffff', trail: [], element: 0, from });
+			if (pieces.length) this.out.push({ pieces, box: boxOf(pieces.flat()), color: '#ffffff', trail: [], element: 0, kin: [], from });
 		} else if (n.name === 'text') this.lost.text = true;
 	}
 }

@@ -95,23 +95,60 @@ export function asRect(piece: Piece[]): Box | null {
 	return b;
 }
 
-/**
- * A nonzero fill as it comes, split into the pieces whose boxes do not touch: the letters of a word exported as one
- * path. Nothing is recomputed, so every point of the file stays where it was.
- */
-export function splitApart(polys: Poly[]): Piece[] {
-	if (polys.length < 2) return polys.length ? [polys] : [];
-	const boxes = polys.map(p => boxOf([p]));
-	const root = polys.map((_, i) => i);
+/** Which of n things go together. */
+export function links(n: number) {
+	const root = Array.from({ length: n }, (_, i) => i);
 	const find = (i: number): number => { while (root[i] !== i) { root[i] = root[root[i]]; i = root[i]; } return i; };
-	// Swept by their left side: each is only compared with those still open.
-	const order = polys.map((_, i) => i).sort((a, b) => boxes[a][0] - boxes[b][0]);
-	let open: number[] = [];
-	for (const i of order) {
-		open = open.filter(j => boxes[j][2] >= boxes[i][0]);
-		for (const j of open) if (overlap(boxes[i], boxes[j])) root[find(i)] = find(j);
-		open.push(i);
-	}
+	return { find, join: (a: number, b: number) => { root[find(a)] = find(b); } };
+}
+
+/** A vertex as one number, on the grid of Clipper, which gives back the vertices it was given. */
+const spot = (p: Poly, i: number) => Math.round(p[i] * GRID) * 2 ** 27 + Math.round(p[i + 1] * GRID);
+
+/**
+ * Tells in which of the pieces they were united into lies each outline, all of them if it is in several, and which pieces
+ * touch at a vertex. An outline is never in two that are apart: all along it there is ink on one side or the other.
+ * False: one was not found.
+ */
+export function tie(outlines: readonly Poly[], pieces: readonly Piece[], lies: (outline: number, piece: number) => void, touch: (a: number, b: number) => void): boolean {
+	const at = new Map<number, number>();
+	pieces.forEach((piece, k) => {
+		for (const p of piece) {
+			for (let i = 0; i < p.length; i += 2) {
+				const key = spot(p, i), was = at.get(key);
+				if (was === undefined) at.set(key, k); else if (was !== k) touch(was, k);
+			}
+		}
+	});
+	let boxes: Box[] | null = null, all = true;
+	outlines.forEach((p, n) => {
+		let last = -1;
+		for (let i = 0; i < p.length; i += 2) {
+			const k = at.get(spot(p, i));
+			if (k !== undefined && k !== last) lies(n, last = k);
+		}
+		if (last >= 0) return;
+		// Covered by others: none of its vertices is left on an edge.
+		boxes ??= pieces.map(boxOf);
+		const own = boxOf([p]), k = pieces.findIndex((piece, j) => overlap(own, boxes![j]) && windingAt(piece, p[0], p[1]) !== 0);
+		if (k < 0) all = false; else lies(n, k);
+	});
+	return all;
+}
+
+/**
+ * Outlines whose boxes touch and their ink may not: the A and the V of a word, an italic. Clipper tells which are apart,
+ * and they keep the points they had. With any doubt, they stay together.
+ */
+function untangle(piece: Piece): Piece[] {
+	const parts = resolve(piece, false), n = piece.length;
+	if (parts.length < 2) return [piece];
+	const link = links(n + parts.length);
+	if (!tie(piece, parts, (i, k) => link.join(i, n + k), (j, k) => link.join(n + j, n + k))) return [piece];
+	return gather(piece, link.find);
+}
+
+function gather(polys: Poly[], find: (i: number) => number): Piece[] {
 	const out = new Map<number, Piece>();
 	polys.forEach((p, i) => {
 		const r = find(i);
@@ -119,4 +156,24 @@ export function splitApart(polys: Poly[]): Piece[] {
 		if (list) list.push(p); else out.set(r, [p]);
 	});
 	return [...out.values()];
+}
+
+/**
+ * A nonzero fill as it comes, split into its separate pieces: the letters of a word exported as one path. Nothing is
+ * recomputed, so every point of the file stays where it was. `loose`: only those whose boxes do not touch.
+ */
+export function splitApart(polys: Poly[], loose = false): Piece[] {
+	if (polys.length < 2) return polys.length ? [polys] : [];
+	const boxes = polys.map(p => boxOf([p]));
+	const { find, join } = links(polys.length);
+	// Swept by their left side: each is only compared with those still open.
+	const order = polys.map((_, i) => i).sort((a, b) => boxes[a][0] - boxes[b][0]);
+	let open: number[] = [];
+	for (const i of order) {
+		open = open.filter(j => boxes[j][2] >= boxes[i][0]);
+		for (const j of open) if (overlap(boxes[i], boxes[j])) join(i, j);
+		open.push(i);
+	}
+	const whole = gather(polys, find);
+	return loose ? whole : whole.flatMap(p => (p.length > 1 ? untangle(p) : [p]));
 }
