@@ -31,6 +31,19 @@ export class ScreenRun {
 		this.n = kept;
 	}
 
+	/**
+	 * Pixel art: an outline to its cells. One thinner than a cell can fall whole on a single line of the grid, and filling that
+	 * paints nothing: then, the row or the column of cells it is in (x, y, width, height).
+	 */
+	snapOutline(cell: number): [number, number, number, number] | null {
+		const { minX, maxX, minY, maxY } = this.box();
+		this.snap(cell);
+		const columns = Math.round(maxX / cell) - Math.round(minX / cell), rows = Math.round(maxY / cell) - Math.round(minY / cell);
+		if (columns > 0 && rows > 0) return null;
+		const from = (min: number, max: number, cells: number) => (cells > 0 ? Math.round(min / cell) : Math.floor((min + max) / 2 / cell)) * cell;
+		return [from(minX, maxX, columns), from(minY, maxY, rows), Math.max(1, columns) * cell, Math.max(1, rows) * cell];
+	}
+
 	/** A single point left: twice, so that there is a path to paint. */
 	repeatFirst(): void {
 		const { xy } = this;
@@ -64,8 +77,7 @@ export class ScreenRun {
 		for (let i = 2; i < 2 * n; i += 2) ctx.lineTo(xy[i], xy[i + 1]);
 	}
 
-	/** The gradient of a layer in gradient mode, laid over the box of these points. */
-	gradient(ctx: CanvasRenderingContext2D, color: string, params: LayerGradParams | undefined): CanvasGradient {
+	private box() {
 		const { xy, n } = this;
 		let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 		for (let i = 0; i < 2 * n; i += 2) {
@@ -75,6 +87,12 @@ export class ScreenRun {
 			if (y < minY) minY = y;
 			if (y > maxY) maxY = y;
 		}
+		return { minX, maxX, minY, maxY };
+	}
+
+	/** The gradient of a layer in gradient mode, laid over the box of these points. */
+	gradient(ctx: CanvasRenderingContext2D, color: string, params: LayerGradParams | undefined): CanvasGradient {
+		const { minX, maxX, minY, maxY } = this.box();
 		const { angle, intensity, gradType } = params || GRADIENT_DEFAULTS;
 		const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
 		const ang = (angle * Math.PI) / 180;

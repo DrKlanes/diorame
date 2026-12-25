@@ -57,3 +57,28 @@ describe('pixel art · a line of Uniforme within one cell', () => {
 		expect(paint(line(within, 6), {}, false).map(s => s.call)).toEqual(['beginPath', 'moveTo', 'quadraticCurveTo', 'lineTo', 'stroke']);
 	});
 });
+
+describe('pixel art · an outline thinner than a cell', () => {
+	const outline = (points: Point[], extra: Partial<Shape> = {}) => line(points, 3, '#0055ff', { brushMode: 'tapered', ...extra });
+	/** A sliver as long and as tall as told, from a corner. */
+	const sliver = (x: number, y: number, long: number, tall: number): Point[] =>
+		[{ x, y: y + tall / 2 }, { x: x + long / 2, y }, { x: x + long, y: y + tall / 2 }, { x: x + long / 2, y: y + tall }, { x, y: y + tall / 2 }];
+
+	it.each(['tapered', 'ink'] as const)('fills the cell it is in: %s', brushMode => {
+		expect(paint(outline(sliver(1, 1, 4, 2), { brushMode }))).toEqual([{ call: 'fillRect', args: [400, 304, CELL, CELL], fill: '#0055ff', stroke: undefined }]);
+		// Also when the nearest corner of the grid is that of another cell.
+		expect(paint(outline(sliver(5, 5, 2, 2), { brushMode }))[0].args).toEqual([400, 304, CELL, CELL]);
+	});
+
+	it('is a row of cells, or a column, when it is longer', () => {
+		expect(paint(outline(sliver(1, 1, 30, 2)))[0]).toMatchObject({ call: 'fillRect', args: [400, 304, 4 * CELL, CELL] });
+		expect(paint(outline(sliver(1, 1, 30, 2).map(({ x, y }) => ({ x: y, y: x }))))[0]).toMatchObject({ call: 'fillRect', args: [400, 304, CELL, 4 * CELL] });
+	});
+
+	it('leaves the wider ones, the eraser, and the picture without pixel art, as they were', () => {
+		for (const calls of [paint(outline(sliver(0, 0, 30, 20))), paint(outline(sliver(1, 1, 4, 2), { isEraser: true })), paint(outline(sliver(1, 1, 4, 2)), {}, false)]) {
+			expect(calls.map(s => s.call)).not.toContain('fillRect');
+			expect(calls.at(-1)!.call).toBe('fill');
+		}
+	});
+});

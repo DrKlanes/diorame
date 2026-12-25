@@ -116,6 +116,7 @@ export function renderPathShape(
 		const p = project.point(spine![0].x, spine![0].y);
 		paintDot(ctx, p.x + wiggleX, p.y + wiggleY, thickness * p.scale, shape.color, isPixelArt ? pSize : null);
 	} else {
+		let cells: ReturnType<ScreenRun['snapOutline']> = null;
 		if (isUniform) {
 			const width = thickness * project.scale;
 			ctx.strokeStyle = isGradient ? gradient(run) : shape.color;
@@ -132,14 +133,17 @@ export function renderPathShape(
 				ctx.fillStyle = gradient(still);
 			}
 			if (isPixelArt) {
-				run.snap(pSize);
+				cells = run.snapOutline(pSize);
 				if (run.n < 2) run.repeatFirst();
 			}
 		}
-		if (isPixelArt) run.traceStraight(ctx);
-		else run.traceSmooth(ctx);
-		if (isUniform) ctx.stroke();
-		else ctx.fill();
+		if (cells && !shape.isEraser) ctx.fillRect(...cells);
+		else {
+			if (isPixelArt) run.traceStraight(ctx);
+			else run.traceSmooth(ctx);
+			if (isUniform) ctx.stroke();
+			else ctx.fill();
+		}
 	}
 
 	ctx.globalCompositeOperation = 'source-over';
