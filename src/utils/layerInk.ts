@@ -40,5 +40,11 @@ export function layerHasInk(state: Pick<AppState, 'shapes'>, layerIndex: number,
 	return hasInk;
 }
 
+/** Whether there is anything to copy: on the active layer or, with «Todas las capas» on, on any that is seen (canvas/copyLayer.ts). */
+export function hasInkToCopy(state: Pick<AppState, 'shapes' | 'currentLayerIndex' | 'totalLayers' | 'moveAllLayers' | 'hiddenLayers'>): boolean {
+	if (!state.moveAllLayers) return layerHasInk(state, state.currentLayerIndex);
+	return Array.from({ length: state.totalLayers }, (_, i) => i).some(i => !state.hiddenLayers.includes(i) && layerHasInk(state, i));
+}
+
 /** For tests: the cache outlives a reducer state. */
 export const clearLayerInkCache = (): void => cache.clear();

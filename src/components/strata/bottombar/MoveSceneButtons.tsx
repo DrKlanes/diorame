@@ -1,12 +1,22 @@
+import { useMemo } from 'react';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';
 import { fitSceneAction } from '../canvas/sceneBox';
+import { useCopyLayer } from '../../../hooks/useCopyLayer';
+import { usePasteButton } from '../../../hooks/usePasteLayer';
 import { useTranslation } from '../../../i18n';
+import { hasInkToCopy } from '../../../utils/layerInk';
 
-/** The Move tool's options: act on the whole scene as one block and, while that is on, fit it to the frame or the screen. */
+/** The Move tool's options: act on the whole scene as one block, copy what its box holds, paste and, for the whole scene, fit it to the frame or the screen. */
 export function MoveSceneButtons({ dark }: { dark: boolean }) {
 	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
+	const copy = useCopyLayer(true), paste = usePasteButton();
+	const canCopy = useMemo(
+		() => hasInkToCopy(state),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- with an eraser on the layer it paints it: only when what would be copied changes
+		[state.shapes, state.currentLayerIndex, state.moveAllLayers, state.moveAllLayers && state.hiddenLayers],
+	);
 	const fit = () => {
 		const action = fitSceneAction(getState());
 		if (action) dispatch(action);
@@ -24,6 +34,8 @@ export function MoveSceneButtons({ dark }: { dark: boolean }) {
 				dark={dark}
 				tooltip={t('bottombar.draw.move.allLayersTooltip')}
 			/>
+			<DiActionButton name="copy" onClick={copy} dark={dark} tooltip={t('bottombar.draw.move.copy')} shortcut="Ctrl+C" disabled={!canCopy} />
+			<DiActionButton name="paste" onClick={paste} dark={dark} tooltip={t('bottombar.draw.move.paste')} shortcut="Ctrl+V" disabled={!navigator.clipboard?.read} />
 			{state.moveAllLayers && (
 				<DiActionButton
 					name="scale-centre"

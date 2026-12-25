@@ -6,6 +6,7 @@ import type { OrbitState } from './cinematicCamera';
 import type { GizmoHandles } from './drawGizmo';
 import type { TransformMode } from './moveGizmoInteraction';
 import type { QuickShapeGesture } from './quickShapeGesture';
+import type { LayerTapState } from './layerTap';
 
 /**
  * What the pointer and touch handlers of the canvas (canvas/touchHandlers.ts, canvas/pointer*Handler.ts) read from
@@ -19,6 +20,8 @@ import type { QuickShapeGesture } from './quickShapeGesture';
 export type CanvasHandlerEnv = {
 	state: AppState;
 	dispatch: React.Dispatch<Action>;
+	/** Dispatches and renders before it returns, with the state that the render loop reads from then on. */
+	dispatchNow: (action: Action) => AppState;
 	/** For the toasts a handler shows. */
 	t: (key: string) => string;
 
@@ -54,6 +57,8 @@ export type CanvasHandlerEnv = {
 	transformHandlesRef: React.MutableRefObject<GizmoHandles | null>;
 	hoverGizmoModeRef: React.MutableRefObject<TransformMode | null>;
 	pendingDeselectRef: React.MutableRefObject<boolean>;
+	// The press that may choose a layer, and the last one that did (canvas/layerTap.ts)
+	layerTapRef: React.MutableRefObject<LayerTapState>;
 
 	setIsDrawing: (v: boolean) => void;
 	setCursorOverride: (v: string | null) => void;

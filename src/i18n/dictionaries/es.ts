@@ -163,6 +163,8 @@ export const es: Dictionary = {
 
 	'bottombar.draw.move.allLayers': 'Todas las capas',
 	'bottombar.draw.move.allLayersTooltip': 'Mover, escalar, girar, voltear, centrar y copiar todas las capas como un bloque; siguen separadas',
+	'bottombar.draw.move.copy': 'Copiar',
+	'bottombar.draw.move.paste': 'Pegar',
 	'bottombar.draw.move.fitToFormat': 'Encajar: mete la escena entera en el marco de Formato',
 	'bottombar.draw.move.fitToScreen': 'Encajar: mete la escena entera en la pantalla',
 	'bottombar.draw.lineMode.tapered': 'Fluido',
@@ -1111,6 +1113,10 @@ export const es: Dictionary = {
 	'toast.paste.textDesc': 'Pégalo dentro de una caja de Texto.',
 	'toast.paste.nothingTitle': 'No ha llegado nada que pegar',
 	'toast.paste.nothingDesc': 'Cópialo otra vez o suelta aquí un PNG o SVG.',
+	'toast.paste.doneTitle': 'Pegado',
+	'toast.paste.notHereTitle': 'Lo copiado no se puede pegar aquí',
+	'toast.paste.lostShort': 'Algo no ha podido entrar igual.',
+	'toast.paste.textLostShort': 'El texto sin trazar no entra.',
 	'toast.paste.layersFullDesc': 'Lo copiado necesita una capa vacía. Elige una vacía o borra una capa.',
 	'toast.paste.noRoomTitle': 'No caben las {count} capas copiadas',
 	'toast.paste.noRoomDesc': 'Hay sitio para {free}. Puedes juntarlas en una sola.',
@@ -1203,6 +1209,7 @@ export const es: Dictionary = {
 	'shortcuts.label.move': 'Mover',
 	'shortcuts.label.previousLayer': 'Capa anterior',
 	'shortcuts.label.nextLayer': 'Capa siguiente',
+	'shortcuts.label.pickLayer': 'Elegir la capa que señalas',
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
 	'shortcuts.category.animation': 'Animación',
 	'shortcuts.label.animPlay': 'Reproducir / pausar',
@@ -1215,6 +1222,7 @@ export const es: Dictionary = {
 	// Key names as the keyboard prints them (localizeShortcut)
 	'shortcuts.key.shift': 'Mayús',
 	'shortcuts.key.space': 'Espacio',
+	'shortcuts.key.click': 'Clic',
 	'shortcuts.qualifier.hold': 'mantener',
 	'shortcuts.qualifier.tap': 'toque',
 

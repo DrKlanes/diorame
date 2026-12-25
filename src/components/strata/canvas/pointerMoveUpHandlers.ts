@@ -1,9 +1,9 @@
 import type React from 'react';
 import type { CanvasHandlerEnv } from './handlerEnv';
-import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { buildStrokeShapes } from './commitStroke';
 import { analytics } from '../../../analytics/analytics';
-import { hitTestGizmo, computeMoveTransform, isSignificantTransform, isDragEngaged, transformLayerPayload, isSignificantMove } from './moveGizmoInteraction';
+import { dragDeadZone, endLayerPress, followDrag, followLayerPress } from './layerTap';
+import { hitTestGizmo, isSignificantTransform, isDragEngaged, transformLayerPayload, isSignificantMove } from './moveGizmoInteraction';
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
 import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShapePerfect } from './quickShapeGesture';
@@ -12,7 +12,8 @@ import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShap
  * The pointermove and pointerup handlers of the canvas. Move: middle-button / Space pan, the live
  * gizmo transform behind its dead zone, the gizmo hover cursor, the samples of a stroke (with the
  * organic wiggle) and the mouse controls of CINEMA orbit. Up (also bound to pointerleave): release
- * the capture, confirm a pending deselect, end a pan, commit TRANSFORM_LAYER / MOVE_LAYER, and
+ * the capture, choose the layer of a tap (canvas/layerTap.ts), confirm a pending deselect, end a pan,
+ * commit TRANSFORM_LAYER / MOVE_LAYER, and
  * turn the samples into a shape after the finger micro-stroke filter.
  *
  * What they read from the component arrives in `env` (canvas/handlerEnv.ts): the state of the render that
@@ -25,9 +26,17 @@ import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShap
  * canvas/commitStroke.ts.
  */
 export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, orbitRef, moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, quickShapeRef, setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN } = env;
+	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, orbitRef, moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef, quickShapeRef, setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN } = env;
 
 	const handlePointerMove = (e: React.PointerEvent) => {
+		// While a press may choose or move a layer, another pointer (a palm, a hovering mouse) has no say in it.
+		const press = layerTapRef.current.press;
+		if (press && press.pointerId !== e.pointerId) return;
+		if (press && press.kind !== 'drag') {
+			followLayerPress(env, press, e);
+			return;
+		}
+
 		if (isPanningRef.current) {
 			const dx = e.clientX - gestureRef.current.startCenter.x;
 			const dy = e.clientY - gestureRef.current.startCenter.y;
@@ -77,22 +86,10 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			// near its start mid-gesture does not un-engage. Below the threshold,
 			// currentTransform is simply never written, so it stays at the identity set at
 			// pointerdown — no jitter reaches the preview or the pointerup significance check.
-			const engaged = isDragEngaged(t.startP, pointerX, pointerY, t.engaged);
+			const engaged = isDragEngaged(t.startP, pointerX, pointerY, t.engaged, dragDeadZone(press, t.mode));
 			transformRef.current.engaged = engaged;
-			if (engaged) {
-				transformRef.current.currentTransform = computeMoveTransform({
-					mode: t.mode,
-					startTransform: t.startTransform,
-					startP: t.startP,
-					pointerX,
-					pointerY,
-					handles: transformHandlesRef.current,
-					focalLength: state.focalLength,
-					cameraZ: state.camera.z,
-					activeZ: state.currentLayerIndex * -BASE_DEPTH_STEP,
-					drawingZoom: state.drawingZoom,
-				});
-			}
+			if (press) press.moved = engaged;
+			if (engaged) followDrag(env, state, pointerX, pointerY);
 			return;
 		}
 
@@ -173,6 +170,9 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 	};
 
 	const handlePointerUp = (e: React.PointerEvent) => {
+		const press = layerTapRef.current.press;
+		if (press && press.pointerId !== e.pointerId) return;
+		layerTapRef.current.press = null;
 
 		try { if(e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId); } catch(err) {}
 		activePointerIdRef.current = null;
@@ -180,6 +180,8 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 		const quickShapeHand = quickShapeRef.current.hand;
 		const quickShapePerfect = quickShapeHand && isDrawingRef.current ? quickShapePerfectStroke(env) : null;
 		clearQuickShape(quickShapeRef.current);
+
+		if (press && endLayerPress(env, press, e)) return;
 
 		// The release that confirms a deselection recorded by the Move selection table, if no
 		// second touch cancelled it in the meantime. Self-contained and unreachable by every

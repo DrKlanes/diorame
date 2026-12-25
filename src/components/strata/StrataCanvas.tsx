@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useStrataLive } from './StrataContext';
 import { BASE_DEPTH_STEP } from '../../constants/layers';
 import { useCanvasExports } from '../../hooks/useCanvasExports';
@@ -13,6 +14,7 @@ import { useOrbitPose } from '../../hooks/useOrbitPose';
 import { useRenderLoop } from '../../hooks/useRenderLoop';
 import { useSceneIndex } from '../../hooks/useSceneIndex';
 import { useStrokeKeys } from '../../hooks/useStrokeKeys';
+import type { Action } from '../../types/strataActions';
 import type { CanvasHandlerEnv } from './canvas/handlerEnv';
 import { createPointerMoveUpHandlers } from './canvas/pointerMoveUpHandlers';
 import { createPointerDownHandler } from './canvas/pointerDownHandler';
@@ -27,6 +29,7 @@ import { takesDistanceGesture } from './canvas/cinemaDistance';
 import type { Framing } from './canvas/cinemaPan';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
 import { GizmoButtons } from './viewport/GizmoButtons';
+import { LayerFlash } from './viewport/LayerFlash';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
 import { useTranslation } from '../../i18n';
 import { useFormatGate } from '../../hooks/useFormatGate';
@@ -50,7 +53,7 @@ export const StrataCanvas = () => {
 	const {
 		canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
 		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
-		orbitRef, lastClickTimeRef, lastClickPosRef, moveRef, transformRef, hoverGizmoModeRef, pendingDeselectRef,
+		orbitRef, lastClickTimeRef, lastClickPosRef, moveRef, transformRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef,
 	} = gestures;
 	const [frame] = useState(createFrameRefs);
 	const { cameraRef, drawnFrameRef, transformHandlesRef } = frame;
@@ -72,6 +75,11 @@ export const StrataCanvas = () => {
 			isDrawingRef.current = v;
 			dispatch({ type: 'SET_DRAWING_ACTIVE', payload: v });
 		}
+	};
+
+	const dispatchNow = (action: Action) => {
+		flushSync(() => dispatch(action));
+		return stateRef.current;
 	};
 
 	// --- Event Listeners & Initialization ---
@@ -146,11 +154,11 @@ export const StrataCanvas = () => {
 	// --- Event Handlers ---
 	// What the handlers below close over (canvas/handlerEnv.ts), built once per render.
 	const handlerEnv: CanvasHandlerEnv = {
-		state, dispatch, t, canvasRef, canvasRectRef,
+		state, dispatch, dispatchNow, t, canvasRef, canvasRectRef,
 		currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
 		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
 		orbitRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef,
-		moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef,
+		moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef,
 		setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN,
 	};
 
@@ -198,6 +206,7 @@ export const StrataCanvas = () => {
 		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", cursor)} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
 			<GizmoButtons overlayRef={gizmoButtonsRef} stateRef={stateRef} transformRef={transformRef} dispatch={dispatch} allLayers={state.moveAllLayers} />
+			<LayerFlash state={state} />
 			<OnboardingOverlay />
 		</div>
 		</>

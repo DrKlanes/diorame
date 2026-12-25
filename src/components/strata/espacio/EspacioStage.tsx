@@ -12,6 +12,7 @@ import {
 } from '../../../utils/espacioGeometry';
 import { getAnimationFrames } from '../../../utils/animationFrames';
 import type { LayerThumbs } from '../../../hooks/useLayerThumbs';
+import { LayerGlow } from '../layers/LayerGlow';
 import { SheetPicture } from './SheetPicture';
 import { EYE, KindMark, LayerEye, LayerNumber, colourKind } from './EspacioMarks';
 
@@ -231,6 +232,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 							}}
 						>
 							{picture && <SheetPicture source={picture} w={sheet.w} h={sheet.h} />}
+							<LayerGlow layer={i} radius={3} width={3} inside />
 							{(hidden || pinned) && (
 								<div style={{ position: 'absolute', top: 2, left: 2, display: 'flex', flexDirection: 'column', gap: 1, pointerEvents: 'none' }}>
 									{hidden && <Ico name="eye-off" size={11} color={dk(dark, T.dark, T.textDark) as string} />}

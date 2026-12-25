@@ -149,13 +149,24 @@ Resueltos igual que en el SVG, en un commit aparte. Valen para el botón, para s
 - Lo que entra en una capa vacía y oculta se ve: la capa se muestra.
 - Si sueltas archivos de tipos distintos entran todos, y lo que no puede entrar se dice por su nombre.
 
-## Tableta sin teclado: propuesta, sin construir
+## Tableta sin teclado: los botones de Mover (sin publicar)
 
-- **Copiar**, junto a «Duplicar capa»: las dos hacen algo con la capa activa.
-- **Pegar**, junto a «Importar imagen o SVG»: las dos traen algo de fuera.
-- Los dos en la cabecera del panel de capas abierto, o en un menú «Más» si el rediseño lo trae. En la píldora estrecha ya hay nueve botones y no caben más sin apretarlos.
-- No recomiendo dejarlo en una pulsación larga sobre el lienzo: ahí ya viven las formas al mantener, y nadie la descubriría.
-- **Pegar con un botón pide permiso:** sin teclado, el navegador no da el contenido por las buenas. En el iPad debería salir la burbuja «Pegar» del sistema y en Chrome, un permiso la primera vez [POR CONFIRMAR en el iPad].
+Encargo de Moisés, 25 dic 2026, rama `capas-a-mano`. Sustituye a la propuesta de ponerlos en el panel de capas.
+
+- **Copiar y Pegar, juntos, en la barra de Mover:** «Todas las capas», Copiar, Pegar y, cuando toca, «Encajar». También en el ordenador. La barra mide lo mismo que con las otras herramientas.
+- **El mismo código que Ctrl+C y Ctrl+V.** Copiar lleva lo que abarca el marco: la capa elegida o, con «Todas las capas», el dibujo entero. Se apaga si no hay nada que copiar.
+- **Pegar con un botón pide permiso:** sin teclado, el navegador no da el contenido por las buenas. Chrome lo pregunta la primera vez y Safari enseña su burbuja «Pegar» [POR CONFIRMAR en el iPad]. La lectura empieza dentro del toque, como exige Safari. Si se niega o se cierra, no pasa nada y no sale aviso.
+- **Si la copia aún no ha terminado,** se pega esa copia sin preguntar.
+- **Avisos cortos, solo en los botones** (`utils/shortNotices.ts`): el título, sin nombres de programas. Los de los atajos siguen igual.
+
+### Comprobado
+
+[VERIFICADO, Chromium y WebKit de Playwright en el PC de Moisés, en perfiles desechables] `e2e/clipboardButtons.spec.ts`: una capa y el dibujo entero, sin nada elegido, en un dibujo en blanco, un vector y una imagen de fuera, y la negativa. **WebKit sin ventana niega toda lectura:** ahí se comprobó que la negativa no hace nada y, devolviéndole lo que se había copiado, el resto.
+
+### Sin probar
+
+- La burbuja «Pegar» en el iPad: aceptarla, cerrarla y que lo copiado en Diorame no la pida.
+- Una foto copiada en Fotos y un dibujo copiado en otra app del iPad.
 
 ## Comprobado
 

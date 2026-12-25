@@ -4,7 +4,7 @@ import { isSvgFile } from '../constants/svgImport';
 // tools/clipboard-check (docs/copiar-pegar.md).
 
 /** What a paste event hands over at once, with nobody asked for permission. */
-export type ClipboardGiven = Pick<DataTransfer, 'types' | 'getData' | 'files'>;
+export type ClipboardGiven = Pick<DataTransfer, 'types' | 'getData'> & { files: Iterable<File> };
 
 export type Pasted =
 	/** The text of an SVG: a normal copy in Illustrator, «Copiar como SVG» in Figma, or the code of one. */
@@ -62,4 +62,26 @@ export async function askForSvg(): Promise<string | null> {
 		}
 	} catch { /* refused, or a browser that does not read SVGs */ }
 	return null;
+}
+
+const isPicture = (type: string) => type.startsWith('image/') && type !== 'image/svg+xml';
+
+/**
+ * What is in the clipboard, for a button: the same as `whatIsPasted`, asked of the browser, which may ask the user. Null when
+ * it is refused or the question is closed. It has to be called within the tap: `read()` is, before the first wait.
+ */
+export async function askForClipboard(): Promise<Pasted | null> {
+	try {
+		const items = await navigator.clipboard.read();
+		const textOf = async (type: string) => (await items.find(i => i.types.includes(type))?.getType(type))?.text() ?? '';
+		const [plain, svg, html] = await Promise.all(['text/plain', 'image/svg+xml', 'text/html'].map(textOf));
+		const files = await Promise.all(items.flatMap(item => {
+			const type = item.types.find(isPicture);
+			return type ? [item.getType(type).then(picture => new File([picture], type.replace('/', '.'), { type }))] : [];
+		}));
+		return whatIsPasted({ types: [], files, getData: type => (type === 'text/html' ? html : isSvgText(svg) && !isSvgText(plain) ? svg : plain) });
+	} catch (error) {
+		// Chrome, with nothing in the clipboard that a page may read.
+		return error instanceof DOMException && error.name === 'DataError' ? { kind: 'nothing' } : null;
+	}
 }

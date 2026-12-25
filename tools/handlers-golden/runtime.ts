@@ -21,6 +21,13 @@ import type { HandlerScenario, Step } from '../../tests/helpers/handlerScenarios
 
 type Rec = Record<string, unknown>;
 const log: unknown[] = [];
+const isInside = (x: number, y: number, pts: { x: number; y: number }[]) => {
+	let inside = false;
+	for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+		if ((pts[i].y > y) !== (pts[j].y > y) && x < (pts[j].x - pts[i].x) * (y - pts[i].y) / (pts[j].y - pts[i].y) + pts[i].x) inside = !inside;
+	}
+	return inside;
+};
 export const __stubs = {
 	toast: {
 		error: (title: string) => { log.push(['toast.error', title]); },
@@ -34,6 +41,17 @@ export const __stubs = {
 		const minY = Math.min(...pts.map(q => q.y)), maxY = Math.max(...pts.map(q => q.y));
 		return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 };
 	},
+	/** Stand-in for canvas/layerInk.ts (which reads painted pixels): the distance to the filled outlines, less what was erased after them. */
+	inkDistance: (shapes: Shape[], _look: unknown, at: { x: number; y: number }, k: number, reach: number) => {
+		const r = Math.ceil(reach);
+		let nearest = Infinity;
+		for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+			const top = shapes.filter(s => isInside(at.x + x / k, at.y + y / k, s.points)).pop();
+			if (top && !top.isEraser) nearest = Math.min(nearest, Math.hypot(x, y));
+		}
+		return nearest <= reach ? nearest : null;
+	},
+	flashLayer: (layer: number, onCanvas = true) => { log.push(['flashLayer', layer, onCanvas ? 'canvas and panel' : 'panel']); },
 	analytics: new Proxy({}, { get: (_t, k) => (...a: unknown[]) => { log.push([`analytics.${String(k)}`, ...a]); } }),
 };
 
@@ -86,6 +104,8 @@ const makeRefs = () => ({
 	pendingDeselectRef: { current: false },
 	// QuickShape (v3.26.110). Not in the snapshot: a revision without it never reads it.
 	quickShapeRef: { current: createQuickShapeGesture() },
+	// The press that may choose a layer. Not in the snapshot either: what it does shows in the actions.
+	layerTapRef: { current: { press: null, cycle: null } },
 });
 
 const mulberry32 = (seed: number) => () => {
@@ -138,7 +158,7 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 		const ui = { cursorOverride: null as string | null, gizmoCursor: null as string | null };
 		const env = (): Rec => ({
 			// t answers with the real English dictionary: a toast is traced with the words the app shows.
-			...refs, state, dispatch, t: (k: string) => en[k] ?? k,
+			...refs, state, dispatch, dispatchNow: (a: Parameters<typeof appReducer>[1]) => { dispatch(a); return state; }, t: (k: string) => en[k] ?? k,
 			canvasRef: { current: canvas }, containerRef: { current: null }, stateRef: { current: state },
 			setCursorOverride: (v: string | null) => { ui.cursorOverride = v; },
 			setGizmoCursor: (v: string | null) => { ui.gizmoCursor = v; },
@@ -216,7 +236,7 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 			if ('pointer' in s) {
 				fire(`pointer${s.pointer} ${s.x},${s.y}`, POINTER[s.pointer], {
 					pointerId: s.id ?? 1, pointerType: s.type ?? 'mouse', isPrimary: s.isPrimary ?? true, button: s.button ?? 0,
-					clientX: s.x, clientY: s.y, shiftKey: !!s.shift, altKey: !!s.alt, movementX: s.mx ?? 0, movementY: s.my ?? 0,
+					clientX: s.x, clientY: s.y, shiftKey: !!s.shift, altKey: !!s.alt, ctrlKey: !!s.cmd, metaKey: !!s.cmd, movementX: s.mx ?? 0, movementY: s.my ?? 0,
 					currentTarget: canvas,
 				});
 				return;
