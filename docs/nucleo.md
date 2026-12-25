@@ -86,6 +86,8 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
   efecto que se mueva solo (Grano, Grunge, Wiggle, Tinta viva, partículas, Super Riso, barrido de foco). A partir de medio segundo
   sin cambios, el lienzo se queda como está y solo avanza el reloj. Plana, con 400 trazos: 3,3 → 0,8 ms por fotograma, y con la CPU a
   un cuarto 14,2 → 3,7, casi todo en ese primer medio segundo; después, 0. Con 3 000 trazos, 71,5 → 6,0. Es batería del iPad.
+- **Las paradas de Narrativa, solo en Cine** (`useSceneIndex.ts`): en Dibujar se recalculaban recorriendo todos los puntos del dibujo al
+  soltar cada trazo. Con 3 000 trazos y la CPU a un cuarto, el fotograma más largo al levantar el lápiz baja de 183 a 150 ms.
 
 ## Descartado
 

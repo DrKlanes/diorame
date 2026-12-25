@@ -7,7 +7,7 @@ export type SceneIndex = {
 	/** The shapes of each layer, by z, in paint order; and the z of the layers that hold any, back to front. */
 	shapesByZRef: MutableRefObject<Map<number, Shape[]>>;
 	sortedZsRef: MutableRefObject<number[]>;
-	/** The stops of Narrativa's camera (canvas/cameraWaypoints.ts). */
+	/** The stops of Narrativa's camera (canvas/cameraWaypoints.ts). Of CINEMA only: in DRAW, those of the last time in it. */
 	waypointsRef: MutableRefObject<Waypoint[]>;
 };
 
@@ -27,11 +27,12 @@ export function useSceneIndex(state: AppState): SceneIndex {
 		sortedZsRef.current = Array.from(byZ.keys()).sort((a, b) => b - a);
 	}, [state.shapes]);
 
-	const positions = depthPositions(state);
+	const positions = depthPositions(state), isCinema = state.mode === 'cinematic';
 	useEffect(() => {
-		waypointsRef.current = cameraWaypoints(state);
+		// They go through every point of the drawing: not on every stroke.
+		if (isCinema) waypointsRef.current = cameraWaypoints(state);
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- what cameraWaypoints reads of the state
-	}, [state.shapes, state.locked3DLayers, positions]);
+	}, [isCinema, state.shapes, state.locked3DLayers, positions]);
 
 	return { shapesByZRef, sortedZsRef, waypointsRef };
 }
