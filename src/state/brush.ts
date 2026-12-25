@@ -3,7 +3,8 @@
 // (hybrid undo contract, CLAUDE.md). A layer may hold strokes of several thicknesses («Mixto»): the
 // slider unifies them, the mode button does not.
 import { BASE_DEPTH_STEP } from '../constants/layers';
-import { generateStrokeForMode, inkSeedFor } from '../utils/strokeGenerators';
+import { inkSeedFor } from '../utils/strokeGenerators';
+import { brushOutline } from '../utils/smallStroke';
 import { pushHistory, createSnapshot, patchCurrentSnapshot } from './history';
 import { layerScaleBounds } from '../utils/layerBrush';
 import type { AppState, BrushMode, Shape } from '../types/strataTypes';
@@ -16,7 +17,7 @@ const isRegenerable = (s: Shape, layerZ: number) => s.zIndex === layerZ && !!s.o
 // its coordinates as they are, and carries it from then on (also through tapered / uniform and back).
 const restyle = (s: Shape, mode: BrushMode, thickness: number): Shape => {
 	const inkSeed = mode === 'ink' ? (s.inkSeed ?? inkSeedFor(s.originalPoints!)) : s.inkSeed;
-	const restyled = { ...s, brushThickness: thickness, brushMode: mode, points: generateStrokeForMode(mode, s.originalPoints!, thickness, inkSeed, s.inkMirrored) };
+	const restyled = { ...s, brushThickness: thickness, brushMode: mode, points: brushOutline(mode, s.originalPoints!, thickness, s, inkSeed) };
 	return inkSeed === undefined ? restyled : { ...restyled, inkSeed };
 };
 

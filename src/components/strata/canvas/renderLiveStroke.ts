@@ -1,5 +1,6 @@
 import { drawSmoothLine } from '../../../utils/canvasUtils';
-import { Point } from '../../../types/strataTypes';
+import { fluidWhileShort } from '../../../utils/smallStroke';
+import type { BrushMode, Point } from '../../../types/strataTypes';
 import type { Projection } from './transformPoint';
 
 export type RenderLiveStrokeOpts = {
@@ -7,6 +8,7 @@ export type RenderLiveStrokeOpts = {
 	palette: string[];
 	currentColorIndex: number;
 	currentBrushThickness: number;
+	brushMode: BrushMode;
 	isDrawBehind: boolean;
 	isDrawInside: boolean;
 	isSymmetryEnabled: boolean;
@@ -19,7 +21,7 @@ export type RenderLiveStrokeOpts = {
  *
  * Three branches per side (main + mirror = 6 paths total, kept duplicated):
  *   - eraser: destination-out fill + dashed white outline
- *   - brush:  stroke with lineWidth = currentBrushThickness * averageScale
+ *   - brush:  stroke with lineWidth = currentBrushThickness * averageScale; a short one of Fluido, the outline it will leave
  *   - other:  flat fill in the current palette color
  *
  * GUARANTEE: layerCtx.globalCompositeOperation is always reset to
@@ -47,6 +49,7 @@ export const renderLiveStroke = (
 		palette,
 		currentColorIndex,
 		currentBrushThickness,
+		brushMode,
 		isDrawBehind,
 		isDrawInside,
 		isSymmetryEnabled,
@@ -64,6 +67,22 @@ export const renderLiveStroke = (
 
 	// Calculate average scale for perspective-correct preview thickness
 	const averageScale = projPoints.length > 0 ? totalScale / projPoints.length : viewZoom;
+	const short = tool === 'brush' && brushMode === 'tapered' ? fluidWhileShort(currentPoints, currentBrushThickness) : null;
+	/** `side`: 1, or -1 for the mirror. */
+	const paintBrush = (line: { x: number; y: number }[], scale: number, side: 1 | -1) => {
+		if (short) {
+			layerCtx.fillStyle = palette[currentColorIndex];
+			drawSmoothLine(layerCtx, short.outline.map(p => transformPoint(side * p.x, p.y)));
+			layerCtx.fill();
+			if (short.line === 0) return;
+		}
+		layerCtx.strokeStyle = palette[currentColorIndex];
+		layerCtx.lineWidth = currentBrushThickness * scale * (short?.line ?? 1);
+		layerCtx.lineCap = 'round';
+		layerCtx.lineJoin = 'round';
+		drawSmoothLine(layerCtx, line);
+		layerCtx.stroke();
+	};
 
 	if (projPoints.length > 1) {
 		hasContent = true;
@@ -82,13 +101,7 @@ export const renderLiveStroke = (
 			if (isDrawBehind) layerCtx.globalCompositeOperation = 'destination-over';
 			else layerCtx.globalCompositeOperation = isDrawInside ? 'source-atop' : 'source-over';
 
-			layerCtx.strokeStyle = palette[currentColorIndex];
-			layerCtx.lineWidth = currentBrushThickness * averageScale;
-			layerCtx.lineCap = 'round';
-			layerCtx.lineJoin = 'round';
-
-			drawSmoothLine(layerCtx, projPoints);
-			layerCtx.stroke();
+			paintBrush(projPoints, averageScale, 1);
 		} else {
 			if (isDrawBehind) layerCtx.globalCompositeOperation = 'destination-over';
 			else layerCtx.globalCompositeOperation = isDrawInside ? 'source-atop' : 'source-over';
@@ -126,12 +139,7 @@ export const renderLiveStroke = (
 			} else if (tool === 'brush') {
 				if (isDrawBehind) layerCtx.globalCompositeOperation = 'destination-over';
 				else layerCtx.globalCompositeOperation = isDrawInside ? 'source-atop' : 'source-over';
-				layerCtx.strokeStyle = palette[currentColorIndex];
-				layerCtx.lineWidth = currentBrushThickness * mirrorAverageScale;
-				layerCtx.lineCap = 'round';
-				layerCtx.lineJoin = 'round';
-				drawSmoothLine(layerCtx, mirPoints);
-				layerCtx.stroke();
+				paintBrush(mirPoints, mirrorAverageScale, -1);
 			} else {
 				if (isDrawBehind) layerCtx.globalCompositeOperation = 'destination-over';
 				else layerCtx.globalCompositeOperation = isDrawInside ? 'source-atop' : 'source-over';

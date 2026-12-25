@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { runHandlers } from '../tools/handlers-golden/harness.mjs';
 import { HANDLER_SCENARIOS } from './helpers/handlerScenarios';
+import { withSmallStrokes } from './helpers/smallStrokes';
 
 type Event = { ev: string; actions: { type: string; payload?: unknown }[]; prevented: number; capture: string[]; log: unknown[]; refs: Record<string, unknown> };
 type Trace = { trace: Event[]; state: Record<string, unknown> };
@@ -39,7 +40,7 @@ describe('StrataCanvas handlers · scripted gestures (reference: handlers of v3.
 	});
 
 	it.each(HANDLER_SCENARIOS.map(s => [s.name] as const))('%s', name => {
-		expect(now[name]).toEqual(golden.cases[name]);
+		expect(now[name]).toEqual(withSmallStrokes(golden.cases[name]));
 	});
 });
 

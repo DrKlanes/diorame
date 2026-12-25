@@ -325,6 +325,7 @@ export function renderLayer(
 				palette: currentState.palette,
 				currentColorIndex: currentState.currentColorIndex,
 				currentBrushThickness: currentState.currentBrushThickness,
+				brushMode: currentState.brushMode,
 				isDrawBehind: currentState.isDrawBehind,
 				isDrawInside: currentState.isDrawInside,
 				isSymmetryEnabled: currentState.isSymmetryEnabled,

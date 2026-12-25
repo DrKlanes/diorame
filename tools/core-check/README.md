@@ -72,3 +72,12 @@ node tools/core-check/profile.mjs <dir> --scene mediano --what "arc, effects" --
 ```
 
 `moments.mjs` es lo que comparten los dos: los momentos, cómo se abre un dibujo y cómo se hace cada gesto.
+
+## `small.mjs`: un trazo pequeño, antes y después de soltar
+
+Dibuja diez gestos cortos con el ratón del navegador, en tres grosores y con simetría, y cuenta la tinta que se ve justo antes de soltar y la que queda.
+`--mode uniform` o `ink` cambia de modo; `--shot <dir>` guarda las capturas.
+
+```
+node tools/core-check/small.mjs before=<dir> after=<dir>
+```

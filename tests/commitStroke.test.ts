@@ -17,6 +17,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { buildStrokeShapes } from '../src/components/strata/canvas/commitStroke';
 import { BASE_DEPTH_STEP } from '../src/constants/layers';
 import { STROKE_CASES } from './helpers/commitStrokeCases';
+import { withSmallStrokes } from './helpers/smallStrokes';
 
 const golden: { _provenance: string; cases: Record<string, unknown> } =
 	JSON.parse(readFileSync(join(__dirname, 'fixtures', 'commitStroke.golden.json'), 'utf8'));
@@ -43,7 +44,7 @@ const H11_FIXED = ['eraser/one/symmetry', 'eraser/two/symmetry', 'eraser/normal/
 
 /** Fixture, with H11's expectation changed: the mirrored eraser's polygon is the original's, mirrored. */
 const expected = (name: string): unknown => {
-	const before = golden.cases[name] as ActionJson;
+	const before = withSmallStrokes(golden.cases[name]) as ActionJson;
 	if (!H11_FIXED.includes(name)) return before;
 	const [original, mirrored] = before.payload as ShapeJson[];
 	return { ...before, payload: [original, { ...mirrored, eraserPolygon: mirror(original.eraserPolygon!) }] };
