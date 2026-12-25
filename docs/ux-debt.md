@@ -9,6 +9,17 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Vídeo de Narrativa en bucle, «Recorrido» (26 dic 2026): lo que queda
+
+Informe: `docs/viaje-narrativa.md`.
+
+- **Los vídeos de 5, 15 y 30 s empiezan borrosos** [VERIFICADO, Chrome de escritorio, Estándar y Redes; ya pasaba]: el codificador tarda
+  ~15 fotogramas en dar la textura del papel. En «Recorrido» ya no; llevarlo a todos es pasar `warm` siempre en `cinemaVideo.ts`. No se ha
+  hecho porque esos vídeos no debían cambiar.
+- **Grunge y la reimpresión de Super Riso no cierran en el bucle:** su último paso puede durar menos. Son saltos al azar.
+- **Las capas ocultas son paradas de Narrativa,** en pantalla y en el vídeo: la cámara visita un sitio vacío y el viaje se alarga.
+- **Sin probar en el iPad** [POR CONFIRMAR]: el arranque del codificador de Safari y la memoria con más de 200 MB (el menú avisa).
+
 ## Suavizado del Pincel y costura de Blob (v3.46.0, 25 dic 2026): lo que queda
 
 - **Falta probar en el iPad, ya en la app:** un trazo largo con un dibujo cargado, y el tacto de las fuerzas de tableta. En la página de

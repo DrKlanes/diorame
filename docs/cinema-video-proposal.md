@@ -67,6 +67,8 @@ El mismo bucle de P1 con `renderFormatSnapshot` por fotograma: el MP4 de Plana s
 
 Duración = un periodo exacto del movimiento en los presets periódicos (yoyo ~12,6 s, arc ~15,7 s, crane, truck, a velocidad 1), para vídeos que enlazan sin salto (Instagram). Los presets que avanzan en `z` y se reinician (forward, spiral, pulse, twist) y Narrativa no tienen periodo limpio: se ofrecería solo donde exista.
 
+> Narrativa, hecha el 26 dic 2026 como «Recorrido» (`docs/viaje-narrativa.md`): su viaje sí tiene periodo, y lo demás se cierra en el vídeo. Los otros presets siguen pendientes.
+
 ### Descartado por coste / valor
 
 - **In/out sobre una línea de tiempo:** necesita un scrubber y previsualización; esfuerzo L. «Inicio + duración» cubre el caso real.
