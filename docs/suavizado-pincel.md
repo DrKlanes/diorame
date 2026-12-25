@@ -1,6 +1,6 @@
 # Suavizado en el Pincel
 
-Rama `suavizado-pincel`, 25 de diciembre de 2026, sobre la v3.44.0. Encargo de Moisés, en tres vueltas: la segunda y la tercera recogen lo
+Publicado en la v3.46.0. Rama `suavizado-pincel`, 25 de diciembre de 2026, hecha sobre la v3.44.0. Encargo de Moisés, en tres vueltas: la segunda y la tercera recogen lo
 que vio al probar la anterior. «Hoy» es la v3.44.0.
 
 ## Qué hace
@@ -178,6 +178,13 @@ En Chromium, contra la v3.44.0, salvo donde se dice otra cosa.
   Con Suavizado, el 99 % de los trazos simulados queda a menos de 0,6 px del de la vuelta anterior, que ya variaba eso mismo al empezar
   el gesto un poco antes. El peor de 576, una estrella con trazo muy grueso, se aparta 7 px; la vuelta anterior ya bailaba 6 en ese caso.
 - [VERIFICADO] Batería completa: 2 434 pruebas, tipos, lint y build sin avisos; 164 de 164 de extremo a extremo.
+
+**Al mezclarlo con la v3.45.0** (otra sesión, en Chromium, sin GPU):
+
+- [VERIFICADO] `same.mjs`: Dibujar, Cine y exportaciones, a 0 px contra la v3.45.0. Los 1 675 momentos de gestos, a 0 px contra la rama.
+- [VERIFICADO] Un archivo con «Tinta limpia» abre en la v3.45.0 como Tinta y con el mismo contorno. Acoplar, deshacer, rehacer, copiar y pegar, y el
+  SVG conservan el modo.
+- [VERIFICADO] Un trazo largo interrumpido no deja restos en ningún modo: un segundo dedo, salir de la app, o el pintado parado más de 4 s.
 
 ## En el iPad: probado y por probar
 

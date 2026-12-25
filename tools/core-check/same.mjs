@@ -5,12 +5,13 @@
 //   node tools/core-check/same.mjs before=<dir> --save ref.json       plays everything once and writes down what it saw
 //   node tools/core-check/same.mjs after=<dir> --against ref.json     plays the new build and compares
 //   node tools/core-check/same.mjs before=<dir> after=<dir>           both, side by side
-//   [--only draw,cinema,gestures,exports] [--match <text>] [--jobs 8] [--all] [--strokes] [--no-dots] [--no-smoothing]
+//   [--only draw,cinema,gestures,exports] [--match <text>] [--jobs 8] [--all] [--strokes] [--no-dots] [--compat] [--no-smoothing]
 //
 // `--no-dots`: the drawings without the taps of Fluido, which before utils/brushTap.ts were kept and not painted.
 // `--no-smoothing`: the Suavizado of the Pincel off in every mode. A stroke drawn there still is not the one of v3.44.0 or before.
 //
 // While Cine's camera moves the live view is pictures of the layers (canvas/movingPictures.ts): `--strokes` compares the strokes.
+// `--compat`: Chromium blurs as Safari does (canvas/blurCompat.ts).
 //
 // The same build against its own reference must come out identical: that is the control.
 // Without GPU: the accelerated raster is not repeatable from one page to the next.
@@ -47,7 +48,8 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 	page.on('pageerror', e => log.push(['page error', e.message]));
 	await page.route(/goatcounter|gc\.zgo|welcome-videos/, route => route.abort());
 	if (held) await page.clock.install({ time: START });
-	await page.addInitScript(() => {
+	await page.addInitScript(compat => {
+		if (compat) localStorage.setItem('diorame-force-blur-compat', 'true');
 		localStorage.setItem('diorame-language', 'es');
 		localStorage.setItem('diorame-onboarding-seen', 'true');
 		localStorage.setItem('diorame-tour-seen', 'true');
@@ -59,7 +61,7 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 		crypto.randomUUID = () => `00000000-0000-4000-8000-${String(id++).padStart(12, '0')}`;
 		Element.prototype.setPointerCapture = () => {};
 		Element.prototype.releasePointerCapture = () => {};
-	});
+	}, process.argv.includes('--compat'));
 	if (process.argv.includes('--no-smoothing')) await page.addInitScript(() => { for (const mode of ['uniform', 'tapered', 'ink', 'cleanInk']) localStorage.setItem(`diorame-brush-smoothing-${mode}`, 'false'); });
 	await page.addInitScript({ path: join(here, 'page.js') });
 	await page.addInitScript({ path: join(here, 'catch.js') });

@@ -7,6 +7,7 @@ import { createIdleGuard, renderStats } from '../components/strata/canvas/idleGu
 import { liveCanvas, MovingPictures } from '../components/strata/canvas/movingPictures';
 import type { RenderContext } from '../components/strata/canvas/renderContext';
 import { renderFrame } from '../components/strata/canvas/renderPipeline';
+import { createSettleFade } from '../components/strata/canvas/settleFade';
 import type { Particle } from '../components/strata/canvas/renderParticles';
 import { useTranslation } from '../i18n';
 import type { AppState } from '../types/strataTypes';
@@ -47,8 +48,11 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 		const idle = createIdleGuard();
 		const backdrop = createGateBackdrop();
 		const pictures = new MovingPictures();
+		const fade = createSettleFade();
 		// What the frame on screen was painted from, when it is made of pictures; null when it is made of strokes.
-		let soft: Snapshot | null = null;
+		let soft: Snapshot & { state: AppState } | null = null;
+		// A repaint asked for while the dissolve had the canvas: something may have arrived (a texture, a font).
+		let isOwed = false;
 
 		let contextLossCount = 0;
 		const handleContextLost = (e: Event) => {
@@ -63,6 +67,7 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 		const handleContextRestored = () => {
 			idle.markDirty();
 			pictures.release();
+			fade.release();
 			console.warn(`[Diorame] Canvas 2D context restored at ${new Date().toISOString()}`);
 			toast.success(tRef.current('toast.canvas.restoredTitle'), {
 				duration: 2000,
@@ -94,7 +99,7 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 		});
 
 		liveCanvas.withStrokes = () => {
-			if (!soft) return;
+			if (fade.finish(ctx) || !soft) return;
 			const rc = { ...buildRenderContext(), ...soft };
 			// Super Riso prints the frame before (REFERENCE.md §14): the first pass gives it the strokes, the second one shows them.
 			for (let pass = rc.state.postProcessingEnabled.superRiso ? 2 : 1; pass > 0; pass--) renderFrame(ctx, { ...rc, ...snapshotOf(rc) });
@@ -107,13 +112,20 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 				const rc = buildRenderContext();
 				const tick = idle.tick(rc);
 				const moves = pictures.follow(rc, tick === 'rest');
+				if (fade.step(ctx, rc, !moves && tick !== 'rest')) {
+					isOwed ||= tick === 'paint';
+					advanceCinema(rc, rc.w, rc.h);
+				}
 				// A view that has just stopped is painted once more, in strokes.
-				if (tick === 'paint' || (tick === 'advance' && soft)) {
+				else if (tick === 'paint' || (tick === 'advance' && (soft || isOwed))) {
+					isOwed = false;
+					// Not over Super Riso, which prints the frame before.
+					const settles = !moves && soft?.state === rc.state && pictures.isSoft && !rc.state.postProcessingEnabled.superRiso;
 					if (moves) rc.movingPictures = pictures;
-					soft = moves ? snapshotOf(rc) : null;
+					soft = moves ? { ...snapshotOf(rc), state: rc.state } : null;
 					renderStats.count++;
 					const snap = backdrop.before(rc);
-					renderFrame(ctx, rc);
+					if (!settles || !fade.start(ctx, rc, to => renderFrame(to, rc))) renderFrame(ctx, rc);
 					const stage = containerRef.current?.parentElement;
 					backdrop.after(rc, snap, backdropRef.current, stage?.clientWidth ?? 0, stage?.clientHeight ?? 0);
 				} else if (tick === 'advance') advanceCinema(rc, rc.w, rc.h);
@@ -129,6 +141,7 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 			idle.dispose();
 			backdrop.release();
 			pictures.stop();
+			fade.release();
 			liveCanvas.withStrokes = () => {};
 			canvas.removeEventListener('contextlost', handleContextLost);
 			canvas.removeEventListener('contextrestored', handleContextRestored);

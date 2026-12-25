@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Resplandor y DoF, antes y después</title>
+<style>
+	* { box-sizing: border-box; margin: 0; }
+	html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+	body { display: flex; flex-direction: column; font: 15px/1.3 system-ui, -apple-system, sans-serif; background: #1d1c1a; color: #f3efe6; -webkit-user-select: none; user-select: none; }
+	header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top)); }
+	.group { display: flex; border: 1px solid #5a564d; border-radius: 8px; overflow: hidden; }
+	button { font: inherit; color: inherit; background: none; border: 0; min-height: 40px; padding: 0 14px; cursor: pointer; touch-action: manipulation; }
+	.group button + button { border-left: 1px solid #5a564d; }
+	button[aria-pressed=true] { background: #f3efe6; color: #1d1c1a; }
+	button:disabled { opacity: .45; cursor: default; }
+	button:focus-visible { outline: 2px solid #ffb454; outline-offset: -3px; }
+	#version button { font-weight: 650; padding: 0 20px; }
+	#move { border: 1px solid #ffb454; border-radius: 8px; color: #ffb454; min-width: 92px; }
+	#move[aria-pressed=true] { background: #ffb454; color: #1d1c1a; }
+	#speed { font-variant-numeric: tabular-nums; margin-left: auto; text-align: right; }
+	#speed b { font-weight: 650; }
+	main { position: relative; flex: 1; background: #000; }
+	iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
+	iframe.on { visibility: visible; }
+	#wait { position: absolute; inset: 0; display: grid; place-items: center; background: #1d1c1a; }
+	#wait[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+	<div class="group" id="version" role="group" aria-label="Versión"><button data-v="0">Antes</button><button data-v="1">Después</button></div>
+	<button id="move" aria-pressed="false">Mover</button>
+	<div class="group" id="camera" role="group" aria-label="Cámara"><button data-v="flat">Plana</button><button data-v="arc">Arco</button><button data-v="crane">Grúa</button><button data-v="truck">Travelling</button></div>
+	<div class="group" id="effects" role="group" aria-label="Efectos"><button data-v="glow">Resplandor</button><button data-v="dof">DoF</button></div>
+	<div class="group" id="scene" role="group" aria-label="Dibujo"><button data-v="ejemplo">Ejemplo</button><button data-v="seis">6 capas</button><button data-v="diez">10 capas</button></div>
+	<div id="speed" aria-live="off"></div>
+</header>
+<main><iframe title="Antes"></iframe><iframe title="Después"></iframe><div id="wait">Abriendo las dos versiones…</div></main>
+<script>
+	const $ = q => document.querySelector(q), frames = [...document.querySelectorAll('iframe')], NAMES = ['Antes', 'Después'];
+	const now = { version: 1, camera: 'flat', scene: 'ejemplo', effects: { glow: true, dof: true }, moving: false };
+	let speeds = [null, null], busy = true;
+	const heard = [new Map(), new Map()];
+	/** Sends an order to one of the two and waits for its answer. */
+	const tell = (i, order, value) => new Promise((ok, no) => { heard[i].set(order, { ok, no }); frames[i].contentWindow.postMessage({ order, value }, '*'); });
+	const both = (order, value) => Promise.all([0, 1].map(i => tell(i, order, value)));
+
+	function show() {
+		frames.forEach((f, i) => f.classList.toggle('on', i === now.version));
+		for (const [id, is] of [['version', v => +v === now.version], ['camera', v => v === now.camera], ['scene', v => v === now.scene], ['effects', v => now.effects[v]]])
+			document.querySelectorAll(`#${id} button`).forEach(b => { b.setAttribute('aria-pressed', is(b.dataset.v)); b.disabled = busy; });
+		$('#move').textContent = now.moving ? 'Parar' : 'Mover';
+		$('#move').setAttribute('aria-pressed', now.moving);
+		$('#move').disabled = busy;
+		$('#speed').innerHTML = NAMES.map((n, i) => `${n} <b>${speeds[i] ? speeds[i] < 10 ? speeds[i].toFixed(1).replace('.', ',') : Math.round(speeds[i]) : '–'}</b>`).join(' · ') + ' fotogramas por segundo';
+	}
+	/** One thing at a time; the buttons wait. */
+	async function during(work) {
+		if (busy) return;
+		busy = true; show();
+		try { await work(); } catch (e) { $('#wait').textContent = `No se ha podido: ${e}`; $('#wait').hidden = false; }
+		busy = false; show();
+	}
+	const move = async on => { now.moving = on; await tell(now.version, 'move', on); };
+	const fresh = () => { speeds = [null, null]; };
+
+	$('#version').onclick = e => { const v = e.target.dataset.v; if (v === undefined || +v === now.version) return; void during(async () => {
+		const wasMoving = now.moving, from = now.version;
+		if (wasMoving) await move(false);
+		// The other one, just where this one is.
+		await tell(+v, 'place', await tell(from, 'where'));
+		now.version = +v; show();
+		if (wasMoving) await move(true);
+	}); };
+	$('#move').onclick = () => during(() => move(!now.moving));
+	$('#camera').onclick = e => { const v = e.target.dataset.v; if (v) void during(async () => { if (now.moving) await move(false); now.camera = v; fresh(); await both('camera', v); }); };
+	$('#effects').onclick = e => { const v = e.target.dataset.v; if (v) void during(async () => { now.effects[v] = !now.effects[v]; fresh(); await both('effects', now.effects); }); };
+	const load = async () => { fresh(); await both('load', now.scene); await both('camera', now.camera); await both('effects', now.effects); };
+	$('#scene').onclick = e => { const v = e.target.dataset.v; if (v) void during(async () => { if (now.moving) await move(false); now.scene = v; await load(); }); };
+
+	const ready = new Set();
+	addEventListener('message', ({ source, data }) => {
+		const i = frames.findIndex(f => f.contentWindow === source);
+		if (i < 0 || !data?.what) return;
+		if (data.what === 'ready') { ready.add(i); if (ready.size === 2) load().then(() => { busy = false; $('#wait').hidden = true; show(); }, e => { $('#wait').textContent = `No se ha podido abrir: ${e}`; }); return; }
+		if (data.what === 'frames') { if (i === now.version && now.moving && data.value.moving) { speeds[i] = 1000 / data.value.ms; show(); } return; }
+		if (data.what === 'failed') { heard[i].forEach(h => h.no(data.value)); heard[i].clear(); return; }
+		const key = data.what === 'done' ? data.value : data.what;
+		heard[i].get(key)?.ok(data.value); heard[i].delete(key);
+	});
+	show();
+	frames.forEach((f, i) => { f.src = `${location.protocol}//${location.hostname}:${+location.port + 1 + i}/`; });
+</script>
+</body>
+</html>

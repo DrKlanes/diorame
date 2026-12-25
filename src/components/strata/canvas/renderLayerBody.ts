@@ -13,15 +13,15 @@ import { inkFrameOf, livingInkPoints } from './livingInkFrame';
 import { sceneProjection } from './scenePreview';
 import { renderLiveStroke } from './renderLiveStroke';
 import { paintLiveBrush } from './growingStroke';
-import { composeLayer, composeLayerStart, composeLayerEnd, type ComposeLayerOpts } from './composeLayer';
+import { composeLayer, composeLayerStart, composeLayerEnd, composeOptions } from './composeLayer';
 import type { PixelArtBatch } from './pixelArtBatch';
 import type { LayerBase } from './drawLayerCache';
+import { movingBlurs } from './softLayer';
 import { paintShapeRun } from './renderShapeRun';
 import type { RenderContext, PerFrameComputed } from './renderContext';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
 import { formatGateApplies } from '../../../utils/formatGate';
 import { scenePlaneScale } from '../../../utils/scenePlane';
-import { effectsFocalLength, fogDepth } from '../../../utils/cinemaLens';
 import { depthPositions, depthZ } from '../../../utils/layerDepth';
 
 /**
@@ -88,7 +88,6 @@ export function renderLayer(
 	const isPixelArt = pfc.isPixelArt;
 	const pSize = pfc.pSize * S;
 	const FL = pfc.FL;
-	const fxFocusDist = pfc.fxFocusDist;
 	const effectiveCameraZ = pfc.effectiveCameraZ;
 	const viewZoom = pfc.viewZoom;
 	const viewPan = pfc.viewPan;
@@ -109,7 +108,6 @@ export function renderLayer(
 	const h = pfc.h;
 	const activeZ = pfc.activeZ;
 	const wiggleFrame = pfc.wiggleFrame;
-	const shapePattern = pfc.shapePattern;
 
 	const layerIndex = Math.round(Math.abs(z / BASE_DEPTH_STEP));
 	if (currentState.hiddenLayers.includes(layerIndex)) return false;
@@ -257,7 +255,13 @@ export function renderLayer(
 	const isPicture = rc.movingPictures && isCinematic && project.isStraight && project.opacity >= 1 && !isPixelArt && !wiggleOn && !ink
 		&& !(hasContent && shapes.some(s => s.isEraser || s.isDrawInside || s.isDrawBehind))
 		&& !(currentState.layerRenderModes?.[layerIndex] === 'grad' && !isLocked3D && Math.abs(camRot) > 0.05);
-	const moved = isPicture ? rc.movingPictures!.draw(layerCtx, rc.skipCinematicOverlays ? z + 1 : z, currentState, shapes, project, w, h) : null;
+	const pictureKey = rc.skipCinematicOverlays ? z + 1 : z;
+	const opts = composeOptions(currentState, pfc, S, layerAvgZ, isLocked3D || flatLocked);
+	// In Safari its glow and its depth of field come from the picture too (softLayer.ts): blurred, the layer needs nothing else.
+	const blurred = isPicture && !hasContent ? rc.movingPictures!.blur(offCtx, pictureKey, currentState, shapes, project, w, h, movingBlurs(opts)) : null;
+	if (blurred === 'whole') return true;
+	if (blurred === 'glow') opts.postProcessingEnabled.glow = false;
+	const moved = isPicture ? rc.movingPictures!.draw(layerCtx, pictureKey, currentState, shapes, project, w, h, blurred === null) : null;
 	if (base?.ready) {
 		base.drawTo(layerCtx);
 		hasContent = base.inked;
@@ -345,34 +349,6 @@ export function renderLayer(
 			? ensureCanvas(rc.pixelCanvasRef, Math.ceil(w / pSizeForCompose), Math.ceil(h / pSizeForCompose))
 			: null;
 
-		const opts: ComposeLayerOpts = {
-			w,
-			h,
-			scale: S,
-			shapePattern,
-			isPixelArt,
-			fxEnabled,
-			FL: effectsFocalLength(FL, currentState.cinematicType),
-			fogDepth: fogDepth(FL, currentState.cinematicType, layerAvgZ, isLocked3D || flatLocked ? 0 : currentState.viewZoomOffset),
-			layerAvgZ,
-			fxFocusDist,
-			isDarkMode: currentState.isDarkMode,
-			palette: currentState.palette,
-			postProcessing: {
-				fog: currentState.postProcessing.fog,
-				pixelArtSize: currentState.postProcessing.pixelArtSize,
-				pixelArtDepth: currentState.postProcessing.pixelArtDepth,
-				pixelArtDither: currentState.postProcessing.pixelArtDither,
-				glow: currentState.postProcessing.glow,
-				dof: currentState.postProcessing.dof,
-			},
-			postProcessingEnabled: {
-				fog: currentState.postProcessingEnabled.fog,
-				glow: currentState.postProcessingEnabled.glow,
-				dof: currentState.postProcessingEnabled.dof,
-			},
-			dofPrint: pfc.dofPrint,
-		};
 		const helperCanvas = rc.helperCanvasRef.current!;
 		if (pixelBatch && pixelCanvas) {
 			// Pixel art of the whole frame read at once (pixelArtBatch.ts): the layer is queued, and finished after the last one.

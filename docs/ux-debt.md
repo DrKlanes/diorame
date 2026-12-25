@@ -9,7 +9,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Suavizado del Pincel y costura de Blob (rama `suavizado-pincel`, 25 dic 2026): lo que queda
+## Suavizado del Pincel y costura de Blob (v3.46.0, 25 dic 2026): lo que queda
 
 - **Falta probar en el iPad, ya en la app:** un trazo largo con un dibujo cargado, y el tacto de las fuerzas de tableta. En la página de
   prueba, el trazo largo que se atascaba le va fluido a Moisés (25 dic 2026). Ya decididas: la fuerza por equipo y modo
@@ -26,7 +26,7 @@ Informe: `docs/nucleo.md`. Las dos primeras las aparta Moisés para un encargo p
 - **Adelante, Espiral, Pulso y Giro no avanzan** [VERIFICADO en el código; igual en la versión publicada]: `computeCinematicTick` (`canvas/cinematicCamera.ts`) parte en cada fotograma de la cámara guardada del proyecto y le resta un solo paso, así que no llega a acumularse: solo se balancean alrededor de donde están. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos y en sus vídeos.
 - **Parón del autoguardado en dibujos muy cargados** [VERIFICADO, Chromium]: cerca de 1,5 s después de soltar un trazo, `IDBObjectStore.put` copia el dibujo entero en el hilo principal. Con 3 000 trazos, 115 ms; con la CPU a un cuarto, unos 570. Es el parón más largo que queda al dibujar. Salida posible: guardar solo las capas que han cambiado.
 - **Pixel art: un trazo más fino que la celda puede salir a trozos** [VERIFICADO, Chromium, líneas de 4 px con celda de 6; ya pasaba]: donde los dos lados del contorno caen en la misma línea de la rejilla no hay nada que rellenar. El que caía entero ya se ve (`ScreenRun.snapOutline`); el que cae a ratos, no del todo. Arreglarlo es dar a todo trazo fino al menos una celda de ancho: cambia dibujos ya hechos y lo decide Moisés viéndolo.
-- **Resplandor y DoF van a golpes en el iPad al mover la vista en Plana** (Moisés, 25 dic 2026, v3.42.0; ya pasaba). Safari no tiene desenfoque de lienzo y `applyBlurCompat` lo imita reduciendo y ampliando cada capa en varias pasadas, una serie por efecto, por capa y en cada fotograma. Las imágenes de la v3.43.0 ahorran los trazos, no el desenfoque [VERIFICADO, WebKitGTK sin GPU, 400 trazos en 6 capas, Plana arrastrada: con los dos efectos, de 171 a 149 ms por fotograma; sin efectos, de 110 a 88]. Salida propuesta, encargo aparte: guardar también la imagen ya desenfocada de cada capa mientras se mueve, y calcularla exacta al parar y al exportar.
+- **Resplandor y DoF en el iPad: hecho en la v3.45.0** (25 dic 2026; `docs/efectos-ipad.md`). Mientras la vista se mueve, el desenfoque de cada capa va guardado con su imagen. En el iPad de Moisés va fluido [VERIFICADO por él, 25 dic 2026, en la página de comparar]; quedan por mirar un dibujo suyo pesado, el fundido al parar y la memoria [POR CONFIRMAR]. Siguen con el desenfoque de cada fotograma: Wiggle, Tinta viva, Distorsión, pixel art, DoF sobre Super Riso, y mover los mandos de Resplandor o DoF con la cámara quieta.
 - **iPad:** la v3.42.0, probada por Moisés con el Pencil (25 dic 2026). Firefox, sin probar [POR CONFIRMAR].
 
 ---

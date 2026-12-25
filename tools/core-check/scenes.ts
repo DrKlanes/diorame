@@ -144,12 +144,12 @@ export function everything() {
 	});
 }
 
-/** `strokes` of every kind over six layers, as a loaded drawing has them: the load for measuring. */
-export function load(name: string, strokes: number) {
+/** `strokes` of every kind over six layers (or `layers`), as a loaded drawing has them: the load for measuring. */
+export function load(name: string, strokes: number, layers = 6) {
 	const r = rng(strokes * 31 + 7), modes: BrushMode[] = ['ink', 'ink', 'ink', 'tapered', 'uniform'];
-	const base = start(6), shapes: Shape[] = [];
+	const base = start(layers), shapes: Shape[] = [];
 	for (let i = 0; i < strokes; i++) {
-		const layer = Math.floor(i * 6 / strokes), dice = r();
+		const layer = Math.floor(i * layers / strokes), dice = r();
 		const pen: Pen = { currentColorIndex: Math.floor(r() * 23), currentBrushThickness: Math.round(5 + r() * 22), brushMode: modes[Math.floor(r() * modes.length)] };
 		const cx = (r() * 2 - 1) * 520, cy = (r() * 2 - 1) * 340, size = 20 + r() * 70;
 		let points = wander(r, 40 + Math.floor(r() * 90), 600, 400);

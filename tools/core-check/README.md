@@ -18,6 +18,7 @@ Hechos con el propio código de la app (`buildStrokeShapes` y el reducer), así 
 | Archivo | Qué lleva |
 |---|---|
 | `nucleo-todo.dior` | 28 formas en 6 capas: Fluido, Uniforme y Tinta con sus puntos sueltos y su simetría, Blob liso, suavizado, dentro, detrás y sobre degradado, borrador de línea y de Blob, dos imágenes (una con agujero) y cinco textos deformados |
+| `nucleo-seis` · `nucleo-diez` | 40 trazos por capa, en 6 y en 10 capas: los de `blur.mjs` |
 | `nucleo-pequeno` · `nucleo-mediano` · `nucleo-cargado` | 40, 400 y 3 000 trazos mezclados en 6 capas. El cargado son 814 000 puntos de contorno |
 
 ## `same.mjs`: ni un píxel, ni un gesto
@@ -62,6 +63,29 @@ node tools/core-check/pictures.mjs <dir> --scene cargado --cameras arc,zoom --ro
 En un dibujo con toques de Fluido, las versiones anteriores a `utils/brushTap.ts` los guardaban sin pintarlos: `same.mjs --no-dots` compara sin ellos.
 
 `--throttle 4` · `--effects` · `--format` (con marco) · `--shots <carpeta>`. **A solas.**
+
+## `blur.mjs`, `blur-stop.mjs`: Resplandor y DoF en el motor de Safari
+
+Safari no sabe desenfocar un lienzo y la app lo hace a mano (`docs/efectos-ipad.md`). Con WebKit de Playwright (`npx playwright install webkit`) o con Chromium desenfocando igual (`--compat`).
+
+```powershell
+node tools/core-check/blur.mjs before=<dir> after=<dir> --scenes diez --cameras flat --rounds 2
+node tools/core-check/blur-stop.mjs <dir> --scenes seis,ejemplo --shots <carpeta>
+node tools/core-check/blur-stop.mjs <dir> --scenes seis --cameras flat --fx both --changes
+```
+
+El primero mide milisegundos por fotograma hasta el último píxel, **a solas**: por cámara y por número de capas tarda alrededor de un minuto. `--ipad` da la memoria del iPad; la cámara `hand` es una mano que se mueve un fotograma de cada tres; `--ops` cuenta lo que se le pide al lienzo. El segundo compara el fotograma en marcha con el de reposo, y con `--changes` el siguiente fotograma a cada ajuste, trazo o deshacer.
+
+`same.mjs --compat --strokes` compara todo Cine parado, a 0 px, desenfocando como Safari.
+
+## `compare.mjs`: antes y después, a ojo
+
+Una página con las dos versiones, el mismo dibujo y la misma cámara: Antes o Después, Mover y Parar, y los fotogramas por segundo de cada una. Abre una ventana del motor de Safari; `--wifi` la sirve para un iPad de la misma red.
+
+```powershell
+npx vite build --outDir tools/core-check/out/despues   # y la de antes, desde su commit, a out/antes
+node tools/core-check/compare.mjs
+```
 
 ## `profile.mjs`: en qué se va
 

@@ -3,16 +3,19 @@ import { isAppleTouchWebKit } from '../../../utils/appleTouch';
 import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
 import { sameShapes } from './drawLayerCache';
 import { createLayerProjector, type LayerProjector } from './layerProjector';
+import { useNativeBlur } from './postProcessing';
 import type { RenderContext } from './renderContext';
 import { renderImageShape } from './renderImageShape';
 import { renderPathShape } from './renderPathShape';
 import { paintShapeRun } from './renderShapeRun';
 import { renderTextShape } from './renderTextShape';
+import { pongBytes, releasePong, SoftLayer, softBytes, type LayerBlur } from './softLayer';
 import { roughInkBounds } from './transformUtils';
 
 /**
  * CINEMA's live view while its camera moves (GO Moisés, 25 Dec 2026; docs/cine-imagenes.md): each layer is a picture of its
- * strokes, painted once and moved whole. With the camera still, and in every export, the strokes themselves.
+ * strokes, painted once and moved whole. With the camera still, and in every export, the strokes themselves. Where the browser
+ * cannot blur a canvas (Safari), the glow and the depth of field of a layer are kept with its picture too (softLayer.ts).
  *
  * Whatever goes wrong, the strokes are painted as always and nobody is told: a layer that does not fit in the memory set
  * aside goes on with its strokes; an error, or a canvas the browser refuses or takes back, turns the pictures off until the
@@ -35,16 +38,25 @@ const MAX_BYTES = 384 * 1048576, MAX_BYTES_SMALL = 96 * 1048576;
 const MAX_UNUSED = 90;
 /** Below this nobody sees the view move: Libre takes seconds to reach, decimal by decimal, where it was sent. */
 const STILL = 0.004;
+/** With blurs in the picture, a hand that stops for less than this, in ms and in frames, has not stopped: one frame at rest costs many of these. */
+const SETTLE = 120, SETTLE_FRAMES = 2;
+/** Seen only through a blur of this many px or more, a layer does with a picture this much coarser: when memory is short, that is how it is painted. */
+const COARSE = [[12, 4], [6, 2]] as const;
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
-type Picture = { canvas: HTMLCanvasElement | null; shapes: Shape[]; look: unknown[]; box: Box; res: number; ink: Box | null; inked: boolean; used: number };
+type Picture = { canvas: HTMLCanvasElement | null; soft: SoftLayer | null; shapes: Shape[]; look: unknown[]; box: Box; res: number; coarse: boolean; ink: Box | null; inked: boolean; used: number };
+/** What is asked of a picture, in px per world unit: at least `enough`, at most `most`, painted for `at`. `blurs`: what will be kept with it. `now`: this frame, whatever has been painted in it. */
+type Ask = { enough: number; most: number; at: number; blurs: LayerBlur[]; now: boolean };
 
 const isSmallDevice = (): boolean => isAppleTouchWebKit() || /Android/.test(navigator.userAgent)
 	|| ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
 
 const isIn = (a: Box, b: Box) => a.x0 >= b.x0 - 1e-6 && a.y0 >= b.y0 - 1e-6 && a.x1 <= b.x1 + 1e-6 && a.y1 <= b.y1 + 1e-6;
 const meet = (a: Box, b: Box): Box => ({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) });
-const bytesOf = (p: Picture | undefined): number => (p?.canvas ? p.canvas.width * p.canvas.height * 4 : 0);
+const bytesOf = (p: Picture | undefined): number => (p?.canvas ? p.canvas.width * p.canvas.height * 4 + (p.soft?.bytes() ?? 0) : 0);
+const coarserFor = (radius: number): number => COARSE.find(([from]) => radius >= from)?.[1] ?? 1;
+/** Whether this view has blurs that the browser cannot make by itself. */
+const hasBlurs = ({ fxMasterEnabled, postProcessingEnabled: on }: AppState): boolean => fxMasterEnabled && (on.glow || on.dof) && !useNativeBlur();
 
 /** The world box a canvas of w × h shows of a layer, grown by `margin` canvases on each side. Null: the projection cannot be undone. */
 function seen(project: LayerProjector, w: number, h: number, margin: number): Box | null {
@@ -84,10 +96,11 @@ function paintStrokes(ctx: CanvasRenderingContext2D, shapes: Shape[], project: L
 	return inked;
 }
 
-/** Everything that moves the layers on the canvas. */
-function viewOf({ state: s, cameraRef: { current: c }, lastShakeRef: { current: shake }, accumulatedTimeRef }: RenderContext): number[] {
-	const time = s.cinematicType === 'flat' || s.cinematicType === 'orbit' ? 0 : accumulatedTimeRef.current;
-	return [time * 60, c.x, c.y, c.z, c.rotation * 1000, shake.x, shake.y, shake.z, s.focalLength, s.viewZoomOffset, s.layerSpacingFactor * 1000, s.drawingZoom * 1000, s.drawingPan.x, s.drawingPan.y];
+/** Everything that moves the layers on the canvas; and the plane in focus, where a blur that changes costs as much as a layer that moves. */
+function viewOf({ state: s, cameraRef: { current: c }, lastShakeRef: { current: shake }, accumulatedTimeRef, accumulatedHandheldTimeRef, storyFocusRef }: RenderContext): number[] {
+	const time = s.cinematicType === 'flat' || s.cinematicType === 'orbit' ? 0 : accumulatedTimeRef.current, fx = s.postProcessing;
+	const focus = s.postProcessingEnabled.dof && hasBlurs(s) ? [fx.focusDist, (fx.focusTargetLayer ?? -1) * 1000, (storyFocusRef.current ?? -1) * 1000, fx.focusSweep === 1 ? accumulatedHandheldTimeRef.current * 60 : 0] : [];
+	return [...focus, time * 60, c.x, c.y, c.z, c.rotation * 1000, shake.x, shake.y, shake.z, s.focalLength, s.viewZoomOffset, s.layerSpacingFactor * 1000, s.drawingZoom * 1000, s.drawingPan.x, s.drawingPan.y];
 }
 
 /** What a picture is made of besides the shapes. */
@@ -101,7 +114,7 @@ export class MovingPictures {
 	/** tools/core-check/pictures.mjs: pictures also with the camera still, to compare them with the strokes. */
 	hold = false;
 	/** Layers painted from a picture and from their strokes, and pictures painted. */
-	readonly stats = { moved: 0, strokes: 0, painted: 0 };
+	readonly stats = { moved: 0, strokes: 0, painted: 0, blurred: 0, soft: SoftLayer.stats };
 	readonly stop: () => void;
 	private readonly kept = new Map<number, Picture>();
 	private readonly maxBytes = isSmallDevice() ? MAX_BYTES_SMALL : MAX_BYTES;
@@ -110,6 +123,9 @@ export class MovingPictures {
 	private view: number[] = [];
 	private frame = 0;
 	private paintedAt = -1;
+	private blurredAt = -1;
+	private movedAt = -Infinity;
+	private stillFor = Infinity;
 
 	constructor() {
 		// tools/core-check/pictures.mjs
@@ -136,33 +152,38 @@ export class MovingPictures {
 		if (!this.on || mode !== 'cinematic' || isExporting || exportRequest || isResting) {
 			this.release();
 			this.view = [];
+			this.stillFor = Infinity;
 			return false;
 		}
-		const before = this.view;
+		const before = this.view, now = performance.now();
 		this.view = viewOf(rc);
-		if (!this.hold && !(before.length > 0 && this.view.some((v, i) => Math.abs(v - before[i]) > STILL))) return false;
+		if (this.hold || (before.length > 0 && this.view.some((v, i) => Math.abs(v - before[i]) > STILL))) { this.movedAt = now; this.stillFor = 0; }
+		else if (!(hasBlurs(rc.state) && (++this.stillFor <= SETTLE_FRAMES || (this.stillFor < Infinity && now - this.movedAt < SETTLE)))) return false;
 		this.frame++;
 		this.kept.forEach((p, key) => { if (this.frame - p.used > MAX_UNUSED) this.drop(key, p); });
 		return true;
 	}
 
 	bytes(): number {
-		let sum = 0;
+		let sum = pongBytes();
 		this.kept.forEach(p => { sum += bytesOf(p); });
 		return sum;
 	}
 
-	release(): void { this.kept.forEach((p, key) => this.drop(key, p)); }
+	release(): void {
+		this.kept.forEach((p, key) => this.drop(key, p));
+		releasePong();
+	}
 
 	/**
 	 * Paints a layer from its picture. Returns whether it had anything to paint, or null when the caller has to paint the
 	 * strokes: no picture yet and another one has already been painted in this frame (one at a time, so that no frame waits
-	 * for them all), or it does not fit, or the pictures are off.
+	 * for them all), or it does not fit, or the pictures are off. `mayPaint`: false when `blur` has just asked for the picture.
 	 */
-	draw(ctx: CanvasRenderingContext2D, key: number, state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number): boolean | null {
+	draw(ctx: CanvasRenderingContext2D, key: number, state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number, mayPaint = true): boolean | null {
 		if (!this.on) return null;
 		try {
-			const has = this.place(ctx, key, state, shapes, project, w, h);
+			const has = this.place(ctx, key, state, shapes, project, w, h, mayPaint);
 			if (has === null) this.stats.strokes++;
 			else this.stats.moved++;
 			return has;
@@ -172,6 +193,39 @@ export class MovingPictures {
 		}
 	}
 
+	/**
+	 * Lays on the frame the blurs of a layer, kept with its picture. Returns 'whole' when nothing else is to be painted of the
+	 * layer (its depth of field stands for it), 'glow' when it still goes on top, or null when the caller has to blur it as at
+	 * rest. A missing picture is painted at once, all of them in one frame if need be: it costs less than that.
+	 */
+	blur(ctx: CanvasRenderingContext2D, key: number, state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number, blurs: LayerBlur[]): 'whole' | 'glow' | null {
+		if (!this.on || blurs.length === 0) return null;
+		try {
+			const last = blurs[blurs.length - 1], coarser = coarserFor(last.radius), need = project.scale;
+			const picture = (enough: number, most: number, at: number) => this.pictureOf(key, state, shapes, project, w, h, { enough, most, at, blurs, now: true });
+			const isReady = (p: Picture | null) => !!p?.soft && blurs.every(b => p.soft!.prepare(b, p.res / need));
+			const coarse = () => picture(need / coarser, need / coarser * 2, need / coarser);
+			let p = last.isLayer ? (this.isTight() ? coarse() : picture(need / coarser, need * TOO_FINE, need)) : picture(need, need * TOO_FINE, need);
+			if (p && !p.inked) return null;
+			// No room for a fine one: a coarse one gives the same blurs, and what is sharp goes on in strokes.
+			if (!isReady(p) && (coarser === 1 || !isReady(p = coarse()))) return null;
+			this.onto(ctx, p!, project, () => blurs.forEach(b => p!.soft!.lay(ctx, b)));
+			this.stats.blurred += blurs.length;
+			this.blurredAt = this.frame;
+			if (!last.isLayer) return 'glow';
+			this.stats.moved++;
+			return 'whole';
+		} catch (e) {
+			this.fail(e);
+			return null;
+		}
+	}
+
+	/** Whether the last frame made of pictures had blurs of theirs. */
+	get isSoft(): boolean { return this.on && this.blurredAt === this.frame; }
+
+	private isTight(): boolean { return this.bytes() > this.maxBytes / 2; }
+
 	private fail(why: unknown): void {
 		if (!this.on) return;
 		this.on = false;
@@ -180,12 +234,14 @@ export class MovingPictures {
 	}
 
 	private drop(key: number, p: Picture): void {
+		p.soft?.release();
 		if (p.canvas) p.canvas.width = p.canvas.height = 0;
 		this.kept.delete(key);
 	}
 
-	private place(ctx: CanvasRenderingContext2D, key: number, state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number): boolean | null {
-		const look = lookOf(state), need = project.scale;
+	/** The picture of a layer for this view, painted if it has to be; null: the caller goes on without it. */
+	private pictureOf(key: number, state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number, ask: Ask, mayPaint = true): Picture | null {
+		const look = lookOf(state);
 		let p = this.kept.get(key);
 		if (p && (p.look.some((v, i) => v !== look[i]) || !sameShapes([p.shapes], [shapes]))) {
 			this.drop(key, p);
@@ -194,27 +250,39 @@ export class MovingPictures {
 		const view = seen(project, w, h, 0);
 		if (!view) return null;
 		const covers = (p: Picture) => !p.ink || isIn(meet(view, p.ink), p.box);
-		if (!(p && (!p.inked || (need <= p.res * TOO_SOFT && need * TOO_FINE >= p.res && covers(p))))) {
-			if (this.paintedAt !== this.frame) p = this.paint(key, p, look, state, shapes, project, w, h) ?? undefined;
-			// Soft for a frame or two is better than a frame that waits; a hole is not.
-			else if (p && !covers(p)) p = undefined;
+		if (!(p && (!p.inked || (ask.enough <= p.res * TOO_SOFT && ask.most >= p.res && covers(p))))) {
+			// Soft for a frame or two is better than a frame that waits; a hole is not, nor one painted to be seen through a blur.
+			const meanwhile = p && covers(p) && !(p.coarse && ask.enough > p.res * 1.5) ? p : undefined;
+			if (mayPaint && (this.paintedAt !== this.frame || (ask.now && !meanwhile))) p = this.paint(key, p, look, state, shapes, project, w, h, ask) ?? (ask.now ? meanwhile : undefined);
+			else p = meanwhile;
 		}
-		if (!p) return null;
-		p.used = this.frame;
-		if (!p.inked || !p.canvas) return false;
+		if (p) p.used = this.frame;
+		return p ?? null;
+	}
 
-		const { canvas, box, res } = p;
+	private place(ctx: CanvasRenderingContext2D, key: number, state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number, mayPaint: boolean): boolean | null {
+		const need = project.scale, p = this.pictureOf(key, state, shapes, project, w, h, { enough: need, most: need * TOO_FINE, at: need, blurs: [], now: false }, mayPaint);
+		if (!p) return null;
+		const { canvas } = p;
+		if (!p.inked || !canvas) return false;
+		this.onto(ctx, p, project, () => {
+			ctx.globalAlpha = Math.min(1, project.opacity);
+			ctx.imageSmoothingQuality = 'medium';
+			ctx.drawImage(canvas, 0, 0);
+		});
+		return true;
+	}
+
+	/** `lay` paints with the picture's own pixels where they fall on the frame. */
+	private onto(ctx: CanvasRenderingContext2D, { box, res }: Picture, project: LayerProjector, lay: () => void): void {
 		const o = project.point(box.x0, box.y0), x = project.point(box.x0 + 1000, box.y0), y = project.point(box.x0, box.y0 + 1000), k = 1000 * res;
 		ctx.save();
 		try {
 			ctx.setTransform((x.x - o.x) / k, (x.y - o.y) / k, (y.x - o.x) / k, (y.y - o.y) / k, o.x, o.y);
-			ctx.globalAlpha = Math.min(1, project.opacity);
-			ctx.imageSmoothingQuality = 'medium';
-			ctx.drawImage(canvas, 0, 0);
+			lay();
 		} finally {
 			ctx.restore();
 		}
-		return true;
 	}
 
 	/** From the geometry, erased or not: reading the pixels of the layer costs eight times what painting its picture does. */
@@ -228,41 +296,54 @@ export class MovingPictures {
 		return known.box;
 	}
 
-	private paint(key: number, old: Picture | undefined, look: unknown[], state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number): Picture | null {
+	/** Room for this many bytes more, counting what `old` gives back; whatever nobody uses goes first. */
+	private hasRoom(bytes: number, old?: Picture): boolean {
+		const isFull = () => this.bytes() - bytesOf(old) + bytes > this.maxBytes;
+		for (const [other, p] of this.kept) if (isFull() && p !== old && p.used < this.frame - 1) this.drop(other, p);
+		return !isFull();
+	}
+
+	/**
+	 * A canvas of its own each time, and sized before its context: Safari gives none when there is no memory for it, and says
+	 * nothing when one that already has a context stops fitting.
+	 */
+	private canvasFor(key: number, width: number, height: number): HTMLCanvasElement {
+		const canvas = document.createElement('canvas');
+		canvas.width = width;
+		canvas.height = height;
+		canvas.addEventListener('contextlost', () => { if (canvas.width > 0 && this.kept.has(key)) this.fail('a canvas was taken back'); });
+		if (!canvas.getContext('2d') || canvas.width !== width || canvas.height !== height) throw new Error(`no canvas of ${width} × ${height}`);
+		return canvas;
+	}
+
+	private paint(key: number, old: Picture | undefined, look: unknown[], state: AppState, shapes: Shape[], project: LayerProjector, w: number, h: number, { at, blurs }: Ask): Picture | null {
 		const keep = (p: Omit<Picture, 'shapes' | 'look' | 'used'>): Picture => {
 			const picture = { ...p, shapes, look, used: this.frame };
 			this.kept.set(key, picture);
 			return picture;
 		};
 		const ink = this.inkOf(shapes);
-		if (!ink) return keep({ canvas: null, box: { x0: 0, y0: 0, x1: 0, y1: 0 }, res: 1, ink, inked: false });
+		if (!ink) return keep({ canvas: null, soft: null, box: { x0: 0, y0: 0, x1: 0, y1: 0 }, res: 1, coarse: false, ink, inked: false });
 
-		let box = ink, res = project.scale * HEADROOM;
+		let box = ink, res = at * HEADROOM;
 		const fits = () => box.x1 > box.x0 && box.y1 > box.y0 && (box.x1 - box.x0) * (box.y1 - box.y0) * res * res <= MAX_AREA * w * h && Math.max(box.x1 - box.x0, box.y1 - box.y0) * res <= MAX_SIDE;
 		for (const [finer, margin] of fits() ? [] : AROUND) {
 			const around = seen(project, w, h, margin);
 			if (!around) return null;
 			box = meet(ink, around);
-			res = project.scale * finer;
+			res = at * finer;
 			if (fits()) break;
 		}
 		if (!fits()) return null; // too large, or off the canvas, where its strokes cost nothing
 		const width = Math.ceil((box.x1 - box.x0) * res), height = Math.ceil((box.y1 - box.y0) * res);
 		// No room, everything else being in use: this layer goes on with its strokes.
-		const isFull = () => this.bytes() - bytesOf(old) + width * height * 4 > this.maxBytes;
-		for (const [other, p] of this.kept) if (isFull() && p !== old && p.used < this.frame - 1) this.drop(other, p);
-		if (isFull()) return null;
+		if (!this.hasRoom(width * height * 4 + softBytes(width, height, res / project.scale, blurs), old)) return null;
 
-		// A canvas of its own each time, and sized before its context: Safari gives none when there is no memory for it, and
-		// says nothing when one that already has a context stops fitting.
 		if (old) this.drop(key, old);
-		const canvas = document.createElement('canvas');
-		canvas.width = width;
-		canvas.height = height;
-		canvas.addEventListener('contextlost', () => { if (this.kept.get(key)?.canvas === canvas) this.fail('a canvas was taken back'); });
-		const ctx = canvas.getContext('2d');
-		if (!ctx || canvas.width !== width || canvas.height !== height) throw new Error(`no canvas of ${width} × ${height}`);
-		const picture = keep({ canvas, box, res, ink, inked: paintStrokes(ctx, shapes, onPicture(box, res), state, width, height) });
+		const canvas = this.canvasFor(key, width, height), ctx = canvas.getContext('2d')!;
+		const cut = { left: box.x0 > ink.x0, top: box.y0 > ink.y0, right: box.x1 < ink.x1, bottom: box.y1 < ink.y1 };
+		const soft = new SoftLayer(canvas, cut, (w, h) => this.hasRoom(w * h * 4) ? this.canvasFor(key, w, h) : null);
+		const picture = keep({ canvas, soft, box, res, coarse: at < project.scale, ink, inked: paintStrokes(ctx, shapes, onPicture(box, res), state, width, height) });
 		if (ctx.isContextLost?.()) throw new Error('the canvas was lost while it was painted');
 		this.paintedAt = this.frame;
 		this.stats.painted++;
