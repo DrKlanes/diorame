@@ -4,7 +4,7 @@ Encargo de Moisés, 24 dic 2026: Ctrl+C y Ctrl+V entre Diorame y las apps de dis
 
 Segundo encargo, el mismo día: copiar todas las capas (v3.40.0). Rama `copiar-todo`, salida de `copiar-pegar` y al día con `main` (`20b70ab5`, v3.39.0 auditada). Auditada el 25 dic 2026, más abajo.
 
-**Nodos** (rama `nodos-originales`): lo que se pegó o importó de un SVG vuelve a salir con los nodos y tiradores de su archivo, no con uno por punto. Qué formas sí y cuáles no: `docs/nodos-originales.md`.
+**Nodos** (v3.47.0): lo que se pegó o importó de un SVG vuelve a salir con los nodos y tiradores de su archivo, no con uno por punto. Qué formas sí y cuáles no: `docs/nodos-originales.md`.
 
 ## Copiar todas las capas (v3.40.0)
 

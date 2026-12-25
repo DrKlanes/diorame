@@ -1,6 +1,6 @@
 # Nodos originales
 
-Encargo de Moisés, 25 dic 2026: «pego un logo de Illustrator con muy pocos nodos, me lo llevo de vuelta y vuelve con muchísimos más». Rama `nodos-originales`, salida de `main` (`fcfda0e7`, v3.45.0). Sin versión ni publicar.
+Encargo de Moisés, 25 dic 2026: «pego un logo de Illustrator con muy pocos nodos, me lo llevo de vuelta y vuelve con muchísimos más». Publicado en la v3.47.0. Rama `nodos-originales`, salida de la v3.45.0.
 
 ## En corto
 

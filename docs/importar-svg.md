@@ -8,7 +8,7 @@ Al día con `main` (`879988d2`, v3.37.1 con el arreglo de la focal), traído a l
 
 - Un SVG entra por el botón de importar o soltándolo, y **cada forma es un Blob más**: nítido a cualquier zoom, se borra, se mueve, se pinta por dentro y pasa por Cine, Espacio, Diorama y Super Riso.
 - **Los huecos son huecos de verdad**, sin goma y sin grupos. No pueden borrar nada de lo que ya había en la capa.
-- **Desde la rama `nodos-originales`, cada forma guarda también su trazado original** y vuelve a Illustrator con sus nodos: `docs/nodos-originales.md`. Es un campo nuevo y opcional; lo demás que dice este documento sigue igual.
+- **Desde la v3.47.0, cada forma guarda también su trazado original** y vuelve a Illustrator con sus nodos: `docs/nodos-originales.md`. Es un campo nuevo y opcional; lo demás que dice este documento sigue igual.
 - El formato `.dior` no cambia. `StrataCanvas.tsx`, el motor de pintado y el autoguardado, sin tocar. Lo que ya dibujaste se ve, se guarda y se exporta igual.
 - **DMK.svg** entra en un cuarto de segundo: una capa, 865 formas, sin diferencias a la vista con el original.
 - **Con más de 10 grupos principales, el aviso ofrece traerlo entero en una sola capa,** con todo en su orden. Lo mismo si sus capas no caben en las que quedan libres. De tus archivos les pasa a dos (36 y 66 grupos), y entran los dos.

@@ -2094,7 +2094,19 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.46.1)
+## Appendix C: Changelog Highlights (1.7.3 → 3.47.0)
+
+### 3.47.0 · Un vector importado vuelve a salir con sus nodos (25 dic 2026)
+
+Encargo de Moisés: un logo de Illustrator con pocos nodos volvía de Diorame con muchísimos. Informe, cifras, qué formas siguen como antes y lo que queda por probar: `docs/nodos-originales.md`.
+
+- **feat(svg): lo pegado o importado de un SVG guarda también su trazado original** (`Shape.nodes`, `utils/originalNodes.ts`). Al copiar y al exportar a SVG sale con esos nodos y tiradores, colocado donde está ahora, si solo se ha movido, girado, escalado, volteado o cambiado de color. Un logo de 15 nodos volvía con 284 y ahora vuelve con 15.
+- **Lo decide una comprobación punto por punto,** no una lista de operaciones: si algo ha tocado la forma, sale como antes.
+- **Lo que se ve no cambia:** Dibujar, Cine y las demás exportaciones siguen usando los puntos.
+- **El `.dior` gana un campo opcional por forma** (§8). Se abre en versiones anteriores, y los antiguos se abren igual. La parte importada pesa entre un 11 y un 65 % más, con tope en el doble.
+- **Lo ya importado en un dibujo no lo lleva:** hay que volver a importarlo.
+- **Tests:** `originalNodes.test.ts` y `e2e/originalNodes.spec.ts`, nuevos.
+- REFERENCE.md §4, §8, §10 y Apéndice C sync: updated.
 
 ### 3.46.1 · Tooltips cortos y siempre encima (25 dic 2026)
 
