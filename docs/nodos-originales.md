@@ -82,6 +82,10 @@ Lo dibujado a mano no engorda nada.
 - **Coste:** importar 2.580 formas, 832 ms (antes 834); exportarlas, 984 ms (986); copiarlas para la copia de seguridad, 17,2 ms (15,7).
 - **Pruebas:** `tests/originalNodes.test.ts` y `e2e/originalNodes.spec.ts` (pegar, copiar, exportar, mover, voltear, duplicar, acoplar, deshacer, otra pestaña, guardar, abrir, recuperar y borrar).
 
+**Repetido sobre la mezcla con la v3.46.0:** 0 px en las 1 858 comparaciones, los mismos nodos que al entrar en los siete dibujos sencillos (círculo, rectángulo redondeado, logo y cuatro de letras), y dibujar, mover y Cine a la misma velocidad.
+
+**Para la auditoría** [CAUSA SIN CONFIRMAR]: `e2e/ownPaste.spec.ts:82` falla a veces con el equipo saturado a propósito (9 navegadores a la vez): se pulsa «Pincel», se dibuja un trazo y no está en el dibujo. En dos tandas de 60: 3 y 5 en la v3.46.0; 7 y 6 en esta rama. Sin carga, pasa. Sospecha: el trazo empieza antes de que la app haya cambiado de herramienta.
+
 **Un falso positivo de la medida:** la primera cuenta daba 847 nodos de menos en `logo-lockup.svg`. Era paper.js contando dos veces el nodo en que se cierra un trazado. Contando una vez los que están en el mismo sitio, cuadra exacto.
 
 ## Sin probar
