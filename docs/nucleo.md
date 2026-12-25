@@ -207,7 +207,7 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 - **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del
   fotograma anterior, así que se quedan donde están y solo se balancean (`cinematicCamera.ts`). Comprobado en el código; es así en la
   versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos. Irá aparte: `docs/ux-debt.md`.
-- **El parón del autoguardado** (arriba, en «Descartado»). Irá aparte: `docs/ux-debt.md`.
+- **El parón del autoguardado** (arriba, en «Descartado»). Hecho aparte: `docs/autoguardado-ligero.md`.
 
 ## Para probar con el iPad y el Pencil
 

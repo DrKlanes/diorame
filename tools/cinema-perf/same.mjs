@@ -85,10 +85,12 @@ async function run(url, scene) {
 		request.onsuccess = () => {
 			const db = request.result;
 			if (!db.objectStoreNames.contains('keyval')) { db.close(); resolve(null); return; }
-			const get = db.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('diorame-copy:', 'diorame-copy:\uffff'));
+			// A heavy drawing goes in blocks, under other keys (src/utils/copyStore.ts).
+			const store = db.transaction('keyval').objectStore('keyval'), keys = store.getAllKeys(), get = store.getAll();
 			get.onsuccess = () => {
 				db.close();
-				const d = get.result[0];
+				const at = key => get.result[keys.result.indexOf(key)], d = at(keys.result.find(key => /^diorame-(copy|heavy):/.test(key)));
+				if (d?.blocks) d.shapes = [...d.blocks.flatMap(at), ...d.shapes];
 				resolve(d ? JSON.stringify([d.pointOfInterest, d.viewZoomOffset, d.focalLength, d.layerSpacingFactor, d.cinematicSpeed, d.shapes?.length, d.timestamp ?? d.savedAt ?? null]) : null);
 			};
 		};
