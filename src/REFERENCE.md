@@ -2104,7 +2104,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.48.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.49.0)
+
+### 3.49.0 · Lo que sale de Cine es lo que se ve, y cada letra de un SVG tiembla por su cuenta (26 dic 2026)
+
+Encargo de Moisés. Informe, causas, medidas y lo que queda por probar: `docs/pulido-cine.md`.
+
+- **fix(cine): Pixel art con Formato en «Plana» sale con las celdas de la pantalla,** en PNG, «Redes» y vídeo, a cualquier zoom. Antes el marco se volvía a dibujar a zoom 1 y las celdas salían más gruesas o más finas. En «Redes» y vídeo, el tamaño del archivo cede unos píxeles para que todas las celdas sean enteras; un PNG de tamaño fijo conserva el suyo.
+- **fix(cine): Wiggle, Resplandor, DoF y grano de un marco en «Plana» salen con la fuerza que se ve.** También la textura de la tinta: un marco sin efectos cambia un poco si la vista no está a zoom 1.
+- **fix(svg): con Wiggle, cada pieza separada de un SVG importado tiembla por su cuenta.** Los huecos, el contorno, lo que se toca y el punto de la «i» van con su letra. Lo ya importado en un dibujo no cambia.
+- **Dibujar, la vista en vivo y el `.dior` no cambian.**
+- **Tests:** `svgWiggle.test.ts` y `e2e/pixelFrame.spec.ts`, nuevos; `shapeLayers.test.ts`, una línea.
+- REFERENCE.md §10 y Apéndice C sync: updated.
 
 ### 3.48.0 · El autoguardado, sin parones (25 dic 2026)
 

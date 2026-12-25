@@ -9,6 +9,16 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Exportar un marco de Cine y Wiggle en SVG (v3.49.0, 26 dic 2026): lo que queda
+
+Informe: `docs/pulido-cine.md`.
+
+- **iPad, sin probar** [POR CONFIRMAR]: PNG grandes con Pixel art y Formato (llevan un lienzo más en memoria), e importar un SVG pesado, que ahora se lee pieza a pieza.
+- **El punto de la «i» acierta el 82 % de las veces** (27 tipografías). Si falla, tiembla por su cuenta o, en un «ij» en cursiva, con la letra vecina.
+- **El vídeo se comparó con la pantalla solo en su primer fotograma,** y el grano, que es azar, no se comparó punto a punto.
+
+---
+
 ## Suavizado del Pincel y costura de Blob (v3.46.0, 25 dic 2026): lo que queda
 
 - **Falta probar en el iPad, ya en la app:** un trazo largo con un dibujo cargado, y el tacto de las fuerzas de tableta. En la página de
@@ -1295,7 +1305,7 @@ Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la propor
 - ~~Pixel art en el vídeo, ganancia y muestreo en GPU sin medir (v3.30.11)~~ **Cerrado en v3.31.0: medido y retirado.** El búfer en GPU hacía la 2.ª exportación 4–6 veces más lenta y movía el 0,04–0,9 % de los píxeles respecto a la vista. No volver a darle un contexto de GPU a un lienzo que se lee con `getImageData` en cada fotograma.
 - ~~El RAF vivo de CINE sigue renderizando mientras se exporta~~ **Cerrado en v3.31.0** (GO de Moisés): `idleGuard` no pinta mientras el progreso es de vídeo.
 - **«Redes» (v3.31.73), sin medir [POR CONFIRMAR]:** el caudal real en el codificador del iPad y subir el archivo a Instagram desde la app del móvil.
-- **Pixel art en «Plana» con zoom y Formato:** Estándar y Máxima anuncian en el menú el tamaño del marco sin contar el zoom, y el archivo sale con el que ve la cámara (visto en el código al hacer «Redes», que sí lo cuenta).
+- ~~**Pixel art en «Plana» con zoom y Formato:** el menú anunciaba el tamaño del marco sin contar el zoom.~~ Cerrada en la v3.49.0: el menú y el archivo cuentan las celdas de la pantalla.
 - **Un vídeo cancelado deja vivo el motor de exportación de Super Riso** hasta la siguiente exportación (se crea en el índice 0 y se destruye tras el último fotograma del contrato `exportFrame`).
 - **Las partículas avanzan por render, no por tiempo:** a 30 fps van a la mitad de velocidad que en vivo a 60.
 - ~~La landing recomienda grabar la pantalla~~ **Cerrado** (comprobado el 21 dic 2026): la FAQ recomienda ya la exportación de Cine, en es y en.

@@ -1,6 +1,6 @@
 # Pulido de Cine: el marco al exportar y Wiggle en SVG
 
-Encargo de Moisés, 25 dic 2026. Rama `pulido-cine`, salida de la v3.48.0.
+Encargo de Moisés, 25 dic 2026. Rama `pulido-cine`, salida de la v3.48.0. Publicado en la v3.49.0.
 
 ## 1. Píxel art con Formato en Plana
 
@@ -86,3 +86,12 @@ Diferencia media con la pantalla, en % (con el archivo reducido a su tamaño; si
 **Lo que no cambia, comprobado byte a byte:** a zoom 1, con siete efectos, el PNG y «Redes» son los mismos archivos. Tampoco cambian Formato, Vista y «Dibujo completo» en Dibujar; Vista en Plana; Pixel art con marco; ni Plana sin marco. Las 20 partes de vistas de Cine, exportaciones, vídeos y timelapse de `tools/core-check/same.mjs`, idénticas.
 
 **Por probar** [POR CONFIRMAR]: el iPad.
+
+## 4. Lectura antes de publicar (26 dic 2026)
+
+Una lectura del código, sin repetir medidas. Nada que corregir.
+
+- **Dibujar y la vista en vivo no pagan nada:** el camino nuevo solo se enciende si la exportación lo pide (`askWholeCells`), y el lienzo que añade se libera con los demás.
+- **Ninguna forma se pierde al separar un SVG:** `splitApart` reparte los contornos del archivo y, ante cualquier duda, los deja juntos.
+- **Memoria** [POR CONFIRMAR en el iPad]: un PNG con Pixel art y marco tiene un lienzo más mientras se dibuja, del tamaño del archivo (unos 35 MB en un A4 a 300 ppp).
+- **Un SVG que solo cabe justo** puede entrar ahora con las curvas algo menos finas, porque cada pieza separada pesa como una forma. La desviación sigue por debajo de un píxel.
