@@ -12,8 +12,7 @@ Trabajo de la noche del 24 al 25 dic 2026 sobre la v3.38.0. Rama `nucleo`, desde
 | 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | pendiente |
 | 4 · Punto de pincel en Fluido, rama `punto-fluido` | pendiente |
 
-**Paso siguiente:** fase 2, las referencias de los gestos, las exportaciones y el bucle; después, no repintar una vista de Cine
-que está quieta.
+**Paso siguiente:** fase 2, no repintar una vista de Cine que está quieta y no recorrer el dibujo entero al soltar cada trazo.
 
 ## Cómo se comprueba cada paso
 
@@ -93,5 +92,8 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
 - **Pixel art con líneas Uniforme.** Una línea tan corta que cabe en una sola celda no deja trazo propio, y el lienzo repite
   encima el de la línea anterior con el color de esta. Es un fallo de antes; se ha dejado igual porque arreglarlo cambia
   píxeles. Arreglo propuesto: que pinte su celda.
+- **La exportación sigue dentro de `StrataCanvas.tsx`.** La pieza está escrita y probada, pero `superRisoExportWait.test.ts` lee ese
+  código en ese archivo, y la regla es no tocar un test en un cambio de orden. Con tu permiso se cambia el test (una ruta) y el
+  archivo baja de 345 a unas 205 líneas.
 - **Adelante, Espiral, Pulso y Giro casi no avanzan.** La cuenta de la cámara parte siempre de la posición guardada, no de la
   del fotograma anterior, así que el avance no se acumula. Es así en la versión publicada. Por lectura; falta que lo mires.

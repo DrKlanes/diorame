@@ -36,8 +36,8 @@ Para documentación de producto y UX, ver `src/REFERENCE.md`.
 
 ### Reglas doradas
 
-1. **StrataCanvas.tsx: ya no está congelado, con núcleo protegido** — Disciplina normal en los handlers; GO explícito solo para el núcleo. Ver «Tocar StrataCanvas.tsx». ~790 líneas (sprint de handlers v3.26.53–3.26.65, `docs/handlers-sprint-report.md`, y la retirada de H12): los handlers de puntero y táctil viven en `canvas/touchHandlers.ts`, `canvas/pointerDownHandler.ts` y `canvas/pointerMoveUpHandlers.ts` (fábricas sin hooks, llamadas una vez por render desde el componente con `handlerEnv`), y su lógica pura en `canvas/touchGestures.ts`, `canvas/pointerMath.ts`, `canvas/cinemaFraming.ts` y `canvas/moveGizmoInteraction.ts`. Las reglas de «Tocar StrataCanvas.tsx» valen igual para esos módulos: son los mismos handlers. La fase 6 había sacado `canvas/commitStroke.ts`, `useCanvasWheelZoom` y `useSpacePan` (v3.26.47–3.26.50).
-2. **Máximo 400 líneas por archivo** — Si un archivo nuevo se acerca al límite, dividirlo antes de continuar. Excepciones documentadas: los diccionarios `src/i18n/dictionaries/{en,es}.ts` (~1180 y ~1140 líneas: son datos tipados con `Dictionary`, sin lógica que partir; partirlos solo dispersaría las claves), `design-system/icons.ts` (~400: datos, un trazado SVG por icono más el catálogo; v3.30.5) y `types/strataTypes.ts` (~410: solo tipos). **Deuda abierta, sin exención:** `StrataCanvas.tsx` (~790: refs, efectos, `resetGestureState`, núcleo RAF y JSX) y `canvas/postProcessing.ts` (~415; el DoF salió a `canvas/dofBlur.ts` en v3.30.4).
+1. **StrataCanvas.tsx: ya no está congelado, con núcleo protegido** — Disciplina normal en los handlers; GO explícito solo para el núcleo. Ver «Tocar StrataCanvas.tsx». ~345 líneas desde el trabajo del núcleo (`docs/nucleo.md`): un índice que crea las referencias, monta las piezas, pide las exportaciones y pinta el JSX. El bucle vive en `hooks/useRenderLoop.ts`; las referencias, en `hooks/useGestureRefs.ts` y `canvas/frameRefs.ts`; la fila de `StrataCanvas.tsx` en REFERENCE.md §10 dice dónde está todo. Del sprint de handlers (v3.26.53–3.26.65, `docs/handlers-sprint-report.md`): los handlers de puntero y táctil viven en `canvas/touchHandlers.ts`, `canvas/pointerDownHandler.ts` y `canvas/pointerMoveUpHandlers.ts` (fábricas sin hooks, llamadas una vez por render desde el componente con `handlerEnv`), y su lógica pura en `canvas/touchGestures.ts`, `canvas/pointerMath.ts`, `canvas/cinemaFraming.ts` y `canvas/moveGizmoInteraction.ts`. Las reglas de «Tocar StrataCanvas.tsx» valen igual para esos módulos: son los mismos handlers. La fase 6 había sacado `canvas/commitStroke.ts`, `useCanvasWheelZoom` y `useSpacePan` (v3.26.47–3.26.50).
+2. **Máximo 400 líneas por archivo** — Si un archivo nuevo se acerca al límite, dividirlo antes de continuar. Excepciones documentadas: los diccionarios `src/i18n/dictionaries/{en,es}.ts` (~1180 y ~1140 líneas: son datos tipados con `Dictionary`, sin lógica que partir; partirlos solo dispersaría las claves), `design-system/icons.ts` (~400: datos, un trazado SVG por icono más el catálogo; v3.30.5) y `types/strataTypes.ts` (~410: solo tipos). **Deuda abierta, sin exención:** `canvas/postProcessing.ts` (~415; el DoF salió a `canvas/dofBlur.ts` en v3.30.4).
 3. **Tabs para indentación** — El codebase usa tabs (normalizado en v3.26.11). Nunca mezclar spaces. Quedan con espacios, heredados y sin tocar: `types/strataTypes.ts`, `App.tsx`, `main.tsx`, `components/ui/{button,ripple-button,enhanced-tooltip}.tsx`, `utils/strokeGenerators.ts` (mixto; sus referencias golden están protegidas) y el GLSL de `canvas/superRiso/shaders*.ts`. En ellos, respetar la indentación que ya tienen; un commit solo de espacios sería un refactor aparte.
 4. **No abstracciones especulativas** — Tres líneas similares son mejores que una abstracción prematura.
 
@@ -144,12 +144,12 @@ Todo FX —propio o propuesto— pasa por estos filtros **antes de escribir cód
 
 **Núcleo — requiere GO explícito de Moisés antes de escribir código:**
 
-- El bucle RAF y su ciclo de vida
-- `buildRenderContext` y la forma de `RenderContext`
-- La sincronización refs↔render (qué ref lee cada fase, y cuándo)
+- El bucle RAF y su ciclo de vida (`hooks/useRenderLoop.ts`), y cuándo pinta y cuándo no (`canvas/idleGuard.ts`, `canvas/cinemaTick.ts`)
+- `buildRenderContext` (en `useRenderLoop.ts`) y la forma de `RenderContext`
+- La sincronización refs↔render (qué ref lee cada fase, y cuándo): `canvas/frameRefs.ts`, `hooks/useGestureRefs.ts`, `hooks/useSceneIndex.ts`
 - El timing del live stroke
 
-Para el núcleo: modelo Opus, análisis de impacto por escrito antes de tocar, y validación visual de Moisés después. Si dudas de si tu cambio entra en el núcleo, asume que sí y pregunta.
+Para el núcleo: modelo Opus, análisis de impacto por escrito antes de tocar, `tools/core-check` a 0 px (`same.mjs`: vistas, gestos y exportaciones contra la versión anterior; `speed.mjs` si es por velocidad), y validación visual de Moisés después. Si dudas de si tu cambio entra en el núcleo, asume que sí y pregunta.
 
 **Independiente de la zona:** si un cambio reordena, envuelve o altera el timing de un pointer handler, se para y se decide aparte — aunque el handler esté en la zona normal. Reescribir la *decisión* que toma un handler (v3.17.8) no es lo mismo que mover *cuándo* se ejecuta.
 
