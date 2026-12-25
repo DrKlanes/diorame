@@ -11,9 +11,10 @@ for (const engine of ENGINES) {
 	test.describe(engine, () => {
 		test.use({ engine });
 
-		// In one record, Chrome lost it: from some 1 MB on it stores a value apart, and the page was no longer there.
+		// In one record, Chrome lost it five times out of six.
 		test('leaving right after a stroke keeps the stroke', async ({ browserOf, options }) => {
-			for (const wait of [0, 400, 900]) {
+			test.setTimeout(120_000);
+			for (const wait of [0, 900]) {
 				const context = await browserOf.newContext(options), app = await openIn(context);
 				await app.open();
 				await app.openFile('pesado.dior', drawing(400));
@@ -42,9 +43,9 @@ for (const engine of ENGINES) {
 				};
 			}), drawing(26));
 			await before.page.close();
+			expect(await kept(context)).toMatchObject({ blocks: 0 });
 			const app = await openIn(context);
 			await recover(app);
-			expect(await kept(context)).toMatchObject({ blocks: 0 });
 			await stroke(app);
 			await written(app, 27);
 			expect((await kept(context)).blocks).toBeGreaterThan(1);

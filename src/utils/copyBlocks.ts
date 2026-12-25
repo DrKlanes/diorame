@@ -11,8 +11,8 @@ export type Block = { key: string; shapes: readonly Shape[] };
 type Part = Block | Shape[];
 
 /** Points in a block: 1 ms on a desktop and 6 with its CPU at a quarter. Smaller ones make WebKit slow, which takes some 13 ms
- *  to store each, whatever its size. Much bigger ones, and Chrome loses what a page writes on its way out: from some 1 MB on
- *  (30 000 points) it stores a value apart, and the page has to be there for that. */
+ *  to store each, whatever its size. Much bigger ones, and Chrome may lose what a page writes on its way out: a record of
+ *  30 000 points now and then, and one of 360 000 five times out of six (docs/autoguardado-ligero.md). */
 export const BLOCK_POINTS = 10_000;
 
 function weigh(shapes: readonly Shape[]): number {
