@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
+import { TOUCH_FIRST } from '../utils/isTablet';
 
 const BREAKPOINT = 768;
 const PHONE_SHORT_SIDE = 600;
 const NARROW = `(max-width: ${BREAKPOINT - 1}px)`;
-export const TOUCH_FIRST = '(hover: none) and (pointer: coarse)';
+export { TOUCH_FIRST };
 
 /**
  * A phone, in either orientation: a touch-first device whose SCREEN's short side is under 600 CSS px. Phones

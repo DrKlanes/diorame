@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { buildStrokeShapes } from '../src/components/strata/canvas/commitStroke';
+import { liveBrushShapes } from '../src/components/strata/canvas/liveBrushShapes';
 import { initialState } from '../src/constants/initialState';
 import { appReducer } from '../src/state/appReducer';
 import type { AppState, Point, Shape } from '../src/types/strataTypes';
-import { fluidWhileShort, isSmallStroke, smallStroke } from '../src/utils/smallStroke';
+import { isSmallStroke, smallStroke } from '../src/utils/smallStroke';
 import { generateStrokeForMode, generateTaperedStroke } from '../src/utils/strokeGenerators';
 import { SPINES, type P } from './helpers/fixtures';
 
-const pen = (state: Partial<AppState> = {}): AppState => ({ ...initialState, tool: 'brush', brushMode: 'tapered', currentBrushThickness: 25, isSymmetryEnabled: false, ...state });
+// The hand's line as it is, with no Suavizado to say otherwise: what the Pincel makes of it is in brushSmoothing.test.ts.
+const pen = (state: Partial<AppState> = {}): AppState => ({ ...initialState, brushSmoothing: undefined as never, tool: 'brush', brushMode: 'tapered', currentBrushThickness: 25, isSymmetryEnabled: false, ...state });
 const spine = (...xy: [number, number][]): Point[] => xy.map(([x, y]) => ({ x: 30 + x, y: 40 + y, pressure: 0.5 }));
 const line = (dx: number, dy: number, n: number) => spine(...Array.from({ length: n }, (_, i) => [dx * i / (n - 1), dy * i / (n - 1)] as [number, number]));
 const hook = spine(...Array.from({ length: 6 }, (_, i) => [9 - 9 * Math.cos(i * 0.55), 9 * Math.sin(i * 0.55)] as [number, number]));
@@ -63,7 +65,7 @@ describe('a small stroke of Fluido', () => {
 
 	it('is what was under the pen before letting go', () => {
 		for (const points of [line(5, 0, 2), line(70, 20, 2), line(18, 4, 5), hook]) {
-			expect(fluidWhileShort(points, 25)).toEqual({ outline: buildStrokeShapes(points, pen(), 0).shapeOriginal.points, line: 0 });
+			expect(liveBrushShapes(points, pen(), 0, null)![0].points).toEqual(buildStrokeShapes(points, pen(), 0).shapeOriginal.points);
 		}
 	});
 });
@@ -81,15 +83,6 @@ describe('every other stroke of Fluido', () => {
 		const [below, above] = [24.9, 25.1].map(l => size(buildStrokeShapes(line(l, 0, 9), pen(), 0).shapeOriginal.points, 1, 0));
 		expect(Math.abs(above.long - below.long)).toBeLessThan(0.3);
 		expect(Math.abs(above.wide - below.wide)).toBeLessThan(0.3);
-	});
-
-	it('shows the round-ended line little by little while it is drawn, and only that when twice as long as wide', () => {
-		const shown = [26, 37.5, 49].map(l => fluidWhileShort(line(l, 0, 12), 25)!.line);
-		expect(shown[0]).toBeCloseTo(0.04, 6);
-		expect(shown[1]).toBeCloseTo(0.5, 6);
-		expect(shown[2]).toBeCloseTo(0.96, 6);
-		expect(fluidWhileShort(line(50, 0, 12), 25)).toBeNull();
-		expect(fluidWhileShort(spine([0, 0]), 25)).toBeNull();
 	});
 
 	it('the eraser cuts as it always did', () => {

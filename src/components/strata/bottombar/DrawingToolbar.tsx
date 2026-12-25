@@ -13,7 +13,7 @@ type ModifierConfig = {
 	iconName: string;
 	field: keyof ModifierFields;
 	actionType: 'TOGGLE_SYMMETRY' | 'TOGGLE_DRAW_INSIDE' | 'TOGGLE_DRAW_BEHIND' | 'TOGGLE_ORGANIC_MODE'
-		| 'TOGGLE_BLOB_SMOOTHING' | 'TOGGLE_QUICKSHAPE' | 'TOGGLE_QUICKSHAPE_PERFECT';
+		| 'TOGGLE_BLOB_SMOOTHING' | 'TOGGLE_BRUSH_SMOOTHING' | 'TOGGLE_QUICKSHAPE' | 'TOGGLE_QUICKSHAPE_PERFECT';
 	tooltipKey: string;
 };
 
@@ -24,6 +24,7 @@ type ModifierFields = {
 	isDrawBehind: boolean;
 	isOrganicMode: boolean;
 	blobSmoothing: boolean;
+	brushSmoothing: boolean;
 	quickShapeEnabled: boolean;
 	quickShapePerfect: boolean;
 };
@@ -42,6 +43,7 @@ const MODIFIERS_BY_TOOL: Record<ToolType, ModifierConfig[]> = {
 		{ iconName: 'symmetry',    field: 'isSymmetryEnabled', actionType: 'TOGGLE_SYMMETRY',    tooltipKey: 'bottombar.draw.mod.symmetry' },
 		{ iconName: 'draw-inside', field: 'isDrawInside',      actionType: 'TOGGLE_DRAW_INSIDE', tooltipKey: 'bottombar.draw.mod.drawInside' },
 		{ iconName: 'draw-behind', field: 'isDrawBehind',      actionType: 'TOGGLE_DRAW_BEHIND', tooltipKey: 'bottombar.draw.mod.drawBehind' },
+		{ iconName: 'smooth',      field: 'brushSmoothing',    actionType: 'TOGGLE_BRUSH_SMOOTHING', tooltipKey: 'bottombar.draw.mod.smoothBrush' },
 		{ iconName: 'quick-shape', field: 'quickShapeEnabled', actionType: 'TOGGLE_QUICKSHAPE',  tooltipKey: 'bottombar.draw.mod.quickShape' },
 		{ iconName: 'quick-shape-perfect', field: 'quickShapePerfect', actionType: 'TOGGLE_QUICKSHAPE_PERFECT', tooltipKey: 'bottombar.draw.mod.quickShapePerfect' },
 	],
@@ -79,6 +81,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 		isDrawBehind:      state.isDrawBehind,
 		isOrganicMode:     state.isOrganicMode,
 		blobSmoothing:     state.blobSmoothing,
+		brushSmoothing:    state.brushSmoothing[state.brushMode],
 		quickShapeEnabled: state.quickShapeEnabled,
 		quickShapePerfect: state.quickShapePerfect,
 	};
@@ -113,7 +116,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 			</div>
 			{/* VSep estructural: siempre visible, comunica que la zona derecha es expansible */}
 			<DiVSep dark={dark} />
-			{/* Block 2: Modifier zone — minWidth 222 = 7 mods x 30 + 6 gaps x 2 (Blob, with «Forma perfecta»): the pill keeps one width for every tool */}
+			{/* Block 2: Modifier zone — minWidth 222 = 7 buttons x 30 + 6 gaps x 2 (Blob's modifiers; Brush's and its line mode, with no separator between or the pill would go under the palette on an upright iPad): the pill keeps one width for every tool */}
 			<div style={{ display: 'flex', gap: 2, alignItems: 'center', minWidth: 222, flexShrink: 0, opacity: isPlaybackLocked ? 0.3 : undefined, pointerEvents: isPlaybackLocked ? 'none' : undefined }}>
 				{hasModifiers && modifiers.map(mod => (
 					<DiActionButton
@@ -129,7 +132,7 @@ export function DrawingToolbar({ dark }: DrawingToolbarProps) {
 					/>
 				))}
 				{tool === 'move' && <MoveSceneButtons dark={dark} />}
-				{tool === 'brush' && <><DiVSep dark={dark} /><BrushModeButton dark={dark} /></>}
+				{tool === 'brush' && <BrushModeButton dark={dark} />}
 			</div>
 		</DiPill>
 	);

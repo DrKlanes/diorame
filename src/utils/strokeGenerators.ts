@@ -1,4 +1,4 @@
-import { BrushMode } from '../types/strataTypes';
+import type { Shape } from '../types/strataTypes';
 
 export const generateTaperedStroke = (points: {x:number, y:number}[], maxThickness: number = 20) => {
     if (points.length < 2) return points;
@@ -194,15 +194,18 @@ const _crCentripetal = (p0: {x:number,y:number} | undefined, p1: {x:number,y:num
 // points, not on the chord — a fast stroke's sparse samples used to come out as straight facets
 // that the (deliberately light) smoothing below cannot round. Same segLen, same count per span:
 // spans ≤ segLen get nothing inserted, so slow strokes stay byte-identical.
-const _inkDensify = (pts: {x:number,y:number}[], segLen: number) => {
+// `at`, when given, receives where along the original points each one is: 2.5 = half way from the third to the fourth.
+const _inkDensify = (pts: {x:number,y:number}[], segLen: number, at?: number[]) => {
     const out: {x:number,y:number}[] = [];
     for (let i = 0; i < pts.length - 1; i++) {
         const p1 = pts[i], p2 = pts[i+1];
         const dx = p2.x - p1.x, dy = p2.y - p1.y, d = Math.hypot(dx, dy);
         out.push(p1);
-        if (d > segLen) { const n = Math.ceil(d / segLen); for (let j = 1; j < n; j++) out.push(_crCentripetal(pts[i-1], p1, p2, pts[i+2], j / n)); }
+        at?.push(i);
+        if (d > segLen) { const n = Math.ceil(d / segLen); for (let j = 1; j < n; j++) { out.push(_crCentripetal(pts[i-1], p1, p2, pts[i+2], j / n)); at?.push(i + j / n); } }
     }
     out.push(pts[pts.length - 1]);
+    at?.push(pts.length - 1);
     return out;
 };
 const _inkSmoothPass = (pts: {x:number,y:number}[], w: number) => {
@@ -215,12 +218,42 @@ const _inkSmoothPass = (pts: {x:number,y:number}[], w: number) => {
     return out;
 };
 
+/** The longest step between two points of Ink's centre line. */
+export const inkSegment = (thickness: number): number => Math.max(thickness / 5, 1.5);
+
+/** The curve through the points, with no step longer than `step`. `at`: see _inkDensify. */
+export const curveThrough = (points: {x:number,y:number}[], step: number, at?: number[]): {x:number,y:number}[] => _inkDensify(points, step, at);
+
+/**
+ * Ink's centre line before its wobble: the light smoothing Moisés takes as the reference. Uniforme and Fluido are drawn on
+ * this same line (utils/strokeSmoothing.ts), so neither the weight nor the passes can change here (PROTECTED).
+ */
+export const inkCentreLine = (points: {x:number,y:number}[], thickness: number, at?: number[]): {x:number,y:number}[] => {
+	let spine = _inkDensify(points, inkSegment(thickness), at);
+	for (let p = 0; p < 3; p++) spine = _inkSmoothPass(spine, 0.3);
+	return spine;
+};
+
 // The seed a stroke's noise is drawn with when it carries none of its own: a hash of its coordinates.
 // A stroke stores it (Shape.inkSeed) so that moving, flipping or resizing it and then
 // re-styling it gives the same pattern, not a new one.
 export const inkSeedFor = (points: {x:number,y:number}[]): number => _spineSeed(points);
 
-export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean): {x:number,y:number}[] => {
+/**
+ * A stretch of a longer stroke of Ink, made by itself as it comes out within the whole: its grain goes by point and its thick and
+ * thin by length, both counted from the start of the stroke (canvas/growingStroke.ts).
+ */
+export type InkStretch = {
+	/** The number of its first point in the centre line of the stroke. */
+	first: number;
+	/** One of its points, by number, and the length of the stroke up to it. Null: the stretch is the start of the stroke. */
+	known: { node: number; arc: number } | null;
+	/** Written: for the points of each side, their number (-1: one that a corner puts in) and the length up to them. */
+	nodes: number[];
+	arcs: number[];
+};
+
+export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean, stretch?: InkStretch): {x:number,y:number}[] => {
 	if (points.length < 2) return points;
 	// A stroke flipped after it was drawn (Shape.inkMirrored). The noise is laid along the line's
 	// normal, and a mirror turns the normal over: the same seed on the flipped spine would put the wobble and
@@ -230,25 +263,36 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 		return generateInkStroke(points.map(flipX), thickness, inkSeed ?? _spineSeed(points)).map(flipX);
 	}
 	const seed = inkSeed ?? _spineSeed(points);
-	const segLen = Math.max(thickness / 5, 1.5);
-	let spine = _inkDensify(points, segLen);
-	for (let p = 0; p < 3; p++) spine = _inkSmoothPass(spine, 0.3);
+	const spine = inkCentreLine(points, thickness);
 	// Path wobble — organic sway
 	const wobbleAmp = thickness * 0.10;
-	const wobbleFreq = 0.05;
+	const wobbleFreq = 0.05, first = stretch?.first ?? 0;
 	for (let i = 1; i < spine.length - 1; i++) {
 		const prev = spine[i-1], next = spine[Math.min(i+1, spine.length-1)];
 		const ddx = next.x - prev.x, ddy = next.y - prev.y;
 		const len = Math.hypot(ddx, ddy);
 		if (len === 0) continue;
 		const nx = -ddy/len, ny = ddx/len;
-		const n = _noise2(seed, Math.round(i*wobbleFreq*1000)) + 0.5*_noise2(seed+9991, Math.round(i*wobbleFreq*2000));
+		const n = _noise2(seed, Math.round((first+i)*wobbleFreq*1000)) + 0.5*_noise2(seed+9991, Math.round((first+i)*wobbleFreq*2000));
 		spine[i] = { x: spine[i].x + nx*n*wobbleAmp, y: spine[i].y + ny*n*wobbleAmp };
 	}
+	return inkOutline(spine, thickness, seed, undefined, stretch, i => first + i);
+};
+
+/**
+ * Ink's thick and thin, its edge bumps and its round ends around a line that is already as it must be. `turns`: for the points
+ * that go round a corner, where its inner edge goes through (`side`: 1 left, -1 right). Moved along the normal like the rest, it
+ * would come back on its own steps and leave a hole. `nodeOf`: the number of a point in the whole stroke, for `stretch`.
+ */
+export const inkOutline = (spine: {x:number,y:number}[], thickness: number, seed: number, turns?: readonly ({ side: number; pivot: {x:number,y:number} } | undefined)[], stretch?: InkStretch, nodeOf?: (i: number) => number): {x:number,y:number}[] => {
 	// Cumulative arc-length
 	const arcLen: number[] = new Array(spine.length);
 	arcLen[0] = 0;
 	for (let i = 1; i < spine.length; i++) { const adx = spine[i].x-spine[i-1].x, ady = spine[i].y-spine[i-1].y; arcLen[i] = arcLen[i-1]+Math.hypot(adx,ady); }
+	if (stretch?.known) {
+		const { node, arc } = stretch.known, from = arc - arcLen[spine.findIndex((_, i) => nodeOf!(i) === node)];
+		for (let i = 0; i < arcLen.length; i++) arcLen[i] += from;
+	}
 	const halfBase = thickness / 2;
 	const leftSide: {x:number,y:number}[] = [];
 	const rightSide: {x:number,y:number}[] = [];
@@ -270,8 +314,10 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 		const bumpPos = arcLen[i] / bumpWaveLen;
 		const bumpL = 1 + 0.15*_smoothNoise(seed+7727, bumpPos) + 0.08*_smoothNoise(seed+1123, bumpPos*2.5);
 		const bumpR = 1 + 0.15*_smoothNoise(seed+8839, bumpPos+0.5) + 0.08*_smoothNoise(seed+2237, bumpPos*2.5+0.5);
-		leftSide.push({ x: curr.x + nx*halfW*bumpL, y: curr.y + ny*halfW*bumpL });
-		rightSide.push({ x: curr.x - nx*halfW*bumpR, y: curr.y - ny*halfW*bumpR });
+		const turn = turns?.[i];
+		if (stretch) { stretch.nodes.push(nodeOf!(i)); stretch.arcs.push(arcLen[i]); }
+		leftSide.push(turn?.side === 1 ? turn.pivot : { x: curr.x + nx*halfW*bumpL, y: curr.y + ny*halfW*bumpL });
+		rightSide.push(turn?.side === -1 ? turn.pivot : { x: curr.x - nx*halfW*bumpR, y: curr.y - ny*halfW*bumpR });
 	}
 	// Round end caps — semi-ellipse seamlessly connecting left and right sides
 	const capSteps = 8;
@@ -314,9 +360,9 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 	return [...startCap, ...leftSide, ...endCap, ...rightSide.reverse()];
 };
 
-/** Route to the correct stroke generator based on BrushMode. */
+/** Route to the correct stroke generator based on Shape.brushMode. */
 export const generateStrokeForMode = (
-    mode: BrushMode,
+    mode: NonNullable<Shape['brushMode']>,
     points: {x:number, y:number}[],
     thickness: number,
     inkSeed?: number,

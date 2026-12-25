@@ -21,7 +21,8 @@ export interface Shape {
   textMatrix?: TextMatrix; // stretched/mirrored text; absent = rotation only
   originalPoints?: Point[]; // Store spine for re-generation
   brushThickness?: number;
-  brushMode?: BrushMode; // Store brush mode (tapered, uniform or ink)
+  brushMode?: Exclude<BrushMode, 'cleanInk'>; // How the stroke is painted. «Tinta limpia» is an 'ink' with `inkClean`: older versions know it as Ink. Read both with `modeOf` (utils/layerBrush.ts)
+  inkClean?: true; // An Ink stroke with a clean edge, without its wobble. Absent = Ink as always
   inkSeed?: number; // Seed of an Ink stroke's noise: stamped when the stroke is added, kept through moves, flips, resizes and re-styles. Absent = older stroke: it gets one, from its coordinates at that moment, the first time it is transformed or re-styled
   inkMirrored?: boolean; // The stroke was flipped an odd number of times since its seed was set: its noise is drawn mirrored, so a re-style after a flip keeps the pattern. Absent = not mirrored
   eraserPolygon?: Point[]; // Expanded polygon for SVG mask export
@@ -58,7 +59,7 @@ export type CinematicType = 'flat' | 'forward' | 'spiral' | 'yoyo' | 'pulse' | '
 export type Waypoint = { x: number; y: number; z: number; layerIndex: number; radius: number };
 // 'video': CINEMA's clip rendered frame by frame (canvas/cinemaVideo.ts); 'mp4' records the live canvas.
 export type ExportType = 'png' | 'mp4' | 'svg' | 'svgz' | 'png-sequence' | 'gif' | 'timelapse' | 'video';
-export type BrushMode = 'tapered' | 'uniform' | 'ink';
+export type BrushMode = 'tapered' | 'uniform' | 'ink' | 'cleanInk';
 
 export type LayerGradParams = {
     angle: number;
@@ -398,7 +399,8 @@ export interface AppState {
   isDrawBehind: boolean; // Draw Behind mode
   isDrawInside: boolean; // Draw Inside (Alpha Lock) mode
   isOrganicMode: boolean; // Organic/Fluid line mode
-  blobSmoothing: boolean;
+  blobSmoothing: boolean; // «Suavizado» of Blob and the eraser
+  brushSmoothing: Readonly<Record<BrushMode, boolean>>; // «Suavizado» of the Pincel, one per line mode. localStorage only, like quickShapeEnabled
   quickShapeEnabled: boolean; // «Formas al mantener». UI preference persisted in localStorage. NOT in .dior or history
   quickShapePerfect: boolean; // «Forma perfecta»: every recognized shape square / circle / line at 15°. localStorage only, like quickShapeEnabled
   currentBrushThickness: number; // Brush Thickness (continuous value)
@@ -408,7 +410,7 @@ export interface AppState {
   gradParamsPendingCommit: boolean; // A gradient slider drag is open, awaiting commit-on-release
   isHandheldEnabled: boolean; // Handheld camera shake
   handheldIntensity: HandheldIntensity; // Handheld shake intensity
-  brushMode: BrushMode; // Brush mode (tapered or uniform)
+  brushMode: BrushMode; // Line mode of the Pincel
   projectName: string; // Project name for saving
   projectMeta: ProjectMeta; // .dior v2 identity — not undo state
   isDirty: boolean; // true when there are unsaved changes since last save

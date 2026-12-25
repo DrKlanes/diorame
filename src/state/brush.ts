@@ -6,7 +6,7 @@ import { BASE_DEPTH_STEP } from '../constants/layers';
 import { inkSeedFor } from '../utils/strokeGenerators';
 import { brushOutline } from '../utils/smallStroke';
 import { pushHistory, createSnapshot, patchCurrentSnapshot } from './history';
-import { layerScaleBounds } from '../utils/layerBrush';
+import { layerScaleBounds, modeFields, modeOf } from '../utils/layerBrush';
 import type { AppState, BrushMode, Shape } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -16,8 +16,9 @@ const isRegenerable = (s: Shape, layerZ: number) => s.zIndex === layerZ && !!s.o
 // so re-styling it never deals it a new noise pattern; one that has none yet gets it here, from
 // its coordinates as they are, and carries it from then on (also through tapered / uniform and back).
 const restyle = (s: Shape, mode: BrushMode, thickness: number): Shape => {
-	const inkSeed = mode === 'ink' ? (s.inkSeed ?? inkSeedFor(s.originalPoints!)) : s.inkSeed;
-	const restyled = { ...s, brushThickness: thickness, brushMode: mode, points: brushOutline(mode, s.originalPoints!, thickness, s, inkSeed) };
+	const inkSeed = mode === 'ink' || mode === 'cleanInk' ? (s.inkSeed ?? inkSeedFor(s.originalPoints!)) : s.inkSeed;
+	const { inkClean: _was, ...rest } = s;
+	const restyled = { ...rest, brushThickness: thickness, ...modeFields(mode), points: brushOutline(mode, s.originalPoints!, thickness, s, inkSeed) };
 	return inkSeed === undefined ? restyled : { ...restyled, inkSeed };
 };
 
@@ -29,7 +30,7 @@ export function setBrushThickness(state: AppState, action: Extract<Action, { typ
 
 	// Also update shapes immediately (for onChange events)
 	const currentLayerZ = layerIdx * -BASE_DEPTH_STEP;
-	const newShapes = state.shapes.map(s => (isRegenerable(s, currentLayerZ) ? restyle(s, s.brushMode || currentSettings.mode, thickness) : s));
+	const newShapes = state.shapes.map(s => (isRegenerable(s, currentLayerZ) ? restyle(s, modeOf(s) || currentSettings.mode, thickness) : s));
 
 	return { ...state, currentBrushThickness: thickness, layerBrushSettings: newLayerSettings, shapes: newShapes };
 }
@@ -41,7 +42,7 @@ export function setBrushThicknessPreview(state: AppState, action: Extract<Action
 	const newLayerSettings = { ...state.layerBrushSettings, [layerIdx]: { ...currentSettings, thickness } };
 
 	const currentLayerZ = layerIdx * -BASE_DEPTH_STEP;
-	const newShapes = state.shapes.map(s => (isRegenerable(s, currentLayerZ) ? restyle(s, s.brushMode || currentSettings.mode, thickness) : s));
+	const newShapes = state.shapes.map(s => (isRegenerable(s, currentLayerZ) ? restyle(s, modeOf(s) || currentSettings.mode, thickness) : s));
 
 	// Store current shapes state if not already stored
 	return {
@@ -67,7 +68,7 @@ export function scaleLayerThicknessPreview(state: AppState, action: Extract<Acti
 	const thickness = baseThickness * k;
 
 	const currentLayerZ = layerIdx * -BASE_DEPTH_STEP;
-	const shapes = baseShapes.map(s => (isRegenerable(s, currentLayerZ) ? restyle(s, s.brushMode || currentSettings.mode, (s.brushThickness ?? baseThickness) * k) : s));
+	const shapes = baseShapes.map(s => (isRegenerable(s, currentLayerZ) ? restyle(s, modeOf(s) || currentSettings.mode, (s.brushThickness ?? baseThickness) * k) : s));
 
 	return {
 		...state,

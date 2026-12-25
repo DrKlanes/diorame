@@ -26,6 +26,7 @@
 import type { CanvasHandlerEnv } from './handlerEnv';
 import type { AppState, Point } from '../../../types/strataTypes';
 import { buildStrokeShapes } from './commitStroke';
+import { brushSmoothingFor } from '../../../utils/strokeSmoothing';
 import { organicWiggle } from './pointerMath';
 import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, perfectQuickShape, type QuickShape } from '../../../utils/quickShape';
 import { QUICKSHAPE_PAUSE_MS, QUICKSHAPE_STILL_RADIUS_PX, QUICKSHAPE_TAP_PERFECT_MS } from '../../../constants/quickShape';
@@ -50,10 +51,10 @@ export type QuickShapeGesture = {
 	cancelled: boolean;
 	/**
 	 * Set by the release of a snapped shape that is not perfect yet, for a tap right after: when, the perfect form's
-	 * points, the state and plane they are built with, and the ids of the shapes committed. Outlives the stroke.
+	 * points, the hand's before them, the state and plane they are built with, and the ids of the shapes committed. Outlives the stroke.
 	 * Built into shapes only when the tap comes (building takes ids from crypto.randomUUID).
 	 */
-	perfectAfter: { at: number; points: Point[]; state: AppState; z: number; ids: string[] } | null;
+	perfectAfter: { at: number; points: Point[]; hand: Point[]; state: AppState; z: number; ids: string[] } | null;
 };
 
 export const createQuickShapeGesture = (): QuickShapeGesture => ({ timer: null, anchor: null, pxPerWorld: 1, pointer: null, hand: null, shape: null, grab: null, organicPhase: 0, shift: false, cancelled: false, perfectAfter: null });
@@ -196,7 +197,7 @@ export const tapQuickShapePerfect = (env: CanvasHandlerEnv): void => {
 	const pending = qs.perfectAfter;
 	qs.perfectAfter = null;
 	if (!pending || Date.now() - pending.at > QUICKSHAPE_TAP_PERFECT_MS) return;
-	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(pending.points, pending.state, pending.z);
+	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(pending.points, pending.state, pending.z, brushSmoothingFor(pending.state, pending.z, pending.hand));
 	const built = shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal];
 	env.dispatch({ type: 'PERFECT_QUICKSHAPE', payload: pending.ids.map((id, i) => ({ ...built[i], id })).filter(s => s.points) });
 };

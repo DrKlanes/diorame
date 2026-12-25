@@ -76,7 +76,7 @@ test('the eraser has its own switches: a perfect window is round, and Orgánico 
 test('a new drawing starts with the Brush in Ink, the first of the line modes', async ({ app }) => {
 	await app.startDrawing();
 	await app.button('Pincel').click();
-	await expect(app.page.getByTitle(/^Modo de trazo: Tinta \(1\/3\)/).first()).toBeVisible();
+	await expect(app.page.getByTitle(/^Modo de trazo: Tinta \(1\/4\)/).first()).toBeVisible();
 	await app.stroke([500, 350], [800, 380]);
 	expect(((await app.save('tinta')).shapes as unknown as { brushMode: string }[])[0].brushMode).toBe('ink');
 });
