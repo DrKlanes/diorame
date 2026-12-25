@@ -18,6 +18,7 @@ import { buildStrokeShapes } from '../src/components/strata/canvas/commitStroke'
 import { BASE_DEPTH_STEP } from '../src/constants/layers';
 import { STROKE_CASES } from './helpers/commitStrokeCases';
 import { withSmallStrokes } from './helpers/smallStrokes';
+import { withBlobSeams } from './helpers/blobSeams';
 
 const golden: { _provenance: string; cases: Record<string, unknown> } =
 	JSON.parse(readFileSync(join(__dirname, 'fixtures', 'commitStroke.golden.json'), 'utf8'));
@@ -42,9 +43,12 @@ const mirror = (pts: P[]) => pts.map(p => ({ ...p, x: -p.x || 0 }));
 /** The cases the fixture pinned with H11: an eraser drawn with symmetry on. */
 const H11_FIXED = ['eraser/one/symmetry', 'eraser/two/symmetry', 'eraser/normal/symmetry', 'eraser/loop/smoothing/symmetry/layer-1'];
 
+/** The cases the fixture pinned with a peak in the seam of the blob. */
+const SEAM_CLOSED = STROKE_CASES.filter(k => k.state.tool === 'blob' && k.state.blobSmoothing && k.points.length >= 4);
+
 /** Fixture, with H11's expectation changed: the mirrored eraser's polygon is the original's, mirrored. */
 const expected = (name: string): unknown => {
-	const before = withSmallStrokes(golden.cases[name]) as ActionJson;
+	const before = withBlobSeams(withSmallStrokes(golden.cases[name]), SEAM_CLOSED.filter(k => k.name === name).map(k => k.points)) as ActionJson;
 	if (!H11_FIXED.includes(name)) return before;
 	const [original, mirrored] = before.payload as ShapeJson[];
 	return { ...before, payload: [original, { ...mirrored, eraserPolygon: mirror(original.eraserPolygon!) }] };

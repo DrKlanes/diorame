@@ -46,6 +46,33 @@ Todas son reversibles. Las cinco primeras se notan al dibujar.
 
 Las tres fuerzas están en `constants/brushSmoothing.ts` (`INK_EXTRA_PX`): suave 10, media 18, fuerte 28 px. La rama usa la media.
 
+## La costura de Blob
+
+Blob con Suavizado dejaba un pico donde se cierra la forma. La causa era la que apuntabas: `commitStroke.ts` suavizaba el contorno como una
+línea abierta, con los dos extremos clavados.
+
+Ahora (`utils/closedSmoothing.ts`) primero se juntan los extremos y después se suaviza la forma entera, cerrada:
+
+- Lo que la mano se pasa de su principio se descarta (como mucho el 25 % del contorno y 40 px de pantalla, y solo en proporción a lo
+  separados que quedan los dos extremos: si cierras bien no se recorta nada).
+- Si la vuelta acaba al lado de donde empezó, ese escalón se reparte a los dos lados de la costura y no deja bulto.
+- Un hueco pequeño sigue la curva. Uno grande, como el de una media luna, se cierra recto, con sus dos esquinas redondeadas.
+- Si empezaste en una esquina, la esquina se queda, tan redonda como las demás.
+- Lejos de la costura, el contorno tiene los mismos puntos que hoy. Sin Suavizado, todo igual que hoy.
+
+Cuánto gira el contorno en 10 px, en 864 formas redondas simuladas (medianas por grupo):
+
+| Tamaño | Cómo acaba la mano | Costura hoy | Costura ahora | Resto del contorno |
+|---|---|---|---|---|
+| Radio de 45 a 300 px | se pasa o cruza su principio | 151–176° | 2–13° | 3–9° |
+| Radio de 45 a 300 px | se queda corta o cierra justa | 12–25° | 3–10° | 3–9° |
+| Radio de 18 px | todas | 40–172° | 23–48° | 22–23° |
+
+En las de 18 px solo queda algo más picuda si la mano se pasa más de un cuarto de vuelta. Medí también 3 780 estrellas, gotas y cuadrados
+empezados en una punta, de 15 a 200 px y a tres zooms: la punta donde se empieza se conserva como las demás.
+
+El borrador tiene el mismo pico por la misma causa. No lo he tocado: su lógica está protegida y no estaba en el encargo.
+
 ## Límites conocidos
 
 - La línea puede ir hasta 3 unidades por detrás del lápiz, como hoy: el lienzo solo anota una muestra cada 3. No lo he tocado.

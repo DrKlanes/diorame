@@ -4,7 +4,8 @@
 // Pinned by tests/commitStroke.test.ts.
 import { generateStrokeForMode } from '../../../utils/strokeGenerators';
 import { brushOutline } from '../../../utils/smallStroke';
-import { brushSmoothingFor, smoothGrain, smoothSpine, type BrushSmoothing } from '../../../utils/strokeSmoothing';
+import { smoothOutline } from '../../../utils/closedSmoothing';
+import { brushSmoothingFor, pxPerWorldOf, smoothGrain, smoothSpine, type BrushSmoothing } from '../../../utils/strokeSmoothing';
 import type { AppState, Point, Shape } from '../../../types/strataTypes';
 
 export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>
@@ -19,7 +20,9 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 	let finalPoints = [...points];
 	const isBrushTool = state.tool === 'brush';
 
-	if ((state.tool === 'blob' || state.tool === 'eraser') && state.blobSmoothing && finalPoints.length >= 4) {
+	if (state.tool === 'blob' && state.blobSmoothing && finalPoints.length >= 4) {
+		finalPoints = smoothOutline(finalPoints, pxPerWorldOf(state, newZ));
+	} else if (state.tool === 'eraser' && state.blobSmoothing && finalPoints.length >= 4) {
 		const decimate = (pts: Point[], n: number): Point[] => {
 			if (pts.length <= 4) return pts;
 			const result: Point[] = [pts[0]];

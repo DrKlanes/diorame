@@ -20,12 +20,16 @@ export type BrushSmoothing = {
 	hand?: Point[] | null;
 };
 
-type SmoothingState = Pick<AppState, 'tool' | 'brushMode' | 'drawingZoom'> & { brushSmoothing?: AppState['brushSmoothing']; camera?: { z: number } };
+type ViewState = Pick<AppState, 'drawingZoom'> & { camera?: { z: number } };
+type SmoothingState = ViewState & Pick<AppState, 'tool' | 'brushMode'> & { brushSmoothing?: AppState['brushSmoothing'] };
+
+/** CSS px of the screen in one unit of a layer of Dibujar. */
+export const pxPerWorldOf = (state: ViewState, layerZ: number): number => (state.drawingZoom || 1) * DRAW_FOCAL_LENGTH / (DRAW_FOCAL_LENGTH + layerZ - (state.camera?.z ?? 0));
 
 /** Null with the switch of its mode off, and for every other tool: the stroke is then made as it always was. */
 export const brushSmoothingFor = (state: SmoothingState, layerZ: number, hand?: Point[] | null): BrushSmoothing | null =>
 	state.tool === 'brush' && state.brushSmoothing?.[state.brushMode]
-		? { pxPerWorld: (state.drawingZoom || 1) * DRAW_FOCAL_LENGTH / (DRAW_FOCAL_LENGTH + layerZ - (state.camera?.z ?? 0)), inkExtra: INK_EXTRA, hand }
+		? { pxPerWorld: pxPerWorldOf(state, layerZ), inkExtra: INK_EXTRA, hand }
 		: null;
 
 /** Between two samples, whatever they carry: the pressure is shared out, the rest is the first one's. */

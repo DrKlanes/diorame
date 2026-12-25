@@ -9,6 +9,14 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Suavizado del Pincel y costura de Blob (rama `suavizado-pincel`, 25 dic 2026): lo que queda
+
+- **Moisés elige la fuerza del extra de Tinta** (`INK_EXTRA`, `constants/brushSmoothing.ts`). La rama lleva la media.
+- **El borrador con Suavizado tiene el mismo pico que tenía Blob en la costura.** La causa es la misma: `commitStroke.ts` lo suaviza como
+  línea abierta. No se ha tocado porque la lógica del borrador está protegida; `smoothOutline` serviría tal cual.
+- **Blob con Suavizado sigue cambiando al soltar:** mientras se dibuja se ve la mano sin suavizar. Es lo de siempre.
+- **Sin probar en iPad ni con Pencil real.**
+
 ## El núcleo del lienzo (25 dic 2026): lo que queda
 
 Informe: `docs/nucleo.md`. Las dos primeras las aparta Moisés para un encargo propio (25 dic 2026).
