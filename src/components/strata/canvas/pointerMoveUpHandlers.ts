@@ -7,6 +7,7 @@ import { dragDeadZone, endLayerPress, followDrag, followLayerPress } from './lay
 import { hitTestGizmo, isSignificantTransform, isDragEngaged, transformLayerPayload, isSignificantMove } from './moveGizmoInteraction';
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
+import { lostSamples } from './penSamples';
 import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShapePerfect } from './quickShapeGesture';
 
 /**
@@ -137,6 +138,12 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			// QuickShape (canvas/quickShapeGesture.ts): re-arm the stillness timer; once the stroke has snapped
 			// to a shape, this move adjusts the shape and adds no sample. Radius and sizes are in screen px.
 			if (trackQuickShape(env, e.clientX, e.clientY, worldX, worldY, currentZoom * FL / (FL + activeZ - camZ), e.shiftKey)) return;
+
+			// The Pincel: what the pen did while a slow frame lasted.
+			if (state.tool === 'brush' && e.nativeEvent) for (const m of lostSamples(e.nativeEvent, currentPointsRef.current)) {
+				const points = currentPointsRef.current, before = points[points.length - 1], p = clientToWorld(m.clientX, m.clientY, rect, currentZoom, currentPan, FL, camZ, activeZ);
+				if (before && Math.hypot(p.worldX - before.x, p.worldY - before.y) > 3) points.push({ x: p.worldX, y: p.worldY, pressure: 0.5 });
+			}
 
 			const lastPoint = currentPointsRef.current[currentPointsRef.current.length - 1];
 			if (!lastPoint) return;

@@ -1,13 +1,13 @@
 // «Suavizado» of the Pincel (docs/suavizado-pincel.md): what it does to a stroke in each line mode, what it leaves alone, and
 // that what is seen under the pen is what stays. The look is Moisés's to judge, in tools/suavizado.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SMOOTHING, SMOOTHING_PX, brushSmoothingKey, readBrushSmoothing } from '../src/constants/brushSmoothing';
+import { SMOOTHING_PX, brushSmoothingKey, readBrushSmoothing } from '../src/constants/brushSmoothing';
 import { initialState } from '../src/constants/initialState';
 import { appReducer } from '../src/state/appReducer';
 import { buildStrokeShapes } from '../src/components/strata/canvas/commitStroke';
 import { liveBrushShapes } from '../src/components/strata/canvas/liveBrushShapes';
 import { diorOf } from './helpers/fixtures';
-import { smoothSpine } from '../src/utils/strokeSmoothing';
+import { brushSmoothingFor, smoothSpine } from '../src/utils/strokeSmoothing';
 import { generateInkStroke, generateTaperedStroke, generateUniformStroke, inkCentreLine } from '../src/utils/strokeGenerators';
 import { LINES, hand, type HandOptions } from './helpers/hand';
 import type { AppState, BrushMode, Point, Shape } from '../src/types/strataTypes';
@@ -17,7 +17,7 @@ const MODES: BrushMode[] = ['uniform', 'tapered', 'ink', 'cleanInk'];
 const ALL_ON = { uniform: true, tapered: true, ink: true, cleanInk: true }, ALL_OFF = { uniform: false, tapered: false, ink: false, cleanInk: false };
 const pen = (state: Partial<AppState> = {}): AppState => ({ ...initialState, brushSmoothing: ALL_ON, tool: 'brush', brushMode: 'ink', currentBrushThickness: 14, isSymmetryEnabled: false, ...state });
 const draw = (name: keyof typeof LINES, o: HandOptions = {}): Point[] => hand(LINES[name].points, { curved: LINES[name].curved, ...o });
-const how = (reachPx: number = SMOOTHING, pxPerWorld = 1) => ({ pxPerWorld, reachPx }), OFF = how(0);
+const how = (reachPx: number = SMOOTHING_PX.medium, pxPerWorld = 1) => ({ pxPerWorld, reachPx }), OFF = how(0);
 const xy = (line: readonly P[]) => line.map(({ x, y }) => ({ x, y }));
 const far = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
 /** How far a point is from a line. */
@@ -65,8 +65,7 @@ describe('switched off', () => {
 });
 
 describe('switched on', () => {
-	it('the app uses the medium strength of three', () => {
-		expect(SMOOTHING).toBe(SMOOTHING_PX.medium);
+	it('there are three strengths', () => {
 		expect(SMOOTHING_PX.soft).toBeLessThan(SMOOTHING_PX.medium);
 		expect(SMOOTHING_PX.medium).toBeLessThan(SMOOTHING_PX.strong);
 	});
@@ -118,7 +117,7 @@ describe('switched on', () => {
 	});
 });
 
-describe.each([['on', ALL_ON, SMOOTHING], ['off', ALL_OFF, 0]] as const)('in every mode, switched %s', (_, brushSmoothing, reach) => {
+describe.each([['on', ALL_ON, SMOOTHING_PX.medium], ['off', ALL_OFF, 0]] as const)('in every mode, switched %s', (_, brushSmoothing, reach) => {
 	it.each(MODES)('%s: begins and ends where the hand did, and carries its pressure', mode => {
 		const points = draw('ese').map((p, i, all) => ({ ...p, pressure: i / (all.length - 1) })), before = structuredClone(points);
 		const line = smoothSpine(points, mode, 14, how(reach));
@@ -192,6 +191,42 @@ describe.each([['on', ALL_ON, SMOOTHING], ['off', ALL_OFF, 0]] as const)('in eve
 				}
 			}
 		}
+	});
+});
+
+describe('the strength of each device', () => {
+	const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15';
+	const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
+	const ANDROID = 'Mozilla/5.0 (Linux; Android 16; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
+	const { soft, medium } = SMOOTHING_PX, COMPUTER = { uniform: medium, tapered: medium, ink: medium, cleanInk: medium }, TABLET = { uniform: soft, tapered: soft, ink: medium, cleanInk: soft };
+	const on = (userAgent: string, maxTouchPoints: number, touchFirst = false) => {
+		vi.stubGlobal('navigator', { userAgent, maxTouchPoints });
+		vi.stubGlobal('window', { matchMedia: () => ({ matches: touchFirst }) });
+	};
+	const reaches = (state: Partial<AppState> = {}) => Object.fromEntries(MODES.map(brushMode => [brushMode, brushSmoothingFor(pen({ brushMode, ...state }), 0)!.reachPx]));
+	afterEach(() => { vi.unstubAllGlobals(); });
+
+	it.each([['Windows', WINDOWS, 0], ['Windows with a touch screen or a pen display', WINDOWS, 10], ['a Mac', MAC, 0]] as const)('%s: the medium one in every mode', (_, ua, touches) => {
+		on(ua, touches);
+		expect(reaches()).toEqual(COMPUTER);
+	});
+
+	it.each([['an iPad, which says it is a Mac', MAC, 5, false], ['Android', ANDROID, 5, true], ['a tablet that says it is a computer', WINDOWS, 10, true]] as const)('%s: the soft one, and in Ink the medium', (_, ua, touches, touchFirst) => {
+		on(ua, touches, touchFirst);
+		expect(reaches()).toEqual(TABLET);
+		expect(reaches({ brushSmoothing: ALL_OFF })).toEqual({ uniform: 0, tapered: 0, ink: 0, cleanInk: 0 });
+	});
+
+	it('on an iPad too, what is seen under the pen are the very shapes the release commits', () => {
+		const points = draw('ese', { tremor: 1.4 }), lineOf = (brushMode: BrushMode) => buildStrokeShapes(points, pen({ brushMode }), 0).shapeOriginal.originalPoints;
+		on(WINDOWS, 0);
+		const computer = MODES.map(lineOf);
+		on(MAC, 5);
+		for (const brushMode of MODES) {
+			const state = pen({ brushMode }), { shapeOriginal } = buildStrokeShapes(points, state, 0);
+			expect(withoutId(liveBrushShapes(points, state, 0, null)!)).toEqual(withoutId([shapeOriginal]));
+		}
+		MODES.forEach((mode, i) => (mode === 'ink' ? expect(lineOf(mode)).toEqual(computer[i]) : expect(lineOf(mode)).not.toEqual(computer[i])));
 	});
 });
 

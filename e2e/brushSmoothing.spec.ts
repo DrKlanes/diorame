@@ -77,6 +77,25 @@ for (const mode of MODES) for (const [on, symmetry] of [[false, false], [true, f
 	expect(await changed(app)).toBe(0);
 });
 
+// Painted by stretches (canvas/growingStroke.ts): where the stroke crosses itself, a pixel of the edge may differ.
+for (const mode of ['Fluido', 'Tinta limpia'] as const) test(`${mode}: a long stroke without lifting, and letting go changes nothing to be seen`, async ({ app }) => {
+	await app.startDrawing();
+	await app.button('Pincel').click();
+	await withMode(app, mode);
+	await smooth(app).click();
+	await keep(app);
+	await app.page.mouse.move(850, 440);
+	await app.page.mouse.down();
+	for (let i = 1; i <= 300; i++) await app.page.mouse.move(650 + (200 + 40 * Math.sin(i / 40)) * Math.cos(i / 5), 440 + 200 * Math.sin(i / 5));
+	await expect.poll(() => changed(app)).toBeGreaterThan(20_000);
+	await app.page.waitForTimeout(150);
+	await keep(app);
+	await app.page.mouse.up();
+	await expect(app.button('Deshacer')).toBeEnabled();
+	await app.page.waitForTimeout(150);
+	expect(await changed(app)).toBeLessThan(400);
+});
+
 test('«Tinta limpia» is a kind of stroke: its name in the bar, and its own drawing', async ({ app }) => {
 	await app.startDrawing();
 	await app.button('Pincel').click();

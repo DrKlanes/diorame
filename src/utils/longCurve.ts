@@ -169,6 +169,9 @@ function settle(x: Float64Array, y: Float64Array, step: number, last: number, re
 	for (let i = 1; i < n - 1; i++) { x[i] = rx[i]; y[i] = ry[i]; }
 }
 
+/** The length from which a stroke has its whole reach. */
+export const fullReachFrom = (reach: number, from: number): number => from + reach / LENGTH_SHARE;
+
 /** A line, and where along the hand's samples each of its points is. 2.5: half way from the third to the fourth. */
 export type Curve = { line: P[]; at: number[] };
 

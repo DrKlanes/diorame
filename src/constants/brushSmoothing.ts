@@ -5,11 +5,15 @@ import type { BrushMode } from '../types/strataTypes';
 
 /**
  * How far it reaches, in CSS px of the screen: the hand trembles the same at any zoom. Waves shorter than about five times
- * this are ironed out; longer ones stay. The three were made for Moisés to choose from (tools/suavizado).
+ * this are ironed out; longer ones stay.
  */
 export const SMOOTHING_PX = { soft: 10, medium: 18, strong: 28 } as const;
-/** The one the app uses: Moisés chose the medium one, for Ink (25 Dec 2026). */
-export const SMOOTHING = SMOOTHING_PX.medium;
+const { soft, medium } = SMOOTHING_PX;
+/** The one each line mode has, chosen by Moisés (25 Dec 2026): on a tablet (utils/isTablet.ts) a softer one, but for Ink. */
+export const SMOOTHING: Record<'computer' | 'tablet', Record<BrushMode, number>> = {
+	computer: { uniform: medium, tapered: medium, ink: medium, cleanInk: medium },
+	tablet: { uniform: soft, tapered: soft, ink: medium, cleanInk: soft },
+};
 
 export const brushSmoothingKey = (mode: BrushMode): string => `diorame-brush-smoothing-${mode}`;
 

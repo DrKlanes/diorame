@@ -1,11 +1,14 @@
 // A sheet to try the Suavizado of the Pincel, in every line mode and with its three strengths (docs/suavizado-pincel.md). The strokes are
 // made and painted by the app's own code; only the sheet around them is of this page.
-import { SMOOTHING, SMOOTHING_PX } from '../../src/constants/brushSmoothing';
+import { SMOOTHING_PX } from '../../src/constants/brushSmoothing';
 import { buildStrokeShapes, type CommitStrokeState } from '../../src/components/strata/canvas/commitStroke';
+import { paintLiveBrush } from '../../src/components/strata/canvas/growingStroke';
 import { createLayerProjector } from '../../src/components/strata/canvas/layerProjector';
+import { lostSamples } from '../../src/components/strata/canvas/penSamples';
 import { renderLiveStroke } from '../../src/components/strata/canvas/renderLiveStroke';
 import { renderPathShape } from '../../src/components/strata/canvas/renderPathShape';
-import { brushSmoothingFor } from '../../src/utils/strokeSmoothing';
+import { isTablet } from '../../src/utils/isTablet';
+import { brushSmoothingFor, smoothingReach } from '../../src/utils/strokeSmoothing';
 import type { BrushMode, Point, Shape } from '../../src/types/strataTypes';
 
 // Over the wifi the page is not «secure» for Safari, and there it has no randomUUID.
@@ -30,7 +33,9 @@ const settled = document.createElement('canvas'), under = settled.getContext('2d
 /** Like the app out of the box, but for Blob: its seam only changes with it on. */
 const smooth: Record<Mode, boolean> = { uniform: false, tapered: false, ink: false, cleanInk: false, blob: true };
 let mode: Mode = 'ink';
-let strength = (Object.keys(SMOOTHING_PX) as Strength[]).find(s => SMOOTHING_PX[s] === SMOOTHING)!;
+/** The strength the app gives a line mode on this device. */
+const ofApp = (mode: Mode): Strength => (mode === 'blob' ? 'medium' : (Object.keys(SMOOTHING_PX) as Strength[]).find(s => SMOOTHING_PX[s] === smoothingReach(mode))!);
+const strengths: Record<Mode, Strength> = { uniform: ofApp('uniform'), tapered: ofApp('tapered'), ink: ofApp('ink'), cleanInk: ofApp('cleanInk'), blob: 'medium' };
 let strokes: Stroke[] = [];
 let live: Stroke | null = null;
 let pen: number | null = null;
@@ -45,9 +50,13 @@ const stateOf = (s: Stroke): CommitStrokeState => ({
 	drawingZoom: 1, palette: [COLOR], currentColorIndex: 0, isDrawInside: false, isDrawBehind: false,
 });
 
+function smoothingOf(s: Stroke) {
+	const how = brushSmoothingFor(stateOf(s), 0);
+	return how && s.smooth ? { ...how, reachPx: SMOOTHING_PX[s.strength] } : how;
+}
+
 function make(s: Stroke): Shape[] {
-	const state = stateOf(s), how = brushSmoothingFor(state, 0);
-	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(s.hand, state, 0, how && s.smooth ? { ...how, reachPx: SMOOTHING_PX[s.strength] } : how);
+	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(s.hand, stateOf(s), 0, smoothingOf(s));
 	return shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal];
 }
 
@@ -59,11 +68,17 @@ function projector() {
 	});
 }
 
+const params = () => ({ isPixelArt: false, pSize: 1, pixelArtSize: 4, layerRenderModes: {}, layerGradParams: {}, w: canvas.width, h: canvas.height });
+
 function paint(to: CanvasRenderingContext2D, shapes: Shape[]): void {
 	const project = projector();
-	const params = { isPixelArt: false, pSize: 1, pixelArtSize: 4, layerRenderModes: {}, layerGradParams: {}, w: canvas.width, h: canvas.height };
-	for (const shape of shapes) renderPathShape(to, shape, shape.points, project, 0, 0, params, true);
+	for (const shape of shapes) renderPathShape(to, shape, shape.points, project, 0, 0, params(), true);
 }
+
+/** `?entero`: every stroke made and painted whole on every frame, as it was before growingStroke.ts, to compare. */
+const isWhole = new URLSearchParams(location.search).has('entero');
+/** What the stroke under the pen costs on this device: its frames, the slowest one, and the work of each. */
+let cost = { began: 0, last: 0, frames: 0, slowest: 0, work: 0 };
 
 /** What the pen did, sample by sample, over the stroke it left. */
 function paintHand(points: Point[]): void {
@@ -87,8 +102,20 @@ function frame(): void {
 	ctx.drawImage(settled, 0, 0);
 	if (live && live.hand.length > 1) {
 		// As in the app: the stroke that would stay if the pen lifted now; in Blob, what the hand does.
-		if (live.mode !== 'blob') paint(ctx, make(live));
+		const began = performance.now();
+		if (live.mode !== 'blob') {
+			if (isWhole) paint(ctx, make(live));
+			else paintLiveBrush(ctx, live.hand, stateOf(live), 0, null, projector(), params(), smoothingOf(live));
+		}
 		else renderLiveStroke(ctx, live.hand, projector().point, { ...stateOf(live), viewZoom: canvas.width / canvas.clientWidth });
+		cost.work += performance.now() - began;
+	}
+	if (live) {
+		const now = performance.now();
+		if (cost.last) { cost.frames++; cost.slowest = Math.max(cost.slowest, now - cost.last); }
+		cost.last = now;
+		// While the pen is down the page paints on every frame, like the app.
+		show();
 	}
 	if (hand.checked) for (const s of live ? [...strokes, live] : strokes) paintHand(s.hand);
 }
@@ -103,13 +130,13 @@ function settle(): void {
 function controls(): void {
 	document.querySelectorAll<HTMLElement>('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
 	document.querySelectorAll<HTMLButtonElement>('[data-strength]').forEach(b => {
-		b.setAttribute('aria-pressed', String(b.dataset.strength === strength));
+		b.setAttribute('aria-pressed', String(b.dataset.strength === strengths[mode]));
 		b.disabled = mode === 'blob' || !smooth[mode];
 	});
 	$('smooth').setAttribute('aria-pressed', String(smooth[mode]));
 	$('smooth').textContent = `Suavizado: ${smooth[mode] ? 'sí' : 'no'}`;
 	$('px').textContent = thickness.value;
-	$('now').textContent = `${NAMES[mode]} · ${smooth[mode] ? `con suavizado${mode !== 'blob' ? `, fuerza ${STRENGTHS[strength]}` : ''}` : 'sin suavizado'}`;
+	$('now').textContent = `${NAMES[mode]} · ${smooth[mode] ? `con suavizado${mode !== 'blob' ? `, fuerza ${STRENGTHS[strengths[mode]]}${strengths[mode] === ofApp(mode) ? `, la de la app en ${isTablet() ? 'tableta' : 'ordenador'}` : ''}` : ''}` : 'sin suavizado'}`;
 	show();
 }
 
@@ -118,7 +145,7 @@ function remake(): void {
 	if (again.checked) {
 		strokes = strokes.map(s => {
 			if (s.mode !== mode) return s;
-			const next = { ...s, smooth: smooth[mode], strength };
+			const next = { ...s, smooth: smooth[mode], strength: strengths[mode] };
 			return { ...next, shapes: make(next) };
 		});
 	}
@@ -126,7 +153,7 @@ function remake(): void {
 	settle();
 }
 
-const at = (e: PointerEvent): Point => {
+const at = (e: { clientX: number; clientY: number }): Point => {
 	const r = canvas.getBoundingClientRect();
 	return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2, pressure: 0.5 };
 };
@@ -134,20 +161,24 @@ canvas.addEventListener('pointerdown', e => {
 	if (pen !== null || e.button !== 0) return;
 	pen = e.pointerId;
 	canvas.setPointerCapture(pen);
-	live = { mode, thickness: Number(thickness.value), symmetry: symmetry.checked, smooth: smooth[mode], strength, hand: [at(e)], shapes: [] };
+	live = { mode, thickness: Number(thickness.value), symmetry: symmetry.checked, smooth: smooth[mode], strength: strengths[mode], hand: [at(e)], shapes: [] };
+	cost = { began: performance.now(), last: 0, frames: 0, slowest: 0, work: 0 };
 	$('hint').hidden = true;
 	show();
 });
 canvas.addEventListener('pointermove', e => {
 	if (e.pointerId !== pen || !live) return;
-	const p = at(e), last = live.hand[live.hand.length - 1];
-	if (Math.hypot(p.x - last.x, p.y - last.y) <= SAMPLE) return;
-	live.hand.push(p);
+	for (const move of [...(live.mode === 'blob' ? [] : lostSamples(e, live.hand)), e]) {
+		const p = at(move), last = live.hand[live.hand.length - 1];
+		if (Math.hypot(p.x - last.x, p.y - last.y) > SAMPLE) live.hand.push(p);
+	}
 	show();
 });
 const lift = (e: PointerEvent, stays: boolean) => {
 	if (e.pointerId !== pen || !live) return;
 	if (stays) strokes.push({ ...live, shapes: make(live) });
+	const seconds = (performance.now() - cost.began) / 1000, n = Math.max(1, cost.frames), one = (v: number) => v.toFixed(1).replace('.', ',');
+	$('cost').textContent = `Último trazo: ${one(seconds)} s · ${live.hand.length} puntos · ${Math.round(1000 * cost.frames / (1000 * seconds))} fotogramas por segundo · el más lento, ${Math.round(cost.slowest)} ms · trabajo, ${one(cost.work / n)} ms${isWhole ? ' · ENTERO' : ''}`;
 	live = pen = null;
 	settle();
 };
@@ -157,7 +188,7 @@ canvas.addEventListener('pointercancel', e => lift(e, false));
 canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 
 document.querySelectorAll<HTMLElement>('[data-mode]').forEach(b => { b.onclick = () => { mode = b.dataset.mode as Mode; controls(); }; });
-document.querySelectorAll<HTMLElement>('[data-strength]').forEach(b => { b.onclick = () => { strength = b.dataset.strength as Strength; remake(); }; });
+document.querySelectorAll<HTMLElement>('[data-strength]').forEach(b => { b.onclick = () => { strengths[mode] = b.dataset.strength as Strength; remake(); }; });
 $('smooth').onclick = () => { smooth[mode] = !smooth[mode]; remake(); };
 thickness.oninput = symmetry.onchange = hand.onchange = controls;
 const undo = () => { strokes.pop(); settle(); };

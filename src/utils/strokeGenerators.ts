@@ -239,7 +239,21 @@ export const inkCentreLine = (points: {x:number,y:number}[], thickness: number, 
 // re-styling it gives the same pattern, not a new one.
 export const inkSeedFor = (points: {x:number,y:number}[]): number => _spineSeed(points);
 
-export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean): {x:number,y:number}[] => {
+/**
+ * A stretch of a longer stroke of Ink, made by itself as it comes out within the whole: its grain goes by point and its thick and
+ * thin by length, both counted from the start of the stroke (canvas/growingStroke.ts).
+ */
+export type InkStretch = {
+	/** The number of its first point in the centre line of the stroke. */
+	first: number;
+	/** One of its points, by number, and the length of the stroke up to it. Null: the stretch is the start of the stroke. */
+	known: { node: number; arc: number } | null;
+	/** Written: for the points of each side, their number (-1: one that a corner puts in) and the length up to them. */
+	nodes: number[];
+	arcs: number[];
+};
+
+export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean, stretch?: InkStretch): {x:number,y:number}[] => {
 	if (points.length < 2) return points;
 	// A stroke flipped after it was drawn (Shape.inkMirrored). The noise is laid along the line's
 	// normal, and a mirror turns the normal over: the same seed on the flipped spine would put the wobble and
@@ -252,29 +266,33 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 	const spine = inkCentreLine(points, thickness);
 	// Path wobble — organic sway
 	const wobbleAmp = thickness * 0.10;
-	const wobbleFreq = 0.05;
+	const wobbleFreq = 0.05, first = stretch?.first ?? 0;
 	for (let i = 1; i < spine.length - 1; i++) {
 		const prev = spine[i-1], next = spine[Math.min(i+1, spine.length-1)];
 		const ddx = next.x - prev.x, ddy = next.y - prev.y;
 		const len = Math.hypot(ddx, ddy);
 		if (len === 0) continue;
 		const nx = -ddy/len, ny = ddx/len;
-		const n = _noise2(seed, Math.round(i*wobbleFreq*1000)) + 0.5*_noise2(seed+9991, Math.round(i*wobbleFreq*2000));
+		const n = _noise2(seed, Math.round((first+i)*wobbleFreq*1000)) + 0.5*_noise2(seed+9991, Math.round((first+i)*wobbleFreq*2000));
 		spine[i] = { x: spine[i].x + nx*n*wobbleAmp, y: spine[i].y + ny*n*wobbleAmp };
 	}
-	return inkOutline(spine, thickness, seed);
+	return inkOutline(spine, thickness, seed, undefined, stretch, i => first + i);
 };
 
 /**
  * Ink's thick and thin, its edge bumps and its round ends around a line that is already as it must be. `turns`: for the points
  * that go round a corner, where its inner edge goes through (`side`: 1 left, -1 right). Moved along the normal like the rest, it
- * would come back on its own steps and leave a hole.
+ * would come back on its own steps and leave a hole. `nodeOf`: the number of a point in the whole stroke, for `stretch`.
  */
-export const inkOutline = (spine: {x:number,y:number}[], thickness: number, seed: number, turns?: readonly ({ side: number; pivot: {x:number,y:number} } | undefined)[]): {x:number,y:number}[] => {
+export const inkOutline = (spine: {x:number,y:number}[], thickness: number, seed: number, turns?: readonly ({ side: number; pivot: {x:number,y:number} } | undefined)[], stretch?: InkStretch, nodeOf?: (i: number) => number): {x:number,y:number}[] => {
 	// Cumulative arc-length
 	const arcLen: number[] = new Array(spine.length);
 	arcLen[0] = 0;
 	for (let i = 1; i < spine.length; i++) { const adx = spine[i].x-spine[i-1].x, ady = spine[i].y-spine[i-1].y; arcLen[i] = arcLen[i-1]+Math.hypot(adx,ady); }
+	if (stretch?.known) {
+		const { node, arc } = stretch.known, from = arc - arcLen[spine.findIndex((_, i) => nodeOf!(i) === node)];
+		for (let i = 0; i < arcLen.length; i++) arcLen[i] += from;
+	}
 	const halfBase = thickness / 2;
 	const leftSide: {x:number,y:number}[] = [];
 	const rightSide: {x:number,y:number}[] = [];
@@ -297,6 +315,7 @@ export const inkOutline = (spine: {x:number,y:number}[], thickness: number, seed
 		const bumpL = 1 + 0.15*_smoothNoise(seed+7727, bumpPos) + 0.08*_smoothNoise(seed+1123, bumpPos*2.5);
 		const bumpR = 1 + 0.15*_smoothNoise(seed+8839, bumpPos+0.5) + 0.08*_smoothNoise(seed+2237, bumpPos*2.5+0.5);
 		const turn = turns?.[i];
+		if (stretch) { stretch.nodes.push(nodeOf!(i)); stretch.arcs.push(arcLen[i]); }
 		leftSide.push(turn?.side === 1 ? turn.pivot : { x: curr.x + nx*halfW*bumpL, y: curr.y + ny*halfW*bumpL });
 		rightSide.push(turn?.side === -1 ? turn.pivot : { x: curr.x - nx*halfW*bumpR, y: curr.y - ny*halfW*bumpR });
 	}

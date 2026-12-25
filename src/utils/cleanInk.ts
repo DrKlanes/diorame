@@ -1,7 +1,7 @@
 // «Tinta limpia» (docs/suavizado-pincel.md): the thick and thin of Ink with a clean edge, without its wobble. A line mode of its
 // own, so it is the same with «Suavizado» on or off, and on a layer that was drawn in another mode.
 import { evenLine } from './evenLine';
-import { inkCentreLine, inkOutline, inkSeedFor, inkSegment } from './strokeGenerators';
+import { inkCentreLine, inkOutline, inkSeedFor, inkSegment, type InkStretch } from './strokeGenerators';
 
 type P = { x: number; y: number };
 
@@ -9,6 +9,16 @@ type P = { x: number; y: number };
 const TIP_FROM = 50 * Math.PI / 180, TIP_POINTS = 9, TIP_SHARE = 0.1;
 /** How far out of a corner its inner edge goes, against the step: enough for both sides of the corner to overlap. */
 const PIVOT_SHARE = 0.25;
+
+/** Just under Ink's step, so that Ink puts nothing between. */
+export const cleanStep = (thickness: number): number => 0.95 * inkSegment(thickness);
+
+/** As in Ink, with its even steps for numbers. `from`: the length of the stroke at the second of the points (utils/evenLine.ts). */
+export type CleanStretch = InkStretch & {
+	from?: number;
+	/** Written: the length up to each of the points given. */
+	lengths: ArrayLike<number>;
+};
 
 type Corner = { point: P; out: number; turn: number; height: number };
 
@@ -26,11 +36,10 @@ const away = (p: P, angle: number, d: number): P => ({ x: p.x + d * Math.cos(ang
  * along its normal, which in a sharp turn jumps from one side to the other: the brush would end cut straight. On an arc too
  * small to be seen, the normal goes round the tip. `turns`: see inkOutline.
  */
-function cleanSpine(points: readonly P[], thickness: number) {
-	// Just under Ink's step, so that Ink puts nothing between.
-	const step = 0.95 * inkSegment(thickness), { line, arc } = evenLine(points, step), corners = new Map<number, Corner>();
+function cleanSpine(points: readonly P[], thickness: number, start?: number) {
+	const step = cleanStep(thickness), { line, arc, first } = evenLine(points, step, start), corners = new Map<number, Corner>();
 	for (let i = 1; i < points.length - 1; i++) {
-		const node = Math.round(arc[i] / step);
+		const node = Math.round(arc[i] / step) - first;
 		if (node < 1 || node > line.length - 2) continue;
 		// Judged two steps to each side: next to the corner the line may not have turned yet.
 		const corner = cornerAt(line[Math.max(0, node - 2)], points[i], line[Math.min(line.length - 1, node + 2)]);
@@ -41,25 +50,26 @@ function cleanSpine(points: readonly P[], thickness: number) {
 		for (const n of near) corners.delete(n);
 		corners.set(node, corner);
 	}
-	const rounded = line.flatMap((p, i): { x: number; y: number; at?: { side: number; pivot: P } }[] => {
+	const rounded = line.flatMap((p, i): { x: number; y: number; node?: number; at?: { side: number; pivot: P } }[] => {
 		const corner = corners.get(i);
-		if (!corner) return [p];
+		if (!corner) return [{ ...p, node: first + i }];
 		const { point, out, turn } = corner, centre = away(point, out, -TIP_SHARE * step);
 		const at = { side: Math.sign(turn), pivot: away(point, out, PIVOT_SHARE * step) };
 		return Array.from({ length: TIP_POINTS }, (_, k) => ({ ...away(centre, out + turn * (k / (TIP_POINTS - 1) - 0.5), TIP_SHARE * step), at }));
 	});
 	// Ink puts a point between two where a corner has moved them apart: those are of no corner.
 	const from: number[] = [], spine = inkCentreLine(rounded, thickness, from);
-	return { spine, turns: from.map(i => rounded[i]?.at) };
+	return { spine, turns: from.map(i => rounded[i]?.at), nodes: from.map(i => rounded[i]?.node ?? -1), lengths: arc };
 }
 
 /** `inkSeed` and `mirrored`: as in generateInkStroke. */
-export function cleanInkStroke(points: P[], thickness: number, inkSeed: number = inkSeedFor(points), mirrored?: boolean): P[] {
+export function cleanInkStroke(points: P[], thickness: number, inkSeed: number = inkSeedFor(points), mirrored?: boolean, stretch?: CleanStretch): P[] {
 	if (points.length < 2) return points;
 	if (mirrored) {
 		const flipX = (p: P) => ({ x: -p.x, y: p.y });
 		return cleanInkStroke(points.map(flipX), thickness, inkSeed).map(flipX);
 	}
-	const { spine, turns } = cleanSpine(points, thickness);
-	return inkOutline(spine, thickness, inkSeed, turns);
+	const { spine, turns, nodes, lengths } = cleanSpine(points, thickness, stretch?.from);
+	if (stretch) stretch.lengths = lengths;
+	return inkOutline(spine, thickness, inkSeed, turns, stretch, i => nodes[i]);
 }
