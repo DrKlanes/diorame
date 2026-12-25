@@ -14,8 +14,8 @@ v3.41.1. Rama `nucleo`.
 | 5 · La v3.41.0 dentro y las exportaciones fuera de `StrataCanvas.tsx` | hecha |
 | 6 · Auditoría independiente, también en el motor de Safari | hecha («Auditoría», más abajo) |
 
-**Paso siguiente:** nada pendiente en esta rama, que se publica primero y sola. Lo que cambia algo a la vista va en `nucleo-mejoras`,
-que sale de aquí. Queda la ronda de iPad y Pencil (al final).
+**Estado:** publicada en la v3.42.0. Moisés pasó la ronda de iPad y Pencil el 25 dic 2026: «funciona genial». Lo que cambia algo a la vista va en la
+v3.43.0 (rama `nucleo-mejoras`).
 
 ## Cómo se comprueba cada paso
 

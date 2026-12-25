@@ -16,7 +16,8 @@ Informe: `docs/nucleo.md`. Las dos primeras las aparta Moisés para un encargo p
 - **Adelante, Espiral, Pulso y Giro no avanzan** [VERIFICADO en el código; igual en la versión publicada]: `computeCinematicTick` (`canvas/cinematicCamera.ts`) parte en cada fotograma de la cámara guardada del proyecto y le resta un solo paso, así que no llega a acumularse: solo se balancean alrededor de donde están. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos y en sus vídeos.
 - **Parón del autoguardado en dibujos muy cargados** [VERIFICADO, Chromium]: cerca de 1,5 s después de soltar un trazo, `IDBObjectStore.put` copia el dibujo entero en el hilo principal. Con 3 000 trazos, 115 ms; con la CPU a un cuarto, unos 570. Es el parón más largo que queda al dibujar. Salida posible: guardar solo las capas que han cambiado.
 - **Pixel art: un trazo más fino que la celda puede salir a trozos** [VERIFICADO, Chromium, líneas de 4 px con celda de 6; ya pasaba]: donde los dos lados del contorno caen en la misma línea de la rejilla no hay nada que rellenar. El que caía entero ya se ve (`ScreenRun.snapOutline`); el que cae a ratos, no del todo. Arreglarlo es dar a todo trazo fino al menos una celda de ancho: cambia dibujos ya hechos y lo decide Moisés viéndolo.
-- **iPad, Pencil de verdad y Firefox, sin probar** [POR CONFIRMAR]: lista de pruebas en el informe. El motor de Safari, comprobado en WebKitGTK (25 dic 2026).
+- **Resplandor y DoF van a golpes en el iPad al mover la vista en Plana** (Moisés, 25 dic 2026, v3.42.0; ya pasaba). Safari no tiene desenfoque de lienzo y `applyBlurCompat` lo imita reduciendo y ampliando cada capa en varias pasadas, una serie por efecto, por capa y en cada fotograma. Las imágenes de la v3.43.0 ahorran los trazos, no el desenfoque [VERIFICADO, WebKitGTK sin GPU, 400 trazos en 6 capas, Plana arrastrada: con los dos efectos, de 171 a 149 ms por fotograma; sin efectos, de 110 a 88]. Salida propuesta, encargo aparte: guardar también la imagen ya desenfocada de cada capa mientras se mueve, y calcularla exacta al parar y al exportar.
+- **iPad:** la v3.42.0, probada por Moisés con el Pencil (25 dic 2026). Firefox, sin probar [POR CONFIRMAR].
 
 ---
 
@@ -35,7 +36,7 @@ Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo d
 Informe: `docs/copiar-pegar.md`.
 
 - **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; Photoshop con una capa transparente, que en la medida no dejó nada.
-- ~~**Tableta sin teclado:** no hay cómo copiar ni pegar.~~ Cerrada en la rama `capas-a-mano` (sin publicar): Copiar y Pegar en la barra de Mover. Falta verlos en el iPad.
+- ~~**Tableta sin teclado:** no hay cómo copiar ni pegar.~~ Cerrada en la v3.44.0: Copiar y Pegar en la barra de Mover. Falta verlos en el iPad.
 - **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
 - **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
 - **Las imágenes no van dentro del vector:** copiar varias capas con alguna imagen saca una sola imagen de todo. Falta saber si Illustrator y Figma aceptan un SVG con imágenes dentro: `tools/clipboard-check`, «Copia 5» [POR CONFIRMAR con Moisés].
@@ -702,9 +703,9 @@ validarlo con Pencil y palma reales.
 
 ---
 
-## La celda "deseleccionada × dentro" decide en el press — resuelto (tocar para elegir capa, sin publicar)
+## La celda "deseleccionada × dentro" decide en el press — resuelto (tocar para elegir capa, v3.44.0)
 
-**Estado:** resuelto en la rama `capas-a-mano`. Con una sola capa, la selección se decide al soltar o al empezar a arrastrar
+**Estado:** resuelto en la v3.44.0. Con una sola capa, la selección se decide al soltar o al empezar a arrastrar
 (`canvas/layerTap.ts`): un pellizco no selecciona ni cambia de capa, y si el arrastre ya había cogido una, el segundo dedo la
 devuelve. Con «Todas las capas» sigue la tabla de antes. Lo que sigue es la historia.
 

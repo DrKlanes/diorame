@@ -149,7 +149,7 @@ Resueltos igual que en el SVG, en un commit aparte. Valen para el botón, para s
 - Lo que entra en una capa vacía y oculta se ve: la capa se muestra.
 - Si sueltas archivos de tipos distintos entran todos, y lo que no puede entrar se dice por su nombre.
 
-## Tableta sin teclado: los botones de Mover (sin publicar)
+## Tableta sin teclado: los botones de Mover (v3.44.0)
 
 Encargo de Moisés, 25 dic 2026, rama `capas-a-mano`. Sustituye a la propuesta de ponerlos en el panel de capas.
 
