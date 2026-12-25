@@ -8,7 +8,8 @@ import { renderStats, IDLE_SKIP_ENABLED } from '../canvas/idleGuard';
  * Its own requestAnimationFrame, never the StrataCanvas loop: the render runs inside the page's rAF
  * callbacks, so a slow renderFrame stretches the interval this loop sees. Window = last 5 s.
  * Gaps > 50 ms are counted since the last reset (an autosave clone or a GC pause shows up there).
- * The autosave clone is timed by wrapping IDBObjectStore.put, whose structured clone is synchronous.
+ * The autosave clone is timed by wrapping IDBObjectStore.put, whose structured clone is synchronous: that of a record, or of
+ * one of the blocks a heavy drawing goes in (utils/copyBlocks.ts).
  * Downloaded only by whoever asks for it (ControlsV2).
  */
 const WINDOW_MS = 5000;
@@ -25,7 +26,7 @@ function wrapPut(shapeCount: () => number) {
 	IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
 		const t0 = performance.now();
 		const req = put.call(this, value, key);
-		if ((value as { imageIds?: unknown } | null)?.imageIds) {
+		if (Array.isArray(value) || (value as { imageIds?: unknown } | null)?.imageIds) {
 			const ms = performance.now() - t0;
 			autosave.last = ms; autosave.max = Math.max(autosave.max, ms); autosave.count++;
 			console.log(`[perf] autosave clone ${ms.toFixed(1)} ms (${shapeCount()} shapes)`);

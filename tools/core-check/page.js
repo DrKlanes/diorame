@@ -62,7 +62,14 @@
 			return [picture(canvas()), s.mode, s.tool, s.currentLayerIndex, s.shapes.length, `${s.historyIndex}/${s.history.length}`, n(s.drawingZoom), n(s.drawingPan.x), n(s.drawingPan.y), n(s.viewZoomOffset),
 				s.pointOfInterest ? [s.pointOfInterest.x, s.pointOfInterest.y, s.pointOfInterest.z].map(n).join() : '-', s.orbitView ? Object.values(s.orbitView).map(n).join() : '-', s.isDrawing ? 'drawing' : '', s.isDirty ? 'dirty' : '', s.textSession.isActive ? 'typing' : '', canvas().style.cursor].join(' ');
 		},
-		drawing: () => { const { shapes, history, historyIndex, layerBrushSettings, totalLayers } = live().state; return text(JSON.stringify([shapes, history.length, historyIndex, layerBrushSettings, totalLayers])); },
+		/** Its ids numbered as they come: `same.mjs` hands them out in the order they are asked for, by whatever part of the app. */
+		drawing: () => {
+			const { shapes, history, historyIndex, layerBrushSettings, totalLayers } = live().state, ids = [];
+			return text(JSON.stringify([shapes, history.length, historyIndex, layerBrushSettings, totalLayers]).replace(/00000000-0000-4000-8000-\d{12}/g, id => {
+				if (!ids.includes(id)) ids.push(id);
+				return `id${ids.indexOf(id)}`;
+			}));
+		},
 		picture: () => picture(canvas()), pending: () => waiting, sum, text, settle, canvas, read,
 	};
 })();
