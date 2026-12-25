@@ -82,6 +82,7 @@ export const layerTapScenarios: HandlerScenario[] = [
 	// «Todas las capas»: a tap chooses nothing.
 	move('all-layers/on-ink/chooses-nothing', tap(BACK), {}, [{ type: 'SET_MOVE_ALL_LAYERS', payload: true }]),
 	move('animation/only-the-frame-on-screen', tap(BACK), { isAnimationMode: true }),
+	move('animation/a-pinned-background/is-not-chosen', tap(BACK), { isAnimationMode: true }, [{ type: 'TOGGLE_3D_LOCK', payload: 0 }]),
 	move('animation/playing/chooses-nothing', tap(BACK), { isAnimationMode: true, isAnimationPlaying: true }),
 	move('animation/turned-on-between-two-taps/starts-at-the-top', [...tap(ALL), { dispatch: { type: 'TOGGLE_ANIMATION_MODE' } }, ...tap(ALL)]),
 

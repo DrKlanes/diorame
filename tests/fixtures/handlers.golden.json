@@ -502414,6 +502414,234 @@
 				"isDirty": true
 			}
 		},
+		"layer-tap/animation/a-pinned-background/is-not-chosen": {
+			"trace": [
+				{
+					"ev": "pointerdown 270,560",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": true
+						}
+					],
+					"prevented": 1,
+					"capture": [
+						"set:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": true,
+						"drawingPointerType": "mouse",
+						"transform": {
+							"isActive": true,
+							"mode": "move",
+							"startP": {
+								"x": 250,
+								"y": 550
+							},
+							"startTransform": {
+								"x": 0,
+								"y": 0,
+								"scale": 1,
+								"rotation": 0
+							},
+							"centerX": 80,
+							"centerY": 70,
+							"layerBB": {
+								"minX": 0,
+								"maxX": 160,
+								"minY": 0,
+								"maxY": 140,
+								"width": 160,
+								"height": 140,
+								"cx": 80,
+								"cy": 70
+							},
+							"currentTransform": {
+								"x": 0,
+								"y": 0,
+								"scale": 1,
+								"rotation": 0
+							},
+							"engaged": false
+						},
+						"activePointerId": 1,
+						"canvasRect": {
+							"left": 20,
+							"top": 10,
+							"width": 1000,
+							"height": 800
+						}
+					}
+				},
+				{
+					"ev": "pointerup 270,560",
+					"actions": [
+						{
+							"type": "SET_DRAWING_ACTIVE",
+							"payload": false
+						},
+						{
+							"type": "SET_LAYER_SELECTED",
+							"payload": false
+						}
+					],
+					"prevented": 0,
+					"capture": [
+						"release:1"
+					],
+					"log": [],
+					"refs": {
+						"isDrawing": false,
+						"drawingPointerType": null,
+						"transform": {
+							"isActive": false,
+							"mode": "none",
+							"startP": {
+								"x": 250,
+								"y": 550
+							},
+							"startTransform": {
+								"x": 0,
+								"y": 0,
+								"scale": 1,
+								"rotation": 0
+							},
+							"centerX": 80,
+							"centerY": 70,
+							"layerBB": {
+								"minX": 0,
+								"maxX": 160,
+								"minY": 0,
+								"maxY": 140,
+								"width": 160,
+								"height": 140,
+								"cx": 80,
+								"cy": 70
+							},
+							"currentTransform": {
+								"x": 0,
+								"y": 0,
+								"scale": 1,
+								"rotation": 0
+							},
+							"engaged": false
+						},
+						"activePointerId": null
+					}
+				}
+			],
+			"state": {
+				"mode": "drawing",
+				"tool": "move",
+				"currentLayerIndex": 2,
+				"totalLayers": 3,
+				"shapes": [
+					{
+						"id": "back",
+						"color": "#222222",
+						"zIndex": 0,
+						"points": [
+							{
+								"x": -300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": -200
+							},
+							{
+								"x": 300,
+								"y": 200
+							},
+							{
+								"x": -300,
+								"y": 200
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "mid",
+						"color": "#222222",
+						"zIndex": -150,
+						"points": [
+							{
+								"x": -120,
+								"y": -90
+							},
+							{
+								"x": 60,
+								"y": -90
+							},
+							{
+								"x": 60,
+								"y": 80
+							},
+							{
+								"x": -120,
+								"y": 80
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					},
+					{
+						"id": "front",
+						"color": "#222222",
+						"zIndex": -300,
+						"points": [
+							{
+								"x": 0,
+								"y": 0
+							},
+							{
+								"x": 160,
+								"y": 0
+							},
+							{
+								"x": 160,
+								"y": 140
+							},
+							{
+								"x": 0,
+								"y": 140
+							}
+						],
+						"isEraser": false,
+						"isDrawInside": false,
+						"isDrawBehind": false,
+						"t": 1700000000000
+					}
+				],
+				"drawingZoom": 1,
+				"drawingPan": {
+					"x": 0,
+					"y": 0
+				},
+				"isLayerSelected": false,
+				"viewZoomOffset": -600,
+				"pointOfInterest": null,
+				"textSession": {
+					"isActive": false,
+					"x": 0,
+					"y": 0,
+					"content": "",
+					"font": "noir",
+					"align": "left"
+				},
+				"historyIndex": 5,
+				"historyLength": 6,
+				"isDrawing": false,
+				"isOnboardingVisible": false,
+				"isDirty": true
+			}
+		},
 		"layer-tap/animation/playing/chooses-nothing": {
 			"trace": [
 				{
