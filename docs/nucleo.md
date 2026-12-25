@@ -91,6 +91,10 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
 - **Un trazo más sobre una capa con borrador ya no la pinta entera otra vez** (`utils/layerInk.ts`): para saber si quedaba tinta y dejar
   activos «Dentro» y «Detrás», cada trazo volvía a pintar y a leer la capa entera. Si ya había tinta y solo se añade un trazo, la
   respuesta no cambia. Con 3 000 trazos y la CPU a un cuarto, el fotograma más largo al levantar el lápiz baja de 150 a 17 ms.
+- **La caja de la tinta de una capa se busca desde los bordes** (`utils/paintedBox.ts`), sin leer todos sus píxeles: la misma caja, número a
+  número. Se nota al dibujar con el panel de capas desplegado, que la pide tras cada trazo para sus miniaturas. Parón al levantar el lápiz, con la
+  CPU a un cuarto: 162 → 66 ms con 400 trazos y 319 → 195 con 3 000; sin frenar, con 3 000, de 68 a menos de 50. También al coger una capa con
+  «Mover».
 
 ## Descartado
 
@@ -109,6 +113,10 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 - **Lienzo `desynchronized` (menos retardo del lápiz).** Cambia cuándo sale el trazo a la pantalla y no se puede juzgar sin tu iPad.
 - **Pintar a 120 Hz mientras se dibuja, y usar todos los puntos intermedios del Pencil** (`getCoalescedEvents`). Tocan el momento del
   trazo en vivo y la forma del trazo: fuera por tus límites.
+
+- **El parón del autoguardado.** Un segundo después de un trazo, guardar un dibujo de 3 000 trazos ocupa el hilo 115 ms (570 con la CPU a un
+  cuarto): es el navegador copiando el dibujo entero a su almacén. Es el parón más largo que queda al dibujar. No se toca, por tus límites; se
+  quitaría guardando solo las capas que han cambiado.
 
 ## Dudas para Moisés
 
