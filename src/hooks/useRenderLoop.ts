@@ -1,0 +1,116 @@
+import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
+import { toast } from 'sonner';
+import type { FrameRefs } from '../components/strata/canvas/frameRefs';
+import { createGateBackdrop } from '../components/strata/canvas/gateBackdrop';
+import { createIdleGuard, renderStats } from '../components/strata/canvas/idleGuard';
+import type { RenderContext } from '../components/strata/canvas/renderContext';
+import { renderFrame } from '../components/strata/canvas/renderPipeline';
+import type { Particle } from '../components/strata/canvas/renderParticles';
+import { useTranslation } from '../i18n';
+import type { AppState } from '../types/strataTypes';
+import type { CanvasTextures } from './useCanvasTextures';
+import type { GestureRefs } from './useGestureRefs';
+import type { SceneIndex } from './useSceneIndex';
+
+/**
+ * The live canvas: one animation frame after another, renderFrame with what the refs hold at that moment. It owns the 2D
+ * context, the idle skip (canvas/idleGuard.ts) and what is seen outside the Formato gate (canvas/gateBackdrop.ts).
+ * Everything it reads is a ref, so it is mounted once and never restarts.
+ */
+export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButtonsRef, stateRef, scene, textures, particlesRef, poiMarkerSetAtRef, frame, gestures, getActiveZ }: {
+	canvasRef: RefObject<HTMLCanvasElement>;
+	containerRef: RefObject<HTMLDivElement>;
+	backdropRef: RefObject<HTMLCanvasElement>;
+	gizmoButtonsRef: RefObject<HTMLDivElement>;
+	stateRef: MutableRefObject<AppState>;
+	scene: SceneIndex;
+	textures: CanvasTextures;
+	particlesRef: MutableRefObject<Particle[]>;
+	poiMarkerSetAtRef: MutableRefObject<number>;
+	frame: FrameRefs;
+	gestures: Pick<GestureRefs, 'isDrawingRef' | 'currentPointsRef' | 'transformRef' | 'orbitRef'>;
+	getActiveZ: (layerIndex: number) => number;
+}): void {
+	const { t } = useTranslation();
+	// For the listeners below: a language change must not restart the loop.
+	const tRef = useRef(t);
+	tRef.current = t;
+
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		if (!canvas) return;
+		const ctx = canvas.getContext('2d', { alpha: false });
+		if (!ctx) return;
+
+		const idle = createIdleGuard();
+		const backdrop = createGateBackdrop();
+
+		let contextLossCount = 0;
+		const handleContextLost = (e: Event) => {
+			e.preventDefault();
+			contextLossCount++;
+			console.warn(`[Diorame] Canvas 2D context lost (count: ${contextLossCount}) at ${new Date().toISOString()}`);
+			toast.error(tRef.current('toast.canvas.lostTitle'), {
+				description: tRef.current('toast.canvas.lostDesc'),
+				duration: 2000,
+			});
+		};
+		const handleContextRestored = () => {
+			idle.markDirty();
+			console.warn(`[Diorame] Canvas 2D context restored at ${new Date().toISOString()}`);
+			toast.success(tRef.current('toast.canvas.restoredTitle'), {
+				duration: 2000,
+			});
+		};
+		canvas.addEventListener('contextlost', handleContextLost);
+		canvas.addEventListener('contextrestored', handleContextRestored);
+
+		const buildRenderContext = (): RenderContext => ({
+			...frame,
+			state: stateRef.current,
+			isDrawing: gestures.isDrawingRef.current,
+			currentPoints: gestures.currentPointsRef.current,
+			transformState: gestures.transformRef.current,
+			orbitRef: gestures.orbitRef,
+			shapesByZ: scene.shapesByZRef.current,
+			sortedZs: scene.sortedZsRef.current,
+			waypoints: scene.waypointsRef.current,
+			paperImg: textures.paperImgRef.current,
+			risoGrain: textures.risoGrainRef.current,
+			grungeImg: textures.grungeImgRef.current,
+			particles: particlesRef.current,
+			poiMarkerSetAtRef,
+			flipButtonsEl: gizmoButtonsRef.current,
+			w: containerRef.current?.clientWidth ?? 0,
+			h: containerRef.current?.clientHeight ?? 0,
+			getActiveZ,
+		});
+
+		let animationFrameId: number;
+		const render = () => {
+			try {
+				const rc = buildRenderContext();
+				if (idle.shouldRender(rc)) {
+					renderStats.count++;
+					const snap = backdrop.before(rc);
+					renderFrame(ctx, rc);
+					const stage = containerRef.current?.parentElement;
+					backdrop.after(rc, snap, backdropRef.current, stage?.clientWidth ?? 0, stage?.clientHeight ?? 0);
+				}
+			} catch (e) {
+				console.error('Render loop error', e);
+			}
+			animationFrameId = requestAnimationFrame(render);
+		};
+
+		animationFrameId = requestAnimationFrame(render);
+		return () => {
+			cancelAnimationFrame(animationFrameId);
+			idle.dispose();
+			backdrop.release();
+			canvas.removeEventListener('contextlost', handleContextLost);
+			canvas.removeEventListener('contextrestored', handleContextRestored);
+		};
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- refs, the same ones for the life of the canvas: nothing restarts the loop
+	}, []);
+}

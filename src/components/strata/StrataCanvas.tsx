@@ -9,6 +9,7 @@ import { useGestureRefs } from '../../hooks/useGestureRefs';
 import { useGizmoEscape, useMoveBox } from '../../hooks/useMoveGizmo';
 import { useSpacePan } from '../../hooks/useSpacePan';
 import { useOrbitPose } from '../../hooks/useOrbitPose';
+import { useRenderLoop } from '../../hooks/useRenderLoop';
 import { useSceneIndex } from '../../hooks/useSceneIndex';
 import { useStrokeKeys } from '../../hooks/useStrokeKeys';
 import type { CanvasHandlerEnv } from './canvas/handlerEnv';
@@ -23,7 +24,6 @@ import { cn } from '../ui/utils';
 import { isFlatView } from '../../utils/flatView';
 import { takesDistanceGesture } from './canvas/cinemaDistance';
 import type { Framing } from './canvas/cinemaPan';
-import { toast } from 'sonner';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
 import { GizmoButtons } from './viewport/GizmoButtons';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
@@ -35,12 +35,9 @@ import { watchSuperRisoExport } from './canvas/superRiso/failure';
 import { whenSuperRisoExportReady, watchSuperRisoRecording, fxAtClick } from './canvas/superRiso/exportWait';
 import { useTranslation } from '../../i18n';
 import { getAnimationFrames } from '../../utils/animationFrames';
-import type { RenderContext } from './canvas/renderContext';
-import { renderFrame } from './canvas/renderPipeline';
-import { createIdleGuard, renderStats } from './canvas/idleGuard';
 import { whenGrungeReady } from './canvas/grungeTexture';
 import { useFormatGate } from '../../hooks/useFormatGate';
-import { createGateBackdrop, GATE_VEIL } from './canvas/gateBackdrop';
+import { GATE_VEIL } from './canvas/gateBackdrop';
 import { flatExportState } from '../../utils/formatGate';
 import { T } from '../../design-system';
 
@@ -53,18 +50,16 @@ export const StrataCanvas = () => {
 	// Formato in CINEMA's 3D presets: the container is sized to the format gate (utils/formatGate.ts).
 	const formatGateStyle = useFormatGate(containerRef, state, dispatch);
 	const { t } = useTranslation();
-	// For the listeners of an effect that must not re-run on a language change (it owns the RAF loop).
-	const tRef = useRef(t);
-	tRef.current = t;
 
 	const MAX_PAN = 1500;
 
 	const stateRef = useRef(state);
+	const gestures = useGestureRefs();
 	const {
 		canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
 		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
 		orbitRef, lastClickTimeRef, lastClickPosRef, moveRef, transformRef, hoverGizmoModeRef, pendingDeselectRef,
-	} = useGestureRefs();
+	} = gestures;
 	const [frame] = useState(createFrameRefs);
 	const { cameraRef, drawnFrameRef, transformHandlesRef } = frame;
 	const particlesRef = useRef<Particle[]>([]);
@@ -87,7 +82,6 @@ export const StrataCanvas = () => {
 		}
 	};
 	const recordedChunksRef = useRef<Blob[]>([]);
-
 
 	// --- Event Listeners & Initialization ---
 
@@ -290,8 +284,7 @@ export const StrataCanvas = () => {
 	useEffect(() => registerOrbitTakeSource(() => ({ orbit: orbitRef.current, state: stateRef.current })), [orbitRef]);
 
 	// --- Event Handlers ---
-	// What the handlers below close over (canvas/handlerEnv.ts): built once per render, right where the
-	// handlers used to be written. Their bodies moved out as they were; the refs stay declared above.
+	// What the handlers below close over (canvas/handlerEnv.ts), built once per render.
 	const handlerEnv: CanvasHandlerEnv = {
 		state, dispatch, t, canvasRef, canvasRectRef,
 		currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
@@ -307,7 +300,7 @@ export const StrataCanvas = () => {
 
 	const { handlePointerMove, handlePointerUp } = createPointerMoveUpHandlers(handlerEnv);
 
-	// Extracted to canvas/strokeKeyHandler.ts: Shift / Esc of QuickShape, no shortcuts mid-stroke
+	// Shift / Esc of QuickShape, no shortcuts mid-stroke
 	const handleStrokeKey = createStrokeKeyHandler(handlerEnv);
 
 	const resetGestureState = createGestureReset(handlerEnv);
@@ -330,92 +323,11 @@ export const StrataCanvas = () => {
 
 	useSpacePan({ state, dispatch, isDrawingRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, setCursorOverride });
 
-	// --- Render Loop ---
-	useEffect(() => {
-		const canvas = canvasRef.current;
-		if (!canvas) return;
-		const ctx = canvas.getContext('2d', { alpha: false });
-		if (!ctx) return;
+	useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButtonsRef, stateRef, scene, textures, particlesRef, poiMarkerSetAtRef, frame, gestures, getActiveZ });
 
-		// Context Loss Detection Instrumentation
-		let contextLossCount = 0;
-		let lastContextLossTime = 0;
-
-		const handleContextLost = (e: Event) => {
-			e.preventDefault();
-			contextLossCount++;
-			lastContextLossTime = Date.now();
-			console.warn(`[Diorame] Canvas 2D context lost (count: ${contextLossCount}) at ${new Date(lastContextLossTime).toISOString()}`);
-			toast.error(tRef.current('toast.canvas.lostTitle'), {
-				description: tRef.current('toast.canvas.lostDesc'),
-				duration: 2000,
-			});
-		};
-
-		// Idle-skip (canvas/idleGuard.ts): DRAW repaints only when something changed in the last ~500 ms.
-		const idle = createIdleGuard();
-		const backdrop = createGateBackdrop();
-
-		const handleContextRestored = () => {
-			idle.markDirty();
-			console.warn(`[Diorame] Canvas 2D context restored at ${new Date().toISOString()}`);
-			toast.success(tRef.current('toast.canvas.restoredTitle'), {
-				duration: 2000,
-			});
-		};
-
-		canvas.addEventListener('contextlost', handleContextLost);
-		canvas.addEventListener('contextrestored', handleContextRestored);
-
-		let animationFrameId: number;
-
-		// Render loop — body extracted to canvas/renderPipeline.ts
-		const buildRenderContext = (): RenderContext => ({
-			...frame,
-			state: stateRef.current,
-			isDrawing: isDrawingRef.current,
-			currentPoints: currentPointsRef.current,
-			shapesByZ: scene.shapesByZRef.current, waypoints: scene.waypointsRef.current,
-			sortedZs: scene.sortedZsRef.current,
-			transformState: transformRef.current,
-			poiMarkerSetAtRef,
-			orbitRef,
-			paperImg: textures.paperImgRef.current,
-			risoGrain: textures.risoGrainRef.current,
-			grungeImg: textures.grungeImgRef.current,
-			particles: particlesRef.current,
-			flipButtonsEl: gizmoButtonsRef.current,
-			w: containerRef.current?.clientWidth ?? 0,
-			h: containerRef.current?.clientHeight ?? 0,
-			getActiveZ,
-		});
-
-		const render = () => {
-			try {
-				const rc = buildRenderContext();
-				if (idle.shouldRender(rc)) {
-					renderStats.count++;
-					const snap = backdrop.before(rc);
-					renderFrame(ctx, rc);
-					const stage = containerRef.current?.parentElement;
-					backdrop.after(rc, snap, backdropRef.current, stage?.clientWidth ?? 0, stage?.clientHeight ?? 0);
-				}
-			} catch (e) {
-				console.error('Render loop error', e);
-			}
-			animationFrameId = requestAnimationFrame(render);
-		};
-
-		animationFrameId = requestAnimationFrame(render);
-		return () => {
-			cancelAnimationFrame(animationFrameId);
-			idle.dispose();
-			backdrop.release();
-			canvas.removeEventListener('contextlost', handleContextLost);
-			canvas.removeEventListener('contextrestored', handleContextRestored);
-		};
-	// eslint-disable-next-line react-hooks/exhaustive-deps -- refs, the same ones for the life of the canvas: nothing restarts the loop
-	}, [dispatch]);
+	const cursor = state.mode === 'drawing'
+		? cursorOverride || (state.tool === 'move' ? gizmoCursor || 'cursor-move' : 'cursor-crosshair')
+		: isFlatView(state) || takesDistanceGesture(state) ? cursorOverride || 'cursor-grab' : 'cursor-default';
 
 	return (
 		<>
@@ -423,7 +335,7 @@ export const StrataCanvas = () => {
 			<canvas ref={backdropRef} aria-hidden className="absolute inset-0 z-0 w-full h-full pointer-events-none" />
 			<div className="absolute inset-0 z-0 pointer-events-none" style={{ background: T.stage, opacity: GATE_VEIL }} />
 		</>}
-		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", state.mode === 'drawing' ? (cursorOverride ? cursorOverride : (state.tool === 'move' ? (gizmoCursor || "cursor-move") : "cursor-crosshair")) : (isFlatView(state) || takesDistanceGesture(state) ? (cursorOverride || "cursor-grab") : "cursor-default"))} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
+		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", cursor)} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
 			<GizmoButtons overlayRef={gizmoButtonsRef} stateRef={stateRef} transformRef={transformRef} dispatch={dispatch} allLayers={state.moveAllLayers} />
 			<OnboardingOverlay />

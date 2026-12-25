@@ -81,6 +81,8 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
   dentro del ruido.
 - Las referencias de los gestos (`useGestureRefs`), las que el render guarda de un fotograma a otro (`frameRefs.ts`) y la
   limpieza de un gesto cortado (`gestureReset.ts`) (432).
+- El bucle de fotogramas a `useRenderLoop` (345). `StrataCanvas.tsx` queda como índice: crea las referencias, monta las
+  piezas, pide las exportaciones y pinta el lienzo.
 
 ## Descartado
 
