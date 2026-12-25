@@ -2032,23 +2032,24 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.41.1)
+## Appendix C: Changelog Highlights (1.7.3 → 3.42.0)
 
-### 3.41.1 · copy: avisos más cortos (25 dic 2026)
+### 3.42.0 · perf(lienzo): el núcleo, más fluido y en piezas (25 dic 2026)
 
-Pedido de Moisés: los avisos dicen qué ha pasado, sin explicar para qué sirve ni nombrar programas de destino. «Capa copiada como vector», sin descripción; igual con las capas pegadas, el SVG o PSD importado y el ajuste de una imagen cuando no hay nada que advertir. Los avisos de fallo conservan qué hacer, en una frase. Figma solo se nombra cuando Diorame detecta que lo copiado viene de Figma. Solo textos y la descripción que se pasa al toast.
-
-### Sin publicar · perf(lienzo): el núcleo, más fluido y en piezas (25 dic 2026)
-
-Encargo de Moisés: que Dibujar y Cine vayan más fluidos y que el núcleo se lea, sin cambiar un píxel. Medidas, descartes, dudas y lista para el iPad: `docs/nucleo.md`. Rama `nucleo`, con la v3.41.0 dentro; quien publique pone la versión.
+Encargo de Moisés: que Dibujar y Cine vayan más fluidos y que el núcleo se lea, sin cambiar un píxel. Medidas, descartes, dudas y lista para el iPad: `docs/nucleo.md`. Hecho en la rama `nucleo`.
 
 - **`StrataCanvas.tsx`, de 793 a unas 205 líneas:** crea las referencias, monta las piezas y pinta el lienzo. El bucle vive en `useRenderLoop`, las exportaciones en `useCanvasExports`, las referencias en `useGestureRefs` y `frameRefs.ts`, y el resto en `useSceneIndex`, `useCanvasTextures`, `useMoveGizmo` y `GizmoButtons`.
 - **Un solo pintor de trazos** (`renderPathShape.ts`, con `outline.ts`, `screenRun.ts` y `layerProjector.ts`): el contorno se guarda una vez y se proyecta de golpe, y lo que cae fuera del lienzo no se dibuja. Con 400 trazos, cerca de la mitad de trabajo por fotograma al mover la vista, en el pellizco y en Cine; con 3 000, entre un 10 y un 35 % menos (la mitad con la CPU a un cuarto).
 - **Una vista de Cine quieta no se repinta** (`cinemaTick.ts`, `idleGuard.ts`).
 - **Al levantar el lápiz:** la capa no se vuelve a pintar para saber si queda tinta (`createInkScan`), su caja se busca desde los bordes (`paintedBox.ts`) y las paradas de Narrativa solo se calculan en Cine.
-- **Comprobado** [VERIFICADO, Chromium, contra la v3.41.0 servida aparte]: 169 vistas, 1 675 instantes de gestos y 11 exportaciones idénticos (`tools/core-check`), y los arneses de `tools/`. El `.dior` y el autoguardado no cambian. **Sin probar:** iPad, Pencil, Safari, Firefox.
-- **Tests:** `cinemaTick`, `layerInkAdded` y `paintedBox`, entre los nuevos; ninguno de los que había cambia.
+- **Comprobado** [VERIFICADO, Chromium, contra la v3.41.0 servida aparte]: 169 vistas, 1 675 instantes de gestos y 11 exportaciones idénticos (`tools/core-check`), y los arneses de `tools/`. El `.dior` y el autoguardado no cambian.
+- **Auditoría independiente** [VERIFICADO, WebKitGTK 2.52, contra la v3.41.1]: 1 870 instantes con ratón, dedo, Pencil y dos dedos, iguales en el motor de Safari; Cine quieto se despierta con cada cambio, y el guardado de la v3.41.0 sigue funcionando. **Sin probar:** iPad y Pencil de verdad, Firefox.
+- **Tests:** `cinemaTick`, `layerInkAdded` y `paintedBox`, entre los nuevos; de los que había, `superRisoExportWait` solo cambia la ruta del archivo que lee.
 - REFERENCE.md §10 sync: updated (en el commit de cada pieza).
+
+### 3.41.1 · copy: avisos más cortos (25 dic 2026)
+
+Pedido de Moisés: los avisos dicen qué ha pasado, sin explicar para qué sirve ni nombrar programas de destino. «Capa copiada como vector», sin descripción; igual con las capas pegadas, el SVG o PSD importado y el ajuste de una imagen cuando no hay nada que advertir. Los avisos de fallo conservan qué hacer, en una frase. Figma solo se nombra cuando Diorame detecta que lo copiado viene de Figma. Solo textos y la descripción que se pasa al toast.
 
 ### 3.41.0 · fix(guardar, abrir, recuperar): dieciocho maneras de perder trabajo sin aviso (25 dic 2026)
 

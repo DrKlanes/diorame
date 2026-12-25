@@ -15,7 +15,7 @@ Informe: `docs/nucleo.md`. Las dos primeras las aparta Moisés para un encargo p
 
 - **Adelante, Espiral, Pulso y Giro no avanzan** [VERIFICADO en el código; igual en la versión publicada]: `computeCinematicTick` (`canvas/cinematicCamera.ts`) parte en cada fotograma de la cámara guardada del proyecto y le resta un solo paso, así que no llega a acumularse: solo se balancean alrededor de donde están. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos y en sus vídeos.
 - **Parón del autoguardado en dibujos muy cargados** [VERIFICADO, Chromium]: cerca de 1,5 s después de soltar un trazo, `IDBObjectStore.put` copia el dibujo entero en el hilo principal. Con 3 000 trazos, 115 ms; con la CPU a un cuarto, unos 570. Es el parón más largo que queda al dibujar. Salida posible: guardar solo las capas que han cambiado.
-- **iPad, Pencil, Safari y Firefox, sin probar** [POR CONFIRMAR]: lista de pruebas en el informe.
+- **iPad, Pencil de verdad y Firefox, sin probar** [POR CONFIRMAR]: lista de pruebas en el informe. El motor de Safari, comprobado en WebKitGTK (25 dic 2026).
 
 ---
 
