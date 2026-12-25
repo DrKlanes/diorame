@@ -136,6 +136,19 @@ Todo sobre la versión final, con la v3.41.0 dentro y comparada con ella, servid
   navegador) sale igual en las dos.
 - **Sin probar:** iPad, Pencil de verdad, Safari y Firefox.
 
+### La de `nucleo-mejoras`
+
+La misma, una vez, sobre `e16ed20f` y contra la v3.41.0.
+
+- **Vistas, gestos y exportaciones:** 1 852 de 1 858 momentos idénticos, con las 11 exportaciones, en un dibujo sin toques de Fluido y con los
+  trazos pintados en Cine (`same.mjs --no-dots --strokes`). Los seis distintos son el arranque de un trazo de Fluido bajo el lápiz (dos) y un
+  toque que ahora se ve (cuatro). Con las imágenes de Cine puestas, las exportaciones y el PNG con la cámara en marcha, a 0 px.
+- 2 203 pruebas, las 133 de uso, `typecheck`, `lint` y `build`: en verde. Archivo principal: 722 451 bytes.
+- Los arneses de arriba: `pass: true`. Huellas: las mismas, salvo un caso de `pixcheck2`, la escena de ejemplo en pixel art: aparecen los puntos
+  que antes no se veían (1 832 píxeles, cada uno su celda entera).
+- `text-check`, el mismo resultado. En `svg-diff`, los tres casos de toques (T8, T8b y T8c) pasan de diferir entre pantalla y SVG a coincidir.
+- **Sin probar:** iPad, Pencil de verdad, Safari y Firefox.
+
 ## Descartado
 
 Medido y sin ganancia, o con un precio que no toca pagar aquí:
@@ -166,7 +179,10 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
   celda y media, un punto de su grosor. Lo mismo hace el toque, que con líneas más finas que la celda tampoco se veía. Medido con
   celdas de 2, 3, 4, 5 y 8 px y líneas de 2, 6, 12 y 25 px, por la GPU y sin ella (`tools/core-check/cells.mjs`): antes, ninguna
   dejaba nada con celdas de 3 o más; ahora se ven todas y la línea larga de al lado conserva su color. En una capa con degradado
-  lleva el color plano.
+  lleva el color plano. **En dibujos ya hechos, con pixel art aparecen los puntos que no se veían:** en la escena de ejemplo, las chispas y
+  las motas del humo.
+
+  ![Pixel art en la escena de ejemplo, antes y después](media/pixel-art-uniforme/antes-y-despues.png)
 - **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del
   fotograma anterior, así que se quedan donde están y solo se balancean (`cinematicCamera.ts`). Comprobado en el código; es así en la
   versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos. Irá aparte: `docs/ux-debt.md`.
