@@ -1,8 +1,11 @@
-import { applyFog, applyGlow } from './postProcessing';
+import { effectsFocalLength, fogDepth } from '../../../utils/cinemaLens';
+import type { AppState } from '../../../types/strataTypes';
+import { applyFog, applyGlow } from './layerEffects';
 import { applyDoFBlur } from './dofBlur';
 import { processPixelArt } from './PixelArtProcessor';
 import { processPixelArtGl } from './pixelArtGl';
 import { addDofLayer, type DofPrintFrame } from './dofOverPrint';
+import type { PerFrameComputed } from './renderContext';
 
 export type ComposeLayerOpts = {
 	w: number;
@@ -36,6 +39,33 @@ export type ComposeLayerOpts = {
 	// DoF over Super Riso (dofOverPrint.ts): the layer is composed sharp and its blur goes to the frame's masks.
 	dofPrint?: DofPrintFrame | null;
 };
+
+/** What composeLayer needs of a layer at `layerAvgZ` in this frame. `isPinned`: it does not move with the camera's distance. */
+export const composeOptions = (state: AppState, pfc: PerFrameComputed, scale: number, layerAvgZ: number, isPinned: boolean): ComposeLayerOpts => {
+	const { postProcessing: fx, postProcessingEnabled: on } = state;
+	return {
+		w: pfc.w,
+		h: pfc.h,
+		scale,
+		shapePattern: pfc.shapePattern,
+		isPixelArt: pfc.isPixelArt,
+		fxEnabled: pfc.fxEnabled,
+		FL: effectsFocalLength(pfc.FL, state.cinematicType),
+		fogDepth: fogDepth(pfc.FL, state.cinematicType, layerAvgZ, isPinned ? 0 : state.viewZoomOffset),
+		layerAvgZ,
+		fxFocusDist: pfc.fxFocusDist,
+		isDarkMode: state.isDarkMode,
+		palette: state.palette,
+		postProcessing: { fog: fx.fog, pixelArtSize: fx.pixelArtSize, pixelArtDepth: fx.pixelArtDepth, pixelArtDither: fx.pixelArtDither, glow: fx.glow, dof: fx.dof },
+		postProcessingEnabled: { fog: on.fog, glow: on.glow, dof: on.dof },
+		dofPrint: pfc.dofPrint,
+	};
+};
+
+/** The DoF blur of a layer, in device px. `scale` once here, so HQ keeps the same relative blur. */
+export const layerDofBlur = (opts: ComposeLayerOpts): number => (opts.fxEnabled && opts.postProcessingEnabled.dof)
+	? Math.min((Math.abs(opts.layerAvgZ - opts.fxFocusDist)/1000)*(opts.FL/400)*4, 30*opts.postProcessing.dof) * opts.scale
+	: 0;
 
 /**
  * Composes a single layer into the offscreen canvas, applying per-layer
@@ -103,14 +133,11 @@ export const composeLayerStart = (layerCtx: CanvasRenderingContext2D, opts: Comp
 
 export const composeLayerEnd = (offCtx: CanvasRenderingContext2D, helperCanvas: HTMLCanvasElement, opts: ComposeLayerOpts): void => {
 	const glowInt = opts.postProcessing.glow;
-	// dofBlur is in device px → ·scale once here so HQ keeps the same relative blur.
 	// This single scaled value feeds BOTH applyGlow (added to its radius) and
 	// applyDoFBlur, so the DoF blur is scaled exactly once, never twice. scale=1 → identical.
-	const layerDofBlur = (opts.fxEnabled && opts.postProcessingEnabled.dof)
-		? Math.min((Math.abs(opts.layerAvgZ - opts.fxFocusDist)/1000)*(opts.FL/400)*4, 30*opts.postProcessing.dof) * opts.scale
-		: 0;
-	if (opts.dofPrint) addDofLayer(opts.dofPrint, helperCanvas, layerDofBlur);
-	const dofBlur = opts.dofPrint ? 0 : layerDofBlur;
+	const layerBlur = layerDofBlur(opts);
+	if (opts.dofPrint) addDofLayer(opts.dofPrint, helperCanvas, layerBlur);
+	const dofBlur = opts.dofPrint ? 0 : layerBlur;
 
 	if (opts.fxEnabled && opts.postProcessingEnabled.glow && glowInt > 0.01) {
 		applyGlow(offCtx, helperCanvas, glowInt, dofBlur, opts.isDarkMode, opts.scale);
