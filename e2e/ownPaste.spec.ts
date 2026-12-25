@@ -250,7 +250,7 @@ test('several layers come back on top, as they were and in one step; alone in a 
 	await app.button('Empezar a dibujar').click();
 	await app.canvasInReach();
 	await press(app, 'Control+v');
-	await toast(app, 'se mueven como un bloque');
+	await toast(app, '«Todas las capas» está encendido');
 	await layers(app, '3/3');
 	await expect(allLayers(app)).toHaveAttribute('aria-pressed', 'true');
 	const pasted = await saved(app, 'pegado');

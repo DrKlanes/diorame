@@ -1,7 +1,7 @@
 # El núcleo del lienzo: más fluido y más legible, sin cambiar un píxel
 
-Trabajo del 24 y 25 dic 2026. Empezó sobre la v3.38.0 y ya lleva dentro la v3.41.0. Rama `nucleo`, sin publicar. Clon:
-`Desktop\diorame-nucleo`. Este archivo es el diario: si el trabajo se corta, se retoma por «Paso siguiente».
+Trabajo del 24 y 25 dic 2026, publicado en la v3.42.0. Empezó sobre la v3.38.0 y se comparó con la v3.41.0 y, en la auditoría, con la
+v3.41.1. Rama `nucleo`.
 
 ## Dónde va
 
@@ -12,6 +12,7 @@ Trabajo del 24 y 25 dic 2026. Empezó sobre la v3.38.0 y ya lleva dentro la v3.4
 | 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | hecha; Moisés la ha visto y pasa a producción en la rama `nucleo-mejoras` |
 | 4 · Punto de pincel en Fluido, rama `punto-fluido` | hecha; pasa a `nucleo-mejoras` |
 | 5 · La v3.41.0 dentro y las exportaciones fuera de `StrataCanvas.tsx` | hecha |
+| 6 · Auditoría independiente, también en el motor de Safari | hecha («Auditoría», más abajo) |
 
 **Paso siguiente:** nada pendiente en esta rama, que se publica primero y sola. Lo que cambia algo a la vista va en `nucleo-mejoras`,
 que sale de aquí. Queda la ronda de iPad y Pencil (al final).
@@ -134,7 +135,22 @@ Todo sobre la versión final, con la v3.41.0 dentro y comparada con ella, servid
 - Huellas de `pixcheck`, `pixcheck2`, `__cinemaHash`, `__diorRenderHash` y `__superRisoHash`: las mismas en las dos versiones.
 - `tools/text-check` y `tools/svg-diff`: el mismo resultado línea a línea. El único aviso de texto (sección 5, la referencia es de otro
   navegador) sale igual en las dos.
-- **Sin probar:** iPad, Pencil de verdad, Safari y Firefox.
+- **Sin probar:** iPad, Pencil de verdad y Firefox. El motor de Safari, en la auditoría.
+
+## Auditoría (25 dic 2026)
+
+Otra cuenta, sin haber escrito el código, contra la v3.41.1. No encontró ningún fallo que arreglar en esta rama.
+
+- **Motor de Safari** [VERIFICADO, WebKitGTK 2.52, sin GPU]: el guion entero de `tools/core-check` (vistas de Dibujar y Cine y los 12 gestos, con
+  eventos de ratón, dedo, Pencil con presión, dos dedos y cancelación), 1 870 instantes. Lienzo, cámara, historial y cursor iguales. El dibujo guardado,
+  también; solo cambia la hora de cada trazo.
+- **Cine quieto se despierta** [VERIFICADO, Chromium y WebKitGTK]: unos 50 cambios en cada una de seis cámaras (efectos, colores, tema, capas, cámara,
+  tamaño, volver a la pestaña). Tras cada uno, el lienzo es el de una vista recién pintada. En reposo, ni una llamada de pintado.
+- **Con los arreglos de guardado de la v3.41.0** [VERIFICADO, WebKitGTK, ratón y reloj reales]: el último trazo sigue ahí al recargar, copiar y pegar una capa
+  funciona, y Cine sigue en su sitio al volver con «atrás».
+- **Memoria:** 240 cambios de grosor en vivo y ocho entradas y salidas de Cine dejan lo mismo que la v3.41.1 (10,4 y 10,5 MB).
+- **Trampa del instrumento:** con el lienzo por GPU, WebKitGTK no repite sus propios píxeles de una vez a otra (397 instantes distintos comparando las
+  dos versiones, y dos pasadas de la misma tampoco coinciden). Con `WEBKIT_SKIA_ENABLE_CPU_RENDERING=1` y `WEBKIT_SKIA_CPU_PAINTING_THREADS=0`, sí.
 
 ### La de `nucleo-mejoras`
 

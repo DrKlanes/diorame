@@ -116,8 +116,8 @@ export function copyLayers({ getState, t }: Pick<Importing, 'getState' | 't'>): 
 	if (!shapes.length) { nothing(); return; }
 	const done = (as: Copied['as'], layers: number[]): Copied => {
 		const count = layers.length, what = ('picture' in as ? 'image' : 'done') + (count > 1 ? 'Many' : '');
-		const left = all && s.shapes.some(hidden) ? ' ' + t('toast.copy.hiddenLeftOut') : '';
-		toast.success(t(`toast.copy.${what}Title`, { count }), { id: COPY_TOAST, description: t(`toast.copy.${what}Desc`) + left, duration: 'picture' in as || left ? 6000 : 3000 });
+		const left = all && s.shapes.some(hidden) ? t('toast.copy.hiddenLeftOut') : undefined;
+		toast.success(t(`toast.copy.${what}Title`, { count }), { id: COPY_TOAST, description: left, duration: left ? 5000 : 3000 });
 		const front = { currentLayerIndex: layers[count - 1], isAnimationMode: false, locked3DLayers: [] };
 		const ink = inkOf(shapes.filter(x => layers.includes(layerIndexOf(x.zIndex))), z => scenePlaneScale(front, z));
 		return rememberCopied({
