@@ -4,7 +4,7 @@ import { createLayerProjector } from '../src/components/strata/canvas/layerProje
 import { MovingPictures } from '../src/components/strata/canvas/movingPictures';
 import type { PerFrameComputed, RenderContext } from '../src/components/strata/canvas/renderContext';
 import { createSettleFade } from '../src/components/strata/canvas/settleFade';
-import { levelsFor, movingBlurs, softBytes, spreadAtRest, type LayerBlur } from '../src/components/strata/canvas/softLayer';
+import { levelsFor, movingBlurs, pongBytes, softBytes, spreadAtRest, type LayerBlur } from '../src/components/strata/canvas/softLayer';
 import { initialState } from '../src/constants/initialState';
 import type { AppState, Shape } from '../src/types/strataTypes';
 
@@ -169,6 +169,14 @@ describe('memory and failures', () => {
 		}
 	});
 
+	it('a very wide layer beside a very tall one do not leave the canvases of the way huge', () => {
+		const p = moving(), line = (x: number, y: number): Shape[] => [{ ...drawing()[0], points: [{ x: -x, y: -y }, { x, y }] }];
+		expect(lay(p, 0, line(3000, 1), [glow(25), dof()])).toBe('whole');
+		expect(lay(p, 1, line(1, 3000), [glow(25), dof()])).toBe('whole');
+		expect(pongBytes()).toBeLessThan(6 * MB);
+		p.release();
+	});
+
 	it('softBytes says what they will take', () => {
 		for (const blurs of [[glow(25), dof()], [dof(2)], [dof(5)], [glow(3)], [dof(30)]]) {
 			const p = moving();
@@ -264,6 +272,14 @@ describe('from the last frame that moved to the one at rest', () => {
 		ctx.canvas.width = W / 2;
 		expect(fade.step(ctx, rc(), true)).toBe(false);
 		expect(alphas()).toEqual([]);
+	});
+
+	it('nor does it start when the view changes size just as it stops', () => {
+		const { fade, ctx, alphas } = start();
+		expect(fade.start(ctx, rc(), () => { canvases.at(-1)!.width = W / 2; })).toBe(false);
+		expect(fade.step(ctx, rc(), true)).toBe(false);
+		expect(alphas()).toEqual([]);
+		expect(canvases.every(c => c.width === 0)).toBe(true);
 	});
 
 	it('does without where there is no canvas for it', () => {

@@ -44,8 +44,9 @@ export function createSettleFade(): SettleFade {
 			canvas.width = width;
 			canvas.height = height;
 			const to = canvas.width === width && canvas.height === height ? canvas.getContext('2d', { alpha: false }) : null;
-			if (!to) return false;
-			paint(to);
+			if (to) paint(to);
+			// The view changed size just as it stopped: what was painted is for a canvas that this one is not yet.
+			if (!to || canvas.width !== width || canvas.height !== height) { canvas.width = canvas.height = 0; return false; }
 			rest = canvas;
 			state = rc.state;
 			since = performance.now();

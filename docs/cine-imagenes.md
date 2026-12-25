@@ -11,7 +11,7 @@ toda exportación, se pintan los trazos de siempre. No hay botón ni ajuste. `?p
 - **Se pinta una imagen por fotograma**, un cuarto más fina de lo que pide la vista, y se repite cuando la cámara se acerca y le falta
   resolución. Mientras una capa no tiene la suya, va con sus trazos.
 - **Una capa mayor que el lienzo** se guarda recortada a lo que se ve y un margen.
-- **Resplandor y DoF en Safari** van guardados con la imagen de cada capa, y al parar hay un fundido corto (rama `efectos-ipad`: `efectos-ipad.md`).
+- **Resplandor y DoF en Safari** van guardados con la imagen de cada capa, y al parar hay un fundido corto (v3.45.0: `efectos-ipad.md`).
 - **La captura «Resolución de pantalla»** copia el lienzo en vivo: antes se repinta con los trazos ese mismo fotograma.
 
 ## Si algo falla

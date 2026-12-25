@@ -67,7 +67,7 @@ export function movingBlurs(opts: ComposeLayerOpts): LayerBlur[] {
 
 const isNear = (a: Tint, b: Tint): boolean => Math.abs(a.alpha - b.alpha) * 255 < 1 && a.color.every((v, i) => Math.abs(v - b.color[i]) * a.alpha < 1);
 
-/** Two canvases to come and go between while a level is made; they only grow. */
+/** Two canvases to come and go between while a level is made. One that is too short on a side is sized anew: grown on both, a wide layer and a tall one would leave them huge. */
 const pong: (HTMLCanvasElement | null)[] = [null, null];
 const bytesOf = (c: HTMLCanvasElement | null | undefined): number => c ? c.width * c.height * 4 : 0;
 const letGo = (c: HTMLCanvasElement | null | undefined): void => { if (c) c.width = c.height = 0; };
@@ -173,8 +173,7 @@ export class SoftLayer {
 		let from: HTMLCanvasElement | null = null, sw = 0, sh = 0;
 		steps.forEach((at, i) => {
 			const [w, h] = size(at), to = i === steps.length - 1 ? kept : pong[i % 2] ??= Object.assign(document.createElement('canvas'), { width: 0, height: 0 });
-			if (to.width < w) to.width = w;
-			if (to.height < h) to.height = h;
+			if (to.width < w || to.height < h) { to.width = w; to.height = h; }
 			if (to.width < w || to.height < h) throw new Error(`no canvas of ${w} × ${h}`);
 			const ctx = clean(to);
 			if (from) ctx.drawImage(from, 0, 0, sw, sh, 0, 0, w, h);

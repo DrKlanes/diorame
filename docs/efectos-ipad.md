@@ -1,7 +1,7 @@
 # Resplandor y DoF fluidos en el iPad
 
-Rama `efectos-ipad` (25 dic 2026), desde la v3.43.0 (`875ad100`). Encargo y GO de Moisés para tocar el render de Cine en lo que hiciera
-falta. Sin versión, sin fusionar y sin publicar. Código: `canvas/softLayer.ts` y `canvas/settleFade.ts`, dentro de las imágenes de capa
+v3.45.0 (25 dic 2026). Hecho en la rama `efectos-ipad`, desde la v3.43.0 (`875ad100`), y unido a la v3.44.0 para publicar. Encargo y GO de
+Moisés para tocar el render de Cine en lo que hiciera falta. Código: `canvas/softLayer.ts` y `canvas/settleFade.ts`, dentro de las imágenes de capa
 que ya había (`canvas/movingPictures.ts`, `docs/cine-imagenes.md`).
 
 ## Qué cambia
@@ -102,6 +102,14 @@ degradado mientras la cámara gira, capas con partículas a su altura, DoF encim
   ninguno mayor de 0,22 niveles de 255.
 - **Batería:** 2 225 pruebas de unidad, tipos, lint y construcción, en verde. Navegador: 136 de 137. La que falló una vez, copiar una capa entre
   pestañas (`tabs.spec.ts`), pasó después 8 de 8 veces, y también pasa en la versión de antes; no se ha encontrado la causa de ese fallo suelto.
+
+**Revisión antes de publicar** (lectura del código y batería sobre la mezcla con la v3.44.0; las cifras y las comparaciones de píxeles de arriba no se
+han repetido). Dos fallos raros, arreglados con su prueba en `tests/softLayer.test.ts`, que falla sin el arreglo:
+
+- **Memoria:** los dos lienzos de paso crecían a lo ancho y a lo alto por separado. Una línea de horizonte muy larga y un poste muy alto en otra capa los
+  dejaban en unos 75 MB hasta salir de Cine, y las demás capas, sin sitio, volvían al desenfoque de antes. Ahora toman el tamaño de la capa: unos 4 MB.
+- **Al parar:** si la pantalla cambiaba de tamaño en el mismo instante en que la vista paraba y el fotograma exacto tardaba más de medio segundo, el lienzo
+  se quedaba con el fotograma y el tamaño de antes. Ahí ya no hay fundido: se pinta el exacto directamente.
 
 ## Lo que no era
 
