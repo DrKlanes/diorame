@@ -11,6 +11,13 @@ export const VIEW_PILL = { edge: 8, height: 40, raised: 56 } as const;
 /** DRAW's layer pill, on the right edge, and the gap between it and what docks beside it. */
 export const LAYER_PILL = { width: 40, gap: 6 } as const;
 
+/**
+ * `left` of DRAW's bottom bar and of the brush options over it, both centred on that point: the middle of the screen or, on an
+ * upright tablet, as far left as it takes for the palette (240 px, 12 from the edge) not to cover its last buttons. The bar is
+ * 408 px wide with every tool; at 768 px, where it fits by a hair, it keeps clear of the view pills instead.
+ */
+export const DRAW_BAR_LEFT = 'clamp(316px, 100% - 468px, 50%)';
+
 /** Height of the CINEMA camera bar: one row, or two when `useIsCameraBarCompact`. */
 export const CAMERA_BAR_HEIGHT = { wide: 40, compact: 88 } as const;
 

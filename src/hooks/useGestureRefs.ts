@@ -7,7 +7,7 @@ export type GestureRefs = Pick<CanvasHandlerEnv,
 	| 'canvasRectRef' | 'currentPointsRef' | 'isDrawingRef' | 'drawingPointerTypeRef' | 'drawingPressureRef' | 'organicPhaseRef' | 'activePointerIdRef' | 'quickShapeRef'
 	| 'gestureRef' | 'pinchEndTimestampRef' | 'isPanningRef' | 'isSpaceDownRef' | 'spacePanEngagedRef'
 	| 'orbitRef' | 'lastClickTimeRef' | 'lastClickPosRef'
-	| 'moveRef' | 'transformRef' | 'hoverGizmoModeRef' | 'pendingDeselectRef'>;
+	| 'moveRef' | 'transformRef' | 'hoverGizmoModeRef' | 'pendingDeselectRef' | 'layerTapRef'>;
 
 const createGestureRefs = (): GestureRefs => ({
 	canvasRectRef: { current: null },
@@ -73,6 +73,7 @@ const createGestureRefs = (): GestureRefs => ({
 	hoverGizmoModeRef: { current: null },
 	// A deselection the pointerdown decided and the release confirms (decideMoveSelection, canvas/moveGizmoInteraction.ts).
 	pendingDeselectRef: { current: false },
+	layerTapRef: { current: { press: null, cycle: null } },
 });
 
 /** One set for the life of the canvas. None is React state: a pointermove must not cause a render. */

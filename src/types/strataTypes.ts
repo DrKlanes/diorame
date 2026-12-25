@@ -248,6 +248,8 @@ export type CanvasPointerInput = {
     button: number;
     clientX: number;
     clientY: number;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
     preventDefault: () => void;
     currentTarget: { setPointerCapture: (pointerId: number) => void };
 };

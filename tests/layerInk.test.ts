@@ -3,7 +3,7 @@
 // canvas, which Node does not have: a stand-in decides «visible» by bounding box (an eraser that contains a shape hides it,
 // one that only overlaps it does not), and the real scan is measured in the browser (REFERENCE.md changelog 3.27.9).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearLayerInkCache, layerHasInk } from '../src/utils/layerInk';
+import { clearLayerInkCache, hasInkToCopy, layerHasInk } from '../src/utils/layerInk';
 import { base, blob, eraser, run, straight, stroke, zOf, type Action } from './helpers/fixtures';
 import type { AppState, Shape } from '../src/types/strataTypes';
 
@@ -89,6 +89,20 @@ describe('layerHasInk', () => {
 		s = run(s, add(blob('b', 0, 200)));
 		hasInk(s);
 		expect(scan).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('hasInkToCopy', () => {
+	it('the active layer; with «Todas las capas» on, any that is seen', () => {
+		const empty = base(), two = run(empty, add(blob('a')), { type: 'ADD_LAYER' });
+		const all = (s: AppState): AppState => ({ ...s, moveAllLayers: true });
+		expect(hasInkToCopy(empty)).toBe(false);
+		expect(hasInkToCopy(all(empty))).toBe(false);
+		expect(two.currentLayerIndex).toBe(1);
+		expect(hasInkToCopy(two)).toBe(false);
+		expect(hasInkToCopy({ ...two, currentLayerIndex: 0 })).toBe(true);
+		expect(hasInkToCopy(all(two))).toBe(true);
+		expect(hasInkToCopy({ ...all(two), hiddenLayers: [0] })).toBe(false);
 	});
 });
 

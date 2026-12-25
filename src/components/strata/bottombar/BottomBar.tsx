@@ -1,5 +1,6 @@
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
+import { DRAW_BAR_LEFT } from '../../../utils/panelLayout';
 import { DrawingToolbar } from './DrawingToolbar';
 import { CameraBar } from './CameraBar';
 
@@ -12,7 +13,7 @@ export function BottomBar() {
 		<div style={{
 			position: 'absolute',
 			bottom: 'max(12px, calc(env(safe-area-inset-bottom, 0px) + 12px))',
-			left: '50%',
+			left: mode === 'cinematic' ? '50%' : DRAW_BAR_LEFT,
 			transform: 'translateX(-50%)',
 			zIndex: 50,
 		}}>

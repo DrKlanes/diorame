@@ -36,7 +36,7 @@ Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo d
 Informe: `docs/copiar-pegar.md`.
 
 - **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; Photoshop con una capa transparente, que en la medida no dejó nada.
-- **Tableta sin teclado:** no hay cómo copiar ni pegar. Propuesta en el informe (Copiar junto a Duplicar, Pegar junto a Importar), a la espera del rediseño.
+- ~~**Tableta sin teclado:** no hay cómo copiar ni pegar.~~ Cerrada en la v3.44.0: Copiar y Pegar en la barra de Mover. Falta verlos en el iPad.
 - **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
 - **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
 - **Las imágenes no van dentro del vector:** copiar varias capas con alguna imagen saca una sola imagen de todo. Falta saber si Illustrator y Figma aceptan un SVG con imágenes dentro: `tools/clipboard-check`, «Copia 5» [POR CONFIRMAR con Moisés].
@@ -703,9 +703,11 @@ validarlo con Pencil y palma reales.
 
 ---
 
-## La celda "deseleccionada × dentro" decide en el press
+## La celda "deseleccionada × dentro" decide en el press — resuelto (tocar para elegir capa, v3.44.0)
 
-**Estado:** decisión consciente, no arreglar sin datos.
+**Estado:** resuelto en la v3.44.0. Con una sola capa, la selección se decide al soltar o al empezar a arrastrar
+(`canvas/layerTap.ts`): un pellizco no selecciona ni cambia de capa, y si el arrastre ya había cogido una, el segundo dedo la
+devuelve. Con «Todas las capas» sigue la tabla de antes. Lo que sigue es la historia.
 
 La tabla de decisión del Move (`handlePointerDown`) resuelve tres de sus cuatro
 celdas de forma inmediata. La deselección se movió al `pointerup` en v3.17.39

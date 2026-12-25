@@ -3,6 +3,9 @@ import { T, TYPE } from '../../../design-system/tokens';
 
 type Point2D = { x: number; y: number };
 
+/** The box of one layer, and the light on the layer just chosen (viewport/LayerFlash.tsx). «Todas las capas» is purple. */
+export const GIZMO_BLUE = '#3b82f6';
+
 export type GizmoHandles = {
 	tl: Point2D;
 	tr: Point2D;
@@ -205,7 +208,7 @@ export const drawGizmo = (
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.lineWidth = 2;
 	// «Todas las capas»: purple and labelled, so the whole scene is never moved believing it is one layer.
-	const color = tr.sceneLabel ? T.purple : '#3b82f6';
+	const color = tr.sceneLabel ? T.purple : GIZMO_BLUE;
 	ctx.strokeStyle = color;
 	ctx.beginPath();
 	ctx.moveTo(pTL.x, pTL.y);

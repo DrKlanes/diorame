@@ -258,6 +258,17 @@ html {
   .viewer-motion-gleam { display: none; }
 }
 
+/* The layer just chosen by touching the drawing: on the canvas (viewport/LayerFlash.tsx) and in the layer panel
+   (layers/LayerGlow.tsx). As long as LAYER_FLASH_MS (utils/layerFlash.ts), which takes it away. */
+@keyframes di-layer-flash {
+  0%, 30% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+.di-layer-flash { animation: di-layer-flash 700ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .di-layer-flash { animation: none; }
+}
+
 /* Every slider (utils/rangeTouch.ts): sideways is the slider's, up and down the panel's scroll. */
 input[type="range"] { touch-action: pan-y; }
 /* DiMiniSlider's own input: unseen, over the drawn track. Its handle measures what the drawn one does (`--thumb`), and the

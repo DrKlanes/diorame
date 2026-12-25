@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { isSvgText, whatIsPasted, type ClipboardGiven } from '../src/utils/clipboardRead';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { askForClipboard, isSvgText, whatIsPasted, type ClipboardGiven } from '../src/utils/clipboardRead';
 
 // What each app left in the clipboard, as measured with tools/clipboard-check on 24 Dec 2026 (docs/copiar-pegar.md).
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>';
@@ -67,5 +67,37 @@ describe('whatIsPasted', () => {
 		expect(whatIsPasted(given({ 'text/plain': 'hola' }))).toEqual({ kind: 'text' });
 		expect(whatIsPasted(given({ 'text/plain': ' \n' }))).toEqual({ kind: 'nothing' });
 		expect(whatIsPasted(given({}))).toEqual({ kind: 'nothing' });
+	});
+});
+
+describe('askForClipboard', () => {
+	afterEach(() => vi.unstubAllGlobals());
+	const item = (data: Record<string, string>) => ({ types: Object.keys(data), getType: async (type: string) => new Blob([data[type]], { type }) });
+	const holds = (read: () => Promise<unknown>) => vi.stubGlobal('navigator', { clipboard: { read } });
+
+	it('asks at once, within the tap, and makes of it what a paste event would', async () => {
+		let asked = 0;
+		holds(async () => { asked++; return [item({ 'text/plain': SVG, 'image/png': 'x' })]; });
+		const given = askForClipboard();
+		expect(asked).toBe(1);
+		expect(await given).toEqual({ kind: 'svg', text: SVG });
+	});
+
+	it('an SVG that is only there as an image; a picture; several; a normal copy in Figma; text; nothing', async () => {
+		const pasted = async (...items: object[]) => { holds(async () => items); return askForClipboard(); };
+		expect(await pasted(item({ 'image/svg+xml': SVG, 'image/png': 'x' }))).toEqual({ kind: 'svg', text: SVG });
+		expect(await pasted(item({ 'text/html': '<img>', 'image/png': 'x' }))).toMatchObject({ kind: 'files', loose: true, files: [{ name: 'image.png', type: 'image/png' }] });
+		expect(await pasted(item({ 'image/png': 'x' }), item({ 'image/png': 'y' }))).toMatchObject({ kind: 'files', loose: false, files: [{}, {}] });
+		expect(await pasted(item({ 'text/plain': 'Título', 'text/html': '<span data-metadata="<!--(figmeta)eyJ(/figmeta)-->"></span>' }))).toEqual({ kind: 'figma' });
+		expect(await pasted(item({ 'text/plain': 'hola' }))).toEqual({ kind: 'text' });
+		expect(await pasted()).toEqual({ kind: 'nothing' });
+	});
+
+	it('refused or closed, null; with nothing a page may read, nothing', async () => {
+		const failing = async (error: unknown) => { holds(async () => { throw error; }); return askForClipboard(); };
+		expect(await failing(new DOMException('no', 'NotAllowedError'))).toBeNull();
+		expect(await failing(new DOMException('no', 'AbortError'))).toBeNull();
+		expect(await failing(new TypeError('no'))).toBeNull();
+		expect(await failing(new DOMException('no', 'DataError'))).toEqual({ kind: 'nothing' });
 	});
 });

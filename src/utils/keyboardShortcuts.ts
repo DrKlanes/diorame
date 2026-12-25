@@ -4,8 +4,8 @@ export interface ShortcutItem {
 	/**
 	 * i18n key for a qualifier rendered after the key name, e.g. Space (hold).
 	 * `shortcut` is written once, in English: Ctrl+S or [ are the same in every
-	 * language, and localizeShortcut() translates the two key names that are not
-	 * (Shift, Space). "hold" / "tap" are prose, so they need their own key rather
+	 * language, and localizeShortcut() translates the names that are not
+	 * (Shift, Space, Click). "hold" / "tap" are prose, so they need their own key rather
 	 * than being baked into the literal.
 	 */
 	qualifierKey?: string;
@@ -96,9 +96,9 @@ export function formatShortcut(s: string): string {
 	return s;
 }
 
-/** Shift and Space as a keyboard in the app's language prints them. After formatShortcut(): on Mac, Shift is already ⇧. */
+/** Shift, Space and Click as the app's language says them. After formatShortcut(): on Mac, Shift is already ⇧. */
 export function localizeShortcut(s: string, t: (key: string) => string): string {
-	return s.replace(/\bShift\b/g, t('shortcuts.key.shift')).replace(/\bSpace\b/g, t('shortcuts.key.space'));
+	return s.replace(/\bShift\b/g, t('shortcuts.key.shift')).replace(/\bSpace\b/g, t('shortcuts.key.space')).replace(/\bClick\b/g, t('shortcuts.key.click'));
 }
 
 // Values are i18n keys (resolved via t() at the WelcomeModalV2 render site).
@@ -129,6 +129,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 	{ categoryKey: 'shortcuts.category.layersDraw', items: [
 		{ labelKey: 'shortcuts.label.previousLayer', shortcut: '[' },
 		{ labelKey: 'shortcuts.label.nextLayer',     shortcut: ']' },
+		{ labelKey: 'shortcuts.label.pickLayer',     shortcut: 'Ctrl+Click' },
 		{ labelKey: 'shortcuts.label.mergeDown',     shortcut: 'Shift+M' },
 	] },
 	{ categoryKey: 'shortcuts.category.animation', items: [

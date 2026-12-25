@@ -2,61 +2,18 @@
 // v3.26.53). Pure data: tools/handlers-golden/ runs each scenario against the literal handler text
 // and records what every event dispatched and which refs it changed.
 //
-// Geometry of the stand-in canvas (tools/handlers-golden/runtime.ts): its rect is
-// { left: 20, top: 10, width: 1000, height: 800 }, so the centre of the canvas is client (520, 410)
-// and, at zoom 1 / pan 0 on layer 0, world (wx, wy) is client (520 + wx, 410 + wy).
-//
 // Adding a scenario changes the reference: a new name must be frozen with the generator, which is
 // only legitimate in a commit that does not move handler code (see tools/handlers-golden/generate.mjs).
 import type { Action } from '../../src/types/strataActions';
-import type { AppState, Shape } from '../../src/types/strataTypes';
+import type { AppState } from '../../src/types/strataTypes';
+import { add, drag, key, moveSetup, p, ref, square, tick, touch, withHandles, type HandlerScenario, type PointerOpts, type Step } from './gestures';
+import { layerTapScenarios } from './layerTapScenarios';
 
-type PointerKind = 'down' | 'move' | 'up' | 'leave' | 'cancel';
-type PointerOpts = { type?: 'mouse' | 'pen' | 'touch'; button?: number; isPrimary?: boolean; id?: number; shift?: boolean; alt?: boolean; mx?: number; my?: number };
-export type Step =
-	| { tick: number }
-	| { dispatch: Action }
-	| { ref: string; value: unknown; merge?: boolean }
-	| ({ pointer: PointerKind; x: number; y: number } & PointerOpts)
-	| { touch: 'start' | 'move' | 'end' | 'cancel'; touches: [number, number][] }
-	| { key: string; ctrl?: boolean; up?: boolean };
-export type HandlerScenario = { name: string; state?: Partial<AppState>; setup?: Action[]; steps: Step[] };
+export type { HandlerScenario, Step };
 
-// ── Builders ────────────────────────────────────────────────────────────────────────────────────
-const CX = 520, CY = 410;
-const p = (pointer: PointerKind, wx: number, wy: number, o: PointerOpts = {}): Step => ({ pointer, x: CX + wx, y: CY + wy, ...o });
-const tick = (ms: number): Step => ({ tick: ms });
-const touch = (kind: 'start' | 'move' | 'end' | 'cancel', ...pts: [number, number][]): Step => ({ touch: kind, touches: pts.map(([x, y]) => [CX + x, CY + y] as [number, number]) });
-const ref = (name: string, value: unknown, merge = false): Step => ({ ref: name, value, merge });
-/** A key pressed (or, with `up`, released) while the handlers are live: see tools/handlers-golden/runtime.ts. */
-const key = (k: string, o: { ctrl?: boolean; up?: boolean } = {}): Step => ({ key: k, ...o });
 
-/** down → moves → up, all with the same pointer options. */
-const drag = (pts: [number, number][], o: PointerOpts = {}, end: PointerKind = 'up'): Step[] => [
-	p('down', pts[0][0], pts[0][1], o),
-	...pts.slice(1).map(([x, y]) => p('move', x, y, o)),
-	p(end, pts[pts.length - 1][0], pts[pts.length - 1][1], o),
-];
 const WAVE: [number, number][] = [[-100, 0], [-80, 12], [-55, 20], [-30, 8], [0, -10], [30, -22], [60, -5], [95, 15]];
 
-const square = (id: string, layer: number, x0 = 100, y0 = 100, x1 = 300, y1 = 250): Shape => ({
-	id, color: '#222222', zIndex: layer * -150 || 0,
-	points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }],
-	isEraser: false, isDrawInside: false, isDrawBehind: false,
-});
-const add = (s: Shape): Action => ({ type: 'ADD_SHAPE', payload: s });
-
-/**
- * The gizmo handles the render loop would have projected for `square()` on layer 0 at zoom 1,
- * pan 0, in canvas px (client − rect origin): world + (500, 400). An INPUT of the scenarios.
- */
-const HANDLES = {
-	tl: { x: 600, y: 500 }, tr: { x: 800, y: 500 }, br: { x: 800, y: 650 }, bl: { x: 600, y: 650 },
-	mt: { x: 700, y: 500 }, mb: { x: 700, y: 650 }, ml: { x: 600, y: 575 }, mr: { x: 800, y: 575 },
-	rotate: { x: 700, y: 380 }, center: { x: 700, y: 575 },
-};
-const moveSetup: Pick<HandlerScenario, 'state' | 'setup'> = { state: { tool: 'move' }, setup: [add(square('sq', 0))] };
-const withHandles = ref('transformHandlesRef', HANDLES);
 const brush = (brushMode: AppState['brushMode'], extra: Partial<AppState> = {}): Partial<AppState> => ({ tool: 'brush', brushMode, ...extra });
 
 /** A polyline drawn by hand: a sample every ≤ 40 units, with a little tremor. */
@@ -170,6 +127,27 @@ const quickShapeTapScenarios = (): HandlerScenario[] => {
 };
 
 // ── Scenarios ───────────────────────────────────────────────────────────────────────────────────
+const allLayersScenarios = (): HandlerScenario[] => {
+	const all = (name: string, steps: Step[], isLayerSelected = true): HandlerScenario => ({
+		name: `move/all-layers/${name}`, state: { tool: 'move' },
+		setup: [{ type: 'ADD_LAYER' }, add(square('under', 0, -260, -200, -100, -100)), add(square('sq', 1)), { type: 'SET_MOVE_ALL_LAYERS', payload: true }],
+		steps: [{ dispatch: { type: 'SET_LAYER_SELECTED', payload: isLayerSelected } }, withHandles, ...steps],
+	});
+	const finger = { type: 'touch' } as const;
+	return [
+		all('selected/inside/drag', drag([[180, 160], [182, 160], [183, 161], [230, 190], [260, 140]])),
+		all('selected/inside/2px-is-a-click', drag([[180, 160], [182, 160], [181, 161]])),
+		all('selected/inside/finger/4px-is-a-drag', drag([[180, 160], [184, 160]], finger)),
+		all('selected/corner/scale', drag([[285, 245], [320, 280], [360, 300]])),
+		all('selected/outside/deselect-on-release', drag([[-200, -150], [-190, -150]])),
+		all('selected/outside/second-finger-cancels-the-deselect', [p('down', -200, -150, finger), touch('start', [-200, -150], [-100, -150]), tick(100), touch('end'), p('up', -200, -150, finger)]),
+		all('selected/outside/pointercancel-keeps-the-selection', [p('down', -200, -150, finger), p('cancel', -200, -150, finger), p('up', -200, -150, finger)]),
+		all('deselected/outside/no-op', drag([[-200, -150], [-150, -100]]), false),
+		all('deselected/inside/select-and-drag', drag([[180, 160], [230, 190], [260, 140]]), false),
+		all('deselected/inside/click-selects', drag([[180, 160]]), false),
+	];
+};
+
 export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	// Drawing: one gesture, one shape
 	{ name: 'draw/brush-tapered/mouse', state: brush('tapered'), steps: drag(WAVE) },
@@ -303,13 +281,15 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	{ name: 'move/selected/side/stretch-x', ...moveSetup, steps: [withHandles, ...drag([[282, 172], [330, 175], [390, 180]])] },
 	{ name: 'move/selected/side/stretch-y', ...moveSetup, steps: [withHandles, ...drag([[200, 98], [205, 60], [210, 20]], { type: 'touch' })] },
 	{ name: 'move/selected/rotate-handle', ...moveSetup, steps: [withHandles, ...drag([[200, -22], [260, 0], [300, 60]])] },
-	{ name: 'move/selected/outside/deselect-on-release', ...moveSetup, steps: [withHandles, ...drag([[-200, -150], [-190, -150]])] },
+	{ name: 'move/selected/outside/deselect-on-release', ...moveSetup, steps: [withHandles, ...drag([[-200, -150]])] },
 	{ name: 'move/selected/outside/second-finger-cancels-the-deselect', ...moveSetup, steps: [withHandles, p('down', -200, -150, { type: 'touch' }), touch('start', [-200, -150], [-100, -150]), tick(100), touch('end'), p('up', -200, -150, { type: 'touch' })] },
 	{ name: 'move/selected/outside/pointercancel-keeps-the-selection', ...moveSetup, steps: [withHandles, p('down', -200, -150, { type: 'touch' }), p('cancel', -200, -150, { type: 'touch' }), p('up', -200, -150, { type: 'touch' })] },
 	{ name: 'move/deselected/outside/no-op', state: { tool: 'move', isLayerSelected: false }, setup: moveSetup.setup, steps: [withHandles, ...drag([[-200, -150], [-150, -100]])] },
 	{ name: 'move/deselected/inside/select-and-drag', state: { tool: 'move', isLayerSelected: false }, setup: moveSetup.setup, steps: [withHandles, ...drag([[180, 160], [230, 190], [260, 140]])] },
 	{ name: 'move/deselected/on-the-invisible-rotate-handle/no-op', state: { tool: 'move', isLayerSelected: false }, setup: moveSetup.setup, steps: [withHandles, ...drag([[200, -22], [260, 0]])] },
 	{ name: 'move/deselected/on-a-corner-inside-the-box/plain-move', state: { tool: 'move', isLayerSelected: false }, setup: moveSetup.setup, steps: [withHandles, ...drag([[295, 245], [330, 280]])] },
+	// «Todas las capas» keeps the selection table one layer had before a tap chose layers: frozen with the handlers of v3.41.0.
+	...allLayersScenarios(),
 	{ name: 'move/no-handles-yet/legacy-path', ...moveSetup, steps: drag([[180, 160], [230, 190], [260, 140]]) },
 	{ name: 'move/empty-layer/move-ref', state: { tool: 'move' }, steps: drag([[0, 0], [40, 25], [70, -15]]) },
 	{ name: 'move/empty-layer/move-ref/zoom-2-pan/layer-1', state: { tool: 'move', drawingZoom: 2, drawingPan: { x: 50, y: -30 } }, setup: [{ type: 'ADD_LAYER' }], steps: drag([[0, 0], [40, 25], [70, -15]], { type: 'pen' }) },
@@ -397,6 +377,7 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	// delivers no finger while the Pencil touches the screen, so the finger comes after. Frozen with the handlers of
 	// v3.26.116, where that tap was a finger micro-stroke, discarded.
 	...quickShapeTapScenarios(),
+	...layerTapScenarios,
 	{ name: 'flat/pen/pan/palm-lands/pan-not-reseeded', state: cinema('flat', { drawingPan: { x: 12, y: -7 } }), steps: [
 		p('down', 0, 0, { type: 'pen', id: 2 }), p('move', 30, -20, { type: 'pen', id: 2 }),
 		touch('start', [200, 200]), p('down', 200, 200, { type: 'touch', id: 7 }),

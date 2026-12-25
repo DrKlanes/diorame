@@ -185,6 +185,8 @@ Ordenada por riesgo: primero lo que más código movido atraviesa y menos se par
 
 ### D. Move (tabla de selección y gizmo)
 
+> Con «Todas las capas». Con una sola capa, desde la v3.44.0 un toque elige la capa que se toca y D3–D6 cambian: REFERENCE.md §4 «Move».
+
 | # | Prueba | Esperado |
 |---|---|---|
 | D1 | Arrastrar dentro de la caja, con dedo y con Pencil | La capa sigue al dedo; al soltar queda donde se dejó |

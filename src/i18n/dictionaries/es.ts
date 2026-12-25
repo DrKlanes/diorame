@@ -163,6 +163,8 @@ export const es: Dictionary = {
 
 	'bottombar.draw.move.allLayers': 'Todas las capas',
 	'bottombar.draw.move.allLayersTooltip': 'Mover, escalar, girar, voltear, centrar y copiar todas las capas como un bloque; siguen separadas',
+	'bottombar.draw.move.copy': 'Copiar',
+	'bottombar.draw.move.paste': 'Pegar',
 	'bottombar.draw.move.fitToFormat': 'Encajar: mete la escena entera en el marco de Formato',
 	'bottombar.draw.move.fitToScreen': 'Encajar: mete la escena entera en la pantalla',
 	'bottombar.draw.lineMode.tapered': 'Fluido',
@@ -1203,6 +1205,7 @@ export const es: Dictionary = {
 	'shortcuts.label.move': 'Mover',
 	'shortcuts.label.previousLayer': 'Capa anterior',
 	'shortcuts.label.nextLayer': 'Capa siguiente',
+	'shortcuts.label.pickLayer': 'Elegir la capa que señalas',
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
 	'shortcuts.category.animation': 'Animación',
 	'shortcuts.label.animPlay': 'Reproducir / pausar',
@@ -1215,6 +1218,7 @@ export const es: Dictionary = {
 	// Key names as the keyboard prints them (localizeShortcut)
 	'shortcuts.key.shift': 'Mayús',
 	'shortcuts.key.space': 'Espacio',
+	'shortcuts.key.click': 'Clic',
 	'shortcuts.qualifier.hold': 'mantener',
 	'shortcuts.qualifier.tap': 'toque',
 

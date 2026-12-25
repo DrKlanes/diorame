@@ -198,6 +198,11 @@ export const ICONS: Record<string, string> = {
 		`<path d="M4 7.75L10.5 5.75V11.75L4 13.75V7.75Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/><path d="M8.75 11L15.25 9V15L8.75 17V11Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/><path d="M13.5 14.25L20 12.25V18.25L13.5 20.25V14.25Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 	'duplicate':
 		`<path d="M9 6.25H18V14.75H15M6 8.75H15V17.75H6V8.75Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+	// The clipboard: a sheet before another, upright («duplicate» is two pictures, lying), and the board that holds one.
+	'copy':
+		`<path d="M9.25 15.25H6.25V4.75H14.25V7.25M9.75 8.25H17.75V19.25H9.75V8.25Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+	'paste':
+		`<path d="M9 6.5H6.25V19.25H17.75V6.5H15M9 4.75H15V8.25H9V4.75Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 	// Layers panel picture actions, drawn like the panel's own icons: 1.5 stroke, inside 5–19.
 	'layer-image':
 		`<path d="M5.75 6.75H18.25V17.25H5.75V6.75ZM5.75 15.25L9.5 11.75L12.5 14.5L14.5 12.75L18.25 15.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14.75" cy="9.75" r="1" fill="currentColor"/>`,
@@ -425,7 +430,7 @@ export const ICON_SECTIONS: Record<string, string[]> = {
 	'Camera Controls':     ['ctrl-speed', 'ctrl-handshake', 'ctrl-handshake-off', 'ctrl-focal', 'ctrl-distance', 'ctrl-spacing', 'ctrl-dof-free', 'ctrl-dof-lock'],
 	'Drawing Tools':       ['brush', 'eraser', 'blob', 'text', 'move', 'symmetry', 'smooth', 'organic', 'draw-behind', 'draw-inside', 'rotate', 'pen', 'line-tapered', 'line-uniform', 'line-ink'],
 	'File Operations':     ['new', 'open', 'save', 'export', 'undo', 'redo'],
-	'Layer Panel':         ['eye', 'eye-off', 'layers', 'duplicate', 'merge-down', 'trash', 'arrow-up', 'arrow-down', 'opacity', 'plus-layer', 'drag', 'blend-normal', 'layer-image', 'image-wand', 'espacio'],
+	'Layer Panel':         ['eye', 'eye-off', 'layers', 'duplicate', 'copy', 'paste', 'merge-down', 'trash', 'arrow-up', 'arrow-down', 'opacity', 'plus-layer', 'drag', 'blend-normal', 'layer-image', 'image-wand', 'espacio'],
 	'Custom Additions':    ['align-left', 'align-center', 'align-right', 'lock', 'unlock', 'pin', 'pin-off', 'flip-horizontal', 'maximize', 'minimize', 'cloud-fog', 'globe', 'scan-line', 'zoom-in', 'target', 'loader', 'monitor', 'tablet', 'phone', 'qr-code', 'phone-wide', 'tablet-wide', 'sparkles', 'guide', 'format-frame', 'info', 'check', 'x', 'plus', 'hand', 'move-vertical', 'move-horizontal', 'aperture', 'wand', 'tornado', 'image', 'table', 'table-shadow'],
 	'Animation':           ['play', 'pause', 'film', 'bounce', 'frame-back', 'frame-fwd', 'anim-loop', 'anim-pingpong', 'onion'],
 	'Depth':               ['depth-on', 'depth-off'],

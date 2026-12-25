@@ -1,9 +1,10 @@
 import type { CanvasHandlerEnv } from './handlerEnv';
+import { dropLayerPress } from './layerTap';
 import { clearQuickShape } from './quickShapeGesture';
 
 type Env = Pick<CanvasHandlerEnv,
 	| 'dispatch' | 'canvasRef' | 'activePointerIdRef' | 'gestureRef' | 'pinchEndTimestampRef' | 'isPanningRef' | 'setCursorOverride'
-	| 'currentPointsRef' | 'quickShapeRef' | 'drawingPointerTypeRef' | 'transformRef' | 'pendingDeselectRef' | 'isDrawingRef'>;
+	| 'currentPointsRef' | 'quickShapeRef' | 'drawingPointerTypeRef' | 'transformRef' | 'pendingDeselectRef' | 'layerTapRef' | 'isDrawingRef'>;
 
 /**
  * Clears every gesture flag that can be left orphaned when the app is backgrounded mid-gesture (iOS may not deliver
@@ -12,7 +13,7 @@ type Env = Pick<CanvasHandlerEnv,
  */
 export const createGestureReset = ({
 	dispatch, canvasRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, setCursorOverride,
-	currentPointsRef, quickShapeRef, drawingPointerTypeRef, transformRef, pendingDeselectRef, isDrawingRef,
+	currentPointsRef, quickShapeRef, drawingPointerTypeRef, transformRef, pendingDeselectRef, layerTapRef, isDrawingRef,
 }: Env) => (): void => {
 	// Same try/catch shape as handlePointerUp.
 	const canvas = canvasRef.current;
@@ -41,6 +42,7 @@ export const createGestureReset = ({
 	// The dead zone's hysteresis belongs to the gesture: left at true, the NEXT drag would skip its 3 px threshold.
 	transformRef.current.engaged = false;
 	pendingDeselectRef.current = false;
+	dropLayerPress({ dispatch, layerTapRef });
 
 	if (isDrawingRef.current) {
 		isDrawingRef.current = false;

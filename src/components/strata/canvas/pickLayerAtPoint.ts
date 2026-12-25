@@ -142,3 +142,18 @@ export const pickLayerAtPoint = (
 	}
 	return null;
 };
+
+/**
+ * Every layer one may mean by touching a point of DRAW, the likeliest first: those with ink right under it, front to back, and
+ * after them those with ink near it, the nearest first.
+ *
+ * @param candidates  Layer indices front to back, without the hidden ones
+ * @param distanceTo  How far (screen px) the ink of a layer is from the point, null when out of reach (canvas/layerInk.ts). It is
+ *                    asked of what is painted: a line is thinner than a finger, and a picture is not all of its rectangle
+ */
+export const pickLayersAtPoint = (candidates: readonly number[], distanceTo: (layerIndex: number) => number | null): number[] =>
+	candidates
+		.map(layerIndex => ({ layerIndex, distance: distanceTo(layerIndex) }))
+		.filter((c): c is { layerIndex: number; distance: number } => c.distance !== null)
+		.sort((a, b) => a.distance - b.distance)
+		.map(c => c.layerIndex);

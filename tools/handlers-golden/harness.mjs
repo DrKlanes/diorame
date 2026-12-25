@@ -34,7 +34,7 @@ const ENV_NAMES = [
 	'currentPointsRef', 'isDrawingRef', 'drawingPointerTypeRef', 'pinchEndTimestampRef', 'drawingPressureRef',
 	'gestureRef', 'orbitRef', 'moveRef', 'lastClickTimeRef', 'lastClickPosRef', 'poiMarkerSetAtRef', 'drawnFrameRef',
 	'organicPhaseRef', 'transformRef', 'transformHandlesRef', 'isPanningRef', 'isSpaceDownRef', 'spacePanEngagedRef',
-	'hoverGizmoModeRef', 'activePointerIdRef', 'pendingDeselectRef', 'quickShapeRef',
+	'hoverGizmoModeRef', 'activePointerIdRef', 'pendingDeselectRef', 'quickShapeRef', 'layerTapRef', 'dispatchNow',
 	'setCursorOverride', 'setGizmoCursor',
 ];
 const HANDLER_NAMES = [
@@ -100,11 +100,11 @@ const rewriteImports = (source) => {
 	return out.join('\n');
 };
 
-/** sonner, the analytics facade and canvas/transformUtils.ts resolve to stubs.ts wherever they are imported from. */
+/** sonner, the analytics facade, canvas/transformUtils.ts, canvas/layerInk.ts and utils/layerFlash.ts resolve to stubs.ts wherever they are imported from. */
 const standIns = {
 	name: 'handlers-golden-stand-ins',
 	setup(b) {
-		b.onResolve({ filter: /^sonner$|[\\/]analytics[\\/]analytics$|[\\/]transformUtils$/ }, () => ({ path: join(ROOT, 'tools', 'handlers-golden', 'stubs.ts') }));
+		b.onResolve({ filter: /^sonner$|[\\/]analytics[\\/]analytics$|[\\/]transformUtils$|[\\/]layerInk$|[\\/]layerFlash$/ }, () => ({ path: join(ROOT, 'tools', 'handlers-golden', 'stubs.ts') }));
 	},
 };
 

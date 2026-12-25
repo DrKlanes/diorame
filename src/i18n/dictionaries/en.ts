@@ -171,6 +171,8 @@ export const en: Dictionary = {
 	// Line modes (Brush types)
 	'bottombar.draw.move.allLayers': 'All layers',
 	'bottombar.draw.move.allLayersTooltip': 'Move, scale, rotate, flip, center and copy every layer as one block; they stay separate layers',
+	'bottombar.draw.move.copy': 'Copy',
+	'bottombar.draw.move.paste': 'Paste',
 	'bottombar.draw.move.fitToFormat': 'Fit: put the whole scene inside the Format frame',
 	'bottombar.draw.move.fitToScreen': 'Fit: put the whole scene inside the screen',
 	'bottombar.draw.lineMode.tapered': 'Tapered',
@@ -1241,6 +1243,7 @@ export const en: Dictionary = {
 	'shortcuts.label.move': 'Move',
 	'shortcuts.label.previousLayer': 'Previous layer',
 	'shortcuts.label.nextLayer': 'Next layer',
+	'shortcuts.label.pickLayer': 'Choose the layer you point at',
 	'shortcuts.label.mergeDown': 'Merge down',
 	'shortcuts.category.animation': 'Animation',
 	'shortcuts.label.animPlay': 'Play / pause',
@@ -1253,6 +1256,7 @@ export const en: Dictionary = {
 	// Key names as the keyboard prints them (localizeShortcut)
 	'shortcuts.key.shift': 'Shift',
 	'shortcuts.key.space': 'Space',
+	'shortcuts.key.click': 'Click',
 	'shortcuts.qualifier.hold': 'hold',
 	'shortcuts.qualifier.tap': 'tap',
 
