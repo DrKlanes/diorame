@@ -1,2 +1,2 @@
 // Single source of truth for the app version.
-export const APP_VERSION = '3.42.0';
+export const APP_VERSION = '3.43.0';

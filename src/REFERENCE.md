@@ -2042,11 +2042,11 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.42.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.43.0)
 
-### Sin publicar · mejoras sobre el núcleo (25 dic 2026)
+### 3.43.0 · Cine con imágenes de las capas; Fluido y pixel art (25 dic 2026)
 
-Encargo de Moisés, rama `nucleo-mejoras`, encima de `nucleo`. Se publica aparte; quien publique pone la versión.
+Encargo de Moisés, encima de la v3.42.0, que probó en su iPad («funciona genial»). Auditada aparte, también en el motor de Safari (WebKitGTK).
 
 - **perf(cine): la cámara mueve imágenes de las capas** (`canvas/movingPictures.ts`, `docs/cine-imagenes.md`). Mientras la cámara se mueve, cada capa es una imagen de sus trazos, pintada una vez; al parar y en toda exportación, los trazos. Con 3 000 trazos, de unos 28 a 60 fotogramas por segundo. Si falta memoria o algo falla, sigue con los trazos y no avisa. La captura «Resolución de pantalla» con la cámara en marcha pide antes los trazos de ese mismo fotograma.
 - **fix(pincel): un toque de Fluido se ve** (`utils/brushTap.ts`, `docs/punto-fluido.md`). Chrome y Edge no pintan una línea de un punto a sí mismo: el toque se guardaba sin verse, y también desaparecía el trazo que acaba justo donde empezó. **En dibujos ya hechos aparecen los puntos que no se veían.** El SVG ya los sacaba.
