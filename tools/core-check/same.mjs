@@ -5,7 +5,9 @@
 //   node tools/core-check/same.mjs before=<dir> --save ref.json       plays everything once and writes down what it saw
 //   node tools/core-check/same.mjs after=<dir> --against ref.json     plays the new build and compares
 //   node tools/core-check/same.mjs before=<dir> after=<dir>           both, side by side
-//   [--only draw,cinema,gestures,exports] [--match <text>] [--jobs 8] [--all]
+//   [--only draw,cinema,gestures,exports] [--match <text>] [--jobs 8] [--all] [--query pictures=0]
+//
+// While Cine's camera moves the live view is pictures of the layers (canvas/movingPictures.ts): `--query pictures=0` compares the strokes.
 //
 // The same build against its own reference must come out identical: that is the control.
 // Without GPU: the accelerated raster is not repeatable from one page to the next.
@@ -53,7 +55,7 @@ async function open(url, { held = true, scene = 'nucleo-todo', video = false } =
 	});
 	await page.addInitScript({ path: join(here, 'page.js') });
 	await page.addInitScript({ path: join(here, 'catch.js') });
-	await page.goto(url, { waitUntil: 'load' });
+	await page.goto(`${url}?${arg('--query', '')}`, { waitUntil: 'load' });
 	await page.waitForSelector('[data-drawing-canvas]');
 	await page.waitForTimeout(300);
 	if (held) await page.clock.pauseAt(START + 600_000);
@@ -167,6 +169,15 @@ job('exports', 'animation', { held: false }, async app => {
 	await app.act(A('SET_MODE', 'cinematic'), A('SET_CINEMATIC_TYPE', 'flat'), ...FX('livingInk', 'wiggle', 'grain'));
 	await app.page.waitForTimeout(500);
 	await exported(app, 'GIF, Cine with effects', request(app, 'gif'), { frames: 'reads' });
+});
+// The PNG at screen resolution copies the live canvas: what it held at that instant, whatever it was painted with (canvas/movingPictures.ts).
+job('exports', 'Cine on the move', {}, async app => {
+	for (const camera of ['arc', 'zoom', 'storytelling']) {
+		await app.act(A('SET_MODE', 'cinematic'), A('SET_CINEMATIC_TYPE', camera));
+		await app.tick(500);
+		await exported(app, `PNG, ${camera}`, request(app, 'png'));
+		await app.tick(100);
+	}
 });
 for (const [name, actions] of Object.entries({
 	'Arco': [A('SET_CINEMATIC_TYPE', 'arc')],

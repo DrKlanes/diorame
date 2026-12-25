@@ -29,7 +29,7 @@ Sin GPU y con el reloj parado (`page.clock`): el mismo guion da la misma imagen.
 | `draw` | 20 estados de Dibujar: zoom, giro de paleta, modo oscuro, capas ocultas, Mover, guías, marco, papel cebolla |
 | `cinema` | los presets, las vistas, cada efecto solo y varios juntos, Super Riso, Wiggle, Tinta viva y Distorsión también en Plana, la animación |
 | `gestures` | 12 gestos enteros, evento a evento: ratón en cada modo de línea, Blob y sus acabados, Pencil con presión, dedo y borrador, pellizco, dos dedos en mitad de un trazo, cancelación, deshacer y rehacer, Mover, rueda y barra espaciadora, texto, cámara de Cine a mano. Tras cada evento: el lienzo, el cursor y el estado (herramienta, capa, formas, historial, zoom, pan, trazo en curso) |
-| `exports` | PNG de pantalla, PNG de alta calidad, SVG, PNG a oscuras y con zoom, secuencia PNG, GIF (Dibujar y Cine), tres vídeos de Cine fotograma a fotograma y el timelapse |
+| `exports` | PNG de pantalla, PNG de alta calidad, SVG, PNG a oscuras y con zoom, secuencia PNG, GIF (Dibujar y Cine), tres vídeos de Cine fotograma a fotograma, el timelapse y el PNG de Cine con la cámara en marcha |
 
 `--only draw,gestures` · `--match "Pencil"` · `--jobs 6` · `--all` (enseña también lo que coincide). Con dos versiones en la línea las alterna; con `--against` toca solo la nueva.
 
@@ -50,6 +50,16 @@ Con la GPU del equipo, reloj de verdad y entrada de verdad (eventos del navegado
 | `fps` | con tope de 60: en un dibujo ligero hay que mirar `work` |
 
 `--scenes pequeno,mediano,cargado` · `--throttle 1,4` (frena la CPU 4 veces) · `--rounds` · `--what "stroke,pan,arc,arc, effects"` · `--json`. **A solas**: con otra prueba corriendo no vale.
+
+## `pictures.mjs`: Cine con imágenes de las capas y sin ellas
+
+Mientras la cámara se mueve, el lienzo en vivo son imágenes de las capas (`docs/cine-imagenes.md`), así que `same.mjs` ve distintas las vistas de Cine en marcha. Con `--query pictures=0` compara los trazos, que tienen que salir a 0 px. Este otro mide lo demás en una misma página, alternando: milisegundos, fotogramas por segundo, memoria, y cuánto cambia la imagen en el instante de parar.
+
+```powershell
+node tools/core-check/pictures.mjs <dir> --scene cargado --cameras arc,zoom --rounds 2
+```
+
+`--throttle 4` · `--effects` · `--format` (con marco) · `--shots <carpeta>`. **A solas.**
 
 ## `profile.mjs`: en qué se va
 
