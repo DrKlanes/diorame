@@ -141,7 +141,8 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 	log.length = 0;
 
 	try {
-		let state: AppState = { ...initialState, isWelcomeModalOpen: false, isOnboardingVisible: false, ...(sc.state ?? {}) };
+		// The references were frozen before the Suavizado of the Pincel: without its switches a stroke is the hand's, as then.
+		let state: AppState = { ...initialState, isWelcomeModalOpen: false, isOnboardingVisible: false, brushSmoothing: undefined as never, ...(sc.state ?? {}) };
 		for (const a of sc.setup ?? []) state = appReducer(state, a);
 
 		const refs = makeRefs();

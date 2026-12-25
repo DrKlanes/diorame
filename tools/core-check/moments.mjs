@@ -11,6 +11,9 @@ const draw = (...actions) => [A('SET_MODE', 'drawing'), ...actions], cine = (...
 export const WHAT = {
 	stroke: [draw(A('SET_CURRENT_LAYER', 5), A('SET_TOOL', 'brush')), 'stroke', [A('UNDO')]],
 	'stroke, middle layer': [draw(A('SET_CURRENT_LAYER', 2), A('SET_TOOL', 'brush')), 'stroke', [A('UNDO')]],
+	// Tinta as it comes and with its Suavizado on, over a layer of its own: on one with strokes, the change of mode would redo them all.
+	'ink stroke': [draw(A('SET_CURRENT_LAYER', 5), A('ADD_LAYER'), A('SET_TOOL', 'brush'), A('SET_BRUSH_MODE', 'ink')), 'stroke', [A('UNDO'), A('UNDO')]],
+	'smooth ink stroke': [draw(A('SET_CURRENT_LAYER', 5), A('ADD_LAYER'), A('SET_TOOL', 'brush'), A('SET_BRUSH_MODE', 'ink'), A('TOGGLE_BRUSH_SMOOTHING')), 'stroke', [A('UNDO'), A('TOGGLE_BRUSH_SMOOTHING'), A('UNDO')]],
 	eraser: [draw(A('SET_CURRENT_LAYER', 5), A('SET_TOOL', 'eraser')), 'stroke', [A('UNDO')]],
 	pan: [draw(A('SET_TOOL', 'brush')), 'pan', [A('RESET_DRAWING_VIEW')]],
 	zoom: [draw(A('SET_TOOL', 'brush')), 'pinch', [A('RESET_DRAWING_VIEW')]],

@@ -1,0 +1,191 @@
+// A long stroke of the Pincel under the pen (canvas/growingStroke.ts): painted by stretches it is the stroke the release
+// leaves, what is settled stays still, and a frame costs the same however long it has been going. And the samples a slow frame
+// swallows (canvas/penSamples.ts). Pixels and time: docs/suavizado-pincel.md.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SMOOTHING_PX } from '../src/constants/brushSmoothing';
+import { initialState } from '../src/constants/initialState';
+import { buildStrokeShapes } from '../src/components/strata/canvas/commitStroke';
+import { paintLiveBrush } from '../src/components/strata/canvas/growingStroke';
+import { createLayerProjector } from '../src/components/strata/canvas/layerProjector';
+import { lostSamples } from '../src/components/strata/canvas/penSamples';
+import { renderPathShape } from '../src/components/strata/canvas/renderPathShape';
+import { growLine, type GrowingLine } from '../src/utils/strokeSmoothing';
+import type { AppState, BrushMode, Point } from '../src/types/strataTypes';
+
+const MODES: BrushMode[] = ['uniform', 'tapered', 'ink', 'cleanInk'];
+const W = 1600, H = 1200;
+
+/** A canvas that writes down its curves: each one, the point it goes round and the one where it ends. */
+type Curve = [x: number, y: number, endX: number, endY: number];
+type Sheet = { curves: Curve[]; touched: number; copied: Sheet[]; ctx: CanvasRenderingContext2D };
+function sheet(): Sheet {
+	const s = { curves: [], touched: 0, copied: [] } as unknown as Sheet, canvas = { width: 0, height: 0, sheet: s, getContext: () => s.ctx };
+	const known: Record<string, unknown> = {
+		canvas,
+		quadraticCurveTo: (...curve: Curve) => { s.curves.push(curve); },
+		clearRect: () => { s.curves = []; s.copied = []; },
+		fill: () => { s.touched++; },
+		stroke: () => { s.touched++; },
+		drawImage: (from: { sheet: Sheet }) => { s.copied.push(from.sheet); },
+		createLinearGradient: () => ({ addColorStop: () => {} }),
+	};
+	s.ctx = new Proxy(known, { get: (o, key: string) => (key in o ? o[key] : () => {}), set: (o, key: string, value) => { o[key] = value; return true; } }) as unknown as CanvasRenderingContext2D;
+	return s;
+}
+/** Everything seen on it: its curves and those of the pictures copied. */
+const seen = (s: Sheet): Curve[] => [...s.curves, ...s.copied.flatMap(seen)];
+
+const none = { x: 0, y: 0 };
+const project = createLayerProjector({ z: 0, isLocked3D: false, camX: 0, camY: 0, layerScale: 1, layerOpacity: 1 }, {
+	isCinematic: false, camera: { x: 0, y: 0, z: 0 }, viewZoom: 2, viewPan: none, centerXScreen: W / 2, centerYScreen: H / 2, distortCenterX: W / 2, distortCenterY: H / 2,
+	camRot: 0, cosR: 1, sinR: 0, poiX: 0, poiY: 0, isArcOrOrbit: false, arcPivotScale: 0, distortionK: 0, cinematicType: '', shake: none,
+} as unknown as Parameters<typeof createLayerProjector>[1]);
+const params = { isPixelArt: false, pSize: 1, pixelArtSize: 4, layerRenderModes: {}, layerGradParams: {}, w: W, h: H } as Parameters<typeof renderPathShape>[6];
+const pen = (brushMode: BrushMode, isOn: boolean, more: Partial<AppState> = {}): AppState => ({ ...initialState, tool: 'brush', brushMode, brushSmoothing: { uniform: isOn, tapered: isOn, ink: isOn, cleanInk: isOn }, currentBrushThickness: 20, isSymmetryEnabled: false, ...more });
+/** A hand that goes round and round, fast, without lifting: a sample per frame. */
+const scribble = (seconds: number): Point[] => Array.from({ length: seconds * 60 }, (_, i) => {
+	const a = i * 2500 / 60 / 260;
+	return { x: 260 * Math.cos(a) * (1 + 0.4 * Math.sin(a / 7)) + Math.sin(i * 1.7), y: 260 * Math.sin(a) + 60 * Math.cos(a / 5) + Math.cos(i * 2.3), pressure: 0.5 };
+});
+const whole = (points: Point[], state: AppState): Curve[] => {
+	const s = sheet(), { shapeOriginal, shapeMirrored } = buildStrokeShapes(points, state, 0);
+	for (const shape of shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal]) renderPathShape(s.ctx, shape, shape.points, project, 0, 0, params, true);
+	return s.curves;
+};
+
+let made: Sheet[] = [];
+beforeEach(() => {
+	vi.useFakeTimers();
+	made = [];
+	vi.stubGlobal('document', { createElement: () => { const s = sheet(); made.push(s); return s.ctx.canvas; } });
+});
+afterEach(() => {
+	// The canvases are given back after a while without painting: the next test makes its own.
+	vi.runAllTimers();
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+});
+
+/** Draws it sample by sample, and says what each frame painted. */
+function live(all: Point[], state: AppState, after: (points: Point[], view: Sheet, i: number) => void): void {
+	const points: Point[] = [], view = sheet();
+	all.forEach((p, i) => {
+		points.push(p);
+		view.curves = [];
+		view.copied = [];
+		paintLiveBrush(view.ctx, points, state, 0, null, project, params);
+		after(points, view, i);
+	});
+}
+
+describe('a long stroke under the pen', () => {
+	for (const mode of ['uniform', 'ink', 'cleanInk'] as const) for (const isOn of [false, true]) it(`${mode}, Suavizado ${isOn ? 'on' : 'off'}: every curve of the released stroke is painted, and no other`, () => {
+		const cell = (x: number, y: number) => `${Math.round(x / 0.01)},${Math.round(y / 0.01)}`, state = pen(mode, isOn, { isSymmetryEnabled: isOn });
+		live(scribble(9), state, (points, view, i) => {
+			if (i !== 200 && i !== 539) return;
+			// Stretches can be traced backwards: a curve is told by the point it goes round.
+			const painted = seen(view), left = whole(points, state), near = new Set<string>(), all = new Set<string>();
+			for (const [curves, set] of [[painted, near], [left, all]] as const) for (const [x, y] of curves) for (const dx of [-0.01, 0, 0.01]) for (const dy of [-0.01, 0, 0.01]) set.add(cell(x + dx, y + dy));
+			expect(left.length).toBeGreaterThan(1000);
+			expect(left.filter(([x, y]) => !near.has(cell(x, y)))).toEqual([]);
+			expect(painted.filter(([x, y]) => !all.has(cell(x, y)))).toEqual([]);
+		});
+	});
+
+	it('Fluido is never more than a fraction of a pixel off its thickness', () => {
+		live(scribble(11), pen('tapered', true), (points, view, i) => {
+			if (i < 400 || i % 53) return;
+			const grid = new Map<string, Curve[]>(), key = (x: number, y: number) => `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
+			for (const c of seen(view)) grid.set(key(c[0], c[1]), [...(grid.get(key(c[0], c[1])) ?? []), c]);
+			let worst = 0;
+			for (const [x, y] of whole(points, pen('tapered', true))) {
+				let best = Infinity;
+				for (const dx of [-4, 0, 4]) for (const dy of [-4, 0, 4]) for (const c of grid.get(key(x + dx, y + dy)) ?? []) best = Math.min(best, Math.hypot(c[0] - x, c[1] - y));
+				worst = Math.max(worst, best);
+			}
+			expect(worst).toBeLessThan(0.5);
+		});
+	});
+
+	it('Fluido is exact as soon as the pen stops', () => {
+		const all = scribble(9), state = pen('tapered', true), cell = ([x, y]: Curve) => `${Math.round(x * 100)},${Math.round(y * 100)}`;
+		live(all, state, (points, view, i) => {
+			if (i < all.length - 1) return;
+			for (let frame = 0; frame < 20; frame++) {
+				view.curves = [];
+				view.copied = [];
+				paintLiveBrush(view.ctx, points, state, 0, null, project, params);
+			}
+			expect(view.copied.length).toBe(1);
+			const painted = new Set(seen(view).map(cell)), left = whole(points, state).map(cell);
+			// But for the odd one that rounds to the other side.
+			expect(left.filter(c => !painted.has(c)).length).toBeLessThan(left.length / 100);
+		});
+	});
+
+	for (const mode of MODES) it(`${mode}: a frame after twenty seconds paints no more than one after eight seconds, and the picture is hardly touched`, () => {
+		const frames: number[] = [];
+		let touched = 0, last = 0;
+		live(scribble(20), pen(mode, true), (_, view, i) => {
+			const now = made.reduce((sum, s) => sum + s.touched, 0);
+			frames.push(view.curves.length);
+			if (i >= 480 && now > last) touched++;
+			last = now;
+		});
+		const most = (from: number, to: number) => Math.max(...frames.slice(from, to));
+		expect(most(1000, 1200)).toBeLessThan(1.35 * most(300, 480));
+		expect(touched / (1200 - 480)).toBeLessThan(mode === 'tapered' ? 0.5 : 0.05);
+	});
+
+	it('the canvases are given back when nothing is painted for a while', () => {
+		live(scribble(9), pen('uniform', true), () => {});
+		expect(made.map(s => s.ctx.canvas.width)).toEqual([W]);
+		vi.runAllTimers();
+		expect(made.map(s => s.ctx.canvas.width)).toEqual([0]);
+	});
+});
+
+describe('the line of a growing stroke', () => {
+	const how = (reachPx: number) => ({ pxPerWorld: 1, reachPx });
+	for (const mode of MODES) for (const reach of [0, SMOOTHING_PX.medium]) it(`${mode}, reach ${reach}: sample by sample it is the line of the whole, and what is settled stays`, () => {
+		const all = scribble(9), points: Point[] = [];
+		let was = null as GrowingLine | null, line: Point[] | null = null, still: Point[] = [];
+		all.forEach((p, i) => {
+			points.push(p);
+			const now = growLine(points, mode, 20, how(reach), was);
+			was = now;
+			if (now.line === line && i % 20) return;
+			if (now.line === line) expect(now.line.slice(0, still.length)).toEqual(still);
+			({ line } = now);
+			still = now.line.slice(0, now.settled).map(q => ({ ...q }));
+		});
+		expect(was!.line).toEqual(growLine(all, mode, 20, how(reach)).line);
+		if (reach || mode === 'uniform') expect(was!.settled).toBeGreaterThan(was!.line.length / 2);
+	});
+});
+
+describe('the samples a slow frame swallows', () => {
+	const at = (timeStamp: number) => ({ timeStamp, clientX: timeStamp, clientY: 0 });
+	const move = (timeStamp: number, inside: number[] = [timeStamp]) => ({ ...at(timeStamp), getCoalescedEvents: () => inside.map(at) });
+
+	it('on time there is nothing to add', () => {
+		const stroke = {};
+		for (let t = 0; t < 200; t += 16) expect(lostSamples(move(t, [t - 8, t - 4, t]), stroke)).toEqual([]);
+	});
+
+	it('a late move gives back what it carries, as far apart as on time', () => {
+		const stroke = {};
+		lostSamples(move(100), stroke);
+		const inside = Array.from({ length: 30 }, (_, i) => 104 + 4 * i);
+		const times = lostSamples(move(220, inside), stroke).map(m => m.timeStamp);
+		expect(times.length).toBeGreaterThan(6);
+		[100, ...times, 220].reduce((a, b) => { expect(b - a).toBeGreaterThanOrEqual(12); expect(b - a).toBeLessThanOrEqual(24); return b; });
+	});
+
+	it('nothing where the browser does not have them, nor from the stroke before', () => {
+		const stroke = {};
+		lostSamples(at(0), stroke);
+		expect(lostSamples(at(500), stroke)).toEqual([]);
+		expect(lostSamples(move(5000, [4990, 5000]), {})).toEqual([]);
+	});
+});

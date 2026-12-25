@@ -161,6 +161,7 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.drawBehind': 'Draw Behind',
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
+	'bottombar.draw.mod.smoothBrush': 'Smooth — long, clean curves; keeps the corners and the look of the line · Each line mode remembers its own',
 	'bottombar.draw.mod.quickShape': 'Hold to shape — keep the end of a stroke still and it becomes a line, a rectangle or an ellipse · Shift, or a one-finger tap right after releasing: perfect shape · Esc: cancel',
 	'bottombar.draw.mod.quickShapeBlob': 'Hold to shape — keep the end of a stroke still:\na rectangle (three sides are enough) or an ellipse · Shift, or a one-finger tap on release: perfect · Esc: cancel',
 	'bottombar.draw.mod.quickShapeEraser': 'Hold to shape — keep the end of the erasing still and it cuts a clean window:\na rectangle (three sides are enough) or an ellipse · Shift, or a one-finger tap on release: perfect · Esc: cancel',
@@ -178,7 +179,8 @@ export const en: Dictionary = {
 	'bottombar.draw.lineMode.tapered': 'Tapered',
 	'bottombar.draw.lineMode.uniform': 'Uniform',
 	'bottombar.draw.lineMode.ink': 'Ink',
-	'bottombar.draw.lineMode.title': 'Line mode: {label} ({n}/3) — click to cycle',
+	'bottombar.draw.lineMode.cleanInk': 'Clean ink',
+	'bottombar.draw.lineMode.title': 'Line mode: {label} ({n}/4) — click to cycle',
 
 	// Tool options
 	'bottombar.draw.toolOptions.size': 'Size',

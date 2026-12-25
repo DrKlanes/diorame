@@ -109,7 +109,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	const loadedLayerBrushSettings = Object.fromEntries(
 		Object.entries(rawBrushSettings && typeof rawBrushSettings === 'object' ? rawBrushSettings : {})
 			.filter(([k, v]: [string, any]) => /^\d+$/.test(k) && Number(k) < safeTotalLayers && !!v && typeof v === 'object'
-				&& Number.isFinite(v.thickness) && v.thickness > 0 && ['tapered', 'uniform', 'ink'].includes(v.mode))
+				&& Number.isFinite(v.thickness) && v.thickness > 0 && ['tapered', 'uniform', 'ink', 'cleanInk'].includes(v.mode))
 			.map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([field]) => field === 'thickness' || field === 'mode'))])
 	) as AppState['layerBrushSettings'];
 	// Tool-value backward compat: until v2.3.0 'brush' was the blob and 'line' the brush. That release
@@ -127,7 +127,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		? rawTool as ToolType : 'blob';
 	// brushMode with fallback to legacy lineMode
 	const rawBrushMode = action.payload.brushMode ?? action.payload.lineMode;
-	const safeBrushMode = (typeof rawBrushMode === 'string' && ['tapered', 'uniform', 'ink'].includes(rawBrushMode))
+	const safeBrushMode = (typeof rawBrushMode === 'string' && ['tapered', 'uniform', 'ink', 'cleanInk'].includes(rawBrushMode))
 		? rawBrushMode : 'tapered';
 	// currentBrushThickness with fallback to legacy currentLineThickness
 	const rawBrushThickness = (typeof action.payload.currentBrushThickness === 'number' && action.payload.currentBrushThickness > 0)

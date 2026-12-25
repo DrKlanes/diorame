@@ -19,12 +19,17 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { runHandlers } from '../tools/handlers-golden/harness.mjs';
 import { HANDLER_SCENARIOS } from './helpers/handlerScenarios';
 import { withSmallStrokes } from './helpers/smallStrokes';
+import { withBlobSeams } from './helpers/blobSeams';
+import type { Point } from '../src/types/strataTypes';
 
 type Event = { ev: string; actions: { type: string; payload?: unknown }[]; prevented: number; capture: string[]; log: unknown[]; refs: Record<string, unknown> };
 type Trace = { trace: Event[]; state: Record<string, unknown> };
 
 const golden: { _provenance: string; cases: Record<string, Trace> } =
 	JSON.parse(readFileSync(join(__dirname, 'fixtures', 'handlers.golden.json'), 'utf8'));
+
+/** Frozen with a peak in the seam of the smoothed blob (helpers/blobSeams.ts). */
+const SEAM_CLOSED = ['draw/blob/smoothing', 'quickshape/blob/u/held/smoothing-symmetry'];
 
 let now: Record<string, Trace> = {};
 beforeAll(async () => {
@@ -40,7 +45,8 @@ describe('StrataCanvas handlers · scripted gestures (reference: handlers of v3.
 	});
 
 	it.each(HANDLER_SCENARIOS.map(s => [s.name] as const))('%s', name => {
-		expect(now[name]).toEqual(withSmallStrokes(golden.cases[name]));
+		const drawn = SEAM_CLOSED.includes(name) ? golden.cases[name].trace.flatMap(e => e.refs.points ? [e.refs.points as Point[]] : []) : [];
+		expect(now[name]).toEqual(withBlobSeams(withSmallStrokes(golden.cases[name]), drawn));
 	});
 });
 

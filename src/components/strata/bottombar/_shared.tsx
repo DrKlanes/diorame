@@ -47,14 +47,16 @@ export function ToolBtn({
 	);
 }
 
-const BRUSH_MODE_ORDER: BrushMode[] = ['ink', 'tapered', 'uniform'];
-const BRUSH_MODE_ICONS: Record<string, string> = {
+const BRUSH_MODE_ORDER: BrushMode[] = ['ink', 'cleanInk', 'tapered', 'uniform'];
+const BRUSH_MODE_ICONS: Record<BrushMode, string> = {
 	ink: 'line-ink',
+	cleanInk: 'line-ink-clean',
 	tapered: 'line-tapered',
 	uniform: 'line-uniform',
 };
 const BRUSH_MODE_NEXT: Record<BrushMode, BrushMode> = {
-	ink: 'tapered',
+	ink: 'cleanInk',
+	cleanInk: 'tapered',
 	tapered: 'uniform',
 	uniform: 'ink',
 };
@@ -104,9 +106,9 @@ export function BrushModeButton({ dark }: BrushModeButtonProps) {
 		>
 			<Ico name={BRUSH_MODE_ICONS[currentMode]} size={14} color={iconColor} />
 			<div style={{ marginTop: 2, display: 'flex', gap: 1.5, alignItems: 'center' }}>
-				{[0, 1, 2].map(i => (
+				{BRUSH_MODE_ORDER.map((mode, i) => (
 					<div
-						key={i}
+						key={mode}
 						style={{
 							width: 3,
 							height: 3,
