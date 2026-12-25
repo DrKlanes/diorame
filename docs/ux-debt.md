@@ -16,7 +16,7 @@ Informe, con lo que se pierde en cada caso y la propuesta: `docs/guardado-seguro
 - **Descarga cancelada (iPad, Safari, Firefox)** [VERIFICADO en Chromium con la vía de descarga]: «Proyecto guardado», el autoguardado se borra y al recargar no se ofrece nada. La app no puede saber si se aceptó.
 - **Dos pestañas:** sección «Un solo autoguardado», más abajo.
 - **Un `.dior` de una versión futura** (`formatVersion` mayor, campos que no conoce) [VERIFICADO]: abre sin decirlo, queda enlazado y «Guardar» pisa el original sin esos campos.
-- **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar.
+- **Un toque de pincel en Fluido no se pinta: arreglo preparado en la rama `punto-fluido`, pendiente de que Moisés vea qué cambia en dibujos ya hechos** (`docs/punto-fluido.md`). Safari, sin probar.
 - **Un dibujo recuperado cuyas fotos ya no están** vuelve sin ellas y sin aviso; al abrir un archivo así sí lo hay (`toast.load.imagesLost*`).
 - **Más de 150 MB** (`GALLERY_MAX_BYTES`): se guarda, pero no se puede volver a abrir [leído en el código].
 - **Sospechas y lo que no se ha probado** (iPad, Safari, Firefox): en el informe.
