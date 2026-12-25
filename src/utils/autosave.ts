@@ -48,14 +48,21 @@ export const firstToGo = (closed: CopyInfo[]): CopyInfo | undefined => {
 
 const held = new Map<string, () => void>();
 
-function hold(id: string, patience = 0): Promise<boolean> {
-	return new Promise(resolve => {
-		const options = patience ? { signal: AbortSignal.timeout(patience) } : { ifAvailable: true };
-		navigator.locks.request(lockName(id), options, lock => {
-			resolve(lock !== null);
-			return lock ? new Promise<void>(release => { held.set(id, release); }) : undefined;
-		}).catch(() => resolve(false));
-	});
+const takeIfFree = (id: string): Promise<boolean> => new Promise(resolve => {
+	navigator.locks.request(lockName(id), { ifAvailable: true }, lock => {
+		resolve(lock !== null);
+		return lock ? new Promise<void>(release => { held.set(id, release); }) : undefined;
+	}).catch(() => resolve(false));
+});
+/** Asked for again and again, and one last time once the patience is over: a page too busy to listen would lose a copy that is
+ *  free by waiting in line with a time limit, as the limit is heard before the answer. */
+async function hold(id: string, patience = 0): Promise<boolean> {
+	for (const until = performance.now() + patience; ;) {
+		const last = performance.now() >= until;
+		if (await takeIfFree(id)) return true;
+		if (last) return false;
+		await new Promise(resolve => { setTimeout(resolve, 50); });
+	}
 }
 
 function letGo(id: string): void {
