@@ -181,7 +181,7 @@ test('a picture comes in with its transparency and says how to get the vector; w
 	await app.startDrawing();
 	await leave(app, {}, await picture(app, 400, 400));
 	await paste(app);
-	await toast(app, /Pegado como imagen.*Copiar como SVG/s);
+	await toast(app, /Pegado como imagen.*Expórtalo como SVG/s);
 	expect((await app.save('foto')).shapes.map(s => s.type)).toEqual(['image']);
 	await app.canvasInReach();
 	const opaque = Buffer.from(await app.page.evaluate(async () => {
@@ -193,7 +193,7 @@ test('a picture comes in with its transparency and says how to get the vector; w
 	}), 'base64');
 	await leave(app, {}, opaque);
 	await paste(app);
-	await toast(app, /La imagen tiene fondo.*Copiar como SVG.*Quitar fondo/s);
+	await toast(app, /La imagen tiene fondo.*Expórtalo como SVG.*Quitar fondo/s);
 	await layers(app, '2/2');
 });
 

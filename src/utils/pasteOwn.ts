@@ -75,5 +75,5 @@ export async function bringOwn(on: Importing, copied: Copied, layers = copied.la
 	}
 	// Alone in the drawing, they are «Todas las capas»: one block, ready to be moved.
 	if (blank && s.mode === 'drawing') dispatch({ type: 'SET_MOVE_ALL_LAYERS', payload: true });
-	toast.success(t('toast.paste.manyTitle', { count }), { id: PASTE_TOAST, description: t(blank ? 'toast.paste.manyBlockDesc' : 'toast.paste.manyDesc'), duration: 5000 });
+	toast.success(t('toast.paste.manyTitle', { count }), { id: PASTE_TOAST, description: blank ? t('toast.paste.manyBlockDesc') : undefined, duration: blank ? 5000 : 3000 });
 }
