@@ -74,7 +74,7 @@ export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: 
 			const pic = finishCut(src, s, shape.points);
 			if (pic) {
 				dispatch({ type: 'REPLACE_IMAGE', payload: { shapeId, id: pic.id, asset: pic.asset, inks: pic.inks, points: pic.points } });
-				toast.success(t('toast.image.adjustedTitle'), { description: t('toast.image.adjustedDesc'), duration: 5000 });
+				toast.success(t('toast.image.adjustedTitle'), { duration: 3000 });
 			}
 			onClose();
 		}, 30);

@@ -68,7 +68,7 @@ export async function importSvg(on: Importing, file: File, after?: () => void, o
 	const lost = LOST.filter(k => out.lost[k]).map(k => t(`toast.svg.lost.${k}`));
 	const told = [lost.length && t('toast.svg.doneLostDesc', { list: lost.join(', ') }), out.lost.text && t('toast.svg.lostText')].filter(Boolean);
 	toast(count > 1 ? t('toast.svg.doneManyTitle', { count }) : t('toast.svg.doneTitle'), {
-		description: told.length ? told.join(' ') : count > 1 ? t('toast.svg.doneManyDesc') : t('toast.svg.doneDesc'),
+		description: told.join(' ') || undefined,
 		duration: told.length ? 12000 : 5000,
 	});
 	return true;
