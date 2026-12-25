@@ -78,7 +78,7 @@ describe('svg · holes and fill rules', () => {
 		expect([seen(25, 25), seen(75, 25), seen(25, 75), seen(75, 75), seen(50, 50), seen(5, 95)]).toEqual([null, null, null, null, '#000000', '#000000']);
 	});
 	it('no erasers and no groups: an import cannot rub out what was on the layer', () => {
-		for (const blob of ok(read(fixture('reglas'))).layers.flat()) expect(Object.keys(blob).sort()).toEqual(['color', 'kin', 'xy']);
+		for (const blob of ok(read(fixture('reglas'))).layers.flat()) expect(Object.keys(blob).filter(k => k !== 'curves').sort()).toEqual(['color', 'kin', 'xy']);
 	});
 });
 

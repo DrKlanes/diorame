@@ -7,6 +7,7 @@ import type {
 import type { SavedFields } from '../utils/diorPayload';
 import type { Copied } from '../utils/layerClipboard';
 import type { SuperRisoPatch } from '../constants/superRiso';
+import type { NewShape } from '../state/shapeLayers';
 
 // LOAD_PROJECT's payload is JSON.parse() of a saved .dior file (or an
 // autosave/onboarding snapshot), which may predate one or more field
@@ -37,7 +38,7 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 export type Action =
 	| { type: 'ADD_SHAPE'; payload: Shape }
 	| { type: 'ADD_SHAPES'; payload: Shape[] }
-	| { type: 'ADD_SHAPE_LAYERS'; payload: Shape[][] }
+	| { type: 'ADD_SHAPE_LAYERS'; payload: NewShape[][] }
 	| { type: 'PASTE_LAYERS'; payload: Pick<Copied, 'layers' | 'images'> & { dx: number; dy: number } }
 	| { type: 'ADD_IMAGE'; payload: { asset: ImageAsset; shape: Shape } }
 	| { type: 'ADD_IMAGES'; payload: { items: { asset: ImageAsset; shape: Shape }[] } }
