@@ -3,7 +3,7 @@ import { test, expect, type App } from './app';
 // «Espacio»: the window that places each layer in depth. In Dibujar it is the layer panel unfolded (the arrow of the
 // layer pill opens it); in Cine its button is in the view pill, bottom left. Used with the pointer and the keyboard.
 const OPEN = 'Expandir panel de capas';
-const OPEN_IN_CINE = 'Espacio: coloca cada capa en profundidad';
+const OPEN_IN_CINE = 'Espacio';
 const window_ = (app: App) => app.page.getByRole('group', { name: 'Espacio' });
 const boxOf = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!;
 
@@ -279,7 +279,7 @@ test('in Cine the frames of an animation are placed in Espacio, playing or not; 
 	await app.button('Modo animación').click();
 	await app.button('Cine').click();
 	await app.button(/^Adelante/).click();
-	const open = app.button('Espacio: coloca cada fotograma en profundidad');
+	const open = app.button('Espacio');
 	await open.click();
 	await expect(window_(app)).toBeVisible();
 
@@ -301,13 +301,13 @@ test('in Cine the frames of an animation are placed in Espacio, playing or not; 
 	expect(await positionOf(app, 3)).toBe(6);
 
 	// «Animación plana»: no window, its button off, and the place is kept.
-	const flat = app.button('Animación plana (sin profundidad)');
+	const flat = app.button('Animación plana');
 	await flat.click();
 	await expect(window_(app)).toBeHidden();
 	await expect(open).toHaveAttribute('aria-disabled', 'true');
 	const at = await boxOf(open);
 	await app.page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
-	await expect(app.page.getByRole('tooltip')).toContainText('La animación va en plano');
+	await expect(app.page.getByRole('tooltip')).toContainText('Quita «Animación plana»');
 	await flat.click();
 	expect(await positionOf(app, 3)).toBe(6);
 
@@ -320,7 +320,7 @@ test('in Cine the frames of an animation are placed in Espacio, playing or not; 
 	await expect(async () => {
 		await app.page.mouse.move(700, 450);
 		await app.page.mouse.move(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
-		await expect(app.page.getByRole('tooltip')).toContainText('En la cámara Plana no hay profundidad', { timeout: 1500 });
+		await expect(app.page.getByRole('tooltip')).toContainText('No disponible en cámara Plana', { timeout: 1500 });
 	}).toPass();
 	// Without the animation, Plana's fog and DoF read the place of each layer: Espacio is there.
 	await app.button('Modo animación').click();

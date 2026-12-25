@@ -8,8 +8,8 @@ async function lineMode(app: App, mode: string) {
 	await app.button('Pincel').click();
 	// The bar keeps two of them (its wide and its narrow layout): the one on screen.
 	const button = app.page.getByRole('button', { name: /^Modo de trazo/ }).filter({ visible: true }).first();
-	for (let i = 0; i < 3 && !(await button.getAttribute('title'))?.includes(`: ${mode} (`); i++) await button.click();
-	await expect(button).toHaveAttribute('title', new RegExp(`: ${mode} \\(`));
+	for (let i = 0; i < 3 && !(await button.getAttribute('aria-label'))?.endsWith(`: ${mode}`); i++) await button.click();
+	await expect(button).toHaveAttribute('aria-label', new RegExp(`: ${mode}$`));
 }
 
 /** Whether the canvas is the same picture a moment later. */

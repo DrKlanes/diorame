@@ -33,7 +33,7 @@ async function blurredDrawing(app: App) {
 
 test('a view that stops ends on the frame that strokes alone would have painted', async ({ app }) => {
 	await blurredDrawing(app);
-	await app.button('Plana · de frente, como en Dibujo, con los FX').click();
+	await app.button('Plana').click();
 	await app.page.mouse.move(683, 450);
 	const before = (await blurs(app.page)).blurred;
 	for (let i = 0; i < 12; i++) await app.page.mouse.wheel(0, 12);

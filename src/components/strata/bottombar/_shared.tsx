@@ -1,3 +1,4 @@
+import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { DiActionButton, Ico } from '../../../design-system';
 import { T, RADIUS, dk } from '../../../design-system/tokens';
 import { useStrata } from '../StrataContext';
@@ -79,45 +80,49 @@ export function BrushModeButton({ dark }: BrushModeButtonProps) {
 	const dotActiveColor = dk(dark, T.purple, T.purpleLight);
 	const dotInactiveColor = dk(dark, 'rgba(0,0,0,0.18)', 'rgba(255,255,255,0.22)');
 
+	const title = t('bottombar.draw.lineMode.title', { label: t(`bottombar.draw.lineMode.${currentMode}`) });
+
 	return (
-		<button
-			onClick={handleClick}
-			// Immediate action — no focus retention, or the global Space/Enter shortcuts
-			// stay disabled afterwards. See DiActionButton.
-			onMouseDown={(e) => e.preventDefault()}
-			title={t('bottombar.draw.lineMode.title', { label: t(`bottombar.draw.lineMode.${currentMode}`), n: currentIndex + 1 })}
-			style={{
-				width: 30,
-				height: 30,
-				padding: 0,
-				paddingTop: 5,
-				paddingBottom: 3,
-				borderRadius: RADIUS.iconBtn,
-				border: 'none',
-				background: bgColor,
-				boxShadow,
-				cursor: 'pointer',
-				display: 'flex',
-				flexDirection: 'column',
-				alignItems: 'center',
-				justifyContent: 'flex-start',
-				flexShrink: 0,
-			}}
-		>
-			<Ico name={BRUSH_MODE_ICONS[currentMode]} size={14} color={iconColor} />
-			<div style={{ marginTop: 2, display: 'flex', gap: 1.5, alignItems: 'center' }}>
-				{BRUSH_MODE_ORDER.map((mode, i) => (
-					<div
-						key={mode}
-						style={{
-							width: 3,
-							height: 3,
-							borderRadius: '50%',
-							backgroundColor: i === currentIndex ? dotActiveColor : dotInactiveColor,
-						}}
-					/>
-				))}
-			</div>
-		</button>
+		<EnhancedTooltip content={title} side="top">
+			<button
+				onClick={handleClick}
+				aria-label={title}
+				// Immediate action — no focus retention, or the global Space/Enter shortcuts
+				// stay disabled afterwards. See DiActionButton.
+				onMouseDown={(e) => e.preventDefault()}
+				style={{
+					width: 30,
+					height: 30,
+					padding: 0,
+					paddingTop: 5,
+					paddingBottom: 3,
+					borderRadius: RADIUS.iconBtn,
+					border: 'none',
+					background: bgColor,
+					boxShadow,
+					cursor: 'pointer',
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					justifyContent: 'flex-start',
+					flexShrink: 0,
+				}}
+			>
+				<Ico name={BRUSH_MODE_ICONS[currentMode]} size={14} color={iconColor} />
+				<div style={{ marginTop: 2, display: 'flex', gap: 1.5, alignItems: 'center' }}>
+					{BRUSH_MODE_ORDER.map((mode, i) => (
+						<div
+							key={mode}
+							style={{
+								width: 3,
+								height: 3,
+								borderRadius: '50%',
+								backgroundColor: i === currentIndex ? dotActiveColor : dotInactiveColor,
+							}}
+						/>
+					))}
+				</div>
+			</button>
+		</EnhancedTooltip>
 	);
 }

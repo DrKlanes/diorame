@@ -2,7 +2,6 @@ import { DiPill, DiVSep } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
-import { isTouchDevice } from '../../../utils/formatExport';
 import { canShowDiorama, showDrawingInViewer } from '../../../utils/viewerOpen';
 import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
 
@@ -45,7 +44,7 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 				onClick={() => showDrawingInViewer(getState())}
 				dark={dark}
 				label={room === 'wide' ? t('topbar.mode.diorama') : undefined}
-				tooltip={t(isTouchDevice() ? 'topbar.mode.dioramaTooltip' : 'topbar.mode.dioramaTooltipDesktop')}
+				tooltip={t('topbar.mode.dioramaTooltip')}
 				ariaLabel={t('topbar.mode.diorama')}
 				disabled={!canShowDiorama(state)}
 			/>

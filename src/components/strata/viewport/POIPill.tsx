@@ -66,7 +66,7 @@ export function POIPill() {
 			<FormatPill />
 			{isFlat ? <ResetViewPill /> : (
 				// The help is on a wrapper: a button that is off takes no pointer, and this is when its help is needed.
-				<EnhancedTooltip content={`${t('viewport.cinema.centre')}\n${t(hint)}`} side="top">
+				<EnhancedTooltip content={isStorytelling ? `${t('viewport.cinema.centre')}\n${t(hint)}` : t('viewport.cinema.centre')} side="top">
 					<span style={{ display: 'flex' }}>
 						<DiActionButton
 							name="target"

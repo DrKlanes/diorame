@@ -80,7 +80,8 @@ const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: str
 ];
 
 /** Key names a `shortcut` string may spell out. Shift and Space are shown translated by localizeShortcut(). */
-const KEY_NAMES = new Set(['Ctrl', 'Shift', 'Space', 'Click']);
+// Esc and Alt read the same in both languages: they need no key of their own.
+const KEY_NAMES = new Set(['Ctrl', 'Shift', 'Space', 'Click', 'Esc', 'Alt']);
 
 /** Keys nothing names, neither whole nor as the fixed start of a built one. */
 const orphanKeys = (keys: readonly string[], named: readonly string[], built: readonly string[]): string[] => {
