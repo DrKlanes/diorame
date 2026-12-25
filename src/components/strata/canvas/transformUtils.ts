@@ -2,6 +2,7 @@ import { Shape } from '../../../types/strataTypes';
 import { layoutText } from '../../../utils/textLayout';
 import { measureTextBlock, boxCorners } from '../../../utils/textMetrics';
 import { textMatrix } from '../../../utils/textTransform';
+import { paintedBox } from '../../../utils/paintedBox';
 import { paintShapeRun } from './renderShapeRun';
 import { renderImageShape } from './renderImageShape';
 import { fluidDot } from '../../../utils/brushTap';
@@ -140,28 +141,9 @@ export const getLayerBoundingBox = (shapes: Shape[], quick = false) => {
 	paintShapeRun(tempCtx, shapes, (tempCtx, s) => paintBoundsShape(tempCtx, s, roughMinX, roughMinY, k));
 
 	// Scan pixels to find actual visible bounds
-	const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
-	const data = imageData.data;
-
-	let minX = tempCanvas.width, maxX = 0, minY = tempCanvas.height, maxY = 0;
-	let hasVisiblePixel = false;
-
-	for (let y = 0; y < tempCanvas.height; y++) {
-		for (let x = 0; x < tempCanvas.width; x++) {
-			const i = (y * tempCanvas.width + x) * 4;
-			const alpha = data[i + 3];
-
-			if (alpha > 0) {
-				hasVisiblePixel = true;
-				if (x < minX) minX = x;
-				if (x > maxX) maxX = x;
-				if (y < minY) minY = y;
-				if (y > maxY) maxY = y;
-			}
-		}
-	}
-
-	if (!hasVisiblePixel) return null;
+	const painted = paintedBox(tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height).data, tempCanvas.width, tempCanvas.height);
+	if (!painted) return null;
+	const { minX, minY, maxX, maxY } = painted;
 
 	// Convert back to world coordinates (the max is the last painted pixel, inclusive)
 	const worldMinX = minX / k + roughMinX;
