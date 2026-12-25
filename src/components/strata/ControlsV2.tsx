@@ -17,7 +17,7 @@ import { GridTogglePill } from './viewport/GridTogglePill';
 import { FormatPill } from './viewport/FormatPill';
 import { POIPill } from './viewport/POIPill';
 import { useIsCameraBarNarrow } from '../../hooks/useIsCameraBarCompact';
-import { VIEW_PILL } from '../../utils/panelLayout';
+import { DRAW_BAR_LEFT, VIEW_PILL } from '../../utils/panelLayout';
 import { lazyPanel } from './lazyPanel';
 import { ToolOptionsPanel } from './drawing/ToolOptionsPanel';
 import { TextSessionPanel } from './text/TextSessionPanel';
@@ -167,7 +167,7 @@ export function ControlsV2() {
 					<div style={{
 						position: 'absolute',
 						bottom: OVERLAY_BOTTOM,
-						left: '50%',
+						left: DRAW_BAR_LEFT,
 						transform: 'translateX(-50%)',
 						zIndex: 60,
 					}}>
@@ -178,7 +178,7 @@ export function ControlsV2() {
 					<div style={{
 						position: 'absolute',
 						bottom: OVERLAY_BOTTOM,
-						left: '50%',
+						left: DRAW_BAR_LEFT,
 						transform: 'translateX(-50%)',
 						zIndex: 60,
 					}}>

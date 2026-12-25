@@ -38,7 +38,7 @@ export type LayerPress = {
 };
 
 /** The last tap: the layers under it, the one it chose and the drawing it saw. Another one there, with all of it the same, goes on down. */
-type LayerCycle = Pick<AppState, 'shapes' | 'hiddenLayers' | 'drawingZoom' | 'drawingPan'> & { x: number; y: number; pile: number[]; at: number };
+type LayerCycle = Pick<AppState, 'shapes' | 'hiddenLayers' | 'locked3DLayers' | 'isAnimationMode' | 'drawingZoom' | 'drawingPan'> & { x: number; y: number; pile: number[]; at: number };
 export type LayerTapState = { press: LayerPress | null; cycle: LayerCycle | null };
 
 type Env = Pick<CanvasHandlerEnv, 'state' | 'dispatch' | 'dispatchNow' | 'canvasRef' | 'canvasRectRef' | 'layerTapRef' | 'transformRef' | 'transformHandlesRef' | 'drawingPointerTypeRef' | 'setIsDrawing'>;
@@ -59,8 +59,8 @@ const HOLD_MS = 300;
 const KNOB_RADIUS = 22;
 
 const slopOf = (press: LayerPress) => (Date.now() - press.at > HOLD_MS ? HAND.mouse.slop : handOf(press.pointerType).slop);
-const isStillATap = (press: LayerPress, e: { clientX: number; clientY: number }) =>
-	!isDragEngaged(press, e.clientX, e.clientY, press.moved, slopOf(press));
+const isStillATap = (press: LayerPress, e: { clientX: number; clientY: number }, slop: number) =>
+	!isDragEngaged(press, e.clientX, e.clientY, press.moved, slop);
 const canvasRect = ({ canvasRef, canvasRectRef }: Env) => canvasRectRef.current || canvasRef.current!.getBoundingClientRect();
 
 /** The dead zone of the drag in flight. A handle keeps its 3 px: there is no tap to tell it from. */
@@ -108,7 +108,7 @@ export function isGrab(env: Env, e: CanvasPointerInput): boolean {
 /** A pointermove of a `grab` or a `pick`. Past the dead zone, a grab takes the layer under its start and the drag goes on from there. */
 export function followLayerPress(env: Env, press: LayerPress, e: { clientX: number; clientY: number }): void {
 	const { state, dispatchNow, transformRef, transformHandlesRef, drawingPointerTypeRef, setIsDrawing } = env;
-	if (press.moved || isStillATap(press, e)) return;
+	if (press.moved || isStillATap(press, e, slopOf(press))) return;
 	press.moved = true;
 	if (press.kind === 'pick' || state.tool !== 'move' || state.isAnimationPlaying) return;
 
@@ -152,7 +152,8 @@ export function followDrag({ transformRef, transformHandlesRef }: Pick<Env, 'tra
 /** The release of a press. True if it ended here: a tap, or a press that led nowhere. A drag is the caller's to commit. */
 export function endLayerPress(env: Env, press: LayerPress, e: { clientX: number; clientY: number }): boolean {
 	const { state, transformRef, drawingPointerTypeRef, setIsDrawing } = env;
-	const isTap = isStillATap(press, e) && (press.kind === 'pick') === (state.tool !== 'move');
+	// By the hand's own margin however long it took: a slow finger that settled a few px away has dragged nothing.
+	const isTap = isStillATap(press, e, handOf(press.pointerType).slop) && (press.kind === 'pick') === (state.tool !== 'move');
 	if (press.kind !== 'drag') {
 		if (isTap) tapLayer(env, press);
 		return true;
@@ -169,14 +170,15 @@ export function endLayerPress(env: Env, press: LayerPress, e: { clientX: number;
 
 function tapLayer(env: Env, press: LayerPress): void {
 	const { state, dispatch, layerTapRef, transformHandlesRef } = env;
-	const { shapes, hiddenLayers, drawingZoom, drawingPan } = state;
+	const { shapes, hiddenLayers, locked3DLayers, isAnimationMode, drawingZoom, drawingPan } = state;
 	if (state.isAnimationPlaying) return;
 	const rect = canvasRect(env);
 	if (press.kind === 'drag' && state.isLayerSelected
 		&& hitTestGizmo(press.x - rect.left, press.y - rect.top, transformHandlesRef.current, KNOB_RADIUS) !== 'move') return;
 
 	const last = layerTapRef.current.cycle;
-	const isAgain = !!last && last.shapes === shapes && last.hiddenLayers === hiddenLayers && last.drawingZoom === drawingZoom && last.drawingPan === drawingPan
+	const isAgain = !!last && last.shapes === shapes && last.hiddenLayers === hiddenLayers && last.locked3DLayers === locked3DLayers
+		&& last.isAnimationMode === isAnimationMode && last.drawingZoom === drawingZoom && last.drawingPan === drawingPan
 		&& state.isLayerSelected && last.pile[last.at] === state.currentLayerIndex
 		&& Math.hypot(press.x - last.x, press.y - last.y) <= handOf(press.pointerType).spot;
 	const pile = isAgain ? last.pile : layersUnder(state, rect, press);
@@ -186,7 +188,7 @@ function tapLayer(env: Env, press: LayerPress): void {
 		return;
 	}
 	const at = isAgain ? (last.at + 1) % pile.length : 0;
-	layerTapRef.current.cycle = { x: isAgain ? last.x : press.x, y: isAgain ? last.y : press.y, pile, at, shapes, hiddenLayers, drawingZoom, drawingPan };
+	layerTapRef.current.cycle = { x: isAgain ? last.x : press.x, y: isAgain ? last.y : press.y, pile, at, shapes, hiddenLayers, locked3DLayers, isAnimationMode, drawingZoom, drawingPan };
 	// A text still open on the canvas belongs to the layer it was begun on.
 	if (state.textSession.isActive) dispatch({ type: 'COMMIT_TEXT_SESSION' });
 	const action = choose(state, pile[at]);

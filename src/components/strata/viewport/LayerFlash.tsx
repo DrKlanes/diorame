@@ -4,10 +4,9 @@ import { useLayerFlash } from '../../../hooks/useLayerFlash';
 import type { AppState } from '../../../types/strataTypes';
 import { endLayerFlash } from '../../../utils/layerFlash';
 import { scenePlaneScale } from '../../../utils/scenePlane';
+import { GIZMO_BLUE } from '../canvas/drawGizmo';
 import { paintLayerInk } from '../canvas/layerInk';
 
-/** The blue of the Move box (canvas/drawGizmo.ts): the outline and the box say the same layer. */
-const BLUE = '#3b82f6';
 const OUTLINE = 2.5; // px
 const FILL = 0.35;
 
@@ -35,7 +34,7 @@ export function LayerFlash({ state }: { state: AppState }) {
 		const z = flash.layer * -BASE_DEPTH_STEP, k = drawingZoom * scenePlaneScale(state, z);
 		paintLayerInk(inkCtx, shapes.filter(s => s.zIndex === z), state, -(w / 2 + drawingPan.x) / k, -(h / 2 + drawingPan.y) / k, k);
 		inkCtx.globalCompositeOperation = 'source-in';
-		inkCtx.fillStyle = BLUE;
+		inkCtx.fillStyle = GIZMO_BLUE; // like the Move box: the outline and the box say the same layer
 		inkCtx.fillRect(0, 0, w, h);
 		for (let i = 0; i < 8; i++) ctx.drawImage(ink, Math.cos(i * Math.PI / 4) * OUTLINE, Math.sin(i * Math.PI / 4) * OUTLINE);
 		ctx.globalCompositeOperation = 'destination-out';
@@ -43,6 +42,9 @@ export function LayerFlash({ state }: { state: AppState }) {
 		ctx.globalCompositeOperation = 'source-over';
 		ctx.globalAlpha = FILL;
 		ctx.drawImage(ink, 0, 0);
+		// Given back at once: a few taps in a row would pile up canvases that iPadOS counts until it collects them.
+		ink.width = ink.height = 0;
+		return () => { canvas.width = canvas.height = 0; };
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- painted once, as the layer was when it lit
 	}, [flash, isLit]);
 

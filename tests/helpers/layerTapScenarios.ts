@@ -63,6 +63,7 @@ export const layerTapScenarios: HandlerScenario[] = [
 	...([['mouse', 2, 'tap'], ['mouse', 4, 'drag'], ['pen', 5, 'tap'], ['pen', 7, 'drag'], ['touch', 9, 'tap'], ['touch', 11, 'drag']] as const).map(([hand, px, what]) =>
 		move(`slop/${hand}/${px}px-is-a-${what}`, [p('down', ...ALL, byHand[hand]), tick(40), p('move', ALL[0] + px, ALL[1], byHand[hand]), p('up', ALL[0] + px, ALL[1], byHand[hand])])),
 	move('slop/touch/held-300ms/adjusts-by-4px', [p('down', ...ALL, FINGER), tick(340), p('move', ALL[0] + 4, ALL[1], FINGER), p('up', ALL[0] + 4, ALL[1], FINGER)]),
+	move('slop/touch/settled-5px-away-then-held/is-a-tap', [p('down', ...BACK, FINGER), tick(100), p('move', BACK[0] + 5, BACK[1], FINGER), tick(300), p('up', BACK[0] + 5, BACK[1], FINGER)]),
 
 	// Handles come before the drawing.
 	move('handle/corner/drag-scales', drag([[160, 140], [170, 150], [200, 180]])),
@@ -82,6 +83,7 @@ export const layerTapScenarios: HandlerScenario[] = [
 	move('all-layers/on-ink/chooses-nothing', tap(BACK), {}, [{ type: 'SET_MOVE_ALL_LAYERS', payload: true }]),
 	move('animation/only-the-frame-on-screen', tap(BACK), { isAnimationMode: true }),
 	move('animation/playing/chooses-nothing', tap(BACK), { isAnimationMode: true, isAnimationPlaying: true }),
+	move('animation/turned-on-between-two-taps/starts-at-the-top', [...tap(ALL), { dispatch: { type: 'TOGGLE_ANIMATION_MODE' } }, ...tap(ALL)]),
 
 	// Ctrl (Cmd) with any other tool: no point, no change of tool.
 	...(['brush', 'eraser', 'blob', 'text'] as const).map(tool => move(`ctrl/${tool}/chooses`, tap(BACK, { cmd: true }), { tool })),

@@ -6,7 +6,6 @@ import { clipboardReady, copyUnderWay } from '../utils/clipboardReady';
 import { importPieces } from '../utils/importLazy';
 import { shouldIgnoreGlobalKey } from '../utils/keyboardShortcuts';
 import { withPiece } from '../utils/lazyPiece';
-import { shortNotices } from '../utils/shortNotices';
 
 /**
  * Ctrl/Cmd+V in DRAW: what is in the clipboard, into the drawing (utils/pasteIn.ts). The `paste` event gives it without
@@ -41,7 +40,7 @@ export function usePasteButton(): () => void {
 		if (!clipboardReady(getState())) return;
 		const copying = copyUnderWay(), asked = copying ? Promise.resolve({ kind: 'nothing' } as const) : askForClipboard();
 		withPiece(importPieces, t, () => {
-			void asked.then(given => given && importPieces.now()!.pasteIn({ dispatch, getState, t: shortNotices(t) }, given, copying));
+			void asked.then(given => given && importPieces.now()!.pasteIn({ dispatch, getState, t }, given, copying));
 		});
 	}, [dispatch, getState, t]);
 }

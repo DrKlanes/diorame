@@ -157,7 +157,8 @@ Encargo de Moisés, 25 dic 2026, rama `capas-a-mano`. Sustituye a la propuesta d
 - **El mismo código que Ctrl+C y Ctrl+V.** Copiar lleva lo que abarca el marco: la capa elegida o, con «Todas las capas», el dibujo entero. Se apaga si no hay nada que copiar.
 - **Pegar con un botón pide permiso:** sin teclado, el navegador no da el contenido por las buenas. Chrome lo pregunta la primera vez y Safari enseña su burbuja «Pegar» [POR CONFIRMAR en el iPad]. La lectura empieza dentro del toque, como exige Safari. Si se niega o se cierra, no pasa nada y no sale aviso.
 - **Si la copia aún no ha terminado,** se pega esa copia sin preguntar.
-- **Avisos cortos, solo en los botones** (`utils/shortNotices.ts`): el título, sin nombres de programas. Los de los atajos siguen igual.
+- **Los mismos avisos que los atajos,** cortos desde la v3.41.1.
+- **En una tableta en vertical** la barra se aparta de la paleta, que tapaba Pegar (`DRAW_BAR_LEFT`).
 
 ### Comprobado
 

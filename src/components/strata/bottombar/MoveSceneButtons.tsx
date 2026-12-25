@@ -11,7 +11,7 @@ import { hasInkToCopy } from '../../../utils/layerInk';
 export function MoveSceneButtons({ dark }: { dark: boolean }) {
 	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
-	const copy = useCopyLayer(true), paste = usePasteButton();
+	const copy = useCopyLayer(), paste = usePasteButton();
 	const canCopy = useMemo(
 		() => hasInkToCopy(state),
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- with an eraser on the layer it paints it: only when what would be copied changes

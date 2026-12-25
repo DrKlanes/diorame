@@ -1,9 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { en } from '../src/i18n/dictionaries/en';
-import { es } from '../src/i18n/dictionaries/es';
 import { askForClipboard, isSvgText, whatIsPasted, type ClipboardGiven } from '../src/utils/clipboardRead';
-import { shortNotices } from '../src/utils/shortNotices';
 
 // What each app left in the clipboard, as measured with tools/clipboard-check on 24 Dec 2026 (docs/copiar-pegar.md).
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0h10v10z"/></svg>';
@@ -102,17 +99,5 @@ describe('askForClipboard', () => {
 		expect(await failing(new DOMException('no', 'AbortError'))).toBeNull();
 		expect(await failing(new TypeError('no'))).toBeNull();
 		expect(await failing(new DOMException('no', 'DataError'))).toEqual({ kind: 'nothing' });
-	});
-});
-
-describe('shortNotices', () => {
-	it.each([['en', en], ['es', es]] as const)('%s: short, and with no other app by its name', (_, words) => {
-		const t = shortNotices(key => words[key as keyof typeof words]);
-		for (const key of Object.keys(words).filter(k => /^toast\.(copy|paste|svg|image)\.(?!lost\.)/.test(k))) {
-			expect(t(key), key).not.toMatch(/Figma|Illustrator|Photoshop|Affinity/);
-			expect(t(key).length, key).toBeLessThan(60);
-		}
-		expect(t('toast.copy.doneTitle')).toBe(words['toast.copy.doneTitle']);
-		expect(t('toast.copy.doneDesc')).toBe('');
 	});
 });
