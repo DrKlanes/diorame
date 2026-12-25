@@ -3,8 +3,13 @@ import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 import { DRAW_FOCAL_LENGTH } from '../constants/renderConstants';
 import { addLayer, withActiveShown } from './layerNav';
 import { pushHistory, createSnapshot } from './history';
-import type { AppState } from '../types/strataTypes';
+import { keepNodes } from '../utils/originalNodes';
+import type { Curve } from '../utils/svgRead/pathData';
+import type { AppState, Shape } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
+
+/** A shape on its way in, with the curves it had in its file. */
+export type NewShape = Shape & { curves?: readonly Curve[] };
 
 const cents = (v: number) => Math.round(v * 100) / 100;
 
@@ -35,7 +40,11 @@ export function addShapeLayers(state: AppState, action: Extract<Action, { type: 
 		// come in that much larger, so the drawing is seen as it was in its file.
 		const k = 1 + (land.top - next.currentLayerIndex) * stepSeen(state) / DRAW_FOCAL_LENGTH;
 		const zIndex = next.currentLayerIndex * -BASE_DEPTH_STEP || 0;
-		next = { ...next, shapes: [...next.shapes, ...shapes.map(s => ({ ...s, zIndex, t, points: s.points.map(p => ({ x: cents(p.x * k), y: cents(p.y * k) })) }))] };
+		next = { ...next, shapes: [...next.shapes, ...shapes.map(({ curves, ...s }) => {
+			const points = s.points.map(p => ({ x: cents(p.x * k), y: cents(p.y * k) }));
+			const nodes = curves && keepNodes(curves, k, points);
+			return { ...s, zIndex, t, points, ...(nodes ? { nodes } : {}) };
+		})] };
 	});
 	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot(next));
 	return { ...next, history, historyIndex: index, isLayerSelected: true, isDirty: true };

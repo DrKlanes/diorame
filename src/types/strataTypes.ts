@@ -27,9 +27,13 @@ export interface Shape {
   inkMirrored?: boolean; // The stroke was flipped an odd number of times since its seed was set: its noise is drawn mirrored, so a re-style after a flip keeps the pattern. Absent = not mirrored
   eraserPolygon?: Point[]; // Expanded polygon for SVG mask export
   group?: string[]; // Isolated group chain, outermost first (merged layers); absent = top level
+  nodes?: ShapeNodes; // an imported vector: the path it had in its file, which copying and exporting to SVG write while the shape is still that one (utils/originalNodes.ts). Never painted from, never edited. Older apps ignore it
   image?: ShapeImage; // type 'image': which picture (AppState.images) and its colours; points = its 4 corners TL, TR, BR, BL
   t?: number; // Creation time (Date.now() ms), stamped by the reducer: WHEN the timelapse shows it, never paint order; absent = older file
 }
+
+// `d`: absolute M, L, C and Z, where the shape came in. `at`: three of its points then, [index, x, y] each. `sum`: of all its points then, and of `d`.
+export type ShapeNodes = { d: string; at: number[]; sum: number };
 
 // An imported picture. The shape holds the corners and the colours (Super Riso reads its inks from shapes);
 // the pixels live once in AppState.images, outside the history, so an undo step never copies them.

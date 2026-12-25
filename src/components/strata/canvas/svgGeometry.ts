@@ -3,6 +3,7 @@
 // paper.js is loaded lazily — only an SVG export pays for it.
 import type paper from 'paper/dist/paper-core';
 import { fluidDot } from '../../../utils/brushTap';
+import { nodesPath } from '../../../utils/originalNodes';
 import type { Point, Shape } from '../../../types/strataTypes';
 import { outlinePathData } from './holePaths';
 import { textOutline, textAsRuns, runBounds, type TextEngine, type TextRun } from './svgText';
@@ -199,7 +200,7 @@ const nesting = (P: Paper, a: paper.PathItem, b: paper.PathItem): 'disjoint' | '
 	return null;
 };
 
-type Work = { item?: paper.PathItem; runs?: TextRun[]; runBox?: paper.Rectangle; color: string; maskErasers: string[]; clipD?: string; inside?: boolean; cut?: boolean; glyphs?: string[] };
+type Work = { item?: paper.PathItem; runs?: TextRun[]; runBox?: paper.Rectangle; color: string; maskErasers: string[]; clipD?: string; inside?: boolean; cut?: boolean; glyphs?: string[]; whole?: Shape };
 
 // Glyphs are often drawn with OVERLAPPING contours (Inter's and Cinzel's B and D): fine to fill
 // as-is, but paper.js mis-resolves those curve crossings in a boolean op (counters filled, stems
@@ -344,7 +345,7 @@ const resolveRun = async (
 				if (clipped && !clipped.isEmpty()) pieces.push({ item: clipped, color: s.color, maskErasers: [], inside: true, cut: !whole });
 			}
 		} else {
-			const piece: Work = { item: shape, color: s.color, maskErasers: [], glyphs: textGlyphs };
+			const piece: Work = { item: shape, color: s.color, maskErasers: [], glyphs: textGlyphs, whole: s };
 			if (s.isDrawBehind) pieces.unshift(piece);
 			else pieces.push(piece);
 		}
@@ -387,8 +388,10 @@ export const buildLayerGeometry = async (
 			out.push({ runs: scale === 1 ? p.runs : p.runs.map(r => ({ ...r, x: r.x * scale, y: r.y * scale, fontSize: r.fontSize * scale })), color: p.color, maskErasers });
 			continue;
 		}
+		// Nothing has touched it since it was imported: as it was in its file, with its nodes.
+		const nodes = p.whole && !p.cut && !maskErasers.length ? nodesPath(p.whole, scale, ox, oy) : null;
 		const item = p.cut ? dropCrumbs(P, p.item!) : p.item!;
-		if (item) out.push({ d: enlarge(item), color: p.color, maskErasers, clipD: p.clipD && enlargeD(p.clipD) });
+		if (item) out.push({ d: nodes ?? enlarge(item), color: p.color, maskErasers, clipD: p.clipD && enlargeD(p.clipD) });
 	}
 	P.project.clear();
 	return { pieces: out, failures: count.failures, fallbackChars: count.fallbackChars };

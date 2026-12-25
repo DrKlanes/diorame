@@ -809,6 +809,14 @@ por glifo y cada glifo se aplana (tolerancia 0,1), porque muchas fuentes dibujan
 letras como B o D con contornos solapados que paper.js no resuelve bien en curva. El
 texto que no toca nada conserva sus curvas.
 
+### Una goma en línea recta perfecta puede estropear al exportar la forma con hueco que cruza
+
+[VERIFICADO en la v3.45.0 y en la rama `nodos-originales`, 25 dic 2026; ya pasaba.] La goma borra el lazo que se dibuja. Una pasada
+exactamente recta no encierra nada y en el lienzo no borra, pero al exportar a SVG se resta igualmente ese lazo de área cero, y
+paper.js puede devolver solo una parte de la forma: una O perdió su contorno exterior y salió como el disco de su hueco, sin aviso.
+Solo se ha visto con el ratón movido por un programa en línea recta exacta; con medio punto de curvatura, 15 de 15 casos salen bien.
+Salida probable: no restar una goma que no encierra área. Va aparte porque toca la resta de gomas.
+
 ### El texto se medía con copias divergentes del layout (gizmo, CINEMA, export)
 
 **Estado:** resuelto. El gizmo se arregló en v3.17.53, el picking de CINEMA en v3.17.54

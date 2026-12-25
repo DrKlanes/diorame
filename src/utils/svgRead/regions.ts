@@ -8,7 +8,7 @@ export type Piece = Poly[];
 export type Box = [number, number, number, number];
 
 /** Clipper works on whole numbers: thousandths of a unit of the drawing. */
-const GRID = 1000;
+export const GRID = 1000;
 
 const toPath = (p: Poly): Path64 => {
 	const out: Path64 = [];
