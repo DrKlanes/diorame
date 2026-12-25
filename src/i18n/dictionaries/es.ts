@@ -1212,7 +1212,7 @@ export const es: Dictionary = {
 	'shortcuts.label.panCanvas': 'Desplazar lienzo',
 	'shortcuts.label.centerCanvas': 'Centrar lienzo',
 	// Key names as the keyboard prints them (localizeShortcut)
-	'shortcuts.label.perfectShape': 'Forma perfecta al mantener',
+	'shortcuts.label.perfectShape': 'Forma perfecta (o un toque con un dedo al soltar)',
 	'shortcuts.label.cancelShape': 'Cancelar la forma',
 	'shortcuts.label.formatMirror': 'Formato: invertir desde centro o esquina',
 	'shortcuts.key.shift': 'Mayús',

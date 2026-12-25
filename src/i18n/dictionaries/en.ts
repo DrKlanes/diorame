@@ -1250,7 +1250,7 @@ export const en: Dictionary = {
 	'shortcuts.label.panCanvas': 'Pan canvas',
 	'shortcuts.label.centerCanvas': 'Center canvas',
 	// Key names as the keyboard prints them (localizeShortcut)
-	'shortcuts.label.perfectShape': 'Perfect shape on hold',
+	'shortcuts.label.perfectShape': 'Perfect shape (or a one-finger tap on release)',
 	'shortcuts.label.cancelShape': 'Cancel the shape',
 	'shortcuts.label.formatMirror': 'Format: swap centre or corner',
 	'shortcuts.key.shift': 'Shift',
