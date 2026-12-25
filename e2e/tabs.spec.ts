@@ -72,6 +72,25 @@ test('two tabs closed with unsaved work: both drawings come back, the latest fir
 	expect(await recovered(again)).toBe(1);
 });
 
+test('a page too busy to start on time: the drawing of the closed tab is offered all the same', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	const back = await app.tab();
+	await page.close();
+	await back.page.addInitScript(() => {
+		const request = navigator.locks.request.bind(navigator.locks) as (...args: unknown[]) => Promise<unknown>;
+		let asks = 0;
+		navigator.locks.request = ((name: string, options: LockOptions, callback: unknown) => {
+			const asked = request(name, options, callback);
+			// Longer than PATIENCE_MS, with the answer waiting to be heard.
+			if (!asks++) for (const until = performance.now() + 1300; performance.now() < until;);
+			return asked;
+		}) as typeof navigator.locks.request;
+	});
+	await back.open();
+	expect(await recovered(back)).toBe(1);
+});
+
 test('opened again while the closed tab is still on its way out: its drawing is the one offered', async ({ app, page }) => {
 	await app.startDrawing();
 	await strokes(app, 1);
@@ -102,11 +121,10 @@ test('a copy passed over is not written over: it is offered on the next visit', 
 	await page.close();
 	await back.page.addInitScript(() => {
 		const request = navigator.locks.request.bind(navigator.locks) as (...args: unknown[]) => Promise<unknown>;
-		let asked = false;
+		let busy: unknown;
 		navigator.locks.request = ((...args: unknown[]) => {
-			if (asked) return request(...args);
-			asked = true;
-			return Promise.reject(new DOMException('busy', 'AbortError'));
+			busy ??= args[0];
+			return args[0] === busy ? Promise.reject(new DOMException('busy', 'AbortError')) : request(...args);
 		}) as typeof navigator.locks.request;
 	});
 	await back.startDrawing();
