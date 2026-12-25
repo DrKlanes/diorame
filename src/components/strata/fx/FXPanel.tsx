@@ -156,7 +156,8 @@ export function FXPanel() {
 	const isStandalone = useIsStandalone();
 	const isCameraBarCompact = useIsCameraBarCompact();
 	// Only on an upright tablet does the panel reach under the row of the animation controls.
-	const underAnimationRow = useIsAnimationBarStacked() && useIsCameraBarNarrow();
+	const isBarStacked = useIsAnimationBarStacked(), isCameraBarNarrow = useIsCameraBarNarrow();
+	const underAnimationRow = isBarStacked && isCameraBarNarrow;
 	const superRisoSessionOff = useSuperRisoSessionOff();
 
 	if (state.mode !== 'cinematic') return null;
