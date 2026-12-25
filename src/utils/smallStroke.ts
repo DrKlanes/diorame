@@ -1,6 +1,7 @@
 import type { BrushMode, Point, Shape } from '../types/strataTypes';
 import { isTap } from './brushTap';
-import { generateStrokeForMode, generateTaperedStroke } from './strokeGenerators';
+import { cleanInkStroke } from './cleanInk';
+import { generateStrokeForMode } from './strokeGenerators';
 
 type P = { x: number; y: number };
 
@@ -66,19 +67,9 @@ export function smallStroke(spine: readonly P[], thickness: number): P[] {
 
 /** The outline of a brush stroke, drawn now or made again. `was`: the stroke as it is, when its layer takes another thickness or mode. */
 export function brushOutline(mode: BrushMode, spine: Point[], thickness: number, was?: Shape, inkSeed?: number): P[] {
+	if (mode === 'cleanInk') return cleanInkStroke(spine, thickness, inkSeed, was?.inkMirrored);
 	const isOld = was?.brushMode === 'tapered' && was.points.length % 2 === 0 && isSmallStroke(spine, was.brushThickness ?? thickness);
 	return mode === 'tapered' && !isOld && isSmallStroke(spine, thickness)
 		? smallStroke(spine, thickness)
 		: generateStrokeForMode(mode, spine, thickness, inkSeed, was?.inkMirrored);
-}
-
-/**
- * What a stroke of Fluido shows under the pen while it is short: the outline it would leave, and how much of the round-ended line
- * of the longer ones, from none to all when it is twice as long as wide. Null from there on: the line alone.
- */
-export function fluidWhileShort(spine: Point[], thickness: number): { outline: P[]; line: number } | null {
-	if (spine.length < 2) return null;
-	if (isSmallStroke(spine, thickness)) return { outline: smallStroke(spine, thickness), line: 0 };
-	const line = lengthOf(spine) / thickness - 1;
-	return line < 1 ? { outline: generateTaperedStroke(spine, thickness), line } : null;
 }

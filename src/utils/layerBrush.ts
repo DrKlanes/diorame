@@ -5,6 +5,10 @@ import { inkSeedFor } from './strokeGenerators';
 
 export type LayerBrush = { thickness: number; mode: BrushMode };
 
+/** The line mode of a stroke, and what a stroke of each mode carries: «Tinta limpia» goes as an Ink with a mark. */
+export const modeOf = (s: Pick<Shape, 'brushMode' | 'inkClean'>): BrushMode | undefined => (s.brushMode === 'ink' && s.inkClean ? 'cleanInk' : s.brushMode);
+export const modeFields = (mode: BrushMode): Pick<Shape, 'brushMode' | 'inkClean'> => (mode === 'cleanInk' ? { brushMode: 'ink', inkClean: true } : { brushMode: mode });
+
 const DOT_SPAN = 0.15;
 
 const isRegenerable = (s: Shape) => !!s.originalPoints && s.originalPoints.length > 0;
@@ -43,11 +47,11 @@ export function resolveLayerBrush(shapes: readonly Shape[], layerIndex: number, 
 	let last: Shape | undefined;
 	for (const s of shapes) {
 		if (s.zIndex !== z || !isRegenerable(s) || s.brushThickness === undefined) continue;
-		if (entry && s.brushThickness === entry.thickness && (s.brushMode ?? entry.mode) === entry.mode) return entry;
+		if (entry && s.brushThickness === entry.thickness && (modeOf(s) ?? entry.mode) === entry.mode) return entry;
 		last = s;
 	}
 	if (!last) return entry;
-	return { thickness: last.brushThickness as number, mode: last.brushMode ?? entry?.mode ?? 'tapered' };
+	return { thickness: last.brushThickness as number, mode: modeOf(last) ?? entry?.mode ?? 'tapered' };
 }
 
 /**

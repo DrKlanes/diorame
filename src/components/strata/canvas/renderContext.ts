@@ -102,6 +102,8 @@ export type RenderContext = {
 	state: AppState;
 	isDrawing: boolean;
 	currentPoints: Point[];
+	/** While currentPoints show a recognized shape (QuickShape): what the hand drew before it. */
+	quickShapeHand?: Point[] | null;
 	shapesByZ: Map<number, Shape[]>;
 	waypoints: Waypoint[];
 	sortedZs: number[];

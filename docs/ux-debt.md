@@ -9,6 +9,16 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Suavizado del Pincel y costura de Blob (v3.46.0, 25 dic 2026): lo que queda
+
+- **Falta probar en el iPad, ya en la app:** un trazo largo con un dibujo cargado, y el tacto de las fuerzas de tableta. En la página de
+  prueba, el trazo largo que se atascaba le va fluido a Moisés (25 dic 2026). Ya decididas: la fuerza por equipo y modo
+  (`SMOOTHING`, `constants/brushSmoothing.ts`) y «Tinta limpia», que se queda como cuarto modo con ese nombre.
+- **Un trazo largo con simetría en una capa con degradado se sigue pintando entero** en cada fotograma: puede atascarse como antes.
+- **El borrador con Suavizado tiene el mismo pico que tenía Blob en la costura.** La causa es la misma: `commitStroke.ts` lo suaviza como
+  línea abierta. No se ha tocado porque la lógica del borrador está protegida; `smoothOutline` serviría tal cual.
+- **Blob con Suavizado sigue cambiando al soltar:** mientras se dibuja se ve la mano sin suavizar. Es lo de siempre.
+
 ## El núcleo del lienzo (25 dic 2026): lo que queda
 
 Informe: `docs/nucleo.md`. Las dos primeras las aparta Moisés para un encargo propio (25 dic 2026).

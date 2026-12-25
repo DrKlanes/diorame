@@ -4,6 +4,7 @@
 // decided exception).
 import { playSound } from '../utils/soundManager';
 import { writeQuickShapeEnabled, writeQuickShapePerfect } from '../constants/quickShape';
+import { writeBrushSmoothing } from '../constants/brushSmoothing';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -83,6 +84,13 @@ export function toggleBlobSmoothing(state: AppState): AppState {
 		blobSmoothing: !state.blobSmoothing,
 		isOrganicMode: state.blobSmoothing ? state.isOrganicMode : false
 	};
+}
+
+// «Suavizado» of the Pincel: the switch of the line mode in use, and only that one (constants/brushSmoothing.ts).
+export function toggleBrushSmoothing(state: AppState): AppState {
+	const on = !state.brushSmoothing[state.brushMode];
+	writeBrushSmoothing(state.brushMode, on);
+	return { ...state, brushSmoothing: { ...state.brushSmoothing, [state.brushMode]: on } };
 }
 
 // «Formas al mantener»: a preference of this browser, like the grid — persisted in localStorage, never in the

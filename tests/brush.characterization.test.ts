@@ -9,10 +9,10 @@ import {
 	MODES, base, blob, byId, eraser, maxDiff, richState, run, setThickness, spanX, spanY, straight, stroke, wavy,
 	type Action, type P,
 } from './helpers/fixtures';
-import type { AppState, BrushMode } from '../src/types/strataTypes';
+import type { AppState, Shape } from '../src/types/strataTypes';
 
 const EPS = 1e-9;
-const one = (mode: BrushMode, spine: P[] = straight(0), t = 20): AppState =>
+const one = (mode: NonNullable<Shape['brushMode']>, spine: P[] = straight(0), t = 20): AppState =>
 	run(base(mode, t), { type: 'ADD_SHAPE', payload: stroke('a', mode, spine, t) });
 /** Not one shape was regenerated: every element is the very same object (the array itself may be a new one). */
 const expectSameShapes = (after: AppState, before: AppState) => {

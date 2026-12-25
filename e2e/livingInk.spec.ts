@@ -3,13 +3,13 @@ import { test, expect, type App } from './app';
 const ROW = 'Tinta viva';
 const NO_INK = 'Este dibujo no tiene trazos de Tinta. Se hacen con el Pincel en modo Tinta.';
 
-/** The Brush, in the mode asked for: its mode button goes round its three modes, so press it until it says so. */
+/** The Brush, in the mode asked for: its mode button goes round its four modes, so press it until it says so. */
 async function lineMode(app: App, mode: string) {
 	await app.button('Pincel').click();
 	// The bar keeps two of them (its wide and its narrow layout): the one on screen.
 	const button = app.page.getByRole('button', { name: /^Modo de trazo/ }).filter({ visible: true }).first();
-	for (let i = 0; i < 3 && !(await button.getAttribute('title'))?.includes(mode); i++) await button.click();
-	await expect(button).toHaveAttribute('title', new RegExp(mode));
+	for (let i = 0; i < 3 && !(await button.getAttribute('title'))?.includes(`: ${mode} (`); i++) await button.click();
+	await expect(button).toHaveAttribute('title', new RegExp(`: ${mode} \\(`));
 }
 
 /** Whether the canvas is the same picture a moment later. */

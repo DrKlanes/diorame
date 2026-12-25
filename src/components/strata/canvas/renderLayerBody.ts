@@ -12,6 +12,7 @@ import { moveTransformPreview } from './moveTransformPreview';
 import { inkFrameOf, livingInkPoints } from './livingInkFrame';
 import { sceneProjection } from './scenePreview';
 import { renderLiveStroke } from './renderLiveStroke';
+import { paintLiveBrush } from './growingStroke';
 import { composeLayer, composeLayerStart, composeLayerEnd, composeOptions } from './composeLayer';
 import type { PixelArtBatch } from './pixelArtBatch';
 import type { LayerBase } from './drawLayerCache';
@@ -319,7 +320,10 @@ export function renderLayer(
 
 	// Draw Current Stroke
 	// Override: skipLiveStroke=true (animation playback) skips this entirely
-	if (!rc.skipLiveStroke && isDrawing && currentPoints.length > 0 && z === activeZ) {
+	const live = !rc.skipLiveStroke && isDrawing && z === activeZ ? paintLiveBrush(layerCtx, currentPoints, currentState, z, rc.quickShapeHand, project, pathParams) : null;
+	if (live !== null) {
+		if (live) hasContent = true;
+	} else if (!rc.skipLiveStroke && isDrawing && currentPoints.length > 0 && z === activeZ) {
 		const liveStrokeHadContent = renderLiveStroke(
 			layerCtx,
 			currentPoints,
@@ -328,8 +332,6 @@ export function renderLayer(
 				tool: currentState.tool,
 				palette: currentState.palette,
 				currentColorIndex: currentState.currentColorIndex,
-				currentBrushThickness: currentState.currentBrushThickness,
-				brushMode: currentState.brushMode,
 				isDrawBehind: currentState.isDrawBehind,
 				isDrawInside: currentState.isDrawInside,
 				isSymmetryEnabled: currentState.isSymmetryEnabled,

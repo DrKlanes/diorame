@@ -20,7 +20,7 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generateInkStroke, generateStrokeForMode, generateTaperedStroke, generateUniformStroke } from '../src/utils/strokeGenerators';
 import { SPINES, MODES, THICKNESSES, fastArc, slowLine, type P } from './helpers/fixtures';
-import type { BrushMode } from '../src/types/strataTypes';
+import type { Shape } from '../src/types/strataTypes';
 
 const TOLERANCE = 1e-9;
 const GOLDEN = join(__dirname, 'fixtures', 'strokes.golden.json');
@@ -28,7 +28,7 @@ const FROZEN = join(__dirname, 'fixtures', 'ink-slow-pre-3.26.4.json');
 
 const flat = (pts: readonly P[]): number[] => pts.flatMap(p => [p.x, p.y]);
 const CASES = Object.keys(SPINES).flatMap(spine => MODES.flatMap(mode => THICKNESSES.map(t => [`${mode}/${spine}/${t}`, mode, spine as keyof typeof SPINES, t] as const)));
-const generate = (mode: BrushMode, spine: keyof typeof SPINES, t: number) => flat(generateStrokeForMode(mode, SPINES[spine](), t));
+const generate = (mode: NonNullable<Shape['brushMode']>, spine: keyof typeof SPINES, t: number) => flat(generateStrokeForMode(mode, SPINES[spine](), t));
 
 if (process.env.DIORAME_WRITE_GOLDEN === '1') {
 	writeFileSync(GOLDEN, JSON.stringify(Object.fromEntries(CASES.map(([key, mode, spine, t]) => [key, generate(mode, spine, t)]))));

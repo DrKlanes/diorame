@@ -141,6 +141,8 @@ export const ICONS: Record<string, string> = {
 		`<path d="M4 12 Q8 11.7 12 12 Q16 12.3 20 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
 	'line-ink':
 		`<path d="M4 13 Q7 11 11 12 Q15 13 19 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="7" cy="13.5" r="1" fill="currentColor"/><circle cx="14" cy="11.5" r="0.8" fill="currentColor"/><circle cx="18" cy="12" r="0.6" fill="currentColor"/>`,
+	'line-ink-clean':
+		`<path d="M3.2 14.2 C6 9.6 9.6 9 12.4 11 C15 12.8 17.6 12.4 20.2 9.4 C20.9 8.6 21.9 9.5 21.3 10.4 C18.4 15 14.4 16 11.2 13.9 C8.8 12.3 6.8 12.8 4.6 15.4 C3.8 16.3 2.6 15.2 3.2 14.2 Z" fill="currentColor" stroke="none"/>`,
 
 	// ─── Drawing Tools ───────────────────────────────────────────────────
 	'brush':
@@ -428,7 +430,7 @@ export const ICON_SECTIONS: Record<string, string[]> = {
 	'FX':                  ['fx-grain', 'fx-vignette', 'fx-chroma', 'fx-fog', 'fx-glow', 'fx-riso', 'fx-super-riso', 'fx-distortion', 'fx-wiggle', 'fx-living-ink', 'fx-grunge', 'fx-particles', 'fx-dof', 'fx-pixel'],
 	'Camera Presets':      ['cam-flat', 'cam-forward', 'cam-spiral', 'cam-yoyo', 'cam-pulse', 'cam-twist', 'cam-arc', 'cam-crane', 'cam-truck', 'cam-orbit', 'cam-zoom', 'cam-storytelling'],
 	'Camera Controls':     ['ctrl-speed', 'ctrl-handshake', 'ctrl-handshake-off', 'ctrl-focal', 'ctrl-distance', 'ctrl-spacing', 'ctrl-dof-free', 'ctrl-dof-lock'],
-	'Drawing Tools':       ['brush', 'eraser', 'blob', 'text', 'move', 'symmetry', 'smooth', 'organic', 'draw-behind', 'draw-inside', 'rotate', 'pen', 'line-tapered', 'line-uniform', 'line-ink'],
+	'Drawing Tools':       ['brush', 'eraser', 'blob', 'text', 'move', 'symmetry', 'smooth', 'organic', 'draw-behind', 'draw-inside', 'rotate', 'pen', 'line-tapered', 'line-uniform', 'line-ink', 'line-ink-clean'],
 	'File Operations':     ['new', 'open', 'save', 'export', 'undo', 'redo'],
 	'Layer Panel':         ['eye', 'eye-off', 'layers', 'duplicate', 'copy', 'paste', 'merge-down', 'trash', 'arrow-up', 'arrow-down', 'opacity', 'plus-layer', 'drag', 'blend-normal', 'layer-image', 'image-wand', 'espacio'],
 	'Custom Additions':    ['align-left', 'align-center', 'align-right', 'lock', 'unlock', 'pin', 'pin-off', 'flip-horizontal', 'maximize', 'minimize', 'cloud-fog', 'globe', 'scan-line', 'zoom-in', 'target', 'loader', 'monitor', 'tablet', 'phone', 'qr-code', 'phone-wide', 'tablet-wide', 'sparkles', 'guide', 'format-frame', 'info', 'check', 'x', 'plus', 'hand', 'move-vertical', 'move-horizontal', 'aperture', 'wand', 'tornado', 'image', 'table', 'table-shadow'],

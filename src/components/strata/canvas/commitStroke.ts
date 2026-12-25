@@ -4,17 +4,26 @@
 // Pinned by tests/commitStroke.test.ts.
 import { generateStrokeForMode } from '../../../utils/strokeGenerators';
 import { brushOutline } from '../../../utils/smallStroke';
+import { smoothOutline } from '../../../utils/closedSmoothing';
+import { modeFields } from '../../../utils/layerBrush';
+import { brushSmoothingFor, pxPerWorldOf, smoothSpine, strokeSeed, type BrushSmoothing } from '../../../utils/strokeSmoothing';
 import type { AppState, Point, Shape } from '../../../types/strataTypes';
 
-export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>;
+export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>
+	& Partial<Pick<AppState, 'brushSmoothing' | 'camera'>>;
 
-/** `shapeMirrored` only with symmetry on: the caller dispatches ADD_SHAPES for the pair, ADD_SHAPE otherwise. */
-export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, newZ: number): { shapeOriginal: Shape; shapeMirrored?: Shape } => {
+/**
+ * `shapeMirrored` only with symmetry on: the caller dispatches ADD_SHAPES for the pair, ADD_SHAPE otherwise.
+ * `smoothing`: how the line of the Pincel is made, as the state says unless the points are a recognized shape.
+ */
+export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, newZ: number, smoothing: BrushSmoothing | null = brushSmoothingFor(state, newZ)): { shapeOriginal: Shape; shapeMirrored?: Shape } => {
 		// Ensure visibility for small shapes (dots/lines) since fill() requires area
 	let finalPoints = [...points];
 	const isBrushTool = state.tool === 'brush';
 
-	if ((state.tool === 'blob' || state.tool === 'eraser') && state.blobSmoothing && finalPoints.length >= 4) {
+	if (state.tool === 'blob' && state.blobSmoothing && finalPoints.length >= 4) {
+		finalPoints = smoothOutline(finalPoints, pxPerWorldOf(state, newZ));
+	} else if (state.tool === 'eraser' && state.blobSmoothing && finalPoints.length >= 4) {
 		const decimate = (pts: Point[], n: number): Point[] => {
 			if (pts.length <= 4) return pts;
 			const result: Point[] = [pts[0]];
@@ -46,15 +55,17 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 	}
 
 	let originalPoints: Point[] = [];
+	const seed = isBrushTool ? strokeSeed(points, state.brushMode, smoothing) : null;
 
 	if (isBrushTool) {
+		finalPoints = [...smoothSpine(points, state.brushMode, state.currentBrushThickness, smoothing)];
 		if (finalPoints.length === 1) {
 			const p = finalPoints[0];
 			finalPoints.push({ ...p, x: p.x + 0.1, y: p.y + 0.1 });
 		}
 		originalPoints = [...finalPoints];
 		const thicknessVal = state.currentBrushThickness;
-		finalPoints = brushOutline(state.brushMode, finalPoints, thicknessVal);
+		finalPoints = brushOutline(state.brushMode, finalPoints, thicknessVal, undefined, seed?.inkSeed);
 	} else if (finalPoints.length < 3) {
 		const offset = 1.5 / (state.drawingZoom || 1);
 		const last = finalPoints[finalPoints.length - 1];
@@ -79,8 +90,9 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		isDrawBehind: state.isDrawBehind,
 		originalPoints: isBrushTool ? originalPoints : undefined,
 		brushThickness: (isBrushTool || isEraserTool) ? state.currentBrushThickness : undefined,
-		brushMode: isBrushTool ? state.brushMode : undefined,
+		...(isBrushTool ? modeFields(state.brushMode) : { brushMode: undefined }),
 		eraserPolygon: isEraserTool ? eraserPolygon : undefined,
+		...seed,
 	};
 	const shapeOriginal: Shape = {
 		id: crypto.randomUUID(),
@@ -95,12 +107,14 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		if (isBrushTool) {
 			const mirroredOriginals = originalPoints.map(p => ({ ...p, x: -p.x }));
 			const thicknessVal = state.currentBrushThickness;
-			const mirroredFinals = brushOutline(state.brushMode, mirroredOriginals, thicknessVal);
+			const mirroredSeed = strokeSeed(points, state.brushMode, smoothing, true);
+			const mirroredFinals = brushOutline(state.brushMode, mirroredOriginals, thicknessVal, undefined, mirroredSeed?.inkSeed);
 			shapeMirrored = {
 				id: crypto.randomUUID(),
 				points: mirroredFinals,
 				...shapeProps,
-				originalPoints: mirroredOriginals
+				originalPoints: mirroredOriginals,
+				...mirroredSeed,
 		};
 		} else {
 			shapeMirrored = {

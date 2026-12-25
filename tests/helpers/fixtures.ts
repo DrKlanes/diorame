@@ -32,11 +32,12 @@ export const straight = (y = 0, x0 = 0): P[] => Array.from({ length: 61 }, (_, i
 export const wavy = (dx = 0, dy = 0): P[] => Array.from({ length: 61 }, (_, i) => ({ x: i * 5 + 3.3 + dx, y: 40 * Math.sin(i / 9) + 7.7 + dy }));
 
 export const SPINES = { slowLine, fastArc, zigzag, tap, repeated, single } as const;
-export const MODES: readonly BrushMode[] = ['tapered', 'uniform', 'ink'];
+/** The modes a stroke is painted in. «Tinta limpia» has its own tests (cleanInk.test.ts). */
+export const MODES: readonly NonNullable<Shape['brushMode']>[] = ['tapered', 'uniform', 'ink'];
 export const THICKNESSES: readonly number[] = [1, 20, 70];
 
 // ── Shapes ──────────────────────────────────────────────────────────────────────────────────────
-export const stroke = (id: string, mode: BrushMode, spine: P[], thickness: number, layer = 0, extra: Partial<Shape> = {}): Shape => ({
+export const stroke = (id: string, mode: NonNullable<Shape['brushMode']>, spine: P[], thickness: number, layer = 0, extra: Partial<Shape> = {}): Shape => ({
 	id, color: initialState.palette[2], zIndex: zOf(layer),
 	points: generateStrokeForMode(mode, spine, thickness), originalPoints: spine,
 	brushThickness: thickness, brushMode: mode,
