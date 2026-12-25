@@ -6,14 +6,10 @@ import { dataUrlToBlob } from './dataUrl';
 // never upscaled: only a larger one is brought down to THUMB_MAX.
 
 export const THUMB_MAX = 400;
-// Largest .dior the app opens (and the gallery reads): ten imported pictures can
-// pass 50 MB on their own (a photo is ~5 MB as base64 PNG). The file is read and parsed off the main thread.
-export const GALLERY_MAX_BYTES = 150 * 1024 * 1024;
 
 export type ThumbOutcome =
 	| { kind: 'thumb'; thumb: Blob; shapes: number; projectId: string | null }
 	| { kind: 'noThumb'; shapes: number; projectId: string | null }
-	| { kind: 'big' }
 	| { kind: 'read' };
 
 async function encode(canvas: OffscreenCanvas): Promise<Blob> {
@@ -40,7 +36,6 @@ async function fit(blob: Blob): Promise<Blob> {
 }
 
 export async function readDiorThumb(file: File): Promise<ThumbOutcome> {
-	if (file.size > GALLERY_MAX_BYTES) return { kind: 'big' };
 	let json: { shapes?: unknown; meta?: { thumbnail?: unknown; projectId?: unknown } };
 	try {
 		json = JSON.parse(await file.text());

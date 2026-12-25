@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
-import { AUTOSAVE_KEY } from '../../../utils/pendingWork';
 import { renderStats, IDLE_SKIP_ENABLED } from '../canvas/idleGuard';
 
 /**
@@ -26,7 +25,7 @@ function wrapPut(shapeCount: () => number) {
 	IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
 		const t0 = performance.now();
 		const req = put.call(this, value, key);
-		if (key === AUTOSAVE_KEY) {
+		if ((value as { imageIds?: unknown } | null)?.imageIds) {
 			const ms = performance.now() - t0;
 			autosave.last = ms; autosave.max = Math.max(autosave.max, ms); autosave.count++;
 			console.log(`[perf] autosave clone ${ms.toFixed(1)} ms (${shapeCount()} shapes)`);

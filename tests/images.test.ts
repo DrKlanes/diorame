@@ -40,6 +40,19 @@ describe('imagen importada · reducer', () => {
 		expect(run(undone, { type: 'REDO' }).shapes.map(x => x.id)).toEqual(['a', 'b', 'p']);
 	});
 
+	it('en una capa vacía que estaba oculta, la capa se muestra: una imagen y las de un PSD', () => {
+		const hidden = run(base(), { type: 'ADD_SHAPE', payload: stroke('a', 'tapered', straight(0), 10) }, { type: 'ADD_LAYER' }, { type: 'TOGGLE_LAYER_VISIBILITY', payload: 1 });
+		expect(hidden.hiddenLayers).toEqual([1]);
+		const many: Action = { type: 'ADD_IMAGES', payload: { items: ['p', 'q'].map(id => ({ asset: PICTURE, shape: picture(id, 'img-' + id) })) } };
+		for (const came of [add('p', 'img-p'), many]) {
+			const s = run(hidden, came);
+			expect([s.shapes.find(x => x.id === 'p')!.zIndex, s.hiddenLayers]).toEqual([zOf(1), []]);
+		}
+		// With ink on it, it is not where they go: it stays as it was.
+		const busy = run(hidden, { type: 'ADD_SHAPE', payload: stroke('b', 'tapered', straight(5), 10, 1) });
+		expect(run(busy, add('p', 'img-p')).hiddenLayers).toEqual([1]);
+	});
+
 	it('sin capa libre no entra', () => {
 		let s = base();
 		for (let i = 0; i < 10; i++) s = run(s, { type: 'ADD_SHAPE', payload: stroke(`s${i}`, 'tapered', straight(i), 10, i) }, ...(i < 9 ? [{ type: 'ADD_LAYER' } as Action] : []));

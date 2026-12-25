@@ -4,6 +4,7 @@ import { mergeLayerDown } from '../utils/mergeLayers';
 import { pushHistory, createSnapshot, undo, redo } from './history';
 import { loadProject } from './loadProject';
 import { addImage, addImages, replaceImage } from './images';
+import { pasteLayers } from './pasteLayer';
 import { addShapeLayers } from './shapeLayers';
 import { setBrushThickness, setBrushThicknessPreview, commitBrushThickness, setBrushMode, scaleLayerThicknessPreview, setBrushScaleProportional } from './brush';
 import { moveLayer, transformLayer, flipLayer } from './layerTransform';
@@ -73,6 +74,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'PREV_LAYER': return prevLayer(state);
 		case 'ADD_LAYER': return addLayer(state);
 		case 'ADD_SHAPE_LAYERS': return addShapeLayers(state, action);
+		case 'PASTE_LAYERS': return pasteLayers(state, action);
 		case 'ADD_IMAGE': return addImage(state, action);
 		case 'ADD_IMAGES': return addImages(state, action);
 		case 'REPLACE_IMAGE': return replaceImage(state, action);

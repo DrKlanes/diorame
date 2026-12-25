@@ -283,7 +283,7 @@
 		let payload;
 		if (source === 'autosave') {
 			const db = await new Promise((res, rej) => { const r = indexedDB.open('keyval-store'); r.onsuccess = () => res(r.result); r.onerror = rej; });
-			payload = await new Promise((res, rej) => { const r = db.transaction('keyval').objectStore('keyval').get('diorame-autosave-v1'); r.onsuccess = () => res(r.result); r.onerror = rej; });
+			payload = await new Promise((res, rej) => { const r = db.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('diorame-copy:', 'diorame-copy:\uffff')); r.onsuccess = () => res(r.result[0]); r.onerror = rej; });
 			if (!payload) throw new Error('No autosave yet: draw something (or pass source: "/path/file.dior")');
 		} else payload = await (await fetch(source)).json();
 		const st = m.C.appReducer(m.C.initialState, { type: 'LOAD_PROJECT', payload });

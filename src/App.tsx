@@ -5,7 +5,7 @@ import { ControlsV2 } from './components/strata/ControlsV2';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
 import { MobileBlockScreenV2, ExportProgressV2, WelcomeModalV2, TourModalV2 } from './components/strata/modals';
-import { TimelapseProgressV2 } from './components/strata/modals/TimelapseProgressV2';
+import { lazyPanel } from './components/strata/lazyPanel';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
@@ -25,9 +25,9 @@ import { launchHub } from './utils/launchConsumer';
 import { dropPendingOpen } from './hooks/useOpenPrompt';
 import { useFileDrop } from './hooks/useFileDrop';
 import { useImageImport, useImageAssetsPrune } from './hooks/useImageImport';
-import { isPictureFile } from './constants/imageImport';
+import { isPictureFile, isPsdFile } from './constants/imageImport';
 import { isSvgFile } from './constants/svgImport';
-import { isPsdFile } from './utils/psdImport';
+import { lostPictures } from './state/images';
 import { PendingWorkDialog } from './components/strata/modals/PendingWorkDialog';
 import { FileDropOverlay } from './components/strata/modals/FileDropOverlay';
 import { ImageAdjustHost } from './components/strata/modals/ImageAdjustHost';
@@ -42,6 +42,9 @@ import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } fro
 import { dropAllowed } from './utils/fileDropGate';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
+// It comes with the exports, which are there before it shows.
+const TimelapseProgressV2 = lazyPanel(() => import('./components/strata/canvas/exportPieces').then(p => p.TimelapseProgressV2));
+
 // El autosave escribe cuando se deja de tocar, también la cámara de CINEMA: oye cada paso. Va en su propio componente
 // porque con AppContent cada paso repintaría toda la interfaz.
 function AutoSave() {
@@ -54,6 +57,7 @@ function AppContent() {
   // The CINEMA video shows the timelapse's progress modal once its frames start (until then, a Super Riso wait
   // shows in ExportProgressV2).
   const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
+  const showsProgress = state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding);
   const loadExampleScene = useLoadExampleScene();
   const isStandalone = useIsStandalone();
   const pendingWork = usePendingWork();
@@ -159,19 +163,18 @@ function AppContent() {
   // galería (que la cierra) como único diálogo abierto, y nunca durante un export (utils/fileDropGate.ts).
   const dropRef = useRef({ exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen });
   dropRef.current = { exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen };
-  const { importPictures } = useImageImport();
+  const importPictures = useImageImport();
   useImageAssetsPrune();
   const fileDragging = useFileDrop(
     files => {
       // Pictures (several at once and PSD) and SVGs come in as layers of the open drawing; anything else is
       // opened as a project (the first file).
-      const pictures = files.filter(f => isPictureFile(f) || isPsdFile(f) || isSvgFile(f));
-      if (pictures.length) {
+      if (files.some(f => isPictureFile(f) || isPsdFile(f) || isSvgFile(f))) {
         setViewerOpen(false); // they come in as layers, and that is seen in the editor
         openFromOutside(() => askAboutPendingWork(() => {
           discardPendingWork();
           if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
-          void importPictures(pictures);
+          importPictures(files); // all of them: the ones it cannot bring in are told
         }));
         return;
       }
@@ -203,8 +206,9 @@ function AppContent() {
     const autosaveData = takePendingWork();
     if (!autosaveData) return;
 
-    // Recovered work is unsaved work: it stays in the autosave until it is saved, and opening another file asks.
-    dispatch({ type: 'LOAD_PROJECT', payload: autosaveData, unsaved: true });
+    // Recovered work is unsaved work: it stays in the autosave until it is saved, and opening another file asks. Unless it was downloaded.
+    dispatch({ type: 'LOAD_PROJECT', payload: autosaveData, unsaved: !autosaveData.downloaded });
+    if (lostPictures(autosaveData) > 0) toast.warning(t('toast.load.imagesLostTitle'), { description: t('toast.load.imagesLostDesc'), duration: 10000 });
 
     onLanded();
     analytics.welcomeModal('restore_autosave');
@@ -267,7 +271,7 @@ function AppContent() {
         exportType={state.exportRequest ?? 'png'}
         dark={state.isDarkMode}
       />
-      <TimelapseProgressV2 open={state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding)} dark={state.isDarkMode} />
+      <TimelapseProgressV2 needed={showsProgress} open={showsProgress} dark={state.isDarkMode} />
     </div>
   );
 }

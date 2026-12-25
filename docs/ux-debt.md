@@ -11,15 +11,28 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## Guardar, abrir y recuperar (24 dic 2026): lo que queda
 
-Informe, con lo que se pierde en cada caso y la propuesta: `docs/guardado-seguro.md`. Todo decide Moisés.
+Informe: `docs/guardado-seguro.md`. Descarga cancelada, dos pestañas, archivo de una versión más nueva y recuperar sin fotos y archivos de más de 150 MB: hechos en la v3.41.0.
 
-- **Descarga cancelada (iPad, Safari, Firefox)** [VERIFICADO en Chromium con la vía de descarga]: «Proyecto guardado», el autoguardado se borra y al recargar no se ofrece nada. La app no puede saber si se aceptó.
-- **Dos pestañas:** sección «Un solo autoguardado», más abajo.
-- **Un `.dior` de una versión futura** (`formatVersion` mayor, campos que no conoce) [VERIFICADO]: abre sin decirlo, queda enlazado y «Guardar» pisa el original sin esos campos.
-- **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar.
-- **Un dibujo recuperado cuyas fotos ya no están** vuelve sin ellas y sin aviso; al abrir un archivo así sí lo hay (`toast.load.imagesLost*`).
-- **Más de 150 MB** (`GALLERY_MAX_BYTES`): se guarda, pero no se puede volver a abrir [leído en el código].
+- **Archivos muy pesados** (`utils/openLimit.ts`): 400 MB en ordenador y 150 en tableta, a la espera de probar uno grande en un iPad. [POR CONFIRMAR, por lectura] Por encima de ~512 MB falla el propio guardado, con su aviso (tope de texto de Chrome).
+- **Un toque de pincel en Fluido no se pinta** [VERIFICADO, Chrome 159, Edge 159 y Chromium 153; también en la v3.38.0]: `isTaperedDot` (`renderPathShape.ts`) traza de un punto a sí mismo con remates redondos y el navegador no pinta nada. El dibujo lo tiene. Por lectura, igual el punto Uniforme en pixel art (`isDot`, `renderUniformLineShape.ts`). Arreglo medido: `lineTo(px + 0.01, py)`. Reaparecerían puntos en dibujos y exportaciones de ahora. Safari, sin probar. **Para el encargo del núcleo** (Moisés, 24 dic 2026).
+- **Copias de seguridad por pestaña** (`utils/autosave.ts`): probadas en WebKitGTK, sin probar en iPad. Al cerrar la pestaña en Safari puede perderse lo último dibujado, 1,5 s como mucho: WebKit tira lo que se escribe desde `pagehide` [VERIFICADO en WebKitGTK]. Solo se ofrece una por visita; no hay una lista donde elegir.
 - **Sospechas y lo que no se ha probado** (iPad, Safari, Firefox): en el informe.
+
+---
+
+## Copiar y pegar (v3.39.0 y v3.40.0): lo que queda
+
+Informe: `docs/copiar-pegar.md`.
+
+- **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; Photoshop con una capa transparente, que en la medida no dejó nada.
+- **Tableta sin teclado:** no hay cómo copiar ni pegar. Propuesta en el informe (Copiar junto a Duplicar, Pegar junto a Importar), a la espera del rediseño.
+- **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
+- **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
+- **Las imágenes no van dentro del vector:** copiar varias capas con alguna imagen saca una sola imagen de todo. Falta saber si Illustrator y Figma aceptan un SVG con imágenes dentro: `tools/clipboard-check`, «Copia 5» [POR CONFIRMAR con Moisés].
+- **Sobre un dibujo que ya tiene algo, lo pegado no se mueve como un bloque:** «Todas las capas» arrastraría también lo de antes. Haría falta elegir varias capas, que no existe.
+- **Un toque suelto con el pincel en Fluido se guarda y no se ve** (ya pasaba antes) [VERIFICADO en Chrome 159, Edge 159 y Chromium 153, v3.39.0]: `renderPathShape.ts` lo pinta como una línea de longitud cero con remate redondo, y ahí esos navegadores no pintan nada (0 px; con 0,01 px de largo, el punto entero). Lo mismo hace `renderUniformLineShape.ts` con un toque en Uniforme y pixel art [POR CONFIRMAR en pantalla]. El SVG sí saca el punto. Al arreglarlo, mirar también el umbral de 0,15: una capa agrandada más de un 6 % dejaría de reconocer sus toques. Es pintado: decide Moisés. En Safari, sin mirar.
+- **Exportar a SVG saca también las capas ocultas** (ya pasaba antes) [VERIFICADO en el código: `StrataCanvas.tsx` le pasa todas las formas y `exportAsSVG` solo aparta las imágenes]. Copiar todas las capas, en cambio, deja fuera las ocultas.
+- **Trampas de las pruebas de uso, no de la app** [VERIFICADO]: «Tinta viva» (`livingInk.spec.ts`) falla con el equipo saturado, igual en la versión anterior (14 a la vez: falla casi siempre en las dos); suelta, 4 de 4 bien. «the eraser held still cuts a clean window» (`eraser.spec.ts`) falla con el equipo saturado, porque mide una espera de 700 ms: con 16 navegadores a la vez, 13 de 40 veces en esta versión y 12 de 40 en la anterior; con 4, 10 de 10 bien. Y Playwright reutiliza lo que haya en el puerto 4173: si es la versión de otra copia del repositorio, prueba esa sin avisar.
 
 ---
 
@@ -28,12 +41,10 @@ Informe, con lo que se pierde en cada caso y la propuesta: `docs/guardado-seguro
 Informe: `docs/importar-svg.md`.
 
 - **iPad, sin probar** [POR CONFIRMAR]: que no se vea una línea fina entre el borde de una letra y su hueco (Safari pinta con otro motor), la fluidez con muchas formas y el botón de importar desde Archivos.
-- **El SVG exportado no cuadra las capas como se ven** (ya pasaba antes) [VERIFICADO en la v3.37.1]: Dibujar encoge un 1,5 % cada capa que queda detrás de la activa y `exportAsSVG` no lo tiene en cuenta. Dos líneas a 111 px en pantalla, con cinco capas por medio, salen a 148. Arreglarlo cambia cómo exportan los dibujos de ahora: decide Moisés.
 - **No hay forma de cambiar el color de una forma de un toque,** ni importada ni dibujada: Pintar dentro, o el degradado de la capa. Sería el complemento natural de esto.
 - **Un SVG con más de 10 grupos entra en una sola capa** si se le dice que sí en el aviso. Ahí no se puede separar en Cine por profundidad: para eso hay que juntar sus grupos en la app de origen. Siguiente paso posible: repartirlos en 10 capas. Un PSD con más de 10 se sigue rechazando sin esa salida.
 - **Importar el primer SVG pide conexión:** el lector no va en la copia sin conexión, como el del PSD.
 - **Una forma importada sin huecos sale al exportar con un punto de más en cada recta,** igual que hoy los rectángulos hechos al mantener. No se ve; se nota al editar en Illustrator.
-- **Imágenes y PSD, ya pasaba antes** [VERIFICADO en el código; arreglado solo para el SVG]: si llegan mientras dibujas, el trazo en curso se pierde al pasar a Mover; si la capa vacía activa está oculta, entran sin verse; y lo que se suelta junto a un PSD se descarta sin aviso.
 
 
 ## «Tinta viva» (v3.36.0): lo que queda
@@ -147,8 +158,7 @@ Plan: `docs/mobile-parallax-investigacion.md` §12. Primera entrega en v3.31.15.
 - **Analítica: hecho en v3.31.32** (`app_viewer_opened/<scene>` y `app_viewer_motion/<status>`). Queda: comprobar en el panel de GoatCounter que llegan, y en un dispositivo con sensor que sale `granted` (hasta v3.31.33 no se enviaba nunca); no se mide cuánto tiempo se mira ni si se usan los FX.
 - **Sin probar:** teléfono apaisado (la pantalla de bloqueo cabe justa en ~390 px de alto), memoria con zoom 4× en iPad con dibujos de 10 capas, navegadores dentro de apps.
 
-## Un solo autoguardado (v3.32.9): lo que queda
-- **Dos pestañas de Diorame comparten el autoguardado.** «Descartarlo» en la segunda (desde v3.32.11 pregunta antes) borra el de la primera, que no lo reescribe hasta el siguiente cambio (auditoría del 22 dic 2026, reproducido); guardar en una hace lo mismo. Además, cada una pisa el de la otra (al cerrar las dos solo vuelve un dibujo) y borra sus fotos, que faltan sin aviso al recuperar (reproducido el 24 dic 2026). Propuesta más sencilla: un autoguardado por pestaña y que la bienvenida ofrezca el más reciente sin guardar. Decisión de producto.
+## Trabajo sin guardar de la última vez (v3.32.9): lo que queda
 - **Sin probar en iPad:** el campo del nombre ya tiene el foco al guardar por primera vez; falta ver si el teclado de pantalla sale solo y si tapa los botones.
 
 ## Modo Diorama con separación a 0 y un solo dibujo (v3.32.7): lo que queda
@@ -371,14 +381,14 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **La distorsión de lente curva la imagen desde v3.30.1** (malla de triángulos). Queda: medir el coste en iPad con varias imágenes [POR CONFIRMAR] (~10 ms por fotograma por imagen en Chrome sin GPU, que es el caso pesimista). La cuadrícula que se veía con la cámara lejana (imagen reducida ×10) se arregló en v3.30.2, y la de las juntas sobre píxeles semitransparentes (fondo oscuro + Glow, transparencia gradual) en v3.30.11: cada píxel lo pinta un solo triángulo.
 - **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
 - **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
-- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
-- **Importar una imagen o un PSD en un navegador sin copia sin conexión, después de publicar una versión nueva** (visto en v3.36.2, ya pasaba): `useImageImport` pide `utils/imageImport` sin contar qué hacer si no llega, y no sale aviso (con un PSD, la espera del lienzo se queda puesta). Con la copia sin conexión no ocurre. Arreglo: hacerlo una pieza más, con `withPiece`.
+- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); v3.39.0: ~711 KB; v3.40.0: ~710 KB; qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
+- **Importar una imagen o un PSD en un navegador sin copia sin conexión, después de publicar una versión nueva** (visto en v3.36.2, ya pasaba): `utils/importPictures.ts` pide `utils/imageImport` sin contar qué hacer si no llega, y no sale aviso (con un PSD, la espera del lienzo se queda puesta). Con la copia sin conexión no ocurre. Arreglo: importarlo de forma estática; desde la v3.39.0 `importPictures.ts` ya va en una pieza (`importLazy.ts`).
 - **Quitar fondo y recortar** (panel desde v3.30.2): tolerancia, huecos interiores, migas y recorte. Queda: «Huecos interiores» no distingue el papel de un pendiente del blanco de un ojo (los dos son del color del fondo); la goma sigue siendo la herramienta fina. Tras recargar el dibujo, el panel trabaja sobre la imagen ya recortada (el original no se guarda en el `.dior`, para no duplicar su peso). Sin construir: «tinta sobre papel» (alfa por luminancia frente al papel, para escaneos con sombras). Los bordes de inicio resuelven lo que toca el marco (una camiseta cortada por abajo), no una zona del color del fondo que toque un borde por el que sí entra el fondo: para eso, la goma o una variante «tocar para proteger» (sin construir). La vista previa enseña el corte de la imagen entera al soltar los ajustes (~0,4 s en PC con 2048 px; en iPad sin medir).
 - **Sin probar en iPad** [POR CONFIRMAR]: memoria con 10 imágenes de 2048 px (~160 MB decodificadas desde que el tope pasó a 10 en v3.30.9) y coste de la malla con la lente (crece con el número de imágenes: con 10, ~70 % más que con 6).
 - **PSD (v3.30.9):** probado solo con PSD generados (ag-psd); sin probar con archivos reales de Photoshop, Procreate o Clip Studio ni en iPad [POR CONFIRMAR]. No se traen estilos de capa (sombras, trazos), máscaras vectoriales ni capas de ajuste: posible siguiente paso, aplicar las capas de ajuste a lo que tienen debajo dentro de su grupo. El modo de fusión de una capa de primer nivel no cruza a Diorame (salvo multiplicar, que es como Diorame ya posa las capas). Un PSD entra siempre en el dibujo abierto; si no caben sus capas, aviso (no abre un dibujo nuevo).
-- **Límite del `.dior` subido a 150 MB (v3.30.9):** abrir uno así en iPad, sin medir.
+- **Límite del `.dior` en tableta, 150 MB (v3.30.9):** abrir uno así en iPad, sin medir.
 - **Coste con la lente (v3.30.5):** seis imágenes de 2048 px con la lente al máximo, 73 ms por fotograma en Chrome sin GPU (tope de malla 12; con 24 eran 142). Con GPU sin medir: si en el PC de Moisés pasa de ~16 ms, siguientes pasos baratos: saltarse los triángulos fuera de pantalla, o bajar la malla mientras la cámara se mueve.
-- **Autoguardado con imágenes (v3.30.5):** cada imagen va con su propia clave y se escribe una vez; el registro clona como sin imágenes. Si se descarta el autoguardado (o se guarda el archivo), las claves de las imágenes quedan en IndexedDB hasta la siguiente escritura, que borra las que nadie usa.
+- **Autoguardado con imágenes (v3.30.5):** cada imagen va con su propia clave y se escribe una vez; el registro clona como sin imágenes. Se borran con la copia (`eraseCopy`).
 - **Apps antiguas** abren un `.dior` con imágenes y pintan cada una como un cuadrilátero de su color (el campo `images` se ignora). Si lo guardan, las imágenes se pierden; desde v3.30.2 la app nueva lo avisa al abrirlo. Afecta solo a una PWA sin actualizar.
 
 ## DoF con los bordes prolongados (v3.30.4): abierto
@@ -1271,7 +1281,7 @@ El lienzo guarda un punto por `pointermove`; el navegador junta los demás del m
 `RENDER_THROTTLE_MS` = 8 salta uno de cada dos frames cuando duran 6,9 ms. Medido el 21 dic 2026 con reloj simulado: 144 Hz → 72 fps, 120 Hz → 118, 60 Hz → 60.
 
 ### Un `.dior` de sesión larga puede pasar del límite de apertura
-Con contornos en float completo, 5 000 trazos de pincel sintéticos pesaban ~66 MB; abrir rechaza > 150 MB (50 hasta la v3.30.9). [POR CONFIRMAR con un archivo real.]
+Con contornos en float completo, 5 000 trazos de pincel sintéticos pesaban ~66 MB; abrir rechaza > 400 MB en ordenador y > 150 MB en tableta. [POR CONFIRMAR con un archivo real.]
 
 ### El popover de exportación no se navega por teclado hasta los segmentos
 La navegación Tab/flechas del popover solo cicla por `role="option"`; los segmentos (`DiSegmentControl`, ya `role="radio"` y con foco visible desde v3.25.22) no se alcanzan desde ahí. Ya era así antes; el control es alcanzable con Tab fuera de esa navegación.

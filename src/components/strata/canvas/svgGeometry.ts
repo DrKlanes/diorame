@@ -354,6 +354,8 @@ const resolveRun = async (
 	return pieces;
 };
 
+/** `scale`: how large the plane of the layer is seen (utils/scenePlane.ts). Its geometry is resolved on its own plane, as Canvas
+ *  paints it, and the result taken to the plane of the drawing; `ox` and `oy` are in this one. */
 export const buildLayerGeometry = async (
 	P: Paper,
 	shapes: Shape[],
@@ -361,18 +363,33 @@ export const buildLayerGeometry = async (
 	oy: number,
 	maybeYield: () => Promise<void>,
 	text: TextEngine | null,
+	scale = 1,
 ): Promise<{ pieces: GeometryPiece[]; failures: number; fallbackChars: number }> => {
 	const count: Counters = { failures: 0, fallbackChars: 0 };
-	const pieces = await resolveRun(P, shapes, 0, ox, oy, maybeYield, text, count);
+	const pieces = await resolveRun(P, shapes, 0, ox / scale, oy / scale, maybeYield, text, count);
+	// On a copy: two pieces may share their outline (a drawInside whose intersection failed twice).
+	const enlarge = (item: paper.PathItem) => {
+		if (scale === 1) return pathD(item);
+		const copy = item.clone({ insert: false }) as paper.PathItem;
+		copy.scale(scale, new P.Point(0, 0));
+		return pathD(copy);
+	};
+	const enlargeD = (d: string) => {
+		if (scale === 1) return d;
+		const item = P.PathItem.create(d);
+		item.remove();
+		return enlarge(item);
+	};
 
 	const out: GeometryPiece[] = [];
 	for (const p of pieces) {
+		const maskErasers = p.maskErasers.map(enlargeD);
 		if (p.runs) {
-			out.push({ runs: p.runs, color: p.color, maskErasers: p.maskErasers });
+			out.push({ runs: scale === 1 ? p.runs : p.runs.map(r => ({ ...r, x: r.x * scale, y: r.y * scale, fontSize: r.fontSize * scale })), color: p.color, maskErasers });
 			continue;
 		}
 		const item = p.cut ? dropCrumbs(P, p.item!) : p.item!;
-		if (item) out.push({ d: pathD(item), color: p.color, maskErasers: p.maskErasers, clipD: p.clipD });
+		if (item) out.push({ d: enlarge(item), color: p.color, maskErasers, clipD: p.clipD && enlargeD(p.clipD) });
 	}
 	P.project.clear();
 	return { pieces: out, failures: count.failures, fallbackChars: count.fallbackChars };

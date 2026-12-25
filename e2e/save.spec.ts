@@ -8,8 +8,8 @@ test('work left unsaved is offered on the next visit', async ({ app }) => {
 		request.onsuccess = () => {
 			const db = request.result;
 			if (!db.objectStoreNames.contains('keyval')) { db.close(); resolve(false); return; }
-			const get = db.transaction('keyval').objectStore('keyval').get('diorame-autosave-v1');
-			get.onsuccess = () => { db.close(); resolve(!!get.result); };
+			const get = db.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('diorame-copy:', 'diorame-copy:\uffff'));
+			get.onsuccess = () => { db.close(); resolve(get.result.length > 0); };
 		};
 	}));
 	await expect.poll(autosaved, { timeout: 15_000 }).toBe(true);

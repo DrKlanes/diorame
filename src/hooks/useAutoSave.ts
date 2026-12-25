@@ -4,8 +4,8 @@ import { useTranslation } from '../i18n';
 import { useStrata } from '../components/strata/StrataContext';
 import type { AppState } from '../types/strataTypes';
 import { buildAutosaveData } from '../utils/diorPayload';
-import { writeAutosave } from '../utils/autosaveImages';
-import { AUTOSAVE_KEY, getPendingWork } from '../utils/pendingWork';
+import { comeBack, leaveCopy, writeCopy } from '../utils/autosave';
+import { getPendingWork } from '../utils/pendingWork';
 
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
 // Quiet time after the last change before it is written: the 30 s interval alone lost up to
@@ -84,13 +84,14 @@ export function useAutoSave() {
 
 		// One list of fields for the .dior and the autosave (utils/diorPayload.ts).
 		const data = buildAutosaveData(currentState);
+		// From now, not once written: leaving the page asks for it twice, and the second would hold back the copy.
+		lastWrittenRef.current = currentState;
 
 		try {
-			// Pictures under their own keys, each written once (utils/autosaveImages.ts).
-			await writeAutosave(AUTOSAVE_KEY, data);
-			lastWrittenRef.current = currentState;
+			await writeCopy(data);
 			failuresRef.current = 0;
 		} catch (err) {
+			if (lastWrittenRef.current === currentState) lastWrittenRef.current = null;
 			console.warn('[autosave] set failed:', err);
 			// One failure can be the page coming back from the background; a full disk will not mend by itself.
 			failuresRef.current += err instanceof DOMException && err.name === 'QuotaExceededError' ? AUTOSAVE_FAILURES_TO_WARN : 1;
@@ -142,12 +143,27 @@ export function useAutoSave() {
 	// el cambio de app. Nunca al volver (visible): lo que se escribe es lo que ya hay en pantalla.
 	useEffect(() => {
 		const onVisibility = () => { if (document.visibilityState === 'hidden') void saveNowRef.current(); };
-		const onPageHide = () => { void saveNowRef.current(); };
+		const onPageHide = (e: PageTransitionEvent) => {
+			void saveNowRef.current();
+			if (!e.persisted) void leaveCopy();
+		};
+		// Safari throws away what is written from `pagehide` on, but not this.
+		const onBeforeUnload = () => { void saveNowRef.current(); };
+		const onPageShow = (e: PageTransitionEvent) => {
+			if (!e.persisted) return;
+			lastWrittenRef.current = null;
+			void comeBack();
+			void saveNowRef.current();
+		};
 		document.addEventListener('visibilitychange', onVisibility);
+		window.addEventListener('beforeunload', onBeforeUnload);
 		window.addEventListener('pagehide', onPageHide);
+		window.addEventListener('pageshow', onPageShow);
 		return () => {
 			document.removeEventListener('visibilitychange', onVisibility);
+			window.removeEventListener('beforeunload', onBeforeUnload);
 			window.removeEventListener('pagehide', onPageHide);
+			window.removeEventListener('pageshow', onPageShow);
 		};
 	}, []);
 }
