@@ -9,10 +9,12 @@ Trabajo del 24 y 25 dic 2026. Empezó sobre la v3.38.0 y ya lleva dentro la v3.4
 |---|---|
 | 1 · Red de seguridad: referencia de píxeles, gestos y tiempos | hecha |
 | 2 · Partir `StrataCanvas.tsx` y quitar trabajo repetido | hecha |
-| 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | hecha: `docs/ensayo-cine.md`, en esa rama |
-| 4 · Punto de pincel en Fluido, rama `punto-fluido` | hecha: `docs/punto-fluido.md`, en esa rama |
+| 3 · Ensayo de Cine, rama `nucleo-cine-ensayo` | hecha; Moisés la ha visto y pasa a producción en la rama `nucleo-mejoras` |
+| 4 · Punto de pincel en Fluido, rama `punto-fluido` | hecha; pasa a `nucleo-mejoras` |
+| 5 · La v3.41.0 dentro y las exportaciones fuera de `StrataCanvas.tsx` | hecha |
 
-**Paso siguiente:** nada pendiente de hacer. Quedan las decisiones de Moisés («Dudas») y la ronda de iPad y Pencil (al final).
+**Paso siguiente:** nada pendiente en esta rama, que se publica primero y sola. Lo que cambia algo a la vista va en `nucleo-mejoras`,
+que sale de aquí. Queda la ronda de iPad y Pencil (al final).
 
 ## Cómo se comprueba cada paso
 
@@ -118,14 +120,15 @@ paréntesis, fotogramas por segundo. En negrita, lo que se nota.
 - **Con 40 trazos** todo iba ya a 60 y sigue: entre un 20 y un 65 % menos de trabajo por fotograma.
 - **El trazo no cambia**: 0,5 ms por fotograma y el mismo retardo (14 a 16 ms) en todos los dibujos. Ya estaba en el mínimo.
 - **Memoria:** los contornos guardados suman 1 MB con 400 trazos y 11 MB con 3 000.
-- **Archivo principal:** 713 615 bytes, 642 menos que la v3.38.0.
+- **Archivo principal:** 713 615 bytes, 642 menos que la v3.38.0. Con la v3.41.0 dentro, 714 232: 1 983 más que ella, por los módulos nuevos
+  (tope de Moisés: 750 KB).
 
 ## Batería final
 
-Todo sobre la versión final, comparada con la v3.38.0 servida aparte. Chromium, en perfil desechable.
+Todo sobre la versión final, con la v3.41.0 dentro y comparada con ella, servida aparte. Chromium, en perfil desechable.
 
 - 169 vistas, 1 675 instantes de gestos y 11 exportaciones: idénticos.
-- 2 104 pruebas, las 75 de uso (`e2e/`), `typecheck`, `lint` y `build`: en verde.
+- 2 151 pruebas, las 127 de uso (`e2e/`), `typecheck`, `lint` y `build`: en verde.
 - `alphaleak`, `mergedrift`, `layercache`, `timelapse`, `flatcheck` (las tres), `espacio` (las dos), `markeredge`, `g1toner` y la matriz de
   gestos de escritorio: `pass: true`.
 - Huellas de `pixcheck`, `pixcheck2`, `__cinemaHash`, `__diorRenderHash` y `__superRisoHash`: las mismas en las dos versiones.
@@ -155,15 +158,15 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
   cuarto): es el navegador copiando el dibujo entero a su almacén. Es el parón más largo que queda al dibujar. No se toca, por tus límites; se
   quitaría guardando solo las capas que han cambiado.
 
-## Dudas para Moisés
+## Dudas, ya decididas (Moisés, 25 dic 2026)
 
 - **Pixel art con líneas Uniforme.** Una línea tan corta que cabe en una sola celda no deja trazo propio, y el lienzo repite
-  encima el de la línea anterior con el color de esta. Es un fallo de antes; se ha dejado igual porque arreglarlo cambia
-  píxeles. Arreglo propuesto: que pinte su celda.
+  encima el de la línea anterior con el color de esta. Es un fallo de antes; aquí sigue igual porque arreglarlo cambia
+  píxeles. Se arregla en `nucleo-mejoras`: pinta su celda.
 - **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del
   fotograma anterior, así que se quedan donde están y solo se balancean (`cinematicCamera.ts`). Comprobado en el código; es así en la
-  versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos.
-- **El parón del autoguardado** (arriba, en «Descartado»). ¿Se abre como encargo aparte?
+  versión publicada. Arreglarlo cambia cómo se ven esos cuatro presets en los dibujos ya hechos. Irá aparte: `docs/ux-debt.md`.
+- **El parón del autoguardado** (arriba, en «Descartado»). Irá aparte: `docs/ux-debt.md`.
 
 ## Para probar con el iPad y el Pencil
 

@@ -2042,7 +2042,7 @@ Encargo de Moisés: que Dibujar y Cine vayan más fluidos y que el núcleo se le
 - **Un solo pintor de trazos** (`renderPathShape.ts`, con `outline.ts`, `screenRun.ts` y `layerProjector.ts`): el contorno se guarda una vez y se proyecta de golpe, y lo que cae fuera del lienzo no se dibuja. Con 400 trazos, cerca de la mitad de trabajo por fotograma al mover la vista, en el pellizco y en Cine; con 3 000, entre un 10 y un 35 % menos (la mitad con la CPU a un cuarto).
 - **Una vista de Cine quieta no se repinta** (`cinemaTick.ts`, `idleGuard.ts`).
 - **Al levantar el lápiz:** la capa no se vuelve a pintar para saber si queda tinta (`createInkScan`), su caja se busca desde los bordes (`paintedBox.ts`) y las paradas de Narrativa solo se calculan en Cine.
-- **Comprobado** [VERIFICADO, Chromium, contra la v3.38.0 servida aparte]: 169 vistas, 1 675 instantes de gestos y 11 exportaciones idénticos (`tools/core-check`), y los arneses de `tools/`. El `.dior` y el autoguardado no cambian. **Sin probar:** iPad, Pencil, Safari, Firefox.
+- **Comprobado** [VERIFICADO, Chromium, contra la v3.41.0 servida aparte]: 169 vistas, 1 675 instantes de gestos y 11 exportaciones idénticos (`tools/core-check`), y los arneses de `tools/`. El `.dior` y el autoguardado no cambian. **Sin probar:** iPad, Pencil, Safari, Firefox.
 - **Tests:** `cinemaTick`, `layerInkAdded` y `paintedBox`, entre los nuevos; ninguno de los que había cambia.
 - REFERENCE.md §10 sync: updated (en el commit de cada pieza).
 
