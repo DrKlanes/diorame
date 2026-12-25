@@ -2032,7 +2032,11 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.41.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.41.1)
+
+### 3.41.1 · copy: avisos más cortos (25 dic 2026)
+
+Pedido de Moisés: los avisos dicen qué ha pasado, sin explicar para qué sirve ni nombrar programas de destino. «Capa copiada como vector», sin descripción; igual con las capas pegadas, el SVG o PSD importado y el ajuste de una imagen cuando no hay nada que advertir. Los avisos de fallo conservan qué hacer, en una frase. Figma solo se nombra cuando Diorame detecta que lo copiado viene de Figma. Solo textos y la descripción que se pasa al toast.
 
 ### Sin publicar · perf(lienzo): el núcleo, más fluido y en piezas (25 dic 2026)
 

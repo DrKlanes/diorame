@@ -94,7 +94,7 @@ async function importPsd(on: Importing, file: File): Promise<void> {
 	place(on, pics, boxes, { w: out.width, h: out.height });
 	const lost = [out.lost.effects && t('toast.psd.lostEffects'), out.lost.adjustments && t('toast.psd.lostAdjustments'), out.lost.blend && t('toast.psd.lostBlend')].filter(Boolean);
 	toast(t('toast.psd.doneTitle', { count: pics.length }), {
-		description: lost.length ? t('toast.psd.doneLostDesc', { list: lost.join(', ') }) : t('toast.psd.doneDesc'),
+		description: lost.length ? t('toast.psd.doneLostDesc', { list: lost.join(', ') }) : undefined,
 		duration: lost.length ? 12000 : 5000,
 	});
 }
