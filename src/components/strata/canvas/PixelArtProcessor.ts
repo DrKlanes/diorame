@@ -1,4 +1,5 @@
 import { BAYER_MATRIX_4X4, PALETTE_CGA, PALETTE_RGB8, PALETTE_RETRO, PALETTE_HANDHELD, PALETTE_STYLIZED } from '../pixelArtPalettes';
+import type { PixelArtOut } from './wholeCells';
 
 // Fixed-palette fast path: the answer for a colour under one Bayer cell never changes while depth and dither
 // stay, so it is remembered in a direct-mapped table (key: cell << 24 | r << 16 | g << 8 | b, value: palette index).
@@ -179,6 +180,7 @@ export function quantizePixelArt(d: Uint8ClampedArray, sw: number, sh: number, p
  * @param pixelArtDepth  Depth setting (controls palette selection).
  * @param pixelArtDither Dither intensity (0 = none).
  * @param palette    Current user palette (hex strings) used for 'original' mode dithering.
+ * @param out        What the art pixels are enlarged to: this canvas, or another in whole cells (wholeCells.ts).
  */
 export const processPixelArt = (
 	targetCtx: CanvasRenderingContext2D,
@@ -187,10 +189,11 @@ export const processPixelArt = (
 	pixelCanvas: HTMLCanvasElement,
 	pixelArtDepth: number,
 	pixelArtDither: number,
-	palette: string[]
+	palette: string[],
+	out: PixelArtOut = { ctx: targetCtx, w, h },
 ): void => {
 	downscaleForPixelArt(targetCtx.canvas, w, h, pixelCanvas);
-	finishPixelArt(targetCtx, w, h, pixelCanvas, pixelArtDepth, pixelArtDither, palette);
+	finishPixelArt(out.ctx, out.w, out.h, pixelCanvas, pixelArtDepth, pixelArtDither, palette);
 };
 
 // The three steps of processPixelArt, apart: a frame with several layers queues every reduction first and reads them

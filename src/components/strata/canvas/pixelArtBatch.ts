@@ -1,4 +1,5 @@
 import { downscaleForPixelArt, finishPixelArt, quantizePixelArt, upscalePixelArt } from './PixelArtProcessor';
+import type { PixelArtOut } from './wholeCells';
 
 // Pixel art of a whole frame without stopping at every layer. Reading a layer back (getImageData) makes the main thread
 // wait until the GPU has finished drawing it; done layer by layer, every layer of every frame stops there and the GPU
@@ -20,7 +21,8 @@ const MODE = typeof window !== 'undefined' ? new URLSearchParams(window.location
 const isWebKit = () => typeof navigator !== 'undefined' && (/^Apple/.test(navigator.vendor) || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const ENABLED = MODE === '1' || MODE === 'atlas' || (MODE !== '0' && !isWebKit());
 
-type Settings = { depth: number; dither: number; palette: string[] };
+/** `out`: where the art pixels go, if not back over the layer (wholeCells.ts). */
+type Settings = { depth: number; dither: number; palette: string[]; out?: PixelArtOut };
 type Pending = { ctx: CanvasRenderingContext2D; w: number; h: number; buffer: HTMLCanvasElement | null; alpha: number; s: Settings; then: () => void };
 export type PixelArtBatch = {
 	add: (layerCtx: CanvasRenderingContext2D, w: number, h: number, first: HTMLCanvasElement, s: Settings, then: () => void) => void;
@@ -93,7 +95,7 @@ export function createPixelArtBatch(): PixelArtBatch {
 			let buffer: HTMLCanvasElement | null = null;
 			if (atlas && i < atlas.tiles) { drawTile(atlas, i, layerCtx.canvas, w, h, pixelCanvas.width, pixelCanvas.height); inAtlas = i + 1; }
 			else downscaleForPixelArt(layerCtx.canvas, w, h, buffer = bufferFor(first!, i));
-			pending.push({ ctx: layerCtx, w, h, buffer, alpha: layerCtx.globalAlpha, s, then });
+			pending.push({ ...(s.out ?? { ctx: layerCtx, w, h }), buffer, alpha: layerCtx.globalAlpha, s, then });
 		},
 		flush() {
 			if (!first || pending.length === 0) return;

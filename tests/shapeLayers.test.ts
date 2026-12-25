@@ -49,7 +49,7 @@ describe('ADD_SHAPE_LAYERS', () => {
 		};
 		for (const id of ['svg-0', 'svg-1', 'svg-2']) k(id).forEach((x, i) => expect(Math.abs(x - k('svg-3')[i])).toBeLessThan(0.02));
 	});
-	it('pieces of one element share the first two characters of their id, and no id is repeated', () => {
+	it('Blobs of one kin share the first two characters of their id, the others do not, and no id is repeated', () => {
 		const xy = new Float64Array([0, 0, 9, 0, 9, 9]);
 		const [layer] = svgShapes([[{ color: '#112233', kin: 7, xy }, { color: '#112233', kin: 7, xy }, { color: '#112233', kin: 8, xy }]], 100, 50);
 		expect(layer[0].points[1]).toEqual({ x: 109, y: 50 });

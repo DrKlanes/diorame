@@ -23,6 +23,7 @@ import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../ut
 import { formatGateApplies } from '../../../utils/formatGate';
 import { scenePlaneScale } from '../../../utils/scenePlane';
 import { depthPositions, depthZ } from '../../../utils/layerDepth';
+import { wholeCellsOf } from './wholeCells';
 
 /**
  * ensureCanvas — lazy create + resize. Mirrored from the local helper in
@@ -80,7 +81,11 @@ export function renderLayer(
 	// px, so it must be ·S to keep blocks at the same relative size in HQ. Camera/viewPan
 	// quantization stays in LOGICAL space (renderPipeline), so only the physical-coordinate
 	// snapping here scales. S=1 → byte-identical.
-	const S = rc.renderScale ?? 1;
+	const scale = rc.renderScale ?? 1;
+	// A pixel-art export in whole cells (wholeCells.ts): the layer is drawn as on screen, in a canvas of its own.
+	const whole = pfc.onScreen ? wholeCellsOf(rc.pixelCanvasRef.current) : null;
+	const view = pfc.onScreen ?? pfc;
+	const S = whole ? 1 : scale;
 	const isDrawing = rc.isDrawing;
 	const currentPoints = rc.currentPoints;
 	const isCinematic = pfc.isCinematic;
@@ -89,10 +94,10 @@ export function renderLayer(
 	const pSize = pfc.pSize * S;
 	const FL = pfc.FL;
 	const effectiveCameraZ = pfc.effectiveCameraZ;
-	const viewZoom = pfc.viewZoom;
-	const viewPan = pfc.viewPan;
-	const centerXScreen = pfc.centerXScreen;
-	const centerYScreen = pfc.centerYScreen;
+	const viewZoom = view.viewZoom;
+	const viewPan = view.viewPan;
+	const centerXScreen = view.centerXScreen;
+	const centerYScreen = view.centerYScreen;
 	const logicalCenterX = pfc.logicalCenterX;
 	const logicalCenterY = pfc.logicalCenterY;
 	const camRot = pfc.camRot;
@@ -104,8 +109,8 @@ export function renderLayer(
 	const arcPivotScale = pfc.arcPivotScale;
 	const distortionK = pfc.distortionK;
 	const currentCamera = pfc.currentCamera;
-	const w = pfc.w;
-	const h = pfc.h;
+	const w = view.w;
+	const h = view.h;
 	const activeZ = pfc.activeZ;
 	const wiggleFrame = pfc.wiggleFrame;
 
@@ -154,7 +159,7 @@ export function renderLayer(
 
 	if (layerOpacity <= 0) return false;
 
-	const layerCtx = rc.helperCanvasRef.current!.getContext('2d')!;
+	const layerCtx = (whole ? ensureCanvas(whole.layer, w, h) : rc.helperCanvasRef.current!).getContext('2d')!;
 	layerCtx.clearRect(0, 0, w, h);
 	// The aux canvas is shared by every layer and every frame: start each layer from a clean paint state, so a painter
 	// that leaves its alpha or blend behind can never reach the next layer or frame.
@@ -256,7 +261,7 @@ export function renderLayer(
 		&& !(hasContent && shapes.some(s => s.isEraser || s.isDrawInside || s.isDrawBehind))
 		&& !(currentState.layerRenderModes?.[layerIndex] === 'grad' && !isLocked3D && Math.abs(camRot) > 0.05);
 	const pictureKey = rc.skipCinematicOverlays ? z + 1 : z;
-	const opts = composeOptions(currentState, pfc, S, layerAvgZ, isLocked3D || flatLocked);
+	const opts = composeOptions(currentState, view, scale, layerAvgZ, isLocked3D || flatLocked);
 	// In Safari its glow and its depth of field come from the picture too (softLayer.ts): blurred, the layer needs nothing else.
 	const blurred = isPicture && !hasContent ? rc.movingPictures!.blur(offCtx, pictureKey, currentState, shapes, project, w, h, movingBlurs(opts)) : null;
 	if (blurred === 'whole') return true;
@@ -350,11 +355,16 @@ export function renderLayer(
 			: null;
 
 		const helperCanvas = rc.helperCanvasRef.current!;
+		if (whole) {
+			const ctx = helperCanvas.getContext('2d')!;
+			ctx.globalAlpha = layerCtx.globalAlpha;   // the cells come back with the alpha they would have over the layer itself
+			opts.pixelOut = { ctx, w: whole.grid.cols * whole.cell, h: whole.grid.rows * whole.cell };
+		}
 		if (pixelBatch && pixelCanvas) {
 			// Pixel art of the whole frame read at once (pixelArtBatch.ts): the layer is queued, and finished after the last one.
 			composeLayerStart(layerCtx, opts);
 			pixelBatch.add(layerCtx, w, h, pixelCanvas,
-				{ depth: opts.postProcessing.pixelArtDepth ?? 4, dither: opts.postProcessing.pixelArtDither ?? 0, palette: opts.palette },
+				{ depth: opts.postProcessing.pixelArtDepth ?? 4, dither: opts.postProcessing.pixelArtDither ?? 0, palette: opts.palette, out: opts.pixelOut },
 				() => composeLayerEnd(offCtx, helperCanvas, opts));
 		} else {
 			composeLayer(layerCtx, offCtx, helperCanvas, pixelCanvas, opts);

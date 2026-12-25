@@ -32,15 +32,25 @@ export async function readSvgFile(file: File, options: SvgOptions, loadReader = 
 	return reader.openSvg(await file.arrayBuffer(), options);
 }
 
+/** The first two characters of an id seed the wiggle of CINEMA by their sum (canvas/shapeWiggle.ts): the 45 pairs of
+ *  hexadecimal digits that add up differently, all the movements the id of a stroke can have. */
+const SEEDS = [...new Map([...Array(256).keys()].map(n => n.toString(16).padStart(2, '0')).map(s => [s.charCodeAt(0) + s.charCodeAt(1), s])).values()];
+
 /**
- * The Blobs as shapes centred on (cx, cy), bottom layer first. Pieces of one element share the first two characters of
- * their id, which seed the wiggle of CINEMA (shapeWiggle): an «i» and its dot tremble together.
+ * The Blobs as shapes centred on (cx, cy), bottom layer first. Each has its own movement in the Wiggle, shared only by
+ * those of one `kin`; the movements take turns, so that no shape has the one of those next to it. They start anywhere:
+ * two drawings brought in one after the other do not tremble in step.
  */
 export function svgShapes(layers: readonly (readonly SvgBlob[])[], cx: number, cy: number): NewShape[][] {
+	const seeds = new Map<number, string>(), start = Math.floor(Math.random() * SEEDS.length);
+	const seedOf = (kin: number) => {
+		if (!seeds.has(kin)) seeds.set(kin, SEEDS[(start + seeds.size) % SEEDS.length]);
+		return seeds.get(kin)!;
+	};
 	return layers.map(blobs => blobs.map(b => {
 		const points = Array.from({ length: b.xy.length / 2 }, (_, i) => ({ x: b.xy[i * 2] + cx, y: b.xy[i * 2 + 1] + cy }));
 		return {
-			id: ((b.kin * 151) % 256).toString(16).padStart(2, '0') + crypto.randomUUID().slice(2),
+			id: seedOf(b.kin) + crypto.randomUUID().slice(2),
 			points, color: b.color, zIndex: 0, isEraser: false, isDrawInside: false, isDrawBehind: false,
 			...(b.curves ? { curves: b.curves.map(c => ({ ...c, xy: c.xy.map((v, i) => v + (i % 2 ? cy : cx)) })) } : {}),
 		};

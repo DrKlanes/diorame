@@ -7,6 +7,7 @@ import { flatExportState } from '../../../utils/formatGate';
 import { frameInView } from '../../../utils/formatFrame';
 import { flatViewCamera } from '../../../utils/flatView';
 import { fitsInstagram, socialImage } from '../../../utils/socialExport';
+import { pixelGridOf } from '../../../utils/pixelGrid';
 import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader } from './exportMenuParts';
 import { ExportHelper, ExportPrimary, ExportSizeList, type SizeItem } from './exportConfigParts';
@@ -79,7 +80,8 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 	const seen = flatExportState(getState());
 	const seenBox = mode === 'format' && seen.format ? frameInView(seen.format, flatViewCamera(seen).z, seen.isAnimationMode) : state.viewportSize;
 	if (seenBox.w > 0 && seenBox.h > 0) {
-		const s = socialImage(seenBox.w, seenBox.h, state.fxMasterEnabled && state.postProcessingEnabled.pixelArt);
+		const grid = pixelGridOf(state, state.viewportSize);
+		const s = grid && mode === 'format' ? socialImage(grid.cols, grid.rows, true) : socialImage(seenBox.w, seenBox.h, !!grid);
 		const size = `${s.width} × ${s.height} px`;
 		options.push({
 			id: 'social', label: t('topbar.export.social'), size, disabled: false, title: t('topbar.export.social'), description: t('topbar.snapshot.summaryJpg', { size }),

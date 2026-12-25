@@ -37,7 +37,7 @@ Tu pista era usar formas de goma dentro de un grupo. Funciona, pero encontré al
 
 - No añade nada al `.dior`: una versión anterior de Diorame lo abre igual.
 - No cuesta un lienzo más por grupo y fotograma, como la goma en grupo.
-- El hueco va con su letra: se mueve, gira y tiembla con ella.
+- El hueco va con su letra: se mueve, gira y tiembla con ella. Desde el 25 dic 2026, con el Wiggle cada pieza separada tiembla por su cuenta: `docs/pulido-cine.md`.
 - Al exportar a SVG sale como trazado compuesto: una O es una O en Illustrator, sin líneas de unión.
 - Costura entre la ida y la vuelta: 0 píxeles, con y sin aceleración gráfica [VERIFICADO, Chromium]. **En el iPad pinta otro motor** [POR CONFIRMAR].
 

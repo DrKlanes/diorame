@@ -5,6 +5,7 @@ import type { RenderContext } from './renderContext';
 import { renderFrame } from './renderPipeline';
 import type { AnimationExportRenderOptions } from './animationExportRender';
 import type { GizmoHandles } from './drawGizmo';
+import { askWholeCells, type WholeCells } from './wholeCells';
 import type { ExportBackground, Shape } from '../../../types/strataTypes';
 
 /** What a render paints: the layers' shapes by z (each in paint order) and the z order. */
@@ -34,10 +35,12 @@ export type SnapshotSession = {
  * render only, and later ones reuse its texture and buffers. A fractional w·S (renderRectSnapshot's half
  * pixel) must not fire that branch again: it would re-create the texture on every render.
  * One render of a fresh session is exactly what renderSnapshot always did.
+ * `cells`: its pixel art in whole cells (wholeCells.ts).
  */
 export const createSnapshotSession = (
 	options: AnimationExportRenderOptions,
 	scale: number,
+	cells?: WholeCells,
 ): SnapshotSession => {
 	const exportCanvas = document.createElement('canvas');
 	const exportCtx = exportCanvas.getContext('2d', { alpha: false })!;
@@ -48,6 +51,7 @@ export const createSnapshotSession = (
 	const composition = document.createElement('canvas');
 	const pixel = document.createElement('canvas');
 	pixel.width = 1; pixel.height = 1;
+	const pixelLayer = cells ? askWholeCells(pixel, cells) : null;
 
 	// Persistent across renders: the texture and noise made by the first one, and the temp buffer it allocates.
 	const shapePatternRef = { current: options.shapePattern };
@@ -124,7 +128,7 @@ export const createSnapshotSession = (
 	};
 
 	const release = () => {
-		for (const c of [exportCanvas, offscreen, helper, composition, pixel, tempCanvasRef.current]) {
+		for (const c of [exportCanvas, offscreen, helper, composition, pixel, pixelLayer, tempCanvasRef.current]) {
 			if (c) c.width = c.height = 0;
 		}
 	};
@@ -162,8 +166,9 @@ export const createDrawSnapshotSession = (
 	options: AnimationExportRenderOptions,
 	scale: number,
 	background: ExportBackground,
+	cells?: WholeCells,
 ): DrawSnapshotSession => {
-	const session = createSnapshotSession({ ...options, state: { ...options.state, isOnionSkinEnabled: false } }, scale);
+	const session = createSnapshotSession({ ...options, state: { ...options.state, isOnionSkinEnabled: false } }, scale, cells);
 	const dark = options.state.isDarkMode;
 	let out: HTMLCanvasElement | null = null;
 	const render = (scene?: SnapshotScene): HTMLCanvasElement => {
