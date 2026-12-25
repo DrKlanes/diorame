@@ -4,7 +4,7 @@ import { useTranslation } from '../i18n';
 import { useStrata } from '../components/strata/StrataContext';
 import type { AppState } from '../types/strataTypes';
 import { buildAutosaveData } from '../utils/diorPayload';
-import { writeCopy } from '../utils/autosave';
+import { leaveCopy, writeCopy } from '../utils/autosave';
 import { getPendingWork } from '../utils/pendingWork';
 
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
@@ -141,7 +141,10 @@ export function useAutoSave() {
 	// el cambio de app. Nunca al volver (visible): lo que se escribe es lo que ya hay en pantalla.
 	useEffect(() => {
 		const onVisibility = () => { if (document.visibilityState === 'hidden') void saveNowRef.current(); };
-		const onPageHide = () => { void saveNowRef.current(); };
+		const onPageHide = (e: PageTransitionEvent) => {
+			void saveNowRef.current();
+			if (!e.persisted) void leaveCopy();
+		};
 		document.addEventListener('visibilitychange', onVisibility);
 		window.addEventListener('pagehide', onPageHide);
 		return () => {

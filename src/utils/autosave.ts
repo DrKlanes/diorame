@@ -26,8 +26,8 @@ const startingWith = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}\uf
 const TAB = 'diorame-copy';
 const lockName = (id: string) => `diorame-copy:${id}`;
 const session = () => { try { return window.sessionStorage; } catch { return undefined; } };
-// The page being reloaded may still be on its way out.
-const RELOAD_PATIENCE_MS = 1000;
+// The page being reloaded, or the tab just closed, may still be on its way out.
+const PATIENCE_MS = 1000;
 /** Copies of closed tabs that are kept: one is offered at a time, and the rest wait for the next visits. */
 const MAX_CLOSED = 10;
 const MAX_DOWNLOADED = 3;
@@ -146,10 +146,12 @@ export function claimCopy(): Promise<any> {
 async function claim(): Promise<any> {
 	const own = session()?.getItem(TAB);
 	// Not free: a duplicated tab, which starts with a copy of the other's sessionStorage.
-	const free = !!own && await hold(own, RELOAD_PATIENCE_MS);
+	const free = !!own && await hold(own, PATIENCE_MS);
 	const waiting = byWorth(await allCopies()).map(c => c.id).filter(id => id !== own);
+	// Closed and opened again at once: the latest is still held. One wait for all of them, as another tab may well be open.
+	const until = own ? 0 : performance.now() + PATIENCE_MS;
 	for (const id of free ? [own, ...waiting] : waiting) {
-		if (id !== own && !await hold(id)) continue;
+		if (id !== own && !await hold(id, Math.max(0, Math.ceil(until - performance.now())))) continue;
 		const found = await read(id);
 		if (found) {
 			if (free && id !== own) letGo(own);
@@ -159,11 +161,17 @@ async function claim(): Promise<any> {
 		}
 		if (id !== own) letGo(id);
 	}
-	if (free) settle(own);
-	else if (await hold(FIRST)) settle(FIRST);
-	else await settleInNew();
-	return null;
+	if (free) { settle(own); return null; }
+	if (!await hold(FIRST)) { await settleInNew(); return null; }
+	// Read all the same: it may have been let go of since it was passed over, and nothing gets written over a drawing.
+	const found = await read(FIRST);
+	settle(FIRST, found);
+	return found ?? null;
 }
+
+/** This page is on its way out: with everything written, its copy is a closed tab's at once. The browser would let go of it
+ *  too, but on a busy computer as much as 1 s later, with Diorame open again. */
+export const leaveCopy = (): Promise<void> => inOrder(async () => letGo(mine));
 
 async function trim(): Promise<void> {
 	for (const copy of tooMany(await closedCopies())) await eraseClosed(copy);

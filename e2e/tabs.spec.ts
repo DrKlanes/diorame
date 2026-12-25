@@ -72,6 +72,47 @@ test('two tabs closed with unsaved work: both drawings come back, the latest fir
 	expect(await recovered(again)).toBe(1);
 });
 
+test('opened again while the closed tab is still on its way out: its drawing is the one offered', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	const other = await tabWith(app, 2);
+	const latest = await other.page.evaluate(() => sessionStorage.getItem('diorame-copy'));
+	const back = await app.tab();
+	// The browser lets go of what a closed tab held a moment after closing it.
+	await back.page.addInitScript(id => { void navigator.locks.request(`diorame-copy:${id}`, () => new Promise(resolve => { setTimeout(resolve, 500); })); }, latest);
+	await page.close();
+	await other.page.close();
+	await back.open();
+	expect(await recovered(back)).toBe(2);
+});
+
+test('a tab lets go of its copy as it closes, with the last stroke in it', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	await app.stroke([500, 500], [800, 520]);
+	await page.evaluate(() => { window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false })); });
+	await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).held!.map(l => l.name))).toEqual([]);
+	expect(await shapes(page)).toEqual([2]);
+});
+
+test('a copy let go of just after being passed over is read, not written over', async ({ app, page }) => {
+	await app.startDrawing();
+	await strokes(app, 1);
+	const back = await app.tab();
+	await page.close();
+	await back.page.addInitScript(() => {
+		const request = navigator.locks.request.bind(navigator.locks) as (...args: unknown[]) => Promise<unknown>;
+		let asked = false;
+		navigator.locks.request = ((...args: unknown[]) => {
+			if (asked) return request(...args);
+			asked = true;
+			return Promise.reject(new DOMException('busy', 'AbortError'));
+		}) as typeof navigator.locks.request;
+	});
+	await back.open();
+	expect(await recovered(back)).toBe(1);
+});
+
 test('saving and discarding in one tab leave the copy of the other alone, its pictures too', async ({ app, page }) => {
 	await app.startDrawing();
 	await strokes(app, 1);
