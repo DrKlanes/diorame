@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Ensayo de Cine: con y sin imágenes</title>
+	<style>
+		* { box-sizing: border-box; }
+		body { font: 14px/1.4 system-ui, sans-serif; margin: 0; height: 100vh; display: flex; flex-direction: column; background: #f4f1ea; color: #1b1b1b; }
+		header { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #d8d2c4; }
+		button, select { font: inherit; padding: 6px 12px; border: 1px solid #b9b19e; border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
+		button:focus-visible, select:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
+		#mode { min-width: 210px; font-weight: 600; color: #fff; background: #2f6f4f; border-color: #2f6f4f; }
+		#mode[aria-pressed="false"] { background: #9a4b2c; border-color: #9a4b2c; }
+		output { font-variant-numeric: tabular-nums; }
+		iframe { flex: 1; width: 100%; border: 0; }
+		p { margin: 0; }
+	</style>
+</head>
+<body>
+	<header>
+		<button id="mode" aria-pressed="true">Con imágenes</button>
+		<label>Dibujo <select id="scene">
+			<option value="nucleo-cargado" selected>Muy cargado (3.000 trazos)</option>
+			<option value="nucleo-mediano">Mediano (400 trazos)</option>
+			<option value="nucleo-pequeno">Pequeño (40 trazos)</option>
+			<option value="">El que haya en la app</option>
+		</select></label>
+		<label>Cámara <select id="camera">
+			<option value="arc" selected>Arco</option><option value="crane">Grúa</option><option value="truck">Travelling</option><option value="yoyo">Yoyo</option>
+			<option value="zoom">Zoom</option><option value="storytelling">Narrativa</option><option value="orbit">Libre</option>
+		</select></label>
+		<button id="stop" aria-pressed="false">Parar la cámara</button>
+		<output id="reading">Abriendo…</output>
+	</header>
+	<iframe id="app" title="Diorame" src="/"></iframe>
+	<script type="module" src="./main.ts"></script>
+</body>
+</html>

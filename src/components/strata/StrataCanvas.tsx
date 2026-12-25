@@ -29,6 +29,7 @@ import { GizmoButtons } from './viewport/GizmoButtons';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
 import { exportAsPNG, exportAsMP4 } from './canvas/exportHandlers';
 import { exportAsTimelapse, exportAsCinemaVideo, exportAsSVG, renderAnimationFrames, exportAsPNGSequence, exportAsGIF } from './canvas/exportLazy';
+import { liveCanvas } from './canvas/movingPictures';
 import { registerThumbnailSource } from './canvas/projectThumbnail';
 import { registerOrbitTakeSource } from './canvas/orbitTake';
 import { watchSuperRisoExport } from './canvas/superRiso/failure';
@@ -190,6 +191,7 @@ export const StrataCanvas = () => {
 				// «Tinta viva»: the re-render shows the ink of the instant on screen. Off, the clock stays at 0 as it always was.
 				seconds: state.postProcessingEnabled.livingInk ? frame.accumulatedHandheldTimeRef.current : 0,
 			};
+			liveCanvas.withStrokes();
 			exportAsPNG(canvas, pngOptions, state.projectName, onFinish, t);
 		};
 		if (state.exportRequest === 'timelapse') {

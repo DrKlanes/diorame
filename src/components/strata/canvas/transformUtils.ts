@@ -6,7 +6,7 @@ import { paintShapeRun } from './renderShapeRun';
 import { renderImageShape } from './renderImageShape';
 
 // Bounds of the non-eraser geometry plus padding for line thickness and effects; null when there is none.
-const roughInkBounds = (shapes: Shape[], padding = 100) => {
+export const roughInkBounds = (shapes: Shape[], padding = 100) => {
 	let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
 	shapes.forEach(s => {

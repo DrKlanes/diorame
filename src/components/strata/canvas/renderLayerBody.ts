@@ -2,7 +2,7 @@ import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import { DRAW_FOCAL_LENGTH, NEAR_CLIP } from '../../../constants/renderConstants';
 import type { LayerProjectionParams, FrameProjectionParams } from './transformPoint';
-import { createLayerProjector, projectorOf } from './layerProjector';
+import { createLayerProjector, projectorOf, type LayerProjector } from './layerProjector';
 import { renderParticles } from './renderParticles';
 import { renderTextShape } from './renderTextShape';
 import { renderImageShape } from './renderImageShape';
@@ -253,7 +253,26 @@ export function renderLayer(
 	if (base?.ready) {
 		base.drawTo(layerCtx);
 		hasContent = base.inked;
-	} else paintShapeRun(layerCtx, shapes, (layerCtx, shape) => {
+	} else {
+		// TRIAL (movingPictures.ts): while the camera moves, the layer's picture instead of its strokes.
+		const paintShapes = (ctx: CanvasRenderingContext2D, project: LayerProjector, w: number, h: number): boolean => {
+			let hasContent = false;
+			const params = { ...pathParams, w, h };
+			paintShapeRun(ctx, shapes, (layerCtx, shape) => {
+				if (shape.points.length === 0) return;
+				if (shape.type === 'text' && shape.text) {
+					if (renderTextShape(layerCtx, shape, shape.points[0], project.point, 0, 0, params)) hasContent = true;
+				} else if (shape.type === 'image') {
+					if (renderImageShape(layerCtx, shape, shape.points.map(p => project.point(p.x, p.y)), currentState.images, 0, 0, { world: shape.points, project: project.point })) hasContent = true;
+				} else if (renderPathShape(layerCtx, shape, shape.points, project, 0, 0, params)) hasContent = true;
+			});
+			return hasContent;
+		};
+		const canMove = rc.movingPictures && isCinematic && project.isStraight && project.opacity >= 1 && !isPixelArt && !wiggleOn && !ink
+			&& !(hasContent && shapes.some(s => s.isEraser || s.isDrawInside || s.isDrawBehind)); // particles under it: only what is laid on top
+		const moved = canMove ? rc.movingPictures!.draw(layerCtx, z, currentState, shapes, project, w, h, paintShapes) : null;
+		if (moved !== null) hasContent ||= moved;
+		else paintShapeRun(layerCtx, shapes, (layerCtx, shape) => {
 		if (shape.points.length === 0) return;
 		let wiggleX = 0, wiggleY = 0;
 		if (wiggleOn) {
@@ -301,7 +320,8 @@ export function renderLayer(
 		}
 
 		if (renderPathShape(layerCtx, previewShape, currentPoints, project, wiggleX, wiggleY, pathParams, previewShape !== shape)) hasContent = true;
-	});
+		});
+	}
 	base?.keep(layerCtx.canvas, hasContent);
 
 	// Draw Current Stroke

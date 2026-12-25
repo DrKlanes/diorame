@@ -4,6 +4,7 @@ import type { FrameRefs } from '../components/strata/canvas/frameRefs';
 import { advanceCinema } from '../components/strata/canvas/cinemaTick';
 import { createGateBackdrop } from '../components/strata/canvas/gateBackdrop';
 import { createIdleGuard, renderStats } from '../components/strata/canvas/idleGuard';
+import { liveCanvas, MovingPictures, isViewMoving, viewOf } from '../components/strata/canvas/movingPictures';
 import type { RenderContext } from '../components/strata/canvas/renderContext';
 import { renderFrame } from '../components/strata/canvas/renderPipeline';
 import type { Particle } from '../components/strata/canvas/renderParticles';
@@ -45,6 +46,9 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 
 		const idle = createIdleGuard();
 		const backdrop = createGateBackdrop();
+		// TRIAL (docs/ensayo-cine.md): pictures while the camera moves; the strokes when it stops and for whoever copies this canvas.
+		const pictures = new MovingPictures();
+		let view: number[] = [], isSoft = false;
 
 		let contextLossCount = 0;
 		const handleContextLost = (e: Event) => {
@@ -87,17 +91,31 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 			getActiveZ,
 		});
 
+		liveCanvas.withStrokes = () => {
+			if (!isSoft) return;
+			isSoft = false;
+			renderFrame(ctx, buildRenderContext());
+		};
+
 		let animationFrameId: number;
 		const render = () => {
 			try {
 				const rc = buildRenderContext();
 				const tick = idle.tick(rc);
-				if (tick === 'paint') {
+				if (rc.state.mode !== 'cinematic') pictures.release();
+				const before = view;
+				view = viewOf(rc);
+				const moves = pictures.on && rc.state.mode === 'cinematic' && !rc.state.isExporting && !rc.state.exportRequest && (pictures.hold || isViewMoving(before, view));
+				if (tick === 'paint' || (tick === 'advance' && isSoft)) {
+					const t0 = performance.now();
+					if (moves) { pictures.nextFrame(); rc.movingPictures = pictures; }
+					isSoft = moves;
 					renderStats.count++;
 					const snap = backdrop.before(rc);
 					renderFrame(ctx, rc);
 					const stage = containerRef.current?.parentElement;
 					backdrop.after(rc, snap, backdropRef.current, stage?.clientWidth ?? 0, stage?.clientHeight ?? 0);
+					pictures.note(performance.now() - t0);
 				} else if (tick === 'advance') advanceCinema(rc, rc.w, rc.h);
 			} catch (e) {
 				console.error('Render loop error', e);
@@ -110,6 +128,7 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 			cancelAnimationFrame(animationFrameId);
 			idle.dispose();
 			backdrop.release();
+			pictures.stop();
 			canvas.removeEventListener('contextlost', handleContextLost);
 			canvas.removeEventListener('contextrestored', handleContextRestored);
 		};
