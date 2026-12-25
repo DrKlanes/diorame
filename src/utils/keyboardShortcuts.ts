@@ -132,6 +132,11 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.pickLayer',     shortcut: 'Ctrl+Click' },
 		{ labelKey: 'shortcuts.label.mergeDown',     shortcut: 'Shift+M' },
 	] },
+	{ categoryKey: 'shortcuts.category.shapesDraw', items: [
+		{ labelKey: 'shortcuts.label.perfectShape',  shortcut: 'Shift', qualifierKey: 'shortcuts.qualifier.hold' },
+		{ labelKey: 'shortcuts.label.cancelShape',   shortcut: 'Esc' },
+		{ labelKey: 'shortcuts.label.formatMirror',  shortcut: 'Shift / Alt', qualifierKey: 'shortcuts.qualifier.hold' },
+	] },
 	{ categoryKey: 'shortcuts.category.animation', items: [
 		{ labelKey: 'shortcuts.label.animPlay',     shortcut: 'P' },
 		{ labelKey: 'shortcuts.label.animStep',     shortcut: ', / .' },

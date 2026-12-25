@@ -146,6 +146,7 @@ export const Z_INDEX = {
 	viewer:        990,   // the diorama viewer: over the editor and its popovers, under the questions and the drop hint
 	modalBackdrop: 999,
 	modal:        1000,
+	tooltip:      1100,   // over everything: a tooltip is never behind the panel, popover or modal next to its button
 } as const;
 
 // ──────────────────────────────────────────────────────────────────

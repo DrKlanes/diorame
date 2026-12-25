@@ -562,7 +562,7 @@ The codebase has been modularized through a multi-phase refactoring (phases 1–
 | `topbar/ProjectNameButton.tsx` | Inline-editable project name; fixed-width pill to prevent layout shift on edit: 150 px, 64 px when the top bar is short of room (`useTopBarRoom`, v3.31.26) |
 | `topbar/InfoButton.tsx` | Opens welcome modal (`TOGGLE_WELCOME_MODAL`); shortcut Shift+? |
 | `topbar/AnimationPlayerUI.tsx` | (Flat front view, v3.26.76: the CINEMA depth toggle is disabled — the flat view's animation is always flat; since v3.35.0 it says so, `OffReason`.) (v3.35.1: `AnimationPlayerUI`, the toggle with the controls after it, and `AnimationRow`, the controls alone in the bar's second row where they do not fit.) Collapsible animation pill: bounce toggle + play/pause + frame nav + X/N counter + FPS (4/6/8/12) + «new frame» (DRAW, v3.29.26) + loop/ping-pong + onion skin (DRAW) + «Animación plana» (CINEMA; pressed = flat; until v3.35.0 it was called «Profundidad» and read the other way round) |
-| `topbar/ModeSwitchPill.tsx` | (v3.32.7: the «Diorama» button calls `showDrawingInViewer`) DRAW / Cinema mode toggle and the Hide UI button. (v3.31.25; on every device since v3.31.43, with a tooltip per device) A «Diorama» button that opens the diorama viewer with the drawing as it is (`setViewerOpen(true, buildAutosaveData(state))`); labels drop with `useTopBarRoom` (v3.31.26) |
+| `topbar/ModeSwitchPill.tsx` | (v3.32.7: the «Diorama» button calls `showDrawingInViewer`) DRAW / Cinema mode toggle and the Hide UI button. (v3.31.25; on every device since v3.31.43; one tooltip for all since v3.46.1) A «Diorama» button that opens the diorama viewer with the drawing as it is (`setViewerOpen(true, buildAutosaveData(state))`); labels drop with `useTopBarRoom` (v3.31.26) |
 | `topbar/ThemeTogglePill.tsx` | Light/dark paper toggle |
 | `bottombar/BottomBar.tsx` | Slot router: DrawingToolbar (draw) / CameraBar (view). Centred; DRAW's gives way to the palette on an upright tablet (`DRAW_BAR_LEFT`) |
 | `bottombar/DrawingToolbar.tsx` | 5-tool selector + modifiers + LineModeButton (line tool). Since v3.26.110 Brush and Blob also show the «Formas al mantener» switch (`TOGGLE_QUICKSHAPE`), and since v3.26.111 «Forma perfecta» (`TOGGLE_QUICKSHAPE_PERFECT`, dimmed while «Formas al mantener» is off); the modifier zone is 222 px wide (7 buttons, Blob), so the pill keeps one width for every tool . v3.31.72: with Move, the modifier zone holds `MoveSceneButtons` v3.37.0: the eraser shows Organic, «Formas al mantener» and «Forma perfecta» too, with tooltips of its own 25 Dec 2026: the Brush has «Suavizado» too (`TOGGLE_BRUSH_SMOOTHING`, the switch of the line mode in use). Its line mode button comes with no separator before it, so the zone is still 222 px: wider, it went under the palette on an upright iPad |
@@ -2087,7 +2087,15 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.46.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.46.1)
+
+### 3.46.1 · Tooltips cortos y siempre encima (25 dic 2026)
+
+- **ui:** cada tooltip es el nombre de la función y su atajo; los motivos de un botón apagado, en una línea corta. Regla en CLAUDE.md («Tooltips») y prueba nueva `tests/tooltipLength.test.ts`.
+- **fix:** el tooltip salía por detrás del panel de grosor (`z-index` 50 contra 60). Ahora `Z_INDEX.tooltip` (1100), y se cierra al salir del botón.
+- El botón de modo de trazo usa el mismo tooltip que los demás, en vez del del navegador.
+- La lista de atajos gana «Formas y formato»: Mayús (forma perfecta), Esc (cancelar la forma) y Mayús / Alt (marco desde el centro o la esquina).
+- REFERENCE.md §10 y Apéndice C sync: updated.
 
 ### 3.46.0 · Suavizado en el Pincel, «Tinta limpia» y la costura de Blob (25 dic 2026)
 

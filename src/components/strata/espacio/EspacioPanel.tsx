@@ -24,7 +24,7 @@ export function EspacioButton({ dark }: { dark: boolean }) {
 	const { t } = useTranslation();
 	const open = useEspacioOpen();
 	const isFlat = isAnimationFlat(state);
-	const name = t(state.isAnimationMode ? 'espacio.open.anim' : 'espacio.open');
+	const name = t('espacio.open');
 	return (
 		<OffReason name={name} reason={isFlat ? t(isFlatView(state) ? 'topbar.anim.flatView' : 'espacio.off.flatAnim') : null} side="top">
 			<DiActionButton

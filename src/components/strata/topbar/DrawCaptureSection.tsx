@@ -109,7 +109,7 @@ export function DrawCaptureSection({
 				<DiSegmentControl<DrawOutput>
 					options={[
 						{ value: 'png', label: t('topbar.snapshot.output.png') },
-						{ value: 'layers', label: t('topbar.snapshot.output.layers'), tooltip: t('topbar.snapshot.layersHint') },
+						{ value: 'layers', label: t('topbar.snapshot.output.layers') },
 					]}
 					value={output}
 					onChange={onOutput}

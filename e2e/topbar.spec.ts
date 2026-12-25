@@ -12,7 +12,7 @@ for (const [width, height] of [[768, 1024], [820, 1180], [1180, 820], [1366, 900
 			const before = await exportButton.boundingBox();
 			await app.button('Modo animación').click();
 			if (width < 1360) expect(await exportButton.boundingBox(), 'Exportar does not move').toEqual(before);
-			for (const [mode, last] of [['Dibujar', 'Papel cebolla'], ['Cine', 'Animación plana (sin profundidad)']] as const) {
+			for (const [mode, last] of [['Dibujar', 'Papel cebolla'], ['Cine', 'Animación plana']] as const) {
 				await app.button(mode).click();
 				for (const name of ['Fotograma anterior', 'Fotograma siguiente', last, 'Exportar', 'Modo oscuro']) {
 					// By where it is, and that it is what takes the pointer there: nothing covers it.
