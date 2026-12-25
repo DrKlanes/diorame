@@ -201,6 +201,7 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
   **Lo mismo pasaba con los trazos que se rellenan (Fluido, Tinta y Blob) cuando son más finos que la celda** [VERIFICADO, auditoría]: al llevar el
   contorno a la rejilla quedaba sin superficie y no se pintaba nada, tampoco un trazo recto largo. Una línea de 30 px y 1 de alto: 0 celdas con celda de
   4, 5 u 8; ahora 8, 6 y 3. Llena su celda, su fila o su columna (`ScreenRun.snapOutline`). Un trazo fino en diagonal sí se veía y sigue igual.
+  Queda a medias el que solo cae a ratos en la línea de la rejilla: sale a trozos, como antes (`docs/ux-debt.md`).
 
   ![Pixel art en la escena de ejemplo, antes y después](media/pixel-art-uniforme/antes-y-despues.png)
 - **Adelante, Espiral, Pulso y Giro no avanzan.** En cada fotograma restan un paso a la posición guardada de la cámara, no a la del

@@ -60,7 +60,11 @@ fotogramas por segundo), alternando con y sin en la misma página: `tools/core-c
 
 ## Sin probar
 
-iPad, Safari y Firefox [POR CONFIRMAR]. En el iPad es donde más falta hace, y donde la memoria y la nitidez pueden decir otra cosa.
+iPad y Firefox [POR CONFIRMAR]. En el iPad es donde más falta hace, y donde la memoria y la nitidez pueden decir otra cosa.
+
+**Motor de Safari** [VERIFICADO, auditoría, WebKitGTK 2.52 sin GPU, con el tope de 96 MB del iPad]: con 3 000 trazos, Arco pasa de 2,4 a 10,5 fotogramas por
+segundo (61 MB) y Zoom de 2,1 a 10,8 (85 MB), con todas las capas en imagen. Parada, la vista es la de los trazos píxel a píxel, y al parar cambia
+el 1,3 % de los píxeles.
 
 ## Lo que no era
 
