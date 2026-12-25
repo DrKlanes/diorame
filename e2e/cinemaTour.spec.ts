@@ -53,6 +53,11 @@ test('with a single stop there is no tour to offer', async ({ app }) => {
 	await expect(choice(app, 'Recorrido')).toBeHidden();
 });
 
+test('a hidden layer is not a stop: the tour gets shorter when it is hidden', async ({ app }) => {
+	await openVideo(app, { ...withLayers(0, 2, 3, 4), hiddenLayers: [4] });
+	await expect(app.page.getByText(/MP4 · 30 fps · 13,3 s/)).toBeVisible();
+});
+
 test('without an H.264 encoder the live recording has no «Recorrido»', async ({ app }) => {
 	await openVideo(app, withLayers(0, 2, 3), { encoder: false });
 	await expect(app.page.getByText('5 s', { exact: true })).toBeVisible();

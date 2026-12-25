@@ -42,10 +42,15 @@ describe('how long the tour is', () => {
 		for (let s = 3; s < lasts - 3; s += 0.5) expect(far(place(beat + s), home)).toBeGreaterThan(1);
 	});
 
-	it('counts the layers with a drawing that are not pinned', () => {
+	it('counts the layers with a drawing that are neither pinned nor hidden', () => {
 		const shape = (layer: number, patch: Partial<Shape> = {}) => ({ id: `s${layer}`, type: 'path', zIndex: layer * -BASE_DEPTH_STEP, points: [{ x: 0, y: 0 }, { x: 50, y: 20 }], ...patch }) as Shape;
 		const state = story({ totalLayers: 6, shapes: [shape(0), shape(1), shape(1), shape(2, { isEraser: true }), shape(4), shape(5)], locked3DLayers: [5] });
 		expect(tourSeconds(state, cameraWaypoints(state).length)).toBeCloseTo(20, 5);
+		const hidden = { ...state, hiddenLayers: [1] };
+		expect(cameraWaypoints(hidden).map(w => w.layerIndex)).toEqual([0, 4]);
+		expect(tourSeconds(hidden, cameraWaypoints(hidden).length)).toBeCloseTo(13.333, 2);
+		// Hiding a layer changes nothing of the stops that stay.
+		expect(cameraWaypoints(hidden)).toEqual(cameraWaypoints(state).filter(w => w.layerIndex !== 1));
 	});
 
 	it('is not offered with one layer or none, in another camera, in the flipbook or with the camera stopped', () => {

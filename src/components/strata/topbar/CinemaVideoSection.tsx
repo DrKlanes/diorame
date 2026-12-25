@@ -131,7 +131,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	// «Recorrido» (canvas/cinemaTour.ts): Narrativa's whole tour as a loop; the live recording cannot make one. Its own
 	// choice, so that the seconds the other cameras remember stay as they are.
 	const isStory = state.cinematicType === 'storytelling';
-	const stops = useMemo(() => (isStory ? cameraWaypoints(getState()).length : 0), [isStory, state.shapes, state.locked3DLayers]); // eslint-disable-line react-hooks/exhaustive-deps
+	const stops = useMemo(() => (isStory ? cameraWaypoints(getState()).length : 0), [isStory, state.shapes, state.locked3DLayers, state.hiddenLayers]); // eslint-disable-line react-hooks/exhaustive-deps
 	const tourLasts = unsupported ? null : tourSeconds(state, stops);
 	const isTour = tourLasts !== null && prefs.tour;
 	const duration = isTour ? tourLasts : prefs.duration;

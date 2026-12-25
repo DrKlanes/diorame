@@ -17,7 +17,6 @@ Informe: `docs/viaje-narrativa.md`.
   ~15 fotogramas en dar la textura del papel. En «Recorrido» ya no; llevarlo a todos es pasar `warm` siempre en `cinemaVideo.ts`. No se ha
   hecho porque esos vídeos no debían cambiar.
 - **Grunge y la reimpresión de Super Riso no cierran en el bucle:** su último paso puede durar menos. Son saltos al azar.
-- **Las capas ocultas son paradas de Narrativa,** en pantalla y en el vídeo: la cámara visita un sitio vacío y el viaje se alarga.
 - **Sin probar en el iPad** [POR CONFIRMAR]: el arranque del codificador de Safari y la memoria con más de 200 MB (el menú avisa).
 
 ## Suavizado del Pincel y costura de Blob (v3.46.0, 25 dic 2026): lo que queda

@@ -18,7 +18,9 @@ No se ofrece en otra cámara, en modo animación (mandan las vueltas), con menos
 | 3 | 20 s | 40 s | 200 s |
 | 10 (máximo de la app) | 66,7 s | 133 s | 667 s |
 
-Paradas = `cameraWaypoints`: capas con dibujo y sin fijar. Una capa que solo tiene goma no cuenta. **Una capa oculta sí cuenta,** porque la cámara de pantalla también la visita.
+Paradas = `cameraWaypoints`: capas con dibujo, visibles y sin fijar. Una capa que solo tiene goma no cuenta.
+
+**Las capas ocultas ya no son paradas** (26 dic 2026, decisión de Moisés, con su GO para el núcleo). Antes la cámara visitaba un sitio vacío, en pantalla y en el vídeo. El filtro está en `cameraWaypoints.ts`; en `useSceneIndex.ts` solo se añadió `hiddenLayers` a lo que hace recalcular las paradas. Cambia a propósito: un dibujo guardado con capas ocultas hace un viaje más corto, y al ocultar o mostrar una capa con Narrativa en marcha la cámara salta, como ya pasaba al fijar una capa.
 
 ## 3. La costura
 
@@ -83,6 +85,7 @@ La app no pasa de 10 capas, así que 20 no puede darse hoy; pero 10 a velocidad 
 - `tests/cinemaTour.test.ts`: duración contra la cámara de pantalla (2, 3 y 10 capas, velocidades 1, 0,5 y 0,1) y costura con y sin mano a 30 y 60 fps. Falla si se quita el ajuste de las frecuencias o el giro suave.
 - `e2e/cinemaTour.spec.ts`: el menú, con el codificador simulado (el Chromium de las pruebas no trae H.264).
 - La cámara de pantalla, contra el código anterior: idéntica en los 12 presets.
+- Capas ocultas, en pantalla: ocultar una capa da la misma imagen que si no existiera, en 12 de 12 instantes de un viaje, abriendo el dibujo así y ocultándola en marcha (antes, 4 de 12). Lo demás, contra la versión anterior: 33 partes de `same.mjs --strokes` a 0 píxeles.
 - Vídeos de 5 s (Arco, Grúa con efectos, Narrativa con Tinta viva y Wiggle), contra `pulido-cine`: idénticos fotograma a fotograma (`tools/core-check/same.mjs`).
 
 ## 8. Por probar [POR CONFIRMAR]
