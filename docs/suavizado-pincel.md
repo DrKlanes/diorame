@@ -113,8 +113,8 @@ Medido en el WebKit de Playwright, a tamaño de iPad Pro. Milisegundos por fotog
 | Tinta | 2,4 → 1,6 | 4,6 → 1,6 | 6,3 → 1,6 | 11,8 → 1,6 |
 | Tinta limpia con Suavizado | 2,9 → 1,7 | 4,5 → 1,7 | 6,4 → 1,6 | 16,1 → 1,8 |
 
-En un iPad de verdad los números serán otros; lo que importa es que dejan de crecer. Con el puntero dibujando 8 segundos en la página,
-con Suavizado: de 42–48 a 62–70 fotogramas por segundo.
+**En el iPad de Moisés, con la página: va fluido** (25 dic 2026) [VERIFICADO por él]. Allí los números serán otros; lo que importa es que
+dejan de crecer. En el mismo WebKit, 8 segundos de trazo con Suavizado en la página: de 42–48 a 62–70 fotogramas por segundo.
 
 Y los puntos recuperados, en la app completa con cada fotograma frenado 260 ms: un círculo a mano salía con tres vértices, como lo contó
 Moisés, y ahora sale redondo.
@@ -179,12 +179,11 @@ En Chromium, contra la v3.44.0, salvo donde se dice otra cosa.
   el gesto un poco antes. El peor de 576, una estrella con trazo muy grueso, se aparta 7 px; la vuelta anterior ya bailaba 6 en ese caso.
 - [VERIFICADO] Batería completa: 2 434 pruebas, tipos, lint y build sin avisos; 164 de 164 de extremo a extremo.
 
-## Queda por probar en el iPad
+## En el iPad: probado y por probar
 
-- [POR CONFIRMAR] **El trazo largo y rápido, el mismo que se atascaba:** 10 o 15 segundos sin levantar, con Suavizado, en cada modo. La línea
-  tiene que ir con el lápiz y los círculos salir redondos. La lectura de abajo a la izquierda dice los fotogramas por segundo.
+- [VERIFICADO por Moisés, en la página] El trazo largo y rápido que se atascaba va fluido.
 - [POR CONFIRMAR] El tacto con el Pencil de verdad, con las fuerzas de tableta.
-- [POR CONFIRMAR] Que la línea no se note detrás del lápiz con Suavizado y un dibujo cargado.
+- [POR CONFIRMAR] Lo mismo en la app, con un dibujo cargado: la página solo tiene el trazo, y en la app se pintan además las capas.
 - [POR CONFIRMAR] El botón en la barra, en vertical y en horizontal. Medido en Chromium a esos tamaños, no visto en Safari.
 
 ## Límites conocidos

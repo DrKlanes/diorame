@@ -11,9 +11,9 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ## Suavizado del Pincel y costura de Blob (rama `suavizado-pincel`, 25 dic 2026): lo que queda
 
-- **Moisés valida en el iPad el trazo largo y rápido** (se atascaba a los ~4 s; arreglado en `canvas/growingStroke.ts`, sin medir en un iPad de
-  verdad) **y el tacto de las fuerzas de tableta**. Ya decididas: la fuerza por equipo y modo (`SMOOTHING`, `constants/brushSmoothing.ts`) y
-  «Tinta limpia», que se queda como cuarto modo con ese nombre.
+- **Falta probar en el iPad, ya en la app:** un trazo largo con un dibujo cargado, y el tacto de las fuerzas de tableta. En la página de
+  prueba, el trazo largo que se atascaba le va fluido a Moisés (25 dic 2026). Ya decididas: la fuerza por equipo y modo
+  (`SMOOTHING`, `constants/brushSmoothing.ts`) y «Tinta limpia», que se queda como cuarto modo con ese nombre.
 - **Un trazo largo con simetría en una capa con degradado se sigue pintando entero** en cada fotograma: puede atascarse como antes.
 - **El borrador con Suavizado tiene el mismo pico que tenía Blob en la costura.** La causa es la misma: `commitStroke.ts` lo suaviza como
   línea abierta. No se ha tocado porque la lógica del borrador está protegida; `smoothOutline` serviría tal cual.
