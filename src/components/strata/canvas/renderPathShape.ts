@@ -1,4 +1,5 @@
 import type { Point, Shape, LayerGradParams } from '../../../types/strataTypes';
+import { fluidDot, isTap } from '../../../utils/brushTap';
 import { layerIndexOf } from '../../../utils/layerDepth';
 import { outlineOf, passingOutline, type Outline } from './outline';
 import { ScreenRun } from './screenRun';
@@ -15,13 +16,6 @@ export type PathShapeParams = {
 	/** The canvas: a shape that falls whole outside it is not painted. */
 	w: number;
 	h: number;
-};
-
-/** A spine whose ends are closer than this (world units) is a tap: its second point is put 0.1 away on each axis (0.1414). */
-const DOT_REACH = 0.15;
-const isTap = (spine: Point[]): boolean => {
-	const a = spine[0], b = spine[spine.length - 1];
-	return Math.hypot(a.x - b.x, a.y - b.y) < DOT_REACH;
 };
 
 const run = new ScreenRun();
@@ -89,7 +83,7 @@ export function renderPathShape(
 
 	// A tap: a round dot as wide as the line. An outline of its two points would have no area (Fluido), and pixel art would
 	// collapse them into one cell (Uniforme).
-	if (isUniform ? isPixelArt && isTap(spine) : shape.brushMode === 'tapered' && !shape.isEraser && !!spine && spine.length >= 2 && isTap(spine)) {
+	if (isUniform ? isPixelArt && isTap(spine) : fluidDot(shape)) {
 		const p = project.point(spine![0].x, spine![0].y);
 		let x = p.x + wiggleX, y = p.y + wiggleY, size = thickness * p.scale;
 		if (isPixelArt) {
@@ -102,7 +96,8 @@ export function renderPathShape(
 		ctx.lineCap = 'round';
 		ctx.beginPath();
 		ctx.moveTo(x, y);
-		ctx.lineTo(x, y);
+		// A hair of length: Chrome and Edge paint nothing for a line from a point to itself, round caps or not.
+		ctx.lineTo(x + 0.01, y);
 		ctx.stroke();
 	} else {
 		project.run(line.xy, line.n, wiggleX, wiggleY, run.resize(line.n));

@@ -53,11 +53,13 @@ Con la GPU del equipo, reloj de verdad y entrada de verdad (eventos del navegado
 
 ## `pictures.mjs`: Cine con imágenes de las capas y sin ellas
 
-Mientras la cámara se mueve, el lienzo en vivo son imágenes de las capas (`docs/cine-imagenes.md`), así que `same.mjs` ve distintas las vistas de Cine en marcha. Con `--query pictures=0` compara los trazos, que tienen que salir a 0 px. Este otro mide lo demás en una misma página, alternando: milisegundos, fotogramas por segundo, memoria, y cuánto cambia la imagen en el instante de parar.
+Mientras la cámara se mueve, el lienzo en vivo son imágenes de las capas (`docs/cine-imagenes.md`), así que `same.mjs` ve distintas las vistas de Cine en marcha. Con `--strokes` compara los trazos, que tienen que salir a 0 px. Este otro mide lo demás en una misma página, alternando: milisegundos, fotogramas por segundo, memoria, y cuánto cambia la imagen en el instante de parar.
 
 ```powershell
 node tools/core-check/pictures.mjs <dir> --scene cargado --cameras arc,zoom --rounds 2
 ```
+
+En un dibujo con toques de Fluido, las versiones anteriores a `utils/brushTap.ts` los guardaban sin pintarlos: `same.mjs --no-dots` compara sin ellos.
 
 `--throttle 4` · `--effects` · `--format` (con marco) · `--shots <carpeta>`. **A solas.**
 

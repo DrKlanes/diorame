@@ -52,7 +52,7 @@ fotogramas por segundo), alternando con y sin en la misma página: `tools/core-c
 - **Al parar:** entre el último fotograma con imagen y los trazos, del 0,9 al 1,5 % de los píxeles cambia más de 24 niveles de 255, todos en los bordes.
   Parada, la vista es la de los trazos píxel a píxel.
 - **Las exportaciones salen a 0 px** de las de la v3.41.0, incluido el PNG con la cámara en marcha, y también todo Dibujar y Plana. Con
-  `?pictures=0`, Cine entero (`tools/core-check/same.mjs --query pictures=0`).
+  `?pictures=0`, Cine entero (`tools/core-check/same.mjs --strokes`).
 
 ![Imagen movida y trazos reales, ampliados al doble](media/cine-imagenes/imagen-y-trazos-x2.png)
 
