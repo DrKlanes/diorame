@@ -66,6 +66,10 @@ Cada línea es un commit con todas las comprobaciones en verde. Entre paréntesi
 - El índice de formas por capa y las paradas de Narrativa a `useSceneIndex` y `cameraWaypoints.ts` (679).
 - Papel, grano Riso y Grunge a `useCanvasTextures` (653).
 - La caja de Mover y el Escape que cancela su arrastre a `useMoveGizmo` (613).
+- Las referencias de los gestos (`useGestureRefs`), las que el render guarda de un fotograma a otro (`frameRefs.ts`) y la
+  limpieza de un gesto cortado (`gestureReset.ts`) (432).
+- El bucle de fotogramas a `useRenderLoop` (345). `StrataCanvas.tsx` queda como índice: crea las referencias, monta las
+  piezas, pide las exportaciones y pinta el lienzo.
 
 **Más rápido**
 
@@ -78,10 +82,10 @@ Milisegundos de hilo principal por fotograma, antes → después, alternando las
   5 efectos 6,7 → 3,8; con Tinta viva 7,8 → 4,6; Plana 5,8 → 2,9. Con la CPU a un cuarto: mover la vista 39,7 → 18,0 (41 → 60
   fotogramas por segundo), Arco 40,3 → 19,0 (40 → 60). Con 3 000 trazos gana menos: mover la vista 44,6 → 33,5 (21 → 27); Arco,
   dentro del ruido.
-- Las referencias de los gestos (`useGestureRefs`), las que el render guarda de un fotograma a otro (`frameRefs.ts`) y la
-  limpieza de un gesto cortado (`gestureReset.ts`) (432).
-- El bucle de fotogramas a `useRenderLoop` (345). `StrataCanvas.tsx` queda como índice: crea las referencias, monta las
-  piezas, pide las exportaciones y pinta el lienzo.
+- **Una vista de Cine quieta no se repinta** (`cinemaTick.ts`, `idleGuard.ts`): Plana, Libre sin tocarla y velocidad 0, si no hay un
+  efecto que se mueva solo (Grano, Grunge, Wiggle, Tinta viva, partículas, Super Riso, barrido de foco). A partir de medio segundo
+  sin cambios, el lienzo se queda como está y solo avanza el reloj. Plana, con 400 trazos: 3,3 → 0,8 ms por fotograma, y con la CPU a
+  un cuarto 14,2 → 3,7, casi todo en ese primer medio segundo; después, 0. Con 3 000 trazos, 71,5 → 6,0. Es batería del iPad.
 
 ## Descartado
 

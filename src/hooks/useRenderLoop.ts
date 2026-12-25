@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { toast } from 'sonner';
 import type { FrameRefs } from '../components/strata/canvas/frameRefs';
+import { advanceCinema } from '../components/strata/canvas/cinemaTick';
 import { createGateBackdrop } from '../components/strata/canvas/gateBackdrop';
 import { createIdleGuard, renderStats } from '../components/strata/canvas/idleGuard';
 import type { RenderContext } from '../components/strata/canvas/renderContext';
@@ -14,7 +15,7 @@ import type { SceneIndex } from './useSceneIndex';
 
 /**
  * The live canvas: one animation frame after another, renderFrame with what the refs hold at that moment. It owns the 2D
- * context, the idle skip (canvas/idleGuard.ts) and what is seen outside the Formato gate (canvas/gateBackdrop.ts).
+ * context, when to paint and when not (canvas/idleGuard.ts) and what is seen outside the Formato gate (canvas/gateBackdrop.ts).
  * Everything it reads is a ref, so it is mounted once and never restarts.
  */
 export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButtonsRef, stateRef, scene, textures, particlesRef, poiMarkerSetAtRef, frame, gestures, getActiveZ }: {
@@ -90,13 +91,14 @@ export function useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButto
 		const render = () => {
 			try {
 				const rc = buildRenderContext();
-				if (idle.shouldRender(rc)) {
+				const tick = idle.tick(rc);
+				if (tick === 'paint') {
 					renderStats.count++;
 					const snap = backdrop.before(rc);
 					renderFrame(ctx, rc);
 					const stage = containerRef.current?.parentElement;
 					backdrop.after(rc, snap, backdropRef.current, stage?.clientWidth ?? 0, stage?.clientHeight ?? 0);
-				}
+				} else if (tick === 'advance') advanceCinema(rc, rc.w, rc.h);
 			} catch (e) {
 				console.error('Render loop error', e);
 			}

@@ -1,5 +1,6 @@
 import { FOG_DENSITY_FACTOR } from '../../../constants/renderConstants';
 import { supportsCanvasFilter } from '../../../utils/browserCapabilities';
+import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
 import { applyBlurCompat, isBlurCompatForced } from './blurCompat';
 
 // WebKit/iPadOS silently ignores ctx.filter → blur via downscale/upscale instead.
@@ -53,6 +54,7 @@ function getRisoPlusTexture(): HTMLCanvasElement | null {
 			}
 			ctx.putImageData(imageData, 0, 0);
 			_risoPlusCanvas = canvas;
+			window.dispatchEvent(new Event(IMAGE_DECODED_EVENT));
 		} catch (e) {
 			_risoPlusLoading = false;
 		}

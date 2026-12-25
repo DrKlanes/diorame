@@ -3,9 +3,9 @@ import { RENDER_THROTTLE_MS } from '../../../constants/renderConstants';
 import { getOnionGhostZs } from '../../../utils/animationFrames';
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { formatDistortOrigin } from '../../../utils/formatGate';
-import { CINEMATIC_DEPTH_MULTIPLIER, computeCinematicTick } from './cinematicCamera';
-import { depthPositions, depthSpan, depthZ } from '../../../utils/layerDepth';
+import { depthPositions, depthZ } from '../../../utils/layerDepth';
 import type { dofSweepAt } from './dofSweep';
+import { advanceCinema, cameraPivot } from './cinemaTick';
 import { applyDofOverPrint, beginDofOverPrint, dofOverPrintEnabled } from './dofOverPrint';
 import { drawBackground } from './drawBackground';
 import { paintLayersCached } from './drawLayerCache';
@@ -64,40 +64,6 @@ function describeMotion(input: SuperRisoInput, rc: RenderContext, FL: number, sw
 		state.postProcessingEnabled.livingInk ? inkFrameOf(state, rc.accumulatedHandheldTimeRef.current, rc.exportFrame).time : 0,
 	];
 	input.playing = state.isAnimationMode && state.isAnimationPlaying;
-}
-
-/** Moves the clocks and, in CINEMA, leaves the camera ready for the NEXT frame. */
-function advanceCinema(rc: RenderContext, pfc: PerFrameComputed): void {
-	const state = rc.state;
-	const now = Date.now();
-	const dt = Math.min((now - rc.lastTimeRef.current) / 1000, 0.1);
-	rc.lastTimeRef.current = now;
-	if (!pfc.isCinematic) return;
-
-	const tick = computeCinematicTick(
-		dt, now,
-		rc.accumulatedTimeRef.current, rc.accumulatedHandheldTimeRef.current,
-		state.cinematicSpeed ?? 1.0,
-		state.cinematicType,
-		state.camera,
-		// «Espacio»: the cameras travel the depth the layers take up, not their count (the same while none is moved).
-		depthSpan(depthPositions(state), state.totalLayers),
-		state.isHandheldEnabled,
-		state.handheldIntensity,
-		pfc.poiX, pfc.poiY, pfc.centerZ,
-		rc.orbitRef.current,
-		rc.waypoints,
-		state.focalLength,
-		state.viewZoomOffset,
-		state.layerSpacingFactor,
-		Math.min(pfc.logicalCenterX, pfc.logicalCenterY) * 2,
-	);
-	rc.accumulatedTimeRef.current = tick.accumulatedTime;
-	rc.accumulatedHandheldTimeRef.current = tick.accumulatedHandheldTime;
-	rc.wiggleFrameRef.current = tick.wiggleFrame;
-	rc.cameraRef.current = tick.newCamera;
-	rc.storyFocusRef.current = tick.focusLayerIndex;
-	rc.lastShakeRef.current = tick.newShake;
 }
 
 /**
@@ -199,10 +165,7 @@ export function renderFrame(
 	const renderZs = frameLayers(rc, activeZ);
 
 	const camRot = currentCamera.rotation || 0;
-	const poi = state.pointOfInterest;
-	const poiX = poi ? poi.x : 0;
-	const poiY = poi ? poi.y : 0;
-	const centerZ = poi ? depthZ(positions, poi.z) * CINEMATIC_DEPTH_MULTIPLIER : ((depthSpan(positions, state.totalLayers) - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
+	const { poiX, poiY, centerZ } = cameraPivot(state);
 	const isArcOrOrbit = (state.cinematicType === 'arc' || state.cinematicType === 'orbit') && isCinematic;
 	const dzCenter = isArcOrOrbit ? centerZ - effectiveCameraZ : 0;
 	const arcPivotScale = isArcOrOrbit ? FL / (FL + dzCenter) : 0;
@@ -281,5 +244,5 @@ export function renderFrame(
 	if (!rc.skipCinematicOverlays) drawOverlays(ctx, rc, pfc);
 
 	// --- 5. Tick ---
-	advanceCinema(rc, pfc);
+	advanceCinema(rc, logicalW, logicalH);
 }
