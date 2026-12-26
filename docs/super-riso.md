@@ -9,7 +9,8 @@ abiertas, en `docs/ux-debt.md`.
 ## Qué es
 
 Un FX de CINEMA que convierte cada frame en una **risografía escaneada, en tiempo real**.
-Se aplica después de que la escena esté compuesta (capas, profundidad, niebla, DoF, glow), así
+Se aplica después de que la escena esté compuesta (capas, profundidad, niebla, glow; el DoF, desde
+v3.29.13, va al revés: desenfoca la lámina ya impresa, `canvas/dofOverPrint.ts`), así
 que funciona con todos los presets de cámara y se combina con lo que va detrás (aberración
 cromática, viñeta, grano, grunge). Separa el frame en tintas, imprime cada una con su trama
 (grano o puntos) con las tintas claras continuando bajo las oscuras (sobreimpresión, v3.20.12), le añade el desregistro, la película de tinta, las fibras del papel y las
@@ -198,5 +199,5 @@ Las 4 texturas de `public/textures/superRiso/` son propias:
 **Fuera del repo**, en `C:\Users\Usuario\Desktop\Diorame\lab`. Es la fuente canónica de las tres técnicas. Desde el 25 nov
 2026, `lab\web` es el repo público del Lab (`DrKlanes/super-riso`) y `lab\tools` el privado, con las fuentes canónicas
 (`studio/`) y las guardias (`measure/guards/`); el resto de `lab\` no está versionado y no sube a ningún repo público
-(`tools/textures/data/` sale de escaneos de terceros). Diorame está sincronizado con el **Lab v23.32**; la tabla Lab ↔ Diorame y
+(`tools/textures/data/` sale de escaneos de terceros). Diorame está sincronizado con el **Lab v23.47** (port en v3.29.15; hasta la v23.52 el Lab no ha vuelto a tocar el motor); la tabla Lab ↔ Diorame y
 el procedimiento para cambios futuros están en REFERENCE.md §14, «provenance».
