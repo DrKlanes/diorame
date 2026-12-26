@@ -13,7 +13,6 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 Informe: `docs/peso-dior.md`.
 
-- **«Enviar al móvil» sigue mandando todos los decimales:** 5,5 MB donde bastarían 2,5, con el dibujo de prueba. `packDior` recibe `buildAutosaveData`, no un `.dior`.
 - **iPad, sin probar** [POR CONFIRMAR].
 
 ---

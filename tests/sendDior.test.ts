@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { isReceiveLaunch, packDior, PARCEL_MAX_BYTES, PARCEL_VERSION, receiveLinkUrl, receiveRoomOf, unpackDior, type Parcel } from '../src/utils/sendDior';
+import { diorText } from '../src/utils/diorFile';
+import { inkSeedFor } from '../src/utils/strokeGenerators';
 import { checksum, newSendRoom } from '../src/utils/sendLink';
 import { isSharedLaunch, keepSharedDior, readSharedDior, SHARED_DIOR } from '../src/utils/sharedDior';
 import { OWN_LOOK, type SentFraming } from '../src/utils/viewerFraming';
@@ -12,7 +14,7 @@ import { isConnectionTestLaunch, isViewerAddress } from '../src/constants/viewer
 
 const ROOT = path.resolve(__dirname, '..');
 const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/examples/diorame_onboarding.dior'), 'utf8'));
-const SMALL = { name: 'ñandú', shapes: [{ id: 1, points: [[0, 0], [10, 10]] }] };
+const SMALL = { name: 'ñandú', shapes: [{ id: 1, points: [{ x: 0, y: 0 }, { x: 10, y: 10 }] }] };
 const text = (json: ArrayBuffer) => new TextDecoder().decode(json);
 const FRAMING: SentFraming = { zoom: 2.4, x: 0.31, y: 0.7, screen: 0.46, ink: 1.3 };
 const look = (focalMm: number | null) => ({ focalMm, framing: FRAMING });
@@ -25,9 +27,10 @@ const packed = async (project: unknown, focalMm: number | null = 35) => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the drawing, packed and unpacked', () => {
-	it('the example scene arrives as it left, in under a third of its size, with the lens it was looked through', async () => {
+	it('the example scene arrives as its .dior would hold it, in under a third of its size, with the lens it was looked through', async () => {
 		const parcel = await packed(EXAMPLE, 50);
-		const raw = JSON.stringify(EXAMPLE);
+		const raw = diorText(EXAMPLE);
+		expect(raw.length).toBeLessThan(JSON.stringify(EXAMPLE).length);
 		expect(parcel.meta).toMatchObject({ v: PARCEL_VERSION, gz: true, bytes: parcel.bytes.length, focalMm: 50 });
 		expect(parcel.meta.raw).toBe(Buffer.byteLength(raw));
 		expect(parcel.bytes.length).toBeLessThan(parcel.meta.raw / 3);
@@ -36,6 +39,17 @@ describe('the drawing, packed and unpacked', () => {
 		expect(got.focalMm).toBe(50);
 		expect(got.framing).toEqual(FRAMING);
 		expect(text(got.json)).toBe(raw);
+	});
+
+	it('the drawing that is open keeps its decimals, and an older Ink stroke leaves with the seed of its own line', async () => {
+		const line = [{ x: 0.123456789, y: 1 / 3, pressure: 0.123456 }, { x: 20.987654321, y: 5 / 7, pressure: 0.5 }];
+		const project = { shapes: [{ id: 'a', type: 'stroke', brushMode: 'ink', thickness: 8, zIndex: 0, color: '#000000', points: line, originalPoints: line }] };
+		const was = structuredClone(project), parcel = await packed(project), got = await unpackDior(parcel.bytes, parcel.meta);
+		expect(project).toEqual(was);
+		const [stroke] = JSON.parse(got.ok ? text(got.json) : '{}').shapes;
+		expect(stroke.inkSeed).toBe(inkSeedFor(line));
+		expect(stroke.points[0]).toEqual({ x: 0.123, y: 0.333, pressure: 0.123 });
+		expect(stroke.originalPoints[0]).toEqual({ x: 0.123457, y: 0.333333, pressure: 0.123 });
 	});
 
 	it('a browser that cannot compress sends it as it is, and it still arrives', async () => {

@@ -33,7 +33,8 @@ devolver los puntos a su tamaño la media milésima ya es media centésima.
 ## Cómo funciona
 
 `utils/diorFile.ts` es **el único sitio que escribe un `.dior`:** «Guardar», «Guardar como…», «Super Riso ↗» y su descarga de reserva
-le dan lo que devuelve `buildDiorData` y reciben el archivo (`diorBlob`). Lo vigila `tests/diorFile.test.ts`.
+le dan lo que devuelve `buildDiorData` y reciben el archivo (`diorBlob`). «Enviar al móvil» saca de ahí el texto que comprime
+(`diorText`). Lo vigila `tests/diorFile.test.ts`.
 
 - **Redondea al escribir, sobre una copia.** El dibujo abierto, deshacer y la copia de seguridad siguen con todos sus decimales. Por
   eso guardar no ensucia: `isStillAsSaved` compara con las formas que hay abiertas, no con las del archivo.
@@ -71,8 +72,31 @@ la semilla, la última fila daba 246 y 4.606 píxeles.
 comparan con una tolerancia (0,001 cada una), y una copia de seguridad contra un archivo, pasándola antes por `diorText`
 (`e2e/cutSave.spec.ts`).
 
+## «Enviar al móvil»
+
+Encargo de Moisés, 26 dic 2026. Rama `envio-ligero`, desde `peso-dior`. Sin publicar.
+
+El envío no escribe un archivo: manda el dibujo comprimido (`packDior`, `utils/sendDior.ts`). Ahora lo que comprime es el texto de un
+`.dior`, con la misma función. El paquete sigue siendo el mismo (versión 1, gzip, suma), así que no hay nada que ajustar entre versiones.
+
+[VERIFICADO, Chromium en el PC de Moisés, sin GPU, por la interfaz; imagen y tiempos contra la v3.49.0, y los envíos contra la v3.49.0 y la
+v3.50.0. Todas servidas en local, con un servidor de encuentro propio en lugar de los públicos]
+
+| Dibujo de 645 trazos | Antes | Ahora |
+|---|---:|---:|
+| Lo que cruza | 5,5 MB | **2,5 MB** |
+| De pulsar a tenerlo listo | 370 ms | 260 ms |
+| Rato en que la página no responde | 239 ms | 155 ms |
+| Los dos, con el procesador frenado ×4 | 1.839 / 1.163 ms | 1.338 / 753 ms |
+| Los dos, con un dibujo que ya venía recortado de su archivo | 251 / 153 ms | 253 / 154 ms |
+
+- **Un envío entero en los dos sentidos** (de la nueva a la publicada y de la publicada a la nueva), y de la nueva a la nueva: llega
+  byte a byte lo que salió, se abre, y el ordenador dice «Enviado».
+- **Lo recibido es lo que guarda un `.dior`:** el mismo texto salvo los datos del archivo (`meta`), y 0 píxeles de diferencia en el visor.
+  Contra lo que se mandaba antes: máxima 16 de 255 tal como se abre, y 54 ampliado (2 píxeles pasan de 48).
+- **Un punto que ya es corto no se copia:** sin eso, un dibujo reabierto tardaba 12 ms más que antes en estar listo.
+
 ## Lo que queda
 
-- **«Enviar al móvil» no pasa por aquí:** no escribe un archivo, manda el dibujo comprimido. Con lo mismo bajaría de 5,5 a 2,5 MB.
 - **Comprimir el `.dior`** queda para otro encargo. El de prueba, ya redondeado, se quedaría en unos 2,5 MB.
-- **iPad, sin probar.** En WebKit de escritorio, escribir el archivo tarda lo mismo: 207 ms, antes 205.
+- **iPad, sin probar,** ni al guardar ni al enviar. En WebKit de escritorio, escribir el archivo tarda lo mismo: 207 ms, antes 205.
