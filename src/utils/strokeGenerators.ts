@@ -1,3 +1,4 @@
+import { inkGap, inkSamples } from './inkSamples';
 import type { Shape } from '../types/strataTypes';
 
 export const generateTaperedStroke = (points: {x:number, y:number}[], maxThickness: number = 20) => {
@@ -263,7 +264,7 @@ export const generateInkStroke = (points: {x:number,y:number}[], thickness: numb
 		return generateInkStroke(points.map(flipX), thickness, inkSeed ?? _spineSeed(points)).map(flipX);
 	}
 	const seed = inkSeed ?? _spineSeed(points);
-	const spine = inkCentreLine(points, thickness);
+	const spine = inkCentreLine(inkSamples(points, inkGap(inkSegment(thickness)), stretch), thickness);
 	// Path wobble — organic sway
 	const wobbleAmp = thickness * 0.10;
 	const wobbleFreq = 0.05, first = stretch?.first ?? 0;

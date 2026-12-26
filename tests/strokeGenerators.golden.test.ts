@@ -19,6 +19,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generateInkStroke, generateStrokeForMode, generateTaperedStroke, generateUniformStroke } from '../src/utils/strokeGenerators';
+import { inkGap, inkSamples } from '../src/utils/inkSamples';
 import { SPINES, MODES, THICKNESSES, fastArc, slowLine, type P } from './helpers/fixtures';
 import type { Shape } from '../src/types/strataTypes';
 
@@ -66,7 +67,8 @@ describe('strokeGenerators · golden', () => {
 describe('strokeGenerators · Ink, trazo lento intacto desde antes de v3.26.4', () => {
 	// A slow stroke has no span longer than segLen, so the curved densify inserts nothing: the
 	// output must be what the generator gave BEFORE v3.26.4 (REFERENCE.md §4, «byte-identical»).
-	it.each(THICKNESSES.map(t => [t] as const))('grosor %i: igual que el generador del commit anterior a 8adfc50', (t) => {
+	// Only at 1: at 20 and 70 its samples (1.2 px) are too close for the thickness and some are passed over (inkSamples.test.ts).
+	it.each([[1]])('grosor %i: igual que el generador del commit anterior a 8adfc50', (t) => {
 		expectClose(flat(generateInkStroke(slowLine(), t)), frozen.outputs[`ink/slowLine/${t}`]);
 	});
 	it('la referencia congelada declara de dónde salió', () => {
@@ -101,7 +103,7 @@ describe('strokeGenerators · Ink, densificado curvo (v3.26.4)', () => {
 
 	it.each(THICKNESSES.map(t => [t] as const))('número de puntos, grosor %i: ceil(d / segLen) − 1 por tramo largo, más 14 de remates', (t) => {
 		const segLen = Math.max(t / 5, 1.5);
-		for (const spine of [slowLine(), fastArc()]) {
+		for (const spine of [slowLine(), fastArc()].map(s => inkSamples(s, inkGap(segLen)))) {
 			let spinePoints = spine.length;
 			for (let i = 0; i < spine.length - 1; i++) {
 				const d = Math.hypot(spine[i + 1].x - spine[i].x, spine[i + 1].y - spine[i].y);
@@ -112,7 +114,7 @@ describe('strokeGenerators · Ink, densificado curvo (v3.26.4)', () => {
 	});
 
 	it('un trazo lento no recibe ni un punto de más: 200 muestras → 414 puntos', () => {
-		for (const t of THICKNESSES) expect(generateInkStroke(slowLine(), t)).toHaveLength(414);
+		expect(generateInkStroke(slowLine(), 1)).toHaveLength(414);
 	});
 });
 

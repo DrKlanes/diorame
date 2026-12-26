@@ -19,6 +19,8 @@ import { BASE_DEPTH_STEP } from '../src/constants/layers';
 import { STROKE_CASES } from './helpers/commitStrokeCases';
 import { withSmallStrokes } from './helpers/smallStrokes';
 import { withBlobSeams } from './helpers/blobSeams';
+import { inkGap, inkSamples } from '../src/utils/inkSamples';
+import { generateInkStroke, inkSeedFor, inkSegment } from '../src/utils/strokeGenerators';
 
 const golden: { _provenance: string; cases: Record<string, unknown> } =
 	JSON.parse(readFileSync(join(__dirname, 'fixtures', 'commitStroke.golden.json'), 'utf8'));
@@ -46,9 +48,17 @@ const H11_FIXED = ['eraser/one/symmetry', 'eraser/two/symmetry', 'eraser/normal/
 /** The cases the fixture pinned with a peak in the seam of the blob. */
 const SEAM_CLOSED = STROKE_CASES.filter(k => k.state.tool === 'blob' && k.state.blobSmoothing && k.points.length >= 4);
 
+/** The case the fixture pinned with samples too close for its thickness: Ink passes some over now (utils/inkSamples.ts). */
+const INK_SPACED = 'brush/ink/normal/thickness-70/layer-3';
+
 /** Fixture, with H11's expectation changed: the mirrored eraser's polygon is the original's, mirrored. */
 const expected = (name: string): unknown => {
 	const before = withBlobSeams(withSmallStrokes(golden.cases[name]), SEAM_CLOSED.filter(k => k.name === name).map(k => k.points)) as ActionJson;
+	if (name === INK_SPACED) {
+		const { points } = STROKE_CASES.find(k => k.name === name)!, spaced = inkSamples(points, inkGap(inkSegment(70)));
+		expect(spaced.length).toBeLessThan(points.length);
+		return { ...before, payload: { ...before.payload, points: generateInkStroke(spaced, 70, (before.payload as { inkSeed?: number }).inkSeed ?? inkSeedFor(points)) } };
+	}
 	if (!H11_FIXED.includes(name)) return before;
 	const [original, mirrored] = before.payload as ShapeJson[];
 	return { ...before, payload: [original, { ...mirrored, eraserPolygon: mirror(original.eraserPolygon!) }] };
