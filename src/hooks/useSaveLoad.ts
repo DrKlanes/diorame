@@ -11,10 +11,11 @@ import { hasWords } from '../state/textSession';
 import { inTurn, savesWaiting } from '../utils/saveQueue';
 import { lostPictures } from '../state/images';
 import { buildDiorData, isFromNewerVersion, isStillAsSaved } from '../utils/diorPayload';
+import { diorBlob } from '../utils/diorFile';
 import { startDiorLoad } from '../utils/diorLoader';
 import { analytics } from '../analytics/analytics';
 import { downloadBlob } from '../utils/downloadBlob';
-import { DIOR_FORMAT_VERSION, DIOR_MIME, createProjectMeta, projectFileStem, diorNameFromFile, readProjectMeta, type DiorFileMeta } from '../utils/projectMeta';
+import { DIOR_FORMAT_VERSION, createProjectMeta, projectFileStem, diorNameFromFile, readProjectMeta, type DiorFileMeta } from '../utils/projectMeta';
 import {
 	canOverwriteFiles, getProjectFileLink, setProjectFileLink, hasWritePermission, pickSaveFile, pickOpenFile,
 	writeProjectFile, isDiorFile, isAbortError, type ProjectFileHandle,
@@ -84,7 +85,7 @@ export function useSaveLoad() {
 				const nextMeta: ProjectMeta = { ...full.projectMeta, version: full.projectMeta.version + 1, updatedAt: now.toISOString() };
 				const fileMeta: DiorFileMeta = { formatVersion: DIOR_FORMAT_VERSION, ...nextMeta, shapeCount: full.shapes.length, thumbnail };
 				const data = buildDiorData(full, name, fileMeta);
-				const blob = new Blob([JSON.stringify(data)], { type: DIOR_MIME });
+				const blob = diorBlob(data);
 				let filename: string;
 				if (handle) {
 					await writeProjectFile(handle, blob);

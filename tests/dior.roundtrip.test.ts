@@ -13,8 +13,8 @@ import { CINEMA_VIEW_DEFAULTS } from '../src/constants/cinemaView';
 import { UNTITLED_PROJECT_SENTINEL } from '../src/constants/project';
 import { DIOR_FORMAT_VERSION } from '../src/utils/projectMeta';
 import { buildAutosaveData, buildDiorData, buildDiorFields } from '../src/utils/diorPayload';
-import { base, diffKeys, diorOf, richState, run, setThickness, straight, stroke, type Action } from './helpers/fixtures';
-import type { AppState } from '../src/types/strataTypes';
+import { base, diffKeys, diorOf, maxDiff, richState, run, setThickness, straight, stroke, type Action } from './helpers/fixtures';
+import type { AppState, Shape } from '../src/types/strataTypes';
 
 const load = (payload: unknown, from: AppState = initialState): AppState =>
 	run(from, { type: 'LOAD_PROJECT', payload: payload as never });
@@ -42,10 +42,14 @@ describe('.dior · ida y vuelta', () => {
 	afterEach(() => { vi.useRealTimers(); });
 
 	describe('I11: guardar y cargar', () => {
-		it('las formas vuelven idénticas: contorno, spine, grosor y modo de cada trazo', () => {
+		it('las formas vuelven iguales: grosor, modo y todo lo demás de cada trazo; contorno y spine, a menos de una milésima (tests/diorFile.test.ts)', () => {
 			const A = projectA();
 			const loaded = load(diorOf(A));
-			expect(JSON.stringify(loaded.shapes)).toBe(JSON.stringify(A.shapes));
+			const bare = (s: Shape) => JSON.stringify({ ...s, points: s.points.length, originalPoints: s.originalPoints?.length, eraserPolygon: s.eraserPolygon?.length });
+			expect(loaded.shapes.map(bare)).toEqual(A.shapes.map(bare));
+			loaded.shapes.forEach((s, i) => {
+				for (const key of ['points', 'originalPoints', 'eraserPolygon'] as const) if (s[key]) expect(maxDiff(s[key], A.shapes[i][key]!)).toBeLessThan(0.001);
+			});
 		});
 
 		it('todo lo que el archivo guarda vuelve igual, salvo el par del slider, que se abre con el de los trazos de la capa 0 (v3.26.3)', () => {

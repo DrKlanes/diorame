@@ -4,7 +4,8 @@ import { useStrata } from '../components/strata/StrataContext';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { buildDiorData } from '../utils/diorPayload';
-import { DIOR_FORMAT_VERSION, DIOR_MIME, projectFileStem, type DiorFileMeta } from '../utils/projectMeta';
+import { diorBlob } from '../utils/diorFile';
+import { DIOR_FORMAT_VERSION, projectFileStem, type DiorFileMeta } from '../utils/projectMeta';
 import { downloadBlob } from '../utils/downloadBlob';
 import { frameInView, layer0Scale, scaleRect } from '../utils/formatFrame';
 import { closeSuperRisoWindow, launchSuperRiso, visibleDrawView } from '../utils/superRisoBridge';
@@ -36,7 +37,7 @@ export function useSuperRisoExport() {
 				shapeCount: state.shapes.length,
 				thumbnail: await renderProjectThumbnail(),
 			};
-			const blob = new Blob([JSON.stringify(buildDiorData(full, full.projectName, fileMeta))], { type: DIOR_MIME });
+			const blob = diorBlob(buildDiorData(full, full.projectName, fileMeta));
 			// frameOf's coordinates are those of the file as the Lab reads it: measure the serialized copy, not the live state.
 			const { frameOf } = await import('../components/strata/canvas/diorRender');
 			try { frameOf(JSON.parse(await blob.text())); } catch (err) { empty = true; throw err; }
@@ -61,7 +62,7 @@ export function useSuperRisoExport() {
 						if (payload) { downloadBlob(payload.blob, filename); return; }
 						// Nothing was ready when the window failed: build the file now.
 						const meta: DiorFileMeta = { formatVersion: DIOR_FORMAT_VERSION, ...state.projectMeta, shapeCount: state.shapes.length, thumbnail: null };
-						downloadBlob(new Blob([JSON.stringify(buildDiorData(full, full.projectName, meta))], { type: DIOR_MIME }), filename);
+						downloadBlob(diorBlob(buildDiorData(full, full.projectName, meta)), filename);
 					},
 				},
 			});

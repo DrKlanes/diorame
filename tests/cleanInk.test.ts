@@ -8,7 +8,7 @@ import { inkBaseOf } from '../src/components/strata/canvas/livingInk';
 import { cleanInkStroke } from '../src/utils/cleanInk';
 import { modeOf } from '../src/utils/layerBrush';
 import { generateInkStroke, inkSeedFor } from '../src/utils/strokeGenerators';
-import { diorOf } from './helpers/fixtures';
+import { diorOf, maxDiff } from './helpers/fixtures';
 import { LINES, hand } from './helpers/hand';
 import type { AppState, Point, Shape } from '../src/types/strataTypes';
 
@@ -84,7 +84,10 @@ describe('a line mode of its own', () => {
 
 	it('comes back from the file as it was, the pencil and the layer with it', () => {
 		const state = drawn(), opened = open(state);
-		expect(opened.shapes[0]).toEqual(state.shapes[0]);
+		const [was, is] = [state.shapes[0], opened.shapes[0]];
+		expect({ ...is, points: 0, originalPoints: 0 }).toEqual({ ...was, points: 0, originalPoints: 0 });
+		expect(maxDiff(is.points, was.points)).toBeLessThan(0.001);
+		expect(maxDiff(is.originalPoints!, was.originalPoints!)).toBeLessThan(0.00001);
 		expect(opened.brushMode).toBe('cleanInk');
 		expect(opened.layerBrushSettings[0]).toMatchObject({ mode: 'cleanInk', thickness: 14 });
 	});
