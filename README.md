@@ -25,7 +25,9 @@ Two tools. Not one more.
 - Eraser, text with 5 custom fonts, symmetry, draw inside and draw behind.
 - **Perfect shapes:** draw freehand, hold the end still and it becomes a line, a rectangle or an ellipse. With the eraser, it cuts a clean window onto the layers behind.
 - **Two fixed palettes**, on purpose. Switch palette and the whole drawing is recoloured.
-- Up to 10 layers. Background far, foreground close.
+- Up to 10 layers. Background far, foreground close, and **Space** places each one at its own depth.
+- **Smoothing** for the brush and a **clean ink** line, when you want the hand without the shake.
+- **Copy and paste** with design apps: a layer, or the whole drawing, goes out as vectors and comes back.
 
 ![Draw mode](docs/media/draw-mode.jpg)
 
@@ -34,7 +36,7 @@ Two tools. Not one more.
 One click and what you drew far stays far.
 
 - 12 cameras, from a flat head-on view to a storytelling dolly that composes itself. Optional handheld shake.
-- Effects you can combine: depth of field (with an automatic focus sweep), pixel art, film grain, fog, glow, lens distortion, grunge, particles and more.
+- Effects you can combine: living ink (the thick and thin of the line walk along it), depth of field (with an automatic focus sweep), pixel art, film grain, fog, glow, lens distortion, grunge, particles and more.
 - **Video rendered frame by frame**, up to 4K on desktop. Or **Record take**: move the camera by hand and get your take back as a video.
 
 ![Cinema mode](docs/media/cinema-mode.webp)
@@ -51,7 +53,7 @@ For real print, send the drawing to **[Super Riso Lab](https://super-riso.dumake
 
 - **Import** PNG, JPG, WebP or PSD. Each image or PSD layer becomes a Diorame layer (up to 10).
 - **Import SVG as a drawing:** logos, outlined text and illustrations come in as editable shapes, group by group, sharp at any zoom.
-- **Diorama mode:** tilt your phone and look into your drawing. Send it with a QR code or a link, straight from one device to the other.
+- **Diorama mode:** tilt your phone and look into your drawing. Send it with a QR code or a link, straight from one device to the other, or **put it on your table** in augmented reality.
 - **Animation:** frame by frame, with onion skin, at 4 to 12 fps.
 - **Format:** a guide frame (A sizes, 16:9, 4:3, 4:5, 1:1) in Draw and Cinema; snapshots and video can follow it.
 - **Export:** video, GIF, PNG, SVG, one PNG per layer, timelapse of your drawing and the `.dior` project file.
