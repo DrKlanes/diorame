@@ -198,7 +198,7 @@ Comprobado con las exportaciones de verdad, pedidas desde la interfaz (`tools/li
 
 ## En la mesa (prueba, 26 dic 2026)
 
-Rama `tinta-mesa`, sin publicar. Detrás de `?tintamesa=1`, sin nada en pantalla que lo diga. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
+Publicado en la v3.53.0 como prueba. Detrás de `?tintamesa=1`, sin nada en pantalla que lo diga. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
 
 - **Qué se ve:** la tinta de Cine en cinco poses que cambian a saltos, 3,75 por segundo; una vuelta dura 1,33 s. Fuerza y Tamaño de mancha son los del dibujo. El Ritmo no viaja: el paso de la mesa es fijo para que las vueltas quepan enteras en los 12 s del archivo.
 - **El bucle:** la tinta avanza a la velocidad de Cine y va cediendo el sitio a la misma tinta una vuelta más atrás, así que la pose que sigue a la última es la primera. En London, el paso que cierra cambia entre el 5,7 y el 14,3 % de la tinta según la capa; los demás, entre el 4,3 y el 14,4 %. La cesión va a ritmo parejo y no con la curva de las exportaciones: con cinco poses, esa curva cambiaría más a mitad de vuelta que en el cierre.
