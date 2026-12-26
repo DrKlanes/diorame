@@ -395,7 +395,7 @@ export interface AppState {
   format: DrawFormat | null; // DRAW format guide. View state: never in HistorySnapshot; saved in .dior and autosave. The frame of the mode ON SCREEN
   otherFormat: DrawFormat | null; // The frame of the mode NOT on screen (CINEMA's while drawing, DRAW's in CINEMA); SET_MODE swaps the two. Saved as .dior `format` (DRAW) / `cinemaFormat`
   viewportSize: { w: number; h: number }; // Drawing canvas size in CSS px (ControlsV2's ResizeObserver). Transient, NOT serialized
-  cinematicSpeed: number; // Speed multiplier for cinematic moves (0.1 to 1.0)
+  cinematicSpeed: number; // Speed multiplier for cinematic moves (0.1 to 3, utils/cameraSpeed.ts)
   isDrawBehind: boolean; // Draw Behind mode
   isDrawInside: boolean; // Draw Inside (Alpha Lock) mode
   isOrganicMode: boolean; // Organic/Fluid line mode

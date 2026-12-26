@@ -13,6 +13,8 @@ interface DiMiniSliderProps {
 	/** Its name for a screen reader, where no `label` is on screen. */
 	ariaLabel?: string;
 	disabled?: boolean;
+	/** A value marked on the track, such as the usual one. */
+	mark?: number;
 }
 
 export function DiMiniSlider({
@@ -27,8 +29,10 @@ export function DiMiniSlider({
 	formattedValue,
 	ariaLabel,
 	disabled = false,
+	mark,
 }: DiMiniSliderProps) {
-	const pct = ((value - min) / (max - min)) * 100;
+	const pctOf = (v: number) => ((v - min) / (max - min)) * 100;
+	const pct = pctOf(value);
 
 	return (
 		<div style={{ width, display: 'flex', flexDirection: 'column', gap: 3, opacity: disabled ? 0.4 : 1 }}>
@@ -72,6 +76,19 @@ export function DiMiniSlider({
 					background: `linear-gradient(to right, ${T.purple10}, ${T.purple})`,
 					pointerEvents: 'none',
 				}} />
+				{mark !== undefined && (
+					<div style={{
+						position: 'absolute',
+						top: 2,
+						left: `calc(${pctOf(mark)}% - 1px)`,
+						width: 2,
+						height: 10,
+						borderRadius: 1,
+						backgroundColor: dk(dark, T.dark, T.textDark),
+						opacity: 0.5,
+						pointerEvents: 'none',
+					}} />
+				)}
 				<div style={{
 					position: 'absolute',
 					top: 0,

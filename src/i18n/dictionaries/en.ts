@@ -78,6 +78,8 @@ export const en: Dictionary = {
 	// CINEMA video rendered frame by frame
 	'topbar.video.hint': 'Rendered frame by frame: no dropped frames, at export quality',
 	'topbar.video.loops': 'Loops',
+	'topbar.video.tour': 'Full tour',
+	'topbar.video.tourHeavy': 'Heavy video (up to {size} MB): memory may run out.',
 	'topbar.video.quality': 'Quality',
 	'topbar.video.quality.standard': 'Standard',
 	'topbar.video.quality.standard.tooltip': 'Lighter file',

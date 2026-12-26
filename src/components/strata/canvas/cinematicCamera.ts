@@ -4,6 +4,26 @@ import { Waypoint } from '../../../types/strataTypes';
 
 export const CINEMATIC_DEPTH_MULTIPLIER = 3;
 
+// Narrativa (storytelling). Undulating speed (segments / second): SPEED_MIN at each layer, SPEED_MAX mid-way.
+const SPEED_MIN = 0.05;             // never 0 → no stop, no reverse (keep > 0)
+const SPEED_MAX = 0.25;             // peak glide speed between layers
+const INTRO_DURATION = 4.5;         // opening beat: hold posed on wp[0] (full breathing) before the journey begins. Function of absolute t from 0 (scrub-safe), never re-entered in later loops.
+const MEAN_SPEED = (SPEED_MAX + SPEED_MIN) / 2;
+
+/** Seconds Narrativa takes from its first stop through all the others and back to it, at this camera speed. No opening beat. */
+export const storyTourSeconds = (stops: number, cinematicSpeed: number): number => stops / MEAN_SPEED / cinematicSpeed;
+
+/**
+ * An instant of a video of Narrativa's whole tour (cinemaTour.ts): `at`, how far through it (0 to 1, 1 being 0 again), and
+ * the real `seconds` it lasts. The camera leaves out the opening beat, and what does not come round in that time (breathing,
+ * handheld) makes a whole number of turns.
+ */
+export type StoryLoop = { at: number; seconds: number };
+
+const TAU = 2 * Math.PI;
+// The turn-around of a loop of two layers: the nearer to 1, the shorter it is (here, about 0.4 s to each side).
+const TURN_SHARPNESS = 0.998;
+
 export interface OrbitState {
 	azimuth: number;
 	elevation: number;
@@ -51,14 +71,19 @@ export const computeCinematicTick = (
 	focalLength: number = 800,
 	viewZoomOffset: number = 0,
 	layerSpacingFactor: number = 1,
-	canvasDim: number = 1000
+	canvasDim: number = 1000,
+	loop?: StoryLoop
 ): CinematicTickResult => {
 	const newAccTime = accumulatedTime + dt * cinematicSpeed;
 	const newHandheldTime = accumulatedHandheldTime + dt;
 	const newWiggleFrame = Math.floor(now / 250);
 
-	const t = newAccTime;
-	const spd = 2 * cinematicSpeed;
+	// In a loop, `t` and `ht` are its whole length, and `turned` takes an angle to this instant of it.
+	const t = loop ? waypoints.length / MEAN_SPEED : newAccTime;
+	const turned = (angle: number) => loop ? loop.at * TAU * Math.max(1, Math.round(angle / TAU)) : angle;
+	// Not a pace: `camera` is the same one every tick, so this is how far ahead of it some presets stand. Past 1 it stays, or
+	// moving the slider would make the camera jump.
+	const spd = 2 * Math.min(cinematicSpeed, 1);
 	const maxD = totalLayers * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
 
 	let nc = { ...camera };
@@ -122,10 +147,6 @@ export const computeCinematicTick = (
 		// for any t (scrub-safe) with NO persistent progress state.
 		//
 		// --- Tuning constants ---
-		// Undulating speed (segments / second): SPEED_MIN at each layer, SPEED_MAX mid-way.
-		const SPEED_MIN = 0.05;             // never 0 → no stop, no reverse (keep > 0)
-		const SPEED_MAX = 0.25;             // peak glide speed between layers
-		const INTRO_DURATION = 4.5;         // opening beat: hold posed on wp[0] (full breathing) before the journey begins. Function of absolute t from 0 (scrub-safe), never re-entered in later loops.
 		// Real framing (dolly): each layer lands at a camera distance that makes it fill
 		// ~TARGET_FILL_RATIO of the canvas, inverting layerScale = FL/(FL+dz).
 		const TARGET_FILL_RATIO = 0.70;     // fraction of canvasDim the layer should fill
@@ -185,18 +206,23 @@ export const computeCinematicTick = (
 			// 1 − A·cos(2πu): minimum (= 1−A) exactly at integer u, where s is ALSO an
 			// integer → the slow point lands precisely on each waypoint. A < 1 (because
 			// SPEED_MIN > 0) keeps ds/du strictly positive: no stop, no reversal, no seam.
-			const R = (SPEED_MAX + SPEED_MIN) / 2;                 // mean segments / second
+			const R = MEAN_SPEED;                                  // mean segments / second
 			const A = (SPEED_MAX - SPEED_MIN) / (SPEED_MAX + SPEED_MIN); // undulation depth, 0<A<1
 			// Opening beat: t < INTRO_DURATION → tTravel = 0 → u = 0 → s = 0 (held on wp[0]).
 			// At t = INTRO_DURATION⁺ travel resumes from s = 0 (still wp[0]) → C0-continuous handoff.
 			// Stateless & non-recurrent: later loops use ever-growing tTravel, never re-enter the beat.
-			const tTravel = Math.max(0, t - INTRO_DURATION);
+			const tTravel = loop ? loop.at * t : Math.max(0, t - INTRO_DURATION);
 			const u = R * tTravel;
 			const sWarp = u - (A / (2 * Math.PI)) * Math.sin(2 * Math.PI * u);
 			let s = sWarp % n;
 			if (s < 0) s += n;
-			const seg = Math.floor(s);
-			const frac = s - seg;
+			let seg = Math.floor(s);
+			let frac = s - seg;
+			// Two layers: straight there and back. A loop turns round softly, or its seam would show the camera bounce.
+			if (loop && n === 2) {
+				seg = 0;
+				frac = 0.5 - Math.asin(TURN_SHARPNESS * Math.cos(Math.PI * s)) / (2 * Math.asin(TURN_SHARPNESS));
+			}
 
 			// Catmull-Rom through the poses gives a corner-free path (C1 across segments)
 			// that PASSES THROUGH each waypoint with a non-zero tangent — so the camera
@@ -226,7 +252,7 @@ export const computeCinematicTick = (
 			// peaks), keeping the apparent-size swing constant across near/far layers.
 			const proximity = (1 + Math.cos(2 * Math.PI * s)) / 2;
 			const ampLerp = (1 - frac) * breathAmpZAt(waypoints[seg]) + frac * breathAmpZAt(waypoints[(seg + 1) % n]);
-			nc.z += Math.sin(t * BREATH_FREQ) * ampLerp * proximity;
+			nc.z += Math.sin(turned(t * BREATH_FREQ)) * ampLerp * proximity;
 			nc.rotation = 0;
 
 			// Rack focus: interpolate the REAL layer index between the current waypoint and the
@@ -250,18 +276,18 @@ export const computeCinematicTick = (
 		const freqMult = freqMap[handheldIntensity];
 
 		// More complex frequency mixing for organic feel using independent time
-		const ht = newHandheldTime;
+		const ht = loop ? loop.seconds : newHandheldTime;
 
 		// Base sway (breathing/body movement)
 		const t1 = ht * HANDHELD_SWAY_FREQ * freqMult;
-		const swayX = Math.sin(t1) * 3 + Math.cos(t1 * 1.3) * 2;
-		const swayY = Math.cos(t1 * 0.9) * 3 + Math.sin(t1 * 1.4) * 2;
+		const swayX = Math.sin(turned(t1)) * 3 + Math.cos(turned(t1 * 1.3)) * 2;
+		const swayY = Math.cos(turned(t1 * 0.9)) * 3 + Math.sin(turned(t1 * 1.4)) * 2;
 
 		// Micro-tremors (muscle tension/weight) - Faster frequencies
 		const t2 = ht * HANDHELD_TREMOR_FREQ * freqMult;
-		const tremorX = Math.sin(t2) * 0.5 + Math.cos(t2 * 1.7) * 0.4;
-		const tremorY = Math.cos(t2 * 1.2) * 0.5 + Math.sin(t2 * 2.3) * 0.4;
-		const tremorZ = Math.sin(t2 * 1.5) * 0.5;
+		const tremorX = Math.sin(turned(t2)) * 0.5 + Math.cos(turned(t2 * 1.7)) * 0.4;
+		const tremorY = Math.cos(turned(t2 * 1.2)) * 0.5 + Math.sin(turned(t2 * 2.3)) * 0.4;
+		const tremorZ = Math.sin(turned(t2 * 1.5)) * 0.5;
 
 		const shakeX = (swayX + tremorX) * baseIntensity;
 		const shakeY = (swayY + tremorY) * baseIntensity;
@@ -275,7 +301,7 @@ export const computeCinematicTick = (
 
 		// Rotation shake (roll/pitch)
 		const tr = ht * freqMult;
-		newShake.r = ((Math.sin(tr * 1.1) * 0.005) + (Math.cos(tr * 3.7) * 0.003)) * baseIntensity;
+		newShake.r = ((Math.sin(turned(tr * 1.1)) * 0.005) + (Math.cos(turned(tr * 3.7)) * 0.003)) * baseIntensity;
 		nc.rotation += newShake.r;
 	}
 

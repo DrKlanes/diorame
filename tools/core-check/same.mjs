@@ -194,7 +194,7 @@ for (const [name, actions] of Object.entries({
 	'Narrativa, Tinta viva and wiggle': [A('SET_CINEMATIC_TYPE', 'storytelling'), ...FX('livingInk', 'wiggle')],
 	'Grúa with effects': [A('SET_CINEMATIC_TYPE', 'crane'), ...FX('grain', 'fog', 'dof', 'glow', 'distortion', 'particles')],
 })) job('exports', `video · ${name}`, { held: false, video: true }, async app => {
-	await app.page.evaluate(() => localStorage.setItem('diorame-video-prefs', JSON.stringify({ duration: 5, loops: 1, start: 'start', fps: 30, long: 1280, quality: 'standard', factor: 2 })));
+	await app.page.evaluate(() => localStorage.setItem('diorame-video-prefs', JSON.stringify({ duration: 5, tour: false, loops: 1, start: 'start', fps: 30, long: 1280, quality: 'standard', factor: 2 })));
 	await app.act(A('SET_MODE', 'cinematic'), ...actions);
 	await app.page.waitForTimeout(1000);
 	await exported(app, 'video', menu(app, 'Vídeo', 'Exportar vídeo'), { frames: true });
