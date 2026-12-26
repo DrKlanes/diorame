@@ -18,7 +18,7 @@ type Parts = { project: DiorProject; grunge: boolean; ink: boolean; scene: Table
 let parts: Parts | null = null;
 async function partsOf(project: DiorProject, wantsGrunge: boolean, ink: boolean, isCurrent: () => boolean): Promise<Parts> {
 	if (parts?.project === project && parts.ink === ink && (parts.grunge || !wantsGrunge)) return parts;
-	const scene = await bakeTable(project, isCurrent, undefined, ink ? livingInkOf(project) : null), grunge = wantsGrunge ? await grungeWeather(fxOf(project).grunge) : null;
+	const scene = await bakeTable(project, isCurrent, ink ? livingInkOf(project) : null), grunge = wantsGrunge ? await grungeWeather(fxOf(project).grunge) : null;
 	try {
 		const files: LayerFiles[] = [];
 		for (const l of scene.layers) {

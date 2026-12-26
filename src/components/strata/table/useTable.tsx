@@ -45,10 +45,12 @@ export function useTable({ address, fx, onFx, drawing, sends }: { address: { sea
 	const browser = asked && way === null ? betterBrowser(navigator) : null;
 	const now = offered ? drawing() : null, layers = now ? standing(now) : 0;
 	const here = !!way && layers > 0, sendsOut = offered && sends && way === null && layers > 0;
-	const walks = now !== null && (here || sendsOut) && canWalk(now);
+	const walks = now !== null && canWalk(now);
 	const pick: TablePick = { grunge: fx.grunge, wiggle: fx.wiggle, particles: fx.particles, ink: fx.ink && walks, ...under };
 	return {
 		isOpen: shown !== null, close, asked,
+		/** The drawing has ink that can walk, here and on a table. */
+		walks,
 		/** This device has no table, and the drawing can go to one that has: any computer, with a touch screen too. */
 		sendsOut,
 		/** The drawing arrived where its table cannot be opened, and another browser of this device can: the link has to live on. */
@@ -60,7 +62,7 @@ export function useTable({ address, fx, onFx, drawing, sends }: { address: { sea
 		/** A drawing sent to go on the table has just landed: the card that asks for the tap the camera needs. */
 		arrive: () => open(true),
 		/** The FX menu's rows, where there is a table to put them on, here or at the other end. */
-		under: here || sendsOut ? { on: under, apple: way === 'apple', layered: layers > 1, walks, change } : null,
+		under: here || sendsOut ? { on: under, apple: way === 'apple', layered: layers > 1, change } : null,
 		/** `brief`: an upright phone, where it sits next to «Activar movimiento». */
 		button: (brief: boolean) => here && (
 			<button ref={buttonRef} type="button" aria-label={t('viewer.table.button')} onClick={() => open(false)} style={CHIP}>

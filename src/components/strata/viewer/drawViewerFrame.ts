@@ -44,7 +44,7 @@ export function drawViewerFrame(ctx: CanvasRenderingContext2D, buffer: HTMLCanva
 			b.drawImage(baked.shadow, x - eye.x * shadowReach, y - eye.y * shadowReach + shadowReach * 0.5, dw, dh);
 		}
 		b.globalAlpha = l.opacity;
-		b.drawImage(baked.canvas, x, y, dw, dh);
+		b.drawImage(fx?.ink?.(baked.canvas) ?? baked.canvas, x, y, dw, dh);
 		first = false;
 	}
 	b.globalAlpha = 1;

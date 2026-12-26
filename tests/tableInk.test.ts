@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { inkBaseOf } from '../src/components/strata/canvas/livingInk';
 import type { DiorProject } from '../src/components/strata/canvas/diorRender';
-import { canWalk, channelOf, roomFor, splitOf } from '../src/components/strata/table/inkSplit';
+import { canWalk, channelOf, roomFor, slotOf, splitOf, STILL } from '../src/components/strata/table/inkSplit';
 import { LOOP } from '../src/components/strata/table/tableFx';
+import { keepSharp, scalesOf } from '../src/components/strata/table/tablePlans';
 import { INK_POSES, INK_STEP, inkPose, inkPoseAt, livingInkOf } from '../src/components/strata/table/tableInk';
 import { buildUsdz } from '../src/components/strata/table/usdz';
 import { FPS, inkKeys } from '../src/components/strata/table/usdzParts';
@@ -39,30 +40,50 @@ describe('which drawings and layers', () => {
 
 	it('there is a switch only if some visible layer can walk, whatever the drawing has on', () => {
 		const of = (shapes: Shape[], more: object = {}) => canWalk(project({ shapes, totalLayers: 2, ...more }));
-		const behind = (s: Shape) => ({ ...s, zIndex: 150 }) as Shape, mixed = [ink(), ink({ id: 'c', color: '#ff0000' })];
+		const behind = (s: Shape) => ({ ...s, zIndex: 150 }) as Shape, plain = [fill(), fill({ id: 'c' })];
 		expect(of([ink(), fill()])).toBe(true);
 		expect(of([ink(), fill()], { fxMasterEnabled: false, postProcessingEnabled: { livingInk: false } })).toBe(true);
-		for (const still of [[], [fill()], mixed]) expect(of(still)).toBe(false);
+		expect(of([ink(), ink({ id: 'c', color: '#ff0000' })])).toBe(true);
+		for (const still of [[], [fill()], plain]) expect(of(still)).toBe(false);
 		// One layer that can is enough, if it is seen.
-		expect(of([...mixed, behind(ink({ id: 'd' }))])).toBe(true);
-		expect(of([...mixed, behind(ink({ id: 'd' }))], { hiddenLayers: [1] })).toBe(false);
+		expect(of([...plain, behind(ink({ id: 'd' }))])).toBe(true);
+		expect(of([...plain, behind(ink({ id: 'd' }))], { hiddenLayers: [1] })).toBe(false);
 		// Too thin to be seen walking.
 		expect(of([ink({ brushThickness: 0.2 })])).toBe(false);
 	});
 
-	it('a layer of one ink over one colour costs what a still one does; without ink, or painted inside it, it stays still', () => {
-		expect(splitOf(FLAT, [ink(), fill({ isDrawBehind: true })], 0)).toMatchObject({ tint: '#000000', under: '#ffffff', cost: 1 });
+	it('a layer of one ink over one colour costs what a still one does; without ink, it stays still', () => {
+		expect(splitOf(FLAT, [ink(), fill({ isDrawBehind: true })], 0)).toMatchObject({ tints: ['#000000'], under: '#ffffff', cost: 1 });
 		expect(splitOf(FLAT, [fill()], 0)).toBeNull();
-		expect(splitOf(FLAT, [ink(), fill({ isDrawInside: true })], 0)).toBeNull();
 		// Over several colours, a picture more.
 		expect(splitOf(FLAT, [ink(), fill(), fill({ color: '#00ff00' })], 0)).toMatchObject({ under: null, cost: 1.5 });
 	});
 
-	it('ink of several colours, or with a colour gradient, stays still; a fade has one colour and walks', () => {
+	it('ink of two colours is parted in two; of more, with a colour gradient, or with another colour painted inside it, the layer is painted whole for each pose', () => {
 		const grad = (gradType: string) => ({ layerRenderModes: { 0: 'grad' }, layerGradParams: { 0: { angle: 90, intensity: 0.5, gradType } } }) as unknown as AppState;
-		expect(splitOf(FLAT, [ink(), ink({ color: '#ff0000' })], 0)).toBeNull();
-		expect(splitOf(grad('solid'), [ink()], 0)).toBeNull();
-		expect(splitOf(grad('fade'), [ink()], 0)).toMatchObject({ tint: '#000000', cost: 1 });
+		const red = ink({ color: '#ff0000' }), two = splitOf(FLAT, [ink(), red, fill()], 0)!, whole = { tints: [], cost: 3.5 };
+		expect(two).toMatchObject({ tints: ['#000000', '#ff0000'], under: '#ffffff', cost: 2 });
+		expect(two.front.size).toBe(2);
+		expect(splitOf(FLAT, [ink(), red, ink({ color: '#00ff00' })], 0)).toMatchObject(whole);
+		expect(splitOf(grad('solid'), [ink()], 0)).toMatchObject(whole);
+		expect(splitOf(grad('fade'), [ink()], 0)).toMatchObject({ tints: ['#000000'], cost: 1 });
+		expect(splitOf(FLAT, [ink(), fill({ isDrawInside: true })], 0)).toMatchObject(whole);
+		// Of the ink's own colour, it is seen on its sheet.
+		expect(splitOf(FLAT, [ink(), fill({ isDrawInside: true, color: '#000000' })], 0)).toMatchObject({ tints: ['#000000'], cost: 1 });
+	});
+
+	it('the drawing keeps 65 % of its side at least: past that, the layers that take the most stay still', () => {
+		const plan = (side: number) => ({ z: 0, x: 0, y: 0, w: side, h: side }), kept = (plans: ReturnType<typeof plan>[], costs: number[]) => {
+			const out = keepSharp(plans, costs), usual = scalesOf(plans, plans.map(() => 1));
+			expect(scalesOf(plans, out)[0] / usual[0]).toBeGreaterThanOrEqual(0.65);
+			return out;
+		};
+		// One layer alone never fills the budget: it always walks.
+		expect(kept([plan(1000)], [3.5])).toEqual([3.5]);
+		expect(kept([plan(1000), plan(1000), plan(1000), plan(1000)], [1, 2, 3.5, 1])).toEqual([1, 2, 3.5, 1]);
+		const many = kept([plan(1000), plan(1010), ...Array.from({ length: 6 }, () => plan(1000))], Array(8).fill(3.5));
+		expect(many[1]).toBe(1);
+		expect(many.filter(c => c > 1).length).toBeGreaterThan(1);
 	});
 
 	it('a tap of the same ink, which has no length to walk, goes on its sheet and not under it', () => {
@@ -133,7 +154,7 @@ describe('Apple\'s file', () => {
 	const pic = () => new Blob([new Uint8Array(8)]);
 
 	it('each pose reads its own channel, over what stays still, and moves with the wiggle', async () => {
-		const usda = await text([{ color: [250, 250, 250], alpha: null, dirt: [], ink: { packs: [pic(), pic()], tint: [0, 0, 0] } }]);
+		const usda = await text([{ color: [250, 250, 250], alpha: null, dirt: [], ink: { packs: [pic(), pic()], tints: [[0, 0, 0]] } }]);
 		expect(usda.match(/def Xform "Tinta\d"/g)).toHaveLength(INK_POSES);
 		expect(usda.indexOf('def Xform "Wiggle"')).toBeLessThan(usda.indexOf('def Xform "Tinta0"'));
 		for (let i = 0; i <= INK_POSES; i++) {
@@ -142,6 +163,27 @@ describe('Apple\'s file', () => {
 			expect(of.slice(of.indexOf('float outputs:'))).toMatch(new RegExp(`^float outputs:${'rgb'[channel]}\\b`));
 		}
 		expect(usda).not.toContain('texturas/color0.jpg');
+	});
+
+	it('a second ink goes over the first, each pose of it in its own channel', async () => {
+		const usda = await text([{ color: null, alpha: null, dirt: [], ink: { packs: [pic(), pic(), pic(), pic()], tints: [[0, 0, 0], [255, 0, 0]] } }]);
+		expect(usda.match(/def Xform "Encima"/g)).toHaveLength(INK_POSES);
+		const seen = [STILL, ...[0, 1].flatMap(i => Array.from({ length: INK_POSES }, (_, pose) => slotOf(i, pose)))];
+		expect(new Set(seen).size).toBe(11);
+		for (let pose = 0; pose < INK_POSES; pose++) {
+			const { pack, channel } = channelOf(slotOf(1, pose)), of = usda.slice(usda.indexOf(`def Material "Tinta0_${pose}_1"`));
+			expect(of.slice(0, of.indexOf('float outputs:') + 16)).toContain(`tinta0_${pack}.png`);
+			expect(of.slice(of.indexOf('float outputs:'))).toMatch(new RegExp(`^float outputs:${'rgb'[channel]}\\b`));
+		}
+	});
+
+	it('a layer painted whole has a colour picture to each pose', async () => {
+		const usda = await text([{ color: null, alpha: null, dirt: [], ink: { packs: [pic(), pic()], tints: [], colors: Array.from({ length: INK_POSES }, pic) } }]);
+		for (let pose = 0; pose < INK_POSES; pose++) {
+			const of = usda.slice(usda.indexOf(`def Material "Tinta0_${pose}"`));
+			expect(of.slice(0, of.indexOf('float outputs:'))).toContain(`tinta0_color${pose}.jpg`);
+		}
+		expect(usda).not.toContain('def Xform "Encima"');
 	});
 
 	it('a still layer has none of it', async () => {

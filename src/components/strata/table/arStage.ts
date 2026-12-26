@@ -10,24 +10,32 @@ import { INKS, RISE, landingOf, marksOf, type Ink, type Patch } from './tableMar
 import { leanOf, shadowOf, type Lean } from './tableShadow';
 import { TABLE_DEPTH, TABLE_SIDE, TABLE_TURN } from './tableDefaults';
 import type { Weather } from './tableTextures';
-import type { InkSheets } from './inkSheets';
-import { channelOf } from './inkSplit';
-import { INK_POSES, inkPoseAt } from './tableInk';
+import type { PartedSheets, WholeSheets } from './inkSheets';
+import { channelOf, slotOf, STILL } from './inkSplit';
+import { inkPoseAt } from './tableInk';
 
 /** What a layer is painted with: its colour at a point (GLSL, premultiplied) and what that reads. `set`: its moment, s; null, its ink does not walk. */
 type Look = { reads: string; colour: string; uniforms: Record<string, THREE.IUniform>; set?: (t: number | null) => void };
 const stillLook = (map: THREE.Texture): Look => ({ reads: 'uniform sampler2D map;', colour: 'texture2D(map, vUv)', uniforms: { map: { value: map } } });
-/** Ink that walks (inkSheets.ts): the pose that is on, over what stays still. The next one takes its place at once.
- *  Turned off, the ink as it was drawn takes it. */
-function walkingLook(s: InkSheets, picture: (c: HTMLCanvasElement) => THREE.Texture, bytes: (d: Uint8ClampedArray, w: number, h: number) => THREE.Texture): Look {
-	const packs = s.packs.map(picture), quiet = s.quiet ? bytes(s.quiet, s.packs[0].width, s.packs[0].height) : packs[0], axis = (pose: number) => new THREE.Vector3().setComponent(channelOf(pose).channel, 1);
+type Picture = (c: HTMLCanvasElement) => THREE.Texture;
+/** A layer painted whole for each pose (inkSheets.ts): one picture after another. Turned off, as it was drawn. */
+function posedLook({ poses, quiet }: WholeSheets, picture: Picture): Look {
+	const all = poses.map(picture), rest = quiet ? picture(quiet) : all[0], look = stillLook(all[0]);
+	return { ...look, set(t) { look.uniforms.map.value = t === null ? rest : all[inkPoseAt(t)]; } };
+}
+/** Ink that walks over what stays still (inkSheets.ts): the pose that is on, of each of its colours. The next one takes its
+ *  place at once. Turned off, the ink as it was drawn takes it. */
+function walkingLook(s: PartedSheets, picture: Picture, bytes: (d: Uint8ClampedArray, w: number, h: number) => THREE.Texture): Look {
+	const packs = s.packs.map(picture), quiet = s.quiet.map(q => bytes(q, s.packs[0].width, s.packs[0].height)), axis = (slot: number) => new THREE.Vector3().setComponent(channelOf(slot).channel, 1);
 	const several = s.still instanceof HTMLCanvasElement, tint = (c: readonly number[]) => new THREE.Vector3(c[0], c[1], c[2]).divideScalar(255);
-	const uniforms = { under: { value: s.still instanceof HTMLCanvasElement ? picture(s.still) : tint(s.still ?? [0, 0, 0]) }, ink: { value: tint(s.ink) }, rest: { value: packs[channelOf(INK_POSES).pack] }, restIn: { value: axis(INK_POSES).multiplyScalar(s.still ? 1 : 0) }, pose: { value: packs[0] }, poseIn: { value: axis(0) } };
+	const uniforms: Look['uniforms'] = { under: { value: s.still instanceof HTMLCanvasElement ? picture(s.still) : tint(s.still ?? [0, 0, 0]) }, rest: { value: packs[channelOf(STILL).pack] }, restIn: { value: axis(STILL).multiplyScalar(s.still ? 1 : 0) } };
+	s.inks.forEach((c, i) => { uniforms[`ink${i}`] = { value: tint(c) }; uniforms[`pose${i}`] = { value: packs[0] }; uniforms[`poseIn${i}`] = { value: axis(0) }; });
 	return {
-		reads: `uniform ${several ? 'sampler2D' : 'vec3'} under; uniform sampler2D rest, pose; uniform vec3 ink, restIn, poseIn;
-			vec4 walking(vec2 vUv){ float q = dot(texture2D(rest, vUv).rgb, restIn), m = dot(texture2D(pose, vUv).rgb, poseIn); return vec4(mix(${several ? 'texture2D(under, vUv).rgb' : 'under'} * q, ink, m), q + m - q * m); }`,
+		reads: `uniform ${several ? 'sampler2D' : 'vec3'} under; uniform sampler2D rest; uniform vec3 restIn; ${s.inks.map((_, i) => `uniform sampler2D pose${i}; uniform vec3 ink${i}, poseIn${i};`).join(' ')}
+			vec4 walking(vec2 vUv){ float q = dot(texture2D(rest, vUv).rgb, restIn), m; vec4 c = vec4(${several ? 'texture2D(under, vUv).rgb' : 'under'} * q, q);
+				${s.inks.map((_, i) => `m = dot(texture2D(pose${i}, vUv).rgb, poseIn${i}); c = mix(c, vec4(ink${i}, 1.0), m);`).join(' ')} return c; }`,
 		colour: 'walking(vUv)', uniforms,
-		set(t) { const now = t === null ? 0 : inkPoseAt(t); uniforms.pose.value = t === null ? quiet : packs[channelOf(now).pack]; uniforms.poseIn.value.copy(axis(now)); },
+		set(t) { s.inks.forEach((_, i) => { const now = slotOf(i, t === null ? 0 : inkPoseAt(t)); uniforms[`pose${i}`].value = t === null && quiet[i] ? quiet[i] : packs[channelOf(now).pack]; uniforms[`poseIn${i}`].value = t === null && quiet[i] ? axis(0) : axis(now); }); },
 	};
 }
 
@@ -77,7 +85,7 @@ export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pict
 	function dress(from: TableScene) {
 		undress(); drawing = from;
 		for (const l of from.layers) {
-			const look = l.sheets ? walkingLook(l.sheets, picture, bytes) : stillLook(picture(l.canvas)), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), inkMaterial(look));
+			const look = !l.sheets ? stillLook(picture(l.canvas)) : 'poses' in l.sheets ? posedLook(l.sheets, picture) : walkingLook(l.sheets, picture, bytes), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), inkMaterial(look));
 			m.frustumCulled = false; stack.add(m); looks.push(look); meshes.push(m);
 		}
 	}

@@ -83,3 +83,25 @@ test('with no Ink stroke in the drawing, the row says so and nothing moves', asy
 	await expect(app.page.getByText(NO_INK)).toBeVisible();
 	await expect.poll(() => still(app)).toBe(true);
 });
+
+test('the ink walks in the diorama viewer too, and its switch there stops it (v3.55.0)', async ({ app }) => {
+	await app.startDrawing();
+	await lineMode(app, 'Tinta');
+	await app.stroke([420, 380], [900, 460]);
+	await openFxInFlat(app);
+	await app.page.getByRole('button', { name: ROW }).click();
+	await app.page.getByRole('button', { name: 'Diorama', exact: true }).click();
+	// Over the editor, which keeps its own canvas and its own row underneath.
+	const canvas = app.page.locator('canvas').last();
+	await app.page.getByRole('button', { name: 'Efectos', exact: true }).click();
+	const ink = app.page.getByRole('button', { name: ROW, exact: true }).last();
+	await expect(ink).toHaveAttribute('aria-pressed', 'true');
+	const rests = async () => {
+		const before = await canvas.screenshot();
+		await app.page.waitForTimeout(400);
+		return (await canvas.screenshot()).equals(before);
+	};
+	await expect.poll(rests, { timeout: 10_000 }).toBe(false);
+	await ink.click();
+	await expect.poll(rests).toBe(true);
+});

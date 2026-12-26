@@ -295,7 +295,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const pickShape = (key: ShapeKey) => { lastShape = key; setShape(key); };
 
 	const toggleFx = (key: keyof ViewerFxPick) => { applyFx({ ...fx, [key]: !fx[key] }); };
-	const anyFx = fx.grunge || fx.particles || fx.wiggle || fx.vignette;
+	const anyFx = fx.grunge || fx.particles || fx.wiggle || (fx.ink && table.walks) || fx.vignette;
 	const vignette = fx.vignette ? engineRef.current?.vignette ?? null : null;
 	const sensorOn = status === 'granted';
 	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
@@ -343,7 +343,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						</button></>}
 					</div>
 					{/* The FX whoever looks can turn on and off: they start as the drawing has them */}
-					{fxOpen && <FxMenu pick={fx} short={short} onToggle={toggleFx} table={table.under} />}
+					{fxOpen && <FxMenu pick={fx} short={short} walks={table.walks} onToggle={toggleFx} table={table.under} />}
 					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
 					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
 					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}

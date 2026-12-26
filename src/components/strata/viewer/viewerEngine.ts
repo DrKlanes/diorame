@@ -12,6 +12,7 @@ import { initialState } from '../../../constants/initialState';
 import type { AppState } from '../../../types/strataTypes';
 import { NO_VIEWER_FX, viewerFxPickOf, viewerFxWith, type ViewerFx, type ViewerFxPick } from '../../../utils/viewerFx';
 import { createViewerFxRuntime } from './viewerFxDraw';
+import { bakeInkPoses, dropPoses, type InkPoses } from './viewerInk';
 import { framingOn, panReach, VIEWER_MAX_ZOOM, ZOOM_OUT_AIR, type SentFraming, type ViewerOpening } from '../../../utils/viewerFraming';
 
 export type ViewerSettings = {
@@ -45,6 +46,8 @@ export type ViewerEvents = {
 const WHOLE_SCENE: ViewerOpening = { zoom: 1, x: 0.5, y: 0.5 };
 
 const SHARP_BUDGET = 160 * 1048576, WHOLE_BUDGET = 64 * 1048576;
+/** For the poses of the ink that walks: five pictures of each layer that has some. */
+const INK_BUDGET = { touch: 192 * 1048576, computer: 512 * 1048576 };
 /** A bake that fails (a device out of canvas memory) is tried again at half the bytes, down to this. */
 const LEAST_BUDGET = SHARP_BUDGET / 4;
 const REST: ViewerFraming = { zoom: 1, x: 0, y: 0 };
@@ -58,6 +61,8 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	let scene: BakedScene | null = null;
 	// Every layer entire, smaller: what is drawn while the framing moves, before the bake at the new framing lands.
 	let whole: BakedScene | null = null, wholeKey = '';
+	// The ink that walks, painted for `scene` once it is on screen, and the bake it was painted for.
+	let poses: InkPoses | null = null, walkingFor: BakedScene['source'] | null = null, walkId = 0;
 	let dark: boolean | null = null, focal: number | null = null;
 	// The drawing's own FX that the viewer can play (utils/viewerFx.ts), and whether the person wants them.
 	let fxSource: Parameters<typeof viewerFxWith>[0] | null = null, fxPick: ViewerFxPick | null = null, playing: ViewerFx = NO_VIEWER_FX, loadCount = 0;
@@ -88,6 +93,19 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 	};
 	const framingHere = (s: BakedScene): SentFraming => ({ ...framingNow(), screen: canvas.width / canvas.height, ink: s.inkW / s.inkH });
 
+	const stopInk = () => { walkId++; dropPoses(poses); poses = walkingFor = null; };
+	/** Once there is a picture on screen: until it is ready the ink is seen as it was drawn. */
+	const walkInk = async () => {
+		const source = scene?.source;
+		if (!playing.ink || !project || !scene || !source || resting || walkingFor === source) return;
+		const id = ++walkId;
+		walkingFor = source;
+		try {
+			const made = await bakeInkPoses(project, scene, settings.mouseLooks ? INK_BUDGET.computer : INK_BUDGET.touch, () => id === walkId);
+			if (made) { poses = made; dirty = true; }
+		} catch (e) { console.warn('[viewer] ink', e); }
+	};
+
 	const bake = async () => {
 		const id = ++bakeId;
 		const p = project, first = !opened;
@@ -117,7 +135,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			if (disposed || id !== bakeId) { releaseScene(next); return; }
 			// Framed again while this was baking: that wins, and the bake it asks for starts from it (settle).
 			if (turned && view !== from) { releaseScene(next); return; }
-			releaseScene(scene);
+			releaseScene(scene); stopInk();
 			scene = next;
 			opening = reopens;
 			if (place) { opened = true; view = bakedView = inPixels(next, place); } else bakedView = v;
@@ -126,6 +144,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			dirty = true;
 			if (turned) { detach.rebase(); events.onFramed?.(!atHome()); }
 			events.onBaked?.(next);
+			void walkInk();
 			const key = `${w}x${h}|${dark}`;
 			if (wholeKey !== key) {
 				const all = await bakeScene(p, { ...common, zoom: settings.zoom, panX: 0, panY: 0, whole: true, budget: WHOLE_BUDGET });
@@ -153,12 +172,12 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		stats.eyeX = ex; stats.eyeY = ey;
 		if (r.screenAngle !== seenAngle) { if (seenAngle !== -1) stats.turns++; seenAngle = r.screenAngle; }
 		const eyeMoved = Math.abs(ex - lastX) > 1e-4 || Math.abs(ey - lastY) > 1e-4;
-		const fxDue = fxRuntime.due(playing, now);
+		const fxDue = fxRuntime.due(playing, now, poses);
 		if ((resting && !blank) || !scene || !(dirty || eyeMoved || fxDue)) return;
 		const t0 = performance.now();
 		const live = view.zoom / bakedView.zoom, shadowReach = Math.min(canvas.width, canvas.height) * 0.012;
 		const moved = view.zoom !== bakedView.zoom || view.x !== bakedView.x || view.y !== bakedView.y;
-		const frameFx = fxRuntime.frame(playing, now, (moved && whole ? whole : scene).layers.length, (whole ?? scene).layers.length);
+		const frameFx = fxRuntime.frame(playing, now, (moved && whole ? whole : scene).layers.length, (whole ?? scene).layers.length, poses);
 		if (moved && whole) drawViewerFrame(ctx, buffer, whole, { x: ex, y: ey }, shadowReach, view, frameFx);
 		else drawViewerFrame(ctx, buffer, scene, { x: ex, y: ey }, shadowReach, { zoom: live, x: view.x - bakedView.x * live, y: view.y - bakedView.y * live }, frameFx);
 		fxRuntime.grunge(ctx, playing, now);
@@ -228,7 +247,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			dark = theme;
 			opensOn = typeof opens === 'function' ? opens : () => opens ?? WHOLE_SCENE;
 			opened = false;
-			releaseScene(scene); releaseScene(whole);
+			releaseScene(scene); releaseScene(whole); stopInk();
 			scene = whole = null; wholeKey = ''; chosen = null;
 			view = bakedView = REST;
 			drag.x = drag.y = 0;
@@ -249,10 +268,10 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 		/** Goes up with every load(): tells a first bake of a project from a bake at a new framing. */
 		get loadCount() { return loadCount; },
 		/** Which FX play (utils/viewerFx.ts). None until asked: the measuring page (?tilt=1) keeps its baseline. */
-		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; },
+		setFxPick(pick: ViewerFxPick | null) { fxPick = pick; playing = pick && fxSource ? viewerFxWith(fxSource, pick) : NO_VIEWER_FX; dirty = true; void walkInk(); },
 		/** Draws nothing while the table is up: Chrome encodes a canvas (toBlob) in the page's free time, and with the
-		 *  effects repainting it waited over a second for each of the table's pictures. */
-		rest(on: boolean) { resting = on; dirty = true; },
+		 *  effects repainting it waited over a second for each of the table's pictures. The ink gives its memory back for them. */
+		rest(on: boolean) { resting = on; dirty = true; if (on) stopInk(); else void walkInk(); },
 		/** null = the project's own theme. */
 		setDark(next: boolean | null) { dark = next; void bake(); },
 		/**
@@ -264,7 +283,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			const paper = scene?.background;
 			window.clearTimeout(timer);
 			opened = false;
-			releaseScene(scene); releaseScene(whole);
+			releaseScene(scene); releaseScene(whole); stopInk();
 			scene = whole = null; wholeKey = ''; chosen = null;
 			view = bakedView = REST;
 			if (paper) {
@@ -285,7 +304,7 @@ export function createViewerEngine(canvas: HTMLCanvasElement, tilt: ReturnType<t
 			window.clearTimeout(timer);
 			window.removeEventListener('resize', onResize);
 			detach();
-			releaseScene(scene); releaseScene(whole);
+			releaseScene(scene); releaseScene(whole); stopInk();
 			scene = whole = null;
 			buffer.width = buffer.height = 0;
 			fxRuntime.dispose();

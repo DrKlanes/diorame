@@ -16,8 +16,14 @@ describe('the FX the diorama viewer plays', () => {
 
 	it('takes grunge, particles and wiggle with the values of the panel', () => {
 		expect(withFx({ grunge: true, particles: true, wiggle: true })).toEqual({
-			grunge: 0.8, particles: { intensity: 0.3, type: 'square', size: 2 }, wiggle: 0.2, vignette: null,
+			grunge: 0.8, particles: { intensity: 0.3, type: 'square', size: 2 }, wiggle: 0.2, ink: false, vignette: null,
 		});
+	});
+
+	it('«Tinta viva» plays when the drawing has it on (v3.55.0)', () => {
+		expect(withFx({ livingInk: true }).ink).toBe(true);
+		expect(hasViewerFx(withFx({ livingInk: true }))).toBe(true);
+		expect(withFx({ livingInk: true }, false).ink).toBe(false);
 	});
 
 	it('particles at intensity 0 are not played (the editor draws none either)', () => {

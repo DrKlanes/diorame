@@ -2,15 +2,16 @@
 // PNG the empty pixels are black and filtering lets that into the edge (a dark halo), and Apple's viewer premultiplies or
 // not depending on the version. Apart, there is nothing to interpret.
 import type { TableLayer, TableScene } from './bakeTable';
-import type { InkSheets, Tint } from './inkSheets';
-import { channelOf } from './inkSplit';
+import type { InkSheets, PartedSheets, Tint, WholeSheets } from './inkSheets';
+import { channelOf, packsOf, slotOf, STILL } from './inkSplit';
 import { grungePlace } from './tableFx';
 import { INK_POSES } from './tableInk';
 import { canvasOf, drop, spreadOf } from './tablePixels';
 
 /** alpha null: the layer covers its whole rectangle. dirt: the grunge's poses, each one the opacity of a coat of black.
- *  ink: the layer's ink walks (inkSheets.ts) and its outlines are in `packs`; `color` is then that of what stays still, a picture or a tint; null, nothing does. */
-export type LayerFiles = { color: Blob | Tint | null; alpha: Blob | null; dirt: Blob[]; ink?: { packs: Blob[]; tint: Tint } };
+ *  ink: the layer's ink walks (inkSheets.ts) and its outlines are in `packs`; `color` is then that of what stays still, a picture or a tint; null, nothing does.
+ *  Its colour is `tints`, one to an ink, or `colors`, a picture to a pose. */
+export type LayerFiles = { color: Blob | Tint | null; alpha: Blob | null; dirt: Blob[]; ink?: { packs: Blob[]; tints: Tint[]; colors?: Blob[] } };
 export type Weather = { picture: HTMLCanvasElement; level: number } | null;
 export const POSES = 3;   // different grunges a file carries; the page itself makes a new one each time
 
@@ -67,24 +68,44 @@ function stillRoom(read: (c: HTMLCanvasElement) => Uint8ClampedArray, color: HTM
 	return room;
 }
 /** Of all the poses, the least: the coat never dirties what the ink leaves bare on its way. */
-function inkRoom(read: (c: HTMLCanvasElement) => Uint8ClampedArray, { packs, still, ink }: InkSheets, level: number): Float32Array {
-	const outlines = packs.map(read), light = (d: ArrayLike<number>, i = 0) => (d[i] + d[i + 1] + d[i + 2]) / 765, over = light(ink);
-	const pixels = still instanceof HTMLCanvasElement ? read(still) : null, flat = still && !pixels ? light(still as Tint) : 0;
-	const rest = channelOf(INK_POSES), room = new Float32Array(outlines[0].length / 4).fill(Infinity);
-	for (let pose = 0; pose < INK_POSES; pose++) {
-		const { pack, channel } = channelOf(pose);
-		for (let i = 0, j = 0; i < room.length; i++, j += 4) {
-			const m = outlines[pack][j + channel] / 255, s = (1 - m) * outlines[rest.pack][j + rest.channel] / 255, a = m + s;
-			room[i] = Math.min(room[i], a ? a * 255 * level * takes((m * over + s * (pixels ? light(pixels, j) : flat)) / a) : 0);
-		}
-	}
+function inkRoom(read: (c: HTMLCanvasElement) => Uint8ClampedArray, sheets: InkSheets, level: number): Float32Array {
+	return 'poses' in sheets ? leastOf(sheets.poses.map(read), (d, i) => [d[i + 3], (d[i] + d[i + 1] + d[i + 2]) / 765], level) : partedRoom(read, sheets, level);
+}
+/** `seen`: how much there is at a point of a pose, 0–255, and how light it is, 0–1. */
+function leastOf<P extends { length: number }>(poses: readonly P[], seen: (pose: P, i: number) => readonly [number, number], level: number): Float32Array {
+	const room = new Float32Array(poses[0].length / 4).fill(Infinity);
+	for (const pose of poses) for (let i = 0; i < room.length; i++) { const [a, light] = seen(pose, i * 4); room[i] = Math.min(room[i], a ? a * level * takes(light) : 0); }
 	return room;
 }
+function partedRoom(read: (c: HTMLCanvasElement) => Uint8ClampedArray, { packs, still, inks }: PartedSheets, level: number): Float32Array {
+	const outlines = packs.map(read), light = (d: ArrayLike<number>, i = 0) => (d[i] + d[i + 1] + d[i + 2]) / 765;
+	const pixels = still instanceof HTMLCanvasElement ? read(still) : null, flat = still && !pixels ? light(still as Tint) : 0, rest = channelOf(STILL);
+	const poses = Array.from({ length: INK_POSES }, (_, pose) => ({ length: outlines[0].length, coats: inks.map((c, ink) => ({ ...channelOf(slotOf(ink, pose)), light: light(c) })) }));
+	return leastOf(poses, ({ coats }, i) => {
+		let a = outlines[rest.pack][i + rest.channel] / 255, sum = a * (pixels ? light(pixels, i) : flat);
+		for (const c of coats) { const m = outlines[c.pack][i + c.channel] / 255; sum = sum * (1 - m) + m * c.light; a = a * (1 - m) + m; }
+		return [a * 255, a ? sum / a : 0];
+	}, level);
+}
 async function inkFilesOf(layer: TableLayer, sheets: InkSheets, box: TableScene['box'], grunge: Weather): Promise<LayerFiles> {
-	const { packs, still, ink } = sheets, { width, height } = packs[0];
+	const { width, height } = 'poses' in sheets ? sheets.poses[0] : sheets.packs[0];
+	const dirt = grunge ? await dirtOf(layer, box, width, height, read => inkRoom(read, sheets, grunge.level), grunge) : [];
+	if ('poses' in sheets) return { color: null, alpha: null, dirt, ink: await wholeFilesOf(sheets, width, height) };
+	const { packs, still, inks } = sheets;
 	return {
-		color: still instanceof HTMLCanvasElement ? await blobOf(still, 'image/jpeg', 0.93) : still, alpha: null,
-		dirt: grunge ? await dirtOf(layer, box, width, height, read => inkRoom(read, sheets, grunge.level), grunge) : [],
-		ink: { packs: await Promise.all(packs.map(p => blobOf(p, 'image/png'))), tint: ink },
+		color: still instanceof HTMLCanvasElement ? await blobOf(still, 'image/jpeg', 0.93) : still, alpha: null, dirt,
+		ink: { packs: await Promise.all(packs.map(p => blobOf(p, 'image/png'))), tints: inks },
 	};
+}
+/** The poses of a layer painted whole: the colour of each one, and their transparencies three to a picture, as the outlines of an ink. */
+async function wholeFilesOf({ poses }: WholeSheets, W: number, H: number): Promise<LayerFiles['ink']> {
+	const outlines = Array.from({ length: packsOf(0) }, () => new ImageData(W, H)), colors: Blob[] = [], packs: Blob[] = [];
+	for (const p of outlines) new Uint32Array(p.data.buffer).fill(0xff000000);
+	for (const [pose, c] of poses.entries()) {
+		const { pack, channel } = channelOf(slotOf(0, pose)), d = c.getContext('2d')!.getImageData(0, 0, W, H).data, out = outlines[pack].data;
+		for (let i = 0; i < d.length; i += 4) out[i + channel] = d[i + 3];
+		const color = spreadOf(c); colors.push(await blobOf(color, 'image/jpeg', 0.93)); drop(color);
+	}
+	for (const p of outlines) { const c = canvasOf(W, H); c.getContext('2d')!.putImageData(p, 0, 0); packs.push(await blobOf(c, 'image/png')); drop(c); }
+	return { packs, tints: [], colors };
 }

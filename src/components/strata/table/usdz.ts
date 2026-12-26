@@ -20,7 +20,7 @@
 // painted first. That is why ONE shadow shows, the one of the separation at that moment, and not one per layer.
 import type { Layout, Placed } from './tableLayout';
 import type { LayerFiles } from './tableTextures';
-import { channelOf } from './inkSplit';
+import { channelOf, slotOf, STILL } from './inkSplit';
 import { INK_POSES } from './tableInk';
 import { LOOP, type Mote } from './tableFx';
 import { marksOf } from './tableMarks';
@@ -42,14 +42,18 @@ export async function buildUsdz(files: readonly LayerFiles[], l: Layout, x: Usdz
 	const marks = x.marks ? marksOf(l) : null;
 	const opens = x.buttons ? spreadBy(l, SPREADS[x.opensAt]) : l, back = Math.min(...opens.planes.map(p => p.z));
 	const zs = l.planes.map(p => p.z).sort((a, b) => a - b), step = Math.min(0.004, ...zs.slice(1).map((z, i) => z - zs[i]).filter(d => d > 0)), gap = Math.max(0.0002, step * 0.25 * SPREADS[0]);
-	// The ink and, a hair in front, its grunge: they wiggle together. Between the two, the poses of ink that walks.
+	// The ink and, a hair in front, its grunge: they wiggle together. Between the two, the poses of ink that walks, one coat to a colour.
+	const coats = (p: Placed) => Math.max(1, files[p.layer].ink!.tints.length), inkId = (p: Placed, pose: number, ink: number) => `Tinta${p.layer}_${pose}${ink ? `_${ink}` : ''}`;
 	const walk = (p: Placed, pose: number) => { const { at, size } = inkKeys(pose); return `
 		def Xform "Tinta${pose}"
 		{
 			${samples('double3', 'xformOp:translate', at)}
 			${samples('double3', 'xformOp:scale', size)}
 			uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
-${coat(p, l, `Tinta${p.layer}_${pose}`, gap / 2)}
+${Array.from({ length: coats(p) }, (_, ink) => (ink ? `			def Xform "Encima"
+			{
+${coat(p, l, inkId(p, pose, ink), gap * 2 / 3)}
+			}` : coat(p, l, inkId(p, pose, ink), gap / (coats(p) + 1)))).join('\n')}
 		}`; };
 	const poses = Array.from({ length: INK_POSES }, (_, i) => i);
 	const sheet = (p: Placed) => (files[p.layer].color ? mesh(p, l) : '') + (files[p.layer].ink ? poses.map(pose => walk(p, pose)).join('') : '') + files[p.layer].dirt.map((_, pose) => `
@@ -78,9 +82,9 @@ ${shadows.map((s, i) => away(`Sombra${i}`, x.buttons && i !== x.opensAt, cast(s,
 ${marks ? xform('MarcasFrente', [0, 0, 0], printed(marks.front) + (x.stamp ? '\n' + stampMesh(marks.stamp) : '')) + '\n' + xform('MarcasFondo', [0, 0, back], printed(marks.back)) : ''}
 ${x.buttons ? buttons(l, root, marks, shadows.length > 0, x.opensAt, [...(stirs ? l.planes.map(p => `Capa${p.layer}/Wiggle`) : []), ...(x.motes.length ? ['Motas'] : [])]) : ''}`;
 	const inks = (p: Placed) => {
-		const { color, alpha, ink } = files[p.layer], from = (pose: number) => { const { pack, channel } = channelOf(pose); return [`tinta${p.layer}_${pack}.png`, 'rgb'[channel]] as const; };
+		const { color, alpha, ink } = files[p.layer], from = (slot: number) => { const { pack, channel } = channelOf(slot); return [`tinta${p.layer}_${pack}.png`, 'rgb'[channel]] as const; };
 		if (!ink) return material(`M${p.layer}`, `color${p.layer}.jpg`, alpha ? `alfa${p.layer}.png` : null);
-		return (color ? material(`M${p.layer}`, color instanceof Blob ? `color${p.layer}.jpg` : color, ...from(INK_POSES)) : '') + poses.map(pose => material(`Tinta${p.layer}_${pose}`, ink.tint, ...from(pose))).join('');
+		return (color ? material(`M${p.layer}`, color instanceof Blob ? `color${p.layer}.jpg` : color, ...from(STILL)) : '') + poses.flatMap(pose => (ink.colors ? [`tinta${p.layer}_color${pose}.jpg`] : ink.tints).map((color, i) => material(inkId(p, pose, i), color, ...from(slotOf(i, pose))))).join('');
 	};
 	const usda = `#usda 1.0
 (
@@ -129,6 +133,7 @@ ${body}
 		const { color, alpha: a, ink } = files[p.layer];
 		if (color instanceof Blob) out.push([`texturas/color${p.layer}.jpg`, await bytes(color)]);
 		for (const [i, pack] of (ink?.packs ?? []).entries()) out.push([`texturas/tinta${p.layer}_${i}.png`, await bytes(pack)]);
+		for (const [i, c] of (ink?.colors ?? []).entries()) out.push([`texturas/tinta${p.layer}_color${i}.jpg`, await bytes(c)]);
 		if (a) out.push([`texturas/alfa${p.layer}.png`, await bytes(a)]);
 		for (const [i, d] of files[p.layer].dirt.entries()) out.push([`texturas/grunge${p.layer}_${i}.jpg`, await bytes(d)]);
 	}

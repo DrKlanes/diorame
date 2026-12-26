@@ -119,8 +119,8 @@ Publicada el 24 dic 2026, con el visto bueno de Moisés en el PC. Contrato, deci
 - **La velocidad no tiene control:** es fija (1,3 en la escala de la muestra). Si hiciera falta, sería un cuarto control; el encargo pedía dos y ya hay tres.
 - **Super Riso con el efecto encendido: se pinta y se mueve sin errores; su coste, sin medir.** Está avisado de que la imagen cambia con cada paso de la tinta; en los equipos que afinan la imagen cuando nada se mueve, eso los hará afinar de nuevo a cada paso. Coste y aspecto, por mirar.
 - **iPad: sin probar.** La fluidez con la cámara en marcha está medida en el PC (no baja en dibujos normales: `docs/tinta-viva.md`).
-- **El visor Diorama no lleva el efecto,** por contrato. Un dibujo con Tinta viva enviado al móvil se ve con la tinta quieta.
-- **La mesa sí lo lleva, para todos** (26 dic 2026, v3.54.0; `docs/tinta-viva.md`, «En la mesa»). London, visto perfecto en iPad y en Pixel. Las capas con tinta de varios colores o en degradado se quedan quietas: decidido. Queda: verla encenderse ya sobre la cámara de Android, donde pinta las poses en ese momento; y en el visor, el interruptor no cambia nada a la vista (solo decide cómo sale a la mesa).
+- **El visor Diorama la enseña desde la v3.55.0,** en las cinco poses de la mesa. En una tableta grande, un dibujo con muchas capas de tinta sale algo más blando mientras camina, por la memoria: por mirar en aparato.
+- **La mesa también, para todos** (v3.54.0; `docs/tinta-viva.md`, «En la mesa»), y desde la v3.55.0 con toda la tinta, también la de varios colores o en degradado: decidido. Queda por ver en aparato: esas capas en iPad y en Android, y encenderla ya sobre la cámara de Android, donde pinta las poses en ese momento.
 - **Trazos que no se animan aunque sean Ink:** los toques de un solo punto y los que ya no conservan su contorno de Ink (no deberían existir; se pintan como siempre).
 
 ## «Espacio»: cada capa a su profundidad (v3.33.0): lo que queda
