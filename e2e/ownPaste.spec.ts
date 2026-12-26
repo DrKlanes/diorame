@@ -16,6 +16,8 @@ const press = (app: App, key: string) => app.page.keyboard.press(key);
 const saved = async (app: App, name?: string) => await app.save(name) as unknown as Saved;
 const on = (s: Saved, layer: number) => s.shapes.filter(x => Math.round(x.zIndex / -150) === layer);
 
+/** Four coordinates of a file against each other, each to the thousandth (src/utils/diorFile.ts). */
+const NEAR = 0.0021;
 /** The same shapes, in another place of the sheet: everything but the name, the layer, the time and one same shift for all their points. */
 function expectSame(copy: Drawn[], original: Drawn[]) {
 	expect(copy).toHaveLength(original.length);
@@ -28,8 +30,8 @@ function expectSame(copy: Drawn[], original: Drawn[]) {
 		for (const k of ['points', 'originalPoints', 'eraserPolygon'] as const) {
 			expect(c[k]?.length).toBe(o[k]?.length);
 			c[k]?.forEach((p, j) => {
-				expect(Math.abs(p.x - o[k]![j].x - dx)).toBeLessThan(1e-6);
-				expect(Math.abs(p.y - o[k]![j].y - dy)).toBeLessThan(1e-6);
+				expect(Math.abs(p.x - o[k]![j].x - dx)).toBeLessThan(NEAR);
+				expect(Math.abs(p.y - o[k]![j].y - dy)).toBeLessThan(NEAR);
 			});
 		}
 	});
@@ -259,7 +261,7 @@ test('several layers come back on top, as they were and in one step; alone in a 
 	const moved = await saved(app);
 	for (const i of [0, 1, 2]) {
 		const from = seen(pasted, i, 2), to = seen(moved, i, 2), was = seen(before, i, 2), front = seen(before, 2, 2), top = seen(pasted, 2, 2);
-		expect(Math.abs(from.x - top.x - (was.x - front.x))).toBeLessThan(1e-3);
+		expect(Math.abs(from.x - top.x - (was.x - front.x))).toBeLessThan(NEAR);
 		expect(Math.abs(to.x - from.x - 100)).toBeLessThan(6);
 		expect(Math.abs(to.y - from.y - 50)).toBeLessThan(6);
 	}
@@ -284,8 +286,8 @@ test('when they do not all fit nothing is pasted, and «En una capa» brings the
 	const one = on(after, 9), apart = [0, 1, 2].map(i => seen(full, i, 2));
 	expect(one).toHaveLength(3);
 	one.forEach((s, i) => {
-		expect(Math.abs(middle([s], 'x') - middle([one[2]], 'x') - (apart[i].x - apart[2].x))).toBeLessThan(1e-3);
-		expect(Math.abs(middle([s], 'y') - middle([one[2]], 'y') - (apart[i].y - apart[2].y))).toBeLessThan(1e-3);
+		expect(Math.abs(middle([s], 'x') - middle([one[2]], 'x') - (apart[i].x - apart[2].x))).toBeLessThan(NEAR);
+		expect(Math.abs(middle([s], 'y') - middle([one[2]], 'y') - (apart[i].y - apart[2].y))).toBeLessThan(NEAR);
 	});
 });
 
@@ -342,7 +344,11 @@ test('every layer, copied in two tabs with the same SVG: the last copy is the on
 	await app.startDrawing();
 	await boxLayers(app, 2);
 	const flat = await saved(app, 'plano');
-	await app.canvasInReach();
+	// Opened in both, or the coordinates of the file would tell this one's SVG from the other's.
+	await app.page.reload();
+	await app.openFile('plano.dior', flat);
+	await press(app, ']');
+	await layers(app, '2/2');
 	await moveAll(app);
 	await press(app, 'Control+c');
 	await toast(app, '2 capas copiadas');

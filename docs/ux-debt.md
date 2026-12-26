@@ -9,6 +9,15 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Peso del `.dior` (26 dic 2026, sin publicar): lo que queda
+
+Informe: `docs/peso-dior.md`.
+
+- **«Enviar al móvil» sigue mandando todos los decimales:** 5,5 MB donde bastarían 2,5, con el dibujo de prueba. `packDior` recibe `buildAutosaveData`, no un `.dior`.
+- **iPad, sin probar** [POR CONFIRMAR].
+
+---
+
 ## Exportar un marco de Cine y Wiggle en SVG (v3.49.0, 26 dic 2026): lo que queda
 
 Informe: `docs/pulido-cine.md`.

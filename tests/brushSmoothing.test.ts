@@ -6,7 +6,7 @@ import { initialState } from '../src/constants/initialState';
 import { appReducer } from '../src/state/appReducer';
 import { buildStrokeShapes } from '../src/components/strata/canvas/commitStroke';
 import { liveBrushShapes } from '../src/components/strata/canvas/liveBrushShapes';
-import { diorOf } from './helpers/fixtures';
+import { diorOf, maxDiff } from './helpers/fixtures';
 import { brushSmoothingFor, smoothSpine } from '../src/utils/strokeSmoothing';
 import { generateInkStroke, generateTaperedStroke, generateUniformStroke, inkCentreLine } from '../src/utils/strokeGenerators';
 import { LINES, hand, type HandOptions } from './helpers/hand';
@@ -287,7 +287,7 @@ describe('the drawing that is kept', () => {
 	it('another thickness keeps the long clean line, also after saving and opening', () => {
 		const state = drawn('ink'), opened = appReducer(initialState, { type: 'LOAD_PROJECT', payload: diorOf(state) as never });
 		const shape = restyled({ ...opened, brushSmoothing: ALL_OFF }, 30);
-		expect(shape.originalPoints).toEqual(state.shapes[0].originalPoints);
+		expect(maxDiff(shape.originalPoints!, state.shapes[0].originalPoints!)).toBeLessThan(0.00001);
 		expect(shape.points).toEqual(generateInkStroke(shape.originalPoints!, 30, shape.inkSeed));
 	});
 
@@ -298,12 +298,13 @@ describe('the drawing that is kept', () => {
 		const points = draw('estrella'), old: Shape = { id: 'a', color: '#000000', zIndex: 0, brushMode: mode, brushThickness: 14, points: GENERATE[mode](points, 14), originalPoints: points, isEraser: false, isDrawInside: false, isDrawBehind: false };
 		for (const brushSmoothing of [ALL_ON, ALL_OFF]) {
 			const state = { ...appReducer(initialState, { type: 'LOAD_PROJECT', payload: diorOf(pen({ brushMode: mode, shapes: [old] })) as never }), brushSmoothing };
-			expect(state.shapes[0].points).toEqual(old.points);
-			expect(restyled(state, 30).points).toEqual(GENERATE[mode](points, 30));
+			// The file holds the outline to the thousandth and the line to the millionth (utils/diorFile.ts).
+			expect(maxDiff(state.shapes[0].points, old.points)).toBeLessThan(0.001);
+			expect(maxDiff(restyled(state, 30).points, GENERATE[mode](points, 30))).toBeLessThan(0.001);
 			for (const payload of THREE) {
 				const shape = appReducer(state, { type: 'SET_BRUSH_MODE', payload }).shapes[0];
-				expect(shape.points).toEqual(GENERATE[payload](points, 14));
-				expect(shape.originalPoints).toEqual(points);
+				expect(maxDiff(shape.points, GENERATE[payload](points, 14))).toBeLessThan(0.001);
+				expect(maxDiff(shape.originalPoints!, points)).toBeLessThan(0.00001);
 				expect(shape).not.toHaveProperty('inkClean');
 			}
 		}

@@ -1,6 +1,7 @@
 // The safety copy of a heavy drawing, written in blocks (src/utils/autosave.ts), cut short at every point it can be: what is
 // recovered is always the drawing from before or the one from after, whole. In Chromium, and in WebKit where it is installed.
 import type { BrowserContext, Page } from '@playwright/test';
+import { diorText } from '../src/utils/diorFile';
 import type { App } from './app';
 import { drawing, ENGINES, expect, kept, letGo, openIn, recover, test } from './heavy';
 
@@ -110,11 +111,11 @@ for (const engine of ENGINES) {
 					else if (/moved/.test(name)) expect([new Set(touched.map(s => s.zIndex)).size, touched.length, lost.length]).toEqual([1, before.shapes.filter(s => s.zIndex === touched[0].zIndex).length, 0]);
 					else expect([touched.length, lost.length, now.shapes.at(-1)!.id]).toEqual([1, 0, touched[0].id]);
 				}
-				// And the app brings back that same drawing.
+				// And the app brings back that same drawing: its file is the one the copy gives, which keeps more decimals.
 				await letGo(context);
 				const back = await openIn(context);
 				await recover(back);
-				expect(JSON.stringify((await back.save()).shapes)).toBe(JSON.stringify(now.shapes));
+				expect((await back.save()).shapes).toEqual(JSON.parse(diorText({ shapes: now.shapes } as unknown as Parameters<typeof diorText>[0])).shapes);
 				expect([...app.errors, ...back.errors]).toEqual([]);
 				await context.close();
 				return { gone, same };

@@ -57,6 +57,7 @@ Por qué así, y no apuntando el giro y la escala en cada operación:
 
 - **`nodes` es un campo más de la forma, opcional.** Va en el `.dior`, en la copia de seguridad, en el portapapeles y en «Enviar al móvil».
 - **El `.dior` nuevo se abre en la v3.45.0 con el mismo lienzo,** en Dibujar y en Cine, y si se guarda allí conserva los nodos. **Los de antes se abren igual** y dan las mismas formas. Cinco dibujos, en las dos direcciones, por huella del lienzo.
+- **Las coordenadas se redondean al guardar** (26 dic 2026, `docs/peso-dior.md`), pero las de una forma con `nodes` llevan 6 decimales y no 3: con 3, un logo encogido a una décima parte los perdía.
 - **Un archivo ajeno** con `nodes` mal escrito pierde ese campo y la forma se queda. El trazado se lee número a número antes de escribirlo en un SVG: no puede colar otra cosa.
 
 **Cuánto engorda,** sobre lo que pesa la parte importada:

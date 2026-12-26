@@ -3,6 +3,7 @@
 // (handlePointerUp: outline in `points`, raw samples in `originalPoints`, brushThickness, brushMode).
 import { appReducer, initialState } from '../../src/components/strata/StrataContext';
 import { generateStrokeForMode } from '../../src/utils/strokeGenerators';
+import { diorText } from '../../src/utils/diorFile';
 import { buildDiorData } from '../../src/utils/diorPayload';
 import { DIOR_FORMAT_VERSION } from '../../src/utils/projectMeta';
 import type { AppState, BrushMode, Point, Shape } from '../../src/types/strataTypes';
@@ -115,7 +116,7 @@ export const looks = (state: AppState): Record<string, ReturnType<typeof look>> 
 // ── .dior ───────────────────────────────────────────────────────────────────────────────────────
 /** The JSON a `.dior` holds for this state, as it comes back from disk (thumbnail left out). */
 export const diorOf = (state: AppState): Record<string, unknown> =>
-	JSON.parse(JSON.stringify(buildDiorData(state, state.projectName, {
+	JSON.parse(diorText(buildDiorData(state, state.projectName, {
 		formatVersion: DIOR_FORMAT_VERSION, ...state.projectMeta, shapeCount: state.shapes.length, thumbnail: null,
 	})));
 /** Top-level keys of the two payloads whose values differ. */
