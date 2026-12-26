@@ -20,7 +20,7 @@
 // painted first. That is why ONE shadow shows, the one of the separation at that moment, and not one per layer.
 import type { Layout, Placed } from './tableLayout';
 import type { LayerFiles } from './tableTextures';
-import { channelOf } from './inkSheets';
+import { channelOf } from './inkSplit';
 import { INK_POSES } from './tableInk';
 import { LOOP, type Mote } from './tableFx';
 import { marksOf } from './tableMarks';

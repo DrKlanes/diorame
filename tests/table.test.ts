@@ -137,7 +137,7 @@ describe('from the computer to the table', () => {
 	});
 
 	// v3.32.2: the marks could not be taken off, and nothing chosen on the computer reached the table.
-	const PICK = { grunge: false, wiggle: true, particles: false, shadow: true, marks: false, spread: 3 };
+	const PICK = { grunge: false, wiggle: true, particles: false, ink: true, shadow: true, marks: false, spread: 3 };
 	it('what the computer chose arrives with the drawing, and outlives a reload', async () => {
 		const p = await packDior({ shapes: [] }, { focalMm: null, framing: null, table: PICK }) as Parcel, got = await unpackDior(p.bytes, p.meta);
 		if (!got.ok) throw new Error(got.why);
@@ -152,6 +152,12 @@ describe('from the computer to the table', () => {
 		const p = await packDior({ shapes: [] }) as Parcel;
 		expect(await unpackDior(p.bytes, p.meta)).toMatchObject({ ok: true, table: null });
 		for (const raw of [null, 7, 'marks', [], {}, { ...PICK, marks: 'no' }, { ...PICK, shadow: undefined }]) expect(readTablePick(raw)).toBeNull();
+	});
+
+	it('one from before «Tinta viva» could be chosen says nothing of it, and the rest stands', () => {
+		const { ink, ...before } = PICK;
+		expect(readTablePick({ ...before, ink })).toEqual(PICK);
+		for (const raw of [before, { ...before, ink: 'yes' }]) expect(readTablePick(raw)).toEqual(before);
 	});
 
 	it('one from before the spacing could be chosen, or with one that does not exist, stands as it always did (v3.32.4)', () => {
