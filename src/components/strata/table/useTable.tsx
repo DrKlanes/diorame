@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { betterBrowser, isTableLaunch, tableWay, TABLE_PUBLIC, type TableWay } from '../../../utils/tableLaunch';
+import { asksTableInk } from '../../../utils/tableInk';
 import { rememberedUnder, rememberUnder, type TablePick, type UnderPick } from '../../../utils/tablePick';
 import type { ViewerFxPick } from '../../../utils/viewerFx';
 import type { DiorProject } from '../canvas/diorRender';
@@ -22,6 +23,7 @@ export function useTable({ address, fx, onFx, drawing, sends }: { address: { sea
 	/** This page was opened by a code of «Ponerlo en la mesa», and this is the link of that code. */
 	const [asked] = useState(() => isTableLaunch(address.search));
 	const [link] = useState(() => `${window.location.origin}${window.location.pathname}${address.search}${address.hash}`);
+	const [ink] = useState(() => asksTableInk(address.search));
 	const offered = TABLE_PUBLIC || asked;
 	const [way, setWay] = useState<TableWay | null | undefined>(undefined);
 	const [under, setUnder] = useState(rememberedUnder);
@@ -65,6 +67,6 @@ export function useTable({ address, fx, onFx, drawing, sends }: { address: { sea
 				<Ico name="table" size={18} />{t(brief ? 'viewer.table.brief' : 'viewer.table.button')}
 			</button>
 		),
-		screen: shown && way !== undefined && <TableHost project={shown.project} layered={standing(shown.project) > 1} arrived={shown.arrived} pick={pick} onPick={onPick} way={way} elsewhere={browser && { browser, link }} measures={measures} onClose={close} />,
+		screen: shown && way !== undefined && <TableHost project={shown.project} layered={standing(shown.project) > 1} arrived={shown.arrived} pick={pick} onPick={onPick} ink={ink} way={way} elsewhere={browser && { browser, link }} measures={measures} onClose={close} />,
 	};
 }

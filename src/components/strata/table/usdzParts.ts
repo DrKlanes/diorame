@@ -3,6 +3,8 @@ import type { Layout, Placed } from './tableLayout';
 import { GRUNGE_STEP, LOOP, WIGGLE_FPS, moteAt, moteTimes, wiggleAt, type Mote } from './tableFx';
 import { INKS, RISE, type Marks, type Patch } from './tableMarks';
 import type { Shadow } from './tableShadow';
+import { INK_POSES, INK_STEP } from './tableInk';
+import type { Tint } from './inkSheets';
 import { blobOf, POSES } from './tableTextures';
 
 export const n = (v: number) => Number(v.toFixed(6)).toString();
@@ -36,8 +38,8 @@ export function mesh(p: Placed, l: Layout): string {
 		}`;
 }
 
-/** A coat of grunge: two sheets a hair in front of the ink, one per side, so each is always drawn after it. */
-export function coat(p: Placed, l: Layout, pose: number, gap: number): string {
+/** A coat of grunge, or a pose of walking ink: two sheets a hair in front of the layer, one per side, so each is always drawn after it. */
+export function coat(p: Placed, l: Layout, painted: string, gap: number): string {
 	const ox = p.cx, oy = p.cy - l.height / 2, X = l.width / 2, Y = l.height / 2, e = NUDGE;
 	return [1, -1].map(face => {
 		const z = n(face * gap), quad = [[ox - p.w / 2, oy - p.h / 2], [ox + p.w / 2, oy - p.h / 2], [ox + p.w / 2, oy + p.h / 2], [ox - p.w / 2, oy + p.h / 2]];
@@ -58,7 +60,7 @@ export function coat(p: Placed, l: Layout, pose: number, gap: number): string {
 				texCoord2f[] primvars:st = [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0), (0, 0)] (
 					interpolation = "vertex"
 				)
-				rel material:binding = </Diorama/Materiales/Grunge${p.layer}_${pose}>
+				rel material:binding = </Diorama/Materiales/${painted}>
 			}`;
 	}).join('\n');
 }
@@ -77,7 +79,28 @@ export function poseKeys(pose: number, layer: number): [number, string][] {
 }
 export const HIDDEN = 0.0001;
 
-export function material(id: string, color: string | null, alpha: string | null): string {
+/** How far a pose of ink goes to change size, m. */
+const FAR = 1000;
+/**
+ * The keys that show a pose of walking ink in its turn (tableInk.ts): where it is and how big. Between two keys the format glides,
+ * so a pose that shrank in its place, as the grunge's do, would be seen half its size four times a second. It changes size
+ * a kilometre under the table, and comes and goes in one frame. The next one is in its place before this one leaves: there is
+ * never a moment without ink. At rest it waits in its place, tiny: the scene is as big as it always was.
+ */
+export function inkKeys(pose: number): { at: [number, string][]; size: [number, string][] } {
+	const here = '(0, 0, 0)', away = `(0, ${-FAR}, 0)`, full = '(1, 1, 1)', tiny = `(${HIDDEN}, ${HIDDEN}, ${HIDDEN})`, f = 1 / FPS;
+	const at: [number, string][] = [[0, here]], size: [number, string][] = [[0, pose ? tiny : full]];
+	for (let i = pose; i * INK_STEP < LOOP + INK_STEP / 2; i += INK_POSES) {
+		const on = (i - 0.5) * INK_STEP, off = on + INK_STEP;
+		if (on > 0) { at.push([on - 2 * f, here], [on - f, away], [on, here]); size.push([on - 2 * f, tiny], [on - f, full]); }
+		if (off < LOOP) { at.push([off, here], [off + f, away], [off + 2 * f, here]); size.push([off + f, full], [off + 2 * f, tiny]); }
+	}
+	at.push([LOOP, here]); size.push([LOOP, pose ? tiny : full]);
+	return { at, size };
+}
+
+/** `color`, `alpha`: names of files, or one colour (0–255). `channel`: the one of the picture the transparency is in. */
+export function material(id: string, color: string | Tint | null, alpha: string | null, channel = 'r'): string {
 	const at = `/Diorama/Materiales/${id}`;
 	const tex = (name: string, file: string, space: string, out: string) => `
 			def Shader "${name}"
@@ -98,8 +121,8 @@ export function material(id: string, color: string | null, alpha: string | null)
 			{
 				uniform token info:id = "UsdPreviewSurface"
 				color3f inputs:diffuseColor = (0, 0, 0)
-				color3f inputs:emissiveColor${color ? `.connect = <${at}/Color.outputs:rgb>` : ' = (0, 0, 0)'}
-				float inputs:opacity${alpha ? `.connect = <${at}/Alfa.outputs:r>` : ' = 1'}
+				color3f inputs:emissiveColor${typeof color === 'string' ? `.connect = <${at}/Color.outputs:rgb>` : ` = (${(color ?? [0, 0, 0]).map(v => n(linear(v / 255))).join(', ')})`}
+				float inputs:opacity${alpha ? `.connect = <${at}/Alfa.outputs:${channel}>` : ' = 1'}
 				int inputs:useSpecularWorkflow = 1
 				color3f inputs:specularColor = (0, 0, 0)
 				float inputs:roughness = 1
@@ -111,7 +134,7 @@ export function material(id: string, color: string | null, alpha: string | null)
 				uniform token info:id = "UsdPrimvarReader_float2"
 				string inputs:varname = "st"
 				float2 outputs:result
-			}${color ? tex('Color', color, 'sRGB', 'float3 outputs:rgb') : ''}${alpha ? tex('Alfa', alpha, 'raw', 'float outputs:r') : ''}
+			}${typeof color === 'string' ? tex('Color', color, 'sRGB', 'float3 outputs:rgb') : ''}${alpha ? tex('Alfa', alpha, 'raw', `float outputs:${channel}`) : ''}
 		}`;
 }
 

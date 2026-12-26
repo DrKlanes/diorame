@@ -196,6 +196,30 @@ Comprobado con las exportaciones de verdad, pedidas desde la interfaz (`tools/li
 ### Fase 5 · Cierre
 - [x] Ajustes de la ronda. Changelog. Informe de menos de una página (en el mensaje de cierre de la sesión). «Vale, ciérrala» (Moisés, 24 dic 2026).
 
+## En la mesa (prueba, 26 dic 2026)
+
+Rama `tinta-mesa`, sin publicar. Detrás de `?tintamesa=1`, sin nada en pantalla que lo diga. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
+
+- **Qué se ve:** la tinta de Cine en cinco poses que cambian a saltos, 3,75 por segundo; una vuelta dura 1,33 s. Fuerza y Tamaño de mancha son los del dibujo. El Ritmo no viaja: el paso de la mesa es fijo para que las vueltas quepan enteras en los 12 s del archivo.
+- **El bucle:** la tinta avanza a la velocidad de Cine y va cediendo el sitio a la misma tinta una vuelta más atrás, así que la pose que sigue a la última es la primera. En London, el paso que cierra cambia entre el 5,7 y el 14,3 % de la tinta según la capa; los demás, entre el 4,3 y el 14,4 %. La cesión va a ritmo parejo y no con la curva de las exportaciones: con cinco poses, esa curva cambiaría más a mitad de vuelta que en el cierre.
+- **Por qué cinco poses y no más:** cinco siluetas y la de lo que está quieto son los seis canales de dos PNG, lo mismo que hoy gastan el color y la transparencia de una capa. Con seis poses haría falta un tercero y un 18 % menos de lado.
+- **Qué capas caminan:** las de tinta de un solo color, en plano o en fundido. Se quedan quietas las que tienen tinta de varios colores o degradado de color, las que llevan algo pintado «dentro» sobre la tinta y las que tienen una imagen importada.
+- **La memoria no sube del tope de hoy:** una capa con el relleno de varios colores pide una imagen más, y entonces el dibujo se hornea algo más pequeño. London, con rellenos de dos colores en tres de sus capas, pierde un 8 % de lado; ningún dibujo puede perder más de un 18 %. Lo que pediría más (tinta de varios colores) es lo que se queda quieto y nítido.
+- **Falso camino:** una sola imagen de color para todas las poses en las capas de varios colores. En los cruces el trazo sale mordido 10–15 px, 2–3 mm en la mesa.
+- **Se pierde** la mota de papel del relleno de un solo color en las capas que caminan (un 3,5 % de sombra como mucho): va como color plano, con el tono medio de esa mota.
+
+| London (5 capas, 4 con tinta), con todos los efectos | Hoy | Con la tinta |
+|---|---|---|
+| Tamaño de las capas | 2015×1616 la mayor | el mismo |
+| Texturas | 35,86 Mpx, 137 MB | 35,90 Mpx, 137 MB |
+| Pico de lienzos al prepararla | 146 MB | 166 MB |
+| Archivo (Chromium / WebKit) | 4,21 / 3,87 MB | 6,90 / 5,50 MB |
+| Tiempo en el PC (Chromium / WebKit) | 1,1 / 3,1 s | 1,5 / 4,0 s |
+
+**Comprobado** en el PC: sin el parámetro, o con él y el efecto apagado, el archivo es idéntico byte a byte al de `main` (cinco dibujos, con y sin Grunge, Vibración y marcas, y London en WebKit); la escena de Android, pintada con WebGL, cierra la vuelta en la misma imagen; en un iPhone simulado el parámetro llega al archivo y aguanta una recarga; en el ordenador pasa a la ventana de envío y al enlace del código.
+
+**[POR CONFIRMAR] en aparato.** En el visor de Apple: que lea cada canal de una misma imagen, que no cargue una copia por pose y que el cambio de pose no parpadee. En Android: la fluidez. El cruce de un aparato a otro con el parámetro puesto tampoco se ha probado de verdad.
+
 ## Cambio de modelo (23 y 24 dic 2026)
 
 Moisés, al ver la fase 1 en marcha: «es un fluir extraño que no se corresponde exactamente con el trazo rugoso del trazo original». Hubo dos intentos fallidos antes de dar con la causa, y los dos se dejan escritos para no repetirlos.

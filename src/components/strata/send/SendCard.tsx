@@ -9,6 +9,7 @@ import { useTranslation } from '../../../i18n';
 import { handOverLink } from '../../../utils/handOverLink';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { receiveLinkUrl, SEND_SUPPORTED, type Parcel } from '../../../utils/sendDior';
+import { tableInkTail } from '../../../utils/tableInk';
 import type { TablePick } from '../../../utils/tablePick';
 import { offerDior, type OfferState } from './sendRoom';
 import { keepsSecondWindow } from './sendInWindow';
@@ -55,7 +56,7 @@ export default function SendCard({ room, parcel, latest, table = false, inWindow
 	const closeRef = useRef<HTMLButtonElement>(null);
 	useEffect(() => { closeRef.current?.focus(); }, []);
 
-	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room, table);
+	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room, table, tableInkTail(window.location.search));
 	// A phone or a tablet, whatever points at it (an iPad with a trackpad was told «until you close this panel»):
 	// the same rule that keeps it from sending in a window of its own (sendInWindow.ts).
 	const [touch] = useState(() => !keepsSecondWindow(navigator, window.matchMedia(TOUCH_FIRST).matches));

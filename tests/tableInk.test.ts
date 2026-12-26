@@ -1,0 +1,141 @@
+// «Tinta viva» on the table (table/tableInk.ts, table/inkSheets.ts): who asks for it, which drawings carry it, how its turn closes
+// and what Apple's file says. The pixels need a browser.
+import { describe, expect, it } from 'vitest';
+import { inkBaseOf } from '../src/components/strata/canvas/livingInk';
+import type { DiorProject } from '../src/components/strata/canvas/diorRender';
+import { channelOf, roomFor, splitOf } from '../src/components/strata/table/inkSheets';
+import { LOOP } from '../src/components/strata/table/tableFx';
+import { INK_POSES, INK_STEP, inkPose, inkPoseAt, livingInkOf } from '../src/components/strata/table/tableInk';
+import { buildUsdz } from '../src/components/strata/table/usdz';
+import { FPS, inkKeys } from '../src/components/strata/table/usdzParts';
+import { receiveLinkUrl } from '../src/utils/sendDior';
+import { sendWindowUrl } from '../src/utils/sendWindow';
+import { asksTableInk, tableInkTail } from '../src/utils/tableInk';
+import type { Layout } from '../src/components/strata/table/tableLayout';
+import type { AppState, Point, Shape } from '../src/types/strataTypes';
+
+const line = (y = 0): Point[] => Array.from({ length: 60 }, (_, i) => ({ x: i * 8, y: y + Math.sin(i / 6) * 20 }));
+const ink = (more: Partial<Shape> = {}) => ({ id: 'a', type: 'stroke', brushMode: 'ink', brushThickness: 20, color: '#000000', zIndex: 0, points: line(), originalPoints: line(), ...more }) as Shape;
+const fill = (more: Partial<Shape> = {}) => ink({ id: 'b', brushMode: 'blob', color: '#FFFFFF', ...more } as Partial<Shape>);
+const FLAT = {} as AppState;
+
+describe('the address asks for it', () => {
+	it('and passes it on, on the way to the table; without it every address is the one it was', () => {
+		expect(asksTableInk('?ver&tintamesa=1')).toBe(true);
+		for (const search of ['', '?ver&mesa', '?tintamesa', '?tintamesa=0']) { expect(asksTableInk(search)).toBe(false); expect(tableInkTail(search)).toBe(''); }
+		const tail = tableInkTail('?tintamesa=1');
+		expect(receiveLinkUrl('https://x.test', '/', 'ROOM', true, tail)).toBe('https://x.test/?ver&conexion=recibir&mesa&tintamesa=1#ROOM');
+		expect(sendWindowUrl('https://x.test', '/', 'KEY', 7, tail)).toBe('https://x.test/?enviar&tintamesa=1#KEY~7');
+		expect(asksTableInk(new URL(sendWindowUrl('https://x.test', '/', 'KEY', 7, tail)).search)).toBe(true);
+	});
+});
+
+describe('which drawings and layers', () => {
+	const project = (on: object) => ({ shapes: [], ...on }) as unknown as DiorProject;
+	it('the ones that have the effect on, with their own strength and mark', () => {
+		expect(livingInkOf(project({ postProcessingEnabled: { livingInk: true }, postProcessing: { livingInk: 2.6, livingInkMark: 0.9 } }))).toEqual({ force: 2.6, mark: 0.9 });
+		expect(livingInkOf(project({ postProcessingEnabled: { livingInk: false } }))).toBeNull();
+		expect(livingInkOf(project({}))).toBeNull();
+		expect(livingInkOf(project({ fxMasterEnabled: false, postProcessingEnabled: { livingInk: true } }))).toBeNull();
+	});
+
+	it('a layer of one ink over one colour costs what a still one does; without ink, or painted inside it, it stays still', () => {
+		expect(splitOf(FLAT, [ink(), fill({ isDrawBehind: true })], 0)).toMatchObject({ tint: '#000000', under: '#ffffff', cost: 1 });
+		expect(splitOf(FLAT, [fill()], 0)).toBeNull();
+		expect(splitOf(FLAT, [ink(), fill({ isDrawInside: true })], 0)).toBeNull();
+		// Over several colours, a picture more.
+		expect(splitOf(FLAT, [ink(), fill(), fill({ color: '#00ff00' })], 0)).toMatchObject({ under: null, cost: 1.5 });
+	});
+
+	it('ink of several colours, or with a colour gradient, stays still; a fade has one colour and walks', () => {
+		const grad = (gradType: string) => ({ layerRenderModes: { 0: 'grad' }, layerGradParams: { 0: { angle: 90, intensity: 0.5, gradType } } }) as unknown as AppState;
+		expect(splitOf(FLAT, [ink(), ink({ color: '#ff0000' })], 0)).toBeNull();
+		expect(splitOf(grad('solid'), [ink()], 0)).toBeNull();
+		expect(splitOf(grad('fade'), [ink()], 0)).toMatchObject({ tint: '#000000', cost: 1 });
+	});
+
+	it('a tap of the same ink, which has no length to walk, goes on its sheet and not under it', () => {
+		const tap = ink({ originalPoints: [{ x: 0, y: 0 }, { x: 1, y: 0 }] }), split = splitOf(FLAT, [ink(), tap, fill()], 0)!;
+		expect(split.bases.has(tap)).toBe(false);
+		expect(split.front.has(tap)).toBe(true);
+		expect(split.still).toHaveLength(1);
+		expect(split.cost).toBe(1);
+	});
+});
+
+describe('the room of a layer', () => {
+	it('holds the ink of a very thick stroke in every pose, and never leaves the frame', () => {
+		const thick = ink({ brushThickness: 160 }), split = splitOf(FLAT, [thick], 0)!, living = { force: 3.5, mark: 0.9 };
+		const tight = { z: 0, x: 0, y: -20, w: 472, h: 40 }, room = roomFor(tight, split, living, null);
+		for (let i = 0; i < INK_POSES; i++) for (const p of inkPose(split.bases.get(thick)!, 0, i, living)) {
+			expect(p.x).toBeGreaterThan(room.x); expect(p.x).toBeLessThan(room.x + room.w);
+			expect(p.y).toBeGreaterThan(room.y); expect(p.y).toBeLessThan(room.y + room.h);
+		}
+		expect(roomFor(tight, split, living, { x: 0, y: -20, w: 472, h: 40 })).toEqual(tight);
+	});
+});
+
+describe('the turn', () => {
+	it('closes: from the last pose to the first the ink changes no more than between any other two', () => {
+		const base = inkBaseOf(ink())!, living = { force: 2.6, mark: 0.9 };
+		const poses = Array.from({ length: INK_POSES }, (_, i) => inkPose(base, 1, i, living));
+		const far = (a: Point[], b: Point[]) => a.reduce((s, p, i) => s + Math.hypot(p.x - b[i].x, p.y - b[i].y), 0) / a.length;
+		const steps = poses.map((p, i) => far(p, poses[(i + 1) % INK_POSES])), inner = steps.slice(0, -1);
+		expect(Math.min(...steps)).toBeGreaterThan(0.1);
+		expect(steps.at(-1)!).toBeLessThan(Math.max(...inner) * 1.25);
+		expect(steps.at(-1)!).toBeGreaterThan(Math.min(...inner) * 0.75);
+		// One turn on, the pose is the first one, point by point.
+		expect(far(inkPose(base, 1, INK_POSES, living), poses[0])).toBeLessThan(1e-3);
+	});
+
+	it('fits whole in the loop of the file, which opens and closes on the same pose', () => {
+		expect(LOOP / INK_STEP % INK_POSES).toBeCloseTo(0, 9);
+		expect(INK_STEP * FPS).toBeCloseTo(Math.round(INK_STEP * FPS), 9);
+		expect([0, LOOP - 0.001, LOOP, LOOP + 0.001].map(inkPoseAt)).toEqual([0, 0, 0, 0]);
+	});
+
+	it('in Apple\'s file there is always a whole pose in its place, and none is seen half its size', () => {
+		const tuple = (v: string) => v.slice(1, -1).split(',').map(Number);
+		const between = (keys: [number, string][], t: number) => {
+			const i = Math.max(1, keys.findIndex(k => k[0] >= t - 1e-9)), [a, b] = [keys[i - 1], keys[i]], q = b[0] === a[0] ? 1 : Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0])));
+			return tuple(a[1]).map((v, k) => v + (tuple(b[1])[k] - v) * q);
+		};
+		const keys = Array.from({ length: INK_POSES }, (_, i) => inkKeys(i));
+		for (const { at, size } of keys) for (const k of [at, size]) {
+			expect(k[0][0]).toBe(0); expect(k.at(-1)![0]).toBe(LOOP); expect(k.at(-1)![1]).toBe(k[0][1]);
+			for (let i = 1; i < k.length; i++) expect(k[i][0]).toBeGreaterThan(k[i - 1][0]);
+		}
+		for (let f = 0; f <= LOOP * FPS; f += 0.25) {
+			const t = f / FPS, seen = keys.map(k => ({ y: between(k.at, t)[1], s: between(k.size, t)[0] }));
+			const whole = seen.filter(p => p.s > 0.999 && Math.abs(p.y) < 1e-6).length;
+			expect(whole, `frame ${f}`).toBeGreaterThanOrEqual(1);
+			expect(whole, `frame ${f}`).toBeLessThanOrEqual(2);
+			for (const p of seen) if (p.s > 0.001 && p.s < 0.999) expect(Math.abs(p.y), `frame ${f}`).toBeGreaterThan(1);
+		}
+	});
+});
+
+describe('Apple\'s file', () => {
+	const LAYOUT: Layout = { width: 0.4, height: 0.3, depth: 0.2, foot: 0.1, planes: [{ layer: 0, cx: 0, cy: 0.15, z: 0, w: 0.4, h: 0.3 }] };
+	const PLAIN = { wiggle: false, motes: [], buttons: false, opensAt: 1, marks: false, stamp: null, shadow: null, layerIndex: (i: number) => i };
+	const text = async (files: Parameters<typeof buildUsdz>[0]) => new TextDecoder().decode(await (await buildUsdz(files, LAYOUT, PLAIN)).arrayBuffer());
+	const pic = () => new Blob([new Uint8Array(8)]);
+
+	it('each pose reads its own channel, over what stays still, and moves with the wiggle', async () => {
+		const usda = await text([{ color: [250, 250, 250], alpha: null, dirt: [], ink: { packs: [pic(), pic()], tint: [0, 0, 0] } }]);
+		expect(usda.match(/def Xform "Tinta\d"/g)).toHaveLength(INK_POSES);
+		expect(usda.indexOf('def Xform "Wiggle"')).toBeLessThan(usda.indexOf('def Xform "Tinta0"'));
+		for (let i = 0; i <= INK_POSES; i++) {
+			const { pack, channel } = channelOf(i), of = usda.slice(usda.indexOf(i < INK_POSES ? `def Material "Tinta0_${i}"` : 'def Material "M0"'));
+			expect(of.slice(0, of.indexOf('float outputs:') + 16)).toContain(`tinta0_${pack}.png`);
+			expect(of.slice(of.indexOf('float outputs:'))).toMatch(new RegExp(`^float outputs:${'rgb'[channel]}\\b`));
+		}
+		expect(usda).not.toContain('texturas/color0.jpg');
+	});
+
+	it('a still layer has none of it', async () => {
+		const usda = await text([{ color: pic(), alpha: pic(), dirt: [] }]);
+		expect(usda).not.toContain('Tinta0');
+		expect(usda).not.toContain('def Xform "Wiggle"');
+	});
+});

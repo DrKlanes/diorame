@@ -6,6 +6,7 @@ import { createArStage } from './arStage';
 import { bakeTable, drop, release } from './bakeTable';
 import type { TablePick } from '../../../utils/tablePick';
 import { fxOf } from './tableFx';
+import { livingInkOf } from './tableInk';
 import type { Lean } from './tableShadow';
 import { grungeWeather, stampPicture } from './tableWeather';
 
@@ -21,9 +22,9 @@ export type ArEvents = {
 };
 export type ArTable = Awaited<ReturnType<typeof openArTable>>;
 
-/** Everything made before the camera opens. `open` needs a recent tap. */
-export async function prepareArTable(project: DiorProject, isCurrent: () => boolean) {
-	const drawing = await bakeTable(project, isCurrent), fx = fxOf(project);
+/** Everything made before the camera opens. `open` needs a recent tap. `ink`: with «Tinta viva», if the drawing has it on. */
+export async function prepareArTable(project: DiorProject, isCurrent: () => boolean, ink = false) {
+	const drawing = await bakeTable(project, isCurrent, undefined, ink ? livingInkOf(project) : null), fx = fxOf(project);
 	// The grunge comes along even when it is off: it can be turned on over the camera.
 	const [grunge, stamp] = await Promise.all([grungeWeather(fx.grunge), stampPicture()]);
 	const free = () => { release(drawing.layers); if (grunge) drop(grunge.picture); };
