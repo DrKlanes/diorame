@@ -2159,25 +2159,22 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.53.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.54.0)
 
-### Rama `tinta-mesa-abierta`, sin versión · «Tinta viva» en la mesa, para todos (26 dic 2026)
+### 3.54.0 · «Tinta viva» en la mesa, para todos, y la sombra un 10 % más oscura (26 dic 2026)
 
 Encargo de Moisés, tras ver London «perfecto» en su iPad y en su Pixel. Cómo funciona: §8, «Walking ink»; medidas: `docs/tinta-viva.md`, «En la mesa».
 
 - **feat(mesa): «Tinta viva» es un efecto más de la mesa.** Si el dibujo la lleva encendida en Cine, sale caminando. Su interruptor va tras Stop Motion en «Efectos», en la tarjeta de antes de la cámara y sobre la cámara de Android, y solo si el dibujo tiene alguna capa que pueda caminar. Lo elegido viaja al móvil con lo demás; con «Reducir movimiento» se abre apagada, como el resto.
 - **Decidido:** las capas con tinta de varios colores o en degradado se quedan quietas.
 - **Se quita `?tintamesa=1`.** Un enlace que aún lo lleve se abre igual que sin él.
-- **Con la tinta apagada, el archivo es byte a byte el de la v3.53.0.** El `.dior` y Cine no cambian.
+- **Con la tinta apagada, el archivo es byte a byte el de la v3.53.0, la sombra aparte.** El `.dior` y Cine no cambian.
 - **En Android,** encenderla ya sobre la cámara pinta las poses en ese momento, una vez; después, cambia al instante. [POR CONFIRMAR en aparato]
 - **El visor no pinta la tinta:** allí el interruptor solo decide cómo sale a la mesa.
 - **Tests:** `tableInk.test.ts`, `viewerFx.test.ts` y `table.test.ts`.
+- **style(mesa): la sombra de la mesa, más oscura** (`DARK` de 0,73 a 0,80, `table/tableShadow.ts`), en iPhone, iPad y Android, con la misma forma. En el archivo de la mesa solo cambia la imagen de la sombra.
+- **Sin ver en aparato:** encenderla ya sobre la cámara de Android, la sombra nueva y el envío real con el interruptor cambiado.
 - REFERENCE.md §8, §10 y Apéndice C sync: updated (nuevo `table/inkSplit.ts`, borrado `utils/tableInk.ts`; filas de la mesa, el visor y el envío).
-
-### Rama `tinta-mesa-abierta`, sin versión · La sombra de la mesa, un 10 % más oscura (26 dic 2026)
-
-- **style(mesa): `DARK` pasa de 0,73 a 0,80** (`table/tableShadow.ts`), en iPhone, iPad y Android. La forma, el desenfoque y la dirección no cambian. En el archivo de la mesa solo cambia la imagen de la sombra; sin sombra, es byte a byte el de antes.
-- REFERENCE.md §10 sync: updated (fila de `table/tableShadow.ts`).
 
 ### 3.53.0 · «Tinta viva» en la mesa, en prueba (26 dic 2026)
 

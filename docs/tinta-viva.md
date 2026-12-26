@@ -198,7 +198,7 @@ Comprobado con las exportaciones de verdad, pedidas desde la interfaz (`tools/li
 
 ## En la mesa (26 dic 2026)
 
-Publicado en la v3.53.0 como prueba, tras un parámetro en la dirección. Abierto para todos en la rama `tinta-mesa-abierta`. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
+Publicado en la v3.53.0 como prueba, tras un parámetro en la dirección. Abierto para todos en la v3.54.0. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
 
 - **Visto en aparato [VERIFICADO, Moisés, 26 dic 2026]:** London se ve perfecto en su iPad y en su Pixel. El visor de Apple lee cada canal de una misma imagen.
 - **Decidido (Moisés, 26 dic 2026): las capas con tinta de varios colores o en degradado se quedan quietas.**
