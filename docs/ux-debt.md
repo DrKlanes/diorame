@@ -9,12 +9,12 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Peso del `.dior` (v3.51.0, 26 dic 2026): lo que queda
+## Peso del `.dior` (v3.51.0) y de «Enviar al móvil» (v3.52.0), 26 dic 2026: lo que queda
 
 Informe: `docs/peso-dior.md`.
 
-- **«Enviar al móvil» sigue mandando todos los decimales:** 5,5 MB donde bastarían 2,5, con el dibujo de prueba. `packDior` recibe `buildAutosaveData`, no un `.dior`.
-- **iPad, sin probar** [POR CONFIRMAR].
+- **iPad y móvil, sin probar** [POR CONFIRMAR]: guardar, enviar y recibir. El envío se probó entre dos navegadores del mismo PC, con un servidor de encuentro propio.
+- **Si preparar el envío falla por lo que sea, el aviso dice que el dibujo es demasiado grande** (`packDior` devuelve `tooBig` ante cualquier error). Ya pasaba.
 
 ## Velocidad de las cámaras hasta 3 (v3.50.0, 26 dic 2026): lo que queda
 

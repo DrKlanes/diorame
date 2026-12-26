@@ -146,4 +146,9 @@ describe('one place', () => {
 			expect(text).not.toMatch(/JSON\.stringify|new Blob/);
 		}
 	});
+	it('and what «Enviar al móvil» packs is written there too', () => {
+		const text = readFileSync(join(src, 'utils/sendDior.ts'), 'utf8');
+		expect(text).toMatch(/\bdiorText\(/);
+		expect(text).not.toMatch(/JSON\.stringify/);
+	});
 });

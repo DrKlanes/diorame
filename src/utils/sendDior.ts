@@ -1,10 +1,13 @@
 // «Enviar al móvil»: the drawing as a parcel — what leaves the computer and what the phone makes of it —
 // and the link of the QR code. No DOM, no network: the room is components/strata/send/sendRoom.ts.
 // The drawing travels compressed (gzip): a .dior is JSON, and on mobile data every megabyte is seconds (the example
-// scene goes from 5,5 MB to 1,6; measured 16 dic 2026, docs/mobile-parallax-investigacion.md §15).
+// scene goes from 5,5 MB to 1,6; measured 16 dic 2026, docs/mobile-parallax-investigacion.md §15). Written as a .dior is
+// (utils/diorFile.ts), with the decimals that count: with all of them it weighs twice as much.
+import { diorText } from './diorFile';
 import { checksum, roomFromHash } from './sendLink';
 import { readTablePick, type TablePick } from './tablePick';
 import { OWN_LOOK, readFraming, type SentFraming, type SentLook } from './viewerFraming';
+import type { Shape } from '../types/strataTypes';
 
 /** Trystero 0.27 needs it: Safari / iOS 17.4, Chrome 119, Firefox 121. Here, not in the room: asking must not load Trystero. */
 export const SEND_SUPPORTED = typeof (Promise as { withResolvers?: unknown }).withResolvers === 'function' && typeof RTCPeerConnection === 'function';
@@ -54,7 +57,7 @@ const squeeze = async (bytes: Uint8Array<ArrayBuffer>, how: CompressionStream | 
 /** `tooBig`: over the viewer's limit, or more text than the browser can hold. A browser without CompressionStream sends it as it is. */
 export async function packDior(project: unknown, look: SentLook = OWN_LOOK): Promise<Parcel | 'tooBig'> {
 	let raw: Uint8Array<ArrayBuffer>;
-	try { raw = new TextEncoder().encode(JSON.stringify(project)); } catch { return 'tooBig'; }
+	try { raw = new TextEncoder().encode(diorText(project as { shapes: Shape[] })); } catch { return 'tooBig'; }
 	if (raw.length > PARCEL_MAX_BYTES) return 'tooBig';
 	const packed = typeof CompressionStream === 'function' ? await squeeze(raw, new CompressionStream('gzip'), Infinity).catch(() => null) : null;
 	const bytes = packed ?? raw;

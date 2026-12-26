@@ -5,7 +5,7 @@ import { acceptDior, offerDior, type AcceptState, type OfferState } from '../../
 import { packDior, type Parcel } from '../../src/utils/sendDior';
 
 export const ROOM = 'R'.repeat(22);
-export const DRAWING = { name: 'prueba', shapes: [{ id: 1, points: [[0, 0], [40, 12]] }], images: {} };
+export const DRAWING = { name: 'prueba', shapes: [{ id: 1, points: [{ x: 0, y: 0 }, { x: 40, y: 12 }] }], images: {} };
 export const SECONDS = 1000;
 export const FRAMING = { zoom: 2.4, x: 0.31, y: 0.7, screen: 0.46, ink: 1.3 };
 export let parcel: Parcel;
