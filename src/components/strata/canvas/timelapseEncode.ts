@@ -48,12 +48,25 @@ export type Mp4Writer = {
  */
 export type Mp4Rate = { bitrate: number; quantizer?: number; constant?: boolean };
 
-/** An MP4 (H.264, fast start) fed from `canvas`, one constant-rate frame per `add`. */
-export async function createMp4Writer(canvas: HTMLCanvasElement, codec: string, fps = TIMELAPSE_FPS, rate?: Mp4Rate): Promise<Mp4Writer> {
+/** Two seconds: past the first ones, where the rate control starts low, and up to the next key frame. */
+const WARM_UP_SECONDS = 2;
+
+/**
+ * An MP4 (H.264, fast start) fed from `canvas`, one constant-rate frame per `add`.
+ * `warm`: the encoder is first given its first frame over and over, and what it makes of it is thrown away. At a target
+ * bitrate Chrome's encoder smears the first ~15 frames (no paper texture), which in a loop would show on every turn.
+ */
+export async function createMp4Writer(canvas: HTMLCanvasElement, codec: string, fps = TIMELAPSE_FPS, rate?: Mp4Rate, warm = false): Promise<Mp4Writer> {
 	// Destructured right on the import(): that is what lets Rollup tree-shake the dynamic chunk to the MP4 muxer.
-	const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, QUALITY_HIGH, Quality } = await import('mediabunny');
+	const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, EncodedVideoPacketSource, NullTarget, QUALITY_HIGH, Quality } = await import('mediabunny');
 	const target = new BufferTarget();
 	const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+	// Warm: the encoder writes to an output that keeps nothing, and its packets go on to the MP4 from frame 0.
+	const lead = warm ? Math.round(WARM_UP_SECONDS * fps) : 0;
+	const encoding = warm ? new Output({ format: new Mp4OutputFormat({ fastStart: false }), target: new NullTarget() }) : output;
+	const packets = warm ? new EncodedVideoPacketSource('avc') : null;
+	let sent: Promise<void> = Promise.resolve();
+	let described: EncodedVideoChunkMetadata | undefined;
 	const source = new CanvasSource(canvas, {
 		codec: 'avc',
 		fullCodecString: codec,
@@ -61,18 +74,44 @@ export async function createMp4Writer(canvas: HTMLCanvasElement, codec: string, 
 		// QUALITY_VERY_HIGH, Chrome) wrote 47 MB for 5 s at 1280 × 960 — 30 s of iPad video would not fit in its memory. The timelapse stays as it was.
 		quality: rate ? new Quality({ bitrate: rate.bitrate, quantizer: rate.quantizer, bitrateMode: rate.constant ? 'constant' : 'variable' }) : QUALITY_HIGH,
 		latencyMode: 'quality',
+		onEncodedPacket: packets ? (packet, meta) => {
+			if (meta?.decoderConfig) described = meta;
+			const index = Math.round(packet.timestamp * fps) - lead;
+			if (index < 0) return;
+			sent = sent.then(() => packets.add(packet.clone({ timestamp: index / fps, duration: 1 / fps }), described));
+			sent.catch(() => {}); // `add` and `finish` throw it
+		} : undefined,
 	});
-	output.addVideoTrack(source, { frameRate: fps });
-	await output.start();
+	const cancel = async () => {
+		for (const o of new Set([encoding, output])) if (o.state !== 'finalized' && o.state !== 'canceled') await o.cancel();
+	};
+	encoding.addVideoTrack(source, { frameRate: fps });
+	await encoding.start();
+	if (packets) {
+		output.addVideoTrack(packets, { frameRate: fps });
+		await output.start();
+		try {
+			for (let i = 0; i < lead; i++) await source.add(i / fps, 1 / fps);
+		} catch (e) {
+			await cancel().catch(() => {});
+			throw e;
+		}
+	}
 	return {
-		add: index => source.add(index / fps, 1 / fps),
+		add: async index => {
+			await source.add((index + lead) / fps, 1 / fps, index === 0 && warm ? { keyFrame: true } : undefined);
+			await sent;
+		},
 		finish: async () => {
 			source.close();
+			if (packets) {
+				await encoding.finalize();
+				await sent;
+				packets.close();
+			}
 			await output.finalize();
 			return new Blob([target.buffer!], { type: 'video/mp4' });
 		},
-		cancel: async () => {
-			if (output.state !== 'finalized' && output.state !== 'canceled') await output.cancel();
-		},
+		cancel,
 	};
 }

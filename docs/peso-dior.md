@@ -1,6 +1,6 @@
 # El peso del `.dior`: los decimales
 
-Encargo de Moisés, 26 dic 2026. Rama `peso-dior`, desde la v3.49.0. Sin publicar.
+Encargo de Moisés, 26 dic 2026. Rama `peso-dior`, desde la v3.49.0. Publicado en la v3.51.0.
 
 **En corto:** las coordenadas se guardaban con unos 15 decimales. Ahora el archivo lleva los que hacen falta y nada más. Un dibujo
 de 645 trazos pasa de 15,2 a **9,5 MB**, se ve igual y tarda lo mismo en guardarse. El formato no cambia.
@@ -70,6 +70,12 @@ la semilla, la última fila daba 246 y 4.606 píxeles.
 **Para quien escriba una prueba:** lo que se lee de un `.dior` ya no es idéntico a lo que hay abierto. Dos coordenadas del archivo se
 comparan con una tolerancia (0,001 cada una), y una copia de seguridad contra un archivo, pasándola antes por `diorText`
 (`e2e/cutSave.spec.ts`).
+
+## Lectura externa antes de publicar
+
+Una sola, de código y sin repetir medidas (26 dic 2026), sin hallazgos que corregir. Mirado: que nada cambie las formas abiertas ni lo que
+compara `isStillAsSaved`; todos los que escriben un `.dior`; formas sin `originalPoints`, valores raros y archivos antiguos; la semilla,
+antes de redondear; los nodos; y que las pruebas ajustadas sigan protegiendo lo suyo.
 
 ## Lo que queda
 

@@ -19,6 +19,20 @@ export function frameFocalLength(state: AppState, accumulatedTime: number): numb
 	return minFL * Math.pow(ratio, sineNorm);
 }
 
+/**
+ * The layers DoF «Barrido» goes through, or null when it is off. Pinned layers stay out — they are not in the depth stack (their
+ * plane does not move with the camera), so a pull to one crossed the other layers' depths and read as a bounce. Not in the
+ * stop-motion animation, where the layers are frames.
+ */
+export function sweepLayersOf(state: AppState, scene: Pick<RenderContext, 'sortedZs' | 'shapesByZ'>): number[] | null {
+	if (state.mode !== 'cinematic' || state.postProcessing.focusSweep !== 1 || !state.postProcessingEnabled.dof || state.isAnimationMode) return null;
+	return scene.sortedZs
+		.filter(z => (scene.shapesByZ.get(z)?.length ?? 0) > 0)
+		.map(z => Math.round(Math.abs(z / BASE_DEPTH_STEP)))
+		.filter(i => i < state.totalLayers && !state.hiddenLayers.includes(i) && !state.locked3DLayers.includes(i))
+		.sort((a, b) => a - b);
+}
+
 /** The plane in focus, and the step of the DoF sweep when that is what decides it. */
 export function resolveFocus(
 	rc: RenderContext,
@@ -37,16 +51,9 @@ export function resolveFocus(
 		const shapeZ = (!isCinematic || isLocked3D) ? baseZ : baseZ * CINEMATIC_DEPTH_MULTIPLIER;
 		return shapeZ - (isLocked3D ? 0 : effectiveCameraZ);
 	};
-	// DoF «Barrido» (canvas/dofSweep.ts): pinned layers stay out — they are not in the depth stack (their plane does not move
-	// with the camera), so a pull to one crossed the other layers' depths and read as a bounce. Wins over the free plane, the lock and Storytelling's rack focus. Not in the
-	// stop-motion animation, where the layers are frames. Nothing is written to the state; null → the code below.
-	const sweepLayers = (isCinematic && state.postProcessing.focusSweep === 1 && state.postProcessingEnabled.dof && !state.isAnimationMode)
-		? rc.sortedZs
-			.filter(z => (rc.shapesByZ.get(z)?.length ?? 0) > 0)
-			.map(z => Math.round(Math.abs(z / BASE_DEPTH_STEP)))
-			.filter(i => i < state.totalLayers && !state.hiddenLayers.includes(i) && !state.locked3DLayers.includes(i))
-			.sort((a, b) => a - b)
-		: null;
+	// DoF «Barrido» (canvas/dofSweep.ts) wins over the free plane, the lock and Storytelling's rack focus. Nothing is written to
+	// the state; null → the code below.
+	const sweepLayers = sweepLayersOf(state, rc);
 	const sweepHold = dofSweepHold(state.postProcessing.focusSweepHold);
 	const sweep = sweepLayers ? dofSweepAt(rc.exportFrame
 		? rc.accumulatedHandheldTimeRef.current / sweepHold

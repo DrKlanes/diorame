@@ -74,6 +74,8 @@ export const es: Dictionary = {
 	// CINEMA video rendered frame by frame
 	'topbar.video.hint': 'Fotograma a fotograma: sin tirones y a la calidad de la exportación',
 	'topbar.video.loops': 'Bucles',
+	'topbar.video.tour': 'Recorrido',
+	'topbar.video.tourHeavy': 'Vídeo pesado (hasta {size} MB): puede faltar memoria.',
 	'topbar.video.quality': 'Calidad',
 	'topbar.video.quality.standard': 'Estándar',
 	'topbar.video.quality.standard.tooltip': 'Archivo ligero',

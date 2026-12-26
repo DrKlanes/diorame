@@ -9,14 +9,32 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Peso del `.dior` (26 dic 2026, sin publicar): lo que queda
+## Peso del `.dior` (v3.51.0, 26 dic 2026): lo que queda
 
 Informe: `docs/peso-dior.md`.
 
 - **«Enviar al móvil» sigue mandando todos los decimales:** 5,5 MB donde bastarían 2,5, con el dibujo de prueba. `packDior` recibe `buildAutosaveData`, no un `.dior`.
 - **iPad, sin probar** [POR CONFIRMAR].
 
----
+## Velocidad de las cámaras hasta 3 (v3.50.0, 26 dic 2026): lo que queda
+
+Informe: `docs/velocidad-camaras.md`.
+
+- **Topes por cámara, sin decidir:** a 3, Pulso tiembla y Espiral, Giro y Zoom marean; Yoyó va fuerte. Propuestos: 1,6 las cuatro primeras y 2 Yoyó.
+- **Sin probar en el iPad** [POR CONFIRMAR]: volver al 1 con el dedo y la precisión entre 0,1 y 0,9, que ahora ocupa menos deslizador.
+- **«Recorrido» rápido en Estándar:** el papel cambia un poco de textura en la unión del MP4. Es del codificador; cerrarlo sería calentarlo con los
+  dos últimos segundos del viaje en vez de con el primer fotograma.
+- **Prueba que bailó, ajena a esto:** `e2e/layerTap.spec.ts:39` agotó su tiempo una vez con cinco procesos a la vez (199 de 200); repetida sola, pasa.
+
+## Vídeo de Narrativa en bucle, «Recorrido» (v3.50.0, 26 dic 2026): lo que queda
+
+Informe: `docs/viaje-narrativa.md`.
+
+- **Los vídeos de 5, 15 y 30 s empiezan borrosos** [VERIFICADO, Chrome de escritorio, Estándar y Redes; ya pasaba]: el codificador tarda
+  ~15 fotogramas en dar la textura del papel. En «Recorrido» ya no; llevarlo a todos es pasar `warm` siempre en `cinemaVideo.ts`. No se ha
+  hecho porque esos vídeos no debían cambiar: queda como propuesta.
+- **Grunge y la reimpresión de Super Riso no cierran en el bucle:** su último paso puede durar menos. Son saltos al azar.
+- **Sin probar en el iPad** [POR CONFIRMAR]: el arranque del codificador de Safari y la memoria con más de 200 MB (el menú avisa).
 
 ## Exportar un marco de Cine y Wiggle en SVG (v3.49.0, 26 dic 2026): lo que queda
 
@@ -421,7 +439,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **La distorsión de lente curva la imagen desde v3.30.1** (malla de triángulos). Queda: medir el coste en iPad con varias imágenes [POR CONFIRMAR] (~10 ms por fotograma por imagen en Chrome sin GPU, que es el caso pesimista). La cuadrícula que se veía con la cámara lejana (imagen reducida ×10) se arregló en v3.30.2, y la de las juntas sobre píxeles semitransparentes (fondo oscuro + Glow, transparencia gradual) en v3.30.11: cada píxel lo pinta un solo triángulo.
 - **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
 - **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
-- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); v3.39.0: ~711 KB; v3.40.0: ~710 KB; qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
+- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); v3.39.0: ~711 KB; v3.40.0: ~710 KB; v3.50.0: ~746 KB, ya sin la barra de Cine: quedan ~4 KB, y juntar varias ramas puede pasarlo; qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
 - **Importar una imagen o un PSD en un navegador sin copia sin conexión, después de publicar una versión nueva** (visto en v3.36.2, ya pasaba): `utils/importPictures.ts` pide `utils/imageImport` sin contar qué hacer si no llega, y no sale aviso (con un PSD, la espera del lienzo se queda puesta). Con la copia sin conexión no ocurre. Arreglo: importarlo de forma estática; desde la v3.39.0 `importPictures.ts` ya va en una pieza (`importLazy.ts`).
 - **Quitar fondo y recortar** (panel desde v3.30.2): tolerancia, huecos interiores, migas y recorte. Queda: «Huecos interiores» no distingue el papel de un pendiente del blanco de un ojo (los dos son del color del fondo); la goma sigue siendo la herramienta fina. Tras recargar el dibujo, el panel trabaja sobre la imagen ya recortada (el original no se guarda en el `.dior`, para no duplicar su peso). Sin construir: «tinta sobre papel» (alfa por luminancia frente al papel, para escaneos con sombras). Los bordes de inicio resuelven lo que toca el marco (una camiseta cortada por abajo), no una zona del color del fondo que toque un borde por el que sí entra el fondo: para eso, la goma o una variante «tocar para proteger» (sin construir). La vista previa enseña el corte de la imagen entera al soltar los ajustes (~0,4 s en PC con 2048 px; en iPad sin medir).
 - **Sin probar en iPad** [POR CONFIRMAR]: memoria con 10 imágenes de 2048 px (~160 MB decodificadas desde que el tope pasó a 10 en v3.30.9) y coste de la malla con la lente (crece con el número de imágenes: con 10, ~70 % más que con 6).

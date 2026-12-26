@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DiSegmentControl } from '../../../design-system';
-import { useStrata } from '../StrataContext';
+import { useStrataCamera } from '../StrataContext';
 import { ExportHelper, ExportPrimary } from './exportConfigParts';
 import { ExportGroupHeader, ExportSeparator } from './exportMenuParts';
 import { useTranslation } from '../../../i18n';
@@ -8,7 +8,9 @@ import { setNextCinemaVideo, type VideoFraming } from '../canvas/cinemaVideoExpo
 import { isFlatView, flatViewCamera } from '../../../utils/flatView';
 import { frameInView } from '../../../utils/formatFrame';
 import { setNextRecordingSeconds } from '../canvas/exportHandlers';
-import { largestVideoLong, pixelVideoSize, videoFrameCount, videoSize, PIXEL_VIDEO_FACTORS, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoQuality, type VideoStart } from '../canvas/cinemaVideo';
+import { largestVideoLong, pixelVideoSize, videoFrameCount, videoSize, videoRate, PIXEL_VIDEO_FACTORS, VIDEO_DURATIONS, VIDEO_LONG_SIDES, VIDEO_LOOPS, VIDEO_RATES, type VideoQuality, type VideoStart } from '../canvas/cinemaVideo';
+import { isHeavyVideo, tourSeconds } from '../canvas/cinemaTour';
+import { cameraWaypoints } from '../canvas/cameraWaypoints';
 import { timelapseCodec } from '../canvas/timelapseEncode';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { fitsInstagram, socialVideoFactor, socialVideoSize } from '../../../utils/socialExport';
@@ -19,10 +21,10 @@ import { orbitTake, isOrbitView, TAKE_MAX_SECONDS } from '../canvas/orbitTake';
 
 // Remembered between exports (per-viewer convenience, like the timelapse's choices).
 const PREFS_KEY = 'diorame-video-prefs';
-type Prefs = { duration: number; loops: number; start: VideoStart; fps: number; long: number; quality: VideoQuality; factor: number };
+type Prefs = { duration: number; tour: boolean; loops: number; start: VideoStart; fps: number; long: number; quality: VideoQuality; factor: number };
 // Touch devices: up to 1920 (memory: the MP4 is assembled in RAM, docs/cinema-video-proposal.md §4); 4K on desktop only.
 const longSides = (): readonly number[] => (isTouchDevice() ? VIDEO_LONG_SIDES.filter(l => l <= 1920) : VIDEO_LONG_SIDES);
-const defaults = (): Prefs => ({ duration: VIDEO_DURATIONS[0], loops: VIDEO_LOOPS[0], start: 'start', fps: VIDEO_RATES[0], long: 1920, quality: 'standard', factor: 2 });
+const defaults = (): Prefs => ({ duration: VIDEO_DURATIONS[0], tour: true, loops: VIDEO_LOOPS[0], start: 'start', fps: VIDEO_RATES[0], long: 1920, quality: 'standard', factor: 2 });
 // Pixel art: the largest factor offered keeps the long side under the sizes' own cap.
 const maxPixelLong = (): number => longSides()[longSides().length - 1];
 const readPrefs = (): Prefs => {
@@ -31,6 +33,7 @@ const readPrefs = (): Prefs => {
 		const p = JSON.parse(window.localStorage.getItem(PREFS_KEY) || '{}');
 		return {
 			duration: VIDEO_DURATIONS.includes(p.duration) ? p.duration : d.duration,
+			tour: p.tour !== false,
 			loops: VIDEO_LOOPS.includes(p.loops) ? p.loops : d.loops,
 			start: p.start === 'now' ? 'now' : 'start',
 			fps: VIDEO_RATES.includes(p.fps) ? p.fps : d.fps,
@@ -49,7 +52,8 @@ const savePrefs = (p: Prefs) => { try { window.localStorage.setItem(PREFS_KEY, J
  * encoded, the section falls back to recording the live canvas (MediaRecorder) for the chosen length.
  */
 export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () => void }) {
-	const { state, dispatch, getState } = useStrata();
+	// With the camera: its speed decides how long «Recorrido» is.
+	const { state, dispatch, getState } = useStrataCamera();
 	const { t, language } = useTranslation();
 	const [prefs, setPrefs] = useState<Prefs>(readPrefs);
 	const update = (p: Partial<Prefs>) => setPrefs(prev => { const next = { ...prev, ...p }; savePrefs(next); return next; });
@@ -124,9 +128,19 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 			</div>
 		</>
 	);
+	// «Recorrido» (canvas/cinemaTour.ts): Narrativa's whole tour as a loop; the live recording cannot make one. Its own
+	// choice, so that the seconds the other cameras remember stay as they are.
+	const isStory = state.cinematicType === 'storytelling';
+	const stops = useMemo(() => (isStory ? cameraWaypoints(getState()).length : 0), [isStory, state.shapes, state.locked3DLayers, state.hiddenLayers]); // eslint-disable-line react-hooks/exhaustive-deps
+	const tourLasts = unsupported ? null : tourSeconds(state, stops);
+	const isTour = tourLasts !== null && prefs.tour;
+	const duration = isTour ? tourLasts : prefs.duration;
+	const durations = VIDEO_DURATIONS.map(d => ({ value: d, label: t('topbar.timelapse.seconds', { n: d }) }));
 	const length = isAnim
 		? segment(t('topbar.video.loops'), VIDEO_LOOPS.map(n => ({ value: n, label: `×${n}` })), prefs.loops, n => update({ loops: n }))
-		: segment(t('topbar.timelapse.duration'), VIDEO_DURATIONS.map(d => ({ value: d, label: t('topbar.timelapse.seconds', { n: d }) })), prefs.duration, d => update({ duration: d }));
+		: tourLasts !== null
+		? segment<number | 'tour'>(t('topbar.timelapse.duration'), [{ value: 'tour', label: t('topbar.video.tour') }, ...durations], isTour ? 'tour' : prefs.duration, d => update(d === 'tour' ? { tour: true } : { tour: false, duration: d }))
+		: segment(t('topbar.timelapse.duration'), durations, prefs.duration, d => update({ duration: d }));
 
 	// No H.264 encoder here: the live recording of before, with the chosen length.
 	if (unsupported) {
@@ -162,7 +176,8 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		{ value: 'social', label: t('topbar.export.social'), tooltip: t('topbar.video.quality.social.tooltip') },
 	], prefs.quality, q => update({ quality: q }));
 	const ok = !chosen ? false : chosen.isMax ? true : !isSocial && searching && isTop(chosen) ? undefined : support[key(chosen, prefs.fps)];
-	const seconds = (videoFrameCount(state, prefs.fps, prefs.duration, prefs.loops) / prefs.fps).toLocaleString(language, { maximumFractionDigits: 1 });
+	const seconds = (videoFrameCount(state, prefs.fps, duration, prefs.loops) / prefs.fps).toLocaleString(language, { maximumFractionDigits: 1 });
+	const tourBytes = isTour && chosen ? videoRate(prefs.quality, chosen.width, chosen.height, prefs.fps, isTouchDevice()).bitrate / 8 * duration : 0;
 	const sizeText = chosen ? `${chosen.width} × ${chosen.height} px` : '';
 	// «Grabar toma» (canvas/orbitTake.ts): in the Free camera the clip is the artist's take, rendered when it stops.
 	const isTake = isOrbitView(state);
@@ -195,7 +210,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	);
 	const start = () => {
 		if (!chosen) return;
-		setNextCinemaVideo({ long: chosen.encodeLong, fps: prefs.fps, duration: prefs.duration, loops: prefs.loops, start: prefs.start, framing, quality: prefs.quality, pixelFactor: isPixel ? chosen.long : undefined });
+		setNextCinemaVideo({ long: chosen.encodeLong, fps: prefs.fps, duration, tour: isTour, loops: prefs.loops, start: isTour ? 'start' : prefs.start, framing, quality: prefs.quality, pixelFactor: isPixel ? chosen.long : undefined });
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'video' });
 		close();
 	};
@@ -208,7 +223,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 				{ value: 'view', label: t('topbar.snapshot.framing.view') },
 			], framing, setFraming)}
 			{length}
-			{segment<VideoStart>(t('topbar.video.from'), [
+			{!isTour && segment<VideoStart>(t('topbar.video.from'), [
 				{ value: 'start', label: t('topbar.video.fromStart') },
 				{ value: 'now', label: t('topbar.video.fromNow') },
 			], prefs.start, s => update({ start: s }))}
@@ -216,6 +231,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 			{sizeSegment}
 			{qualitySegment}
 			{isSocial && chosen && !(grid ? fitsInstagram(seenFrame.w, seenFrame.h, 'video') : fitsInstagram(chosen.width, chosen.height, 'video')) && <ExportHelper dark={dark}>{t('topbar.video.socialAspect')}</ExportHelper>}
+			{isHeavyVideo(tourBytes, isTouchDevice()) && <ExportHelper dark={dark}>{t('topbar.video.tourHeavy', { size: Math.round(tourBytes / 1e6).toLocaleString(language) })}</ExportHelper>}
 			<ExportPrimary
 				label={t('topbar.export.video')}
 				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`
