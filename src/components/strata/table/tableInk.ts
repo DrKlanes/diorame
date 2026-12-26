@@ -1,5 +1,5 @@
 // «Tinta viva» on the table (docs/tinta-viva.md): Apple's viewer cannot draw a stroke again, so the ink walks there in a few
-// poses painted beforehand and shown in turn. Which drawings carry it, the poses of a stroke and which one is on at a moment.
+// poses painted beforehand and shown in turn. The poses of a stroke and which one is on at a moment.
 // The arithmetic is CINEMA's own (canvas/livingInk.ts); no canvas here.
 import { inkHalfWidths, inkOutline, inkSpeed, INK_CAP, type InkBase } from '../canvas/livingInk';
 import { inkFrameOf } from '../canvas/livingInkFrame';
@@ -11,14 +11,12 @@ export const INK_POSES = 5;
 /** Seconds each one is on: whole frames of the file (16 of 60), and whole turns in its loop (9 in 12 s). */
 export const INK_STEP = 16 / 60;
 
-/** The drawing's own strength and size of mark. */
-export type LivingInk = { force: number; mark: number };
+/** `quiet`: the ink as it was drawn goes along with the poses. Android's, where it can be turned off over the camera. */
+export type LivingInk = { force: number; mark: number; quiet?: boolean };
 
-/** null: the drawing has the effect off, and its table is the one it always had. */
-export function livingInkOf(project: DiorProject): LivingInk | null {
-	const state = stateOf(project), on = project.postProcessingEnabled as { livingInk?: unknown } | null | undefined;
-	if (!state.fxMasterEnabled || on?.livingInk !== true) return null;
-	const { force, mark } = inkFrameOf(state, 0);
+/** The drawing's own strength and size of mark, also with the effect off in it: it can be turned on for the table alone. */
+export function livingInkOf(project: DiorProject): LivingInk {
+	const { force, mark } = inkFrameOf(stateOf(project), 0);
 	return { force, mark };
 }
 

@@ -28,8 +28,8 @@ export type TableHostProps = {
 	layered: boolean;
 	/** The viewer's own choice: changed on the card or over the camera, it changes there too. */
 	pick: TablePick; onPick: (pick: TablePick) => void;
-	/** «Tinta viva» goes to the table (utils/tableInk.ts). */
-	ink: boolean;
+	/** «Tinta viva» has something to move (inkSplit.ts). */
+	walks: boolean;
 	/** null: this device has no table to offer, and a link brought it here all the same. */
 	way: TableWay | null;
 	arrived: boolean;
@@ -49,7 +49,7 @@ const WORDS = {
  *  the coordinator's decision, not Moisés's: at false the camera opens by itself again when the drawing is quick to make). */
 const CARD_FIRST: Record<TableWay, boolean> = { apple: true, android: false };
 
-export default function TableHost({ project, layered, pick, onPick, ink, way, arrived, elsewhere, measures, onClose }: TableHostProps) {
+export default function TableHost({ project, layered, pick, onPick, walks, way, arrived, elsewhere, measures, onClose }: TableHostProps) {
 	const { t } = useTranslation();
 	const [phase, setPhase] = useState<Phase>(way ? 'making' : 'unsupported');
 	const [attempt, setAttempt] = useState(0);
@@ -84,12 +84,12 @@ export default function TableHost({ project, layered, pick, onPick, ink, way, ar
 		const isCurrent = () => !gone;
 		const make = async () => {
 			if (way === 'apple') {
-				const look = await prepareAppleTable(project, chosen.current, isCurrent, ink);
+				const look = await prepareAppleTable(project, chosen.current, isCurrent);
 				opener.current = async () => { look(); close.current(); };
 				return;
 			}
 			const { prepareArTable } = await import('./arTable').catch(() => { throw new Error('unavailable'); });
-			const made = await prepareArTable(project, isCurrent, ink);
+			const made = await prepareArTable(project, chosen.current.ink === true, isCurrent);
 			free = made.free;
 			opener.current = async () => {
 				setBare(false);
@@ -114,13 +114,18 @@ export default function TableHost({ project, layered, pick, onPick, ink, way, ar
 			console.warn('[table]', e); setPhase(why); analytics.tableFailed(why === 'failed' ? 'making' : why);
 		});
 		return () => { gone = true; table.current?.end(); opener.current = null; free(); };
-	// Apple's file is written with the choice inside; Android takes it when the camera opens.
+	// Apple's file is written with the choice inside; Android takes it when the camera opens, all but the ink (`change`).
 	}, [attempt, way === 'apple' ? JSON.stringify(pick) : '']); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const card = useRef<HTMLDivElement>(null), short = useShortWindow(card);
 	useEffect(() => { card.current?.focus(); }, []);
 	const failed = phase === 'making' || phase === 'ready' || phase === 'open' ? null : WORDS[phase];
-	const change = (next: TablePick) => { onPick(next); table.current?.setPick(next); if (way === 'apple') setPhase('making'); };
+	const change = (next: TablePick) => {
+		onPick(next); table.current?.setPick(next);
+		const again = way === 'android' && !table.current && next.ink !== pick.ink;
+		if (again) setAttempt(a => a + 1);
+		if (again || way === 'apple') setPhase('making');
+	};
 	const control = way === 'apple' && layered;
 	const title = failed ? (elsewhere && phase === 'unsupported' ? 'viewer.table.elsewhere' : failed) : arrived ? 'viewer.table.arrived' : asking ? 'viewer.table.before' : 'viewer.table.making';
 	const where = way !== 'apple' ? 'viewer.table.where' : control && pick.marks ? 'viewer.table.whereControl' : 'viewer.table.whereApple';
@@ -160,7 +165,7 @@ export default function TableHost({ project, layered, pick, onPick, ink, way, ar
 						</div>
 						{!failed && asking && tuning && (
 							<div style={column}>
-								<div role="group" aria-label={t('viewer.fx')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><TableFxButtons control={control} pick={pick} onPick={change} on={CHOSEN} off={UNCHOSEN} /></div>
+								<div role="group" aria-label={t('viewer.fx')} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}><TableFxButtons control={control} walks={walks} pick={pick} onPick={change} on={CHOSEN} off={UNCHOSEN} /></div>
 								{layered && <SpreadPicker spread={pick.spread} onPick={spread => change({ ...pick, spread })} />}
 								{!beside && note}
 							</div>
@@ -169,7 +174,7 @@ export default function TableHost({ project, layered, pick, onPick, ink, way, ar
 				</div>
 			)}
 			{way === 'android' && (
-				<TableOverlay ref={overlay} layered={layered} shown={phase === 'open'} hint={hint} bare={bare} pick={pick} measures={real} onPick={change}
+				<TableOverlay ref={overlay} layered={layered} walks={walks} shown={phase === 'open'} hint={hint} bare={bare} pick={pick} measures={real} onPick={change}
 					onSize={m => { table.current?.size(m); read(); }}
 					onSpread={v => { table.current?.spread(v); read(); }}
 					onDrop={() => table.current?.drop()} onAgain={() => table.current?.again()} onExit={() => table.current?.end()} />

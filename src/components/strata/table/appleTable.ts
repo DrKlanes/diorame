@@ -32,8 +32,8 @@ async function partsOf(project: DiorProject, wantsGrunge: boolean, ink: boolean,
 	}
 }
 
-async function tableUsdz(project: DiorProject, pick: TablePick, ink: boolean, isCurrent: () => boolean): Promise<Blob> {
-	const { scene, files } = await partsOf(project, pick.grunge, ink, isCurrent), { motes } = fxOf(project);
+async function tableUsdz(project: DiorProject, pick: TablePick, isCurrent: () => boolean): Promise<Blob> {
+	const { scene, files } = await partsOf(project, pick.grunge, pick.ink === true, isCurrent), { motes } = fxOf(project);
 	// The spacing control goes with the marks (Moisés): without them, the drawing alone, as far apart as was chosen.
 	const buttons = pick.marks && scene.layers.length > 1;
 	const stamp = pick.marks ? await stampPicture() : null, l = layoutOf(scene, TABLE_SIDE, buttons ? TABLE_DEPTH : TABLE_DEPTH * SPREADS[pick.spread]);
@@ -48,12 +48,11 @@ async function tableUsdz(project: DiorProject, pick: TablePick, ink: boolean, is
 
 let kept: { project: DiorProject; choice: string; url: string } | null = null;
 
-/** Resolves with what opens the camera. Quick Look only opens from a recent tap: the caller sees to that.
- *  `ink`: «Tinta viva» goes to the table too, if the drawing has it on (utils/tableInk.ts). */
-export async function prepareAppleTable(project: DiorProject, pick: TablePick, isCurrent: () => boolean, ink = false): Promise<() => void> {
-	const choice = JSON.stringify([pick, ink]);
+/** Resolves with what opens the camera. Quick Look only opens from a recent tap: the caller sees to that. */
+export async function prepareAppleTable(project: DiorProject, pick: TablePick, isCurrent: () => boolean): Promise<() => void> {
+	const choice = JSON.stringify(pick);
 	if (!kept || kept.project !== project || kept.choice !== choice) {
-		const file = await tableUsdz(project, pick, ink, isCurrent);
+		const file = await tableUsdz(project, pick, isCurrent);
 		if (!isCurrent()) throw new Error('superseded');
 		if (kept) URL.revokeObjectURL(kept.url);
 		kept = { project, choice, url: URL.createObjectURL(file) };
