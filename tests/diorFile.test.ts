@@ -85,7 +85,7 @@ describe('a stroke opened again takes another thickness', () => {
 	it('with three decimals on its line it would not: that is why it has six', () => {
 		const three = slowHand().map(p => ({ ...p, x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 }));
 		const seed = { inkSeed: inkSeedFor(slowHand()) };
-		expect(maxDiff(thicker(holding(stroke('a', 'ink', three, 14, 0, seed)), 70), thicker(holding(stroke('a', 'ink', slowHand(), 14, 0, seed)), 70))).toBeGreaterThan(0.2);
+		expect(maxDiff(thicker(holding(stroke('a', 'ink', three, 14, 0, seed)), 20), thicker(holding(stroke('a', 'ink', slowHand(), 14, 0, seed)), 20))).toBeGreaterThan(0.04);
 	});
 
 	it('an older Ink stroke, without a seed, keeps its pattern: the file carries the seed of its line before it was rounded', () => {

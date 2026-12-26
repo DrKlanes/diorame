@@ -1,6 +1,7 @@
 // The outline of a stroke of Ink or «Tinta limpia» that is being drawn: only the stretch that is not painted yet, exactly as it
 // comes out within the whole (canvas/growingStroke.ts). And the edges of a stretch, traced as ScreenRun.traceSmooth traces the whole.
 import { cleanInkStroke, cleanStep, type CleanStretch } from '../../../utils/cleanInk';
+import { inkGap, isApart } from '../../../utils/inkSamples';
 import { generateInkStroke, inkSegment } from '../../../utils/strokeGenerators';
 
 type P = { x: number; y: number };
@@ -25,8 +26,12 @@ export type Stretch = {
 export class GrowingOutline {
 	/** Up to where it is painted: the number of a point and the length of the stroke up to it. */
 	private painted: { node: number; arc: number } | null = null;
-	/** For each settled point of the line, how much of the stroke comes before it: points in Ink, length in «Tinta limpia». */
+	/** The settled points of the line the outline goes through: in Ink, not those it passes over (utils/inkSamples.ts). */
+	private readonly through = [0];
+	/** For each of them, how much of the stroke comes before it: points in Ink, length in «Tinta limpia». */
 	private readonly marks = [0];
+	/** Up to which point of the line they are known. */
+	private known = 1;
 	private made: { nodes: number[]; arcs: number[] } = { nodes: [], arcs: [] };
 
 	/** `side`: -1 for the mirror of the symmetry. */
@@ -34,20 +39,24 @@ export class GrowingOutline {
 
 	/** `line`: the whole line; `settled`: how many of its points will not change. */
 	next(line: readonly P[], settled: number): Stretch {
-		const { marks, painted, thickness, isClean } = this, unit = isClean ? cleanStep(thickness) : 1;
+		const { through, marks, painted, thickness, isClean } = this, unit = isClean ? cleanStep(thickness) : 1;
 		const near = painted ? (painted.node - LEAD) * unit : 0;
-		let a = Math.min(marks.length - 1, settled - 1);
+		let a = marks.length - 1;
 		while (a > 0 && marks[a] > near) a--;
 		// «Tinta limpia» also takes the point before, for the curve to come in as it does.
-		const start = a < 2 ? 0 : isClean ? a - 1 : a, points = (start ? line.slice(start) : line).map(p => ({ x: this.side * p.x, y: p.y }));
+		const start = a < 2 ? 0 : isClean ? a - 1 : through[a], points = (start ? line.slice(start) : line).map(p => ({ x: this.side * p.x, y: p.y }));
 		const stretch: CleanStretch = { first: start && !isClean ? marks[a] : 0, from: start && isClean ? marks[a] : undefined, known: start ? painted : null, nodes: [], arcs: [], lengths: [] };
 		const outline = isClean ? cleanInkStroke(points, thickness, this.seed, false, stretch) : generateInkStroke(points, thickness, this.seed, false, stretch);
-		for (let i = marks.length; i < settled - 1; i++) {
-			const d = Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
-			marks.push(isClean ? stretch.lengths[i - start] : marks[i - 1] + Math.max(1, Math.ceil(d / inkSegment(thickness))));
+		const step = inkSegment(thickness), gap = inkGap(step);
+		for (; this.known < settled - 1; this.known++) {
+			const i = this.known, before = line[through[through.length - 1]];
+			if (isClean) marks.push(stretch.lengths[i - start]);
+			else if (isApart(before, line[i], gap)) marks.push(marks[marks.length - 1] + Math.max(1, Math.ceil(Math.hypot(line[i].x - before.x, line[i].y - before.y) / step)));
+			else continue;
+			through.push(i);
 		}
 		this.made = stretch;
-		const { nodes } = stretch, last = settled > 2 ? marks[settled - 2] / unit - UNSETTLED : -1;
+		const { nodes } = stretch, sure = marks.length - (isClean ? 1 : 3), last = settled > 2 && sure >= 0 ? marks[sure] / unit - UNSETTLED : -1;
 		let end = nodes.length - 1;
 		while (end >= 0 && (nodes[end] < 0 || nodes[end] > last)) end--;
 		return { outline, cap: (outline.length - 2 * nodes.length) / 2, size: nodes.length, from: painted ? nodes.indexOf(painted.node) : 0, settled: end };

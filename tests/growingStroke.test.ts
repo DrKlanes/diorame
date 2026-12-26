@@ -92,6 +92,23 @@ describe('a long stroke under the pen', () => {
 		});
 	});
 
+	it('Ink, thick and slow, with samples it passes over: every curve of the released stroke is painted, and no other', () => {
+		// 2.2 to 6.2 units from one sample to the next, and at this thickness Ink wants them 4.05 apart.
+		let a = 0;
+		const slow = Array.from({ length: 2600 }, (_, i): Point => {
+			a += (4.2 + 2 * Math.sin(i / 40)) / 260;
+			return { x: 260 * Math.cos(a) * (1 + 0.4 * Math.sin(a / 7)), y: 260 * Math.sin(a) + 60 * Math.cos(a / 5), pressure: 0.5 };
+		}), state = pen('ink', false, { currentBrushThickness: 45, isSymmetryEnabled: true }), cell = (x: number, y: number) => `${Math.round(x / 0.01)},${Math.round(y / 0.01)}`;
+		live(slow, state, (points, view, i) => {
+			if (i !== 1900 && i !== 2251 && i !== 2599) return;
+			expect(view.copied.length).toBe(1);
+			const painted = seen(view), left = whole(points, state), near = new Set<string>(), all = new Set<string>();
+			for (const [curves, set] of [[painted, near], [left, all]] as const) for (const [x, y] of curves) for (const dx of [-0.01, 0, 0.01]) for (const dy of [-0.01, 0, 0.01]) set.add(cell(x + dx, y + dy));
+			expect(left.filter(([x, y]) => !near.has(cell(x, y)))).toEqual([]);
+			expect(painted.filter(([x, y]) => !all.has(cell(x, y)))).toEqual([]);
+		});
+	});
+
 	it('Fluido is never more than a fraction of a pixel off its thickness', () => {
 		live(scribble(11), pen('tapered', true), (points, view, i) => {
 			if (i < 400 || i % 53) return;
