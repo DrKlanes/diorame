@@ -28,7 +28,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 ## Las tres formas de enseñar un dibujo
 
 1. **«Enviar al móvil» (QR o enlace).** Va directo del ordenador al móvil, cifrado, sin guardarse en ningún servidor de Diorame. En un ordenador se abre una ventana aparte y el editor queda libre. **El enlace vale mientras esa ventana siga abierta.** Llega con la lente y el encuadre que se tenían en el visor.
-2. **Enlace fijo con nombre.** `?ver=nazgul`, `?ver=diorama-3d`, `?ver=verbena` y `?ver=noel`: siempre disponibles, con el ordenador apagado. Es lo que sirve para una story de Instagram. Cada dibujo nuevo hay que añadirlo a la app, y quien abre el enlace puede descargarse el `.dior`.
+2. **Enlace fijo con nombre.** `?ver=nazgul`, `?ver=diorama-3d`, `?ver=verbena`, `?ver=noel` y `?ver=london`: siempre disponibles, con el ordenador apagado. Es lo que sirve para una story de Instagram. Cada dibujo nuevo hay que añadirlo a la app, y quien abre el enlace puede descargarse el `.dior`.
 3. **Compartir → Diorame en Android**, con la app instalada: un `.dior` compartido se abre en el visor. En iOS no existe.
 
 ## Qué se publicó
@@ -58,6 +58,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 | 3.31.69 | Enlace fijo `?ver=noel`, con la lente y el encuadre del iPad |
 | 3.31.70 | Con el dibujo reducido, se mueve libre por la pantalla sin perderse de vista |
 | 3.31.71 | «Viñeta» en «Efectos», apagada al abrir |
+| 3.54.1 | Enlace fijo `?ver=london` |
 
 ## Pendiente de Moisés: pruebas en aparatos
 

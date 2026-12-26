@@ -2159,7 +2159,17 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.54.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.54.1)
+
+### 3.54.1 · Enlace fijo `?ver=london` (26 dic 2026)
+
+Moisés: un enlace público y fijo de su dibujo «London».
+
+- **`diorame.dumaker.com/?ver=london`** lo abre en el visor; con `&mesa`, la mesa. El archivo es `public/viewer/london.json`: su `.dior` escrito de nuevo con las reglas de `utils/diorFile.ts` (15,9 → 9,9 MB; 2,7 MB comprimido). Trae «Tinta viva» encendida (fuerza 2,6, mancha 0,9). Sin caducidad; público: quien abra el enlace puede descargarse el `.dior`. Analítica: `app_viewer_opened/london`.
+- **Encuadre propio** (`opens`): en apaisado abre más cerca (zoom 1,75), porque la hoja entera dejaba los retratos pequeños; en vertical, la hoja entera. Visto en Chromium a 412×915, 1180×820 y 1600×900 [sin ver en aparato].
+- **Tests:** `viewerScenes.test.ts` y `dior.hostile.test.ts`.
+- **Files**: `constants/{viewerScenes,version}.ts`, `public/viewer/london.json` (nuevo), `tests/{viewerScenes,dior.hostile}.test.ts`, `docs/{ux-debt,contexto-visor-2026-12-19}.md`.
+- REFERENCE.md §10 sync: N/A (ningún `.ts` / `.tsx` nuevo ni con otro cometido).
 
 ### 3.54.0 · «Tinta viva» en la mesa, para todos, y la sombra un 10 % más oscura (26 dic 2026)
 

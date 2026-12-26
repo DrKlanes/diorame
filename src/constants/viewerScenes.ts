@@ -44,6 +44,14 @@ export const VIEWER_SCENES: Readonly<Record<string, ViewerSceneEntry>> = {
 	'diorama-3d': { url: '/viewer/diorama-3d.json' },
 	nazgul: { url: '/viewer/nazgul.json' },
 	verbena: { url: '/viewer/verbena.json' },
+	// On its side the whole sheet leaves the four portraits small: it opens closer on them.
+	london: {
+		url: '/viewer/london.json',
+		opens: {
+			landscape: { zoom: 1.75, x: 0.5, y: 0.49, focalMm: VIEWER_OPEN_MM },
+			portrait:  { zoom: 1, x: 0.5, y: 0.47, focalMm: VIEWER_OPEN_MM },
+		},
+	},
 	// Framed by Moisés on the iPad and read off the live send (21 Dec 2026): the lens and the framing exactly as they travelled.
 	noel: {
 		url: '/viewer/noel.json',

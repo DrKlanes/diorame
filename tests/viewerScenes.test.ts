@@ -16,6 +16,11 @@ describe('the scene a viewer address asks for', () => {
 		expect(viewerSceneOf('?ver=Noel')).toBe(VIEWER_SCENES.noel);
 	});
 
+	it('london has a framing for each way of holding the screen', () => {
+		expect(viewerSceneOf('?ver=London&mesa')).toBe(VIEWER_SCENES.london);
+		expect(Object.keys(VIEWER_SCENES.london.opens!)).toEqual(['landscape', 'portrait']);
+	});
+
 	it('the name that is counted is a known scene or nothing: never what the address says', () => {
 		expect(viewerSceneNameOf('?ver=Diorama-3D')).toBe('diorama-3d');
 		for (const search of ['?ver=1', '?ver=someones-file-name', '?ver=__proto__', '']) expect(viewerSceneNameOf(search)).toBeNull();
