@@ -1,6 +1,6 @@
 // The drawing's shadow on the table: every layer's outline laid down backwards and to one side, as if the light came from the
 // front and above. By the feet it is dark and sharp; the higher what casts it, the lighter and softer. All the layers melt
-// into ONE stain (with one each, where they overlap it would look twice as dark). DARK: chosen by Moisés on his iPad.
+// into ONE stain (with one each, where they overlap it would look twice as dark). DARK: chosen by Moisés on his iPad, then 10 % darker.
 import { drop, type TableScene } from './bakeTable';
 import type { Layout } from './tableLayout';
 
@@ -8,7 +8,7 @@ import type { Layout } from './tableLayout';
 export type Shadow = { canvas: HTMLCanvasElement; x: number; z: number; w: number; d: number };
 /** Where the shadow of a point one metre up falls, m. */
 export type Lean = { x: number; z: number };
-const REACH = 0.45, DARK = 0.73;
+const REACH = 0.45, DARK = 0.80;
 /** `turn`: which way it falls, degrees clockwise seen from above; 0 is away from whoever looks. */
 export const leanOf = (turn: number): Lean => ({ x: Math.sin(turn * Math.PI / 180) * REACH, z: -Math.cos(turn * Math.PI / 180) * REACH });
 // Up to which height (share of the long side) each band goes, how blurred it is and how much it weighs.

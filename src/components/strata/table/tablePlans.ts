@@ -24,6 +24,19 @@ export function plansOf(state: AppState, shapesByZ: Map<number, Shape[]>, sorted
 	return plans;
 }
 
+const MAX_SIDE = 2048;        // AR Quick Look's comfortable texture side
+const BUDGET = 16_000_000;    // pixels, all layers together
+/** The pixels per drawing unit of each layer. `costs`: how many times the pictures of a still layer each one takes. */
+export function scalesOf(plans: readonly TablePlan[], costs: readonly number[], budget = BUDGET): number[] {
+	// Small layers (a bee, a figure) get more pixels per centimetre than a background: up close they are what one looks at.
+	const base = Math.sqrt(budget / plans.reduce((s, p) => s + p.w * p.h, 0));
+	const largest = Math.max(...plans.map(p => p.w * p.h));
+	const wish = (p: TablePlan) => Math.min(base * Math.min(3, (largest / (p.w * p.h)) ** 0.25), MAX_SIDE / p.w, MAX_SIDE / p.h);
+	const wanted = plans.reduce((s, p, i) => s + p.w * p.h * wish(p) ** 2 * costs[i], 0);
+	const shrink = Math.min(1, Math.sqrt(budget / wanted));
+	return plans.map(p => wish(p) * shrink);
+}
+
 const counted = new WeakMap<DiorProject, number>();
 /** How many layers would stand. With one there is nothing to spread; with none, nothing to put. */
 export function standing(project: DiorProject): number {

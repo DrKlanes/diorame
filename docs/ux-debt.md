@@ -120,7 +120,7 @@ Publicada el 24 dic 2026, con el visto bueno de Moisés en el PC. Contrato, deci
 - **Super Riso con el efecto encendido: se pinta y se mueve sin errores; su coste, sin medir.** Está avisado de que la imagen cambia con cada paso de la tinta; en los equipos que afinan la imagen cuando nada se mueve, eso los hará afinar de nuevo a cada paso. Coste y aspecto, por mirar.
 - **iPad: sin probar.** La fluidez con la cámara en marcha está medida en el PC (no baja en dibujos normales: `docs/tinta-viva.md`).
 - **El visor Diorama no lleva el efecto,** por contrato. Un dibujo con Tinta viva enviado al móvil se ve con la tinta quieta.
-- **La mesa lo lleva solo en prueba,** con `?tintamesa=1` (26 dic 2026, v3.53.0; `docs/tinta-viva.md`, «En la mesa»). Falta verla en iPad, iPhone y Android. Sin decidir: las capas con tinta de varios colores o degradado, que hoy se quedan quietas; y, si se enseña a todos, su interruptor y qué hacer con «Reducir movimiento», que la prueba no mira.
+- **La mesa sí lo lleva, para todos** (26 dic 2026, v3.54.0; `docs/tinta-viva.md`, «En la mesa»). London, visto perfecto en iPad y en Pixel. Las capas con tinta de varios colores o en degradado se quedan quietas: decidido. Queda: verla encenderse ya sobre la cámara de Android, donde pinta las poses en ese momento; y en el visor, el interruptor no cambia nada a la vista (solo decide cómo sale a la mesa).
 - **Trazos que no se animan aunque sean Ink:** los toques de un solo punto y los que ya no conservan su contorno de Ink (no deberían existir; se pintan como siempre).
 
 ## «Espacio»: cada capa a su profundidad (v3.33.0): lo que queda

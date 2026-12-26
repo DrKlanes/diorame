@@ -5,9 +5,10 @@ import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { layerCanvas } from '../viewer/layerCanvas';
 import type { AppState, Shape } from '../../../types/strataTypes';
-import { plansOf } from './tablePlans';
+import { plansOf, scalesOf } from './tablePlans';
 import { layerIndexOf as indexOf, positionOf } from '../../../utils/layerDepth';
-import { bakeInk, dropSheets, roomFor, splitOf, type InkSheets } from './inkSheets';
+import { bakeInk, dropSheets, type InkSheets } from './inkSheets';
+import { roomFor, splitOf } from './inkSplit';
 import type { LivingInk } from './tableInk';
 import { drop } from './tablePixels';
 
@@ -21,10 +22,8 @@ export type TableScene = { layers: TableLayer[]; box: { x: number; y: number; w:
 
 /** The message of the error a drawing with no visible ink gives. */
 export const NOTHING = 'nothing to stand';
-const MAX_SIDE = 2048;        // AR Quick Look's comfortable texture side
-const BUDGET = 16_000_000;    // pixels, all layers together
 
-export async function bakeTable(project: DiorProject, isCurrent: () => boolean = () => true, budget = BUDGET, living: LivingInk | null = null): Promise<TableScene> {
+export async function bakeTable(project: DiorProject, isCurrent: () => boolean = () => true, budget?: number, living: LivingInk | null = null): Promise<TableScene> {
 	const state: AppState = { ...stateOf(project), isOnionSkinEnabled: false, isAnimationMode: false };
 	await decodeImages(state.images);
 	const shapesByZ = byZ(state.shapes);
@@ -33,17 +32,12 @@ export async function bakeTable(project: DiorProject, isCurrent: () => boolean =
 	if (!standing.length) throw new Error(NOTHING);
 	const splits = standing.map(p => (living ? splitOf(state, shapesByZ.get(p.z) as Shape[], indexOf(p.z)) : null));
 	const plans = standing.map((p, i) => { const split = splits[i]; return living && split ? roomFor(p, split, living, state.format?.rect ?? null) : p; });
-	// Small layers (a bee, a figure) get more pixels per centimetre than a background: up close they are what one looks at.
-	const base = Math.sqrt(budget / plans.reduce((s, p) => s + p.w * p.h, 0));
-	const largest = Math.max(...plans.map(p => p.w * p.h));
-	const wish = (p: { w: number; h: number }) => Math.min(base * Math.min(3, (largest / (p.w * p.h)) ** 0.25), MAX_SIDE / p.w, MAX_SIDE / p.h);
 	// Walking ink over several colours takes a picture more than a still layer: it counts against the same budget.
-	const wanted = plans.reduce((s, p, i) => s + p.w * p.h * wish(p) ** 2 * (splits[i]?.cost ?? 1), 0);
-	const shrink = Math.min(1, Math.sqrt(budget / wanted));
+	const scales = scalesOf(plans, splits.map(s => s?.cost ?? 1), budget);
 
 	const layers: TableLayer[] = [];
 	for (const [i, p] of plans.entries()) {
-		const ppu = wish(p) * shrink;
+		const ppu = scales[i];
 		const W = Math.max(1, Math.round(p.w * ppu)), H = Math.max(1, Math.round(p.h * ppu));
 		const from = { state, shapesByZ, sortedZs }, others = sortedZs.map(indexOf).filter(i => i !== indexOf(p.z)), split = splits[i];
 		const ink = living && split ? bakeInk(from, p, others, split, living, W, H) : null;

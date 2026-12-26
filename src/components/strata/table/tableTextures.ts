@@ -2,7 +2,8 @@
 // PNG the empty pixels are black and filtering lets that into the edge (a dark halo), and Apple's viewer premultiplies or
 // not depending on the version. Apart, there is nothing to interpret.
 import type { TableLayer, TableScene } from './bakeTable';
-import { channelOf, type InkSheets, type Tint } from './inkSheets';
+import type { InkSheets, Tint } from './inkSheets';
+import { channelOf } from './inkSplit';
 import { grungePlace } from './tableFx';
 import { INK_POSES } from './tableInk';
 import { canvasOf, drop, spreadOf } from './tablePixels';

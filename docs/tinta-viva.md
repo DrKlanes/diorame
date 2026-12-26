@@ -196,9 +196,18 @@ Comprobado con las exportaciones de verdad, pedidas desde la interfaz (`tools/li
 ### Fase 5 · Cierre
 - [x] Ajustes de la ronda. Changelog. Informe de menos de una página (en el mensaje de cierre de la sesión). «Vale, ciérrala» (Moisés, 24 dic 2026).
 
-## En la mesa (prueba, 26 dic 2026)
+## En la mesa (26 dic 2026)
 
-Publicado en la v3.53.0 como prueba. Detrás de `?tintamesa=1`, sin nada en pantalla que lo diga. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
+Publicado en la v3.53.0 como prueba, tras un parámetro en la dirección. Abierto para todos en la v3.54.0. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
+
+- **Visto en aparato [VERIFICADO, Moisés, 26 dic 2026]:** London se ve perfecto en su iPad y en su Pixel. El visor de Apple lee cada canal de una misma imagen.
+- **Decidido (Moisés, 26 dic 2026): las capas con tinta de varios colores o en degradado se quedan quietas.**
+- **De fábrica, lo que diga Cine:** si el dibujo lleva Tinta viva encendida, la mesa sale con la tinta caminando. El interruptor «Tinta viva», tras Stop Motion, está en «Efectos», en la tarjeta de antes de la cámara y sobre la cámara de Android, y solo si alguna capa visible puede caminar. Se puede encender aunque en Cine esté apagada: usa la Fuerza y el Tamaño de mancha que guarda el dibujo.
+- **Lo elegido viaja al móvil** y sigue tras recargar. Un envío de una versión sin ese interruptor se abre como lo tenga el dibujo.
+- **«Reducir movimiento»** la abre apagada, como los demás efectos de la mesa; se puede encender a mano.
+- **El visor no la pinta:** el interruptor de «Efectos» decide cómo sale a la mesa, y allí no se ve cambiar nada.
+- **En Android** se prepara lo elegido, para que quien la lleva apagada no pague nada. Apagarla sobre la cámara es instantáneo. Encenderla allí por primera vez pinta las poses en ese momento (2,6 s con London en el PC, sin tarjeta gráfica); la imagen puede pararse a ratos. [POR CONFIRMAR en aparato]
+- **Saber si un dibujo puede caminar** se calcula sin pintar nada (de 0,5 a 13 ms en el PC). Coincide con lo que de verdad camina en 16 dibujos de 16.
 
 - **Qué se ve:** la tinta de Cine en cinco poses que cambian a saltos, 3,75 por segundo; una vuelta dura 1,33 s. Fuerza y Tamaño de mancha son los del dibujo. El Ritmo no viaja: el paso de la mesa es fijo para que las vueltas quepan enteras en los 12 s del archivo.
 - **El bucle:** la tinta avanza a la velocidad de Cine y va cediendo el sitio a la misma tinta una vuelta más atrás, así que la pose que sigue a la última es la primera. En London, el paso que cierra cambia entre el 5,7 y el 14,3 % de la tinta según la capa; los demás, entre el 4,3 y el 14,4 %. La cesión va a ritmo parejo y no con la curva de las exportaciones: con cinco poses, esa curva cambiaría más a mitad de vuelta que en el cierre.
@@ -216,9 +225,9 @@ Publicado en la v3.53.0 como prueba. Detrás de `?tintamesa=1`, sin nada en pant
 | Archivo (Chromium / WebKit) | 4,21 / 3,87 MB | 6,90 / 5,50 MB |
 | Tiempo en el PC (Chromium / WebKit) | 1,1 / 3,1 s | 1,5 / 4,0 s |
 
-**Comprobado** en el PC: sin el parámetro, o con él y el efecto apagado, el archivo es idéntico byte a byte al de `main` (cinco dibujos, con y sin Grunge, Vibración y marcas, y London en WebKit); la escena de Android, pintada con WebGL, cierra la vuelta en la misma imagen; en un iPhone simulado el parámetro llega al archivo y aguanta una recarga; en el ordenador pasa a la ventana de envío y al enlace del código.
+**Comprobado** en el PC: con la tinta apagada, el archivo es idéntico byte a byte al de la v3.53.0 (cinco dibujos, con y sin Grunge, Vibración y marcas, y London en WebKit); la escena de Android, pintada con WebGL, cierra la vuelta en la misma imagen, y encendida sobre la cámara queda igual que preparada encendida. En un iPhone y un Android simulados y en el ordenador: el interruptor sale en sus tres sitios, no sale con un dibujo que no puede caminar, lo elegido viaja y aguanta una recarga, y un enlace con el parámetro de la prueba se abre sin error.
 
-**[POR CONFIRMAR] en aparato.** En el visor de Apple: que lea cada canal de una misma imagen, que no cargue una copia por pose y que el cambio de pose no parpadee. En Android: la fluidez. El cruce de un aparato a otro con el parámetro puesto tampoco se ha probado de verdad.
+**[POR CONFIRMAR] en aparato:** la fluidez en Android con dibujos pesados y el momento de encenderla ya sobre la cámara.
 
 ## Cambio de modelo (23 y 24 dic 2026)
 

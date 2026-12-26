@@ -19,6 +19,8 @@ const READ_MS = 7000;
 type Props = {
 	/** More than one layer: they can be spread. */
 	layered: boolean;
+	/** «Tinta viva» has something to move (inkSplit.ts). */
+	walks: boolean;
 	shown: boolean; hint: ArHint; bare: boolean; pick: TablePick;
 	/** Long side, m; from the front layer to the back one, as a share of it. */
 	measures: { size: number; spread: number };
@@ -26,7 +28,7 @@ type Props = {
 	onDrop: () => void; onAgain: () => void; onExit: () => void;
 };
 
-export const TableOverlay = forwardRef<HTMLDivElement, Props>(function TableOverlay({ layered, shown, hint, bare, pick, measures, onPick, onSize, onSpread, onDrop, onAgain, onExit }, ref) {
+export const TableOverlay = forwardRef<HTMLDivElement, Props>(function TableOverlay({ layered, walks, shown, hint, bare, pick, measures, onPick, onSize, onSpread, onDrop, onAgain, onExit }, ref) {
 	const { t, language } = useTranslation();
 	const [fxOpen, setFxOpen] = useState(false), [more, setMore] = useState(false), [read, setRead] = useState(false);
 	const inner = useRef<HTMLDivElement>(null), short = useShortWindow(inner);
@@ -70,7 +72,7 @@ export const TableOverlay = forwardRef<HTMLDivElement, Props>(function TableOver
 				</div>
 				{/* After the controls below: in a low window it is over them */}
 				{fxOpen && <div style={{ position: 'absolute', top: 'calc(max(12px, env(safe-area-inset-top)) + 52px)', right: 12, display: 'grid', gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: 8 }}>
-					<TableFxButtons pick={pick} onPick={onPick} on={{ ...SOLID, justifyContent: 'flex-start' }} off={{ ...CHIP, justifyContent: 'flex-start' }} />
+					<TableFxButtons walks={walks} pick={pick} onPick={onPick} on={{ ...SOLID, justifyContent: 'flex-start' }} off={{ ...CHIP, justifyContent: 'flex-start' }} />
 				</div>}
 			</>}
 			{/* The phone got lost with the controls put away: said all the same */}

@@ -21,11 +21,12 @@ export type ViewerFx = {
 
 export const NO_VIEWER_FX: ViewerFx = { grunge: null, particles: null, wiggle: null, vignette: null };
 
-/** Which of them play. The viewer starts with viewerFxToOpen's and lets whoever looks change them. */
-export type ViewerFxPick = { grunge: boolean; particles: boolean; wiggle: boolean; vignette: boolean };
-export const NO_FX_PICK: ViewerFxPick = { grunge: false, particles: false, wiggle: false, vignette: false };
+/** Which of them play. The viewer starts with viewerFxToOpen's and lets whoever looks change them. `ink`: «Tinta viva», which
+ *  the viewer does not play: it is chosen here for the table (table/inkSplit.ts). */
+export type ViewerFxPick = { grunge: boolean; particles: boolean; wiggle: boolean; ink: boolean; vignette: boolean };
+export const NO_FX_PICK: ViewerFxPick = { grunge: false, particles: false, wiggle: false, ink: false, vignette: false };
 // What a guest opens with: the vignette waits to be asked for, so the links already shared look as they did.
-const GUEST_FX_PICK: ViewerFxPick = { grunge: true, particles: true, wiggle: true, vignette: false };
+const GUEST_FX_PICK = { grunge: true, particles: true, wiggle: true, vignette: false };
 type FxSource = Pick<AppState, 'fxMasterEnabled' | 'postProcessing' | 'postProcessingEnabled'>;
 
 /** The drawing's own choice: what its FX panel has on (master switch included). */
@@ -33,17 +34,20 @@ export function viewerFxPickOf(state: FxSource): ViewerFxPick {
 	if (!state.fxMasterEnabled) return NO_FX_PICK;
 	const on = state.postProcessingEnabled, p = state.postProcessing;
 	// Particles at intensity 0: the editor draws none either.
-	return { grunge: on.grunge === true, particles: on.particles === true && Number.isFinite(p.particles) && p.particles > 0.01, wiggle: on.wiggle === true, vignette: on.vignette === true && Number.isFinite(p.vignette) && p.vignette > 0.01 };
+	return { grunge: on.grunge === true, particles: on.particles === true && Number.isFinite(p.particles) && p.particles > 0.01, wiggle: on.wiggle === true, ink: on.livingInk === true, vignette: on.vignette === true && Number.isFinite(p.vignette) && p.vignette > 0.01 };
 }
 
-const movingOf = (p: TablePick): ViewerFxPick => ({ grunge: p.grunge, particles: p.particles, wiggle: p.wiggle, vignette: false });
+const movingOf = (p: TablePick, ink: boolean): ViewerFxPick => ({ grunge: p.grunge, particles: p.particles, wiggle: p.wiggle, ink: p.ink ?? ink, vignette: false });
 
 /** The FX a drawing opens with. `guest`: on a phone or a tablet, not from its own editor (a link, a file, the example): the
  *  three that move or weather it, whatever the drawing has on (Moisés: it catches the eye). `calm`: the system asks
  *  for less motion. The vignette always opens off. `sent`: what a computer chose for the table: the
- *  viewer is its preview. `left`: how this drawing was left here before the page was reloaded: as it was, whatever else. */
-export const viewerFxToOpen = (own: ViewerFxPick | null, on: { guest: boolean; calm: boolean; sent?: TablePick | null; left?: TablePick | null }): ViewerFxPick =>
-	on.left ? movingOf(on.left) : on.calm ? NO_FX_PICK : on.sent ? movingOf(on.sent) : on.guest ? GUEST_FX_PICK : own ? { ...own, vignette: false } : NO_FX_PICK;
+ *  viewer is its preview. `left`: how this drawing was left here before the page was reloaded: as it was, whatever else.
+ *  «Tinta viva» is the drawing's own for a guest too (Moisés, 26 Dec 2026). */
+export const viewerFxToOpen = (own: ViewerFxPick | null, on: { guest: boolean; calm: boolean; sent?: TablePick | null; left?: TablePick | null }): ViewerFxPick => {
+	const ink = !on.calm && own?.ink === true;
+	return on.left ? movingOf(on.left, ink) : on.calm ? NO_FX_PICK : on.sent ? movingOf(on.sent, ink) : on.guest ? { ...GUEST_FX_PICK, ink } : own ? { ...own, vignette: false } : NO_FX_PICK;
+};
 
 /** The FX of a choice, with the drawing's values where it has usable ones. */
 export function viewerFxWith(state: FxSource, pick: ViewerFxPick): ViewerFx {

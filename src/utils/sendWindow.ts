@@ -37,8 +37,7 @@ const stampOf = (key: string) => `${key}~at`;
 const pickOf = (key: string) => `${key}~pick`;
 const isStamp = (k: IDBValidKey) => typeof k === 'string' && /~(at|pick)$/.test(k);
 export const isSendWindowLaunch = (search: string): boolean => new URLSearchParams(search).has(SEND_WINDOW.param);
-/** `tail`: what the address of the viewer that opens it passes on (utils/tableInk.ts). */
-export const sendWindowUrl = (origin: string, pathname: string, key: string, at: number, tail = '') => `${origin}${pathname}?${SEND_WINDOW.param}${tail}#${key}~${at}`;
+export const sendWindowUrl = (origin: string, pathname: string, key: string, at: number) => `${origin}${pathname}?${SEND_WINDOW.param}#${key}~${at}`;
 /** The window's key and the time of the entry it was opened for; null when the address is not one this file made. */
 export function sendWindowOf(hash: string): { key: string; at: number } | null {
 	const m = /^#?([A-Za-z0-9]{22})~(\d{1,15})$/.exec(hash);

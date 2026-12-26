@@ -1,16 +1,18 @@
-// «Tinta viva» on the table (table/tableInk.ts, table/inkSheets.ts): who asks for it, which drawings carry it, how its turn closes
-// and what Apple's file says. The pixels need a browser.
+// «Tinta viva» on the table (table/tableInk.ts, table/inkSheets.ts): which drawings and layers can walk, how the turn closes and what
+// Apple's file says. The pixels need a browser.
 import { describe, expect, it } from 'vitest';
 import { inkBaseOf } from '../src/components/strata/canvas/livingInk';
 import type { DiorProject } from '../src/components/strata/canvas/diorRender';
-import { channelOf, roomFor, splitOf } from '../src/components/strata/table/inkSheets';
+import { canWalk, channelOf, roomFor, splitOf } from '../src/components/strata/table/inkSplit';
 import { LOOP } from '../src/components/strata/table/tableFx';
 import { INK_POSES, INK_STEP, inkPose, inkPoseAt, livingInkOf } from '../src/components/strata/table/tableInk';
 import { buildUsdz } from '../src/components/strata/table/usdz';
 import { FPS, inkKeys } from '../src/components/strata/table/usdzParts';
-import { receiveLinkUrl } from '../src/utils/sendDior';
-import { sendWindowUrl } from '../src/utils/sendWindow';
-import { asksTableInk, tableInkTail } from '../src/utils/tableInk';
+import { isReceiveLaunch, receiveRoomOf } from '../src/utils/sendDior';
+import { newSendRoom } from '../src/utils/sendLink';
+import { isSendWindowLaunch } from '../src/utils/sendWindow';
+import { isSharedLaunch } from '../src/utils/sharedDior';
+import { isTableLaunch } from '../src/utils/tableLaunch';
 import type { Layout } from '../src/components/strata/table/tableLayout';
 import type { AppState, Point, Shape } from '../src/types/strataTypes';
 
@@ -19,24 +21,33 @@ const ink = (more: Partial<Shape> = {}) => ({ id: 'a', type: 'stroke', brushMode
 const fill = (more: Partial<Shape> = {}) => ink({ id: 'b', brushMode: 'blob', color: '#FFFFFF', ...more } as Partial<Shape>);
 const FLAT = {} as AppState;
 
-describe('the address asks for it', () => {
-	it('and passes it on, on the way to the table; without it every address is the one it was', () => {
-		expect(asksTableInk('?ver&tintamesa=1')).toBe(true);
-		for (const search of ['', '?ver&mesa', '?tintamesa', '?tintamesa=0']) { expect(asksTableInk(search)).toBe(false); expect(tableInkTail(search)).toBe(''); }
-		const tail = tableInkTail('?tintamesa=1');
-		expect(receiveLinkUrl('https://x.test', '/', 'ROOM', true, tail)).toBe('https://x.test/?ver&conexion=recibir&mesa&tintamesa=1#ROOM');
-		expect(sendWindowUrl('https://x.test', '/', 'KEY', 7, tail)).toBe('https://x.test/?enviar&tintamesa=1#KEY~7');
-		expect(asksTableInk(new URL(sendWindowUrl('https://x.test', '/', 'KEY', 7, tail)).search)).toBe(true);
-	});
+it('an address from the trial (v3.53.0), which still says tintamesa=1, opens what it always opened', () => {
+	const room = newSendRoom(), at = new URL(`https://x.test/?ver&conexion=recibir&mesa&tintamesa=1#${room}`);
+	expect([isReceiveLaunch(at.search), isTableLaunch(at.search)]).toEqual([true, true]);
+	expect(receiveRoomOf(at.hash)).toBe(room);
+	expect(isSendWindowLaunch('?enviar&tintamesa=1')).toBe(true);
+	expect(isSharedLaunch('?ver&compartido&tintamesa=1')).toBe(true);
 });
 
 describe('which drawings and layers', () => {
 	const project = (on: object) => ({ shapes: [], ...on }) as unknown as DiorProject;
-	it('the ones that have the effect on, with their own strength and mark', () => {
-		expect(livingInkOf(project({ postProcessingEnabled: { livingInk: true }, postProcessing: { livingInk: 2.6, livingInkMark: 0.9 } }))).toEqual({ force: 2.6, mark: 0.9 });
-		expect(livingInkOf(project({ postProcessingEnabled: { livingInk: false } }))).toBeNull();
-		expect(livingInkOf(project({}))).toBeNull();
-		expect(livingInkOf(project({ fxMasterEnabled: false, postProcessingEnabled: { livingInk: true } }))).toBeNull();
+	it('the ink walks with the drawing\'s own strength and mark, on or off in it; one from before the effect, with the usual ones', () => {
+		const postProcessing = { livingInk: 2.6, livingInkMark: 0.9 };
+		for (const livingInk of [true, false]) expect(livingInkOf(project({ postProcessingEnabled: { livingInk }, postProcessing }))).toEqual({ force: 2.6, mark: 0.9 });
+		expect(livingInkOf(project({}))).toEqual({ force: 1.9, mark: 0.65 });
+	});
+
+	it('there is a switch only if some visible layer can walk, whatever the drawing has on', () => {
+		const of = (shapes: Shape[], more: object = {}) => canWalk(project({ shapes, totalLayers: 2, ...more }));
+		const behind = (s: Shape) => ({ ...s, zIndex: 150 }) as Shape, mixed = [ink(), ink({ id: 'c', color: '#ff0000' })];
+		expect(of([ink(), fill()])).toBe(true);
+		expect(of([ink(), fill()], { fxMasterEnabled: false, postProcessingEnabled: { livingInk: false } })).toBe(true);
+		for (const still of [[], [fill()], mixed]) expect(of(still)).toBe(false);
+		// One layer that can is enough, if it is seen.
+		expect(of([...mixed, behind(ink({ id: 'd' }))])).toBe(true);
+		expect(of([...mixed, behind(ink({ id: 'd' }))], { hiddenLayers: [1] })).toBe(false);
+		// Too thin to be seen walking.
+		expect(of([ink({ brushThickness: 0.2 })])).toBe(false);
 	});
 
 	it('a layer of one ink over one colour costs what a still one does; without ink, or painted inside it, it stays still', () => {

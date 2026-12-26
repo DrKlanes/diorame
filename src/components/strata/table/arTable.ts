@@ -2,7 +2,7 @@
 // there and moving it with the fingers. The words and controls over the camera are TableOverlay.tsx's.
 import * as THREE from 'three';
 import type { DiorProject } from '../canvas/diorRender';
-import { createArStage } from './arStage';
+import { createArStage, type ArStage } from './arStage';
 import { bakeTable, drop, release } from './bakeTable';
 import type { TablePick } from '../../../utils/tablePick';
 import { fxOf } from './tableFx';
@@ -22,20 +22,30 @@ export type ArEvents = {
 };
 export type ArTable = Awaited<ReturnType<typeof openArTable>>;
 
-/** Everything made before the camera opens. `open` needs a recent tap. `ink`: with «Tinta viva», if the drawing has it on. */
-export async function prepareArTable(project: DiorProject, isCurrent: () => boolean, ink = false) {
-	const drawing = await bakeTable(project, isCurrent, undefined, ink ? livingInkOf(project) : null), fx = fxOf(project);
+/** Everything made before the camera opens. `open` needs a recent tap. `ink`: «Tinta viva» is on. */
+export async function prepareArTable(project: DiorProject, ink: boolean, isCurrent: () => boolean) {
+	const bake = (walks: boolean, wanted: () => boolean) => bakeTable(project, wanted, undefined, walks ? { ...livingInkOf(project), quiet: true } : null);
+	let drawing = await bake(ink, isCurrent), inked = ink;
+	const fx = fxOf(project);
 	// The grunge comes along even when it is off: it can be turned on over the camera.
 	const [grunge, stamp] = await Promise.all([grungeWeather(fx.grunge), stampPicture()]);
 	const free = () => { release(drawing.layers); if (grunge) drop(grunge.picture); };
 	if (!isCurrent()) { free(); throw new Error('superseded'); }
+	/** The ink turned on over the camera: its poses are painted then, once. Not beforehand, as the grunge is made: they are several
+	 *  times the painting, and everybody would wait for them. */
+	const walk = async (stage: ArStage, isOpen: () => boolean) => {
+		if (inked) return;
+		inked = true;
+		try { const next = await bake(true, isOpen), last = drawing; stage.dress(drawing = next); release(last.layers); }
+		catch (e) { inked = false; if (isOpen()) console.warn('[table] ink', e); }
+	};
 	return {
 		free,
-		open: (overlay: HTMLElement, pick: TablePick, on: ArEvents) => openArTable(createArStage(drawing, fx, pick, { grunge, stamp }), overlay, on),
+		open: (overlay: HTMLElement, pick: TablePick, on: ArEvents) => openArTable(createArStage(drawing, fx, pick, { grunge, stamp }), overlay, on, walk),
 	};
 }
 
-async function openArTable(stage: ReturnType<typeof createArStage>, overlay: HTMLElement, on: ArEvents) {
+async function openArTable(stage: ArStage, overlay: HTMLElement, on: ArEvents, walk: (stage: ArStage, isOpen: () => boolean) => Promise<void>) {
 	const { renderer, diorama, landing, scene } = stage;
 	const eye = new THREE.Vector3(), aimed = new THREE.Vector3();
 	let session: XRSession;
@@ -221,6 +231,7 @@ async function openArTable(stage: ReturnType<typeof createArStage>, overlay: HTM
 		drop: () => { wanted = true; },
 		/** Off the table, to put it elsewhere. */
 		again() { letGo(); loose = refix = placed = found = wanted = false; steady = lost = alone = blind = 0; trail.length = 0; since = 0; diorama.visible = false; hint('look'); },
-		setPick: stage.setPick, size: stage.size, sizeNow: stage.sizeNow, spread: stage.spread, spreadNow: stage.spreadNow,
+		setPick(pick: TablePick) { stage.setPick(pick); if (pick.ink) void walk(stage, () => !over); },
+		size: stage.size, sizeNow: stage.sizeNow, spread: stage.spread, spreadNow: stage.spreadNow,
 	};
 }

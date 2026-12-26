@@ -83,8 +83,8 @@ export async function unpackDior(bytes: unknown, meta: unknown): Promise<Unpacke
 /** The link of the QR code: the viewer's page, asked to receive. `conexion` is what keeps it off the service worker's
  *  precached shell (vite.config.ts, navigateFallbackDenylist): the phone always runs the
  *  published version, never one it kept from an earlier visit. The room goes after the #: it never leaves the browser.
- *  `table`: to be put on a table on landing (utils/tableLaunch.ts reads it). `tail`: what the sender's own address passes on (utils/tableInk.ts). */
-export const receiveLinkUrl = (origin: string, pathname: string, room: string, table = false, tail = '') => `${origin}${pathname}?ver&conexion=recibir${table ? '&mesa' : ''}${tail}#${room}`;
+ *  `table`: to be put on a table on landing (utils/tableLaunch.ts reads it). */
+export const receiveLinkUrl = (origin: string, pathname: string, room: string, table = false) => `${origin}${pathname}?ver&conexion=recibir${table ? '&mesa' : ''}#${room}`;
 export const isReceiveLaunch = (search: string): boolean => {
 	const params = new URLSearchParams(search);
 	return params.has('ver') && params.get('conexion') === 'recibir';

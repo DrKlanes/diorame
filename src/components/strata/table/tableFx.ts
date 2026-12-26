@@ -3,7 +3,7 @@
 import { createParticles } from '../canvas/renderParticles';
 import { shapeWiggle } from '../canvas/shapeWiggle';
 import { stateOf, type DiorProject } from '../canvas/diorRender';
-import { viewerFxWith, type ViewerFx } from '../../../utils/viewerFx';
+import { NO_FX_PICK, viewerFxWith, type ViewerFx } from '../../../utils/viewerFx';
 import type { TableScene } from './bakeTable';
 import type { Layout } from './tableLayout';
 
@@ -11,7 +11,7 @@ export type Motes = NonNullable<ViewerFx['particles']>;
 /** The values of the drawing (its FX panel), whatever is on or off now. */
 export type FxOf = { grunge: number; motes: Motes };
 export function fxOf(project: DiorProject): FxOf {
-	const s = stateOf(project), fx = viewerFxWith(s, { grunge: true, particles: true, wiggle: true, vignette: false });
+	const s = stateOf(project), fx = viewerFxWith(s, { ...NO_FX_PICK, grunge: true, particles: true, wiggle: true });
 	const g = fx.grunge ?? 0.5;
 	return { grunge: g >= 0.8 ? 0.65 : 0.35, motes: fx.particles! };   // postProcessing.ts, applyGrunge; its lightest level is lost on a table
 }

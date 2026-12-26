@@ -10,22 +10,24 @@ import { INKS, RISE, landingOf, marksOf, type Ink, type Patch } from './tableMar
 import { leanOf, shadowOf, type Lean } from './tableShadow';
 import { TABLE_DEPTH, TABLE_SIDE, TABLE_TURN } from './tableDefaults';
 import type { Weather } from './tableTextures';
-import { channelOf, type InkSheets } from './inkSheets';
+import type { InkSheets } from './inkSheets';
+import { channelOf } from './inkSplit';
 import { INK_POSES, inkPoseAt } from './tableInk';
 
-/** What a layer is painted with: its colour at a point (GLSL, premultiplied) and what that reads. `set`: its moment, s. */
-type Look = { reads: string; colour: string; uniforms: Record<string, THREE.IUniform>; set?: (t: number) => void };
+/** What a layer is painted with: its colour at a point (GLSL, premultiplied) and what that reads. `set`: its moment, s; null, its ink does not walk. */
+type Look = { reads: string; colour: string; uniforms: Record<string, THREE.IUniform>; set?: (t: number | null) => void };
 const stillLook = (map: THREE.Texture): Look => ({ reads: 'uniform sampler2D map;', colour: 'texture2D(map, vUv)', uniforms: { map: { value: map } } });
-/** Ink that walks (inkSheets.ts): the pose that is on, over what stays still. The next one takes its place at once. */
-function walkingLook(s: InkSheets, picture: (c: HTMLCanvasElement) => THREE.Texture): Look {
-	const packs = s.packs.map(picture), axis = (pose: number) => new THREE.Vector3().setComponent(channelOf(pose).channel, 1);
+/** Ink that walks (inkSheets.ts): the pose that is on, over what stays still. The next one takes its place at once.
+ *  Turned off, the ink as it was drawn takes it. */
+function walkingLook(s: InkSheets, picture: (c: HTMLCanvasElement) => THREE.Texture, bytes: (d: Uint8ClampedArray, w: number, h: number) => THREE.Texture): Look {
+	const packs = s.packs.map(picture), quiet = s.quiet ? bytes(s.quiet, s.packs[0].width, s.packs[0].height) : packs[0], axis = (pose: number) => new THREE.Vector3().setComponent(channelOf(pose).channel, 1);
 	const several = s.still instanceof HTMLCanvasElement, tint = (c: readonly number[]) => new THREE.Vector3(c[0], c[1], c[2]).divideScalar(255);
 	const uniforms = { under: { value: s.still instanceof HTMLCanvasElement ? picture(s.still) : tint(s.still ?? [0, 0, 0]) }, ink: { value: tint(s.ink) }, rest: { value: packs[channelOf(INK_POSES).pack] }, restIn: { value: axis(INK_POSES).multiplyScalar(s.still ? 1 : 0) }, pose: { value: packs[0] }, poseIn: { value: axis(0) } };
 	return {
 		reads: `uniform ${several ? 'sampler2D' : 'vec3'} under; uniform sampler2D rest, pose; uniform vec3 ink, restIn, poseIn;
 			vec4 walking(vec2 vUv){ float q = dot(texture2D(rest, vUv).rgb, restIn), m = dot(texture2D(pose, vUv).rgb, poseIn); return vec4(mix(${several ? 'texture2D(under, vUv).rgb' : 'under'} * q, ink, m), q + m - q * m); }`,
 		colour: 'walking(vUv)', uniforms,
-		set(t) { const now = inkPoseAt(t); uniforms.pose.value = packs[channelOf(now).pack]; uniforms.poseIn.value.copy(axis(now)); },
+		set(t) { const now = t === null ? 0 : inkPoseAt(t); uniforms.pose.value = t === null ? quiet : packs[channelOf(now).pack]; uniforms.poseIn.value.copy(axis(now)); },
 	};
 }
 
@@ -49,7 +51,7 @@ const flat = (color: THREE.Color) => new THREE.MeshBasicMaterial({ color, side: 
 
 export type ArStage = ReturnType<typeof createArStage>;
 
-export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, pictures: { grunge: Weather; stamp: HTMLImageElement | null }) {
+export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pictures: { grunge: Weather; stamp: HTMLImageElement | null }) {
 	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 	renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
 	renderer.xr.enabled = true;
@@ -57,22 +59,29 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 	const diorama = new THREE.Group(), stack = new THREE.Group(), cloud = new THREE.Group(), sheet = new THREE.Group(), landing = new THREE.Group();
 	diorama.add(stack, sheet); stack.add(cloud); scene.add(diorama);
 	const eye = new THREE.Vector3();
-	let pick = first, depth = TABLE_DEPTH * SPREADS[first.spread], layout: Layout = layoutOf(drawing, TABLE_SIDE, depth), now = 0;
+	let drawing = made, pick = first, depth = TABLE_DEPTH * SPREADS[first.spread], layout: Layout = layoutOf(drawing, TABLE_SIDE, depth), now = 0;
 
-	const prints: THREE.Texture[] = [], looks: Look[] = [];
-	const picture = (c: HTMLCanvasElement) => {
-		const t = new THREE.CanvasTexture(c);
-		t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.anisotropy = 8;
+	const prints: THREE.Texture[] = [], looks: Look[] = [], meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
+	const kept = <T extends THREE.Texture>(t: T): T => {
+		t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8;
 		t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
 		prints.push(t); return t;
 	};
-	const meshes = drawing.layers.map(l => {
-		const look = l.sheets ? walkingLook(l.sheets, picture) : stillLook(picture(l.canvas));
-		looks.push(look);
-		const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), inkMaterial(look));
-		m.frustumCulled = false; stack.add(m);
-		return m;
-	});
+	const picture = (c: HTMLCanvasElement) => { const t = kept(new THREE.CanvasTexture(c)); t.premultiplyAlpha = true; return t; };
+	const bytes = (d: Uint8ClampedArray, w: number, h: number) => { const t = kept(new THREE.DataTexture(d, w, h, THREE.RedFormat)); t.magFilter = THREE.LinearFilter; t.flipY = true; t.needsUpdate = true; return t; };
+	function undress() {
+		for (const t of prints) t.dispose();
+		for (const m of meshes) { stack.remove(m); m.geometry.dispose(); m.material.dispose(); }
+		prints.length = looks.length = meshes.length = 0;
+	}
+	function dress(from: TableScene) {
+		undress(); drawing = from;
+		for (const l of from.layers) {
+			const look = l.sheets ? walkingLook(l.sheets, picture, bytes) : stillLook(picture(l.canvas)), m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), inkMaterial(look));
+			m.frustumCulled = false; stack.add(m); looks.push(look); meshes.push(m);
+		}
+	}
+	dress(made);
 
 	// ── Effects (tableFx.ts) ──
 	const weather = pictures.grunge && new THREE.CanvasTexture(pictures.grunge.picture);
@@ -99,7 +108,7 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 		layout.planes.forEach((p, i) => {
 			const l = drawing.layers[i], w = pick.wiggle ? wiggleAt(l.index, step) : null, u = meshes[i].material.uniforms;
 			meshes[i].position.set(p.cx + (w ? w.x * long : 0), p.cy + (w ? w.y * long : 0), p.z);
-			looks[i].set?.(t);
+			looks[i].set?.(pick.ink ? t : null);
 			u.grunge.value = weather; u.level.value = pick.grunge && weather ? fx.grunge : 0;
 			if (!u.level.value) return;
 			const [a, b, c, d, e, f] = grungePlace(drawing.box, size, l.index, gStep);
@@ -173,6 +182,8 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 	place(); lay(landing, landingOf(layout));
 	return {
 		renderer, scene, camera, diorama, landing,
+		/** The same drawing made again, in the place of the one that stands. */
+		dress(again: TableScene) { dress(again); place(); },
 		setPick(p: TablePick) { pick = p; print(); scatter(); shade(384); animate(now); },
 		/** Which way the shadow falls, seen from the drawing. */
 		get lean() { return lean; },
@@ -189,8 +200,7 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 		},
 		dispose() {
 			renderer.setAnimationLoop(null);
-			for (const t of prints) t.dispose();
-			for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); }
+			undress();
 			for (const m of specks) { m.geometry.dispose(); m.material.dispose(); }
 			for (const g of [sheet, landing]) for (const o of g.children) (o as THREE.Mesh).geometry.dispose();
 			for (const k of names) inks[k].dispose();

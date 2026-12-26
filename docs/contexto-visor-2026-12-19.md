@@ -19,7 +19,7 @@ Texto único para llevar a `contexto-producto.md` y seguir desde el otro chat. C
 
 ## «Ponerlo en la mesa» (v3.32.0, 22 dic 2026): a la vista de todos desde v3.32.1
 
-- El dibujo en realidad aumentada, capa por capa, sobre una mesa de verdad. El visor es la vista previa y sus efectos viajan; en «Efectos», un bloque «En la mesa» con «Sombra», «Marcas» («Marcas y mando» en iPhone y iPad) y «Separación», que el aparato recuerda desde v3.32.5; se eligen también en los ajustes de la tarjeta de antes de la cámara y viajan desde el ordenador. Con esa tarjeta abierta no hay nada más en pantalla: el dibujo, desenfocado, detrás.
+- El dibujo en realidad aumentada, capa por capa, sobre una mesa de verdad. El visor es la vista previa y sus efectos viajan; en «Efectos», un bloque «En la mesa» con «Sombra», «Marcas» («Marcas y mando» en iPhone y iPad) y «Separación», que el aparato recuerda desde v3.32.5; se eligen también en los ajustes de la tarjeta de antes de la cámara y viajan desde el ordenador. Con esa tarjeta abierta no hay nada más en pantalla: el dibujo, desenfocado, detrás. «Tinta viva» sale entre los efectos, tras Stop Motion, si el dibujo tiene alguna capa que pueda caminar (26 dic 2026): el visor no la pinta, la mesa sí.
 - El botón sale en el visor donde se puede; en un ordenador, siempre, y lo manda al móvil.
 - Un envío abierto dentro de Instagram pide pasar a Safari (v3.32.5).
 - iPhone y iPad en Safari o Chrome; Android en Chrome con ARCore; desde el ordenador, con el código de «Enviar al móvil». Gafas, fuera por ahora.

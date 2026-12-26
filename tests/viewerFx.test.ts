@@ -38,7 +38,7 @@ describe('the FX the diorama viewer plays', () => {
 	it('whoever looks can turn on an FX the drawing has off, with the drawing\'s values or a usable default (v3.31.34)', () => {
 		const state = { fxMasterEnabled: false, postProcessing: { ...initialState.postProcessing, particles: 0, particleType: 'circle' as const, grungeIntensity: 0.8 }, postProcessingEnabled: initialState.postProcessingEnabled };
 		expect(viewerFxPickOf(state)).toEqual(NO_FX_PICK);
-		const fx = viewerFxWith(state, { grunge: true, particles: true, wiggle: false, vignette: false });
+		const fx = viewerFxWith(state, { ...NO_FX_PICK, grunge: true, particles: true });
 		expect(fx.grunge).toBe(0.8);
 		expect(fx.particles).toEqual({ intensity: 0.5, type: 'circle', size: initialState.postProcessing.particleSize ?? 1 });
 		expect(fx.wiggle).toBeNull();
@@ -50,7 +50,7 @@ describe('the FX the diorama viewer plays', () => {
 	});
 
 	it('on a phone or a tablet, a drawing that is not from its editor opens with the three (v3.31.56)', () => {
-		const all = { grunge: true, particles: true, wiggle: true, vignette: false }, one = { ...NO_FX_PICK, grunge: true };
+		const all = { ...NO_FX_PICK, grunge: true, particles: true, wiggle: true }, one = { ...NO_FX_PICK, grunge: true };
 		expect(viewerFxToOpen(NO_FX_PICK, { guest: true, calm: false })).toEqual(all);
 		expect(viewerFxToOpen(one, { guest: true, calm: false })).toEqual(all);
 		expect(viewerFxToOpen(one, { guest: false, calm: false })).toEqual(one);
@@ -65,12 +65,24 @@ describe('the FX the diorama viewer plays', () => {
 
 	it('reopened after a reload, a drawing plays what it was left with, whatever sent it and whatever the system asks (v3.32.5)', () => {
 		const sent = { grunge: true, particles: true, wiggle: true, shadow: true, marks: true, spread: 1 }, left = { ...sent, wiggle: false };
-		for (const calm of [true, false]) expect(viewerFxToOpen(null, { guest: true, calm, sent, left })).toEqual({ grunge: true, particles: true, wiggle: false, vignette: false });
-		expect(viewerFxToOpen(null, { guest: true, calm: false, left: null })).toEqual({ grunge: true, particles: true, wiggle: true, vignette: false });
+		for (const calm of [true, false]) expect(viewerFxToOpen(null, { guest: true, calm, sent, left })).toEqual({ ...NO_FX_PICK, grunge: true, particles: true });
+		expect(viewerFxToOpen(null, { guest: true, calm: false, left: null })).toEqual({ ...NO_FX_PICK, grunge: true, particles: true, wiggle: true });
 	});
 
 	it('none of them opens on for whoever asks the system for less motion', () => {
-		for (const guest of [true, false]) expect(viewerFxToOpen({ grunge: true, particles: true, wiggle: true, vignette: true }, { guest, calm: true })).toEqual(NO_FX_PICK);
+		for (const guest of [true, false]) expect(viewerFxToOpen({ grunge: true, particles: true, wiggle: true, ink: true, vignette: true }, { guest, calm: true })).toEqual(NO_FX_PICK);
+	});
+
+	it('«Tinta viva», which only the table plays, opens as the drawing has it, also for a guest', () => {
+		const opens = (own: boolean, on: Partial<Parameters<typeof viewerFxToOpen>[1]> = {}) => viewerFxToOpen({ ...NO_FX_PICK, ink: own }, { guest: true, calm: false, ...on }).ink;
+		expect([opens(true), opens(false), opens(true, { guest: false })]).toEqual([true, false, true]);
+		// Chosen on the computer or left so here; from a version that could not choose it, the drawing's.
+		const pick = { grunge: true, particles: true, wiggle: true, shadow: true, marks: true, spread: 1 };
+		for (const from of ['sent', 'left'] as const) expect([opens(false, { [from]: { ...pick, ink: true } }), opens(true, { [from]: { ...pick, ink: false } }), opens(true, { [from]: pick }), opens(false, { [from]: pick })]).toEqual([true, false, true, false]);
+		// Less motion: off, as the rest, until it is turned on here.
+		expect([opens(true, { calm: true, sent: { ...pick, ink: true } }), opens(true, { calm: true, left: { ...pick, ink: true } }), opens(true, { calm: true, left: pick })]).toEqual([false, true, false]);
+		expect(viewerFxPickOf({ fxMasterEnabled: true, postProcessing: initialState.postProcessing, postProcessingEnabled: { ...initialState.postProcessingEnabled, livingInk: true } }).ink).toBe(true);
+		expect(viewerFxPickOf({ fxMasterEnabled: false, postProcessing: initialState.postProcessing, postProcessingEnabled: { ...initialState.postProcessingEnabled, livingInk: true } }).ink).toBe(false);
 	});
 
 	it('the vignette opens off everywhere, even where the drawing has it on (v3.31.71)', () => {
