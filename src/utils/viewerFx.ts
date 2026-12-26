@@ -15,14 +15,15 @@ export type ViewerFx = {
 	/** Stop-motion wiggle, per layer here (the editor moves each stroke): the drawing's amount, 0–1 (the viewer plays it
 	 *  at CINEMA's middle level whatever it is). */
 	wiggle: number | null;
+	/** «Tinta viva», in the poses the table walks in and with the drawing's strength and mark (viewer/viewerInk.ts). */
+	ink: boolean;
 	/** Vignette: the drawing's amount, never under the panel's middle one (CINEMA's colour and strength, in the shape of the window). */
 	vignette: number | null;
 };
 
-export const NO_VIEWER_FX: ViewerFx = { grunge: null, particles: null, wiggle: null, vignette: null };
+export const NO_VIEWER_FX: ViewerFx = { grunge: null, particles: null, wiggle: null, ink: false, vignette: null };
 
-/** Which of them play. The viewer starts with viewerFxToOpen's and lets whoever looks change them. `ink`: «Tinta viva», which
- *  the viewer does not play: it is chosen here for the table (table/inkSplit.ts). */
+/** Which of them play. The viewer starts with viewerFxToOpen's and lets whoever looks change them. */
 export type ViewerFxPick = { grunge: boolean; particles: boolean; wiggle: boolean; ink: boolean; vignette: boolean };
 export const NO_FX_PICK: ViewerFxPick = { grunge: false, particles: false, wiggle: false, ink: false, vignette: false };
 // What a guest opens with: the vignette waits to be asked for, so the links already shared look as they did.
@@ -64,6 +65,7 @@ export function viewerFxWith(state: FxSource, pick: ViewerFxPick): ViewerFx {
 			size: typeof p.particleSize === 'number' && Number.isFinite(p.particleSize) && p.particleSize > 0 ? Math.min(10, p.particleSize) : 1,
 		} : null,
 		wiggle: pick.wiggle ? p.wiggle : null,
+		ink: pick.ink,
 		// It only plays when asked for: at least the panel's middle amount, or nothing is seen to change (the example holds 10 %).
 		vignette: pick.vignette ? Math.max(0.5, Math.min(1, Number(p.vignette) || 0)) : null,
 	};
@@ -72,4 +74,4 @@ export function viewerFxWith(state: FxSource, pick: ViewerFxPick): ViewerFx {
 /** What the drawing itself plays. */
 export const viewerFxOf = (state: FxSource): ViewerFx => viewerFxWith(state, viewerFxPickOf(state));
 
-export const hasViewerFx = (fx: ViewerFx): boolean => fx.grunge !== null || fx.particles !== null || fx.wiggle !== null || fx.vignette !== null;
+export const hasViewerFx = (fx: ViewerFx): boolean => fx.grunge !== null || fx.particles !== null || fx.wiggle !== null || fx.ink || fx.vignette !== null;

@@ -24,7 +24,7 @@ export type ArTable = Awaited<ReturnType<typeof openArTable>>;
 
 /** Everything made before the camera opens. `open` needs a recent tap. `ink`: «Tinta viva» is on. */
 export async function prepareArTable(project: DiorProject, ink: boolean, isCurrent: () => boolean) {
-	const bake = (walks: boolean, wanted: () => boolean) => bakeTable(project, wanted, undefined, walks ? { ...livingInkOf(project), quiet: true } : null);
+	const bake = (walks: boolean, wanted: () => boolean) => bakeTable(project, wanted, walks ? { ...livingInkOf(project), quiet: true } : null);
 	let drawing = await bake(ink, isCurrent), inked = ink;
 	const fx = fxOf(project);
 	// The grunge comes along even when it is off: it can be turned on over the camera.

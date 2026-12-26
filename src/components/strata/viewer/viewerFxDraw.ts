@@ -5,6 +5,8 @@ import { PARTICLE_COUNT } from '../../../constants/renderConstants';
 import { createParticles, renderParticles, type Particle } from '../canvas/renderParticles';
 import { shapeWiggle } from '../canvas/shapeWiggle';
 import type { ViewerFx } from '../../../utils/viewerFx';
+import { inkPoseAt } from '../table/tableInk';
+import type { InkPoses } from './viewerInk';
 
 // The editor's grunge texture is 5760 × 4320 (13 MB to fetch, ~100 MB decoded): not for a phone. This is the same
 // picture at half its size: what the editor draws on a screen of up to ~2050 device px of diagonal (its «fine grain»
@@ -24,17 +26,20 @@ export type FrameFx = {
 	wiggle: ((layerIndex: number) => { x: number; y: number }) | null;
 	/** Paints the particles that float at a layer's depth (its position: its index while none is moved), with that layer's projection. */
 	particles: ((ctx: CanvasRenderingContext2D, position: number, project: (x: number, y: number) => { x: number; y: number; scale: number; opacity: number }) => void) | null;
+	/** What to paint in the place of a layer's bitmap: its ink in the pose that is on. undefined: that one does not walk. */
+	ink: ((canvas: HTMLCanvasElement) => HTMLCanvasElement | undefined) | null;
 };
 
 export function createViewerFxRuntime(onAsset: () => void) {
 	let particles: Particle[] | null = null;
 	let grunge: HTMLImageElement | null = null, grungeAsked = false;
-	let lastGrunge = -1, lastWiggle = -1, lastParticles = 0, disposed = false;
+	let lastGrunge = -1, lastWiggle = -1, lastPose = -1, lastParticles = 0, disposed = false;
 	const shift = { x: 0, y: 0 };
 
 	return {
-		/** True when the FX alone ask for a new frame at `now` (nothing else moved). Asked every tick: it also fetches the texture. */
-		due(fx: ViewerFx, now: number): boolean {
+		/** True when the FX alone ask for a new frame at `now` (nothing else moved). Asked every tick: it also fetches the texture.
+		 *  `poses`: those of the ink that walks, null while there are none. */
+		due(fx: ViewerFx, now: number, poses: InkPoses | null): boolean {
 			if (fx.grunge !== null && !grungeAsked) {
 				grungeAsked = true;
 				const img = new Image();
@@ -43,12 +48,14 @@ export function createViewerFxRuntime(onAsset: () => void) {
 			}
 			return (fx.grunge !== null && grunge !== null && Math.floor(now / GRUNGE_STEP_MS) !== lastGrunge)
 				|| (fx.wiggle !== null && Math.floor(now / WIGGLE_STEP_MS) !== lastWiggle)
+				|| (fx.ink && !!poses?.size && inkPoseAt(now / 1000) !== lastPose)
 				|| (fx.particles !== null && now - lastParticles >= PARTICLES_FRAME_MS);
 		},
 		/** The frame's FX. `drawn`: layers in this frame (renderParticles moves the particles one step for each);
 		 *  `total`: layers of the scene, which sets their speed whatever the framing leaves out. */
-		frame(fx: ViewerFx, now: number, drawn: number, total: number): FrameFx {
+		frame(fx: ViewerFx, now: number, drawn: number, total: number, poses: InkPoses | null): FrameFx {
 			lastWiggle = Math.floor(now / WIGGLE_STEP_MS);
+			const pose = lastPose = inkPoseAt(now / 1000);
 			const wiggleFrame = lastWiggle, wiggles = fx.wiggle !== null;
 			let paint: FrameFx['particles'] = null;
 			if (fx.particles) {
@@ -68,6 +75,7 @@ export function createViewerFxRuntime(onAsset: () => void) {
 			return {
 				wiggle: !wiggles ? null : layerIndex => { shapeWiggle(`layer-${layerIndex}`, wiggleFrame, WIGGLE_AMOUNT, 1, false, 1, shift, true); return shift; },
 				particles: paint,
+				ink: fx.ink && poses ? canvas => poses.get(canvas)?.[pose] : null,
 			};
 		},
 		/** The grunge overlay over the finished frame: one pass, as postProcessing.ts's applyGrunge, with the light texture. */

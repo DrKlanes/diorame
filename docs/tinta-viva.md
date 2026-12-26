@@ -198,22 +198,24 @@ Comprobado con las exportaciones de verdad, pedidas desde la interfaz (`tools/li
 
 ## En la mesa (26 dic 2026)
 
-Publicado en la v3.53.0 como prueba, tras un parámetro en la dirección. Abierto para todos en la v3.54.0. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
+Publicado en la v3.53.0 como prueba, tras un parámetro en la dirección. Abierto para todos en la v3.54.0. Desde la v3.55.0 caminan todas las capas con tinta, y el visor la enseña antes de ir a la mesa. Cómo funciona por dentro: REFERENCE.md §8, «Walking ink».
 
 - **Visto en aparato [VERIFICADO, Moisés, 26 dic 2026]:** London se ve perfecto en su iPad y en su Pixel. El visor de Apple lee cada canal de una misma imagen.
-- **Decidido (Moisés, 26 dic 2026): las capas con tinta de varios colores o en degradado se quedan quietas.**
+- **Decidido (Moisés, 27 dic 2026): camina toda la tinta, como en Cine, también la de varios colores o en degradado,** aunque el dibujo pierda nitidez, con un tope. Sustituye a su decisión del día anterior (esas capas, quietas), tras ver un dibujo en el que casi nada se movía.
 - **De fábrica, lo que diga Cine:** si el dibujo lleva Tinta viva encendida, la mesa sale con la tinta caminando. El interruptor «Tinta viva», tras Stop Motion, está en «Efectos», en la tarjeta de antes de la cámara y sobre la cámara de Android, y solo si alguna capa visible puede caminar. Se puede encender aunque en Cine esté apagada: usa la Fuerza y el Tamaño de mancha que guarda el dibujo.
 - **Lo elegido viaja al móvil** y sigue tras recargar. Un envío de una versión sin ese interruptor se abre como lo tenga el dibujo.
 - **«Reducir movimiento»** la abre apagada, como los demás efectos de la mesa; se puede encender a mano.
-- **El visor no la pinta:** el interruptor de «Efectos» decide cómo sale a la mesa, y allí no se ve cambiar nada.
+- **El visor la enseña (v3.55.0):** las mismas cinco poses, el mismo ritmo y las mismas capas que la mesa. Las pinta después de enseñar el dibujo, que hasta entonces se ve con la tinta quieta. Mientras se mueve el encuadre, la tinta para, y vuelve al soltar. El interruptor sale con cualquier dibujo que pueda caminar, haya mesa o no.
 - **En Android** se prepara lo elegido, para que quien la lleva apagada no pague nada. Apagarla sobre la cámara es instantáneo. Encenderla allí por primera vez pinta las poses en ese momento (2,6 s con London en el PC, sin tarjeta gráfica); la imagen puede pararse a ratos. [POR CONFIRMAR en aparato]
 - **Saber si un dibujo puede caminar** se calcula sin pintar nada (de 0,5 a 13 ms en el PC). Coincide con lo que de verdad camina en 16 dibujos de 16.
 
 - **Qué se ve:** la tinta de Cine en cinco poses que cambian a saltos, 3,75 por segundo; una vuelta dura 1,33 s. Fuerza y Tamaño de mancha son los del dibujo. El Ritmo no viaja: el paso de la mesa es fijo para que las vueltas quepan enteras en los 12 s del archivo.
 - **El bucle:** la tinta avanza a la velocidad de Cine y va cediendo el sitio a la misma tinta una vuelta más atrás, así que la pose que sigue a la última es la primera. En London, el paso que cierra cambia entre el 5,7 y el 14,3 % de la tinta según la capa; los demás, entre el 4,3 y el 14,4 %. La cesión va a ritmo parejo y no con la curva de las exportaciones: con cinco poses, esa curva cambiaría más a mitad de vuelta que en el cierre.
 - **Por qué cinco poses y no más:** cinco siluetas y la de lo que está quieto son los seis canales de dos PNG, lo mismo que hoy gastan el color y la transparencia de una capa. Con seis poses haría falta un tercero y un 18 % menos de lado.
-- **Qué capas caminan:** las de tinta de un solo color, en plano o en fundido. Se quedan quietas las que tienen tinta de varios colores o degradado de color, las que llevan algo pintado «dentro» sobre la tinta y las que tienen una imagen importada.
-- **La memoria no sube del tope de hoy:** una capa con el relleno de varios colores pide una imagen más, y entonces el dibujo se hornea algo más pequeño. London, con rellenos de dos colores en tres de sus capas, pierde un 8 % de lado; ningún dibujo puede perder más de un 18 %. Lo que pediría más (tinta de varios colores) es lo que se queda quieto y nítido.
+- **Qué capas caminan:** todas las que tienen tinta. Lo que cambia es lo que cuestan, en imágenes de una capa quieta: tinta de un color, 1; de dos colores, 2 (una silueta por color y pose); el resto, 3,5, porque cada pose es una imagen entera de la capa (tinta de tres colores o más, degradado de color, otro color pintado «dentro» sobre la tinta, o una imagen importada). Media más si el relleno tiene varios colores.
+- **La memoria no sube del tope de hoy:** una capa con el relleno de varios colores pide una imagen más, y entonces el dibujo se hornea algo más pequeño. London, con rellenos de dos colores en tres de sus capas, pierde un 8 % de lado.
+- **El tope:** ningún dibujo baja del 65 % de su lado (`keepSharp`, `table/tablePlans.ts`). Si lo haría, las capas que más piden se quedan quietas, de mayor a menor, hasta que quepa. Un dibujo de una sola capa nunca llega. Medido con un dibujo de ocho capas, siete con tinta y dos de ellas de muchos colores: caminan las siete y el lado baja un 30 %.
+- **Dos tintas, sin costura:** la de abajo sigue por debajo de la de arriba en el borde que comparten. Frente a la capa pintada entera: ningún píxel a más de 11 niveles de 255.
 - **Falso camino:** una sola imagen de color para todas las poses en las capas de varios colores. En los cruces el trazo sale mordido 10–15 px, 2–3 mm en la mesa.
 - **Se pierde** la mota de papel del relleno de un solo color en las capas que caminan (un 3,5 % de sombra como mucho): va como color plano, con el tono medio de esa mota.
 
@@ -227,7 +229,9 @@ Publicado en la v3.53.0 como prueba, tras un parámetro en la dirección. Abiert
 
 **Comprobado** en el PC: con la tinta apagada, el archivo es idéntico byte a byte al de la v3.53.0 (cinco dibujos, con y sin Grunge, Vibración y marcas, y London en WebKit); la escena de Android, pintada con WebGL, cierra la vuelta en la misma imagen, y encendida sobre la cámara queda igual que preparada encendida. En un iPhone y un Android simulados y en el ordenador: el interruptor sale en sus tres sitios, no sale con un dibujo que no puede caminar, lo elegido viaja y aguanta una recarga, y un enlace con el parámetro de la prueba se abre sin error.
 
-**[POR CONFIRMAR] en aparato:** la fluidez en Android con dibujos pesados y el momento de encenderla ya sobre la cámara.
+**v3.55.0, comprobado** en Chromium, sin tarjeta gráfica: los archivos de London (con y sin tinta) y del Papá Noel (sin tinta) son byte a byte los de la v3.54.2; la escena de Android con dos tintas y con capas enteras compila, cierra la vuelta y se para al apagarla; en el visor se ven las cinco poses, también tras acercar y tras cambiar de tamaño la ventana. En el visor, las poses tienen su propio tope de memoria (192 MB en móviles y tabletas, 512 MB en un ordenador): un dibujo con siete capas de tinta en un iPad grande las pinta algo más blandas que el dibujo quieto.
+
+**[POR CONFIRMAR] en aparato:** las capas de varios colores en iPad y en Android, la previa en iPad, la fluidez en Android con dibujos pesados y el momento de encenderla ya sobre la cámara.
 
 ## Cambio de modelo (23 y 24 dic 2026)
 

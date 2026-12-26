@@ -37,6 +37,17 @@ export function scalesOf(plans: readonly TablePlan[], costs: readonly number[], 
 	return plans.map(p => wish(p) * shrink);
 }
 
+/** The least of its sharpness, on the side, that a drawing keeps to let its ink walk. */
+const SHARP = 0.65;
+/** The same costs, but for the layers that would leave the whole drawing too soft: the ones that take the most stay still (1). */
+export function keepSharp(plans: readonly TablePlan[], costs: readonly number[], budget = BUDGET): number[] {
+	const out = [...costs];
+	if (!plans.length) return out;
+	const usual = scalesOf(plans, plans.map(() => 1), budget), extra = (i: number) => plans[i].w * plans[i].h * usual[i] ** 2 * (out[i] - 1);
+	while (scalesOf(plans, out, budget)[0] < usual[0] * SHARP) out[out.reduce((most, _, i) => (extra(i) > extra(most) ? i : most), 0)] = 1;
+	return out;
+}
+
 const counted = new WeakMap<DiorProject, number>();
 /** How many layers would stand. With one there is nothing to spread; with none, nothing to put. */
 export function standing(project: DiorProject): number {

@@ -6,7 +6,7 @@ import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { backgroundBaseColor } from '../canvas/drawBackground';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
-import { layerCanvas } from './layerCanvas';
+import { layerCanvas, type LayerSource } from './layerCanvas';
 import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, viewerOptics, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
 import { ORBIT_DISTANCE, headOnFraming, orbitFraming, sanitizeCinemaStage } from '../../../utils/orbitView';
 import { layerIndexOf, positionOf } from '../../../utils/layerDepth';
@@ -39,6 +39,8 @@ export type BakedScene = {
 	/** The lens this layout is for, and what `refocus` needs to lay the same bitmaps out for another. */
 	focalLength: number;
 	frame: Frame;
+	/** What the layers were painted from, and the indices of the ones that are seen: to paint one again (viewerInk.ts). */
+	source: LayerSource; visible: number[];
 	dark: boolean;
 	background: string;
 	bytes: number;
@@ -239,6 +241,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 	}
 	const shrink = wanted > o.budget ? Math.sqrt(o.budget / wanted) : 1;
 
+	const source: LayerSource = { state, shapesByZ, sortedZs }, seen = visible.map(layerIndexOf);
 	const baked: BakedLayer[] = [];
 	let bytes = 0;
 	try {
@@ -247,7 +250,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 		const ppu = full * shrink;
 		const W = Math.max(1, Math.round((x1 - x0) * ppu)), H = Math.max(1, Math.round((y1 - y0) * ppu));
 
-		const canvas = layerCanvas({ state, shapesByZ, sortedZs }, z, visible.map(layerIndexOf).filter(i => i !== l.index), { x: x0, y: y0, w: x1 - x0 }, W, H);
+		const canvas = layerCanvas(source, z, seen.filter(i => i !== l.index), { x: x0, y: y0, w: x1 - x0 }, W, H);
 		const ctx = canvas.getContext('2d')!;
 
 		// Spike's own haze, not CINEMA's fog: far layers lean towards the paper.
@@ -272,7 +275,7 @@ export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<B
 		throw e;
 	}
 	baked.sort((a, b) => a.layer.index - b.layer.index);
-	return { layers: baked, parallax, cx, cy, pin, grow, viewX, viewY, fit, inkW, inkH, coverFit, focalLength, frame, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };
+	return { layers: baked, parallax, cx, cy, pin, grow, viewX, viewY, fit, inkW, inkH, coverFit, focalLength, frame, source, visible: seen, dark, background, bytes, seconds: (performance.now() - t0) / 1000 };
 }
 
 export function releaseScene(scene: BakedScene | null): void {

@@ -4,11 +4,11 @@
 import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { layerCanvas } from '../viewer/layerCanvas';
-import type { AppState, Shape } from '../../../types/strataTypes';
+import type { AppState } from '../../../types/strataTypes';
 import { plansOf, scalesOf } from './tablePlans';
 import { layerIndexOf as indexOf, positionOf } from '../../../utils/layerDepth';
 import { bakeInk, dropSheets, type InkSheets } from './inkSheets';
-import { roomFor, splitOf } from './inkSplit';
+import { inkPlanOf } from './inkSplit';
 import type { LivingInk } from './tableInk';
 import { drop } from './tablePixels';
 
@@ -23,17 +23,15 @@ export type TableScene = { layers: TableLayer[]; box: { x: number; y: number; w:
 /** The message of the error a drawing with no visible ink gives. */
 export const NOTHING = 'nothing to stand';
 
-export async function bakeTable(project: DiorProject, isCurrent: () => boolean = () => true, budget?: number, living: LivingInk | null = null): Promise<TableScene> {
+export async function bakeTable(project: DiorProject, isCurrent: () => boolean = () => true, living: LivingInk | null = null): Promise<TableScene> {
 	const state: AppState = { ...stateOf(project), isOnionSkinEnabled: false, isAnimationMode: false };
 	await decodeImages(state.images);
 	const shapesByZ = byZ(state.shapes);
 	const sortedZs = [...shapesByZ.keys()].sort((a, b) => b - a);
 	const standing = plansOf(state, shapesByZ, sortedZs);
 	if (!standing.length) throw new Error(NOTHING);
-	const splits = standing.map(p => (living ? splitOf(state, shapesByZ.get(p.z) as Shape[], indexOf(p.z)) : null));
-	const plans = standing.map((p, i) => { const split = splits[i]; return living && split ? roomFor(p, split, living, state.format?.rect ?? null) : p; });
-	// Walking ink over several colours takes a picture more than a still layer: it counts against the same budget.
-	const scales = scalesOf(plans, splits.map(s => s?.cost ?? 1), budget);
+	// Walking ink takes more pictures than a still layer: they count against the same budget.
+	const { plans, splits, scales } = living ? inkPlanOf(project) : { plans: standing, splits: [], scales: scalesOf(standing, standing.map(() => 1)) };
 
 	const layers: TableLayer[] = [];
 	for (const [i, p] of plans.entries()) {

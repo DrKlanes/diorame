@@ -48,19 +48,18 @@ const UNDER_CHOICES = [
 	{ key: 'marks', icon: 'format-frame', label: 'viewer.table.fx.marks' },
 ] as const;
 
-// They have a box of their own with its name: what is in it is seen only on the table. «Tinta viva» is too, but it is an
-// effect of the drawing and goes with the others (Moisés, 26 Dec 2026).
+// They have a box of their own with its name: what is in it is seen only on the table.
 const UNDER_BOX: CSSProperties = { gridColumn: '1 / -1', display: 'grid', color: T.white, background: T.viewer.glass, backdropFilter: BLUR.viewer, WebkitBackdropFilter: BLUR.viewer };
 
 // A phone sideways with the browser's bars on: what does not fit is scrolled to.
 const LOW_BOX: CSSProperties = { gap: 4, maxHeight: 'calc(100% - 68px)', overflowY: 'auto', scrollbarWidth: 'none', borderRadius: 22 };
 
-/** `table`: null where there is no table to put them on. `walks`: the drawing has ink that would walk on it. */
-export function FxMenu({ pick, short, onToggle, table }: { pick: ViewerFxPick; short: boolean; onToggle: (key: keyof ViewerFxPick) => void; table: { on: UnderPick; apple: boolean; layered: boolean; walks: boolean; change: (on: UnderPick) => void } | null }) {
+/** `table`: null where there is no table to put them on. `walks`: the drawing has ink that can walk. */
+export function FxMenu({ pick, short, walks, onToggle, table }: { pick: ViewerFxPick; short: boolean; walks: boolean; onToggle: (key: keyof ViewerFxPick) => void; table: { on: UnderPick; apple: boolean; layered: boolean; change: (on: UnderPick) => void } | null }) {
 	const { t } = useTranslation();
 	return (
 		<div style={{ position: 'absolute', top: 64, right: 12, pointerEvents: 'auto', display: 'grid', gridTemplateColumns: short ? '1fr 1fr' : '1fr', gap: 8, ...(short && LOW_BOX) }}>
-			{FX_CHOICES.filter(c => c.key !== 'ink' || table?.walks).map(c => (
+			{FX_CHOICES.filter(c => c.key !== 'ink' || walks).map(c => (
 				<button key={c.key} type="button" aria-pressed={pick[c.key]} onClick={() => onToggle(c.key)} style={{ ...(pick[c.key] ? SOLID : CHIP), justifyContent: 'flex-start' }}>
 					<Ico name={c.icon} size={18} />{t(c.label)}
 				</button>
