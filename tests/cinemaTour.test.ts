@@ -28,12 +28,12 @@ const frames = (n: number, speed: number, fps: number, hand: AppState['handheldI
 };
 
 describe('how long the tour is', () => {
-	it.each([[2, 1, 13.333], [3, 1, 20], [10, 1, 66.667], [3, 0.5, 40], [10, 0.1, 666.667]])('%i layers at speed %f: %f s', (n, speed, seconds) => {
+	it.each([[2, 1, 13.333], [3, 1, 20], [10, 1, 66.667], [3, 0.5, 40], [10, 0.1, 666.667], [3, 3, 6.667], [10, 3, 22.222]])('%i layers at speed %f: %f s', (n, speed, seconds) => {
 		expect(tourSeconds(story({ cinematicSpeed: speed }), n)).toBeCloseTo(seconds, 2);
 	});
 
 	// The opening beat is found by watching the camera, not taken from its constant.
-	it.each([[2, 1], [3, 1], [10, 1], [3, 0.5]])('with %i layers at speed %f the camera of the screen is back on its first stop then, and not before', (n, speed) => {
+	it.each([[2, 1], [3, 1], [10, 1], [3, 0.5], [3, 3], [10, 3]])('with %i layers at speed %f the camera of the screen is back on its first stop then, and not before', (n, speed) => {
 		const stops = stopsOf(n), place = (time: number) => tick(stops, time, speed, null).slice(0, 2);
 		const home = place(0), lasts = tourSeconds(story({ cinematicSpeed: speed }), n)! * speed;
 		let beat = 0;
@@ -63,7 +63,7 @@ describe('how long the tour is', () => {
 });
 
 describe('the seam', () => {
-	const cases = [2, 3, 10].flatMap(n => ([null, 'low', 'medium', 'high'] as const).flatMap(hand => [[n, hand, 1, 30], [n, hand, 0.4, 30], [n, hand, 1, 60]] as const));
+	const cases = [2, 3, 10].flatMap(n => ([null, 'low', 'medium', 'high'] as const).flatMap(hand => [[n, hand, 1, 30], [n, hand, 0.4, 30], [n, hand, 1, 60], [n, hand, 3, 30]] as const));
 	it.each(cases)('%i layers, handheld %s, speed %f, %i fps: the camera goes on through it', (n, hand, speed, fps) => {
 		const all = frames(n, speed, fps, hand), at = (i: number) => all[(i + all.length) % all.length];
 		const step = (i: number) => far(at(i), at(i + 1));
@@ -76,8 +76,9 @@ describe('the seam', () => {
 		const near = hand ? fps / 2 : 2;
 		const around = Array.from({ length: near }, (_, k) => [step(k), step(-2 - k)]).flat();
 		expect(step(-1)).toBeLessThanOrEqual(Math.max(...around) * 1.0001);
-		// The velocity: it changes no more there than somewhere else in the video.
-		for (const i of [-1, 0]) expect(turn(i)).toBeLessThanOrEqual(Math.max(...inside.map(turn)) * 1.0001);
+		// The velocity: it changes no more there than somewhere else in the video (2 %: at speed 3 the other turn-around of two
+		// layers takes a handful of frames, and none falls on its very middle).
+		for (const i of [-1, 0]) expect(turn(i)).toBeLessThanOrEqual(Math.max(...inside.map(turn)) * 1.02);
 	});
 
 	it('sets off at once: no opening beat', () => {
@@ -97,7 +98,7 @@ describe('the seam', () => {
 });
 
 describe('the effects with a clock of their own', () => {
-	it.each([[13.333, 2, 4], [20, 3, 1.5], [66.667, 10, 8], [666.667, 10, 8], [66.667, 10, 1.5], [133.33, 2, 8]])('Barrido in %f s, %i layers, %f s each: whole trips, and near the time asked', (seconds, layers, hold) => {
+	it.each([[13.333, 2, 4], [20, 3, 1.5], [66.667, 10, 8], [666.667, 10, 8], [66.667, 10, 1.5], [133.33, 2, 8], [22.222, 10, 1.5], [22.222, 10, 8], [8.889, 4, 3], [4.444, 2, 3]])('Barrido in %f s, %i layers, %f s each: whole trips, and near the time asked', (seconds, layers, hold) => {
 		const fitted = sweepHoldInLoop(hold, layers, seconds);
 		expect(dofSweepHold(fitted)).toBe(fitted);
 		const trips = seconds / fitted / (2 * (layers - 1));

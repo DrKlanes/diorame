@@ -81,7 +81,9 @@ export const computeCinematicTick = (
 	// In a loop, `t` and `ht` are its whole length, and `turned` takes an angle to this instant of it.
 	const t = loop ? waypoints.length / MEAN_SPEED : newAccTime;
 	const turned = (angle: number) => loop ? loop.at * TAU * Math.max(1, Math.round(angle / TAU)) : angle;
-	const spd = 2 * cinematicSpeed;
+	// Not a pace: `camera` is the same one every tick, so this is how far ahead of it some presets stand. Past 1 it stays, or
+	// moving the slider would make the camera jump.
+	const spd = 2 * Math.min(cinematicSpeed, 1);
 	const maxD = totalLayers * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER;
 
 	let nc = { ...camera };

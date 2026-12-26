@@ -12,11 +12,13 @@ No se ofrece en otra cámara, en modo animación (mandan las vueltas), con menos
 
 `storyTourSeconds` (`cinematicCamera.ts`), con las constantes de la propia cámara: paradas ÷ velocidad media (0,15 paradas/s) ÷ velocidad elegida. Son 6,67 s por parada a velocidad 1.
 
-| Capas | Velocidad 1 | Velocidad 0,5 | Velocidad 0,1 |
-|---|---|---|---|
-| 2 | 13,3 s | 26,7 s | 133 s |
-| 3 | 20 s | 40 s | 200 s |
-| 10 (máximo de la app) | 66,7 s | 133 s | 667 s |
+| Capas | Velocidad 3 | Velocidad 1 | Velocidad 0,5 | Velocidad 0,1 |
+|---|---|---|---|---|
+| 2 | 4,4 s | 13,3 s | 26,7 s | 133 s |
+| 3 | 6,7 s | 20 s | 40 s | 200 s |
+| 10 (máximo de la app) | 22,2 s | 66,7 s | 133 s | 667 s |
+
+La velocidad llega a 3 desde el 26 dic 2026: `docs/velocidad-camaras.md`.
 
 Paradas = `cameraWaypoints`: capas con dibujo, visibles y sin fijar. Una capa que solo tiene goma no cuenta.
 
@@ -32,7 +34,7 @@ El fotograma `i` de `n` está en `i / n` del viaje: el último es el anterior al
 
 | Efecto | En el bucle |
 |---|---|
-| Barrido del DoF | tiempo por capa ajustado para dar idas y vueltas enteras (siempre entre 1,5 y 8 s) |
+| Barrido del DoF | tiempo por capa ajustado para dar idas y vueltas enteras (entre 1,5 y 8 s; a velocidad 3 puede bajar a 1,2) |
 | Partículas | cada una da la vuelta a un círculo, saliendo con su rumbo y su velocidad, y se balancea en vez de girar |
 | Wiggle | número entero de pasos |
 | Tinta viva | ya cerraba (`livingInkFrame.ts`) |
@@ -82,7 +84,7 @@ La app no pasa de 10 capas, así que 20 no puede darse hoy; pero 10 a velocidad 
 
 ## 7. Comprobado
 
-- `tests/cinemaTour.test.ts`: duración contra la cámara de pantalla (2, 3 y 10 capas, velocidades 1, 0,5 y 0,1) y costura con y sin mano a 30 y 60 fps. Falla si se quita el ajuste de las frecuencias o el giro suave.
+- `tests/cinemaTour.test.ts`: duración contra la cámara de pantalla (2, 3 y 10 capas, velocidades 3, 1, 0,5 y 0,1) y costura con y sin mano a 30 y 60 fps. Falla si se quita el ajuste de las frecuencias o el giro suave.
 - `e2e/cinemaTour.spec.ts`: el menú, con el codificador simulado (el Chromium de las pruebas no trae H.264).
 - La cámara de pantalla, contra el código anterior: idéntica en los 12 presets.
 - Capas ocultas, en pantalla: ocultar una capa da la misma imagen que si no existiera, en 12 de 12 instantes de un viaje, abriendo el dibujo así y ocultándola en marcha (antes, 4 de 12). Lo demás, contra la versión anterior: 33 partes de `same.mjs --strokes` a 0 píxeles.

@@ -1,8 +1,10 @@
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { DRAW_BAR_LEFT } from '../../../utils/panelLayout';
+import { lazyPanel } from '../lazyPanel';
 import { DrawingToolbar } from './DrawingToolbar';
-import { CameraBar } from './CameraBar';
+
+const CameraBar = lazyPanel(() => import('./CameraBar').then(m => m.CameraBar));
 
 export function BottomBar() {
 	const { state } = useStrata();
