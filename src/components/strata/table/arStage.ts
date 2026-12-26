@@ -10,15 +10,33 @@ import { INKS, RISE, landingOf, marksOf, type Ink, type Patch } from './tableMar
 import { leanOf, shadowOf, type Lean } from './tableShadow';
 import { TABLE_DEPTH, TABLE_SIDE, TABLE_TURN } from './tableDefaults';
 import type { Weather } from './tableTextures';
+import { channelOf, type InkSheets } from './inkSheets';
+import { INK_POSES, inkPoseAt } from './tableInk';
+
+/** What a layer is painted with: its colour at a point (GLSL, premultiplied) and what that reads. `set`: its moment, s. */
+type Look = { reads: string; colour: string; uniforms: Record<string, THREE.IUniform>; set?: (t: number) => void };
+const stillLook = (map: THREE.Texture): Look => ({ reads: 'uniform sampler2D map;', colour: 'texture2D(map, vUv)', uniforms: { map: { value: map } } });
+/** Ink that walks (inkSheets.ts): the pose that is on, over what stays still. The next one takes its place at once. */
+function walkingLook(s: InkSheets, picture: (c: HTMLCanvasElement) => THREE.Texture): Look {
+	const packs = s.packs.map(picture), axis = (pose: number) => new THREE.Vector3().setComponent(channelOf(pose).channel, 1);
+	const several = s.still instanceof HTMLCanvasElement, tint = (c: readonly number[]) => new THREE.Vector3(c[0], c[1], c[2]).divideScalar(255);
+	const uniforms = { under: { value: s.still instanceof HTMLCanvasElement ? picture(s.still) : tint(s.still ?? [0, 0, 0]) }, ink: { value: tint(s.ink) }, rest: { value: packs[channelOf(INK_POSES).pack] }, restIn: { value: axis(INK_POSES).multiplyScalar(s.still ? 1 : 0) }, pose: { value: packs[0] }, poseIn: { value: axis(0) } };
+	return {
+		reads: `uniform ${several ? 'sampler2D' : 'vec3'} under; uniform sampler2D rest, pose; uniform vec3 ink, restIn, poseIn;
+			vec4 walking(vec2 vUv){ float q = dot(texture2D(rest, vUv).rgb, restIn), m = dot(texture2D(pose, vUv).rgb, poseIn); return vec4(mix(${several ? 'texture2D(under, vUv).rgb' : 'under'} * q, ink, m), q + m - q * m); }`,
+		colour: 'walking(vUv)', uniforms,
+		set(t) { const now = inkPoseAt(t); uniforms.pose.value = packs[channelOf(now).pack]; uniforms.poseIn.value.copy(axis(now)); },
+	};
+}
 
 // Ink as drawn: no light, no tone mapping, colours straight to the screen. Premultiplied, like the canvas it comes from.
-const inkMaterial = (map: THREE.Texture) => new THREE.ShaderMaterial({
-	uniforms: { map: { value: map }, grunge: { value: null as THREE.Texture | null }, level: { value: 0 }, place: { value: new THREE.Matrix3() } },
+const inkMaterial = (look: Look) => new THREE.ShaderMaterial({
+	uniforms: { ...look.uniforms, grunge: { value: null as THREE.Texture | null }, level: { value: 0 }, place: { value: new THREE.Matrix3() } },
 	vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
 	// Grunge: the canvas's own «overlay», on the ink's colour and never on its opacity, so the hole stays a hole.
-	fragmentShader: `uniform sampler2D map, grunge; uniform float level; uniform mat3 place; varying vec2 vUv;
+	fragmentShader: `${look.reads} uniform sampler2D grunge; uniform float level; uniform mat3 place; varying vec2 vUv;
 		void main(){
-			vec4 c = texture2D(map, vUv);
+			vec4 c = ${look.colour};
 			vec4 g = texture2D(grunge, (place * vec3(vUv, 1.0)).xy);
 			if (c.a < 0.004) discard;
 			vec3 b = c.rgb / c.a, o = mix(2.0 * b * g.rgb, 1.0 - 2.0 * (1.0 - b) * (1.0 - g.rgb), step(0.5, b));
@@ -41,11 +59,17 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 	const eye = new THREE.Vector3();
 	let pick = first, depth = TABLE_DEPTH * SPREADS[first.spread], layout: Layout = layoutOf(drawing, TABLE_SIDE, depth), now = 0;
 
-	const meshes = drawing.layers.map(l => {
-		const t = new THREE.CanvasTexture(l.canvas);
+	const prints: THREE.Texture[] = [], looks: Look[] = [];
+	const picture = (c: HTMLCanvasElement) => {
+		const t = new THREE.CanvasTexture(c);
 		t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.anisotropy = 8;
 		t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-		const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), inkMaterial(t));
+		prints.push(t); return t;
+	};
+	const meshes = drawing.layers.map(l => {
+		const look = l.sheets ? walkingLook(l.sheets, picture) : stillLook(picture(l.canvas));
+		looks.push(look);
+		const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), inkMaterial(look));
 		m.frustumCulled = false; stack.add(m);
 		return m;
 	});
@@ -75,6 +99,7 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 		layout.planes.forEach((p, i) => {
 			const l = drawing.layers[i], w = pick.wiggle ? wiggleAt(l.index, step) : null, u = meshes[i].material.uniforms;
 			meshes[i].position.set(p.cx + (w ? w.x * long : 0), p.cy + (w ? w.y * long : 0), p.z);
+			looks[i].set?.(t);
 			u.grunge.value = weather; u.level.value = pick.grunge && weather ? fx.grunge : 0;
 			if (!u.level.value) return;
 			const [a, b, c, d, e, f] = grungePlace(drawing.box, size, l.index, gStep);
@@ -164,7 +189,8 @@ export function createArStage(drawing: TableScene, fx: FxOf, first: TablePick, p
 		},
 		dispose() {
 			renderer.setAnimationLoop(null);
-			for (const m of meshes) { (m.material.uniforms.map.value as THREE.Texture).dispose(); m.geometry.dispose(); m.material.dispose(); }
+			for (const t of prints) t.dispose();
+			for (const m of meshes) { m.geometry.dispose(); m.material.dispose(); }
 			for (const m of specks) { m.geometry.dispose(); m.material.dispose(); }
 			for (const g of [sheet, landing]) for (const o of g.children) (o as THREE.Mesh).geometry.dispose();
 			for (const k of names) inks[k].dispose();

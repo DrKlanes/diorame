@@ -28,6 +28,8 @@ export type TableHostProps = {
 	layered: boolean;
 	/** The viewer's own choice: changed on the card or over the camera, it changes there too. */
 	pick: TablePick; onPick: (pick: TablePick) => void;
+	/** «Tinta viva» goes to the table (utils/tableInk.ts). */
+	ink: boolean;
 	/** null: this device has no table to offer, and a link brought it here all the same. */
 	way: TableWay | null;
 	arrived: boolean;
@@ -47,7 +49,7 @@ const WORDS = {
  *  the coordinator's decision, not Moisés's: at false the camera opens by itself again when the drawing is quick to make). */
 const CARD_FIRST: Record<TableWay, boolean> = { apple: true, android: false };
 
-export default function TableHost({ project, layered, pick, onPick, way, arrived, elsewhere, measures, onClose }: TableHostProps) {
+export default function TableHost({ project, layered, pick, onPick, ink, way, arrived, elsewhere, measures, onClose }: TableHostProps) {
 	const { t } = useTranslation();
 	const [phase, setPhase] = useState<Phase>(way ? 'making' : 'unsupported');
 	const [attempt, setAttempt] = useState(0);
@@ -82,12 +84,12 @@ export default function TableHost({ project, layered, pick, onPick, way, arrived
 		const isCurrent = () => !gone;
 		const make = async () => {
 			if (way === 'apple') {
-				const look = await prepareAppleTable(project, chosen.current, isCurrent);
+				const look = await prepareAppleTable(project, chosen.current, isCurrent, ink);
 				opener.current = async () => { look(); close.current(); };
 				return;
 			}
 			const { prepareArTable } = await import('./arTable').catch(() => { throw new Error('unavailable'); });
-			const made = await prepareArTable(project, isCurrent);
+			const made = await prepareArTable(project, isCurrent, ink);
 			free = made.free;
 			opener.current = async () => {
 				setBare(false);

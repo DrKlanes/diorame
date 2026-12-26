@@ -33,6 +33,7 @@ import { changeSent, keepsSecondWindow, sendInWindow } from '../send/sendInWindo
 import { useTable } from '../table/useTable';
 import { TOUCH_FIRST } from '../../../hooks/useIsMobile';
 import { useCoversTheRest } from '../../../hooks/useCoversTheRest';
+import { tableInkTail } from '../../../utils/tableInk';
 import type { TablePick } from '../../../utils/tablePick';
 import type { ViewerAddress } from '../../../utils/viewerOpen';
 
@@ -162,7 +163,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 						if (!kept) return;
 						if (engine.loadCount === mine) setKeptHere(true);
 						// Not either where the link is what gets it to a browser with a table (TableElsewhere.tsx).
-						if (!stranded) window.history.replaceState(null, '', SHARED_DIOR.action);
+						if (!stranded) window.history.replaceState(null, '', SHARED_DIOR.action + tableInkTail(window.location.search));
 					});
 				}
 				setFocalMm(mm => mm ?? clampMm(flToMm(scene.focalLength)));

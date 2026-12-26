@@ -4,13 +4,19 @@
 import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { layerCanvas } from '../viewer/layerCanvas';
-import type { AppState } from '../../../types/strataTypes';
+import type { AppState, Shape } from '../../../types/strataTypes';
 import { plansOf } from './tablePlans';
 import { layerIndexOf as indexOf, positionOf } from '../../../utils/layerDepth';
+import { bakeInk, dropSheets, roomFor, splitOf, type InkSheets } from './inkSheets';
+import type { LivingInk } from './tableInk';
+import { drop } from './tablePixels';
+
+export { drop };
 
 /** x, y, w, h: the bitmap's place in the drawing (drawing units, y down). index: 0 = the back layer.
- *  position: where it stands in depth («Espacio», utils/layerDepth.ts), only while some layer is moved; absent = its index. */
-export type TableLayer = { index: number; canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number; position?: number };
+ *  position: where it stands in depth («Espacio», utils/layerDepth.ts), only while some layer is moved; absent = its index.
+ *  sheets: its ink walks (tableInk.ts) and these are its pictures; `canvas` is then only its outline, small. */
+export type TableLayer = { index: number; canvas: HTMLCanvasElement; x: number; y: number; w: number; h: number; position?: number; sheets?: InkSheets };
 export type TableScene = { layers: TableLayer[]; box: { x: number; y: number; w: number; h: number } };
 
 /** The message of the error a drawing with no visible ink gives. */
@@ -18,26 +24,31 @@ export const NOTHING = 'nothing to stand';
 const MAX_SIDE = 2048;        // AR Quick Look's comfortable texture side
 const BUDGET = 16_000_000;    // pixels, all layers together
 
-export async function bakeTable(project: DiorProject, isCurrent: () => boolean = () => true, budget = BUDGET): Promise<TableScene> {
+export async function bakeTable(project: DiorProject, isCurrent: () => boolean = () => true, budget = BUDGET, living: LivingInk | null = null): Promise<TableScene> {
 	const state: AppState = { ...stateOf(project), isOnionSkinEnabled: false, isAnimationMode: false };
 	await decodeImages(state.images);
 	const shapesByZ = byZ(state.shapes);
 	const sortedZs = [...shapesByZ.keys()].sort((a, b) => b - a);
-	const plans = plansOf(state, shapesByZ, sortedZs);
-	if (!plans.length) throw new Error(NOTHING);
+	const standing = plansOf(state, shapesByZ, sortedZs);
+	if (!standing.length) throw new Error(NOTHING);
+	const splits = standing.map(p => (living ? splitOf(state, shapesByZ.get(p.z) as Shape[], indexOf(p.z)) : null));
+	const plans = standing.map((p, i) => { const split = splits[i]; return living && split ? roomFor(p, split, living, state.format?.rect ?? null) : p; });
 	// Small layers (a bee, a figure) get more pixels per centimetre than a background: up close they are what one looks at.
 	const base = Math.sqrt(budget / plans.reduce((s, p) => s + p.w * p.h, 0));
 	const largest = Math.max(...plans.map(p => p.w * p.h));
 	const wish = (p: { w: number; h: number }) => Math.min(base * Math.min(3, (largest / (p.w * p.h)) ** 0.25), MAX_SIDE / p.w, MAX_SIDE / p.h);
-	const wanted = plans.reduce((s, p) => s + p.w * p.h * wish(p) ** 2, 0);
+	// Walking ink over several colours takes a picture more than a still layer: it counts against the same budget.
+	const wanted = plans.reduce((s, p, i) => s + p.w * p.h * wish(p) ** 2 * (splits[i]?.cost ?? 1), 0);
 	const shrink = Math.min(1, Math.sqrt(budget / wanted));
 
 	const layers: TableLayer[] = [];
-	for (const p of plans) {
+	for (const [i, p] of plans.entries()) {
 		const ppu = wish(p) * shrink;
 		const W = Math.max(1, Math.round(p.w * ppu)), H = Math.max(1, Math.round(p.h * ppu));
-		const canvas = layerCanvas({ state, shapesByZ, sortedZs }, p.z, sortedZs.map(indexOf).filter(i => i !== indexOf(p.z)), p, W, H);
-		const index = indexOf(p.z), at = { index, canvas, x: p.x, y: p.y, w: p.w, h: p.h };
+		const from = { state, shapesByZ, sortedZs }, others = sortedZs.map(indexOf).filter(i => i !== indexOf(p.z)), split = splits[i];
+		const ink = living && split ? bakeInk(from, p, others, split, living, W, H) : null;
+		const index = indexOf(p.z), at = ink ? { index, canvas: ink.outline, sheets: ink.sheets, x: ink.x, y: ink.y, w: ink.w, h: ink.h }
+			: { index, canvas: layerCanvas(from, p.z, others, p, W, H), x: p.x, y: p.y, w: p.w, h: p.h };
 		layers.push(state.layerPositions ? { ...at, position: positionOf(state.layerPositions, index) } : at);
 		await new Promise<void>(r => setTimeout(r, 0));
 		if (!isCurrent()) { release(layers); throw new Error('superseded'); }
@@ -50,14 +61,14 @@ export async function bakeTable(project: DiorProject, isCurrent: () => boolean =
 }
 
 /** Gives the bitmaps back now: Safari counts them against the page until its collector passes. */
-export function release(layers: readonly TableLayer[]): void { for (const l of layers) drop(l.canvas); }
-export const drop = (c: HTMLCanvasElement): void => { c.width = c.height = 0; };
+export function release(layers: readonly TableLayer[]): void { for (const l of layers) { drop(l.canvas); if (l.sheets) dropSheets(l.sheets); } }
 
 /** The box of a layer comes from its strokes, erased parts included: cut each bitmap to the ink that is really there, so
  *  the drawing rests on the table and not on an invisible margin. A layer with no ink left is dropped. */
 function trimEmpty(layers: TableLayer[]): void {
 	for (let i = layers.length - 1; i >= 0; i--) {
 		const l = layers[i], W = l.canvas.width, H = l.canvas.height;
+		if (l.sheets) continue;      // cut already, all its poses alike
 		const d = l.canvas.getContext('2d')!.getImageData(0, 0, W, H).data;
 		let x0 = W, y0 = H, x1 = -1, y1 = -1;
 		for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 12) {

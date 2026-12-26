@@ -4,6 +4,7 @@
 // already serving keeps serving what it had.
 import { packDior } from '../../../utils/sendDior';
 import { SEND_WINDOW, sendWindowUrl, shelvePick, shelveSend } from '../../../utils/sendWindow';
+import { tableInkTail } from '../../../utils/tableInk';
 import type { TablePick } from '../../../utils/tablePick';
 import type { SentLook } from '../../../utils/viewerFraming';
 
@@ -25,7 +26,7 @@ export function keepsSecondWindow(nav: { userAgent: string; maxTouchPoints: numb
 export function sendInWindow(send: { key: string; room: string; project: unknown; look: SentLook; table?: boolean }, onFail: () => void): boolean {
 	const at = Date.now();
 	// Same name for the same viewer: pressed again, the window it opened before takes the drawing again (new framing).
-	const win = window.open(sendWindowUrl(window.location.origin, window.location.pathname, send.key, at), `diorame-send-${send.key}`, SEND_WINDOW.features);
+	const win = window.open(sendWindowUrl(window.location.origin, window.location.pathname, send.key, at, tableInkTail(window.location.search)), `diorame-send-${send.key}`, SEND_WINDOW.features);
 	if (!win) return false;
 	// The window has no way back into the editor; pressed again, it comes to the front (Firefox leaves it where it was).
 	try { win.opener = null; win.focus(); } catch { /* already without one */ }
