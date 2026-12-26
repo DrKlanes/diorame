@@ -32,7 +32,7 @@ export function useSceneIndex(state: AppState): SceneIndex {
 		// They go through every point of the drawing: not on every stroke.
 		if (isCinema) waypointsRef.current = cameraWaypoints(state);
 	// eslint-disable-next-line react-hooks/exhaustive-deps -- what cameraWaypoints reads of the state
-	}, [isCinema, state.shapes, state.locked3DLayers, positions]);
+	}, [isCinema, state.shapes, state.locked3DLayers, state.hiddenLayers, positions]);
 
 	return { shapesByZRef, sortedZsRef, waypointsRef };
 }

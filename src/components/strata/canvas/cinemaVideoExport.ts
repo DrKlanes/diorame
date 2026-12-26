@@ -26,6 +26,8 @@ export type CinemaVideoRequest = {
 	pixelFactor?: number;
 	/** «Grabar toma» (orbitTake.ts): the artist's take; the clip lasts the take. */
 	take?: OrbitTake;
+	/** «Recorrido» (cinemaTour.ts): `duration` is Narrativa's whole tour, closed as a loop. */
+	tour?: boolean;
 };
 
 /** Flat view with a frame: the clip is the Formato frame or the view, like the PNG's «Encuadre». */
@@ -83,6 +85,7 @@ export async function exportAsCinemaVideo(
 			live,
 			rect: grid ? undefined : rect,
 			take: request.take,
+			tour: request.tour,
 			signal: controller.signal,
 			onProgress: info => timelapseProgress.update(info),
 		});

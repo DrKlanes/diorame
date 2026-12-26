@@ -1,9 +1,11 @@
+import { useRef } from 'react';
 import { useStrataCamera } from '../StrataContext';
 import { Ico, DiMiniSlider, DiActionButton } from '../../../design-system';
 import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
 import { useTranslation } from '../../../i18n';
 import { T, dk } from '../../../design-system/tokens';
 import { isFlatView } from '../../../utils/flatView';
+import { nudgeSpeed, sliderToSpeed, SPEED_SLIDER_STEPS, speedToSlider } from '../../../utils/cameraSpeed';
 import { DIMMED } from './CameraSlidersZone';
 
 interface CameraSpeedZoneProps { dark: boolean; }
@@ -14,6 +16,8 @@ export function CameraSpeedZone({ dark }: CameraSpeedZoneProps) {
 	const speed     = state.cinematicSpeed ?? 1.0;
 	const enabled   = state.isHandheldEnabled ?? false;
 	const intensity = state.handheldIntensity ?? 'low';
+	// A finger or a mouse stays on 1 while it is over it; a key always moves on (cameraSpeed.ts).
+	const pointed = useRef(false);
 
 	// Cycle: Off → Low → Medium → High → Off
 	const cycleHandshake = () => {
@@ -46,15 +50,21 @@ export function CameraSpeedZone({ dark }: CameraSpeedZoneProps) {
 	return (
 		<div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 6px', flexShrink: 0, ...(flat ? DIMMED : undefined) }}>
 			<EnhancedTooltip content={t('bottombar.view.slider.speed')} side="top">
-				<div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+				<div
+					style={{ display: 'flex', alignItems: 'center', gap: 10 }}
+					onPointerDownCapture={() => { pointed.current = true; }}
+					onKeyDownCapture={() => { pointed.current = false; }}
+					onBlur={() => { pointed.current = false; }}
+				>
 					<Ico name="ctrl-speed" size={16} color={iconColor} />
 					<DiMiniSlider
-						value={speed}
-						onChange={v => dispatch({ type: 'SET_CINEMATIC_SPEED', payload: v })}
+						value={speedToSlider(speed)}
+						onChange={at => dispatch({ type: 'SET_CINEMATIC_SPEED', payload: pointed.current ? sliderToSpeed(at) : nudgeSpeed(speed, at) })}
 						dark={dark}
-						min={0.1}
-						max={1.0}
-						step={0.1}
+						min={0}
+						max={SPEED_SLIDER_STEPS}
+						step={1}
+						mark={speedToSlider(1)}
 						width={80}
 						formattedValue={speed.toFixed(1)}
 						ariaLabel={t('bottombar.view.slider.speed')}

@@ -6,12 +6,15 @@
 
 export const DOF_SWEEP_HOLD_MIN = 1.5;
 export const DOF_SWEEP_HOLD_MAX = 8;
+// Only «Recorrido» goes under the slider's minimum: a fast camera's tour is too short for a whole trip at 1.5 s per layer
+// (22 s for ten layers at speed 3), and a sweep cut short would show at the seam.
+const DOF_SWEEP_HOLD_FLOOR = 1;
 // Speed at a layer = (1 − LINGER) × the mean speed, peak (1 + LINGER) × halfway: continuous, never a stop.
 export const DOF_SWEEP_LINGER = 0.85;
 
 const linger = (f: number): number => f - DOF_SWEEP_LINGER * Math.sin(2 * Math.PI * f) / (2 * Math.PI);
 
-export const dofSweepHold = (holdSeconds: number): number => Math.min(DOF_SWEEP_HOLD_MAX, Math.max(DOF_SWEEP_HOLD_MIN, holdSeconds || 0));
+export const dofSweepHold = (holdSeconds: number): number => Math.min(DOF_SWEEP_HOLD_MAX, Math.max(DOF_SWEEP_HOLD_FLOOR, holdSeconds || DOF_SWEEP_HOLD_MIN));
 
 // The live view keeps its place when «Tiempo por capa» changes: the phase is seconds / hold, so a new hold at second 40
 // would throw the focus several layers away, and dragging the slider ran it through every layer. The offset absorbs

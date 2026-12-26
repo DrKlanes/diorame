@@ -37,8 +37,8 @@ describe('dofSweepAt', () => {
 		expect(dofSweepLivePhase(42, 2) - dofSweepLivePhase(40, 2)).toBeCloseTo(1, 9);
 	});
 
-	it('the time per layer is clamped to 1.5–8 s', () => {
-		expect(dofSweepAt(1.5 / dofSweepHold(0.2), [0, 1])).toEqual({ from: 1, to: 0, k: 0 });
+	it('the time per layer is clamped to 1–8 s (the slider starts at 1.5; only «Recorrido» goes under it)', () => {
+		expect(dofSweepAt(1 / dofSweepHold(0.2), [0, 1])).toEqual({ from: 1, to: 0, k: 0 });
 		expect(dofSweepAt(4 / dofSweepHold(20), [0, 1])!.k).toBeCloseTo(0.5, 9);
 	});
 });

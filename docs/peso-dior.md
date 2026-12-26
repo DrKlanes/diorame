@@ -1,6 +1,6 @@
 # El peso del `.dior`: los decimales
 
-Encargo de Moisés, 26 dic 2026. Rama `peso-dior`, desde la v3.49.0. Sin publicar.
+Encargo de Moisés, 26 dic 2026. Rama `peso-dior`, desde la v3.49.0. Publicado en la v3.51.0.
 
 **En corto:** las coordenadas se guardaban con unos 15 decimales. Ahora el archivo lleva los que hacen falta y nada más. Un dibujo
 de 645 trazos pasa de 15,2 a **9,5 MB**, se ve igual y tarda lo mismo en guardarse. El formato no cambia.
@@ -72,9 +72,15 @@ la semilla, la última fila daba 246 y 4.606 píxeles.
 comparan con una tolerancia (0,001 cada una), y una copia de seguridad contra un archivo, pasándola antes por `diorText`
 (`e2e/cutSave.spec.ts`).
 
+## Lectura externa antes de publicar
+
+Una sola, de código y sin repetir medidas (26 dic 2026), sin hallazgos que corregir. Mirado: que nada cambie las formas abiertas ni lo que
+compara `isStillAsSaved`; todos los que escriben un `.dior`; formas sin `originalPoints`, valores raros y archivos antiguos; la semilla,
+antes de redondear; los nodos; y que las pruebas ajustadas sigan protegiendo lo suyo.
+
 ## «Enviar al móvil»
 
-Encargo de Moisés, 26 dic 2026. Rama `envio-ligero`, desde `peso-dior`. Sin publicar.
+Encargo de Moisés, 26 dic 2026. Rama `envio-ligero`, desde `peso-dior`. Publicado en la v3.52.0.
 
 El envío no escribe un archivo: manda el dibujo comprimido (`packDior`, `utils/sendDior.ts`). Ahora lo que comprime es el texto de un
 `.dior`, con la misma función. El paquete sigue siendo el mismo (versión 1, gzip, suma), así que no hay nada que ajustar entre versiones.
@@ -95,6 +101,9 @@ v3.50.0. Todas servidas en local, con un servidor de encuentro propio en lugar d
 - **Lo recibido es lo que guarda un `.dior`:** el mismo texto salvo los datos del archivo (`meta`), y 0 píxeles de diferencia en el visor.
   Contra lo que se mandaba antes: máxima 16 de 255 tal como se abre, y 54 ampliado (2 píxeles pasan de 48).
 - **Un punto que ya es corto no se copia:** sin eso, un dibujo reabierto tardaba 12 ms más que antes en estar listo.
+- **Lectura externa antes de publicar,** una y sin repetir medidas (26 dic 2026), sin hallazgos que corregir. Mirado: que el atajo del punto
+  corto dé el mismo texto que antes, también con presión a cero o ausente y con valores raros; que nadie se quede con esos puntos; y que lo
+  que se manda sea siempre el dibujo abierto, el mismo que «Guardar» ya escribe.
 
 ## Lo que queda
 

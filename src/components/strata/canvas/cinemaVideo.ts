@@ -13,6 +13,7 @@ import { cellScale } from '../../../utils/pixelGrid';
 import { askWholeCells, type WholeCells } from './wholeCells';
 import { isTouchDevice } from '../../../utils/formatExport';
 import { takeAt, type OrbitTake } from './orbitTake';
+import { particlesInLoop, stateInLoop } from './cinemaTour';
 
 // CINEMA video rendered frame by frame (docs/cinema-video-proposal.md P1): the same renderFrame as the live view,
 // in its own canvases and refs, on a virtual clock — no dropped frames, Super Riso at export quality, any size — encoded
@@ -60,6 +61,8 @@ export type CinemaVideoOptions = {
 	/** «Grabar toma» (orbitTake.ts): the camera and the state of each frame come from the artist's take; `duration`
 	 * and `loops` are ignored, the clip lasts the take. */
 	take?: OrbitTake;
+	/** «Recorrido» (cinemaTour.ts): `duration` is Narrativa's whole tour, and the clip is a loop from its first stop. */
+	tour?: boolean;
 	signal?: AbortSignal;
 	onProgress?: (p: { done: number; total: number; fraction: number; etaMs: number | null }) => void;
 };
@@ -153,8 +156,9 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	const vw = r?.w ?? options.w;
 	const vh = r?.h ?? options.h;
 	const take = o.take;
-	const base: AppState = take ? takeAt(take, 0).state : r ? { ...options.state, drawingZoom: r.zoom, drawingPan: r.pan } : options.state;
-	const total = take ? Math.max(1, Math.round(take.durationMs / 1000 * o.fps)) : videoFrameCount(base, o.fps, o.duration, o.loops);
+	const asked: AppState = take ? takeAt(take, 0).state : r ? { ...options.state, drawingZoom: r.zoom, drawingPan: r.pan } : options.state;
+	const total = take ? Math.max(1, Math.round(take.durationMs / 1000 * o.fps)) : videoFrameCount(asked, o.fps, o.duration, o.loops);
+	const base = o.tour ? stateInLoop(asked, options, total / o.fps) : asked;
 	// A take keeps the flipbook frame the artist saw in each live frame.
 	const cycle = base.isAnimationMode && !take ? flipbookCycle(base) : [];
 	const waypoints = options.waypoints ?? [];
@@ -188,13 +192,18 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 	// The pose of frame 0: one tick of zero length at the start time, with the arguments renderFrame's phase 5 passes.
 	const poi = base.pointOfInterest;
 	const positions = depthPositions(base);
-	const first = computeCinematicTick(
+	const poseAt = (frame: number) => computeCinematicTick(
 		0, clock, accumulatedTimeRef.current, accumulatedHandheldTimeRef.current, base.cinematicSpeed ?? 1.0, base.cinematicType,
 		base.camera, depthSpan(positions, base.totalLayers), base.isHandheldEnabled, base.handheldIntensity,
 		poi ? poi.x : 0, poi ? poi.y : 0,
 		poi ? depthZ(positions, poi.z) * CINEMATIC_DEPTH_MULTIPLIER : ((depthSpan(positions, base.totalLayers) - 1) / 2) * -BASE_DEPTH_STEP * CINEMATIC_DEPTH_MULTIPLIER,
 		orbitRef.current, waypoints, base.focalLength, base.viewZoomOffset, base.layerSpacingFactor, Math.min(vw, vh),
+		o.tour ? { at: frame % total / total, seconds: total / o.fps } : undefined,
 	);
+	const first = poseAt(0);
+	const moveParticles = o.tour
+		? particlesInLoop(options.particles, options.sortedZs.filter(z => !base.hiddenLayers.includes(Math.round(Math.abs(z / BASE_DEPTH_STEP)))).length, total)
+		: null;
 	const cameraRef = { current: fromNow ? { ...options.camera } : first.newCamera };
 	const storyFocusRef = { current: first.focusLayerIndex };
 	const lastShakeRef = { current: first.newShake };
@@ -221,7 +230,9 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 				? { ...base, currentLayerIndex: cycle[Math.floor(seconds * base.animationFramerate) % cycle.length], isAnimationPlaying: false, isOnionSkinEnabled: false }
 				: base;
 			// The wiggle ticks at 4 Hz in the live view (as animationExportRender does for GIF frames).
-			wiggleFrameRef.current = Math.floor(seconds * 4);
+			// In a loop its steps are fitted to a whole number, so that the last one is as long as the others.
+			wiggleFrameRef.current = o.tour ? Math.floor(i * Math.max(1, Math.round(total / o.fps * 4)) / total) : Math.floor(seconds * 4);
+			moveParticles?.(i);
 			const transformHandlesRef: { current: GizmoHandles | null } = { current: null };
 			const rc: RenderContext = {
 				state: frameState,
@@ -275,10 +286,16 @@ export async function renderCinemaVideo(options: AnimationExportRenderOptions & 
 			} finally {
 				Date.now = realNow;
 			}
+			if (o.tour) {
+				const next = poseAt(i + 1);
+				cameraRef.current = next.newCamera;
+				storyFocusRef.current = next.focusLayerIndex;
+				lastShakeRef.current = next.newShake;
+			}
 			// Pixel art: 1:1, cut to the even sides (scaling it would undo the whole factor); otherwise fitted, as before.
 			if (o.scale || o.cells) feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height, 0, 0, o.width, o.height);
 			else feedCtx.drawImage(exportCanvas, 0, 0, o.width, o.height);
-			writer ??= await createMp4Writer(feed, codec, o.fps, rate);
+			writer ??= await createMp4Writer(feed, codec, o.fps, rate, o.tour);
 			await writer.add(i);
 			if (o.onProgress) {
 				const spent = performance.now() - t0;
