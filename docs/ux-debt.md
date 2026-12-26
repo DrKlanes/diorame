@@ -9,7 +9,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Velocidad de las cámaras hasta 3 (26 dic 2026): lo que queda
+## Velocidad de las cámaras hasta 3 (v3.50.0, 26 dic 2026): lo que queda
 
 Informe: `docs/velocidad-camaras.md`.
 
@@ -19,15 +19,25 @@ Informe: `docs/velocidad-camaras.md`.
   dos últimos segundos del viaje en vez de con el primer fotograma.
 - **Prueba que bailó, ajena a esto:** `e2e/layerTap.spec.ts:39` agotó su tiempo una vez con cinco procesos a la vez (199 de 200); repetida sola, pasa.
 
-## Vídeo de Narrativa en bucle, «Recorrido» (26 dic 2026): lo que queda
+## Vídeo de Narrativa en bucle, «Recorrido» (v3.50.0, 26 dic 2026): lo que queda
 
 Informe: `docs/viaje-narrativa.md`.
 
 - **Los vídeos de 5, 15 y 30 s empiezan borrosos** [VERIFICADO, Chrome de escritorio, Estándar y Redes; ya pasaba]: el codificador tarda
   ~15 fotogramas en dar la textura del papel. En «Recorrido» ya no; llevarlo a todos es pasar `warm` siempre en `cinemaVideo.ts`. No se ha
-  hecho porque esos vídeos no debían cambiar.
+  hecho porque esos vídeos no debían cambiar: queda como propuesta.
 - **Grunge y la reimpresión de Super Riso no cierran en el bucle:** su último paso puede durar menos. Son saltos al azar.
 - **Sin probar en el iPad** [POR CONFIRMAR]: el arranque del codificador de Safari y la memoria con más de 200 MB (el menú avisa).
+
+## Exportar un marco de Cine y Wiggle en SVG (v3.49.0, 26 dic 2026): lo que queda
+
+Informe: `docs/pulido-cine.md`.
+
+- **iPad, sin probar** [POR CONFIRMAR]: PNG grandes con Pixel art y Formato (llevan un lienzo más en memoria), e importar un SVG pesado, que ahora se lee pieza a pieza.
+- **El punto de la «i» acierta el 82 % de las veces** (27 tipografías). Si falla, tiembla por su cuenta o, en un «ij» en cursiva, con la letra vecina.
+- **El vídeo se comparó con la pantalla solo en su primer fotograma,** y el grano, que es azar, no se comparó punto a punto.
+
+---
 
 ## Suavizado del Pincel y costura de Blob (v3.46.0, 25 dic 2026): lo que queda
 
@@ -422,7 +432,7 @@ de un archivo sin miniatura embebida (anterior a v3.21.0), renderizada en el hil
 - **La distorsión de lente curva la imagen desde v3.30.1** (malla de triángulos). Queda: medir el coste en iPad con varias imágenes [POR CONFIRMAR] (~10 ms por fotograma por imagen en Chrome sin GPU, que es el caso pesimista). La cuadrícula que se veía con la cámara lejana (imagen reducida ×10) se arregló en v3.30.2, y la de las juntas sobre píxeles semitransparentes (fondo oscuro + Glow, transparencia gradual) en v3.30.11: cada píxel lo pinta un solo triángulo.
 - **El SVG deja fuera las imágenes** (con aviso). Incrustarlas como `<image>` es posible, pero rompe la promesa de vector y Pintar dentro sobre ellas no tiene geometría que recortar.
 - **La caja del gizmo es el rectángulo entero hasta que la imagen se decodifica** (al importar y al abrir); después se ajusta a los píxeles opacos en el siguiente cálculo.
-- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); v3.39.0: ~711 KB; v3.40.0: ~710 KB; rama `viaje-narrativa` (26 dic 2026): ~746 KB, ya sin la barra de Cine: quedan ~4 KB, y juntar varias ramas puede pasarlo; qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
+- **Margen del archivo principal:** v3.36.2: ~693 KB, con ~57 de margen hasta su tope, que baja de 1 MB a 750 KB (guardia del build). Lo que no hace falta para empezar a dibujar va en su propio archivo (`utils/lazyPiece.ts`); v3.39.0: ~711 KB; v3.40.0: ~710 KB; v3.50.0: ~746 KB, ya sin la barra de Cine: quedan ~4 KB, y juntar varias ramas puede pasarlo; qué salió, qué queda dentro y cómo deshacer una pieza, en `docs/arranque-ligero.md`.
 - **Importar una imagen o un PSD en un navegador sin copia sin conexión, después de publicar una versión nueva** (visto en v3.36.2, ya pasaba): `utils/importPictures.ts` pide `utils/imageImport` sin contar qué hacer si no llega, y no sale aviso (con un PSD, la espera del lienzo se queda puesta). Con la copia sin conexión no ocurre. Arreglo: importarlo de forma estática; desde la v3.39.0 `importPictures.ts` ya va en una pieza (`importLazy.ts`).
 - **Quitar fondo y recortar** (panel desde v3.30.2): tolerancia, huecos interiores, migas y recorte. Queda: «Huecos interiores» no distingue el papel de un pendiente del blanco de un ojo (los dos son del color del fondo); la goma sigue siendo la herramienta fina. Tras recargar el dibujo, el panel trabaja sobre la imagen ya recortada (el original no se guarda en el `.dior`, para no duplicar su peso). Sin construir: «tinta sobre papel» (alfa por luminancia frente al papel, para escaneos con sombras). Los bordes de inicio resuelven lo que toca el marco (una camiseta cortada por abajo), no una zona del color del fondo que toque un borde por el que sí entra el fondo: para eso, la goma o una variante «tocar para proteger» (sin construir). La vista previa enseña el corte de la imagen entera al soltar los ajustes (~0,4 s en PC con 2048 px; en iPad sin medir).
 - **Sin probar en iPad** [POR CONFIRMAR]: memoria con 10 imágenes de 2048 px (~160 MB decodificadas desde que el tope pasó a 10 en v3.30.9) y coste de la malla con la lente (crece con el número de imágenes: con 10, ~70 % más que con 6).
@@ -1315,7 +1325,7 @@ Cerrada en v3.29.10: en los presets 3D el lienzo es una ventanilla con la propor
 - ~~Pixel art en el vídeo, ganancia y muestreo en GPU sin medir (v3.30.11)~~ **Cerrado en v3.31.0: medido y retirado.** El búfer en GPU hacía la 2.ª exportación 4–6 veces más lenta y movía el 0,04–0,9 % de los píxeles respecto a la vista. No volver a darle un contexto de GPU a un lienzo que se lee con `getImageData` en cada fotograma.
 - ~~El RAF vivo de CINE sigue renderizando mientras se exporta~~ **Cerrado en v3.31.0** (GO de Moisés): `idleGuard` no pinta mientras el progreso es de vídeo.
 - **«Redes» (v3.31.73), sin medir [POR CONFIRMAR]:** el caudal real en el codificador del iPad y subir el archivo a Instagram desde la app del móvil.
-- **Pixel art en «Plana» con zoom y Formato:** Estándar y Máxima anuncian en el menú el tamaño del marco sin contar el zoom, y el archivo sale con el que ve la cámara (visto en el código al hacer «Redes», que sí lo cuenta).
+- ~~**Pixel art en «Plana» con zoom y Formato:** el menú anunciaba el tamaño del marco sin contar el zoom.~~ Cerrada en la v3.49.0: el menú y el archivo cuentan las celdas de la pantalla.
 - **Un vídeo cancelado deja vivo el motor de exportación de Super Riso** hasta la siguiente exportación (se crea en el índice 0 y se destruye tras el último fotograma del contrato `exportFrame`).
 - **Las partículas avanzan por render, no por tiempo:** a 30 fps van a la mitad de velocidad que en vivo a 60.
 - ~~La landing recomienda grabar la pantalla~~ **Cerrado** (comprobado el 21 dic 2026): la FAQ recomienda ya la exportación de Cine, en es y en.

@@ -1,6 +1,6 @@
 # Vídeo de Narrativa en bucle: «Recorrido»
 
-Encargo de Moisés, 25 dic 2026. Rama `viaje-narrativa`, salida de `pulido-cine` (0e552e42). Sin versión.
+Encargo de Moisés, 25 dic 2026. Rama `viaje-narrativa`, salida de `pulido-cine` (0e552e42). Publicado en la v3.50.0.
 
 ## 1. Qué hace
 
@@ -94,3 +94,14 @@ La app no pasa de 10 capas, así que 20 no puede darse hoy; pero 10 a velocidad 
 
 - iPad: que el calentamiento del codificador haga lo mismo en Safari, y un viaje de más de 200 MB.
 - El ojo de Moisés: la unión en bucle, el giro con dos capas, y las partículas en círculo.
+
+## 9. Lectura antes de publicar (26 dic 2026)
+
+Una lectura del código, sin repetir medidas. Nada que corregir.
+
+- **Los vídeos de 5, 15 y 30 s y el timelapse** siguen el camino de antes: sin `tour`, ni la cámara, ni los efectos, ni el codificador reciben nada nuevo.
+- **Memoria:** los dos segundos de calentamiento no se guardan (`NullTarget`); al MP4 solo llegan los paquetes del vídeo.
+- **Cierre del codificador:** al acabar, al cancelar y si algo falla se cierran las dos salidas. Cancelar durante el calentamiento espera a que termine.
+- **Partículas:** el bucle las mueve a su manera sobre una copia; las de la pantalla no se tocan.
+- **`useSceneIndex.ts`:** las paradas se recalculan además al ocultar o mostrar una capa, solo en Cine. Con todas ocultas, la cámara se queda quieta, como ya pasaba con todas fijadas.
+- **Hasta velocidad 1** las fórmulas de las cámaras dan los mismos números.

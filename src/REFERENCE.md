@@ -2110,7 +2110,30 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.48.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.50.0)
+
+### 3.50.0 · El viaje entero de Narrativa en un vídeo que hace bucle, y cámaras hasta velocidad 3 (26 dic 2026)
+
+Encargo de Moisés. Informes, medidas y lo que queda por probar: `docs/viaje-narrativa.md` y `docs/velocidad-camaras.md`.
+
+- **feat(cine): «Recorrido», la duración de fábrica del vídeo con Narrativa.** Va de la primera capa a la primera, sin la espera del principio, y enlaza en bucle: 6,67 s por capa a velocidad 1. La cámara, la respiración, la cámara en mano, el Barrido del DoF, Wiggle y las partículas cierran en ese tiempo; Grunge y la reimpresión de Super Riso, no. El codificador se calienta antes del primer fotograma, para que el papel no salga borroso en cada vuelta. Si el archivo puede pesar mucho, el menú avisa.
+- **feat(cine): la velocidad de las cámaras llega a 3.** El 1 sigue de fábrica, en el centro del deslizador y con una marca. Hasta 1, la misma imagen que antes. Sin topes por cámara.
+- **fix(cine): Narrativa se salta las capas ocultas,** en pantalla y en el vídeo. Un dibujo guardado con capas ocultas hace un viaje más corto. Núcleo, con el GO de Moisés: una dependencia más en `useSceneIndex.ts`.
+- **La barra de Cine va en su propio archivo** (`lazyPanel`): el principal se queda en ~746 KB, a unos 4 de su tope.
+- **Los vídeos de 5, 15 y 30 s, el timelapse, Dibujar y el formato del `.dior` no cambian.**
+- **Tests:** `cinemaTour.test.ts`, `cameraSpeed.test.ts`, `e2e/cinemaTour.spec.ts` y `e2e/cameraSpeed.spec.ts`, nuevos; `dofSweep.test.ts`, el mínimo del Barrido.
+- REFERENCE.md §10 y Apéndice C sync: updated.
+
+### 3.49.0 · Lo que sale de Cine es lo que se ve, y cada letra de un SVG tiembla por su cuenta (26 dic 2026)
+
+Encargo de Moisés. Informe, causas, medidas y lo que queda por probar: `docs/pulido-cine.md`.
+
+- **fix(cine): Pixel art con Formato en «Plana» sale con las celdas de la pantalla,** en PNG, «Redes» y vídeo, a cualquier zoom. Antes el marco se volvía a dibujar a zoom 1 y las celdas salían más gruesas o más finas. En «Redes» y vídeo, el tamaño del archivo cede unos píxeles para que todas las celdas sean enteras; un PNG de tamaño fijo conserva el suyo.
+- **fix(cine): Wiggle, Resplandor, DoF y grano de un marco en «Plana» salen con la fuerza que se ve.** También la textura de la tinta: un marco sin efectos cambia un poco si la vista no está a zoom 1.
+- **fix(svg): con Wiggle, cada pieza separada de un SVG importado tiembla por su cuenta.** Los huecos, el contorno, lo que se toca y el punto de la «i» van con su letra. Lo ya importado en un dibujo no cambia.
+- **Dibujar, la vista en vivo y el `.dior` no cambian.**
+- **Tests:** `svgWiggle.test.ts` y `e2e/pixelFrame.spec.ts`, nuevos; `shapeLayers.test.ts`, una línea.
+- REFERENCE.md §10 y Apéndice C sync: updated.
 
 ### 3.48.0 · El autoguardado, sin parones (25 dic 2026)
 

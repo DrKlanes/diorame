@@ -1,6 +1,6 @@
 # Velocidad de las cámaras de Cine, hasta 3
 
-Encargo de Moisés, 26 dic 2026. Rama `viaje-narrativa`. Sin versión.
+Encargo de Moisés, 26 dic 2026. Rama `viaje-narrativa`. Publicado en la v3.50.0.
 
 ## 1. Qué hace
 
