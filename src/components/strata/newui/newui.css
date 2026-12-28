@@ -25,15 +25,14 @@
 /* Options */
 .nu-options { position: absolute; left: 0; bottom: 0; width: 0; height: 0; z-index: 3; transition: opacity .16s; }
 .nu-option { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; transition: color .14s; will-change: transform; cursor: pointer; }
-/* The body of the button is a little smaller than what it takes: more than six in the arc would touch otherwise. */
-.nu-body { position: absolute; inset: 0; border-radius: 50%; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
-.nu-options[data-many] .nu-body { inset: 1.9px; }
+/* What is seen of the button is a little smaller than what it takes. Its size goes with SEEN in ring.ts, that keeps the gap. */
+.nu-body { position: absolute; inset: 1.9px; border-radius: 50%; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
 .nu-body::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--nu-ink); opacity: 0; transform: scale(.72); transition: transform .2s var(--nu-quick), opacity .12s; }
-.nu-option::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; }
+.nu-option::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; }
 .nu-option[aria-pressed=true] { color: var(--nu-body); }
 .nu-option[aria-pressed=true] > .nu-body::before { opacity: 1; transform: none; }
 .nu-option > .nu-icon { position: relative; transition: transform .14s var(--nu-quick); animation: nu-born .2s var(--nu-quick) .07s backwards; }
-.nu-option:active > .nu-icon { transform: scale(.88); }
+.nu-option.nu-pressed > .nu-icon { transform: scale(.88); }
 .nu-option:disabled > .nu-icon { opacity: .3; }
 .nu-option:focus-visible > .nu-body { box-shadow: 0 0 0 1.5px var(--nu-body), 0 0 0 4px var(--nu-ink); }
 @keyframes nu-born { from { opacity: 0; transform: scale(.86); } }
@@ -61,10 +60,14 @@
 .nu-palette:has(.nu-keys:focus-visible) [data-loaded] > .nu-reach { stroke: var(--nu-body); stroke-width: 2; }
 
 /* The dial of the gradient */
-.nu-dial { position: fixed; right: 16px; bottom: 16px; z-index: 51; display: block; overflow: visible; pointer-events: none; opacity: 0; transform: scale(.86); transform-origin: 86% 86%; transition: transform .2s var(--nu-quick), opacity .12s; }
+.nu-dial { position: fixed; z-index: 51; pointer-events: none; opacity: 0; transform: scale(.86); transform-origin: 100% 100%; transition: transform .2s var(--nu-quick), opacity .12s; }
 .nu-dial.nu-on { opacity: 1; transform: none; }
 .nu-dial-body { fill: var(--nu-ink); stroke: var(--nu-body); stroke-width: 2; }
+.nu-dial svg { display: block; overflow: visible; }
 .nu-dial-marks { fill: var(--nu-body); }
+.nu-dial i { position: absolute; left: 50%; top: 50%; border-radius: 50%; will-change: transform; }
+.nu-dial-mark { width: 7px; height: 7px; margin: -3.5px; background: var(--nu-body); }
+.nu-dial-ball { width: 13px; height: 13px; margin: -6.5px; background: #fff; box-shadow: 0 0 0 1px rgb(27 27 26 / .6); }
 
 /* The name of things, and the size of the brush */
 .nu-tip { position: fixed; left: 0; top: 0; z-index: 1100; height: 27px; padding: 0 12px; display: flex; align-items: center; border-radius: 14px; background: var(--nu-ink); color: var(--nu-body); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; box-shadow: 0 0 0 1px var(--nu-body); }

@@ -55,6 +55,7 @@ const SKIPPED_FILES: readonly { path: RegExp; reason: string }[] = [
 	{ path: /^analytics\//, reason: 'event names and error reports sent to GoatCounter, never shown' },
 	{ path: /^preview\//, reason: 'design-system page, only in dev (App.tsx: import.meta.env.DEV && ?preview=true)' },
 	{ path: /^components\/strata\/viewport\/PerfHud\.tsx$/, reason: 'developer HUD, only with ?perf=1' },
+	{ path: /^components\/strata\/newui\/ContactHud\.tsx$/, reason: 'developer HUD, only with ?perf=1' },
 	{ path: /^components\/strata\/canvas\/superRiso\/(perfOverlay|measure)\.ts$/, reason: 'developer instrument, only with ?srdebug=1' },
 	{ path: /^components\/strata\/viewer\/TiltSpike\.tsx$/, reason: 'phone viewer spike, a measuring page only with ?tilt=1' },
 	{ path: /^(components\/strata\/send\/ConnectionTest\.tsx|utils\/sendLink\.ts)$/, reason: 'connection test of «Enviar al móvil», a measuring page only with ?conexion=1, and the report it writes' },

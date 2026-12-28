@@ -1140,11 +1140,11 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `newInterfaceLazy.tsx` | ~25 | (v3.56.0) `useNewInterface()` → `{ New, today }`: the new interface of DRAW in a file of its own, asked for only with its switch on; today's stands in if it fails or takes more than `PATIENCE_MS`. |
 | `newui/NewInterface.tsx` | ~50 | (v3.56.0) The root of the new interface: palette, tools, tip, and what makes everything step aside; `ready()` waits for its picture and its font. |
 | `newui/zones.ts` | ~100 | (v3.56.0) What is open and when everything steps aside: `data-nu-away` and `data-nu-deaf` on the document while a stroke is drawn (`BACK_MS`, `DEAF_MS`, `CLOSE_MS`). Outside React. |
-| `newui/press.ts` | ~185 | (v3.56.0) A press by pen, finger or mouse: chosen on lifting. The palm's limits (`FINGER`) and the pen's (`PEN_SLIP`) are here. |
+| `newui/press.ts` | ~195 | (v3.56.1: cancels its `touchstart`, as the canvas does) (v3.56.0) A press by pen, finger or mouse: chosen on lifting. The palm's limits (`FINGER`) and the pen's (`PEN_SLIP`) are here. |
 | `newui/springs.ts` | ~50 | (v3.56.0) Critically damped springs written straight to the DOM; no frame asked for at rest. |
-| `newui/Palette.tsx` | ~190 | (v3.56.0) The corner palette: 24 colours, the loaded one, flat / gradient / fade, apply to every layer and the other palette. With `fan.ts` (~95, where each colour goes, by its index), `Swatches.tsx` (~30), `Dial.tsx` (~30) and `GradientPull.tsx` (~55, angle and intensity by pulling or by keyboard). |
-| `newui/Tools.tsx` | ~180 | (v3.56.0) The five tools and the ring of options of the one in hand. With `toolbox.ts` (~45, their names, keys and places in the picture `assets/new-tools.webp`), `ring.ts` (~60, the arc), `useOptions.tsx` (~80, which options each tool has, as today's panels), `useSizeOption.tsx` (~75, the layer's thickness, mixed layers included) and `ink.tsx` (~50, the tip in the colour of the layer). |
-| `newui/tip.ts` | ~65 | (v3.56.0) One label for all of it: name and shortcut. `trace.ts` (~20) and `ContactHud.tsx` (~15): what each touch measured, only with `?perf=1`. `glyphs.tsx` (~45): its icons. `newui.css` (~85): its look, light and dark. |
+| `newui/Palette.tsx` | ~190 | (v3.56.1: the 24 dots measure the same) (v3.56.0) The corner palette: 24 colours, the loaded one, flat / gradient / fade, apply to every layer and the other palette. With `fan.ts` (~95, where each colour goes, by its index), `Swatches.tsx` (~30), `Dial.tsx` (~45), `GradientPull.tsx` (~60, angle and intensity by pulling or by keyboard) and `reach.ts` (~30, how the hand gets to the whole dial from beside the corner). |
+| `newui/Tools.tsx` | ~180 | (v3.56.0) The five tools and the ring of options of the one in hand. With `toolbox.ts` (~45, their names, keys and places in the picture `assets/new-tools.webp`), `ring.ts` (~70, the arc: the gap between buttons gives it), `useOptions.tsx` (~80, which options each tool has, as today's panels), `useSizeOption.tsx` (~75, the layer's thickness, mixed layers included) and `ink.tsx` (~50, the tip in the colour of the layer). |
+| `newui/tip.ts` | ~65 | (v3.56.0) One label for all of it: name and shortcut. `trace.ts` (~20), `ContactHud.tsx` (~25) and `arrivals.ts` (~55): what each touch measured and whether the last stroke reached the canvas, only with `?perf=1`. `glyphs.tsx` (~45): its icons. `newui.css` (~85): its look, light and dark. |
 | `lazyPanel.tsx` | ~20 | (v3.36.2) `lazyPanel(() => import(…))`: a panel in a file of its own, as a `lazyPiece`. Loaded, it renders in the same pass as any component (`React.lazy` always leaves an empty frame the first time); `needed={false}` keeps it mounted without asking for it. Use it instead of `React.lazy` in the editor |
 | `modals/ImageAdjustPanel.tsx` | ~130 | (v3.30.2) «Quitar fondo y recortar»: preview on a checkerboard, of a ≤ 420 px copy one frame after each change and of the full picture's cut once the settings rest 250 ms (a thin outline can close at the small size a gap the full picture leaves open); tolerance, edges the clearing starts from, enclosed gaps, clean specks, trim to the drawing; «Aplicar» = `finishCut` + `REPLACE_IMAGE` with the new corners, one undo step |
 | `modals/PrivacyNotice.tsx` | ~40 | (v3.26.108) Collapsible privacy notice (`modal.privacy.*`): anonymous measurement with GoatCounter, no cookies. In `WelcomeAbout` and `MobileBlockScreenV2`; v3.28.9: `defaultExpanded` opens it from the start (the welcome's «Privacidad» link) |
@@ -2172,7 +2172,21 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.56.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.56.1)
+
+### 3.56.1 · La interfaz nueva de Dibujar, tras verla en el iPad (28 dic 2026)
+
+Cinco arreglos de lo que solo sale con el interruptor de la v3.56.0. Apagado, la app es la de siempre.
+
+- **fix(interfaz): el primer trazo después de tocar un botón.** En el iPad se perdía a veces, si se dibujaba enseguida. En el PC no se reproduce (52 de 52 trazos llegan, con esperas de 0 a 900 ms), así que la causa queda **[POR CONFIRMAR]**: lo que encaja es que Safari retenga el contacto que sigue a un toque que nadie canceló. Se protegen los dos casos: los botones nuevos cancelan su `touchstart`, como ya hacía el lienzo, y sueltan la captura al levantar (`newui/press.ts`); y recoger las opciones espera a después del contacto que puede ser un trazo (`newui/zones.ts`). El `touchstart` del lienzo no cambia. Como Safari deja entonces de marcar `:active`, el botón apretado lleva la clase `nu-pressed`.
+- **Con `?perf=1`, una línea por trazo** (`newui/arrivals.ts`): si llegó al lienzo, lo cortó el navegador, no empezó o cayó en un botón; cuántos ms pasaron desde el último botón y cuántos lo retuvo el navegador.
+- **fix(interfaz): los rastros en el disco del degradado.** La bola y la marca del ángulo son elementos propios, con su capa, y se mueven con `transform`; el dibujo del disco se queda quieto. La bola sigue a la mano sin escalones.
+- **fix(interfaz): se alcanza todo el disco.** Sale más arriba y separado de la esquina. La bola avanza según lo que avanza el lápiz, y más hacia un borde cercano: lo justo para estar en el filo cuando el lápiz llega a 10 px del borde (`newui/reach.ts`). Las 24 direcciones al 100 % sin salir de la pantalla, y sin salto al empezar.
+- **fix(interfaz): el mismo hueco entre opciones,** 6 px entre bordes visibles, con cualquier herramienta y número, abiertas y recogidas. El hueco da el ángulo del arco y, si no caben de lado a lado, crece el radio (`newui/ring.ts`). Los botones miden lo mismo en todas.
+- **fix(interfaz): las 24 muestras de la paleta miden lo mismo:** 22 px abierta y 14,4 recogida (las de dentro medían menos). El reparto pasa de 7, 8 y 9 a 6, 8 y 10, con el hueco parejo; cambian de anillo dos colores en cada paleta. La elegida destaca igual en los tres.
+- **No cambia:** el lienzo, el formato del archivo ni Cine.
+- **Tests:** `tests/newInterface.test.ts`, nuevo (alcance, huecos y muestras); `e2e/newInterface.spec.ts`, un trazo justo después de una opción; `i18nParity.test.ts` salta `ContactHud.tsx`, como ya `PerfHud.tsx`: solo sale con `?perf=1`.
+- REFERENCE.md §10 y Apéndice C sync: updated (nuevos `newui/arrivals.ts`, `newui/reach.ts` y `tests/newInterface.test.ts`; filas de `newui/`).
 
 ### 3.56.0 · Interfaz nueva de Dibujar, a prueba y apagada (28 dic 2026)
 

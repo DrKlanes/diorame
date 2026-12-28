@@ -34,8 +34,9 @@ function makePalette(svg: () => SVGSVGElement | null, onZone: () => void) {
 		for (const d of fan.dots) {
 			const [reach, ring, dot] = swatches[d.place].children as unknown as SVGCircleElement[], near = d.near.x * (1 - d.chosen.x) * e;
 			for (const circle of [reach, ring, dot]) { circle.setAttribute('cx', d.x.toFixed(2)); circle.setAttribute('cy', d.y.toFixed(2)); }
-			reach.setAttribute('r', (d.half + 2.5).toFixed(2));
-			dot.setAttribute('r', d.r.toFixed(2));
+			reach.setAttribute('r', (d.half + .5).toFixed(2));
+			// The light ones have an edge, half of it outside: it is not to make them larger.
+			dot.setAttribute('r', (d.r - (dot.classList.contains('nu-faint') ? .5 : 0)).toFixed(2));
 			ring.setAttribute('r', (d.r + mix(2.3, 3.2, e) * d.chosen.x + 2 * near).toFixed(2));
 			ring.setAttribute('stroke-width', (mix(1.4, 1.9, e) * d.chosen.x + 1.3 * near).toFixed(2));
 			ring.style.opacity = d.chosen.x > .01 ? '1' : near > .01 ? '.7' : '0';
@@ -179,7 +180,8 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 						<circle className="nu-reach" r={27} />
 						<circle r={23} fill="url(#nu-chequer)" />
 						<circle className="nu-edge" r={23} fill={ink.finish === 'flat' ? ink.color : 'url(#nu-ink)'} />
-						{ink.finish !== 'flat' && <circle {...loadedDot} r={3.2} fill="#fff" stroke="#1b1b1a" strokeOpacity={.6} />}
+						{/* Not while it is being pulled: it is under the hand, and the dial shows it. */}
+						{ink.finish !== 'flat' && !pulling && <circle {...loadedDot} r={3.2} fill="#fff" stroke="#1b1b1a" strokeOpacity={.6} />}
 					</g>
 				</svg>
 				{ink.finish !== 'flat' && <GradientKeys ink={ink} />}

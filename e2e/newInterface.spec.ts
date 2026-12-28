@@ -34,6 +34,29 @@ test('with the new interface on: choose, draw and undo; a palm on the palette ch
 	expect(saved.shapes[0]).toMatchObject({ color: '#e73d3d' });
 });
 
+test('with the new interface on: a stroke right after an option is drawn, also with the finger', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+	await app.startDrawing();
+	await app.canvasInReach();
+	await app.button('Pincel').click();
+	const option = page.getByRole('button', { name: 'Suavizado' }).first();
+	const before = await option.getAttribute('aria-pressed');
+	const box = (await option.boundingBox())!;
+	const cdp = await page.context().newCDPSession(page);
+	const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+		cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 15, radiusY: 15 }] });
+	// The browser must not be left with a tap of its own to wait for.
+	await page.evaluate(() => window.addEventListener('touchstart', e => { document.title = String(e.defaultPrevented); }, { once: true }));
+	await send('touchStart', box.x + box.width / 2, box.y + box.height / 2);
+	await send('touchEnd');
+	await send('touchStart', 400, 250);
+	for (let i = 1; i <= 12; i++) await send('touchMove', 400 + i * 25, 250 + i * 5);
+	await send('touchEnd');
+	await expect(page).toHaveTitle('true');
+	expect(await option.getAttribute('aria-pressed')).not.toBe(before);
+	expect((await app.save('primer trazo')).shapes).toHaveLength(1);
+});
+
 test('with it off, today\'s palette and toolbar, and nothing of the new one is downloaded', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (/NewInterface|parkinsans|new-tools/.test(r.url())) asked.push(r.url()); });

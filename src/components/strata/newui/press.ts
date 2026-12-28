@@ -39,6 +39,8 @@ export type Control = { open?: () => void; tap?: () => void; drag?: Drag };
 type Press = {
 	id: number; el: Element; control: Control; finger: boolean; pen: boolean;
 	x: number; y: number; nowX: number; nowY: number; at: number; size: number; far: number;
+	/** The button that shows it is pressed. */
+	shown: Element | null;
 	dragging: boolean; frame: number; rest: number;
 };
 
@@ -60,6 +62,7 @@ function drop() {
 	const p = live;
 	live = null;
 	clearTimeout(p.rest);
+	p.shown?.classList.remove('nu-pressed');
 	cancelAnimationFrame(p.frame);
 	if (p.dragging) p.control.drag!.end();
 	if (p.finger) report(p, false);
@@ -106,10 +109,11 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		const finger = e.pointerType === 'touch';
 		const p: Press = {
 			id: e.pointerId, el, control, finger, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY,
-			at: performance.now(), size: sizeOf(e), far: 0, dragging: false, frame: 0, rest: 0,
+			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option]'), dragging: false, frame: 0, rest: 0,
 		};
 		if (finger && fingerRefused(e)) { report(p, false); return; }
 		live = p;
+		p.shown?.classList.add('nu-pressed');
 		try { el.setPointerCapture(e.pointerId); } catch (_) { /* it has already left */ }
 		if (!control.open) return;
 		if (finger) p.rest = window.setTimeout(control.open, FINGER.restMs);
@@ -146,6 +150,9 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		if (p.dragging) { cancelAnimationFrame(p.frame); slide(); }
 		live = null;
 		clearTimeout(p.rest);
+		p.shown?.classList.remove('nu-pressed');
+		// The next contact belongs to whatever it lands on, from this moment.
+		try { el.releasePointerCapture(p.id); } catch (_) { /* already released */ }
 		if (p.dragging) { p.control.drag!.end(); if (p.finger) report(p, true); return; }
 		if (p.finger) {
 			p.size = Math.max(p.size, sizeOf(e));
@@ -175,10 +182,16 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 	// An immediate action must not keep the focus, or Space and Enter stop being shortcuts (DiActionButton).
 	const keepFocus = (e: Event) => e.preventDefault();
 
+	// As the canvas does with its own (StrataCanvas.tsx): Safari then has no tap of its own to wait for, neither its mouse events
+	// nor a second tap, and does not hold back the contact that follows: the first stroke after a button was being lost.
+	const keepTouch = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); };
+
 	const heard: [string, (e: Event) => void][] = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', gone], ['lostpointercapture', gone], ['click', click], ['keydown', key], ['mousedown', keepFocus]];
 	for (const [type, hear] of heard) el.addEventListener(type, hear);
+	(el as HTMLElement).addEventListener('touchstart', keepTouch, { passive: false });
 	return () => {
 		for (const [type, hear] of heard) el.removeEventListener(type, hear);
+		(el as HTMLElement).removeEventListener('touchstart', keepTouch);
 		if (live?.el === el) drop();
 	};
 }

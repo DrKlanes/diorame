@@ -39,5 +39,5 @@ export function outBy(i: number, chosen: boolean, { open, away, locked, pointed 
 /** Whether a point is near enough to the tools, or to the options around the chosen one. `x` from the middle of the row. */
 export function nearTools(x: number, fromBottom: number, chosen: number, open: boolean): boolean {
 	const options = Math.hypot(x - toolX(chosen), fromBottom - (TOOLS[chosen].head * SCALE + RISE - 28));
-	return (Math.abs(x) < HALF + (open ? 26 : 12) && fromBottom < (open ? 122 : 92)) || options < (open ? 124 : 90);
+	return (Math.abs(x) < HALF + (open ? 26 : 12) && fromBottom < (open ? 122 : 92)) || options < (open ? 140 : 100);
 }

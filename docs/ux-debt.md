@@ -9,9 +9,11 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Interfaz nueva de Dibujar, a prueba (v3.56.0, 28 dic 2026): lo que queda
+## Interfaz nueva de Dibujar, a prueba (v3.56.0 y v3.56.1, 28 dic 2026): lo que queda
 
-- **Nada visto en un iPad** [POR CONFIRMAR]: los límites del dedo salen de contactos simulados en Chromium. Con `?perf=1` sale lo que mide cada toque; se ajustan en `newui/press.ts`.
+- **Visto en el iPad (v3.56.0):** la palma no interfiere y las esquinas van bien.
+- **El primer trazo después de un botón** [POR CONFIRMAR en el iPad]: protegido en la v3.56.1 sin haberlo reproducido en el PC. Si vuelve a perderse, la primera línea de `?perf=1` dice si llegó al lienzo, si lo cortó Safari o si cayó en un botón. Los botones de siempre (capas, deshacer…) no cancelan su `touchstart`, porque actúan con el clic; la línea también los mide.
+- **Los rastros del disco** [POR CONFIRMAR en el iPad]: en el PC no salían.
 - **«Copiar» y «Pegar» de Mover actúan al levantar** [POR CONFIRMAR en Safari], que solo deja usar el portapapeles dentro de un toque.
 - **Un toque durante un trazo de lápiz se lleva el trazo** (ya pasaba; igual con las dos interfaces): si el navegador entrega el contacto de la palma con el lápiz trazando, el trazo entero se pierde. Reproducido en Chromium. Está en el lienzo (`pointerDownHandler.ts`): pide GO. En iPadOS, por confirmar si ocurre.
 

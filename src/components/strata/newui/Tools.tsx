@@ -156,7 +156,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 					</span>
 				</button>
 			))}
-			<div className="nu-options" data-many={inArc > 6 || undefined}>
+			<div className="nu-options">
 				{options.map(o => {
 					const common = { className: 'nu-option', 'data-option': o.id, 'data-beside': o.beside, 'aria-label': o.name };
 					if (!o.slider) return <button key={tool + o.id} type="button" {...common} aria-pressed={o.on} disabled={o.off || locked}><i className="nu-body" />{o.icon}</button>;
