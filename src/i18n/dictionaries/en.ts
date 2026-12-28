@@ -647,6 +647,10 @@ export const en: Dictionary = {
 	'palette.segment.fade': 'Fade',
 	'palette.applyToAll.label': 'Apply to all',
 	'palette.applyToAll.tooltip': 'Apply to all layers',
+	'palette.other': 'Other palette',
+	'palette.direction': 'Direction and intensity',
+	'palette.angle': 'Angle',
+	'palette.intensity': 'Intensity',
 
 	// Color names (primary palette) — visibles solo en hover
 	'palette.color.black': 'Black',

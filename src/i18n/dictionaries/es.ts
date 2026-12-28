@@ -626,6 +626,10 @@ export const es: Dictionary = {
 	'palette.segment.fade': 'Fade',
 	'palette.applyToAll.label': 'Aplicar a todas',
 	'palette.applyToAll.tooltip': 'Aplicar a todas las capas',
+	'palette.other': 'Otra paleta',
+	'palette.direction': 'Dirección e intensidad',
+	'palette.angle': 'Ángulo',
+	'palette.intensity': 'Intensidad',
 
 	'palette.color.black': 'Negro',
 	'palette.color.charcoal': 'Carbón',

@@ -1,0 +1,78 @@
+// What each tool offers around its head: the same switches and actions as today's toolbar (bottombar/DrawingToolbar.tsx,
+// MoveSceneButtons.tsx, drawing/ToolOptionsPanel.tsx), with the same names.
+import { useMemo, type ReactNode } from 'react';
+import { useCopyLayer } from '../../../hooks/useCopyLayer';
+import { useLayerInk } from '../../../hooks/useLayerInk';
+import { usePasteButton } from '../../../hooks/usePasteLayer';
+import { useTranslation } from '../../../i18n';
+import type { BrushMode } from '../../../types/strataTypes';
+import { hasInkToCopy } from '../../../utils/layerInk';
+import { fitSceneAction } from '../canvas/sceneBox';
+import { useStrata } from '../StrataContext';
+import { Icon, type GlyphName } from './glyphs';
+import type { Drag } from './press';
+import { useSizeOption } from './useSizeOption';
+
+export type Option = {
+	id: string; name: string; tip?: string; shortcut?: string; icon: ReactNode;
+	/** A switch: whether it is on. */
+	on?: boolean;
+	off?: boolean;
+	act?: () => void;
+	/** Its name comes up when it is pressed: it goes round several, and the icon alone does not say which. */
+	saysName?: boolean;
+	/** A quantity: it is pulled, or moved with the arrows. */
+	slider?: { drag: Drag; min: number; max: number; now: number; text: string; nudge: (dir: 1 | -1) => void; settle: () => void };
+	/** Not in the row: outside it, beside the option with this id. */
+	beside?: string;
+};
+
+const MODES: BrushMode[] = ['ink', 'cleanInk', 'tapered', 'uniform'];
+
+export function useOptions(): Option[] {
+	const { state, dispatch, getState } = useStrata();
+	const { t } = useTranslation();
+	const layerHasInk = useLayerInk(), copy = useCopyLayer(), paste = usePasteButton(), size = useSizeOption();
+	const { tool } = state;
+	const canCopy = useMemo(
+		() => tool === 'move' && hasInkToCopy(state),
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- with an eraser on the layer it paints it: only when what would be copied changes
+		[tool, state.shapes, state.currentLayerIndex, state.moveAllLayers, state.moveAllLayers && state.hiddenLayers],
+	);
+
+	const toggle = (id: GlyphName, key: string, on: boolean, type: 'TOGGLE_SYMMETRY' | 'TOGGLE_DRAW_INSIDE' | 'TOGGLE_DRAW_BEHIND' | 'TOGGLE_ORGANIC_MODE' | 'TOGGLE_BLOB_SMOOTHING' | 'TOGGLE_BRUSH_SMOOTHING' | 'TOGGLE_QUICKSHAPE' | 'TOGGLE_QUICKSHAPE_PERFECT', off = false): Option =>
+		({ id, name: t(key), icon: <Icon name={id} />, on, off, act: () => dispatch({ type }) });
+
+	const organic = toggle('organic', 'bottombar.draw.mod.organic', state.isOrganicMode, 'TOGGLE_ORGANIC_MODE');
+	const smooth = toggle('smooth', 'bottombar.draw.mod.smooth', state.blobSmoothing, 'TOGGLE_BLOB_SMOOTHING');
+	const inside = toggle('inside', 'bottombar.draw.mod.drawInside', state.isDrawInside, 'TOGGLE_DRAW_INSIDE', !layerHasInk);
+	const behind = toggle('behind', 'bottombar.draw.mod.drawBehind', state.isDrawBehind, 'TOGGLE_DRAW_BEHIND', !layerHasInk);
+	const symmetry = toggle('symmetry', 'bottombar.draw.mod.symmetry', state.isSymmetryEnabled, 'TOGGLE_SYMMETRY');
+	const shapes = [toggle('shapes', 'bottombar.draw.mod.quickShape', state.quickShapeEnabled, 'TOGGLE_QUICKSHAPE')];
+	if (state.quickShapeEnabled) shapes.push(toggle('perfect', 'bottombar.draw.mod.quickShapePerfect', state.quickShapePerfect, 'TOGGLE_QUICKSHAPE_PERFECT'));
+
+	if (tool === 'blob') return [organic, smooth, inside, behind, symmetry, ...shapes];
+	if (tool === 'eraser') return [organic, smooth, symmetry, ...shapes];
+	if (tool === 'brush') {
+		const mode = state.brushMode ?? 'tapered';
+		const line: Option = {
+			id: 'line', name: t('bottombar.draw.lineMode.title', { label: t(`bottombar.draw.lineMode.${mode}`) }), tip: t(`bottombar.draw.lineMode.${mode}`), icon: <Icon name={mode} />, saysName: true,
+			act: () => dispatch({ type: 'SET_BRUSH_MODE', payload: MODES[(MODES.indexOf(mode) + 1) % MODES.length] }),
+		};
+		return [line, ...size, toggle('smooth', 'bottombar.draw.mod.smooth', state.brushSmoothing[mode], 'TOGGLE_BRUSH_SMOOTHING'), inside, behind, symmetry, ...shapes];
+	}
+	if (tool === 'move') {
+		const fitKey = state.format ? 'bottombar.draw.move.fitToFormat' : 'bottombar.draw.move.fitToScreen';
+		const options: Option[] = [
+			{ id: 'allLayers', name: t('bottombar.draw.move.allLayers'), icon: <Icon name="allLayers" />, on: state.moveAllLayers, act: () => dispatch({ type: 'SET_MOVE_ALL_LAYERS', payload: !state.moveAllLayers }) },
+			{ id: 'copy', name: t('bottombar.draw.move.copy'), shortcut: 'Ctrl+C', icon: <Icon name="copy" />, off: !canCopy, act: copy },
+			{ id: 'paste', name: t('bottombar.draw.move.paste'), shortcut: 'Ctrl+V', icon: <Icon name="paste" />, off: !navigator.clipboard?.read, act: paste },
+		];
+		if (state.moveAllLayers) options.push({
+			id: 'fit', name: t(fitKey), icon: <Icon name={state.format ? 'fitFrame' : 'fitScreen'} />, off: state.shapes.length === 0,
+			act: () => { const action = fitSceneAction(getState()); if (action) dispatch(action); },
+		});
+		return options;
+	}
+	return [];
+}

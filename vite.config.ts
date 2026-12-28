@@ -50,7 +50,7 @@
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/svgRead.worker-*.js', '**/svgOpen-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', 'share-sw.js', 'compartir/**'],  // ag-psd: only for whoever opens a PSD; svgRead and svgOpen, the SVG reader: only for whoever opens an SVG; ConnectionTest: a measuring page with its own libraries, only with ?conexion=1; arTable and three: the table on Android, only once it is asked for
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/svgRead.worker-*.js', '**/svgOpen-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', '**/NewInterface-*.{js,css}', '**/parkinsans-*.woff2', '**/new-tools-*.webp', 'share-sw.js', 'compartir/**'],  // NewInterface, its letter and its drawings: only with ?interfaz=nueva; ag-psd: only for whoever opens a PSD; svgRead and svgOpen, the SVG reader: only for whoever opens an SVG; ConnectionTest: a measuring page with its own libraries, only with ?conexion=1; arTable and three: the table on Android, only once it is asked for
           // «Compartir → Diorame»: the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
@@ -110,6 +110,17 @@
                 cacheableResponse: {
                   statuses: [0, 200],                // 200 normal; 0 por si alguna respuesta opaque
                 },
+              },
+            },
+            {
+              // The new DRAW interface, on trial (src/utils/newInterface.ts): out of the precache, so only who turned it on
+              // downloads it, and from then on it is there offline. Hashed names: a new version is a new URL.
+              urlPattern: /\/assets\/(NewInterface|parkinsans|new-tools)-[\w-]+\.(js|css|woff2|webp)$/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'diorame-new-interface',
+                expiration: { maxEntries: 16, maxAgeSeconds: 60 * 60 * 24 * 60 },
+                cacheableResponse: { statuses: [0, 200] },
               },
             },
             {

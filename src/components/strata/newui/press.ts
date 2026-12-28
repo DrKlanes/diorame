@@ -1,0 +1,184 @@
+// How the new interface is pressed with the Pencil, a finger and the mouse, and how the palm is told from all three.
+//
+// Pencil and mouse: a button answers when they lift, and a shaky hand does not count as a drag (on iPad a Pencil tap does not
+// always end in a «click»). Finger: it opens what it rests on, and chooses only when it lifts, if the contact was small, short
+// and almost still. A finger is not listened to at all while the Pencil is down or has just left.
+// Once the interface has stepped aside for a stroke none of this is reached: newui.css takes its pointers away.
+import { hideTip } from './tip';
+
+/** Knobs, to be calibrated on the iPad: ?perf=1 shows what each contact measured (ContactHud.tsx). */
+export const FINGER = {
+	/** The wider side of the contact, in CSS px. A fingertip reads about 25 to 50, a thumb up to 70; a resting palm, more. */
+	widest: 75,
+	/** From touching to lifting. */
+	longest: 500,
+	/** How far it may slip and still choose. */
+	slip: 10,
+	/** It has to rest this long before it opens anything, still being small: a palm grows in the meantime. */
+	restMs: 70,
+	/** Deaf to fingers for this long after the Pencil lifts. */
+	afterPenMs: 600,
+	/** To start a drag. */
+	dragFrom: 12,
+};
+/** The Pencil's shake, in CSS px: under this it is a tap. */
+export const PEN_SLIP = 14;
+const MOUSE_SLIP = 5;
+
+export type Drag = {
+	begin: () => void;
+	/** From where it was pressed, and where it is. At most once per frame. */
+	move: (dx: number, dy: number, x: number, y: number) => void;
+	end: () => void;
+	/** Pencil and mouse only. */
+	noFinger?: boolean;
+};
+/** What is under a press. `open`: as soon as it is pressed. `tap`: once it has been chosen. */
+export type Control = { open?: () => void; tap?: () => void; drag?: Drag };
+
+type Press = {
+	id: number; el: Element; control: Control; finger: boolean; pen: boolean;
+	x: number; y: number; nowX: number; nowY: number; at: number; size: number; far: number;
+	dragging: boolean; frame: number; rest: number;
+};
+
+export type ContactReport = { size: number; ms: number; slip: number; chosen: boolean };
+let hearReport: ((r: ContactReport) => void) | null = null;
+export const onContact = (hear: typeof hearReport) => { hearReport = hear; };
+
+let live: Press | null = null;
+let penDown = false, penLeftAt = -Infinity, pressedAt = -Infinity;
+const fingers = new Set<number>();
+
+const sizeOf = (e: PointerEvent) => Math.max(e.width || 0, e.height || 0);
+const report = (p: Pick<Press, 'size' | 'at' | 'far'>, chosen: boolean) => hearReport?.({ size: p.size, ms: performance.now() - p.at, slip: p.far, chosen });
+
+export const isPressing = () => live !== null;
+
+function drop() {
+	if (!live) return;
+	const p = live;
+	live = null;
+	clearTimeout(p.rest);
+	cancelAnimationFrame(p.frame);
+	if (p.dragging) p.control.drag!.end();
+	if (p.finger) report(p, false);
+}
+
+/** Every contact on the page, so that a finger knows of the Pencil and of the other fingers. Not one listener per move. */
+export function watchContacts(): () => void {
+	const down = (e: PointerEvent) => {
+		if (e.pointerType === 'pen') { penDown = true; if (live?.finger) drop(); }
+		if (e.pointerType !== 'touch') return;
+		if (e.isPrimary) fingers.clear();   // the first finger of all: whoever was left here lifted without a word
+		fingers.add(e.pointerId);
+		if (fingers.size > 1 && live?.finger) drop();
+	};
+	const up = (e: PointerEvent) => {
+		if (e.pointerType === 'pen') { penDown = false; penLeftAt = performance.now(); }
+		fingers.delete(e.pointerId);
+	};
+	const options = { capture: true, passive: true };
+	window.addEventListener('pointerdown', down, options);
+	window.addEventListener('pointerup', up, options);
+	window.addEventListener('pointercancel', up, options);
+	return () => {
+		window.removeEventListener('pointerdown', down, options);
+		window.removeEventListener('pointerup', up, options);
+		window.removeEventListener('pointercancel', up, options);
+		drop();
+		fingers.clear();
+		penDown = false;
+	};
+}
+
+const fingerRefused = (e: PointerEvent) => penDown || performance.now() - penLeftAt < FINGER.afterPenMs || fingers.size > 1 || sizeOf(e) > FINGER.widest;
+
+/** Listens to the presses of an element. `find`: what there is under this one, or null. */
+export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: number, y: number) => Control | null): () => void {
+	const down = (event: Event) => {
+		const e = event as PointerEvent;
+		pressedAt = performance.now();
+		if (live || e.button > 0) return;
+		hideTip();
+		const control = find(e.target as Element, e.clientX, e.clientY);
+		if (!control) return;
+		const finger = e.pointerType === 'touch';
+		const p: Press = {
+			id: e.pointerId, el, control, finger, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY,
+			at: performance.now(), size: sizeOf(e), far: 0, dragging: false, frame: 0, rest: 0,
+		};
+		if (finger && fingerRefused(e)) { report(p, false); return; }
+		live = p;
+		try { el.setPointerCapture(e.pointerId); } catch (_) { /* it has already left */ }
+		if (!control.open) return;
+		if (finger) p.rest = window.setTimeout(control.open, FINGER.restMs);
+		else control.open();
+	};
+
+	const slide = () => {
+		if (!live) return;
+		live.frame = 0;
+		live.control.drag!.move(live.nowX - live.x, live.nowY - live.y, live.nowX, live.nowY);
+	};
+	const move = (event: Event) => {
+		const e = event as PointerEvent, p = live;
+		if (!p || p.id !== e.pointerId || p.el !== el) return;
+		p.nowX = e.clientX; p.nowY = e.clientY;
+		p.far = Math.max(p.far, Math.hypot(p.nowX - p.x, p.nowY - p.y));
+		if (p.finger) { p.size = Math.max(p.size, sizeOf(e)); if (p.size > FINGER.widest) { drop(); return; } }
+		const { drag } = p.control;
+		if (!drag || (p.finger && drag.noFinger)) return;
+		if (!p.dragging) {
+			if (p.far < (p.finger ? FINGER.dragFrom : p.pen ? PEN_SLIP : MOUSE_SLIP)) return;
+			p.dragging = true;
+			drag.begin();
+		}
+		p.frame ||= requestAnimationFrame(slide);
+	};
+
+	const up = (event: Event) => {
+		const e = event as PointerEvent, p = live;
+		if (!p || p.id !== e.pointerId || p.el !== el) return;
+		pressedAt = performance.now();
+		p.nowX = e.clientX; p.nowY = e.clientY;
+		p.far = Math.max(p.far, Math.hypot(p.nowX - p.x, p.nowY - p.y));
+		if (p.dragging) { cancelAnimationFrame(p.frame); slide(); }
+		live = null;
+		clearTimeout(p.rest);
+		if (p.dragging) { p.control.drag!.end(); if (p.finger) report(p, true); return; }
+		if (p.finger) {
+			p.size = Math.max(p.size, sizeOf(e));
+			const chosen = p.size <= FINGER.widest && pressedAt - p.at <= FINGER.longest && p.far <= FINGER.slip;
+			report(p, chosen);
+			if (!chosen) return;
+			p.control.open?.();
+		} else if (Math.hypot(p.nowX - p.x, p.nowY - p.y) > PEN_SLIP) return;
+		p.control.tap?.();
+	};
+	const gone = (event: Event) => { if (live?.el === el && live.id === (event as PointerEvent).pointerId) drop(); };
+
+	// What is left for the click: the keyboard and the screen reader. The one that follows a press has been answered already.
+	const click = (event: Event) => {
+		const e = event as MouseEvent;
+		if (e.detail > 0 && performance.now() - pressedAt < 700) return;
+		const control = find(e.target as Element, e.clientX, e.clientY);
+		control?.open?.();
+		control?.tap?.();
+	};
+	const key = (event: Event) => {
+		const e = event as KeyboardEvent, target = e.target as Element;
+		if ((e.key !== 'Enter' && e.key !== ' ') || target.tagName === 'BUTTON' || target.getAttribute('role') !== 'button') return;
+		e.preventDefault();
+		if (!e.repeat) find(target, 0, 0)?.tap?.();
+	};
+	// An immediate action must not keep the focus, or Space and Enter stop being shortcuts (DiActionButton).
+	const keepFocus = (e: Event) => e.preventDefault();
+
+	const heard: [string, (e: Event) => void][] = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', gone], ['lostpointercapture', gone], ['click', click], ['keydown', key], ['mousedown', keepFocus]];
+	for (const [type, hear] of heard) el.addEventListener(type, hear);
+	return () => {
+		for (const [type, hear] of heard) el.removeEventListener(type, hear);
+		if (live?.el === el) drop();
+	};
+}
