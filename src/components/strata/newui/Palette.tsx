@@ -1,0 +1,190 @@
+// The palette in the corner: the twenty-four colours always in sight and in their place, the loaded one in the core, and
+// around it, once open, the finish, «all the layers» and the other palette. It uses the actions of today's palette
+// (colorpalette/): finish, angle and intensity belong to the layer.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { COLOR_NAME_KEYS } from '../../../constants/palette';
+import { useTranslation } from '../../../i18n';
+import { useStrata } from '../StrataContext';
+import { basePath, BOX, corePath, EDGE, FOLDED, loadedTransform, makeFan, OPEN, PLACES, stationAngle, stationTransform } from './fan';
+import { Dial } from './Dial';
+import { Glyph } from './glyphs';
+import { FINISHES, type Finish, type Ink } from './ink';
+import { listen, type Control } from './press';
+import { clamp, mix, place, pull, spring } from './springs';
+import { Swatches } from './Swatches';
+import { nameOnHover, tipAround } from './tip';
+import { GradientKeys, useGradientPull } from './GradientPull';
+import { addZone, onAway, openZone, removeZone, type Zone } from './zones';
+
+const FINISH_KEYS: Record<Finish, string> = { flat: 'palette.segment.flat', gradient: 'palette.segment.gradient', fade: 'palette.segment.fade' };
+/** How far around the piece the pointer opens it, and how much wider it is once open. */
+const NEAR = 6, WIDER = 12;
+const corner = () => ({ x: window.innerWidth - EDGE, y: window.innerHeight - EDGE });
+
+/** The palette's own life outside React: its springs and what they paint. */
+function makePalette(svg: () => SVGSVGElement | null, onZone: () => void) {
+	const paint = () => {
+		const root = svg();
+		if (!root) return;
+		fan.layOut();
+		const e = open.x, shown = clamp((e - .4) / .45, 0, 1).toFixed(3);
+		root.querySelector('.nu-base')!.setAttribute('d', basePath(mix(FOLDED, OPEN, e)));
+		root.querySelector('.nu-core')!.setAttribute('d', corePath(e));
+		const swatches = root.querySelector('.nu-swatches')!.children;
+		for (const d of fan.dots) {
+			const [reach, ring, dot] = swatches[d.place].children as unknown as SVGCircleElement[], near = d.near.x * (1 - d.chosen.x) * e;
+			for (const circle of [reach, ring, dot]) { circle.setAttribute('cx', d.x.toFixed(2)); circle.setAttribute('cy', d.y.toFixed(2)); }
+			reach.setAttribute('r', (d.half + 2.5).toFixed(2));
+			dot.setAttribute('r', d.r.toFixed(2));
+			ring.setAttribute('r', (d.r + mix(2.3, 3.2, e) * d.chosen.x + 2 * near).toFixed(2));
+			ring.setAttribute('stroke-width', (mix(1.4, 1.9, e) * d.chosen.x + 1.3 * near).toFixed(2));
+			ring.style.opacity = d.chosen.x > .01 ? '1' : near > .01 ? '.7' : '0';
+		}
+		root.querySelectorAll<SVGGElement>('[data-station]').forEach((g, i) => { g.setAttribute('transform', stationTransform(i, e)); g.style.opacity = shown; });
+		root.querySelector('[data-loaded]')!.setAttribute('transform', loadedTransform(e));
+	};
+	const open = spring(0, 300, paint), fan = makeFan(paint);
+	const zone: Zone = addZone(
+		(x, y, isOpen) => Math.hypot(window.innerWidth - x, window.innerHeight - y) < EDGE + (isOpen ? OPEN + WIDER : FOLDED + NEAR),
+		(isOpen, x, y) => {
+			svg()?.classList.toggle('nu-open', isOpen);
+			if (!isOpen) point(-1);
+			pull(open, isOpen ? 1 : 0, isOpen ? 330 : 190);
+			const { x: cx, y: cy } = corner(), px = x === undefined ? BOX : x - cx + BOX, py = y === undefined ? 0 : y - cy + BOX;
+			// The dots nearest to the pointer go first.
+			for (const d of fan.dots) pull(d.open, isOpen ? 1 : 0, isOpen ? mix(330, 150, clamp(Math.hypot(d.x - px, d.y - py) / 230, 0, 1)) : 260);
+			onZone();
+		},
+	);
+	/** Marks the colour under the pointer, and no other. */
+	const point = (at: number) => { for (const d of fan.dots) { const to = d.place === at ? 1 : 0; if (d.near.to !== to) pull(d.near, to); } };
+	const choose = (at: number, first: boolean) => { for (const d of fan.dots) { const to = d.place === at ? 1 : 0; if (first) place(d.chosen, to); else if (d.chosen.to !== to) pull(d.chosen, to); } if (first) paint(); };
+	return { fan, open, zone, point, choose };
+}
+
+type Props = { ink: Ink; dark: boolean; locked: boolean; onZone: () => void; paletteZone: { current: Zone | null } };
+
+export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
+	const { state, dispatch, getState } = useStrata();
+	const { t } = useTranslation();
+	const svgRef = useRef<SVGSVGElement>(null);
+	const [palette] = useState(() => makePalette(() => svgRef.current, onZone));
+	const [pulling, setPulling] = useState(false);
+	const gradientPull = useGradientPull(ink, setPulling);
+	const { activePaletteId, currentColorIndex } = state;
+	const places = PLACES[activePaletteId];
+
+	useEffect(() => {
+		paletteZone.current = palette.zone;
+		// Open when a stroke starts, it goes back into its corner without being drawn again.
+		const off = onAway(away => { if (away) svgRef.current?.parentElement?.style.setProperty('--nu-shrink', (FOLDED / mix(FOLDED, OPEN, palette.open.x)).toFixed(3)); });
+		return () => { off(); paletteZone.current = null; removeZone(palette.zone); };
+	}, [palette, paletteZone]);
+
+	// The same colour of the other palette is the one with the same index, and it goes to its own place there.
+	const painted = useRef(false);
+	useLayoutEffect(() => { palette.choose(places.indexOf(currentColorIndex), !painted.current); painted.current = true; }, [palette, places, currentColorIndex]);
+
+	const setFinish = (finish: Finish) => {
+		if (finish === 'flat') { dispatch({ type: 'SET_PALETTE_MODE', payload: 'flat' }); return; }
+		dispatch({ type: 'SET_PALETTE_MODE', payload: 'grad' });
+		dispatch({ type: 'SET_PALETTE_GRADIENT_TYPE', payload: finish === 'gradient' ? 'solid' : 'fade' });
+	};
+	const other = activePaletteId === 'primary' ? 'alternative' : 'primary';
+	const stations = [
+		{ id: 'all', name: t('palette.applyToAll.label'), tip: t('palette.applyToAll.tooltip'), on: state.paletteApplyToAllActive, act: () => dispatch({ type: 'TOGGLE_PALETTE_APPLY_TO_ALL' }) },
+		...FINISHES.map(finish => ({ id: finish, name: t(FINISH_KEYS[finish]), tip: t(FINISH_KEYS[finish]), on: ink.finish === finish, act: () => { if (ink.finish !== finish) setFinish(finish); } })),
+		{ id: 'other', name: t(other === 'primary' ? 'palette.segment.primary' : 'palette.segment.alt'), tip: t('palette.other'), on: undefined, act: () => dispatch({ type: 'SET_ACTIVE_PALETTE', payload: other }) },
+	];
+
+	const sayAround = (angle: number, text: string, ms?: number, color?: string) => { const c = corner(); tipAround(c.x, c.y, OPEN, angle, { text, color }, ms); };
+	const chooseAt = (at: number) => {
+		const s = getState(), index = PLACES[s.activePaletteId][at], color = s.palette[index], key = COLOR_NAME_KEYS.get(color);
+		if (index !== s.currentColorIndex) dispatch({ type: 'SET_COLOR_INDEX', payload: index });
+		sayAround(palette.fan.rest[at].angle, key ? t(key) : color, 900, color);
+	};
+
+	const find = (target: Element, x: number, y: number): Control | null => {
+		const { fan, zone } = palette, wasOpen = zone.open, c = corner();
+		const open = () => openZone(zone, x || undefined, y || undefined);
+		const station = target.closest('[data-station]');
+		if (station) { const s = stations.find(q => q.id === station.getAttribute('data-station'))!; return { open, tap: s.act }; }
+		if (target.closest('[data-loaded]')) {
+			// Folded, a touch only opens: and a finger cannot pull what it could not see.
+			const next = FINISHES[(FINISHES.indexOf(ink.finish) + 1) % FINISHES.length];
+			return { open, tap: wasOpen ? () => { setFinish(next); sayAround(Math.PI / 4, t(FINISH_KEYS[next])); } : undefined, drag: { ...gradientPull, noFinger: !wasOpen } };
+		}
+		const swatch = target.closest('[data-place]');
+		const at = swatch ? Number(swatch.getAttribute('data-place')) : fan.nearest(x - c.x + BOX, y - c.y + BOX);
+		if (at < 0) return { open };
+		// The colour that was touched is the one chosen, though the fan opens under the hand. Sliding on, the rest follow from it.
+		const from = fan.rest[at];
+		let ox = 0, oy = 0, last = at;
+		return {
+			open,
+			tap: () => chooseAt(at),
+			drag: {
+				noFinger: true,
+				begin: () => { if (!(wasOpen && palette.open.x > .95)) { ox = from.x - (x - c.x + BOX); oy = from.y - (y - c.y + BOX); } },
+				move: (_dx, _dy, nx, ny) => { const next = fan.placeAt(c.x - nx - ox, c.y - ny - oy); if (next !== last) { last = next; chooseAt(next); } },
+				end: () => { if (last === at) chooseAt(at); },
+			},
+		};
+	};
+	const say = (target: Element) => {
+		const id = target.closest('[data-station]')?.getAttribute('data-station');
+		if (id) { const i = stations.findIndex(s => s.id === id); sayAround(stationAngle(i), stations[i].tip, 0); return; }
+		if (target.closest('[data-loaded]')) sayAround(Math.PI / 4, t('palette.direction'), 0);
+	};
+	const latest = useRef({ find, say });
+	latest.current = { find, say };
+	useEffect(() => {
+		const svg = svgRef.current!, { fan, point } = palette;
+		const hover = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const c = corner(); point(fan.nearest(e.clientX - c.x + BOX, e.clientY - c.y + BOX)); };
+		const leave = () => point(-1), focus = (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) openZone(palette.zone); };
+		svg.addEventListener('pointermove', hover);
+		svg.addEventListener('pointerleave', leave);
+		svg.addEventListener('focusin', focus);
+		const off = [listen(svg, (...args) => latest.current.find(...args)), nameOnHover(svg, target => latest.current.say(target))];
+		return () => { svg.removeEventListener('pointermove', hover); svg.removeEventListener('pointerleave', leave); svg.removeEventListener('focusin', focus); off.forEach(f => f()); };
+	}, [palette]);
+
+	const loadedDot = useMemo(() => { const a = ink.angle * Math.PI / 180, l = mix(5, 15, ink.intensity); return { cx: Math.cos(a) * l, cy: Math.sin(a) * l }; }, [ink.angle, ink.intensity]);
+
+	return (
+		<>
+			<div className="nu-palette" data-color-palette data-locked={locked || undefined}>
+				<svg ref={svgRef} width={BOX} height={BOX} viewBox={`0 0 ${BOX} ${BOX}`}>
+					<path className="nu-base" />
+					<path className="nu-core" />
+					<Swatches palette={state.palette} paletteId={activePaletteId} current={currentColorIndex} dark={dark} />
+					{stations.map(s => (
+						<g key={s.id} data-station={s.id} role="button" tabIndex={0} aria-label={s.name} aria-pressed={s.on}>
+							<circle className="nu-reach" r={13.5} />
+							{s.id === 'all' || s.id === 'other' ? (
+								<>
+									<circle className="nu-back" r={11.5} />
+									<g className="nu-sign" transform="translate(-8.5 -8.5) scale(.71)"><Glyph name={s.id === 'all' ? 'allLayers' : 'otherPalette'} /></g>
+								</>
+							) : (
+								<>
+									<circle className="nu-frame" r={11.5} />
+									{s.id === 'fade' && <circle r={8} fill="url(#nu-chequer)" />}
+									<circle className="nu-edge" r={8} fill={`url(#nu-ink-${s.id})`} />
+								</>
+							)}
+						</g>
+					))}
+					<g data-loaded>
+						<circle className="nu-reach" r={27} />
+						<circle r={23} fill="url(#nu-chequer)" />
+						<circle className="nu-edge" r={23} fill={ink.finish === 'flat' ? ink.color : 'url(#nu-ink)'} />
+						{ink.finish !== 'flat' && <circle {...loadedDot} r={3.2} fill="#fff" stroke="#1b1b1a" strokeOpacity={.6} />}
+					</g>
+				</svg>
+				{ink.finish !== 'flat' && <GradientKeys ink={ink} />}
+			</div>
+			<Dial ink={ink} on={pulling} />
+		</>
+	);
+}

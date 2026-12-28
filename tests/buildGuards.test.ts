@@ -100,12 +100,14 @@ describe('build guard · share target', () => {
 // the real one, minified as Vite writes it.
 describe('build guard · what the precached shell asks for', () => {
 	const CHUNKS: Record<string, string> = {
-		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./importPieces-Im.js");new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
+		'index-D0GM4I7b.js': 'import{r as n}from"./react-Dp8UUQdH.js";const V=()=>k(()=>import("./DioramaViewer-u2.js"),__vite__mapDeps([0,1])),W=()=>import("./SendWindow-W1.js"),C=()=>import("./ConnectionTest-CU.js"),P=()=>import("./importPieces-Im.js"),I=()=>import("./NewInterface-Nw.js");new Worker(new URL("/assets/diorLoad.worker-CJ.js",import.meta.url));',
 		'react-Dp8UUQdH.js': 'export{e as r}',
 		// v3.39.0: what brings things into the drawing, in a chunk of its own; the readers of PSDs and SVGs are asked for from there.
 		'importPieces-Im.js': 'const P=()=>import("./psdCompose-C9.js"),G=()=>import("./svgOpen-B2.js");new Worker(new URL("/assets/psdRead.worker-vz.js",import.meta.url),{type:"module"});new Worker(new URL("/assets/svgRead.worker-Qk.js",import.meta.url),{type:"module"});',
 		'DioramaViewer-u2.js': 'import{t}from"./index-D0GM4I7b.js";import"./engine-Cz.js";import{S}from"./sendLazy-Lz.js";const T=()=>import("./TableHost-J5.js");',
 		// v3.32.0: «Ponerlo en la mesa»; only its Android side, with three.js, is out.
+		// v3.56.0: the new DRAW interface, only for who turned it on.
+		'NewInterface-Nw.js': 'export{r as ready}',
 		'TableHost-J5.js': 'const A=()=>import("./arTable-Bz.js");',
 		'arTable-Bz.js': 'import{t}from"./three-Dz.js";',
 		'three-Dz.js': 'export{t}',
@@ -126,7 +128,7 @@ describe('build guard · what the precached shell asks for', () => {
 		'svgRead.worker-Qk.js': 'self.onmessage=0',
 		'ConnectionTest-CU.js': 'import{j}from"./trystero-torrent-tJ.js";',
 	};
-	const OUT = ['trystero-BS.js', 'trystero-torrent-tJ.js', 'psdCompose-C9.js', 'psdRead.worker-vz.js', 'svgOpen-B2.js', 'svgRead.worker-Qk.js', 'ConnectionTest-CU.js', 'arTable-Bz.js', 'three-Dz.js'];
+	const OUT = ['trystero-BS.js', 'trystero-torrent-tJ.js', 'psdCompose-C9.js', 'psdRead.worker-vz.js', 'svgOpen-B2.js', 'svgRead.worker-Qk.js', 'ConnectionTest-CU.js', 'arTable-Bz.js', 'three-Dz.js', 'NewInterface-Nw.js'];
 	const HTML = '<link rel="stylesheet" crossorigin href="/assets/index-E_x.css"><script type="module" crossorigin src="/assets/index-D0GM4I7b.js"></script><link rel="modulepreload" crossorigin href="/assets/react-Dp8UUQdH.js">';
 	// The denylists as Workbox wrote them: v3.31.46, and v3.31.47. The word is also a cache's name further on.
 	const DENY_3_31_46 = String.raw`/\/welcome-videos\//,/\/tour\/video\//`;
@@ -185,10 +187,13 @@ describe('build guard · what the precached shell asks for', () => {
 	});
 	it('every import() and worker of a source that says it tells the failure is caught where it is asked', () => {
 		const source = (file: string) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/send/sendLazy.tsx', 'src/components/strata/table/TableHost.tsx', 'src/utils/psdImport.ts', 'src/utils/svgImport.ts']);
+		expect([...new Set((OUT_OF_CACHE as { told: string }[]).map(o => o.told))].sort()).toEqual(['src/components/strata/newInterfaceLazy.tsx', 'src/components/strata/send/sendLazy.tsx', 'src/components/strata/table/TableHost.tsx', 'src/utils/psdImport.ts', 'src/utils/svgImport.ts']);
 		const lazy = source('src/components/strata/send/sendLazy.tsx');
 		expect(lazy.match(/import\('[^']+'\)/g)).toHaveLength(3);
 		expect(lazy.match(/import\('[^']+'\)\.catch\(/g)).toHaveLength(3);
+		const fresh = source('src/components/strata/newInterfaceLazy.tsx');
+		expect(fresh.match(/import\('[^']+'\)/g)).toEqual(["import('./newui/NewInterface')"]);
+		expect(fresh.match(/piece\.ask\(\)\.catch\(\(\) => setStandIn\(true\)\)/g)).toHaveLength(1);
 		const table = source('src/components/strata/table/TableHost.tsx');
 		expect(table.match(/import\('[^']+'\)/g)).toEqual(["import('./arTable')"]);
 		expect(table.match(/import\('[^']+'\)\.catch\(\(\) => \{ throw new Error\('unavailable'\); \}\)/g)).toHaveLength(1);

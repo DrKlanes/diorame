@@ -19,6 +19,7 @@ import { POIPill } from './viewport/POIPill';
 import { useIsCameraBarNarrow } from '../../hooks/useIsCameraBarCompact';
 import { DRAW_BAR_LEFT, VIEW_PILL } from '../../utils/panelLayout';
 import { lazyPanel } from './lazyPanel';
+import { useNewInterface } from './newInterfaceLazy';
 import { ToolOptionsPanel } from './drawing/ToolOptionsPanel';
 import { TextSessionPanel } from './text/TextSessionPanel';
 import { ShowUIButton } from './viewport/ShowUIButton';
@@ -44,6 +45,8 @@ const PerfHud = typeof window !== 'undefined' && new URLSearchParams(window.loca
 // On desktop env() resolves to 0px → 60px.
 // On iPad it adds the home-indicator inset so overlays stay above the bar.
 const OVERLAY_BOTTOM = 'calc(env(safe-area-inset-bottom, 0px) + 60px)';
+// Over the raised tool of the new interface.
+const NEW_OVERLAY_BOTTOM = 150;
 
 /**
  * V2 controls root — assembles all atoms for both DRAW and VIEW modes.
@@ -74,6 +77,9 @@ export function ControlsV2() {
 
 	const isPlaybackLocked = state.isAnimationMode && state.isAnimationPlaying;
 	const isCameraBarNarrow = useIsCameraBarNarrow();
+	// The new DRAW interface, on trial (utils/newInterface.ts). Off: `isToday`, and nothing below changes.
+	const { New, today } = useNewInterface();
+	const isToday = today || state.mode !== 'drawing';
 
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
 	const exportFlow = useExportFlow();
@@ -116,12 +122,12 @@ export function ControlsV2() {
 			{/* All UI atoms — hidden together when isUIHidden is true */}
 			{/* Wrapper applies pointer-events: none during active drag → panels become pass-through */}
 			{!state.isUIHidden && (
-				<div style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
+				<div className={New && !isToday ? 'nu-old' : undefined} style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
 					{/* TopBar — absolute top-12, three slots */}
 					<TopBar onExportSvg={handleExportRequest} />
 
 					{/* BottomBar — absolute bottom-12 center. DrawingToolbar in draw, CameraBar in view */}
-					<BottomBar />
+					{isToday && <BottomBar />}
 
 					{/* LayersPanel — absolute top-72 right-12, drawing mode only */}
 					<LayersPanel />
@@ -130,7 +136,7 @@ export function ControlsV2() {
 					<EspacioPanel />
 
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
-					<ColorPalette />
+					{isToday && <ColorPalette />}
 
 					{/* ViewPills — fixed left-8 bottom-8, drawing mode only. Single DiPill: GridToggle · Format · ResetView */}
 					{state.mode === 'drawing' && (
@@ -171,14 +177,14 @@ export function ControlsV2() {
 						transform: 'translateX(-50%)',
 						zIndex: 60,
 					}}>
-						<ToolOptionsPanel dark={dark} />
+						{isToday && <ToolOptionsPanel dark={dark} />}
 					</div>
 
 					{/* TextSessionPanel — no built-in position; overlay above DrawingToolbar (textSession.isActive only) */}
 					<div style={{
 						position: 'absolute',
-						bottom: OVERLAY_BOTTOM,
-						left: DRAW_BAR_LEFT,
+						bottom: isToday ? OVERLAY_BOTTOM : NEW_OVERLAY_BOTTOM,
+						left: isToday ? DRAW_BAR_LEFT : '50%',
 						transform: 'translateX(-50%)',
 						zIndex: 60,
 					}}>
@@ -186,6 +192,9 @@ export function ControlsV2() {
 					</div>
 				</div>
 			)}
+
+			{/* The new interface: palette, tools and their options, DRAW only */}
+			{New && !isToday && !state.isUIHidden && <New />}
 
 			{/* Save flow questions (empty canvas, name) — outside the hidden-UI block: Ctrl+S works with the UI hidden */}
 			<SaveDialogsV2 dark={dark} />

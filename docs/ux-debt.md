@@ -9,6 +9,12 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
+## Interfaz nueva de Dibujar, a prueba (v3.56.0, 28 dic 2026): lo que queda
+
+- **Nada visto en un iPad** [POR CONFIRMAR]: los límites del dedo salen de contactos simulados en Chromium. Con `?perf=1` sale lo que mide cada toque; se ajustan en `newui/press.ts`.
+- **«Copiar» y «Pegar» de Mover actúan al levantar** [POR CONFIRMAR en Safari], que solo deja usar el portapapeles dentro de un toque.
+- **Un toque durante un trazo de lápiz se lleva el trazo** (ya pasaba; igual con las dos interfaces): si el navegador entrega el contacto de la palma con el lápiz trazando, el trazo entero se pierde. Reproducido en Chromium. Está en el lienzo (`pointerDownHandler.ts`): pide GO. En iPadOS, por confirmar si ocurre.
+
 ## Peso del `.dior` (v3.51.0) y de «Enviar al móvil» (v3.52.0), 26 dic 2026: lo que queda
 
 Informe: `docs/peso-dior.md`.
