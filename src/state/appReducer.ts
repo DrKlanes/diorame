@@ -11,7 +11,7 @@ import { moveLayer, transformLayer, flipLayer } from './layerTransform';
 import { transformAllLayers, flipAllLayers, setMoveAllLayers, leaveMoveAllLayers } from './sceneTransform';
 import { nextLayer, prevLayer, addLayer, setLayerSelected, setCurrentLayer, deleteCurrentLayer, toggleLayerVisibility, toggle3dLock } from './layerNav';
 import { reorderLayers, moveLayerTo, duplicateLayer } from './layerReorder';
-import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, commitPaletteGradient, setActivePalette, togglePaletteApplyToAll, setColorIndex } from './palette';
+import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, commitPaletteGradient, setActivePalette, changeInk, togglePaletteApplyToAll, setColorIndex } from './palette';
 import { setFxIntensity, setParticleType, toggleFx, setSuperRiso, setSuperRisoStyle, toggleFxMaster } from './fx';
 import { toggleAnimationMode, setAnimationPlaying, setAnimationFramerate, setAnimationExportLoops, setGifExportScale, toggleOnionSkin, toggleAnimationFlatZ, advanceAnimationFrame, stepAnimationFrame, toggleAnimationPlaybackMode } from './animation';
 import { startTextSession, updateTextSession, commitTextSession, cancelTextSession } from './textSession';
@@ -135,6 +135,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'DUPLICATE_LAYER': return duplicateLayer(state, action);
 		case 'DISMISS_ONBOARDING': return dismissOnboarding(state);
 		case 'SET_ACTIVE_PALETTE': return setActivePalette(state, action);
+		case 'CHANGE_INK': return changeInk(state, action);
 		case 'TOGGLE_ANIMATION_MODE': return toggleAnimationMode(state);
 		case 'SET_ANIMATION_PLAYING': return setAnimationPlaying(state, action);
 		case 'SET_ANIMATION_FRAMERATE': return setAnimationFramerate(state, action);

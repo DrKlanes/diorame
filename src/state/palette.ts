@@ -4,6 +4,7 @@
 // stamp on the current snapshot. A gradient drag is one step, on release.
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { GRADIENT_DEFAULTS, FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
+import { withInk } from '../utils/sameInk';
 import { playSound } from '../utils/soundManager';
 import { pushHistory, createSnapshot, patchCurrentSnapshot } from './history';
 import type { AppState, LayerGradParams } from '../types/strataTypes';
@@ -159,6 +160,15 @@ export function setActivePalette(state: AppState, action: Extract<Action, { type
 		historyIndex: index,
 		isDirty: true,
 	};
+}
+
+/** Everything of one colour in the active layer, in another. Its gradient or its fade are the layer's, and stay as they are. One undo step. */
+export function changeInk(state: AppState, action: Extract<Action, { type: 'CHANGE_INK' }>): AppState {
+	const shapes = withInk(state.shapes, state.currentLayerIndex, action.payload.from, action.payload.to);
+	if (shapes === state.shapes) return state;
+	playSound('click');
+	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot({ ...state, shapes }));
+	return { ...state, shapes, history, historyIndex: index, isDirty: true };
 }
 
 export function togglePaletteApplyToAll(state: AppState): AppState {

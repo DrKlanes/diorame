@@ -132,6 +132,7 @@ export type Action =
 	| { type: 'DUPLICATE_LAYER'; payload: number }
 	| { type: 'DISMISS_ONBOARDING' }
 	| { type: 'SET_ACTIVE_PALETTE'; payload: 'primary' | 'alternative' }
+	| { type: 'CHANGE_INK'; payload: { from: string; to: string } }
 	| { type: 'COMPLETE_FIT_TO_VIEW' }
 	| { type: 'FLIP_LAYER'; payload: { layerIndex: number; direction: 'horizontal' | 'vertical'; centerX: number; centerY: number } }
 	| { type: 'TOGGLE_PALETTE_APPLY_TO_ALL' }

@@ -26,7 +26,7 @@ export const PEN_SLIP = 14;
 const MOUSE_SLIP = 5;
 
 export type Drag = {
-	begin: () => void;
+	begin: (by: 'mouse' | 'pen' | 'touch') => void;
 	/** From where it was pressed, and where it is. At most once per frame. */
 	move: (dx: number, dy: number, x: number, y: number) => void;
 	end: () => void;
@@ -34,6 +34,8 @@ export type Drag = {
 	cancel?: () => void;
 	/** Pencil and mouse only. */
 	noFinger?: boolean;
+	/** A finger wider than this (px) while it drags is a palm: for what changes the drawing. */
+	widest?: number;
 };
 /** What is under a press. `open`: as soon as it is pressed. `tap`: once it has been chosen. */
 export type Control = { open?: () => void; tap?: () => void; drag?: Drag };
@@ -132,13 +134,13 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		if (!p || p.id !== e.pointerId || p.el !== el) return;
 		p.nowX = e.clientX; p.nowY = e.clientY;
 		p.far = Math.max(p.far, Math.hypot(p.nowX - p.x, p.nowY - p.y));
-		if (p.finger) { p.size = Math.max(p.size, sizeOf(e)); if (p.size > FINGER.widest) { drop(); return; } }
+		if (p.finger) { p.size = Math.max(p.size, sizeOf(e)); if (p.size > ((p.dragging && p.control.drag?.widest) || FINGER.widest)) { drop(); return; } }
 		const { drag } = p.control;
 		if (!drag || (p.finger && drag.noFinger)) return;
 		if (!p.dragging) {
 			if (p.far < (p.finger ? FINGER.dragFrom : p.pen ? PEN_SLIP : MOUSE_SLIP)) return;
 			p.dragging = true;
-			drag.begin();
+			drag.begin(p.finger ? 'touch' : p.pen ? 'pen' : 'mouse');
 		}
 		p.frame ||= requestAnimationFrame(slide);
 	};
