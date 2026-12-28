@@ -55,7 +55,8 @@ export function watchZones(): () => void {
 	};
 	const outside = (e: PointerEvent) => {
 		if (e.pointerType === 'mouse') return;
-		for (const zone of zones) if (zone.open && !zone.inside(e.clientX, e.clientY, true)) closeZone(zone);
+		// Afterwards: a contact that may be a stroke does not wait for the options to be put away.
+		for (const zone of zones) if (zone.open && !zone.inside(e.clientX, e.clientY, true)) window.setTimeout(closeZone, 0, zone);
 	};
 	// The mouse leaving the window. A finger or a Pencil «leaves» every time it lifts: there the zone waits for a touch elsewhere.
 	const left = (e: PointerEvent) => { if (e.pointerType === 'mouse' && !isPressing()) closeAll(); };
@@ -82,8 +83,8 @@ export function stepAside() {
 	isAway = true;
 	hold();
 	mark('nuAway', true);
-	closeAll();
 	away.forEach(hear => hear(true));
+	window.setTimeout(closeAll, 0);
 }
 
 export function comeBack(now = false) {

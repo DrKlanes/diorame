@@ -5,11 +5,21 @@ import { RISE, SCALE, TOOLS, middle, toolX } from './toolbox';
 
 /** Half of a button, and what it keeps clear of everything else. */
 const BUTTON = 19, CLEAR = 27;
+/** Half of what is seen of it, with its outline (.nu-body), and what there is always from one to the next: with any tool and any
+ *  number of options, folded or open. */
+const SEEN = 17.85, GAP = 6;
+const SIZE = { open: BUTTON, folded: 16.5 };
+/** From the centre of a button to the next one. */
+export const pitch = (size: number) => 2 * SEEN * size / BUTTON + GAP;
+/** The widest the arc gets, half of it: a little more than from side to side of the head. */
+const WIDEST = 1.55;
 
-/** Radius and half angle of the arc for `n` buttons: from eight on it widens, so that they keep the air they have with seven. */
-function arc(n: number, open: boolean): { r: number; half: number } {
-	const r = (open ? 70 : 58) + (n > 6 ? 9 : 0) + Math.max(0, n - 7) * 11;
-	return { r, half: (n - 1) / 2 * (n > 7 ? 3.1 / (n - 1) : n > 6 ? .5 : n > 5 ? .57 : .64) };
+/** Radius and half angle of the arc for `n` buttons. The gap gives the angle; when they do not fit from side to side, the arc grows. */
+export function arc(n: number, open: boolean): { r: number; half: number } {
+	const chord = pitch(open ? SIZE.open : SIZE.folded), least = open ? 70 : 58;
+	if (n < 2) return { r: least, half: 0 };
+	const r = Math.max(least, chord / 2 / Math.sin(WIDEST / (n - 1)));
+	return { r, half: (n - 1) * Math.asin(chord / 2 / r) };
 }
 
 /** If the arc would step on the palette or leave the screen, it turns and rises just enough. */
@@ -40,9 +50,9 @@ export function makeRing(buttons: () => { arc: HTMLElement[]; outer: { el: HTMLE
 			el.style.opacity = clamp(v * 2 - 1, 0, 1).toFixed(3);
 		};
 		els.forEach((el, i) => put(el, i, 0));
-		if (outer) put(outer.el, outer.beside, 38);
+		if (outer) put(outer.el, outer.beside, pitch(s.size.x));
 	};
-	const s = { x: spring(0, 300, paint), y: spring(0, 300, paint), r: spring(58, 300, paint), size: spring(17, 300, paint), half: spring(0, 300, paint), turn: spring(0, 300, paint), shown: spring(0, 300, paint) };
+	const s = { x: spring(0, 300, paint), y: spring(0, 300, paint), r: spring(58, 300, paint), size: spring(SIZE.folded, 300, paint), half: spring(0, 300, paint), turn: spring(0, 300, paint), shown: spring(0, 300, paint) };
 
 	/** Coordinates from the middle of the row, on the bottom edge of the screen. */
 	const aim = ({ tool, count, open, paletteOpen, locked }: Aim) => {
@@ -50,7 +60,7 @@ export function makeRing(buttons: () => { arc: HTMLElement[]; outer: { el: HTMLE
 		if (n) {
 			const { r, half } = arc(n, open), x = toolX(tool), y = -TOOLS[tool].head * SCALE - RISE + (open ? 28 : 36);
 			const { turn, up } = fit(middle() + x, window.innerHeight + y, r, half, n, paletteOpen);
-			const to = { x, y: y - up, r, half, turn, size: open ? BUTTON : 16.5 };
+			const to = { x, y: y - up, r, half, turn, size: open ? SIZE.open : SIZE.folded };
 			// Coming out of nowhere, they are born in their place.
 			const fresh = s.shown.to === 0;
 			for (const k of ['x', 'y', 'r', 'half', 'turn', 'size'] as const) if (fresh) place(s[k], to[k]); else pull(s[k], to[k]);

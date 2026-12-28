@@ -8,19 +8,23 @@ export const FOLDED = 138, OPEN = 203;
 /** From the edges of the screen to the corner of the piece. */
 export const EDGE = 10;
 
-const ROWS = [7, 8, 9], AT_FOLDED = [77, 97.5, 121], AT_OPEN = [123.5, 151, 182];
+/** All twenty-four measure the same and have the same gap along their row, in the three rows: no colour looks more important than
+ *  another. What a longer row has over is more colours; and what is left goes to its two ends. */
+const ROWS = [6, 8, 10], AT_FOLDED = [78, 98.5, 119], AT_OPEN = [121.5, 150, 178.5];
+/** Radius of a dot, from the centre of one to the next, and what its row opens on each side of the chosen one, for its ring. */
+const DOT = [7.2, 11], APART = [18.2, 27], GIVE = [2, 3];
 /** Where each colour goes, as an index of the palette: in the fan the inks are ordered by hue, not as the palette lists them. */
 export const PLACES: Record<'primary' | 'alternative', number[]> = {
-	primary: [0, 4, 7, 9, 14, 16, 20, 1, 5, 8, 10, 15, 17, 18, 23, 2, 6, 13, 11, 12, 21, 22, 19, 3],
-	alternative: [0, 4, 9, 10, 14, 16, 20, 1, 5, 12, 11, 15, 17, 21, 23, 2, 6, 7, 13, 19, 18, 22, 8, 3],
+	primary: [0, 4, 9, 14, 16, 20, 1, 7, 5, 10, 15, 17, 18, 23, 2, 6, 8, 13, 11, 12, 21, 22, 19, 3],
+	alternative: [0, 9, 10, 14, 16, 20, 1, 4, 12, 11, 15, 17, 21, 23, 2, 5, 6, 7, 13, 19, 18, 22, 8, 3],
 };
 
 /** One dot. `open`: how far the fan is open here; `chosen` and `near`: how much it stands out. */
 export type Dot = { place: number; row: number; open: Spring; chosen: Spring; near: Spring; x: number; y: number; r: number; half: number };
 
-/** What the straight sides of the quarter take from each end of a row. */
-const margin = (r: number) => Math.asin(9 / r);
-const QUARTER = Math.PI / 2;
+const MIDDLE = Math.PI / 4;
+/** The angle from one dot to the next, `apart` px away on a row of radius `r`. */
+const turn = (apart: number, r: number) => 2 * Math.asin(apart / 2 / r);
 
 export function makeFan(paint: () => void) {
 	const dots: Dot[] = ROWS.flatMap((n, row) => Array.from({ length: n }, () => row))
@@ -28,33 +32,29 @@ export function makeFan(paint: () => void) {
 	const rows = ROWS.map((_, row) => dots.filter(d => d.row === row));
 	/** With the fan open: the angle and the centre of each place. */
 	const rest = rows.flatMap((row, j) => row.map((_, i) => {
-		const r = AT_OPEN[j], e = margin(r), angle = e + (QUARTER - 2 * e) * (i + .5) / row.length;
+		const r = AT_OPEN[j], angle = MIDDLE + (i - (row.length - 1) / 2) * turn(APART[1], r);
 		return { angle, x: BOX - Math.cos(angle) * r, y: BOX - Math.sin(angle) * r };
 	}));
 
-	/** The chosen dot asks for room and its neighbours give way. */
+	/** The chosen dot asks for room for its ring and its row gives way on both sides. */
 	function layOut() {
-		rows.forEach((row, j) => {
-			const widths = row.map(d => 1 + .36 * d.chosen.x), total = widths.reduce((a, b) => a + b);
-			let before = 0;
-			row.forEach((d, i) => {
-				const r = mix(AT_FOLDED[j], AT_OPEN[j], d.open.x), e = margin(r), span = QUARTER - 2 * e;
-				const half = span * r * widths[i] / total / 2, angle = e + span * (before + widths[i] / 2) / total;
-				before += widths[i];
-				d.half = half;
-				d.r = Math.max(.1, (half - mix(1.1, 1.6, d.open.x)) * (1 - .24 * d.chosen.x) * (1 - .1 * d.near.x * (1 - d.chosen.x)));
-				d.x = BOX - Math.cos(angle) * r;
-				d.y = BOX - Math.sin(angle) * r;
-			});
-		});
+		rows.forEach((row, j) => row.forEach((d, i) => {
+			const e = d.open.x, r = mix(AT_FOLDED[j], AT_OPEN[j], e), apart = mix(APART[0], APART[1], e);
+			const given = row.reduce((sum, other, k) => sum + Math.sign(i - k) * other.chosen.x, 0) * mix(GIVE[0], GIVE[1], e);
+			const angle = MIDDLE + (i - (row.length - 1) / 2) * turn(apart, r) + given / r;
+			d.half = apart / 2;
+			d.r = mix(DOT[0], DOT[1], e);
+			d.x = BOX - Math.cos(angle) * r;
+			d.y = BOX - Math.sin(angle) * r;
+		}));
 	}
 
 	/** The place under a point, given as its distance to the corner, with the fan open. Outside the rows: the nearest. */
 	function placeAt(dx: number, dy: number): number {
 		const r = Math.hypot(dx, dy), angle = Math.atan2(dy, dx);
-		const j = AT_OPEN.reduce((best, q, i) => (Math.abs(q - r) < Math.abs(AT_OPEN[best] - r) ? i : best), 0), e = margin(AT_OPEN[j]);
-		const along = clamp((angle - e) / (QUARTER - 2 * e), 0, .9999);
-		return ROWS.slice(0, j).reduce((a, b) => a + b, 0) + Math.floor(along * ROWS[j]);
+		const j = AT_OPEN.reduce((best, q, i) => (Math.abs(q - r) < Math.abs(AT_OPEN[best] - r) ? i : best), 0), n = ROWS[j];
+		const along = clamp(Math.round((angle - MIDDLE) / turn(APART[1], AT_OPEN[j]) + (n - 1) / 2), 0, n - 1);
+		return ROWS.slice(0, j).reduce((a, b) => a + b, 0) + along;
 	}
 
 	/** The dot nearest to a point of the box as it is now, or -1. */
