@@ -709,6 +709,7 @@ export const en: Dictionary = {
 	// ═══════════════════════════════════════════════
 
 	'text.placeholder': 'Type here…',
+	'text.size': 'Text size',
 	'text.align.left': 'Align left',
 	'text.align.center': 'Align center',
 	'text.align.right': 'Align right',

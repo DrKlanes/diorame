@@ -4,6 +4,8 @@ import { DiActionButton } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { canShowDiorama, showDrawingInViewer } from '../../../utils/viewerOpen';
 import { useTopBarRoom } from '../../../hooks/useTopBarRoom';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
+import { TravellingPill } from './TravellingPill';
 
 export function ModeSwitchPill({ dark }: { dark: boolean }) {
 	const { state, dispatch, getState } = useStrata();
@@ -14,14 +16,14 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 	const uiHidden     = state.isUIHidden;
 	const isPlaybackLocked = state.isAnimationMode && state.isAnimationPlaying;
 
-	return (
-		<DiPill dark={dark} height={40} padding="0 6px" gap={6}>
+	const modes = (
+		<>
 			<DiActionButton
 				name="draw-mode"
 				onClick={() => dispatch({ type: 'SET_MODE', payload: 'drawing' })}
 				dark={dark}
 				active={isDrawing}
-				activeStyle="solid"
+				activeStyle={NEW_INTERFACE ? 'over' : 'solid'}
 				label={room === 'tight' ? undefined : t('topbar.mode.draw')}
 				ariaLabel={t('topbar.mode.draw')}
 				tooltip={t('topbar.mode.drawTooltip')}
@@ -32,12 +34,18 @@ export function ModeSwitchPill({ dark }: { dark: boolean }) {
 				onClick={() => dispatch({ type: 'SET_MODE', payload: 'cinematic' })}
 				dark={dark}
 				active={isCinematic}
-				activeStyle="solid"
+				activeStyle={NEW_INTERFACE ? 'over' : 'solid'}
 				label={room === 'tight' ? undefined : t('topbar.mode.view')}
 				ariaLabel={t('topbar.mode.view')}
 				tooltip={t('topbar.mode.viewTooltip')}
 				disabled={isPlaybackLocked}
 			/>
+		</>
+	);
+
+	return (
+		<DiPill dark={dark} height={40} padding="0 6px" gap={6}>
+			{NEW_INTERFACE ? <TravellingPill dark={dark}>{modes}</TravellingPill> : modes}
 			{/* «Diorama»: the drawing as it is now, in the viewer. On a computer too: there the mouse looks. */}
 			<DiActionButton
 				name="tablet"

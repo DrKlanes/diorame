@@ -1,8 +1,9 @@
 // The new DRAW interface: the geometry that a hand notices. What it looks like and what it does, in e2e/newInterface.spec.ts.
 import { describe, expect, it } from 'vitest';
-import { makeFan, PLACES } from '../src/components/strata/newui/fan';
+import { goingFor } from '../src/components/strata/newui/approach';
+import { BOX, CORE, FOLDED, makeFan, OPEN, PLACES } from '../src/components/strata/newui/fan';
 import { follow } from '../src/components/strata/newui/reach';
-import { arc, pitch } from '../src/components/strata/newui/ring';
+import { arc, PITCH } from '../src/components/strata/newui/ring';
 
 const RIM = 56, screen = { width: 1180, height: 820 };
 const point = (deg: number, r: number) => ({ x: Math.cos(deg * Math.PI / 180) * r, y: Math.sin(deg * Math.PI / 180) * r });
@@ -32,10 +33,10 @@ describe('the hand of the gradient', () => {
 });
 
 describe('the options around a tool', () => {
-	it('keep the same gap with any number of them, folded and open', () => {
-		for (const [open, size] of [[true, 19], [false, 16.5]] as const) for (let n = 2; n <= 9; n++) {
-			const { r, half } = arc(n, open);
-			expect(2 * r * Math.sin(half / (n - 1))).toBeCloseTo(pitch(size), 6);
+	it('keep the same gap with any number of them', () => {
+		for (let n = 2; n <= 9; n++) {
+			const { r, half } = arc(n);
+			expect(2 * r * Math.sin(half / (n - 1))).toBeCloseTo(PITCH, 6);
 			expect(half).toBeLessThanOrEqual(1.551);
 		}
 	});
@@ -57,7 +58,34 @@ describe('the twenty-four colours', () => {
 			for (const a of dots) for (const b of dots) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r).toBeGreaterThan(3);
 		}
 	});
+	it('have the same air towards the core as towards the edge, and the ring of any of them touches nothing', () => {
+		for (const [open, edge, ring] of [[0, FOLDED, 3], [1, OPEN, 4.15]]) {
+			const dots = fan(open), far = dots.map(d => Math.hypot(BOX - d.x, BOX - d.y)), { r } = dots[0];
+			const inner = Math.min(...far) - r - CORE[open], outer = edge - Math.max(...far) - r;
+			expect(Math.abs(inner - outer)).toBeLessThan(.05);
+			expect(inner).toBeGreaterThan(ring + 4);
+			for (const d of dots) expect(Math.min(BOX - d.x, BOX - d.y) - r).toBeGreaterThan(ring + 3);
+		}
+	});
 	it('are all there, once, in both palettes', () => {
 		for (const places of Object.values(PLACES)) expect([...places].sort((a, b) => a - b)).toEqual(Array.from({ length: 24 }, (_, i) => i));
+	});
+});
+
+describe('coming back after a stroke', () => {
+	// The tools at rest, in the middle of the bottom edge.
+	const tools = (x: number, y: number) => Math.abs(x - 590) < 175 && y > 712;
+	const at = (x: number, y: number, ms: number) => ({ x, y, at: ms });
+
+	it('is at once for a hand that comes down to the tools from the drawing', () => {
+		const ends = [at(300, 200, 0), at(500, 300, 400)];
+		expect(goingFor(tools, at(560, 690, 500), at(550, 640, 484), ends)).toBe(true);
+		expect(goingFor(tools, at(560, 740, 500), null, ends)).toBe(true);
+		expect(goingFor(tools, at(560, 640, 500), at(550, 590, 484), ends)).toBe(false);
+	});
+	it('is not for a hand that hatches along the bottom edge, whichever end of the stroke is there', () => {
+		for (const ends of [[at(560, 690, 0), at(600, 500, 200)], [at(560, 500, 0), at(600, 690, 200)], [at(380, 780, 0), at(300, 700, 200)]]) {
+			expect(goingFor(tools, at(560, 730, 300), at(560, 690, 284), ends)).toBe(false);
+		}
 	});
 });

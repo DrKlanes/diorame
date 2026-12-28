@@ -45,8 +45,6 @@ const PerfHud = typeof window !== 'undefined' && new URLSearchParams(window.loca
 // On desktop env() resolves to 0px → 60px.
 // On iPad it adds the home-indicator inset so overlays stay above the bar.
 const OVERLAY_BOTTOM = 'calc(env(safe-area-inset-bottom, 0px) + 60px)';
-// Over the raised tool of the new interface.
-const NEW_OVERLAY_BOTTOM = 150;
 
 /**
  * V2 controls root — assembles all atoms for both DRAW and VIEW modes.
@@ -130,10 +128,10 @@ export function ControlsV2() {
 					{isToday && <BottomBar />}
 
 					{/* LayersPanel — absolute top-72 right-12, drawing mode only */}
-					<LayersPanel />
+					{(isToday || state.isAnimationMode) && <LayersPanel />}
 
 					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill */}
-					<EspacioPanel />
+					{(isToday || state.isAnimationMode) && <EspacioPanel />}
 
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
 					{isToday && <ColorPalette />}
@@ -183,12 +181,12 @@ export function ControlsV2() {
 					{/* TextSessionPanel — no built-in position; overlay above DrawingToolbar (textSession.isActive only) */}
 					<div style={{
 						position: 'absolute',
-						bottom: isToday ? OVERLAY_BOTTOM : NEW_OVERLAY_BOTTOM,
-						left: isToday ? DRAW_BAR_LEFT : '50%',
+						bottom: OVERLAY_BOTTOM,
+						left: DRAW_BAR_LEFT,
 						transform: 'translateX(-50%)',
 						zIndex: 60,
 					}}>
-						<TextSessionPanel dark={dark} />
+						{isToday && <TextSessionPanel dark={dark} />}
 					</div>
 				</div>
 			)}

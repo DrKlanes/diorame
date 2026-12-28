@@ -68,6 +68,7 @@ const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: str
 	{ file: 'design-system/Wordmark.tsx', texts: ['diorame'], reason: 'brand wordmark' },
 	{ file: 'components/strata/modals/WelcomeAbout.tsx', texts: ['Juniorsoundays', 'freesound_community', 'Photoqueiros'], reason: 'Pixabay user names of the sound credits' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
+	{ file: 'components/strata/newui/text/TextBar.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ["'Courier Prime', monospace", "'Cinzel', serif", "'Inter', sans-serif", "'Bangers', cursive", "'Inknut Antiqua', serif"], reason: 'CSS font stacks' },
 	{ file: 'components/strata/canvas/diorRender.ts', texts: ['Courier Prime', 'Inknut Antiqua'], reason: 'font family names to load' },
 	{ file: 'design-system/tokens.ts', texts: ["'Manrope', sans-serif", "'Sora', sans-serif"], reason: 'CSS font stacks' },

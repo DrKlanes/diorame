@@ -1,0 +1,190 @@
+// What moves of the layers, outside React: the strip, the larger view and the drags. React writes how many there are and what each one
+// is (Layers.tsx); where everything stands is written here, by springs.
+import { positionList } from '../../../../utils/layerDepth';
+import type { LayerThumbs } from '../../../../hooks/useLayerThumbs';
+import type { AppState } from '../../../../types/strataTypes';
+import { clamp, mix, place, pull, spring, type Spring } from '../springs';
+import { addZone, type Zone } from '../zones';
+import { EDGE } from '../fan';
+import { column, FOOT, KEY, LIFT, reachOf, sheetX, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
+import { push } from './push';
+import { layerAt, paintTower, type Sheet } from './tower';
+
+type State = Pick<AppState, 'totalLayers' | 'currentLayerIndex' | 'hiddenLayers' | 'locked3DLayers' | 'layerPositions'>;
+/** A layer in hand: on the strip it follows the pointer; in the larger view it moves along the rail, from where all of them stood. */
+type Hand = { layer: number; y?: number; sites?: number[] };
+
+export function makeLayers(root: () => HTMLElement | null) {
+	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null };
+	const paint = () => draw();
+	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
+	/** What is on the screen now: to know where a press falls. */
+	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[] };
+	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
+	const one = (selector: string) => root()?.querySelector<HTMLElement>(selector);
+
+	/** The strip as it would be with this order, from top to bottom, and how open. */
+	const measure = (open = s.open.x) => {
+		const fromTop = [...now.order].reverse();
+		return { fromTop, column: column(fromTop.map(l => s.lift[l]?.x ?? 0), open, now.aspect, reachOf(window.innerHeight)) };
+	};
+	const heightAt = (end: number, open: number) => end + 10 + KEY + open * KEY;
+
+	function draw() {
+		const sheets = all('.nu-sheet');
+		// React has written a layer more or less, and take() is about to say which.
+		if (sheets.length !== s.lift.length || s.lift.length !== now.order.length) return;
+		const open = clamp(s.open.x, 0, 1), wide = clamp(s.wide.x, 0, 1), { fromTop, column: c } = measure();
+		const least = heightAt(c.end, open), tall = Math.max(least, Math.min(540, reachOf(window.innerHeight)));
+		const A = towerWidth(window.innerWidth, c.width), height = mix(least, tall, wide), width = c.width + A * wide;
+		Object.assign(seen, { width, height, column: c });
+		const slab = one('.nu-slab')!;
+		slab.style.width = `${width.toFixed(1)}px`;
+		slab.style.height = `${height.toFixed(1)}px`;
+		const y: number[] = [];
+		fromTop.forEach((l, j) => { y[l] = now.hand?.layer === l && now.hand.y !== undefined ? now.hand.y : c.y[j] + s.off[l].x; });
+		sheets.forEach((sheet, l) => {
+			const k = 1 + LIFT * s.lift[l].x, w = c.w * k, h = c.h * k, held = now.hand?.layer === l;
+			sheet.style.width = `${w.toFixed(1)}px`;
+			sheet.style.height = `${h.toFixed(1)}px`;
+			sheet.style.transform = `translate(${(sheetX(w) - w / 2).toFixed(1)}px,${(y[l] - h / 2).toFixed(1)}px)`;
+			sheet.style.zIndex = held ? '60' : l === now.chosen ? '50' : String(10 + now.order.indexOf(l));
+		});
+		const mid = -c.width / 2 - KEY / 2, foot = c.end + 6;
+		const put = (selector: string, top: number, shown: number) => {
+			const key = one(selector);
+			if (!key) return;
+			key.style.transform = `translate(${mid.toFixed(1)}px,${top.toFixed(1)}px)`;
+			key.style.opacity = shown.toFixed(3);
+			key.style.visibility = shown > .5 ? 'visible' : 'hidden';
+		};
+		put('[data-key=wide]', 4, 1);
+		put('[data-key=add]', foot, 1);
+		put('[data-key=image]', foot + KEY * open, clamp(open * 2 - 1, 0, 1));
+
+		const shown = clamp((wide - .5) / .4, 0, 1), left = -c.width - A;
+		all('.nu-eye').forEach((eye, l) => { eye.style.transform = `translate(${-c.width - 40}px,${(y[l] - 18).toFixed(1)}px)`; });
+		for (const part of all('.nu-eye, .nu-foot, .nu-mark')) { part.style.opacity = shown.toFixed(3); part.style.visibility = shown > 0 ? 'visible' : 'hidden'; }
+		const canvas = one('.nu-tower') as HTMLCanvasElement | null | undefined;
+		if (!canvas) return;
+		canvas.style.opacity = shown.toFixed(3);
+		canvas.style.visibility = shown > 0 ? 'visible' : 'hidden';
+		if (!shown) { seen.tower = null; return; }
+		const G = towerOf(A, tall - FOOT, now.aspect);
+		seen.tower = G;
+		seen.sheets = now.order.map(l => ({
+			layer: l, position: s.at[l].x, picture: now.pictures[l] ?? null, chosen: l === now.chosen, hidden: now.hidden.includes(l), pinned: now.pinned.includes(l),
+			caught: now.caught !== null && (l === now.caught || l === now.hand?.layer), eyeY: y[l],
+		}));
+		canvas.style.transform = `translate(${left.toFixed(1)}px,0)`;
+		one('.nu-foot')!.style.transform = `translate(${(left + 12).toFixed(1)}px,${(height - FOOT + 4).toFixed(1)}px)`;
+		all('.nu-mark').forEach((mark, l) => { mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
+		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
+	}
+
+	const zone: Zone = addZone(
+		(x, y, open) => x > window.innerWidth - EDGE - seen.width - (open ? 24 : 6) && y > TOP - (open ? 16 : 4) && y < TOP + seen.height + (open ? 20 : 4),
+		open => { pull(s.open, open ? 1 : 0, open ? 260 : 200); },
+	);
+
+	/** Takes the state as it is, after React has written the elements. What changes goes there by itself; what is new is born in place. */
+	const take = (state: State) => {
+		const n = state.totalLayers, positions = positionList(state.layerPositions, n), fresh = s.lift.length !== n;
+		Object.assign(now, { chosen: state.currentLayerIndex, hidden: state.hiddenLayers, pinned: state.locked3DLayers });
+		if (now.hand && !fresh) { lift(); draw(); return; }
+		now.hand = null;
+		Object.assign(now, { order: positions.map((_, i) => i), positions, caught: null });
+		if (fresh) {
+			for (const list of [s.lift, s.off, s.at]) list.splice(0, list.length, ...positions.map((p, i) => spring(list === s.at ? p : list === s.lift && i === now.chosen ? 1 : 0, 300, paint)));
+		} else positions.forEach((p, i) => { if (s.at[i].to !== p) pull(s.at[i], p, 300); });
+		lift();
+		draw();
+	};
+	const lift = () => s.lift.forEach((k, i) => { const to = i === now.chosen ? 1 : 0; if (k.to !== to) pull(k, to, 420); });
+
+	/** The order changes under the hand: the others go to their new places from where they were. */
+	const reorder = (order: number[]) => {
+		const before = measure(), was: number[] = [];
+		before.fromTop.forEach((l, j) => { was[l] = before.column.y[j] + s.off[l].x; });
+		now.order = order;
+		const after = measure();
+		after.fromTop.forEach((l, j) => { if (now.hand?.layer !== l || now.hand.y === undefined) { place(s.off[l], was[l] - after.column.y[j]); pull(s.off[l], 0, 420); } });
+	};
+	/** Every spring goes with its layer to the index it has from now on. */
+	const renumber = () => {
+		const { order } = now;
+		for (const list of [s.lift, s.off, s.at]) list.splice(0, list.length, ...order.map(l => list[l]));
+		now.pictures = order.map(l => now.pictures[l]);
+		now.hidden = now.hidden.map(l => order.indexOf(l));
+		now.pinned = now.pinned.map(l => order.indexOf(l));
+		now.chosen = order.indexOf(now.chosen);
+		now.order = order.map((_, i) => i);
+	};
+
+	const strip = {
+		begin: (layer: number) => { now.hand = { layer, y: yOf(layer) }; now.chosen = layer; lift(); return now.hand.y!; },
+		move: (y: number) => {
+			const { hand } = now;
+			if (!hand) return;
+			const { fromTop, column: c } = measure(), n = fromTop.length;
+			hand.y = clamp(y, c.y[0] - 8, c.y[n - 1] + 8);
+			let to = 0;
+			c.y.forEach((at, j) => { if (Math.abs(at - hand.y!) < Math.abs(c.y[to] - hand.y!)) to = j; });
+			if (fromTop[to] !== hand.layer) { fromTop.splice(fromTop.indexOf(hand.layer), 1); fromTop.splice(to, 0, hand.layer); reorder(fromTop.reverse()); }
+			draw();
+		},
+	};
+	const depth = {
+		begin: (layer: number) => { now.hand = { layer, sites: [...now.positions] }; now.chosen = layer; lift(); },
+		/** `up`: px the hand has gone up from where it took it. Returns where the layer stands. */
+		move: (up: number): number => {
+			const { hand } = now, G = seen.tower;
+			if (!hand?.sites || !G) return 0;
+			const { layer, sites } = hand, p = push(sites, now.order, layer, sites[layer] + up / G.u, G.u), jumped = p.order.some((l, i) => l !== now.order[i]);
+			if (jumped) reorder(p.order);
+			now.positions = p.order.map((_, i) => p.positions[i]);
+			now.caught = p.caught;
+			p.order.forEach((l, i) => {
+				const to = p.positions[i] + (l === layer || l === p.caught ? p.give : 0);
+				if (l !== layer) pull(s.at[l], to, 520);
+				else if (jumped || s.at[l].v) pull(s.at[l], to, 1400);
+				else place(s.at[l], to);
+			});
+			draw();
+			return p.positions[p.order.indexOf(layer)];
+		},
+	};
+	/** Lets go. Where the layer was and where it ends, for the state; or nothing, if it is to stay as it was. */
+	const drop = (): { from: number; to: number; positions?: number[] } | null => {
+		const { hand } = now;
+		if (!hand) return null;
+		const from = hand.layer, to = now.order.indexOf(from), positions = hand.sites ? [...now.positions] : undefined;
+		if (hand.y !== undefined) { const c = measure().column; place(s.off[from], hand.y - c.y[c.y.length - 1 - to]); pull(s.off[from], 0, 420); }
+		now.hand = null;
+		now.caught = null;
+		now.order.forEach((l, i) => { if (positions) pull(s.at[l], positions[i], 520); });
+		renumber();
+		draw();
+		return { from, to, positions };
+	};
+	/** As it was: the contact turned out not to be a drag. */
+	const cancel = () => {
+		const { hand } = now;
+		if (!hand) return;
+		const { sites } = hand;
+		now.hand = null;
+		now.caught = null;
+		reorder([...now.order].sort((a, b) => a - b));
+		if (sites) { now.positions = sites; sites.forEach((p, l) => pull(s.at[l], p, 520)); }
+		draw();
+	};
+	const yOf = (layer: number) => { const { fromTop, column: c } = measure(), j = fromTop.indexOf(layer); return c.y[j] + s.off[layer].x; };
+
+	return {
+		now, zone, take, draw, strip, depth, drop, cancel,
+		show: (thumbs: LayerThumbs, large: LayerThumbs | null, dark: boolean) => { now.aspect = thumbs.aspect; now.dark = dark; now.pictures = large?.thumbs ?? thumbs.thumbs.map(() => null); },
+		widen: (wide: boolean) => { zone.kept = wide; pull(s.wide, wide ? 1 : 0, wide ? 170 : 260); draw(); },
+		/** The layer under a point of the screen, in the larger view. */
+		layerAt: (x: number, y: number) => (seen.tower ? layerAt(seen.tower, seen.sheets, x - (window.innerWidth - EDGE - seen.width), y - TOP) : null),
+	};
+}

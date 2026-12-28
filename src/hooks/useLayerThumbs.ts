@@ -39,7 +39,18 @@ export type LayerThumbs = {
 	inked: boolean[];
 };
 
-export function useLayerThumbs(): LayerThumbs {
+/** The new interface's sheets (newui/layers/): other sizes, and in no hurry. Without this, the ones of «Espacio». */
+export type ThumbOptions = {
+	/** Bitmap px across. */
+	width: number;
+	/** What each layer shows, from what they all would and its own ink. The same function always. */
+	frame?: (whole: Box, ink: Box) => Box;
+};
+/** How long the hand has to have been still before an always-visible picture is painted: whoever is hatching pays nothing for it.
+ *  Longer for a layer that takes long. */
+const CALM_MS = 700, CALM_PER_COST = 25, CALM_MOST_MS = 4000;
+
+export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 	const { state, getState } = useStrata();
 	const { totalLayers } = state;
 
@@ -77,7 +88,14 @@ export function useLayerThumbs(): LayerThumbs {
 		const x1 = Math.ceil((maxX + m) / GRID) * GRID, y1 = Math.ceil((maxY + m) / GRID) * GRID;
 		return sheetRegion({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 	}, [drawFormat, layers]);
-	const regionKey = region ? `${region.x},${region.y},${region.w},${region.h}` : '';
+	const frame = options?.frame, width = options?.width;
+	const frames = useMemo(() => layers.map((shapes, i): Box | null => {
+		if (!frame || !region || shapes.length === 0) return region;
+		const hit = boxesRef.current[i], box = hit && hit.shapes === shapes ? hit.box : getLayerBoundingBox(shapes);
+		boxesRef.current[i] = { shapes, box };
+		return box ? frame(region, { x: box.minX, y: box.minY, w: box.maxX - box.minX, h: box.maxY - box.minY }) : region;
+	}), [frame, layers, region]);
+	const costRef = useRef(0);
 
 	const [decoded, setDecoded] = useState(0);
 	useEffect(() => {
@@ -108,17 +126,16 @@ export function useLayerThumbs(): LayerThumbs {
 		if (!region) { keptRef.current.forEach(release); keptRef.current = []; return; }
 		// A stroke in progress owns the main thread.
 		if (state.isDrawing) return;
-		const key = `${regionKey}|${state.isDarkMode}|${decoded}`;
-		const size = sheetSize(region.w / region.h);
-		const W = size.w * PIXELS, H = Math.max(1, Math.round(W * region.h / region.w));
+		const keyOf = ({ x, y, w, h }: Box) => `${x},${y},${w},${h}|${state.isDarkMode}|${decoded}`;
+		const W = width ?? sheetSize(region.w / region.h).w * PIXELS, H = Math.max(1, Math.round(W * region.h / region.w));
 		let timer = 0;
 		const next = () => {
 			const i = layers.findIndex((shapes, n) => {
 				const kept = keptRef.current[n];
-				return !kept || kept.key !== key || kept.shapes !== shapes;
+				return !kept || kept.key !== keyOf(frames[n] ?? region) || kept.shapes !== shapes;
 			});
 			if (i < 0) return;
-			const shapes = layers[i];
+			const shapes = layers[i], shown = frames[i] ?? region, began = performance.now();
 			let canvas: HTMLCanvasElement | null = null;
 			if (shapes.length > 0) {
 				const s = getState();
@@ -129,19 +146,20 @@ export function useLayerThumbs(): LayerThumbs {
 						// The drawing itself: DRAW's projection, no editing aid, every layer paintable (a hidden one is shown dimmed).
 						state: { ...s, mode: 'drawing', drawingZoom: 1, drawingPan: { x: 0, y: 0 }, isAnimationMode: false, hiddenLayers: [], format: null, otherFormat: null },
 						shapesByZ, sortedZs: [z],
-					}, z, [], { x: region.x, y: region.y, w: region.w }, W, H);
+					}, z, [], { x: shown.x, y: shown.y, w: shown.w }, W, H);
 				} catch {
 					canvas = null;
 				}
 			}
 			release(keptRef.current[i]);
-			keptRef.current[i] = { key, shapes, canvas };
+			costRef.current = performance.now() - began;
+			keptRef.current[i] = { key: keyOf(shown), shapes, canvas };
 			setPainted(n => n + 1);
 			timer = window.setTimeout(next, 0);
 		};
-		timer = window.setTimeout(next, 60);
+		timer = window.setTimeout(next, width && keptRef.current.length ? Math.min(CALM_MOST_MS, CALM_MS + costRef.current * CALM_PER_COST) : 60);
 		return () => window.clearTimeout(timer);
-	}, [layers, region, regionKey, state.isDrawing, state.isDarkMode, decoded, getState]);
+	}, [layers, region, frames, width, state.isDrawing, state.isDarkMode, decoded, getState]);
 
 	useEffect(() => () => { keptRef.current.forEach(release); keptRef.current = []; }, []);
 

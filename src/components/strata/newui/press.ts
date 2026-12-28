@@ -30,6 +30,8 @@ export type Drag = {
 	/** From where it was pressed, and where it is. At most once per frame. */
 	move: (dx: number, dy: number, x: number, y: number) => void;
 	end: () => void;
+	/** It was cut short, or turned out to be a palm. Without it, that ends it too. */
+	cancel?: () => void;
 	/** Pencil and mouse only. */
 	noFinger?: boolean;
 };
@@ -64,7 +66,7 @@ function drop() {
 	clearTimeout(p.rest);
 	p.shown?.classList.remove('nu-pressed');
 	cancelAnimationFrame(p.frame);
-	if (p.dragging) p.control.drag!.end();
+	if (p.dragging) (p.control.drag!.cancel ?? p.control.drag!.end)();
 	if (p.finger) report(p, false);
 }
 
@@ -109,7 +111,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		const finger = e.pointerType === 'touch';
 		const p: Press = {
 			id: e.pointerId, el, control, finger, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY,
-			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option]'), dragging: false, frame: 0, rest: 0,
+			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye'), dragging: false, frame: 0, rest: 0,
 		};
 		if (finger && fingerRefused(e)) { report(p, false); return; }
 		live = p;
@@ -184,7 +186,8 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 
 	// As the canvas does with its own (StrataCanvas.tsx): Safari then has no tap of its own to wait for, neither its mouse events
 	// nor a second tap, and does not hold back the contact that follows: the first stroke after a button was being lost.
-	const keepTouch = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); };
+	// Not where the browser has to see the tap itself: what opens its file picker ([data-native]).
+	const keepTouch = (e: TouchEvent) => { if (e.cancelable && !(e.target as Element).closest('[data-native]')) e.preventDefault(); };
 
 	const heard: [string, (e: Event) => void][] = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', gone], ['lostpointercapture', gone], ['click', click], ['keydown', key], ['mousedown', keepFocus]];
 	for (const [type, hear] of heard) el.addEventListener(type, hear);
