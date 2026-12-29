@@ -4,6 +4,7 @@ import '@fontsource-variable/parkinsans';
 import './newui.css';
 import './boxes.css';
 import './drawn.css';
+import './home/home.css';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
@@ -18,6 +19,9 @@ import { setDrawnLook } from '../canvas/drawnLook';
 import { ContactHud } from './ContactHud';
 import { DRAWN } from './drawn';
 import { growGrain } from './grain';
+import { TourFrame } from './home/Framed';
+import { Gallery } from './home/Gallery';
+import { Home } from './home/Home';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
@@ -74,5 +78,5 @@ export async function ready() {
 	hangNotices();
 	growGrain();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: CinemaInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys };
+	return { drawing: NewInterface, cinematic: CinemaInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame };
 }

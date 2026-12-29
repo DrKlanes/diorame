@@ -28,12 +28,13 @@ import { CanvasWaitHost } from './viewport/CanvasWaitHost';
 import { OrbitTakePill } from './viewport/OrbitTakePill';
 import { SaveDialogsV2 } from './modals/SaveDialogsV2';
 import { ComplexSceneModalV2 } from './modals/ComplexSceneModalV2';
-import { GalleryPanel } from './gallery/GalleryPanel';
+import { useGalleryOpen } from '../../hooks/useGalleryOpen';
 import { useBeforeUnload } from '../../hooks/useBeforeUnload';
 import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
 import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
 
 const POIPill = lazyPanel(() => import('./viewport/POIPill').then(m => m.POIPill));
+const GalleryPanel = lazyPanel(() => import('./gallery/GalleryPanel').then(m => m.GalleryPanel));
 const FXPanel = lazyPanel(() => import('./fx/FXPanel').then(m => m.FXPanel));
 const PerfHud = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('perf') === '1'
 	? lazyPanel(() => import('./viewport/PerfHud').then(m => m.PerfHud)) : null;
@@ -78,6 +79,7 @@ export function ControlsV2() {
 	// The new interface, on trial (utils/newInterface.ts). Off: `isToday`, and nothing below changes.
 	const { New: news, today: isToday } = useNewInterface();
 	const New = news?.[state.mode];
+	const isGalleryOpen = useGalleryOpen();
 
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
 	const exportFlow = useExportFlow();
@@ -205,7 +207,7 @@ export function ControlsV2() {
 				shapeCount={exportFlow.shapeCount}
 				dark={dark}
 			/>
-			<GalleryPanel dark={dark} />
+			{news ? <news.gallery dark={dark} /> : isToday && <GalleryPanel needed={isGalleryOpen} dark={dark} />}
 
 			{/* Canvas waits (utils/canvasWait.ts): the one veil over the canvas, under the panels. Super Riso's cold compile is its first user */}
 			<CanvasWaitHost />

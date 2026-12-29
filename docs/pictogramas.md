@@ -49,6 +49,10 @@ Panel, ventana, galería, avisos y espera son la misma losa: relleno 16, radio 1
 - **Avisos:** la losa de 42, que crece con la segunda línea o con un botón. A la izquierda, a 22: `done` si salió bien, `alert` si advierte, `alert` en papel sobre un disco de tinta de 26 si falló, `waiting` girando si espera, `info` si informa. `close` dentro, a la derecha, con 44 para tocar.
 - **Grano de tinta:** nace en la esquina inferior derecha, la misma en todas las cajas y barras, y se pierde en diagonal hacia dentro (`newui/grain.ts`). Es una sola capa al fondo, continua: todo lo demás va encima, sin fondos del color de la caja en textos, filas ni cabeceras. Solo lo tapan los rellenos de verdad: el botón principal, la opción elegida y las imágenes. Con scroll, se queda quieto. Una imagen por tamaño, hecha cuando la caja está quieta: nada de esto corre al dibujar. Una caja nueva lo lleva con `data-box`; una barra, con `data-bar`.
 
+## Imágenes dentro de una caja
+
+El vídeo del inicio, los recientes, la galería y el tour llevan el mismo contorno (`newui/home/frame.ts`). Las esquinas, el radio por 0,8, 1,25, 0,95 y 1,45: 18 en un vídeo, 12 en la galería, 9 en los recientes. Los lados ceden un 1,1 %. El vídeo, entero y con línea de tinta de 1,7; las miniaturas, sin línea; la hoja abierta, un aro de tinta de 2 con 2 de papel.
+
 ## Lo que va sobre el dibujo
 
 Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles (`newui/drawn.ts`). Cambia el aspecto, no el comportamiento.

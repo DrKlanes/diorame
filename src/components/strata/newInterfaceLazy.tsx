@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { lazyPiece } from '../../utils/lazyPiece';
 import { NEW_INTERFACE } from '../../utils/newInterface';
+import { WelcomeModalV2, type WelcomeProps } from './modals/WelcomeModalV2';
 
 /** Only made with the switch on: every lazyPiece is loaded in the background (hooks/usePieceWarmUp.ts). */
 const piece = NEW_INTERFACE ? lazyPiece(() => import('./newui/NewInterface').then(m => m.ready())) : null;
@@ -23,4 +24,10 @@ export function useNewInterface() {
 		return () => clearTimeout(timer);
 	}, []);
 	return { New, today: !piece || (!New && standIn) };
+}
+
+/** The welcome of each. */
+export function Welcome(props: WelcomeProps) {
+	const { New, today } = useNewInterface();
+	return New ? <New.welcome {...props} /> : today ? <WelcomeModalV2 {...props} /> : null;
 }

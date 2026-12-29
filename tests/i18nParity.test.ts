@@ -66,7 +66,8 @@ const SKIPPED_FILES: readonly { path: RegExp; reason: string }[] = [
 const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: string }[] = [
 	{ file: 'design-system/LanguageToggle.tsx', texts: ['English', 'Español'], reason: 'each language is named in itself' },
 	{ file: 'design-system/Wordmark.tsx', texts: ['diorame'], reason: 'brand wordmark' },
-	{ file: 'components/strata/modals/WelcomeAbout.tsx', texts: ['Juniorsoundays', 'freesound_community', 'Photoqueiros'], reason: 'Pixabay user names of the sound credits' },
+	{ file: 'components/strata/newui/home/Foot.tsx', texts: ['English', 'Español', 'EN', 'ES'], reason: 'each language is named in itself' },
+	{ file: 'components/strata/newui/home/Home.tsx', texts: ['@dumaker', 'Ko-fi'], reason: 'proper names' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/newui/text/TextBar.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ["'Courier Prime', monospace", "'Cinzel', serif", "'Inter', sans-serif", "'Bangers', cursive", "'Inknut Antiqua', serif"], reason: 'CSS font stacks' },

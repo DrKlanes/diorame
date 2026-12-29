@@ -1,0 +1,125 @@
+/* The welcome and the gallery (newui/home/). They are over the page, out of `.nu`: their own type, and buttons that let a finger scroll. */
+:is(.nu-home, .nu-gallery) { color: var(--nu-ink); font: 500 13px/18px 'Parkinsans Variable', sans-serif; outline: none; -webkit-tap-highlight-color: transparent; }
+:is(.nu-home, .nu-gallery) :is(button, input, select) { appearance: none; border: 0; padding: 0; margin: 0; background: none; color: inherit; font: inherit; }
+:is(.nu-home, .nu-gallery) :is(button, a, select) { cursor: pointer; text-decoration: none; color: inherit; }
+:is(.nu-home, .nu-gallery) p { margin: 0; color: var(--nu-grey); }
+:is(.nu-home, .nu-gallery) b { font-weight: 600; }
+:is(.nu-home, .nu-gallery) :is(button, a, select, [role=button]) { outline: none; }
+:is(.nu-home, .nu-gallery) :is(button, a, select, [role=button]):focus-visible { outline: 2px solid var(--nu-ink); outline-offset: 2px; }
+:is(.nu-home, .nu-gallery) .nu-quiet { color: var(--nu-grey); }
+
+/* The buttons with words: one of ink, the others a line. 34 px seen, 44 to touch */
+.nu-act { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 14px !important; border-radius: 17px; box-shadow: inset 0 0 0 1px var(--nu-soft); font-weight: 600 !important; white-space: nowrap; }
+.nu-act::before { content: ''; position: absolute; inset: -5px 0; }
+.nu-act.nu-first { background: var(--nu-ink); color: var(--nu-body); box-shadow: none; }
+.nu-act:disabled { opacity: .34; cursor: default; }
+.nu-link { position: relative; display: inline-flex; align-items: center; gap: 7px; font-weight: 600 !important; white-space: nowrap; }
+.nu-link::before { content: ''; position: absolute; inset: -4px -8px; }
+
+/* A picture in its frame */
+.nu-framed { position: relative; flex: none; }
+.nu-framed > div { width: 100%; height: 100%; display: grid; place-items: center; background: var(--nu-wash); }
+.nu-framed :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nu-framed > div > span { padding: 12px; text-align: center; color: var(--nu-grey); }
+.nu-framed > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.nu-framed > svg path { fill: none; stroke: var(--nu-ink); }
+
+/* The welcome */
+.nu-home { box-sizing: border-box; max-height: calc(100dvh - 24px); padding: 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.nu-home-top { display: flex; gap: 20px; }
+.nu-home-video { flex: none; width: 332px; height: 403px; display: grid; place-items: center; }
+.nu-home-side { flex: 1; min-width: 0; height: 403px; display: flex; flex-direction: column; }
+.nu-home-close { position: absolute; right: 6px; top: 6px; }
+.nu-home-logo { display: block; flex: none; align-self: flex-start; width: 156px; height: auto; margin: 4px 0 15px; }
+/* It is the same drawing in the dark, never its negative: on a label of light paper */
+[data-nu=dark] .nu-home-logo { width: 140px; margin: -4px 0 20px; padding: 7px 12px 4px; border-radius: 14px; background: #f7f5f0; }
+.nu-home-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; margin-top: 13px; }
+.nu-home-acts > :first-child, .nu-home-acts > :last-child:nth-child(even) { grid-column: 1 / -1; }
+.nu-home-links { margin-top: auto; }
+.nu-home-links > div { display: flex; gap: 20px; }
+.nu-home-links > div + div { margin-top: 8px; }
+.nu-home-links .nu-icon { margin: -2px 0; }
+.nu-home-foot { flex: none; display: flex; align-items: center; height: 34px; margin-top: 16px; }
+.nu-home-foot > span { margin-left: auto; }
+.nu-sound { position: relative; width: 38px; height: 38px; margin: -2px 6px -2px -8px !important; display: grid; place-items: center; }
+.nu-sound i { position: absolute; inset: 3px; border-radius: 50%; }
+.nu-sound[aria-pressed=true] i { background: var(--nu-ink); }
+.nu-sound .nu-icon { position: relative; }
+.nu-sound[aria-pressed=true] .nu-icon { color: var(--nu-body); }
+.nu-lang { position: relative; height: 34px; padding: 0 11px !important; border-radius: 17px; font-weight: 600 !important; }
+.nu-lang::before { content: ''; position: absolute; inset: -5px 0; }
+.nu-lang[aria-pressed=true] { background: var(--nu-ink); color: var(--nu-body); }
+
+/* «Más» */
+.nu-more-head { flex: none; display: flex; align-items: center; height: 38px; margin: -10px 0 0 -12px; font-size: 15px; }
+.nu-back-key { width: 38px; height: 38px; display: grid; place-items: center; }
+.nu-more { flex: 1; min-height: 0; margin: 7px -6px 0 0; padding-right: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.nu-more > p { margin-bottom: 7px; }
+.nu-more a:not(.nu-tell) { text-decoration: underline; }
+.nu-tell { display: flex !important; align-items: center; width: 100%; min-height: 38px; font-weight: 600 !important; text-align: left; }
+.nu-more div > p { padding-bottom: 8px; }
+.nu-shortcuts dl { margin: 0 0 10px; }
+.nu-shortcuts dl > dt { color: var(--nu-grey); font-size: 12px; }
+.nu-shortcuts dl > div { display: flex; justify-content: space-between; gap: 14px; font-size: 12px; line-height: 22px; }
+.nu-shortcuts dd { margin: 0; color: var(--nu-grey); text-align: right; }
+
+/* A drawing, in the recents and in the gallery */
+.nu-sheet-key { position: relative; display: flex !important; flex-direction: column; min-width: 0; flex: none; border-radius: 12px; text-align: left; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.nu-sheet-key b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nu-sheet-key > :is(span, b) { max-width: 100%; }
+.nu-sheet-key > span { margin-top: -3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--nu-grey); font-size: 12px; line-height: 16px; }
+.nu-recents { margin-top: 27px; }
+.nu-recents-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 15px; }
+.nu-recents-head > b { font-size: 15px; }
+.nu-recents-head > button { margin-left: auto; }
+.nu-recents-row { display: flex; }
+.nu-recents-row b { margin: 6px 0 3px; flex: none; }
+
+/* The gallery */
+.nu-gallery { display: flex; flex-direction: column; max-height: min(820px, calc(100dvh - 24px)); min-height: min(556px, calc(100dvh - 24px)); }
+.nu-gallery-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 6px 4px 16px; }
+.nu-gallery-bar > :not(.nu-search, span) { flex: none; }
+.nu-gallery-bar > b { font-size: 15px; margin-right: 7px; }
+.nu-gallery-bar > span { flex: 1; margin-left: -10px; }
+.nu-gallery-bar > [role=tablist] { display: flex; gap: 6px; }
+.nu-choice { position: relative; height: 34px; padding: 0 14px !important; border-radius: 17px; font-weight: 600 !important; }
+.nu-choice::before { content: ''; position: absolute; inset: -5px 0; }
+.nu-choice[aria-selected=true] { background: var(--nu-ink); color: var(--nu-body); }
+.nu-search { position: relative; display: flex; align-items: center; box-sizing: border-box; flex: 0 1 240px; min-width: 110px; height: 34px; margin-left: 16px; padding: 0 12px 0 9px; gap: 7px; border-radius: 17px; box-shadow: inset 0 0 0 1px var(--nu-soft); cursor: text; }
+.nu-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--nu-ink); }
+.nu-search .nu-icon { flex: none; }
+.nu-search input { flex: 1; min-width: 0; outline: none; }
+.nu-search input::placeholder { color: var(--nu-grey); opacity: 1; }
+.nu-search input::-webkit-search-cancel-button { filter: grayscale(1); }
+.nu-gallery-bar select { field-sizing: content; text-align-last: center; }
+.nu-gallery-bar option { background: var(--nu-body); color: var(--nu-ink); }
+/* The ring of the open sheet is outside it: the room it needs is taken from the margins */
+.nu-gallery-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 16px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.nu-gallery-sheets { display: flex; flex-wrap: wrap; align-content: flex-start; }
+.nu-gallery-note { display: flex; align-items: center; gap: 8px; min-height: 30px; padding-bottom: 6px; }
+.nu-gallery-note b { color: var(--nu-ink); }
+.nu-gallery-note .nu-link { color: var(--nu-ink); margin-left: 6px; }
+.nu-gallery-foot { flex: none; display: flex; align-items: center; min-height: 48px; padding: 0 16px; }
+.nu-gallery-foot > a { margin-left: auto; }
+.nu-chosen { display: flex; align-items: center; gap: 8px; margin: auto; }
+.nu-chosen b { margin-right: 8px; }
+.nu-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 24px; text-align: center; }
+.nu-empty b { font-size: 15px; line-height: 20px; }
+.nu-empty p { max-width: 420px; }
+.nu-empty div { display: flex; gap: 8px; margin-top: 4px; }
+
+.nu-sheet-name { display: flex; align-items: center; height: 26px; margin-top: 3px; }
+.nu-sheet-name input { flex: 1; min-width: 0; height: 26px; padding: 0 8px !important; border-radius: 13px; outline: none; box-shadow: inset 0 0 0 1.5px var(--nu-ink); font-weight: 600 !important; user-select: text; -webkit-user-select: text; }
+.nu-more-key { flex: none; width: 38px; height: 38px; margin: -6px -9px -6px 0 !important; display: grid; place-items: center; color: var(--nu-grey) !important; }
+.nu-more-key[aria-expanded=true] { color: var(--nu-ink) !important; }
+.nu-sheet-key[data-menu] { z-index: 2; }
+.nu-sheet-menu { position: absolute; right: 0; bottom: 48px; min-width: 170px; padding: 5px 0; border-radius: 16px; background-color: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
+.nu-sheet-menu button { display: block; width: 100%; height: 38px; padding: 0 16px; font-weight: 600; text-align: left; }
+.nu-sheet-menu button:disabled { opacity: .34; cursor: default; }
+/* Choosing several: with the mouse, a disc on the sheet it is over; once there is one, on all of them */
+.nu-tick { position: absolute; left: 2px; top: 2px; width: 38px; height: 38px; display: grid !important; place-items: center; opacity: 0; }
+.nu-tick i { box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; background: var(--nu-body); box-shadow: 0 0 0 1.5px var(--nu-ink); }
+.nu-tick[aria-checked=true] i { border: 4px solid var(--nu-body); background: var(--nu-ink); }
+.nu-tick[data-shown], .nu-tick:focus-visible { opacity: 1; }
+.nu-tick:not([data-shown]) { pointer-events: none; }
+@media (hover: hover) { .nu-sheet-key:hover .nu-tick { opacity: 1; pointer-events: auto; } }

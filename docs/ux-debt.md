@@ -26,6 +26,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **De la v3.66.0, sin ver en el iPad** [POR CONFIRMAR]: si los tres puntos de una columna se aciertan con el dedo sin apagar el efecto, si las opciones se entienden solo con su icono, y si estorban sobre el dibujo mientras se ajusta. Super Riso sigue en su panel.
 - **De la v3.67.0, sin ver en el iPad** [POR CONFIRMAR]: si el grano de las cajas se nota lo justo en pantalla retina, si las palabras de arriba se aciertan con el dedo, y si el ojo que devuelve la interfaz queda a mano.
 - **De la v3.68.0, sin ver en el iPad** [POR CONFIRMAR]: la caja de Mover y los tiradores del formato con el dedo y con el Pencil, si el botón «En todas las capas» queda libre de la mano al soltar un color, si sus cinco segundos bastan, y el grano en diagonal en pantalla retina.
+- **De la v3.69.0, sin ver en el iPad** [POR CONFIRMAR]: el inicio en vertical, si los enlaces y los puntos de cada dibujo se aciertan con el dedo, y si el vídeo enmarcado va fluido al arrancar.
 - **«En todas las capas» no sale en animación:** cada capa es un fotograma, y solo se ve uno.
 - **El aviso de descubrir las capas** (`layers/LayersDiscoveryTooltip.tsx`) sigue saliendo con la interfaz nueva, con la tira ya siempre a la vista. Pendiente de decidir si se quita.
 - **Iconos sin pictograma en la familia:** los del reproductor de animación, los de las ventanas de progreso y «Repartir», en Espacio. Conservan el suyo (`newui/pictures.tsx`).

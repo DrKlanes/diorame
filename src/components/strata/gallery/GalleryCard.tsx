@@ -3,15 +3,14 @@ import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system/Ico';
 import { useTranslation } from '../../../i18n';
 import { isKeyboardFocus } from '../../../utils/inputModality';
-import { thumbFor, thumbFromBlob, type ThumbResult } from '../../../utils/galleryThumbs';
 import { displayName, relativeDate, fileSize, type GalleryItem } from './galleryItems';
 import { opensFromFiles } from './recentPick';
+import { useThumb } from './useThumb';
+import type { CardMenuOption } from './useGallery';
 
 // One .dior of the gallery: thumbnail on paper, name, «date · size», subfolder. Click / tap / Enter opens it;
 // while a selection is going on, it toggles instead. The thumbnail is asked for only when the card nears the visible
 // part of the grid (IntersectionObserver on the grid's scroller, 400 px ahead).
-
-export type CardMenuOption = { label: string; onSelect: () => void; disabled?: boolean };
 
 interface GalleryCardProps {
 	item: GalleryItem;
@@ -37,40 +36,13 @@ const keepOpenShortcut = (e: React.KeyboardEvent) => { if ((e.ctrlKey || e.metaK
 
 const DOTS = `radial-gradient(circle, ${T.loader.inkBlue}26 0 30%, transparent 36%) 0 0 / 7px 7px`;
 
-/** Preload: up to ~1200 px below the visible part of the grid (400 px above), so a scroll finds them ready. */
-const PRELOAD_MARGIN = '400px 0px 1200px 0px';
-
-function requestThumb(item: GalleryItem, urgent: boolean): Promise<ThumbResult> {
-	if (item.recent) return item.recent.thumb ? thumbFromBlob(item.thumbKey, item.recent.thumb) : Promise.resolve({ kind: 'empty' });
-	const getFile = () => item.file ? Promise.resolve(item.file) : item.entry?.file ? Promise.resolve(item.entry.file) : item.entry!.handle!.getFile();
-	return thumbFor(item.thumbKey, getFile, urgent);
-}
-
 export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selecting, canSelect, menu, renaming, onOpen, onToggleSelect, onRename, onRenameCancel }: GalleryCardProps) {
 	const { t, language } = useTranslation();
 	const ref = useRef<HTMLDivElement>(null);
-	const [thumb, setThumb] = useState<ThumbResult | null>(null);
+	const thumb = useThumb(item, ref, scrollRoot);
 	const [hovered, setHovered] = useState(false);
 	const [kbFocus, setKbFocus] = useState(false);
 	const [menuOpen, setMenuOpen] = useState(false);
-
-	useEffect(() => {
-		const el = ref.current;
-		if (!el) return;
-		let live = true;
-		const go = (urgent: boolean) => requestThumb(item, urgent).then(r => { if (live) setThumb(r); });
-		if (typeof IntersectionObserver === 'undefined') { void go(true); return () => { live = false; }; }
-		// Two watchers: near → queued as preload; on screen → moved ahead of every preload still waiting.
-		const near = new IntersectionObserver(entries => {
-			if (entries.some(e => e.isIntersecting)) { near.disconnect(); void go(false); }
-		}, { root: scrollRoot, rootMargin: PRELOAD_MARGIN });
-		const onScreen = new IntersectionObserver(entries => {
-			if (entries.some(e => e.isIntersecting)) { onScreen.disconnect(); void go(true); }
-		}, { root: scrollRoot });
-		near.observe(el);
-		onScreen.observe(el);
-		return () => { live = false; near.disconnect(); onScreen.disconnect(); };
-	}, [item.thumbKey, scrollRoot]);   // eslint-disable-line react-hooks/exhaustive-deps
 
 	// The ⋯ menu closes on any press outside it.
 	useEffect(() => {

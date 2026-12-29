@@ -5,8 +5,9 @@ import { StrataCanvas } from './components/strata/StrataCanvas';
 import { ControlsV2 } from './components/strata/ControlsV2';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
-import { MobileBlockScreenV2, ExportProgressV2, WelcomeModalV2, TourModalV2 } from './components/strata/modals';
+import { MobileBlockScreenV2, ExportProgressV2, TourModalV2 } from './components/strata/modals';
 import { lazyPanel } from './components/strata/lazyPanel';
+import { Welcome } from './components/strata/newInterfaceLazy';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
@@ -252,7 +253,7 @@ function AppContent() {
       <HearsCamera><AutoSave /></HearsCamera>
       <LiveView><StrataCanvas /></LiveView>
       <ControlsV2 />
-      <WelcomeModalV2
+      <Welcome
         // Hidden under the tour, the gallery and the question about the last session's drawing, never
         // stacked: Escape would close both. A load from the gallery closes it (GalleryPanel, toggled like a drop).
         open={state.isWelcomeModalOpen && !tourOpen && !viewerOpen && !galleryOpen && !openingSlow && !pendingQuestion}

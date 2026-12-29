@@ -786,6 +786,10 @@ export const es: Dictionary = {
 
 	'modal.welcome.logoAlt': 'Logo de Diorame',
 	'modal.welcome.tagline': 'Dibuja en 2D. Y mira cómo cobra vida en 3D.',
+	'home.example': 'Escena de ejemplo',
+	'home.look': 'Mirar un diorama',
+	'home.tour': 'Tour de 2 min',
+	'home.search': 'Buscar',
 	'modal.welcome.tutorial': 'Tour por la interfaz (2 min)',
 	'modal.welcome.dumaker': 'por @dumaker',
 	'modal.welcome.kofi': 'Apóyame en Ko-fi',
