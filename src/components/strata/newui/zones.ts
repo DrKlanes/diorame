@@ -1,5 +1,6 @@
 // Folded at rest, open when you come near: one law for the tools and the palette. With the mouse or a Pencil that is felt in the
-// air, coming near is enough; without that, the first touch opens (press.ts). And the whole interface steps aside for a stroke.
+// air, coming near and staying is enough; without that, the first touch opens (press.ts). And the whole interface steps aside for a stroke.
+import { goingFor, type Spot } from './approach';
 import { isPressing } from './press';
 import { hold, release } from './springs';
 import { hideTip } from './tip';
@@ -10,33 +11,47 @@ export type Zone = {
 	inside: (x: number, y: number, open: boolean) => boolean;
 	changed: (open: boolean, x?: number, y?: number) => void;
 	closing: number;
+	opening: number;
+	/** Leaving it does not close it: a stroke or a press somewhere else does. */
+	stays: boolean;
+	/** Nothing closes it but whoever keeps it. */
+	kept: boolean;
 };
 
 const CLOSE_MS = 240;
-/** After the last stroke, for this long the interface stays aside: whoever is hatching does not see it come and go. */
-export const BACK_MS = 550;
-/** And once back, this much longer before it can be pressed: a stroke that starts just then is still a stroke. */
-export const DEAF_MS = 250;
+/** How long the pointer has to be over it for it to open: longer with the Pencil, whose hand comes and goes over the drawing, and
+ *  longer still, and almost still, just after a stroke. */
+const STAY_MS = { mouse: 0, pen: 130, drew: 380 }, JUST_DREW_MS = 2500, STILL = 12;
+/** After the last stroke, for this long the interface stays aside: whoever is hatching does not see it come and go. Going for a
+ *  piece of it brings it back at once; where the Pencil is not felt in the air that cannot be known, and the wait is shorter. */
+const BACK_MS = { felt: 550, blind: 300 };
+/** Coming back by itself, this much longer before it can be pressed: nobody has seen it yet, and a stroke that starts just then is
+ *  still a stroke. From there on, what is seen is pressed, never painted through. */
+const DEAF_MS = 60;
 
 const zones = new Set<Zone>();
 const away = new Set<(away: boolean) => void>();
-let isAway = false;
+let isAway = false, drewAt = -Infinity, restX = 0, restY = 0;
+/** Where the last stroke began and ended, the pointer in the air after it, and whether the one that drew is felt in the air. */
+let ends: Spot[] = [], air: Spot | null = null, isPenFelt = false, drewWith = 'mouse';
+const spot = (e: PointerEvent): Spot => ({ x: e.clientX, y: e.clientY, at: performance.now() });
 
 export function addZone(inside: Zone['inside'], changed: Zone['changed']): Zone {
-	const zone: Zone = { open: false, inside, changed, closing: 0 };
+	const zone: Zone = { open: false, inside, changed, closing: 0, opening: 0, stays: false, kept: false };
 	zones.add(zone);
 	return zone;
 }
-export function removeZone(zone: Zone) { clearTimeout(zone.closing); zones.delete(zone); }
+export function removeZone(zone: Zone) { still(zone); zones.delete(zone); }
+function still(zone: Zone) { clearTimeout(zone.closing); clearTimeout(zone.opening); zone.closing = zone.opening = 0; }
 
 export function openZone(zone: Zone, x?: number, y?: number) {
-	clearTimeout(zone.closing);
-	zone.closing = 0;
+	still(zone);
 	if (!zone.open) { zone.open = true; zone.changed(true, x, y); }
 }
 export function closeZone(zone: Zone) {
-	clearTimeout(zone.closing);
-	zone.closing = 0;
+	if (zone.kept) return;
+	still(zone);
+	zone.stays = false;
 	if (zone.open) { zone.open = false; zone.changed(false); }
 }
 const closeAll = () => zones.forEach(closeZone);
@@ -47,23 +62,49 @@ export const steppedAside = () => isAway;
 
 export function watchZones(): () => void {
 	const near = (e: PointerEvent) => {
-		if (e.pointerType === 'touch' || e.buttons || isAway || isPressing()) return;
+		if (e.pointerType === 'touch' || e.buttons || isPressing()) return;
+		if (e.pointerType === 'pen') isPenFelt = true;
+		if (isAway) {
+			// The stroke is over (back) and the hand comes for something: out at once, and already listening.
+			const now = spot(e), before = air;
+			air = now;
+			if (!back || ![...zones].some(zone => goingFor((x, y) => zone.inside(x, y, false), now, before, ends))) return;
+			comeBack(true);
+			drewAt = -Infinity;
+		}
+		const drew = performance.now() - drewAt < JUST_DREW_MS, passing = drew && Math.hypot(e.clientX - restX, e.clientY - restY) > STILL;
+		if (passing || !drew) { restX = e.clientX; restY = e.clientY; }
 		for (const zone of zones) {
-			if (zone.inside(e.clientX, e.clientY, zone.open)) openZone(zone, e.clientX, e.clientY);
-			else if (zone.open && !zone.closing) zone.closing = window.setTimeout(closeZone, CLOSE_MS, zone);
+			if (passing && !zone.open) still(zone);
+			if (!zone.inside(e.clientX, e.clientY, zone.open)) {
+				if (!zone.open) still(zone);
+				else if (!zone.closing && !zone.stays) zone.closing = window.setTimeout(closeZone, CLOSE_MS, zone);
+			} else if (zone.open) still(zone);
+			else if (!zone.opening) {
+				const wait = drew ? STAY_MS.drew : e.pointerType === 'mouse' ? STAY_MS.mouse : STAY_MS.pen;
+				if (wait) zone.opening = window.setTimeout(openZone, wait, zone, e.clientX, e.clientY);
+				else openZone(zone, e.clientX, e.clientY);
+			}
 		}
 	};
 	const outside = (e: PointerEvent) => {
-		if (e.pointerType === 'mouse') return;
-		// Afterwards: a contact that may be a stroke does not wait for the options to be put away.
-		for (const zone of zones) if (zone.open && !zone.inside(e.clientX, e.clientY, true)) window.setTimeout(closeZone, 0, zone);
+		// A second contact during a stroke is not where it began.
+		if (e.isPrimary && !(isAway && !back)) { ends = [spot(e)]; drewWith = e.pointerType; }
+		// Afterwards: a contact that may be a stroke does not wait for the options to be put away. The mouse has only to leave.
+		for (const zone of zones) if (!zone.open) still(zone); else if ((zone.stays || e.pointerType !== 'mouse') && !zone.inside(e.clientX, e.clientY, true)) window.setTimeout(closeZone, 0, zone);
 	};
 	// The mouse leaving the window. A finger or a Pencil «leaves» every time it lifts: there the zone waits for a touch elsewhere.
-	const left = (e: PointerEvent) => { if (e.pointerType === 'mouse' && !isPressing()) closeAll(); };
+	const left = (e: PointerEvent) => {
+		if (e.pointerType === 'touch' || isPressing()) return;
+		for (const zone of zones) if (!zone.open) still(zone); else if (e.pointerType === 'mouse' && !zone.stays) closeZone(zone);
+	};
+	const lifted = (e: PointerEvent) => { if (e.isPrimary && e.pointerType === drewWith) { ends[1] = spot(e); air = null; } };
+	window.addEventListener('pointerup', lifted, { capture: true, passive: true });
 	window.addEventListener('pointermove', near, { passive: true });
 	window.addEventListener('pointerdown', outside, { capture: true, passive: true });
 	document.documentElement.addEventListener('pointerleave', left);
 	return () => {
+		window.removeEventListener('pointerup', lifted, { capture: true });
 		window.removeEventListener('pointermove', near);
 		window.removeEventListener('pointerdown', outside, { capture: true });
 		document.documentElement.removeEventListener('pointerleave', left);
@@ -76,11 +117,13 @@ const mark = (name: 'nuAway' | 'nuDeaf', on: boolean) => { if (on) document.docu
 /** A stroke starts: everything goes with one CSS transition and nothing else runs until it is back (springs.ts). */
 export function stepAside() {
 	clearTimeout(back);
+	back = 0;
 	clearTimeout(listening);
 	hideTip();
 	mark('nuDeaf', true);
 	if (isAway) return;
 	isAway = true;
+	zones.forEach(still);
 	hold();
 	mark('nuAway', true);
 	away.forEach(hear => hear(true));
@@ -89,7 +132,9 @@ export function stepAside() {
 
 export function comeBack(now = false) {
 	clearTimeout(back);
+	back = 0;
 	clearTimeout(listening);
+	if (isAway) drewAt = performance.now();
 	const appear = () => {
 		if (!isAway) return;
 		isAway = false;
@@ -98,6 +143,7 @@ export function comeBack(now = false) {
 		mark('nuAway', false);
 	};
 	if (now) { appear(); mark('nuDeaf', false); return; }
-	back = window.setTimeout(appear, BACK_MS);
-	listening = window.setTimeout(mark, BACK_MS + DEAF_MS, 'nuDeaf', false);
+	const wait = drewWith === 'mouse' || (drewWith === 'pen' && isPenFelt) ? BACK_MS.felt : BACK_MS.blind;
+	back = window.setTimeout(appear, wait);
+	listening = window.setTimeout(mark, wait + DEAF_MS, 'nuDeaf', false);
 }

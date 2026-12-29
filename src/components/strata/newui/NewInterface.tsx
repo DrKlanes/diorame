@@ -7,8 +7,10 @@ import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
 import { ContactHud } from './ContactHud';
 import { InkDefs, useInk } from './ink';
+import { Layers } from './layers/Layers';
 import { Palette } from './Palette';
 import { watchContacts } from './press';
+import { TextBar } from './text/TextBar';
 import { setTipElement } from './tip';
 import { loadTools, Tools } from './Tools';
 import { setTraceElement } from './trace';
@@ -36,6 +38,8 @@ export function NewInterface() {
 			<InkDefs ink={ink} />
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />
 			<Palette ink={ink} dark={dark} locked={locked} paletteZone={paletteZone} onZone={() => refreshTools.current()} />
+			{!state.isAnimationMode && <Layers dark={dark} />}
+			{state.textSession.isActive && <TextBar />}
 			<div ref={setTraceElement} className="nu-trace" aria-hidden="true" />
 			<div ref={setTipElement} className="nu-tip" aria-hidden="true"><i /><span /><b /></div>
 			{PERF && <ContactHud />}

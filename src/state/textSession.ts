@@ -49,7 +49,7 @@ export function commitTextSession(state: AppState): AppState {
 		text: state.textSession.content,
 		font: state.textSession.font,
 		align: state.textSession.align,
-		fontSize: 40,
+		fontSize: state.textSession.fontSize ?? 40,
 		rotation: 0,
 		isDrawInside: false,
 		isDrawBehind: false,

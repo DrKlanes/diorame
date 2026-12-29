@@ -1,0 +1,68 @@
+// Where the layers stand on the screen: the strip of sheets on the right edge, and the larger view that unfolds beside it.
+// Pure numbers. The strip is measured from its top right corner, x to the left being negative.
+import { EDGE, FOLDED } from '../fan';
+import { clamp, mix } from '../springs';
+
+/** Under the top bar; the band of the first button; one more button; and the foot of the larger view. */
+export const TOP = 62, HEAD = 42, KEY = 36, FOOT = 50;
+/** How much larger the chosen sheet is, and every sheet once the strip is open. */
+export const LIFT = .24, GROW = 1.2;
+const MARGIN = 9;
+
+export type Box = { x: number; y: number; w: number; h: number };
+
+/** A sheet of the strip at rest, with the proportion of the drawing. */
+export function sheetOf(aspect: number): { w: number; h: number } {
+	const w = clamp(56 * (aspect / 1.5) ** .55, 34, 58), h = w / aspect;
+	return h > 50 ? { w: 50 * aspect, h: 50 } : { w, h };
+}
+
+/** What there is for the pieces of the right edge: down to the palette at rest. */
+export const reachOf = (screenHeight: number) => screenHeight - EDGE - FOLDED - 10 - TOP;
+
+export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** Under the last sheet. */ end: number };
+
+/** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take. */
+export function column(lift: readonly number[], e: number, aspect: number, reach: number): Column {
+	const n = lift.length, base = sheetOf(aspect), k = mix(1, GROW, e), w = base.w * k, h = base.h * k;
+	const room = reach - HEAD - 2 * KEY - 6, most = n > 1 ? (room - h * (1 + LIFT * 2)) / (n - 1) : 0;
+	const pitch = mix(Math.min(base.h * .62, most), Math.min(base.h * GROW + 6, most), e);
+	const y: number[] = [];
+	let at = HEAD + h * (1 + LIFT * lift[0]) / 2;
+	for (let i = 0; i < n; i++) {
+		if (i) at += pitch + LIFT * h / 2 * (lift[i - 1] + lift[i]) * mix(.4, 1, e);
+		y.push(at);
+	}
+	return { y, w, h, width: MARGIN + base.w * k * (1 + LIFT) + 4, end: at + h * (1 + LIFT * lift[n - 1]) / 2 };
+}
+export const sheetX = (width: number) => -MARGIN - width / 2;
+
+/** The slant of the sheets of the larger view. It does not turn. */
+const TURN = .482, TILT = .64;
+
+/** The larger view: sheets lying one over another, `u` px from one position to the next, and the rail at their right. */
+export type Tower = { A: number; Al: number; w: number; h: number; a: number; b: number; c: number; d: number; xc: number; rail: number; y0: number; u: number };
+
+export const towerWidth = (screenWidth: number, strip: number) => Math.min(486, screenWidth - 2 * EDGE - strip);
+
+export function towerOf(A: number, Al: number, aspect: number): Tower {
+	const cos = Math.cos(TURN), sin = Math.sin(TURN), s = Math.sin(TILT), rail = A - 70;
+	const w = Math.min((rail - 40) / (cos + sin / aspect), .5 * Al / ((sin + cos / aspect) * s)), h = w / aspect, half = (sin * w + cos * h) * s / 2;
+	const y0 = Al - 14 - half;
+	return { A, Al, w, h, a: cos, b: -sin * s, c: sin, d: cos * s, xc: 14 + (rail - 26) / 2, rail, y0, u: (y0 - half - 18) / 9 };
+}
+/** The matrix of a sheet, from its own px to those of the view. `lifted`: the view opening, the sheets coming apart. */
+export function sheetMatrix(G: Tower, position: number, lifted = 1): [number, number, number, number, number, number] {
+	return [G.a, G.b, G.c, G.d, G.xc - (G.a * G.w + G.c * G.h) / 2, G.y0 - position * G.u * lifted - (G.b * G.w + G.d * G.h) / 2];
+}
+/** The right corner of a sheet, where its thread to the rail begins. */
+export const sheetCorner = (G: Tower, position: number, lifted = 1): [number, number] =>
+	[G.xc + (G.a * G.w + G.c * G.h) / 2 - 3, G.y0 - position * G.u * lifted + (G.b * G.w + G.d * G.h) / 2];
+export const railY = (G: Tower, position: number, lifted = 1) => sheetCorner(G, position, lifted)[1];
+
+/** The part of a layer its sheet shows: what is painted, with air around, in the proportion of the drawing. Something tiny is not
+ *  blown up until it cannot be recognised, and what takes up nearly all of it is shown in its place. */
+export function framed(whole: Box, ink: Box): Box {
+	const aspect = whole.w / whole.h, w = Math.max(1.16 * ink.w, 1.16 * ink.h * aspect, .16 * whole.w), h = w / aspect;
+	return w > .8 * whole.w ? whole : { x: ink.x + ink.w / 2 - w / 2, y: ink.y + ink.h / 2 - h / 2, w, h };
+}

@@ -55,9 +55,11 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 		stand();
 		aim();
 	};
+	/** At rest the options are only seen: what is pressed there is the drawing. */
+	const show = (open: boolean) => { const el = root(); if (el) el.toggleAttribute('data-open', open); };
 	const zone: Zone = addZone(
 		(x, y, open) => nearTools(x - middle(), window.innerHeight - y, now.chosen, open),
-		open => { if (!open) now.pointed = -1; stand(); aim(); },
+		open => { if (!open) now.pointed = -1; show(open); stand(); aim(); },
 	);
 	/** The one under the pointer comes forward; the others do not move. */
 	const point = (at: number) => { if (at !== now.pointed) { now.pointed = at; stand(); } };
@@ -73,12 +75,12 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	const [tools] = useState(() => makeTools(() => rootRef.current, paletteZone));
 	const options = useOptions();
 	const { tool } = state;
-	const inArc = options.filter(o => !o.beside).length, hasOuter = inArc < options.length;
+	const inArc = options.filter(o => !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
 
 	useLayoutEffect(() => {
 		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc });
 		tools.refresh();
-	}, [tools, tool, locked, inArc, hasOuter]);
+	}, [tools, tool, locked, inArc, hasOuter, lit]);
 
 	useEffect(() => {
 		const { aim, refresh, stand, zone } = tools;
@@ -94,7 +96,12 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	const find = (target: Element): Control | null => {
 		const open = () => openZone(tools.zone);
 		const el = target.closest<HTMLElement>('[data-tool]');
-		if (el) return { open, tap: () => { if (el.dataset.tool !== tool) dispatch({ type: 'SET_TOOL', payload: el.dataset.tool as ToolType }); } };
+		if (el) return { open, tap: () => {
+			if (el.dataset.tool === tool) return;
+			// Its options come out with the same touch, and stay until something is drawn.
+			tools.zone.stays = true;
+			dispatch({ type: 'SET_TOOL', payload: el.dataset.tool as ToolType });
+		} };
 		const optionEl = target.closest<HTMLElement>('[data-option]'), option = optionEl && optionOf(optionEl);
 		if (!option || option.off) return null;
 		// Its name afterwards, once React has written the new one.
@@ -141,7 +148,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	}, [tools]);
 
 	return (
-		<div ref={rootRef} className="nu-tools" data-locked={locked || undefined}>
+		<div ref={rootRef} className="nu-tools" data-locked={locked || undefined} data-lit={lit ? '' : undefined}>
 			{TOOLS.map((def, i) => (
 				<button key={def.tool} type="button" className="nu-tool" data-tool={def.tool} aria-label={t(def.nameKey)} aria-pressed={def.tool === tool} disabled={locked}
 					style={{ left: toolX(i) - STEP / 2, width: STEP, zIndex: def.tool === tool ? 2 : 1 }}>

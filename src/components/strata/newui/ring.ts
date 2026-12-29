@@ -1,25 +1,26 @@
 // The options of a tool: loose round buttons around its head. Changing tool does not put them away: they travel to the next.
+// At rest only the ones that are on are left, each one shrunk to a dot over the head.
 import { EDGE, FOLDED, OPEN } from './fan';
 import { mix, place, pull, spring, clamp } from './springs';
-import { RISE, SCALE, TOOLS, middle, toolX } from './toolbox';
+import { outBy, RISE, SCALE, TOOLS, middle, toolX } from './toolbox';
 
-/** Half of a button, and what it keeps clear of everything else. */
-const BUTTON = 19, CLEAR = 27;
+/** What a button keeps clear of everything else, from its centre. */
+const CLEAR = 27;
 /** Half of what is seen of it, with its outline (.nu-body), and what there is always from one to the next: with any tool and any
- *  number of options, folded or open. */
+ *  number of options. */
 const SEEN = 17.85, GAP = 6;
-const SIZE = { open: BUTTON, folded: 16.5 };
 /** From the centre of a button to the next one. */
-export const pitch = (size: number) => 2 * SEEN * size / BUTTON + GAP;
+export const PITCH = 2 * SEEN + GAP;
 /** The widest the arc gets, half of it: a little more than from side to side of the head. */
 const WIDEST = 1.55;
+/** The dots at rest: how large (of a button), the curve they lie on, from one to the next, and how far over the head. */
+const DOT = { scale: .21, r: 40, apart: 10.5, over: 9 };
 
 /** Radius and half angle of the arc for `n` buttons. The gap gives the angle; when they do not fit from side to side, the arc grows. */
-export function arc(n: number, open: boolean): { r: number; half: number } {
-	const chord = pitch(open ? SIZE.open : SIZE.folded), least = open ? 70 : 58;
-	if (n < 2) return { r: least, half: 0 };
-	const r = Math.max(least, chord / 2 / Math.sin(WIDEST / (n - 1)));
-	return { r, half: (n - 1) * Math.asin(chord / 2 / r) };
+export function arc(n: number): { r: number; half: number } {
+	if (n < 2) return { r: 70, half: 0 };
+	const r = Math.max(70, PITCH / 2 / Math.sin(WIDEST / (n - 1)));
+	return { r, half: (n - 1) * Math.asin(PITCH / 2 / r) };
 }
 
 /** If the arc would step on the palette or leave the screen, it turns and rises just enough. */
@@ -43,30 +44,35 @@ export type Aim = { tool: number; count: number; open: boolean; paletteOpen: boo
 /** `buttons`: the ones on the arc, in order. `outer`: one more, outside the arc and beside the one it goes with. */
 export function makeRing(buttons: () => { arc: HTMLElement[]; outer: { el: HTMLElement; beside: number } | null }) {
 	const paint = () => {
-		const { arc: els, outer } = buttons(), n = els.length, v = s.shown.x, r = s.r.x * mix(.7, 1, v), scale = (s.size.x / BUTTON * v).toFixed(3);
+		const { arc: els, outer } = buttons(), n = els.length, v = s.shown.x, e = clamp(s.open.x, 0, 1) * v, r = s.r.x;
+		const lit = [...els, ...(outer ? [outer.el] : [])].filter(el => el.getAttribute('aria-pressed') === 'true');
 		const put = (el: HTMLElement, i: number, further: number) => {
-			const a = -Math.PI / 2 + s.turn.x + (n > 1 ? (i / (n - 1) * 2 - 1) * s.half.x : 0) * v;
-			el.style.transform = `translate(${(s.x.x + Math.cos(a) * (r + further)).toFixed(1)}px,${(s.y.x + Math.sin(a) * (r + further)).toFixed(1)}px) scale(${scale})`;
-			el.style.opacity = clamp(v * 2 - 1, 0, 1).toFixed(3);
+			const a = -Math.PI / 2 + s.turn.x + (n > 1 ? (i / (n - 1) * 2 - 1) * s.half.x : 0);
+			const k = lit.indexOf(el), b = k < 0 ? 0 : (k - (lit.length - 1) / 2) * DOT.apart / DOT.r;
+			// On, it goes to its dot; off, it only draws back towards the head.
+			const x0 = k < 0 ? Math.cos(a) * r * .72 : Math.sin(b) * DOT.r, y0 = k < 0 ? s.y.x + Math.sin(a) * r * .72 : s.top.x - DOT.over + DOT.r * (1 - Math.cos(b));
+			const x = mix(x0, Math.cos(a) * (r + further), e), y = mix(y0, s.y.x + Math.sin(a) * (r + further), e);
+			el.style.transform = `translate(${(s.x.x + x).toFixed(1)}px,${y.toFixed(1)}px) scale(${(mix(k < 0 ? .5 : DOT.scale, 1, e) * v).toFixed(3)})`;
+			el.style.opacity = (k < 0 ? clamp(e * 2 - .6, 0, 1) : clamp(v * 2 - 1, 0, 1)).toFixed(3);
 		};
 		els.forEach((el, i) => put(el, i, 0));
-		if (outer) put(outer.el, outer.beside, pitch(s.size.x));
+		if (outer) put(outer.el, outer.beside, PITCH);
 	};
-	const s = { x: spring(0, 300, paint), y: spring(0, 300, paint), r: spring(58, 300, paint), size: spring(SIZE.folded, 300, paint), half: spring(0, 300, paint), turn: spring(0, 300, paint), shown: spring(0, 300, paint) };
+	const s = { x: spring(0, 300, paint), y: spring(0, 300, paint), top: spring(0, 300, paint), r: spring(70, 300, paint), half: spring(0, 300, paint), turn: spring(0, 300, paint), open: spring(0, 300, paint), shown: spring(0, 300, paint) };
 
 	/** Coordinates from the middle of the row, on the bottom edge of the screen. */
 	const aim = ({ tool, count, open, paletteOpen, locked }: Aim) => {
 		const n = locked ? 0 : count;
 		if (n) {
-			const { r, half } = arc(n, open), x = toolX(tool), y = -TOOLS[tool].head * SCALE - RISE + (open ? 28 : 36);
+			const { r, half } = arc(n), x = toolX(tool), y = -TOOLS[tool].head * SCALE - RISE + 28;
 			const { turn, up } = fit(middle() + x, window.innerHeight + y, r, half, n, paletteOpen);
-			const to = { x, y: y - up, r, half, turn, size: open ? SIZE.open : SIZE.folded };
+			const to = { x, y: y - up, top: -outBy(tool, true, { open: false, away: false, locked: false, pointed: -1 }), r, half, turn, open: open ? 1 : 0 };
 			// Coming out of nowhere, they are born in their place.
 			const fresh = s.shown.to === 0;
-			for (const k of ['x', 'y', 'r', 'half', 'turn', 'size'] as const) if (fresh) place(s[k], to[k]); else pull(s[k], to[k]);
+			for (const k of ['x', 'y', 'top', 'r', 'half', 'turn', 'open'] as const) if (fresh) place(s[k], to[k]); else pull(s[k], to[k], k === 'open' ? (open ? 330 : 230) : 300);
 		}
 		pull(s.shown, n ? 1 : 0);
 		paint();
 	};
-	return { aim, top: () => s.y.x - s.r.x };
+	return { aim };
 }

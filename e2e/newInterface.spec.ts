@@ -57,6 +57,77 @@ test('with the new interface on: a stroke right after an option is drawn, also w
 	expect((await app.save('primer trazo')).shapes).toHaveLength(1);
 });
 
+test('with the new interface on: layers reordered on the strip and in depth, each in one undo step, saved and opened again', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+	await app.startDrawing();
+	for (const [i, colour] of ['Rojo', 'Azul', 'Negro'].entries()) {
+		if (i) await app.button('Añadir capa').click();
+		await app.button(colour).click();
+		await app.canvasInReach();
+		await app.stroke([400, 250 + i * 60], [700, 250 + i * 60]);
+	}
+	const middle = async (name: string, role: 'button' | 'slider' = 'button') => {
+		const box = (await page.getByRole(role, { name, exact: true }).boundingBox())!;
+		return [box.x + box.width / 2, box.y + box.height / 2] as const;
+	};
+	const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+		await page.mouse.move(...from);
+		await page.mouse.down();
+		await page.mouse.move(...to, { steps: 12 });
+		await page.mouse.up();
+	};
+	const colours = async (name?: string) => {
+		const saved = await app.save(name);
+		return { saved, order: [...saved.shapes].sort((a, b) => Math.abs(a.zIndex) - Math.abs(b.zIndex)).map(s => (s as unknown as { color: string }).color) };
+	};
+	const { order: before } = await colours('capas');
+
+	const [x, y] = await middle('Ir a capa 1');
+	await page.mouse.move(x, y);
+	await page.waitForTimeout(600);
+	await drag(await middle('Ir a capa 1'), await middle('Ir a capa 3'));
+	await expect.poll(async () => (await colours()).order).toEqual([before[1], before[2], before[0]]);
+	await app.button('Deshacer').click();
+	await expect.poll(async () => (await colours()).order).toEqual(before);
+
+	await app.button('Expandir panel de capas').click();
+	await page.waitForTimeout(900);
+	const mark = await middle('Capa 1', 'slider');
+	await drag(mark, [mark[0], mark[1] - 200]);
+	const { saved, order } = await colours();
+	expect(order).toEqual([before[1], before[2], before[0]]);
+	await app.button('Deshacer').click();
+	expect((await colours()).order).toEqual(before);
+	expect((await colours()).saved).not.toHaveProperty('layerPositions');
+
+	// The same drawing with today's interface.
+	const today = await app.tab();
+	await today.page.goto('/?interfaz=actual');
+	await today.openFile('capas.dior', saved);
+	const again = await today.save();
+	expect(again.shapes).toEqual(saved.shapes);
+	expect(again).toMatchObject({ layerPositions: (saved as unknown as { layerPositions: number[] }).layerPositions });
+});
+
+test('with the new interface on: the size of a text, without losing the cursor, and the next one is born with it', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+	await app.startDrawing();
+	await app.button('Texto').click();
+	await app.canvasInReach();
+	await page.mouse.click(400, 250);
+	await page.keyboard.type('Uno');
+	const slider = page.getByRole('slider', { name: 'Tamaño del texto' }), box = (await slider.boundingBox())!;
+	await page.mouse.click(box.x + box.width * .7, box.y + box.height / 2);
+	const size = Number(await slider.getAttribute('aria-valuenow'));
+	expect(size).toBeGreaterThan(60);
+	await page.keyboard.type(' dos');
+	await app.button('Listo').click();
+	await page.mouse.click(400, 450);
+	await expect(slider).toHaveAttribute('aria-valuenow', String(size));
+	await page.keyboard.press('Escape');
+	expect((await app.save('texto')).shapes).toMatchObject([{ text: 'Uno dos', fontSize: size }]);
+});
+
 test('with it off, today\'s palette and toolbar, and nothing of the new one is downloaded', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (/NewInterface|parkinsans|new-tools/.test(r.url())) asked.push(r.url()); });

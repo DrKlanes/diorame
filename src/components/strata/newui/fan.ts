@@ -9,10 +9,13 @@ export const FOLDED = 138, OPEN = 203;
 export const EDGE = 10;
 
 /** All twenty-four measure the same and have the same gap along their row, in the three rows: no colour looks more important than
- *  another. What a longer row has over is more colours; and what is left goes to its two ends. */
-const ROWS = [6, 8, 10], AT_FOLDED = [78, 98.5, 119], AT_OPEN = [121.5, 150, 178.5];
+ *  another. What a longer row has over is more colours; and what is left goes to its two ends. The rows are in the middle of the band
+ *  between the core (CORE) and the edge: the same air on both sides, folded and open, with room for the ring of the chosen one. */
+const ROWS = [6, 8, 10], AT_FOLDED = [80, 100.5, 121], AT_OPEN = [126.5, 155, 183.5];
+/** Radius of the core, folded and open. */
+export const CORE = [63, 107];
 /** Radius of a dot, from the centre of one to the next, and what its row opens on each side of the chosen one, for its ring. */
-const DOT = [7.2, 11], APART = [18.2, 27], GIVE = [2, 3];
+const DOT = [7.2, 11], APART = [17.8, 27], GIVE = [2, 3];
 /** Where each colour goes, as an index of the palette: in the fan the inks are ordered by hue, not as the palette lists them. */
 export const PLACES: Record<'primary' | 'alternative', number[]> = {
 	primary: [0, 4, 9, 14, 16, 20, 1, 7, 5, 10, 15, 17, 18, 23, 2, 6, 8, 13, 11, 12, 21, 22, 19, 3],
@@ -79,7 +82,7 @@ export function basePath(S: number): string {
 
 /** The core, a quarter of a circle of the other ink. */
 export function corePath(e: number): string {
-	const C = mix(63, 107, e), g = BOX - 7, q = Math.sqrt(C * C - 49), a = BOX - q;
+	const C = mix(CORE[0], CORE[1], e), g = BOX - 7, q = Math.sqrt(C * C - 49), a = BOX - q;
 	return `M${g} ${f(a + 3)}Q${g} ${f(a)} ${g - 3} ${f(a + .1)}A${f(C)} ${f(C)} 0 0 0 ${f(a + .1)} ${g - 3}Q${f(a)} ${g} ${f(a + 3)} ${g}H${g - 5}Q${g} ${g} ${g} ${g - 5}Z`;
 }
 

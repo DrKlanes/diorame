@@ -1,4 +1,4 @@
-import type { Ink } from './ink';
+import { inkBackground, type Ink } from './ink';
 import { within, type Point } from './reach';
 import { clamp, mix } from './springs';
 
@@ -36,8 +36,8 @@ export function Dial({ ink, on }: { ink: Ink; on: boolean }) {
 					})}
 				</g>
 				<circle cx={C} cy={C} r={R} fill="url(#nu-chequer)" />
-				<circle cx={C} cy={C} r={R} fill="url(#nu-ink)" />
 			</svg>
+			<i className="nu-dial-ink" style={{ width: 2 * R, height: 2 * R, left: C - R, top: C - R, background: inkBackground(ink, 2 * R) }} />
 			<i className="nu-dial-mark" style={moved(angle, 65.5)} />
 			<i ref={el => { ball = el; }} className="nu-dial-ball" />
 		</div>

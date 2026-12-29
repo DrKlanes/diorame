@@ -8,7 +8,8 @@ export function DiActionButton({ name, onClick, dark, active, activeStyle = 'was
 	onClick: () => void;
 	dark: boolean;
 	active?: boolean;
-	activeStyle?: 'wash' | 'solid';
+	/** 'over': on something its owner paints behind it (topbar/TravellingPill.tsx). */
+	activeStyle?: 'wash' | 'solid' | 'over';
 	iconWeight?: 'normal' | 'secondary';
 	iconSize?: number;
 	label?: string;
@@ -21,13 +22,13 @@ export function DiActionButton({ name, onClick, dark, active, activeStyle = 'was
 	ariaLabel?: string;
 }) {
 	const [hov, setHov] = useState(false);
-	const activeBg = activeStyle === 'solid'
+	const activeBg = activeStyle === 'over' ? 'transparent' : activeStyle === 'solid'
 		? T.purple
 		: dk(dark, T.purple10, T.purple20);
 	const iconColor = danger
 		? dk(dark, T.danger, T.dangerDark) as string
 		: active
-			? (activeStyle === 'solid' ? T.white : dk(dark, T.purple, T.purpleLight))
+			? (activeStyle === 'over' ? dk(dark, '#f7f5f0', '#1b1b1a') as string : activeStyle === 'solid' ? T.white : dk(dark, T.purple, T.purpleLight))
 			: (iconWeight === 'secondary'
 				? (dk(dark, T.muted, T.textDarkMuted) as string)
 				: (dk(dark, T.dark, T.textDark) as string)

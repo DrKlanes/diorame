@@ -3,7 +3,11 @@ import { useStrata } from '../strata/StrataContext';
 import { T, dk, SPACE } from '../../design-system/tokens';
 import { useIsStandalone } from '../../hooks/useIsStandalone';
 import { useIsAnimationBarStacked } from '../../hooks/useTopBarRoom';
+import { NEW_INTERFACE } from '../../utils/newInterface';
 import { rightPanelInsets } from '../../utils/panelLayout';
+
+/** The new interface has its layers there (strata/newui/layers/): a toast comes out beside them. */
+const BESIDE_LAYERS = 118;
 
 export function ToastProvider() {
 	const { state } = useStrata();
@@ -18,7 +22,7 @@ export function ToastProvider() {
 			position="top-right"
 			theme={dark ? 'dark' : 'light'}
 			closeButton
-			offset={{ top, right: SPACE.edge }}
+			offset={{ top, right: NEW_INTERFACE && state.mode === 'drawing' ? BESIDE_LAYERS : SPACE.edge }}
 			style={{
 				// Prevent the toaster's container <section> from blocking pointer events
 				// to underlying UI (mode switcher, canvas, etc.). Individual toasts

@@ -1,7 +1,7 @@
 // The loaded ink as the interface shows it: flat, gradient or fade, with the angle and the intensity of the layer. The same
 // sums as the canvas (canvas/screenRun.ts): light at one end, the colour in the middle, dark at the other; fade, to its floor.
 import { GRADIENT_DEFAULTS } from '../../../constants/palette';
-import { getVibrantVariant } from '../../../utils/colorUtils';
+import { getVibrantVariant, hexToRgba } from '../../../utils/colorUtils';
 import { useStrata } from '../StrataContext';
 
 export type Finish = 'flat' | 'gradient' | 'fade';
@@ -20,6 +20,13 @@ function stops({ color, intensity }: Ink, finish: Finish, floor = 1 - (.2 + inte
 	if (finish === 'flat') return [[0, color, 1], [1, color, 1]];
 	if (finish === 'fade') return [[0, color, 1], [1, color, Math.max(0, floor)]];
 	return [[0, getVibrantVariant(color, intensity, 'light'), 1], [.5, color, 1], [1, getVibrantVariant(color, intensity, 'dark'), 1]];
+}
+
+/** The same paint for a round element of `size` px, in CSS: its own, so that it is painted again whenever it changes (Safari does not
+ *  repaint what is filled from another drawing, url(#nu-ink), when only that one changes). */
+export function inkBackground(ink: Ink, size: number): string {
+	const list = stops(ink, ink.finish).map(([at, color, opacity]) => `${hexToRgba(color, opacity)} calc(50% + ${((at - .5) * size).toFixed(1)}px)`);
+	return `linear-gradient(${ink.angle + 90}deg, ${list.join(', ')})`;
 }
 
 function Gradient({ id, ink, finish, floor }: { id: string; ink: Ink; finish: Finish; floor?: number }) {

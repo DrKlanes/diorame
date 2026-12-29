@@ -266,6 +266,8 @@ export type TextSession = {
     content: string;
     font: 'noir' | 'mansion' | 'pharma' | 'comic' | 'dungeons';
     align: 'left' | 'center' | 'right';
+    /** Of the shape it will be, 40 if nobody chose it. Of this session only: a file has the one of each text. */
+    fontSize?: number;
 };
 
 // Hybrid contract: snapshots hold document content PLUS the two

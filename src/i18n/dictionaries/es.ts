@@ -686,6 +686,7 @@ export const es: Dictionary = {
 	// ═══════════════════════════════════════════════
 
 	'text.placeholder': 'Escribe aquí…',
+	'text.size': 'Tamaño del texto',
 	'text.align.left': 'Alinear izquierda',
 	'text.align.center': 'Alinear centro',
 	'text.align.right': 'Alinear derecha',

@@ -12,8 +12,9 @@ export const TOOLS: ToolDef[] = [
 	{ tool: 'text', nameKey: 'bottombar.draw.tool.text', shortcut: 'T', head: 66 },
 ];
 
-/** From one tool to the next, how much the chosen one rises, and the scale of the drawing. */
+/** From one tool to the next, how much the chosen one rises once open and at rest, and the scale of the drawing. */
 export const STEP = 66, RISE = 52, SCALE = 1.08;
+const REST = 18;
 /** What the tip of a tool still shows during a stroke. */
 const ASIDE = 22;
 /** How much the one under the pointer comes forward. */
@@ -33,11 +34,13 @@ export function outBy(i: number, chosen: boolean, { open, away, locked, pointed 
 	const head = TOOLS[i].head * SCALE;
 	if (away) return ASIDE;
 	if (locked) return head - 20;
-	return head + (chosen ? RISE : 0) - (open ? 0 : chosen ? 8 : 3) + (open && !chosen && pointed === i ? FORWARD : 0);
+	if (!open) return head + (chosen ? REST : 0) - 3;
+	return head + (chosen ? RISE : pointed === i ? FORWARD : 0);
 }
 
-/** Whether a point is near enough to the tools, or to the options around the chosen one. `x` from the middle of the row. */
+/** Whether a point is on the tools: at rest, only what is seen of them, so that a Pencil drawing near does not wake them; open,
+ *  their options too, with some room around. `x` from the middle of the row. */
 export function nearTools(x: number, fromBottom: number, chosen: number, open: boolean): boolean {
-	const options = Math.hypot(x - toolX(chosen), fromBottom - (TOOLS[chosen].head * SCALE + RISE - 28));
-	return (Math.abs(x) < HALF + (open ? 26 : 12) && fromBottom < (open ? 122 : 92)) || options < (open ? 140 : 100);
+	if (!open) return Math.abs(x) < HALF && fromBottom < 108;
+	return (Math.abs(x) < HALF + 26 && fromBottom < 122) || Math.hypot(x - toolX(chosen), fromBottom - (TOOLS[chosen].head * SCALE + RISE - 28)) < 140;
 }
