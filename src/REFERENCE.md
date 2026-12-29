@@ -2214,6 +2214,7 @@ Solo con el interruptor de la v3.56.0; apagado, Cine es el de siempre. El motor,
 - **El interruptor de todos los efectos** pasa a la columna de la vista, entre Centrar y Formato. En una ventana estrecha esa columna queda por encima de la fila.
 - **El panel de efectos** se queda solo con Super Riso, a un toque.
 - **Tests:** `e2e/newInterfaceEffectOptions.spec.ts`, nuevo; ampliados `e2e/newInterfaceEffects.spec.ts`, `e2e/newInterfaceSamePicture.spec.ts` y `tests/newInterfaceEffects.test.ts`. Mismos ajustes, misma imagen que en la interfaz de siempre: 0 px en pantalla, efecto por efecto, y 150 de 150 fotogramas iguales en el vídeo con los trece encendidos, con Chrome sin GPU. Super Riso, cuyo código no cambia, no se ha comparado en vídeo. Arrastrar cuesta lo mismo que en el panel: DoF 54 a 56 ms de trabajo por paso frente a 57, partículas 56 a 58 frente a 59, con la CPU frenada ×4.
+- **chore(ci): las pruebas que usan la app corren en ocho partes a la vez** (`checks.yml`): en cuatro, una rozaba el tope de 20 minutos.
 - **Sin ver en aparato:** todo. `docs/ux-debt.md`.
 - REFERENCE.md §10 y Apéndice C sync: updated (nuevos `newui/cinema/EffectOptions.tsx` y `options.ts`; filas de `FXPanel`, `newui/gesture.ts`, `EffectRow`, `CinemaInterface` y `tests/newInterfaceEffects.test.ts`; corregidas dos medidas de la 3.65.0).
 
