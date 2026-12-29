@@ -9,7 +9,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Interfaz nueva de Dibujar, a prueba (v3.56.0 a v3.58.0, 28 dic 2026): lo que queda
+## Interfaz nueva de Dibujar, a prueba (v3.56.0 a v3.58.1, 29 dic 2026): lo que queda
 
 - **Visto en el iPad (v3.56.0):** la palma no interfiere y las esquinas van bien.
 - **Resuelto en el iPad con la v3.56.1:** el primer trazo después de un botón y los rastros del disco.
@@ -19,7 +19,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **Lo que se escribe puede quedar debajo de la barra del texto,** si se empieza en la parte baja del lienzo.
 - **La fuente «dungeons» sale con su clave** en el panel de texto de siempre: el diccionario la llama `text.font.dungeon`. Ya pasaba.
 - **«Copiar» y «Pegar» de Mover actúan al levantar** [POR CONFIRMAR en Safari], que solo deja usar el portapapeles dentro de un toque.
-- **Un toque durante un trazo de lápiz se lleva el trazo** (ya pasaba; igual con las dos interfaces): si el navegador entrega el contacto de la palma con el lápiz trazando, el trazo entero se pierde. Reproducido en Chromium. Está en el lienzo (`pointerDownHandler.ts`): pide GO. En iPadOS, por confirmar si ocurre.
+- **Un toque durante un trazo de lápiz se llevaba el trazo:** arreglado en la v3.58.1, en las dos interfaces. Sin ver en el iPad [POR CONFIRMAR]: más abajo, «`activePointerIdRef`…».
 
 ## Peso del `.dior` (v3.51.0) y de «Enviar al móvil» (v3.52.0), 26 dic 2026: lo que queda
 
@@ -713,10 +713,12 @@ Move (v3.17.36-39) para no mezclar calibración con lo estructural.
 
 ## `activePointerIdRef` se borra con el pointerup de cualquier dedo — y ese pointerup cierra el gesto ajeno
 
-**Estado:** documentado, sin arreglar. Re-medido en v3.17.61: el problema es más ancho que la
-captura huérfana. Arreglo propuesto, pendiente de validación con Apple Pencil. En resumen: **un
-toque que no es del Pencil puede apropiarse del trazo en curso del Pencil.** [Comprobado en el
-código de v3.26.117: no hay ninguna de las dos guardas.]
+**Estado: S2 (el trazo del lápiz), arreglado en la v3.58.1** (`canvas/penStroke.ts`, `canvas/lostPen.ts`),
+también con el borrador y al mover capas. [VERIFICADO en Chromium y en la suite, `palm/*`]
+**Sin ver en el iPad** [POR CONFIRMAR]: la palma apoyada antes que el Pencil, y que la lista de toques de
+Safari deje de traer el lápiz (`touchType: 'stylus'`) cuando este se va sin avisar.
+**Siguen abiertos:** S1 con el dedo o el ratón, y S3 (mover la vista en Plana, o con Espacio, con el lápiz).
+Lo que sigue describe el código de antes de la v3.58.1.
 
 `handlePointerUp` (`canvas/pointerMoveUpHandlers.ts`) no mira de qué puntero es el evento: libera
 su captura, pone `activePointerIdRef.current = null` y sigue — confirma el trazo, el transform del
@@ -752,7 +754,7 @@ de dimensionar S2 hay que probar la palma apoyada antes que el Pencil.
   `pointermove` de la palma movería el pan con SUS coordenadas, y si la palma se levanta antes que
   el Pencil el pan termina. Misma salvedad de hardware que S2. [POR CONFIRMAR en iPad]
 
-**Arreglo propuesto (no implementado: toca handlers de puntero y gesto):**
+**Arreglo propuesto entonces (la v3.58.1 aplica los dos puntos, solo con el lápiz trabajando):**
 1. `handlePointerUp`: si hay un puntero activo y `e.pointerId` no es él, soltar solo la captura
    de ESE puntero (si la tuviera) y salir, sin tocar el ref ni el gesto. Cubre S1 y la captura
    huérfana; `onPointerLeave` hereda la guarda.

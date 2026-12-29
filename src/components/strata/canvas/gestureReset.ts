@@ -1,5 +1,6 @@
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { dropLayerPress } from './layerTap';
+import { isNotThePen } from './penStroke';
 import { clearQuickShape } from './quickShapeGesture';
 
 type Env = Pick<CanvasHandlerEnv,
@@ -9,12 +10,13 @@ type Env = Pick<CanvasHandlerEnv,
 /**
  * Clears every gesture flag that can be left orphaned when the app is backgrounded mid-gesture (iOS may not deliver
  * pointerup / cancel / touchend). Called on foreground return (useCanvasRecovery) and by the canvas's onPointerCancel.
- * Nothing in progress is committed: an interrupted gesture is not a shape.
+ * Nothing in progress is committed: an interrupted gesture is not a shape. The palm's cancel, with the pen at work, is not the pen's.
  */
 export const createGestureReset = ({
 	dispatch, canvasRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, setCursorOverride,
 	currentPointsRef, quickShapeRef, drawingPointerTypeRef, transformRef, pendingDeselectRef, layerTapRef, isDrawingRef,
-}: Env) => (): void => {
+}: Env) => (e?: { pointerId: number }): void => {
+	if (e && isNotThePen({ isDrawingRef, drawingPointerTypeRef, activePointerIdRef, layerTapRef }, e.pointerId)) return;
 	// Same try/catch shape as handlePointerUp.
 	const canvas = canvasRef.current;
 	const pid = activePointerIdRef.current;

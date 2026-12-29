@@ -51,7 +51,7 @@ export const StrataCanvas = () => {
 	const stateRef = useRef(state);
 	const gestures = useGestureRefs();
 	const {
-		canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
+		canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef, penTouchRef,
 		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
 		orbitRef, lastClickTimeRef, lastClickPosRef, moveRef, transformRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef,
 	} = gestures;
@@ -155,7 +155,7 @@ export const StrataCanvas = () => {
 	// What the handlers below close over (canvas/handlerEnv.ts), built once per render.
 	const handlerEnv: CanvasHandlerEnv = {
 		state, dispatch, dispatchNow, t, canvasRef, canvasRectRef,
-		currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef,
+		currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, quickShapeRef, penTouchRef,
 		gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef,
 		orbitRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef,
 		moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef,

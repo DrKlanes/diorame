@@ -8,6 +8,7 @@ import { hitTestGizmo, isSignificantTransform, isDragEngaged, transformLayerPayl
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
 import { lostSamples } from './penSamples';
+import { isNotThePen } from './penStroke';
 import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShapePerfect } from './quickShapeGesture';
 
 /**
@@ -31,6 +32,7 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, orbitRef, moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef, quickShapeRef, setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN } = env;
 
 	const handlePointerMove = (e: React.PointerEvent) => {
+		if (isNotThePen(env, e.pointerId)) return;
 		// While a press may choose or move a layer, another pointer (a palm, a hovering mouse) has no say in it.
 		const press = layerTapRef.current.press;
 		if (press && press.pointerId !== e.pointerId) return;
@@ -177,7 +179,8 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 		}
 	};
 
-	const handlePointerUp = (e: React.PointerEvent) => {
+	const handlePointerUp = (e: Pick<React.PointerEvent, 'pointerId' | 'clientX' | 'clientY' | 'currentTarget'>) => {
+		if (isNotThePen(env, e.pointerId)) return;
 		const press = layerTapRef.current.press;
 		if (press && press.pointerId !== e.pointerId) return;
 		layerTapRef.current.press = null;

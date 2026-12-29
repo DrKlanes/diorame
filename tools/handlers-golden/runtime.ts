@@ -106,6 +106,8 @@ const makeRefs = () => ({
 	quickShapeRef: { current: createQuickShapeGesture() },
 	// The press that may choose a layer. Not in the snapshot either: what it does shows in the actions.
 	layerTapRef: { current: { press: null, cycle: null } },
+	// Whether the pen is there, by the touches (v3.58.1). Not in the snapshot either.
+	penTouchRef: { current: { isListed: false, waiting: null } },
 });
 
 const mulberry32 = (seed: number) => () => {
@@ -226,6 +228,7 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 		const step = (s: Step) => {
 			if ('tick' in s) { now += s.tick; runDueTimers(); return; }
 			if ('key' in s) { fireKey(s); return; }
+			if ('lostCapture' in s) { captured.delete(s.lostCapture); return; }
 			if ('dispatch' in s) { state = appReducer(state, s.dispatch); last = snapshot(); return; }
 			if ('ref' in s) {
 				const r = (refs as unknown as Record<string, { current: unknown }>)[s.ref];
@@ -242,7 +245,7 @@ const runScenario = (makeHandlers: (env: Rec) => Record<string, (e: unknown) => 
 				});
 				return;
 			}
-			fire(`touch${s.touch} ${s.touches.length}`, TOUCH[s.touch], { touches: s.touches.map(([clientX, clientY]) => ({ clientX, clientY })) });
+			fire(`touch${s.touch} ${s.touches.length}`, TOUCH[s.touch], { touches: s.touches.map(([clientX, clientY, touchType]) => ({ clientX, clientY, ...(touchType && { touchType }) })) });
 		};
 		sc.steps.forEach(step);
 		return { trace, state: digest(state) };

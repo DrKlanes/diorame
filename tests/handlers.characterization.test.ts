@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { runHandlers } from '../tools/handlers-golden/harness.mjs';
 import { HANDLER_SCENARIOS } from './helpers/handlerScenarios';
+import { PALM_TOOLS, PALM_WAYS } from './helpers/palmScenarios';
 import { withSmallStrokes } from './helpers/smallStrokes';
 import { withBlobSeams } from './helpers/blobSeams';
 import type { Point } from '../src/types/strataTypes';
@@ -182,6 +183,41 @@ describe('StrataCanvas handlers · what the reference itself says', () => {
 			expect((words.state.shapes as { type?: string; zIndex: number }[]).find(s => s.type === 'text')?.zIndex).toBe(-300);
 			expect(dispatched(t('ctrl/brush/drag-does-nothing'))).toEqual([]);
 			expect(dispatched(t('ctrl/brush/nothing-there'))).toEqual([]);
+		});
+	});
+
+	describe('the pen at work and another contact', () => {
+		const shapes = (name: string) => g[`palm/${name}`].state.shapes as { id: string; color: string; points: Point[]; originalPoints?: Point[]; isEraser: boolean }[];
+		const width = (s: { points: Point[]; originalPoints?: Point[] }) => {
+			const xs = (s.originalPoints ?? s.points).map(q => q.x);
+			return Math.round(Math.max(...xs) - Math.min(...xs));
+		};
+
+		it.each(PALM_TOOLS.flatMap(tool => PALM_WAYS.map(way => [tool, way])))('%s: a palm (%s) neither cuts, bends nor undoes what the pen does', (tool, way) => {
+			const [is, alone] = [g[`palm/${tool}/${way}`].state, g[`palm/${tool}/alone`].state];
+			for (const what of ['shapes', 'drawingZoom', 'drawingPan', 'historyIndex', 'currentLayerIndex']) expect(is[what], what).toEqual(alone[what]);
+			expect(is.isDrawing).toBe(false);
+		});
+
+		it('alone, each tool does its own', () => {
+			expect(shapes('brush/alone')).toHaveLength(3);
+			expect(shapes('eraser/alone').at(-1)?.isEraser).toBe(true);
+			for (const tool of ['move', 'move-all']) expect(shapes(`${tool}/alone`)[0].points[0].x, tool).not.toBe(-150);
+		});
+
+		it('a pen that left without a word: what it drew stays, and the finger that comes next draws', () => {
+			for (const name of ['safari/a-finger-draws', 'safari/touchstart-comes-first', 'its-capture/a-finger-draws']) {
+				expect(shapes(`pen-lost/${name}`).slice(2).map(width), name).toEqual([90, 160]);
+				expect(g[`palm/pen-lost/${name}`].state.isDrawing, name).toBe(false);
+			}
+			// With two fingers it is their gesture: the undo takes the pen's stroke away, as it would after a lift.
+			expect(dispatched(g['palm/pen-lost/safari/two-fingers-undo']).filter(t => t !== 'SET_DRAWING_ACTIVE')).toEqual(['ADD_SHAPE', 'UNDO']);
+			expect(dispatched(g['palm/pen-lost/its-capture/moving-a-layer/a-finger-moves-it-on']).filter(t => t === 'TRANSFORM_LAYER')).toHaveLength(2);
+			expect(shapes('pen-cancelled/a-finger-draws').slice(2).map(width)).toEqual([160]);
+		});
+
+		it('a pen that rests, however long, keeps its stroke', () => {
+			for (const name of ['pen-resting/safari/a-long-while/palm-has-no-say', 'no-touch-types/the-pen-is-there']) expect(shapes(name).slice(2).map(width), name).toEqual([250]);
 		});
 	});
 

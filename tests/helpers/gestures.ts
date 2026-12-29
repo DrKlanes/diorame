@@ -9,19 +9,22 @@ import type { AppState, Shape } from '../../src/types/strataTypes';
 type PointerKind = 'down' | 'move' | 'up' | 'leave' | 'cancel';
 /** `cmd`: Ctrl on Windows, Cmd on a Mac — both are set, so a run gives the same trace on either. */
 export type PointerOpts = { type?: 'mouse' | 'pen' | 'touch'; button?: number; isPrimary?: boolean; id?: number; shift?: boolean; alt?: boolean; cmd?: boolean; mx?: number; my?: number };
+/** As Safari gives it, a touch may say what it is of. */
+export type TouchAt = [x: number, y: number, touchType?: 'stylus' | 'direct'];
 export type Step =
 	| { tick: number }
 	| { dispatch: Action }
 	| { ref: string; value: unknown; merge?: boolean }
 	| ({ pointer: PointerKind; x: number; y: number } & PointerOpts)
-	| { touch: 'start' | 'move' | 'end' | 'cancel'; touches: [number, number][] }
+	| { touch: 'start' | 'move' | 'end' | 'cancel'; touches: TouchAt[] }
+	| { lostCapture: number }
 	| { key: string; ctrl?: boolean; up?: boolean };
 export type HandlerScenario = { name: string; state?: Partial<AppState>; setup?: Action[]; steps: Step[] };
 
 const CX = 520, CY = 410;
 export const p = (pointer: PointerKind, wx: number, wy: number, o: PointerOpts = {}): Step => ({ pointer, x: CX + wx, y: CY + wy, ...o });
 export const tick = (ms: number): Step => ({ tick: ms });
-export const touch = (kind: 'start' | 'move' | 'end' | 'cancel', ...pts: [number, number][]): Step => ({ touch: kind, touches: pts.map(([x, y]) => [CX + x, CY + y] as [number, number]) });
+export const touch = (kind: 'start' | 'move' | 'end' | 'cancel', ...pts: TouchAt[]): Step => ({ touch: kind, touches: pts.map(([x, y, ...type]) => [CX + x, CY + y, ...type] as TouchAt) });
 export const ref = (name: string, value: unknown, merge = false): Step => ({ ref: name, value, merge });
 /** A key pressed (or, with `up`, released) while the handlers are live: see tools/handlers-golden/runtime.ts. */
 export const key = (k: string, o: { ctrl?: boolean; up?: boolean } = {}): Step => ({ key: k, ...o });
