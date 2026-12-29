@@ -3,8 +3,10 @@
 import { EDGE, FOLDED } from '../fan';
 import { clamp, mix } from '../springs';
 
-/** Under the top bar; the band of the first button; one more button; and the foot of the larger view. */
+/** Under the top bar; the band of the first button; one more row of buttons; and the foot of the larger view. */
 export const TOP = 62, HEAD = 42, KEY = 36, FOOT = 50;
+/** The height of the options of a layer. */
+export const TAB = 40;
 /** How much larger the chosen sheet is, and every sheet once the strip is open. */
 export const LIFT = .24, GROW = 1.2;
 const MARGIN = 9;
@@ -20,7 +22,9 @@ export function sheetOf(aspect: number): { w: number; h: number } {
 /** What there is for the pieces of the right edge: down to the palette at rest. */
 export const reachOf = (screenHeight: number) => screenHeight - EDGE - FOLDED - 10 - TOP;
 
-export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** Under the last sheet. */ end: number };
+export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** From the right edge to the sheets. */ margin: number; /** Under the last sheet. */ end: number };
+/** Two buttons side by side always fit under the sheets, also when the drawing is upright and they are narrow. */
+const LEAST = 2 * KEY + 8;
 
 /** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take. */
 export function column(lift: readonly number[], e: number, aspect: number, reach: number): Column {
@@ -33,9 +37,17 @@ export function column(lift: readonly number[], e: number, aspect: number, reach
 		if (i) at += pitch + LIFT * h / 2 * (lift[i - 1] + lift[i]) * mix(.4, 1, e);
 		y.push(at);
 	}
-	return { y, w, h, width: MARGIN + base.w * k * (1 + LIFT) + 4, end: at + h * (1 + LIFT * lift[n - 1]) / 2 };
+	const own = MARGIN + base.w * k * (1 + LIFT) + 4, width = Math.max(LEAST, own);
+	return { y, w, h, width, margin: MARGIN + (width - own) / 2, end: at + h * (1 + LIFT * lift[n - 1]) / 2 };
 }
-export const sheetX = (width: number) => -MARGIN - width / 2;
+
+/** The options of a layer, `w` px wide, and the strip they come out of, as one piece: what is filled, over the edge of the strip, and
+ *  the line around it, that runs into that edge with a round corner. */
+export function tabOutline(w: number): { body: string; edge: string } {
+	const l = .375, x = w - 1 - l, r = 10, R = 14;
+	const edge = `M${x} ${-l - r}A${r} ${r} 0 0 1 ${x - r} ${-l}H${R}A${R + l} ${R + l} 0 0 0 ${-l} ${R}V${TAB - R}A${R + l} ${R + l} 0 0 0 ${R} ${TAB + l}H${x - r}A${r} ${r} 0 0 1 ${x} ${TAB + l + r}`;
+	return { body: `${edge}H${w}V${-l - r}Z`, edge };
+}
 
 /** The slant of the sheets of the larger view. It does not turn. */
 const TURN = .482, TILT = .64;

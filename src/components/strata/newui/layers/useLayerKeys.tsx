@@ -1,4 +1,4 @@
-// The foot of the larger view: what is done with the chosen layer, with the actions and the names of today's layer panel
+// What is done with the chosen layer (under the strip, in its options and at the foot of the larger view), with the actions and the names of today's layer panel
 // (layers/LayersPanel.tsx) and of «Espacio» (espacio/EspacioWindow.tsx).
 import { useMemo } from 'react';
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../../../../constants/layers';
@@ -8,7 +8,7 @@ import { openImageAdjust } from '../../../../utils/imageAdjust';
 import { useStrata } from '../../StrataContext';
 import type { GlyphName } from '../glyphs';
 
-export type LayerKey = { id: string; name: string; shortcut?: string; icon: GlyphName; on?: boolean; off?: boolean; act: () => void };
+export type LayerKey = { id: string; name: string; shortcut?: string; icon: GlyphName; on?: boolean; off?: boolean; /** After it there is nothing more to do with this layer: its options close. */ leaves?: boolean; act: () => void };
 
 export function useLayerKeys(): LayerKey[] {
 	const { state, dispatch } = useStrata();
@@ -28,9 +28,9 @@ export function useLayerKeys(): LayerKey[] {
 		{ id: 'pin', name: t(pinned ? 'layers.action.unpin' : 'layers.action.pin'), icon: 'pin', on: pinned, act: () => dispatch({ type: 'TOGGLE_3D_LOCK', payload: at }) },
 		{ id: 'duplicate', name: t('layers.action.duplicate'), icon: 'copy', off: empty || totalLayers >= MAX_LAYERS, act: () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) },
 		{ id: 'merge', name: t('layers.action.mergeDown'), shortcut: 'Shift+M', icon: 'merge', off: !canMerge, act: mergeDown },
-		{ id: 'delete', name: t('layers.action.delete'), icon: 'trash', off: totalLayers <= 1, act: () => dispatch({ type: 'DELETE_CURRENT_LAYER' }) },
+		{ id: 'delete', name: t('layers.action.delete'), icon: 'trash', leaves: true, off: totalLayers <= 1, act: () => dispatch({ type: 'DELETE_CURRENT_LAYER' }) },
 	];
-	if (image) keys.push({ id: 'adjust', name: t('layers.action.adjustImage'), icon: 'cutout', act: () => openImageAdjust(image) });
+	if (image) keys.push({ id: 'adjust', name: t('layers.action.adjustImage'), icon: 'cutout', leaves: true, act: () => openImageAdjust(image) });
 	if (state.layerPositions !== null) keys.push({ id: 'spread', name: t('espacio.spread.tooltip'), icon: 'spread', act: () => dispatch({ type: 'RESET_LAYER_POSITIONS' }) });
 	return keys;
 }

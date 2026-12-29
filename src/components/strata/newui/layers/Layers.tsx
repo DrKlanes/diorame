@@ -1,6 +1,6 @@
 // The layers of the new interface: a strip of sheets on the right edge, each one framing what is painted on it, that comes apart
 // when you come near; and beside it, unfolded, the larger view, where a layer is taken nearer or further and past the others.
-// In DRAW, outside animation mode: there the layers are frames, and today's panel has their list. Unfolded or not is the same
+// Pressing the layer already chosen opens its options beside it (LayerTab.tsx). In DRAW, outside animation mode: there the layers are frames, and today's panel has their list. Unfolded or not is the same
 // open or closed as CINEMA's «Espacio» (hooks/useEspacioOpen.ts).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { analytics } from '../../../../analytics/analytics';
@@ -22,12 +22,17 @@ import { Icon } from '../glyphs';
 import { listen, type Control } from '../press';
 import { hideTip, nameOnHover, tipAbove, type Tip } from '../tip';
 import { openZone, removeZone } from '../zones';
+import { carryPictures } from './carry';
 import { framed } from './geometry';
+import { LayerKeyButton, LayerTab } from './LayerTab';
 import { makeLayers } from './makeLayers';
 import { settleLayers } from './settle';
 import { useLayerKeys } from './useLayerKeys';
+import { useLayerTab } from './useLayerTab';
 
-const SMALL = { width: 180, frame: framed }, LARGE = { width: 640 };
+const SMALL = { width: 180, frame: framed, carry: carryPictures }, LARGE = { width: 640, carry: carryPictures };
+/** What is always at hand under the sheets, after a new layer and a picture. The rest, in the options of each layer. */
+const AT_HAND = ['duplicate', 'merge'];
 const TWICE_MS = 450;
 const STEPS: Record<string, number> = { ArrowUp: KEY_STEP, ArrowRight: KEY_STEP, ArrowDown: -KEY_STEP, ArrowLeft: -KEY_STEP, PageUp: 1, PageDown: -1 };
 
@@ -59,10 +64,12 @@ export function Layers({ dark }: { dark: boolean }) {
 	const { totalLayers, currentLayerIndex, hiddenLayers, locked3DLayers, layerPositions } = state;
 	const indexes = Array.from({ length: totalLayers }, (_, i) => i);
 	const whole = state.moveAllLayers && state.tool === 'move';
+	const tab = useLayerTab(rootRef, layers, wide);
 
 	const [giveLarge] = useState(() => (pictures: LayerThumbs | null) => { largeRef.current = pictures; if (pictures) { layers.now.pictures = pictures.thumbs; layers.draw(); } });
 	useLayoutEffect(() => { layers.show(small, largeRef.current, dark); layers.take(getState()); });
 	useLayoutEffect(() => { layers.widen(wide); }, [layers, wide]);
+	useLayoutEffect(() => { layers.tab(tab.isOpen, wide); }, [layers, tab.isOpen, wide]);
 	useEffect(() => {
 		window.addEventListener('resize', layers.draw);
 		return () => { window.removeEventListener('resize', layers.draw); layers.zone.kept = false; removeZone(layers.zone); };
@@ -75,10 +82,10 @@ export function Layers({ dark }: { dark: boolean }) {
 	const nameOf = (layer: number) => t('layers.row.name', { n: layer + 1 });
 	const canAdd = totalLayers < MAX_LAYERS, canImport = canAddImage(state);
 	const buttons: Record<string, { tip: Tip; act?: () => void }> = {
-		wide: { tip: { text: t(wide ? 'layers.panel.collapse' : 'layers.panel.expand') }, act: () => setEspacioOpen(!wide) },
+		wide: { tip: { text: t(wide ? 'layers.panel.collapse' : 'layers.panel.expand') }, act: () => { tab.close(); setEspacioOpen(!wide); } },
 		add: { tip: { text: t('layers.action.add') }, act: canAdd ? () => { dispatch({ type: 'ADD_LAYER' }); analytics.layerAdded(totalLayers + 1); } : undefined },
 		image: { tip: { text: t('layers.action.importImage') } },
-		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : k.act }])),
+		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : () => { if (k.leaves) tab.close(); k.act(); } }])),
 	};
 	const finish = () => {
 		const done = layers.drop();
@@ -98,11 +105,11 @@ export function Layers({ dark }: { dark: boolean }) {
 		if (eye) return { tap: () => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: Number(eye.getAttribute('data-eye')) }) };
 		const sheet = target.closest('[data-sheet]');
 		if (sheet) {
-			const layer = Number(sheet.getAttribute('data-sheet'));
+			const layer = Number(sheet.getAttribute('data-sheet')), again = layer === currentLayerIndex && !wide;
 			let from = 0;
 			return {
-				open, tap: () => choose(layer),
-				drag: { begin: () => { from = layers.strip.begin(layer); choose(layer); }, move: (_dx, dy) => layers.strip.move(from + dy), end: finish, cancel },
+				open, tap: () => { if (again) tab.toggle(); else { tab.close(); choose(layer); } },
+				drag: { begin: () => { tab.close(); from = layers.strip.begin(layer); choose(layer); }, move: (_dx, dy) => layers.strip.move(from + dy), end: finish, cancel },
 			};
 		}
 		if (!target.closest('.nu-tower')) return { open };
@@ -128,6 +135,8 @@ export function Layers({ dark }: { dark: boolean }) {
 		const el = target.closest<HTMLElement>('[data-key], [data-eye], [data-sheet]');
 		if (!el) return;
 		const { key, eye, sheet } = el.dataset;
+		// Its options say it already.
+		if (tab.isOpen && Number(sheet) === currentLayerIndex) return;
 		const tip = key ? buttons[key]?.tip : { text: sheet !== undefined ? nameOf(Number(sheet)) : t(hiddenLayers.includes(Number(eye)) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: Number(eye) + 1 }) };
 		if (tip) tipAbove(el.getBoundingClientRect(), tip, 0);
 	};
@@ -161,15 +170,19 @@ export function Layers({ dark }: { dark: boolean }) {
 				<div ref={slabRef} className="nu-slab" />
 				<button type="button" className="nu-key" data-key="wide" aria-label={buttons.wide.tip.text} aria-expanded={wide} aria-pressed={wide}><i /><Icon name="layers" /></button>
 				{indexes.map(i => (
-					<button key={i} type="button" className="nu-sheet" data-sheet={i} aria-label={t('layers.row.goTo', { n: i + 1 })} aria-pressed={i === currentLayerIndex}
+					<button key={i} type="button" className="nu-sheet" data-sheet={i} aria-label={t('layers.row.goTo', { n: i + 1 })} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide ? tab.isOpen : undefined}
 						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || undefined}>
 						<Picture source={small.thumbs[i]} />
 						{locked3DLayers.includes(i) && <b />}
 						<LayerGlow layer={i} radius={9} width={3} />
 					</button>
 				))}
-				<button type="button" className="nu-key" data-key="add" aria-label={buttons.add.tip.text} disabled={!canAdd}><Icon name="plus" size={20} /></button>
-				<button type="button" className="nu-key" data-key="image" data-native aria-label={buttons.image.tip.text} disabled={!canImport} onClick={() => fileRef.current?.click()}><Icon name="image" size={20} /></button>
+				<LayerTab name={nameOf(currentLayerIndex)} keys={keys} isOpen={tab.isOpen} />
+				<div className="nu-four">
+					<button type="button" className="nu-key" data-key="add" aria-label={buttons.add.tip.text} disabled={!canAdd}><Icon name="plus" size={20} /></button>
+					<button type="button" className="nu-key" data-key="image" data-native aria-label={buttons.image.tip.text} disabled={!canImport} onClick={() => fileRef.current?.click()}><Icon name="image" size={20} /></button>
+					{keys.filter(k => AT_HAND.includes(k.id)).map(k => <LayerKeyButton key={k.id} of={k} />)}
+				</div>
 				<input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={e => {
 					const files = Array.from(e.target.files ?? []);
 					e.target.value = '';
@@ -190,7 +203,7 @@ export function Layers({ dark }: { dark: boolean }) {
 					})}
 					<div className="nu-foot">
 						<span>{nameOf(currentLayerIndex)}</span>
-						{keys.map(k => <button key={k.id} type="button" className="nu-key" data-key={k.id} aria-label={k.name} aria-pressed={k.on} disabled={k.off}><i /><Icon name={k.icon} size={20} /></button>)}
+						{keys.map(k => <LayerKeyButton key={k.id} of={k} />)}
 					</div>
 				</div>
 			</div>

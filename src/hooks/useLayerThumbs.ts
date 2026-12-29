@@ -14,8 +14,9 @@ import type { Shape } from '../types/strataTypes';
 // decoding): never per frame, never while a stroke is being drawn, and one layer per turn of the event loop. Moving a
 // layer in depth changes no picture. Mounted only while the window is open; closing it frees the bitmaps.
 
-type Box = { x: number; y: number; w: number; h: number };
-type Kept = { key: string; shapes: Shape[]; canvas: HTMLCanvasElement | null };
+export type Box = { x: number; y: number; w: number; h: number };
+/** `box`: what it shows. `bare`: there is something drawn and no picture at all: painted without waiting. */
+export type Kept = { key: string; shapes: Shape[]; canvas: HTMLCanvasElement | null; box?: Box; bare?: boolean };
 
 const MARGIN = 0.04;
 const GRID = 32;        // the region moves in steps: one stroke a little past the edge does not repaint every layer
@@ -45,6 +46,8 @@ export type ThumbOptions = {
 	width: number;
 	/** What each layer shows, from what they all would and its own ink. The same function always. */
 	frame?: (whole: Box, ink: Box) => Box;
+	/** Where each picture goes when the layers change (newui/layers/carry.ts). Without it, only the ones that change places keep theirs. */
+	carry?: (kept: Kept[], was: Shape[][], layers: Shape[][], frames: (Box | null)[], past: Kept[]) => Kept[];
 };
 /** How long the hand has to have been still before an always-visible picture is painted: whoever is hatching pays nothing for it.
  *  Longer for a layer that takes long. */
@@ -88,7 +91,7 @@ export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 		const x1 = Math.ceil((maxX + m) / GRID) * GRID, y1 = Math.ceil((maxY + m) / GRID) * GRID;
 		return sheetRegion({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
 	}, [drawFormat, layers]);
-	const frame = options?.frame, width = options?.width;
+	const frame = options?.frame, width = options?.width, carry = options?.carry;
 	const frames = useMemo(() => layers.map((shapes, i): Box | null => {
 		if (!frame || !region || shapes.length === 0) return region;
 		const hit = boxesRef.current[i], box = hit && hit.shapes === shapes ? hit.box : getLayerBoundingBox(shapes);
@@ -104,13 +107,16 @@ export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 		return () => window.removeEventListener(IMAGE_DECODED_EVENT, onDecoded);
 	}, []);
 
-	const keptRef = useRef<Kept[]>([]);
+	const keptRef = useRef<Kept[]>([]), pastRef = useRef<Kept[]>([]);
 	const [, setPainted] = useState(0);
 
 	// Layers that changed places (the arrows of the layer pill, undo) take their pictures with them at once: the window
 	// shows the exchange as it happens. Each is painted again in its turn, as any layer whose shapes changed.
 	const movedRef = useRef(layers);
-	if (movedRef.current !== layers) {
+	if (movedRef.current !== layers && carry) {
+		keptRef.current = carry(keptRef.current, movedRef.current, layers, frames, pastRef.current);
+		movedRef.current = layers;
+	} else if (movedRef.current !== layers) {
 		movedRef.current = layers;
 		const kept = keptRef.current;
 		const from = layers.map((l, i) => (kept[i] && !sameLayer(kept[i].shapes, l) ? kept.findIndex(k => k && sameLayer(k.shapes, l)) : -1));
@@ -129,8 +135,10 @@ export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 		const keyOf = ({ x, y, w, h }: Box) => `${x},${y},${w},${h}|${state.isDarkMode}|${decoded}`;
 		const W = width ?? sheetSize(region.w / region.h).w * PIXELS, H = Math.max(1, Math.round(W * region.h / region.w));
 		let timer = 0;
+		const isBare = () => keptRef.current.some(k => k?.bare), calm = () => Math.min(CALM_MOST_MS, CALM_MS + costRef.current * CALM_PER_COST);
 		const next = () => {
-			const i = layers.findIndex((shapes, n) => {
+			const bare = keptRef.current.findIndex(k => k?.bare);
+			const i = bare >= 0 ? bare : layers.findIndex((shapes, n) => {
 				const kept = keptRef.current[n];
 				return !kept || kept.key !== keyOf(frames[n] ?? region) || kept.shapes !== shapes;
 			});
@@ -153,15 +161,15 @@ export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 			}
 			release(keptRef.current[i]);
 			costRef.current = performance.now() - began;
-			keptRef.current[i] = { key: keyOf(shown), shapes, canvas };
+			keptRef.current[i] = { key: keyOf(shown), shapes, canvas, box: shown };
 			setPainted(n => n + 1);
-			timer = window.setTimeout(next, 0);
+			timer = window.setTimeout(next, bare >= 0 && !isBare() ? calm() : 0);
 		};
-		timer = window.setTimeout(next, width && keptRef.current.length ? Math.min(CALM_MOST_MS, CALM_MS + costRef.current * CALM_PER_COST) : 60);
+		timer = window.setTimeout(next, width && keptRef.current.length && !isBare() ? calm() : 60);
 		return () => window.clearTimeout(timer);
 	}, [layers, region, frames, width, state.isDrawing, state.isDarkMode, decoded, getState]);
 
-	useEffect(() => () => { keptRef.current.forEach(release); keptRef.current = []; }, []);
+	useEffect(() => () => { for (const ref of [keptRef, pastRef]) { ref.current.forEach(release); ref.current = []; } }, []);
 
 	return {
 		aspect: region ? region.w / region.h : DEFAULT_ASPECT,

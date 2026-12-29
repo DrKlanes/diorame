@@ -4,9 +4,9 @@ import { positionList } from '../../../../utils/layerDepth';
 import type { LayerThumbs } from '../../../../hooks/useLayerThumbs';
 import type { AppState } from '../../../../types/strataTypes';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
-import { addZone, type Zone } from '../zones';
+import { addZone, openZone, type Zone } from '../zones';
 import { EDGE } from '../fan';
-import { column, FOOT, KEY, LIFT, reachOf, sheetX, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
+import { column, FOOT, KEY, LIFT, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
 import { push } from './push';
 import { layerAt, paintTower, type Sheet } from './tower';
 
@@ -15,11 +15,11 @@ type State = Pick<AppState, 'totalLayers' | 'currentLayerIndex' | 'hiddenLayers'
 type Hand = { layer: number; y?: number; sites?: number[] };
 
 export function makeLayers(root: () => HTMLElement | null) {
-	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null };
+	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false };
 	const paint = () => draw();
-	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
+	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), slip: spring(0, 300, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
 	/** What is on the screen now: to know where a press falls. */
-	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[] };
+	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer are, and of which one. */ tabY: 0, tabOf: -1 };
 	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
 	const one = (selector: string) => root()?.querySelector<HTMLElement>(selector);
 
@@ -28,14 +28,14 @@ export function makeLayers(root: () => HTMLElement | null) {
 		const fromTop = [...now.order].reverse();
 		return { fromTop, column: column(fromTop.map(l => s.lift[l]?.x ?? 0), open, now.aspect, reachOf(window.innerHeight)) };
 	};
-	const heightAt = (end: number, open: number) => end + 10 + KEY + open * KEY;
+	const heightAt = (end: number) => end + 10 + 2 * KEY;
 
 	function draw() {
 		const sheets = all('.nu-sheet');
 		// React has written a layer more or less, and take() is about to say which.
 		if (sheets.length !== s.lift.length || s.lift.length !== now.order.length) return;
-		const open = clamp(s.open.x, 0, 1), wide = clamp(s.wide.x, 0, 1), { fromTop, column: c } = measure();
-		const least = heightAt(c.end, open), tall = Math.max(least, Math.min(540, reachOf(window.innerHeight)));
+		const wide = clamp(s.wide.x, 0, 1), { fromTop, column: c } = measure();
+		const least = heightAt(c.end), tall = Math.max(least, Math.min(540, reachOf(window.innerHeight)));
 		const A = towerWidth(window.innerWidth, c.width), height = mix(least, tall, wide), width = c.width + A * wide;
 		Object.assign(seen, { width, height, column: c });
 		const slab = one('.nu-slab')!;
@@ -47,20 +47,13 @@ export function makeLayers(root: () => HTMLElement | null) {
 			const k = 1 + LIFT * s.lift[l].x, w = c.w * k, h = c.h * k, held = now.hand?.layer === l;
 			sheet.style.width = `${w.toFixed(1)}px`;
 			sheet.style.height = `${h.toFixed(1)}px`;
-			sheet.style.transform = `translate(${(sheetX(w) - w / 2).toFixed(1)}px,${(y[l] - h / 2).toFixed(1)}px)`;
+			sheet.style.transform = `translate(${(-c.margin - w).toFixed(1)}px,${(y[l] - h / 2).toFixed(1)}px)`;
 			sheet.style.zIndex = held ? '60' : l === now.chosen ? '50' : String(10 + now.order.indexOf(l));
 		});
-		const mid = -c.width / 2 - KEY / 2, foot = c.end + 6;
-		const put = (selector: string, top: number, shown: number) => {
-			const key = one(selector);
-			if (!key) return;
-			key.style.transform = `translate(${mid.toFixed(1)}px,${top.toFixed(1)}px)`;
-			key.style.opacity = shown.toFixed(3);
-			key.style.visibility = shown > .5 ? 'visible' : 'hidden';
-		};
-		put('[data-key=wide]', 4, 1);
-		put('[data-key=add]', foot, 1);
-		put('[data-key=image]', foot + KEY * open, clamp(open * 2 - 1, 0, 1));
+		const put = (selector: string, across: number, top: number) => { one(selector)!.style.transform = `translate(${(-(c.width + across) / 2).toFixed(1)}px,${top.toFixed(1)}px)`; };
+		put('[data-key=wide]', KEY, 4);
+		put('.nu-four', 2 * KEY, c.end + 6);
+		drawTab(c.width, y[now.chosen]);
 
 		const shown = clamp((wide - .5) / .4, 0, 1), left = -c.width - A;
 		all('.nu-eye').forEach((eye, l) => { eye.style.transform = `translate(${-c.width - 40}px,${(y[l] - 18).toFixed(1)}px)`; });
@@ -80,6 +73,24 @@ export function makeLayers(root: () => HTMLElement | null) {
 		one('.nu-foot')!.style.transform = `translate(${(left + 12).toFixed(1)}px,${(height - FOOT + 4).toFixed(1)}px)`;
 		all('.nu-mark').forEach((mark, l) => { mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
 		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
+	}
+
+	/** The options of the chosen layer: they come out of the strip beside it, and go with it when it changes places. */
+	function drawTab(strip: number, y: number) {
+		const tab = one('.nu-tab')!, x = clamp(s.tab.x, 0, 1);
+		if (now.tab && seen.tabOf !== now.chosen) {
+			place(s.slip, seen.tabOf < 0 ? 0 : seen.tabY - y);
+			seen.tabOf = now.chosen;
+			pull(s.slip, 0);
+		}
+		tab.style.visibility = now.tab || x > .02 ? 'visible' : 'hidden';
+		if (!now.tab && !x) return;
+		seen.tabY = y + s.slip.x;
+		tab.style.transform = `translate(${(1 - strip).toFixed(1)}px,${(seen.tabY - TAB / 2).toFixed(1)}px)`;
+		const { body, edge } = tabOutline(tab.offsetWidth), paths = tab.querySelectorAll('svg:first-child path');
+		paths[0].setAttribute('d', body);
+		paths[1].setAttribute('d', edge);
+		tab.style.clipPath = x < 1 ? `inset(-12px 0 -12px ${((1 - x) * 100).toFixed(1)}%)` : '';
 	}
 
 	const zone: Zone = addZone(
@@ -183,7 +194,16 @@ export function makeLayers(root: () => HTMLElement | null) {
 	return {
 		now, zone, take, draw, strip, depth, drop, cancel,
 		show: (thumbs: LayerThumbs, large: LayerThumbs | null, dark: boolean) => { now.aspect = thumbs.aspect; now.dark = dark; now.pictures = large?.thumbs ?? thumbs.thumbs.map(() => null); },
-		widen: (wide: boolean) => { zone.kept = wide; pull(s.wide, wide ? 1 : 0, wide ? 170 : 260); draw(); },
+		/** Opens or puts away the options of the chosen layer. Meanwhile the strip stays open. */
+		tab: (open: boolean, wide: boolean) => {
+			zone.kept = open || wide;
+			if (now.tab === open) return;
+			now.tab = open;
+			if (open) { seen.tabOf = -1; openZone(zone); }
+			pull(s.tab, open ? 1 : 0, open ? 380 : 460);
+			draw();
+		},
+		widen: (wide: boolean) => { pull(s.wide, wide ? 1 : 0, wide ? 170 : 260); draw(); },
 		/** The layer under a point of the screen, in the larger view. */
 		layerAt: (x: number, y: number) => (seen.tower ? layerAt(seen.tower, seen.sheets, x - (window.innerWidth - EDGE - seen.width), y - TOP) : null),
 	};
