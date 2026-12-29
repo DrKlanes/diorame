@@ -1,5 +1,6 @@
 // The five tools of the new interface: where they stand and how far they come out of the bottom edge. The drawings are one
-// picture (assets/new-tools.webp: 84 × 140 px each, four times over), already with their outline: no filter runs in the browser.
+// picture (assets/new-tools.webp: 84 × 140 px each, four times over; a row for light and one for dark), already with their
+// outline: no filter runs in the browser.
 import type { ToolType } from '../../../types/strataTypes';
 
 export type ToolDef = { tool: ToolType; nameKey: string; shortcut: string; head: number };

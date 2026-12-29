@@ -10,7 +10,8 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 1 : 0,
 	workers: 2,
-	timeout: 45_000,
+	// The gradient tests draw long strokes point by point: over a minute each on a machine without a GPU.
+	timeout: 180_000,
 	reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
 	use: {
 		...devices['Desktop Chrome'],
