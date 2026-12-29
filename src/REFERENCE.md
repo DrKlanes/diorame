@@ -1163,7 +1163,7 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `newui/layers/Layers.tsx` | ~210 | (v3.61.0: the options of a layer have its eye) (v3.59.0: duplicate and merge always under the strip; `LayerTab.tsx` and `useLayerTab.ts`, ~20 and ~45, the options beside the chosen layer; `carry.ts`, ~110, the picture a layer takes at once when layers are duplicated, merged, deleted or brought back) (v3.57.0) The layers: the strip and the wide view. With `makeLayers.ts` (~220, its springs and drags, outside React), `geometry.ts` (~85), `tower.ts` (~130, the sheets in perspective), `push.ts` (~45, catching on a neighbour and going past it), `settle.ts` (~20, what a drag writes: one undo step) and `useLayerKeys.tsx` (~35, the actions of the chosen layer). |
 | `newui/axis/Axis.tsx` | ~125 | (v3.63.0: clear of the view column too) (v3.60.0) The handles of the symmetry's axis: one at rest, and when pressed the ones that move and turn it and «Al centro». With `place.ts` (~100, pure: where each one goes, always clear of the edges, the layers, the tools and the palette, and what it catches on). |
 | `newui/text/TextBar.tsx` | ~105 | (v3.57.0) The bar of the text being typed, over the keyboard, with its size. `size.ts` (~15) and `TextGhost.tsx` (~40, the text on the drawing while it is typed). |
-| `newui/Tools.tsx` | ~190 | (v3.56.0) The five tools and the ring of options of the one in hand. With `toolbox.ts` (~45, their names, keys and places in the picture `assets/new-tools.webp`), `ring.ts` (~80, the arc: the gap between buttons gives it; at rest, the dots), `useOptions.tsx` (~80, which options each tool has, as today's panels), `useSizeOption.tsx` (~75, the layer's thickness, mixed layers included) and `ink.tsx` (~55, the tip in the colour of the layer; `inkBackground`, the same paint in CSS). |
+| `newui/Tools.tsx` | ~180 | (v3.64.1: the drawings are the artist's, with a row for the dark; `INK_SHAPE` is traced from their heads) (v3.56.0) The five tools and the ring of options of the one in hand. With `toolbox.ts` (~45, their names, keys and places in the picture `assets/new-tools.webp`), `ring.ts` (~80, the arc: the gap between buttons gives it; at rest, the dots), `useOptions.tsx` (~80, which options each tool has, as today's panels), `useSizeOption.tsx` (~75, the layer's thickness, mixed layers included) and `ink.tsx` (~55, the tip in the colour of the layer; `inkBackground`, the same paint in CSS). |
 | `newui/bar/FileBar.tsx` | ~90 | (v3.64.0: in CINEMA too; the sheet of the format is `useFormatSheet.tsx`, ~45, shared by the two view columns) (v3.63.0) Top left: the sheet, save (with whether there is anything to save), undo and redo; in the sheet, the name, new, open, save as, duplicate, animation, theme and about. With `ExportKey.tsx` (~25, top right), `ViewBar.tsx` (~60, bottom left: centre, format and guide) and `usePiece.ts` (~80: presses, names, zone and the sheet that grows out of a piece). |
 | `newui/cinema/CameraCorner.tsx` | ~160 | (v3.64.0) CINEMA's cameras in the corner of the palette: the twelve, the viewfinder (tap: pause; drag: speed) and, open, focal, distance and handheld. With `cameras.ts` (~25, which and their icons), `cameraFan.ts` (~40, pure: where each goes and what a point is on), `Viewfinder.tsx` (~35) and `motes.ts` (~60, its dots, which move as the camera does), `Level.tsx` (~25, the arc of a level), `useCameraDials.ts` (~85, what a drag changes) and `dragSpeed.ts` (~10). |
 | `newui/cinema/CinemaInterface.tsx` | ~30 | (v3.64.0) The root of the new interface in CINEMA: the bar, `CinemaViewBar.tsx` (~60: centre, format, «Espacio» and separation), the corner and the tip. `cinema.css` (~25). |
@@ -2199,7 +2199,17 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.64.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.64.1)
+
+### 3.64.1 · Interfaz nueva: las herramientas dibujadas por Moisés (29 dic 2026)
+
+Solo con `?interfaz=nueva`. Sin cambios en dibujos, `.dior`, lienzo ni interfaz actual.
+
+- **Los cinco dibujos son suyos** (`assets/new-tools.webp`): Blob, Pincel, Borrador, Mover y Texto, a partir de sus originales a 300 ppp, con el grabado añadido encima: cada zona es sombra rayada o luz limpia, sin medios tonos. Sustituyen a los «Aros», que eran provisionales.
+- **La tinta se ve en sus cabezas** de Blob y Pincel (`INK_SHAPE` en `newui/Tools.tsx`, el contorno calcado del dibujo; antes, una silueta por fórmula).
+- **En oscuro, una segunda fila de la imagen** con un filete claro, para que los cuellos negros no se pierdan. Sin filtros en el navegador.
+- El grabado no se calcula en la app: la imagen ya lo lleva. Pasa de ~68 KB a ~195 KB y se sigue bajando solo con el interruptor, fuera del precache.
+- REFERENCE.md §10 y Apéndice C sync: updated (fila de `newui/Tools.tsx`).
 
 ### 3.64.0 · Interfaz nueva de Cine: las cámaras (29 dic 2026)
 

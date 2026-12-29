@@ -19,7 +19,9 @@
 .nu-tool { position: absolute; bottom: 0; display: block; }
 .nu-drawing { position: absolute; left: 50%; top: 100%; width: 84px; height: 140px; margin-left: -42px; transform-origin: 50% 0; transition: transform .36s var(--nu-heavy); will-change: transform; pointer-events: none; }
 .nu-drawing > * { position: absolute; inset: 0; display: block; }
-.nu-drawing > span { background-size: 420px 140px; background-repeat: no-repeat; }
+.nu-drawing > span { background-size: 420px 280px; background-repeat: no-repeat; }
+/* The lower row of the picture: the same drawings with a light rim, so that their thin black necks are not lost in the dark. */
+.nu[data-dark] .nu-drawing > span { background-position-y: -140px; }
 .nu-tool:focus-visible .nu-drawing::before { content: ''; position: absolute; left: 50%; top: -14px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--nu-ink); }
 
 /* Options */
