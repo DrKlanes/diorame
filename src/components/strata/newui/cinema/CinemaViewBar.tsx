@@ -1,4 +1,4 @@
-// CINEMA's view column, at the bottom left as in DRAW: centre, format, «Espacio» and how far apart the layers are.
+// CINEMA's view column, at the bottom left as in DRAW: centre, every effect at once, format, «Espacio» and how far apart the layers are.
 import { useRef } from 'react';
 import { useCinemaHint } from '../../../../hooks/useCinemaHint';
 import { toggleEspacio, useEspacioOpen } from '../../../../hooks/useEspacioOpen';
@@ -15,6 +15,7 @@ import { tipBeside } from '../tip';
 import { Level } from './Level';
 import { useCameraDials } from './useCameraDials';
 
+const EFFECTS = 'M6 14V18.5M12 5.5V18.5M18 10V18.5';
 const SPACING = 'M7.4 6.5V17.5M12 6.5V17.5M16.6 6.5V17.5';
 
 export function CinemaViewBar({ dark }: { dark: boolean }) {
@@ -35,6 +36,7 @@ export function CinemaViewBar({ dark }: { dark: boolean }) {
 		centre: isFlat
 			? { tip: { text: t(state.format ? 'viewport.resetViewFormat' : 'viewport.resetView'), shortcut: localizeShortcut('Space', t) }, act: () => dispatch({ type: 'RESET_DRAWING_VIEW' }) }
 			: { tip: { text: t('viewport.cinema.centre') }, act: () => { if (!isCentreOff) dispatch({ type: 'CLEAR_POINT_OF_INTEREST' }); else if (isTour) say('centre', t(hint), DIAL.noticeMs); } },
+		effects: { tip: { text: t('fx.panel.toggleAll') }, act: () => dispatch({ type: 'TOGGLE_FX_MASTER' }) },
 		espacio: { tip: { text: t('espacio.open') }, act: isDepthless ? () => say('espacio', t(isFlat ? 'topbar.anim.flatView' : 'espacio.off.flatAnim'), DIAL.noticeMs) : toggleEspacio },
 		spacing: { tip: { text: spacing.name }, dial: spacing.off ? undefined : dial(() => tell(DIAL.sayMs), dragOf(spacing.drag, () => tell(0), () => tell(DIAL.sayMs))) },
 		...format.keys,
@@ -47,6 +49,7 @@ export function CinemaViewBar({ dark }: { dark: boolean }) {
 				<div className="nu-plate" />
 				<div className="nu-keys-row" data-part>
 					<button type="button" className="nu-key" data-key="centre" aria-label={keys.centre.tip.text} aria-disabled={isCentreOff}><Icon name="recentre" /></button>
+					<button type="button" className="nu-key" data-key="effects" aria-label={keys.effects.tip.text} aria-pressed={Object.values(state.postProcessingEnabled).some(Boolean)}><i /><svg className="nu-icon" width={22} height={22} viewBox="0 0 24 24" aria-hidden="true"><Drawing of={EFFECTS} /></svg></button>
 					{format.button}
 					<button type="button" className="nu-key" data-key="espacio" aria-label={keys.espacio.tip.text} aria-disabled={isDepthless} aria-pressed={isEspacioOpen && !isDepthless}><i /><Icon name="layers" /></button>
 					<input type="range" className="nu-keys" min={0} max={2} step={.05} value={spacing.slider.value} disabled={spacing.off} aria-label={spacing.name} aria-valuetext={spacing.said} onChange={e => spacing.slider.set(Number(e.target.value))} />

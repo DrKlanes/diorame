@@ -528,7 +528,9 @@ export const en: Dictionary = {
 	'fx.superRiso.failed.retry': 'Turn back on',
 
 	// Sub-controls
+	'fx.options': '{name} options',
 	'fx.subcontrol.size': 'Size',
+	'fx.subcontrol.form': 'Shape',
 	'fx.subcontrol.depth': 'Depth',
 	'fx.subcontrol.dither': 'Dither',
 	'fx.subcontrol.zPlane': 'Z-Plane',
@@ -544,6 +546,7 @@ export const en: Dictionary = {
 	'fx.livingInk.noInk': 'This drawing has no Ink strokes. They are drawn with the Brush in Ink mode.',
 
 	// DoF segment options
+	'fx.dof.mode': 'Focus',
 	'fx.dof.free': 'Free',
 	'fx.dof.lock': 'Lock',
 	'fx.dof.sweep': 'Sweep',
