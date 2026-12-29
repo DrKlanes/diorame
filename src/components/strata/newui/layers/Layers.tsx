@@ -203,7 +203,8 @@ export function Layers({ dark }: { dark: boolean }) {
 					})}
 					<div className="nu-foot">
 						<span>{nameOf(currentLayerIndex)}</span>
-						{keys.map(k => <LayerKeyButton key={k.id} of={k} />)}
+						{/* There each layer has its eye beside it. */}
+						{keys.filter(k => k.id !== 'eye').map(k => <LayerKeyButton key={k.id} of={k} />)}
 					</div>
 				</div>
 			</div>

@@ -19,12 +19,13 @@ export function useLayerKeys(): LayerKey[] {
 		const mine = shapes.filter(s => s.zIndex === at * -BASE_DEPTH_STEP);
 		return { empty: mine.length === 0, image: mine.filter(s => s.type === 'image').pop()?.id };
 	}, [shapes, at]);
-	const pinned = state.locked3DLayers.includes(at);
+	const pinned = state.locked3DLayers.includes(at), hidden = state.hiddenLayers.includes(at);
 	const swap = (to: number) => dispatch({ type: 'REORDER_LAYERS', payload: { fromIndex: at, toIndex: to } });
 
 	const keys: LayerKey[] = [
 		{ id: 'up', name: t('layers.action.moveUp'), icon: 'up', off: at >= totalLayers - 1, act: () => swap(at + 1) },
 		{ id: 'down', name: t('layers.action.moveDown'), icon: 'down', off: at <= 0, act: () => swap(at - 1) },
+		{ id: 'eye', name: t(hidden ? 'layers.action.show' : 'layers.action.hide'), icon: hidden ? 'eyeOff' : 'eye', act: () => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: at }) },
 		{ id: 'pin', name: t(pinned ? 'layers.action.unpin' : 'layers.action.pin'), icon: 'pin', on: pinned, act: () => dispatch({ type: 'TOGGLE_3D_LOCK', payload: at }) },
 		{ id: 'duplicate', name: t('layers.action.duplicate'), icon: 'copy', off: empty || totalLayers >= MAX_LAYERS, act: () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) },
 		{ id: 'merge', name: t('layers.action.mergeDown'), shortcut: 'Shift+M', icon: 'merge', off: !canMerge, act: mergeDown },
