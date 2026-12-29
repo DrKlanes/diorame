@@ -194,7 +194,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 							{s.id === 'all' || s.id === 'other' ? (
 								<>
 									<circle className="nu-back" r={11.5} />
-									<g className="nu-sign" transform="translate(-8.5 -8.5) scale(.71)"><Glyph name={s.id === 'all' ? 'allLayers' : 'otherPalette'} /></g>
+									<g className="nu-sign" transform="translate(-10 -10) scale(.83)"><Glyph name={s.id === 'all' ? 'allLayers' : 'otherPalette'} /></g>
 								</>
 							) : (
 								<>

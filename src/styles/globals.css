@@ -404,3 +404,14 @@ input[type="range"] { touch-action: pan-y; }
    The toast has no theme prop of its own: Sonner marks the theme on its list. */
 .di-kofi-note { background: rgba(154, 15, 249, 0.10); }
 [data-sonner-theme="dark"] .di-kofi-note { background: rgba(154, 15, 249, 0.22); }
+
+/* The new interface (utils/newInterface.ts): one ink, almost black, and the paper. Of its own pieces (components/strata/newui/) and,
+   through design-system/tokens.ts, of every panel and window. App.tsx says which of the two. */
+[data-nu] {
+  --nu-body: #f7f5f0; --nu-paper: #fdfcf9; --nu-ink: #1b1b1a; --nu-soft: rgb(27 27 26 / .34); --nu-edge: rgb(20 20 19 / .5);
+  --nu-grey: rgb(27 27 26 / .62); --nu-wash: rgb(27 27 26 / .1); --nu-veil: rgb(247 245 240 / .62);
+}
+[data-nu=dark] {
+  --nu-body: #1b1b1a; --nu-paper: #262624; --nu-ink: #f3f1ec; --nu-soft: rgb(243 241 236 / .34); --nu-edge: rgb(243 241 236 / .3);
+  --nu-grey: rgb(243 241 236 / .62); --nu-wash: rgb(243 241 236 / .1); --nu-veil: rgb(27 27 26 / .62);
+}

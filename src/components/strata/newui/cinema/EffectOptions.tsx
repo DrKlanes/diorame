@@ -5,7 +5,7 @@ import { useTranslation } from '../../../../i18n';
 import { isInkStroke } from '../../canvas/livingInk';
 import { useStrata } from '../../StrataContext';
 import { dial, DIAL, dragOf } from '../gesture';
-import { Drawing } from '../glyphs';
+import { Glyph } from '../glyphs';
 import { listen } from '../press';
 import { clamp } from '../springs';
 import { nameOnHover, tipAbove } from '../tip';
@@ -74,7 +74,7 @@ export function EffectOptions({ effect, index, row, withArrows, onDragged, onClo
 						<span data-opt={o.id} data-option aria-hidden="true">
 							<svg width={40} height={40} viewBox="-20 -20 40 40">
 								{isArc ? <Level r={15.5} share={o.at / Math.max(1, o.steps - 1)} mark={2.4} arrows={withArrows && o.isAmount} /> : <Steps r={15.5} of={o.steps} on={o.at + 1} isOne />}
-								{o.number ? <text y={isArc ? 4.4 : 6} textAnchor="middle" fontSize={o.number.length > 2 ? 11.5 : 13.5}>{o.number}</text> : <g transform={isArc ? 'translate(-9 -9) scale(.75)' : 'translate(-10.2 -8.2) scale(.85)'}><Drawing of={o.face!} /></g>}
+								{o.number ? <text y={isArc ? 4.4 : 6} textAnchor="middle" fontSize={o.number.length > 2 ? 11.5 : 13.5}>{o.number}</text> : <g className={isArc ? 'nu-small' : undefined} transform={isArc ? 'translate(-8 -8) scale(.667)' : 'translate(-10 -8.2) scale(.83)'}><Glyph name={o.face!} /></g>}
 							</svg>
 						</span>
 					</div>

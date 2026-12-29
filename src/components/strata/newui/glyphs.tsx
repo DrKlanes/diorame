@@ -1,76 +1,19 @@
-// The icons of the new interface: each one is a line and some dots, «line•x y r•x y r». The line says what it is; the dot,
-// where it is or how much there is.
-const DOT = 1.9;
-const GLYPHS = {
-	file: 'M13.5 3.5H7.5A2 2 0 0 0 5.5 5.5V18.5A2 2 0 0 0 7.5 20.5H16.5A2 2 0 0 0 18.5 18.5V8.5Z•12 14',
-	save: 'M6 4H15.6L20 8.4V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18V6A2 2 0 0 1 6 4ZM8.2 4V8.2H13.6V4M8 20V13.6H16V20',
-	saved: 'M6 4H15.6L20 8.4V18A2 2 0 0 1 18 20H6A2 2 0 0 1 4 18V6A2 2 0 0 1 6 4ZM8.4 12.6L11.2 15.4L16 10.6',
-	undo: 'M8.3 4.7L3.8 9.2L8.3 13.7M3.8 9.2H14.7A5.05 5.05 0 0 1 14.7 19.3H10.5•9.6 19.3',
-	redo: 'M15.7 4.7L20.2 9.2L15.7 13.7M20.2 9.2H9.3A5.05 5.05 0 0 0 9.3 19.3H13.5•14.4 19.3',
-	export: 'M12 13.8V4M7.7 8.2L12 3.9L16.3 8.2M4.5 14.6V17.6A2 2 0 0 0 6.5 19.6H17.5A2 2 0 0 0 19.5 17.6V14.6',
-	recentre: 'M4 8.5V4H8.5M15.5 4H20V8.5M20 15.5V20H15.5M8.5 20H4V15.5•12 12 2.4',
-	format: 'M7 2.8V17H21.2M2.8 7H17V21.2',
-	guide: '•5 5 1.2•12 5 1.2•19 5 1.2•5 12 1.2•12 12 2.4•19 12 1.2•5 19 1.2•12 19 1.2•19 19 1.2',
-	inside: 'M20.5 12A8.5 8.5 0 1 1 3.5 12A8.5 8.5 0 1 1 20.5 12Z•14.2 14.2 3.1',
-	behind: 'M17 13.8A6.9 6.9 0 1 1 3.2 13.8A6.9 6.9 0 1 1 17 13.8Z•18.4 5.6 2.8',
-	smooth: 'M2.6 14.8L5 8.2L7.4 15.4L9.8 9.2C11.4 5.8 13.2 15.8 16.2 15C18.6 14.3 19.2 10.8 21.4 9.2',
-	symmetry: 'M12 3V21•6 12 2.7•18 12 2.7',
-	organic: 'M12.3 3.7C16.5 3.3 20.3 6.9 20 11.3C19.8 13.8 20.5 16 17.4 18.8C14.3 21.3 9.7 20.9 6.9 18.7C3.9 16.3 3.3 12.7 4.1 9.5C5.1 5.8 8.6 4.1 12.3 3.7Z•12 12',
-	shapes: 'M12 19.5H5.5A1.5 1.5 0 0 1 4 18V6A1.5 1.5 0 0 1 5.5 4.5H18.5A1.5 1.5 0 0 1 20 6V13•18.8 18.6 2.9',
-	perfect: 'M6 3.5H18A2.5 2.5 0 0 1 20.5 6V18A2.5 2.5 0 0 1 18 20.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5Z•12 12 4.2',
-	ink: 'M5.5 16C7 9 9.5 6 11.5 8.5C13.5 11 10.5 16.5 13.5 17.3C16 18 18 13 20 7.5•5.2 16.7 2.5',
-	cleanInk: 'M5.5 16C7 9 9.5 6 11.5 8.5C13.5 11 10.5 16.5 13.5 17.3C16 18 18 13 20 7.5•5.2 16.7 2.5•20 7.3 1.3',
-	tapered: 'M5.5 16C7 9 9.5 6 11.5 8.5C13.5 11 10.5 16.5 13.5 17.3C16 18 18 13 20 7.5•5.2 16.7 1.3•19.9 7.5 1.3•12 12.8 1.9',
-	uniform: 'M5 16.7C6.5 9 9.5 6 11.5 8.5C13.5 11 10.5 16.5 13.5 17.3C16 18 18 13 20 7.5',
-	lock: 'M7.5 10.5V7.8A4.5 4.5 0 0 1 16.5 7.8V10.5M6.5 10.5H17.5A1.5 1.5 0 0 1 19 12V19A1.5 1.5 0 0 1 17.5 20.5H6.5A1.5 1.5 0 0 1 5 19V12A1.5 1.5 0 0 1 6.5 10.5Z•12 15.5',
-	unlock: 'M7.5 10.5V7.8A4.5 4.5 0 0 1 16 6M6.5 10.5H17.5A1.5 1.5 0 0 1 19 12V19A1.5 1.5 0 0 1 17.5 20.5H6.5A1.5 1.5 0 0 1 5 19V12A1.5 1.5 0 0 1 6.5 10.5Z•12 15.5',
-	allLayers: 'M12 3.5L20.5 8L12 12.5L3.5 8ZM3.5 12.3L12 16.8L20.5 12.3M3.5 16.5L12 21L20.5 16.5•12 8 1.5',
-	otherPalette: 'M21.5 12A5 5 0 1 1 11.5 12A5 5 0 1 1 21.5 12Z•5.5 12 3.6',
-	copy: 'M9.5 8.5H18.5A1.5 1.5 0 0 1 20 10V19A1.5 1.5 0 0 1 18.5 20.5H9.5A1.5 1.5 0 0 1 8 19V10A1.5 1.5 0 0 1 9.5 8.5ZM4.5 15V5A1.5 1.5 0 0 1 6 3.5H15•14 14.5 2.3',
-	paste: 'M8.5 5H6.5A1.5 1.5 0 0 0 5 6.5V19A1.5 1.5 0 0 0 6.5 20.5H17.5A1.5 1.5 0 0 0 19 19V6.5A1.5 1.5 0 0 0 17.5 5H15.5M9 3.5H15V6.7H9Z•12 13.7 2.6',
-	fitFrame: 'M4 4H20V20H4ZM8 12H16M10 9.7L7.7 12L10 14.3M14 9.7L16.3 12L14 14.3',
-	fitScreen: 'M3 5H21V19H3ZM7 9.5V7.7H9M17 9.5V7.7H15M7 14.5V16.3H9M17 14.5V16.3H15•12 12 1.9',
-	layers: 'M3.8 7.6L12.2 4.3V19.7L3.8 16.4ZM16 6.2V17.8M20 8.2V15.8•8 12',
-	plus: 'M12 5V19M5 12H19',
-	image: 'M5.5 4.5H18.5A1.5 1.5 0 0 1 20 6V18A1.5 1.5 0 0 1 18.5 19.5H5.5A1.5 1.5 0 0 1 4 18V6A1.5 1.5 0 0 1 5.5 4.5ZM4.5 16.7L9.5 11.7L14 16.2L16.5 13.7L19.5 16.7•15.4 8.9 1.7',
-	eye: 'M2.8 12C5.5 7.7 8.5 5.9 12 5.9S18.5 7.7 21.2 12C18.5 16.3 15.5 18.1 12 18.1S5.5 16.3 2.8 12Z•12 12 2.7',
-	eyeOff: 'M3.2 10C5.8 13.2 8.7 14.7 12 14.7S18.2 13.2 20.8 10M6.4 12.9L4.6 15.4M12 14.7V17.9M17.6 12.9L19.4 15.4',
-	up: 'M12 19.2V5.2M6.4 10.8L12 5.2L17.6 10.8',
-	down: 'M12 4.8V18.8M6.4 13.2L12 18.8L17.6 13.2',
-	pin: 'M12 12.5V20.8•12 7.8 4.5',
-	merge: 'M12 3.6V13.6M7.8 9.6L12 13.8L16.2 9.6M4.5 15.6V18A2 2 0 0 0 6.5 20H17.5A2 2 0 0 0 19.5 18V15.6',
-	trash: 'M4.4 7H19.6M9.4 7V4.3H14.6V7M6.4 7L7.3 19.7H16.7L17.6 7•12 13.3',
-	cutout: 'M4 8.2V5.5A1.5 1.5 0 0 1 5.5 4H8.2M15.8 4H18.5A1.5 1.5 0 0 1 20 5.5V8.2M20 15.8V18.5A1.5 1.5 0 0 1 18.5 20H15.8M8.2 20H5.5A1.5 1.5 0 0 1 4 18.5V15.8•12 12 4.3',
-	slide: 'M3.5 12H20.5M7 8.5L3.5 12L7 15.5M17 8.5L20.5 12L17 15.5',
-	turn: 'M4.2 15.2C7.6 9 16.4 9 19.8 15.2M4 10.4L4.2 15.2L8.9 14.3M20 10.4L19.8 15.2L15.1 14.3',
-	spread: 'M9.5 5H20M9.5 12H20M9.5 19H20•5 5 1.7•5 12 1.7•5 19 1.7',
-	perShape: 'M11 7.5A4 4 0 1 1 3 7.5A4 4 0 1 1 11 7.5ZM21 16.5A4 4 0 1 1 13 16.5A4 4 0 1 1 21 16.5Z•7 7.5 1.5•17 16.5 1.5',
-	wholeLayer: 'M6 3.5H18A2.5 2.5 0 0 1 20.5 6V18A2.5 2.5 0 0 1 18 20.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5Z•8.5 8.5 1.9•15.5 15.5 1.9',
-	linear: 'M5 4V20M9.2 4V20M13.8 4V20•19.2 12 2.3',
-	radial: 'M20.5 12A8.5 8.5 0 1 1 3.5 12A8.5 8.5 0 1 1 20.5 12ZM16.6 12A4.6 4.6 0 1 1 7.4 12A4.6 4.6 0 1 1 16.6 12Z•12 12 1.6',
-	left: 'M4 6H20M4 12H13M4 18H17',
-	center: 'M4 6H20M7.5 12H16.5M5.5 18H18.5',
-	right: 'M4 6H20M11 12H20M7 18H20',
-} as const;
+// The icons of the new interface, each one a line and what is solid in it. The line says what it is; the dot, where it is or how much
+// there is. They come out of tools/pictogramas (docs/pictogramas.md): none is drawn here.
+import PICTOGRAMS from './pictograms.json';
 
-export type GlyphName = keyof typeof GLYPHS;
+export type GlyphName = keyof typeof PICTOGRAMS;
 
-/** A drawing like these, given as its text. */
-export function Drawing({ of }: { of: string }) {
-	const [line, ...dots] = of.split('•');
+export function Glyph({ name }: { name: GlyphName }) {
+	const { line, solid } = PICTOGRAMS[name];
 	return (
 		<>
-			<path className="nu-line" d={line} />
-			{dots.map(dot => {
-				const [cx, cy, r = DOT] = dot.split(' ').map(Number);
-				return <circle key={dot} cx={cx} cy={cy} r={r} />;
-			})}
+			{line && <path className="nu-line" d={line} />}
+			{solid && <path className="nu-solid" d={solid} />}
 		</>
 	);
 }
 
-export const Glyph = ({ name }: { name: GlyphName }) => <Drawing of={GLYPHS[name]} />;
-
 export function Icon({ name, size = 22 }: { name: GlyphName; size?: number }) {
-	return <svg className="nu-icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><Glyph name={name} /></svg>;
+	return <svg className={size < 20 ? 'nu-icon nu-small' : 'nu-icon'} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><Glyph name={name} /></svg>;
 }

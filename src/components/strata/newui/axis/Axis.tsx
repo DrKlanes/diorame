@@ -6,7 +6,7 @@ import { CENTRED_AXIS } from '../../../../utils/symmetryAxis';
 import { useStrata, useStrataLive } from '../../StrataContext';
 import { Icon, type GlyphName } from '../glyphs';
 import { listen, type Control, type Drag } from '../press';
-import { nameOnHover, tipAbove } from '../tip';
+import { hideTip, nameOnHover, tipAbove, tipBeside } from '../tip';
 import { besideAt, gripAt, handlesAt, moveTo, roomOf, turnTo, type Spot, type View } from './place';
 
 /** What the right edge takes: the strip of layers, or the frames of the animation. */
@@ -26,12 +26,12 @@ function Handles() {
 	const { t } = useTranslation();
 	const root = useRef<HTMLDivElement>(null), centreRef = useRef<HTMLButtonElement>(null);
 	const [isOpen, setOpen] = useState(false), [pivot, setPivot] = useState<Spot | null>(null), [held, setHeld] = useState<'' | 'free' | 'caught'>('');
-	const [frame, setFrame] = useState({ x: 0, y: 0, w: 0, h: 0, top: 62 }), [label, setLabel] = useState({ w: 90, h: 36 });
+	const [frame, setFrame] = useState({ x: 0, y: 0, w: 0, h: 0, top: 60 }), [label, setLabel] = useState({ w: 90, h: 34 });
 	const { symmetryAxis: axis, drawingZoom, drawingPan, viewportSize, isDrawing, isAnimationMode } = state;
 
 	useLayoutEffect(() => {
 		const paper = document.querySelector('[data-drawing-canvas]')?.getBoundingClientRect(), layers = document.querySelector('.nu-layers')?.getBoundingClientRect();
-		if (paper) setFrame({ x: paper.left, y: paper.top, w: paper.width, h: paper.height, top: layers?.top ?? 62 });
+		if (paper) setFrame({ x: paper.left, y: paper.top, w: paper.width, h: paper.height, top: layers?.top ?? 60 });
 	}, [viewportSize, isAnimationMode]);
 	useLayoutEffect(() => { const b = centreRef.current; if (b) setLabel({ w: b.offsetWidth, h: b.offsetHeight }); }, [isOpen, t]);
 
@@ -43,6 +43,7 @@ function Handles() {
 	useEffect(() => { if (isDrawing) close(); }, [isDrawing]);
 	useEffect(() => {
 		if (!isOpen) return;
+		hideTip();
 		// It only hears: a stroke that starts here is not made to wait (layers/useLayerTab.ts).
 		const press = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) window.setTimeout(close, 0); };
 		const key = (e: globalThis.KeyboardEvent) => {
@@ -87,7 +88,9 @@ function Handles() {
 	useEffect(() => {
 		const el = root.current!, off = [listen(el, target => latest.current(target)), nameOnHover(el, target => {
 			const button = target.closest('[data-axis]:not([data-axis=centre])');
-			if (button) tipAbove(button.getBoundingClientRect(), { text: button.getAttribute('aria-label')! }, 0);
+			if (!button || button.matches('[aria-expanded=true]')) return;
+			const box = button.getBoundingClientRect(), tip = { text: button.getAttribute('aria-label')! };
+			if (button.matches('[data-axis=grip]') && box.top < innerHeight / 2) tipBeside('below', box, tip); else tipAbove(box, tip, 0);
 		})];
 		return () => off.forEach(stop => stop());
 	}, []);

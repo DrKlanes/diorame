@@ -74,7 +74,7 @@ export function LayersPanel() {
 					flexShrink: 0,
 				}}>
 					<span style={{
-						fontFamily: TYPE.sora,
+						fontFamily: TYPE.numericValue.family,
 						fontSize: 11,
 						fontWeight: 500,
 						color: T.purple,
@@ -83,7 +83,7 @@ export function LayersPanel() {
 						{currentLayerIndex + 1}
 					</span>
 					<span style={{
-						fontFamily: TYPE.sora,
+						fontFamily: TYPE.numericValue.family,
 						fontSize: 11,
 						fontWeight: 400,
 						color: mutedColor,

@@ -122,7 +122,7 @@ const PillHSep = ({ dark }: { dark: boolean }) => (
 );
 
 const PanelHSep = ({ dark }: { dark: boolean }) => (
-	<div style={{
+	<div data-sep style={{
 		width: '100%',
 		height: 1,
 		backgroundColor: dk(dark, T.border, T.borderDark),
@@ -204,14 +204,14 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 			// The wrapper spans the free band between the TopBar and the camera bar (utils/panelLayout.ts): the panel is
 			// centred in it and never taller than it. Only the panel takes pointer events.
 			<div style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, right: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
-				<DiPanel dark={dark} width={248} radius={RADIUS.panel} padding="10px" style={{ gap: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
-					<div style={{ display: 'flex', alignItems: 'center', marginBottom: 4, flexShrink: 0 }}>
+				<DiPanel dark={dark} width={248} radius={RADIUS.panel} padding={isNew ? '10px 16px 16px' : '10px'} style={{ gap: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
+					<div style={{ display: 'flex', alignItems: 'center', marginBottom: 4, flexShrink: 0, marginRight: isNew ? -10 : undefined }}>
 						<span style={{
-							fontFamily: TYPE.panelHeader.family,
-							fontWeight: TYPE.panelHeader.weight,
-							fontSize: TYPE.panelHeader.size,
-							letterSpacing: TYPE.panelHeader.letterSpacing,
-							textTransform: TYPE.panelHeader.textTransform,
+							fontFamily: TYPE.title.family,
+							fontWeight: TYPE.title.weight,
+							fontSize: TYPE.title.size,
+							letterSpacing: TYPE.title.letterSpacing,
+							textTransform: TYPE.title.textTransform,
 							color: dk(dark, T.dark, T.textDark),
 							flex: 1,
 						}}>

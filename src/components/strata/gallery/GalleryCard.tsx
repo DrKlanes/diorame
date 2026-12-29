@@ -129,7 +129,7 @@ export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selectin
 					</span>
 				)}
 				{isOpen && (
-					<span style={{ position: 'absolute', left: 8, bottom: 8, padding: '2px 8px', borderRadius: RADIUS.pill, background: T.purple, color: T.white, fontFamily: TYPE.badge.family, fontWeight: 700, fontSize: 10, letterSpacing: '0.02em' }}>
+					<span style={{ position: 'absolute', left: 8, bottom: 8, padding: '2px 8px', borderRadius: RADIUS.pill, background: T.purple, color: T.onPurple, fontFamily: TYPE.badge.family, fontWeight: 700, fontSize: 10, letterSpacing: '0.02em' }}>
 						{t('gallery.card.open')}
 					</span>
 				)}
@@ -143,7 +143,7 @@ export function GalleryCard({ item, dark, scrollRoot, isOpen, selected, selectin
 						style={{
 							position: 'absolute', left: 8, top: 8, width: 22, height: 22, borderRadius: 6, padding: 0, cursor: 'pointer',
 							display: 'flex', alignItems: 'center', justifyContent: 'center',
-							background: selected ? T.purple : 'rgba(255,255,255,0.92)', border: selected ? 'none' : `1.5px solid ${T.muted}`, color: T.white,
+							background: selected ? T.purple : 'rgba(255,255,255,0.92)', border: selected ? 'none' : `1.5px solid ${T.muted}`, color: T.onPurple,
 						}}
 					>
 						{selected && <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>}

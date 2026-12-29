@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useStrata } from '../StrataContext';
 import { useSuperRisoExport } from '../../../hooks/useSuperRisoExport';
 import { DiSelectorPopover, DiSelectorOption } from '../popovers';
@@ -22,10 +22,12 @@ export interface ExportPillProps {
 	dark: boolean;
 	/** Goes through useExportFlow, whose question about heavy drawings is ControlsV2's. */
 	onExportSvg: (format: 'svg' | 'svgz') => void;
+	/** After everything else, in both modes. */
+	last?: ReactNode;
 }
 
 /** «Exportar»: its menu, and what its button does, for today's bar (ExportPill.tsx) and the new one (newui/bar/ExportKey.tsx). */
-export function useExportMenu({ dark, onExportSvg }: ExportPillProps) {
+export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
 	const handleSuperRiso = useSuperRisoExport();
@@ -263,6 +265,7 @@ export function useExportMenu({ dark, onExportSvg }: ExportPillProps) {
 					)}
 				</>
 			)}
+			{last}
 		</DiSelectorPopover>
 	);
 	return { open, toggle, anchorRef, menu };

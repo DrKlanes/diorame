@@ -20,7 +20,7 @@ import { LayersDiscoveryTooltip } from '../../layers/LayersDiscoveryTooltip';
 import { useStrata } from '../../StrataContext';
 import { Icon } from '../glyphs';
 import { listen, type Control } from '../press';
-import { hideTip, nameOnHover, tipAbove, type Tip } from '../tip';
+import { hideTip, nameOnHover, tipAbove, tipBeside, type Tip } from '../tip';
 import { openZone, removeZone } from '../zones';
 import { carryPictures } from './carry';
 import { framed } from './geometry';
@@ -138,7 +138,10 @@ export function Layers({ dark }: { dark: boolean }) {
 		// Its options say it already.
 		if (tab.isOpen && Number(sheet) === currentLayerIndex) return;
 		const tip = key ? buttons[key]?.tip : { text: sheet !== undefined ? nameOf(Number(sheet)) : t(hiddenLayers.includes(Number(eye)) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: Number(eye) + 1 }) };
-		if (tip) tipAbove(el.getBoundingClientRect(), tip, 0);
+		if (!tip) return;
+		// Of the options and of the larger view, over each button; of the strip, beside all of it, and nothing while one of its panels is open.
+		if (eye || el.closest('.nu-tab, .nu-foot')) tipAbove(el.getBoundingClientRect(), tip, 0);
+		else if (!wide && !tab.isOpen) { const { top, bottom } = el.getBoundingClientRect(), { left, right } = slabRef.current!.getBoundingClientRect(); tipBeside('left', { left, right, top, bottom }, tip); }
 	};
 	const latest = useRef({ find, say });
 	latest.current = { find, say };
@@ -168,7 +171,7 @@ export function Layers({ dark }: { dark: boolean }) {
 		<>
 			<div ref={rootRef} className="nu-layers" data-wide={wide || undefined} data-layers-panel>
 				<div ref={slabRef} className="nu-slab" />
-				<button type="button" className="nu-key" data-key="wide" aria-label={buttons.wide.tip.text} aria-expanded={wide} aria-pressed={wide}><i /><Icon name="layers" /></button>
+				<button type="button" className="nu-key" data-key="wide" aria-label={buttons.wide.tip.text} aria-expanded={wide}><i /><Icon name="layers" /></button>
 				{indexes.map(i => (
 					<button key={i} type="button" className="nu-sheet" data-sheet={i} aria-label={t('layers.row.goTo', { n: i + 1 })} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide ? tab.isOpen : undefined}
 						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || undefined}>
@@ -179,8 +182,8 @@ export function Layers({ dark }: { dark: boolean }) {
 				))}
 				<LayerTab name={nameOf(currentLayerIndex)} keys={keys} isOpen={tab.isOpen} />
 				<div className="nu-four">
-					<button type="button" className="nu-key" data-key="add" aria-label={buttons.add.tip.text} disabled={!canAdd}><Icon name="plus" size={20} /></button>
-					<button type="button" className="nu-key" data-key="image" data-native aria-label={buttons.image.tip.text} disabled={!canImport} onClick={() => fileRef.current?.click()}><Icon name="image" size={20} /></button>
+					<button type="button" className="nu-key" data-key="add" aria-label={buttons.add.tip.text} disabled={!canAdd}><Icon name="plus" /></button>
+					<button type="button" className="nu-key" data-key="image" data-native aria-label={buttons.image.tip.text} disabled={!canImport} onClick={() => fileRef.current?.click()}><Icon name="image" /></button>
 					{keys.filter(k => AT_HAND.includes(k.id)).map(k => <LayerKeyButton key={k.id} of={k} />)}
 				</div>
 				<input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={e => {
@@ -195,7 +198,7 @@ export function Layers({ dark }: { dark: boolean }) {
 						const p = positionList(layerPositions, totalLayers)[i], { min, max } = positionRange(layerPositions, totalLayers, i), off = hiddenLayers.includes(i);
 						return (
 							<div key={i}>
-								<button type="button" className="nu-eye" data-eye={i} data-off={off || undefined} aria-label={t(off ? 'espacio.layer.show' : 'espacio.layer.hide', { n: i + 1 })}><Icon name={off ? 'eyeOff' : 'eye'} size={20} /></button>
+								<button type="button" className="nu-eye" data-eye={i} data-off={off || undefined} aria-label={t(off ? 'espacio.layer.show' : 'espacio.layer.hide', { n: i + 1 })}><Icon name={off ? 'eyeOff' : 'eye'} /></button>
 								<span className="nu-mark" role="slider" tabIndex={0} aria-label={nameOf(i)} aria-orientation="vertical" aria-valuemin={min} aria-valuemax={max} aria-valuenow={p}
 									aria-valuetext={t('espacio.layer.position', { p: p.toLocaleString(language, { maximumFractionDigits: 2 }) })} onKeyDown={keyDown(i)} onKeyUp={settle} onBlur={settle} />
 							</div>

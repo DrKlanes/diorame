@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { isViewerOpen } from '../utils/viewerOpen';
 import { useStrata } from '../components/strata/StrataContext';
 import { shouldIgnoreGlobalKey, historyShortcut } from '../utils/keyboardShortcuts';
+import { NEW_INTERFACE } from '../utils/newInterface';
+import { canTurnPaper } from '../utils/turnPaper';
 import { canOverwriteFiles } from '../utils/projectFile';
 import { useCopyLayer } from './useCopyLayer';
 import { useMergeLayerDown } from './useMergeLayerDown';
@@ -56,7 +58,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 			}
 			if (shift && e.key.toLowerCase() === 'd') {
 				e.preventDefault();
-				dispatch({ type: 'TOGGLE_DARK_MODE' });
+				if (!NEW_INTERFACE || canTurnPaper(getState())) dispatch({ type: 'TOGGLE_DARK_MODE' });
 				return;
 			}
 			const history = historyShortcut(e);

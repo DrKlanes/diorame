@@ -28,7 +28,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 		const fromTop = [...now.order].reverse();
 		return { fromTop, column: column(fromTop.map(l => s.lift[l]?.x ?? 0), open, now.aspect, reachOf(window.innerHeight)) };
 	};
-	const heightAt = (end: number) => end + 10 + 2 * KEY;
+	const heightAt = (end: number) => end + 8 + 2 * KEY;
 
 	function draw() {
 		const sheets = all('.nu-sheet');
@@ -51,12 +51,12 @@ export function makeLayers(root: () => HTMLElement | null) {
 			sheet.style.zIndex = held ? '60' : l === now.chosen ? '50' : String(10 + now.order.indexOf(l));
 		});
 		const put = (selector: string, across: number, top: number) => { one(selector)!.style.transform = `translate(${(-(c.width + across) / 2).toFixed(1)}px,${top.toFixed(1)}px)`; };
-		put('[data-key=wide]', KEY, 4);
+		put('[data-key=wide]', KEY, 2);
 		put('.nu-four', 2 * KEY, c.end + 6);
 		drawTab(c.width, y[now.chosen]);
 
 		const shown = clamp((wide - .5) / .4, 0, 1), left = -c.width - A;
-		all('.nu-eye').forEach((eye, l) => { eye.style.transform = `translate(${-c.width - 40}px,${(y[l] - 18).toFixed(1)}px)`; });
+		all('.nu-eye').forEach((eye, l) => { eye.style.transform = `translate(${-c.width - KEY - 3}px,${(y[l] - KEY / 2).toFixed(1)}px)`; });
 		for (const part of all('.nu-eye, .nu-foot, .nu-mark')) { part.style.opacity = shown.toFixed(3); part.style.visibility = shown > 0 ? 'visible' : 'hidden'; }
 		const canvas = one('.nu-tower') as HTMLCanvasElement | null | undefined;
 		if (!canvas) return;

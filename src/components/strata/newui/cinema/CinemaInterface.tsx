@@ -1,5 +1,4 @@
-// The new interface of CINEMA: the cameras in the corner, the view column, and DRAW's file and export pieces. The mode switch and the
-// FX panel are today's. In the same file as DRAW's (NewInterface.tsx), downloaded only with the switch on.
+// The new interface of CINEMA: the cameras in the corner, the view column, and DRAW's file and export pieces. The FX panel is today's. In the same file as DRAW's (NewInterface.tsx), downloaded only with the switch on.
 import './cinema.css';
 import { useEffect } from 'react';
 import { useTheme } from '../../../../design-system/useTheme';

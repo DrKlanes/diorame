@@ -3,12 +3,13 @@
 import { DIAL } from '../gesture';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
 import { addZone } from '../zones';
+import { bandBody } from './bandBody';
 
 /** The band, what it leaves at its two ends, and off the bottom edge of the screen, that on an iPad is the system's. */
 export const BAND = 56, OFF_EDGE = 20;
 const PAD = 18, CORNER = 16;
 /** The column: its width, from the bottom of the band to it, how tall it is with nothing (its foot, that carries the icon and the mark), and what the arrows add. */
-const WIDE = 31, UNDER = 12, FOOT = 40, ARROWS = 11;
+const WIDE = 32, UNDER = 12, FOOT = 40, ARROWS = 11;
 /** How much of its height it keeps at rest: the foot does not shrink. */
 const AT_REST = .5;
 /** The body around a column, and how it joins the band. */
@@ -33,18 +34,6 @@ type Look = { arrows: boolean; middle?: number; more?: boolean };
 type Column = Look & { on: Spring; share: Spring };
 
 const heightAt = (c: Column, share: number, open: number) => FOOT + (c.arrows ? ARROWS : 0) + share * DIAL.range.effect * mix(AT_REST, 1, open);
-
-function bodyPath(wide: number, bumps: { x: number; top: number }[]): string {
-	const r = WIDE / 2 + AROUND, n = (v: number) => v.toFixed(2);
-	let d = `M${CORNER} ${-BAND}H${wide - CORNER}A${CORNER} ${CORNER} 0 0 1 ${wide} ${CORNER - BAND}V${-CORNER}A${CORNER} ${CORNER} 0 0 1 ${wide - CORNER} 0H${CORNER}A${CORNER} ${CORNER} 0 0 1 0 ${-CORNER}V${CORNER - BAND}A${CORNER} ${CORNER} 0 0 1 ${CORNER} ${-BAND}Z`;
-	for (const { x, top } of bumps) {
-		const rise = top - BAND;
-		if (rise <= .5) continue;
-		const join = Math.min(JOIN, rise * .3), cap = Math.min(r, rise - join), side = Math.min(join, Math.max(0, Math.min(x, wide - x) - r - 8));
-		d += `M${n(x - r - side)} ${-BAND}A${n(side)} ${n(join)} 0 0 0 ${n(x - r)} ${n(-BAND - join)}V${n(cap - top)}A${r} ${n(cap)} 0 0 1 ${n(x + r)} ${n(cap - top)}V${n(-BAND - join)}A${n(side)} ${n(join)} 0 0 0 ${n(x + r + side)} ${-BAND}V${10 - BAND}H${n(x - r - side)}Z`;
-	}
-	return d;
-}
 
 /** `closed`: nobody is here any more. */
 export function makeRow(root: () => HTMLElement | null, n: number, closed: () => void) {
@@ -74,7 +63,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 			cell.style.height = `${Math.max(BAND, top - (c.more ? on * MORE : 0)).toFixed(2)}px`;
 			return { x: PAD + at.pitch * (i + .5), top };
 		});
-		el.querySelector('.nu-base')!.setAttribute('d', bodyPath(at.wide, bumps));
+		el.querySelector('.nu-base')!.setAttribute('d', bandBody({ wide: at.wide, tall: BAND, corner: CORNER }, bumps, WIDE / 2 + AROUND, JOIN));
 	};
 	const open = spring(0, 260, paint);
 	const columns: Column[] = Array.from({ length: n }, () => ({ on: spring(0, 170, paint), share: spring(0, 400, paint), arrows: false }));

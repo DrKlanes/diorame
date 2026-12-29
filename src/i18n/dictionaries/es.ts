@@ -34,6 +34,7 @@ export const es: Dictionary = {
 
 	'topbar.theme.light': 'Modo claro',
 	'topbar.theme.dark': 'Modo oscuro',
+	'topbar.darkPaper': 'Papel oscuro',
 
 	'topbar.snapshot.deviceSize': 'Resolución de pantalla',
 	'topbar.snapshot.highQuality': 'Alta calidad',
@@ -135,8 +136,9 @@ export const es: Dictionary = {
 	'topbar.export.tooltip':      'Exportar',
 	'topbar.export.capture':      'Captura',
 	'topbar.export.pngSeq':       'Secuencia PNG',
-	'topbar.export.group.image':  'IMAGEN',
-	'topbar.export.group.motion': 'MOVIMIENTO',
+	'topbar.export.group.image':  'Imagen',
+	'topbar.export.group.motion': 'Movimiento',
+	'topbar.export.group.depth': 'Con volumen',
 	'topbar.export.superRiso':     'Super Riso ↗',
 	'topbar.export.superRisoDesc': 'Imprimir en riso, fotocopia o stencil · exportar en alta',
 

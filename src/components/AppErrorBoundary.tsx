@@ -2,7 +2,7 @@ import React from 'react';
 import { analytics } from '../analytics/analytics';
 import { useTranslation } from '../i18n';
 import { DiButton } from '../design-system/DiButton';
-import { T, TYPE } from '../design-system/tokens';
+import { TYPE } from '../design-system/tokens';
 import { reloadOrStay } from '../utils/reloadFresh';
 
 // Error boundary raíz. Ante un error de render: `exception` con fatal: true y una pantalla
@@ -22,11 +22,11 @@ function ErrorFallback() {
 			style={{
 				position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column',
 				alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, textAlign: 'center',
-				background: dark ? T.dark : T.light, color: dark ? T.textDark : T.dark, fontFamily: TYPE.manrope,
+				background: dark ? 'rgb(26, 26, 26)' : 'rgb(245, 245, 245)', color: dark ? 'rgba(255, 255, 255, 0.85)' : 'rgb(26, 26, 26)', fontFamily: TYPE.manrope,
 			}}
 		>
 			<h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>{t('error.boundary.title')}</h1>
-			<p style={{ fontSize: 14, margin: 0, maxWidth: 360, color: dark ? T.textDarkMuted : T.muted }}>
+			<p style={{ fontSize: 14, margin: 0, maxWidth: 360, color: dark ? 'rgba(255, 255, 255, 0.40)' : 'rgb(140, 140, 140)' }}>
 				{t('error.boundary.body')}
 			</p>
 			<DiButton variant="brand" size="wide" disabled={reloading} onClick={() => { setReloading(true); void reloadOrStay().then(() => setReloading(false)); }} className="mt-2 scale-105 hover:bg-[#8a0fe0]">

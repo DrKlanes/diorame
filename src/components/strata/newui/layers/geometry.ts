@@ -4,7 +4,7 @@ import { EDGE, FOLDED } from '../fan';
 import { clamp, mix } from '../springs';
 
 /** Under the top bar; the band of the first button; one more row of buttons; and the foot of the larger view. */
-export const TOP = 62, HEAD = 42, KEY = 36, FOOT = 50;
+export const TOP = 60, HEAD = 42, KEY = 38, FOOT = 50;
 /** The height of the options of a layer. */
 export const TAB = 40;
 /** How much larger the chosen sheet is, and every sheet once the strip is open. */
@@ -24,7 +24,7 @@ export const reachOf = (screenHeight: number) => screenHeight - EDGE - FOLDED - 
 
 export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** From the right edge to the sheets. */ margin: number; /** Under the last sheet. */ end: number };
 /** Two buttons side by side always fit under the sheets, also when the drawing is upright and they are narrow. */
-const LEAST = 2 * KEY + 8;
+const LEAST = 2 * KEY + 4;
 
 /** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take. */
 export function column(lift: readonly number[], e: number, aspect: number, reach: number): Column {

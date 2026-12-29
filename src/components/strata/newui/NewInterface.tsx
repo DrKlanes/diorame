@@ -2,19 +2,25 @@
 // tools with their options, instead of today's panels. In a file of its own, downloaded only with the switch on (newInterfaceLazy.tsx).
 import '@fontsource-variable/parkinsans';
 import './newui.css';
+import './boxes.css';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
 import { Axis } from './axis/Axis';
 import { ExportKey } from './bar/ExportKey';
 import { FileBar } from './bar/FileBar';
+import { ModeBar } from './bar/ModeBar';
+import { ShowKey } from './bar/ShowKey';
 import { ViewBar } from './bar/ViewBar';
 import { CinemaInterface } from './cinema/CinemaInterface';
 import { ContactHud } from './ContactHud';
+import { growGrain } from './grain';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
 import { Palette } from './Palette';
+import { hangNotices, NOTICES } from './notices';
+import { hangPictures } from './pictures';
 import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
 import { setTipElement } from './tip';
@@ -57,8 +63,11 @@ function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	);
 }
 
-/** The interface of each mode, with the drawings of DRAW's already here. */
+/** The interface of each mode, the switch between them and the way back from hiding it all, with the drawings of DRAW's already here. */
 export async function ready() {
 	await loadTools();
-	return { drawing: NewInterface, cinematic: CinemaInterface };
+	hangPictures();
+	hangNotices();
+	growGrain();
+	return { drawing: NewInterface, cinematic: CinemaInterface, modes: ModeBar, show: ShowKey, notices: NOTICES };
 }

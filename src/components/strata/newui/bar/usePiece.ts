@@ -19,8 +19,8 @@ export function usePiece(root: RefObject<HTMLElement>, side: Side, keys: Record<
 		const find = (target: Element): Control | null => { const key = latest.current[keyOf(target)?.dataset.key ?? '']; return key?.dial ?? { tap: key?.act }; };
 		const say = (target: Element) => {
 			const key = keyOf(target), tip = latest.current[key?.dataset.key ?? '']?.tip;
-			// What is written out says its name already.
-			if (key && tip && !key.matches('.nu-item')) tipBeside(side, key.getBoundingClientRect(), tip);
+			// What is written out says its name already, and a panel that is open is not covered.
+			if (key && tip && el.dataset.open === undefined && !key.matches('.nu-item, [aria-expanded=true]')) tipBeside(side, key.getBoundingClientRect(), tip);
 		};
 		// Where it is, measured when it changes and not at every move of the pointer.
 		let box = el.getBoundingClientRect();
@@ -42,6 +42,7 @@ export function useSheet(root: RefObject<HTMLElement>, button: string) {
 
 	useEffect(() => {
 		if (!isOpen) return;
+		hideTip();
 		const opener = root.current!.querySelector<HTMLElement>(`[data-key=${button}]`)!;
 		// Opened with the keyboard, it goes on in it.
 		if (opener.matches(':focus-visible')) sheet.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();

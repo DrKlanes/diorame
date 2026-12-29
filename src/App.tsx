@@ -41,6 +41,7 @@ import { toast } from 'sonner';
 import { useTranslation } from './i18n';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
+import { NEW_INTERFACE } from './utils/newInterface';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 // It comes with the exports, which are there before it shows.
@@ -89,6 +90,7 @@ function AppContent() {
     const bg = state.isDarkMode ? '#050505' : '#f8fafc';
     document.documentElement.style.backgroundColor = bg;
     document.body.style.backgroundColor = bg;
+    if (NEW_INTERFACE) document.documentElement.dataset.nu = state.isDarkMode ? 'dark' : 'light';
   }, [state.isDarkMode]);
 
   // Mantiene al día el nº de capas que viaja como parámetro en artwork_exported

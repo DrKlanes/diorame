@@ -6,7 +6,7 @@ import { analytics } from '../../../../analytics/analytics';
 import { useTranslation } from '../../../../i18n';
 import { useStrata } from '../../StrataContext';
 import { dial, DIAL, dragOf, useDragged } from '../gesture';
-import { Drawing } from '../glyphs';
+import { Icon } from '../glyphs';
 import { listen, type Control } from '../press';
 import { nameOnHover, tipAbove } from '../tip';
 import { openZone, removeZone } from '../zones';
@@ -105,7 +105,7 @@ export function EffectRow() {
 							<div role="button" tabIndex={0} data-fx={e.key} data-option aria-label={said(e)} aria-pressed={!!on[e.key]} data-waiting={waiting?.[e.key] || undefined}>
 								<i />
 								<b><svg width={18} height={20} viewBox="-9 -10 18 20"><path d={e === withArrows ? 'M-5.5 0H5.5M-4 -4.5L0 -8.5L4 -4.5M-4 4.5L0 8.5L4 4.5' : 'M-5.5 0H5.5'} /></svg></b>
-								<span><svg className="nu-icon" width={20} height={20} viewBox="0 0 24 24" aria-hidden="true"><Drawing of={e.line} /></svg></span>
+								<span><Icon name={e.key} /></span>
 								{e.middle && <u />}
 							</div>
 							{e.hasOptions && <button type="button" data-more={e.key} data-option disabled={!on[e.key]} aria-label={t('fx.options', { name: t(e.name) })} aria-expanded={opened === e.key}><svg width={20} height={6} viewBox="-10 -3 20 6" aria-hidden="true"><circle cx={-6} r={1.7} /><circle r={1.7} /><circle cx={6} r={1.7} /></svg></button>}

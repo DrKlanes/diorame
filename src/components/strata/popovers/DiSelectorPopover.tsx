@@ -1,9 +1,9 @@
 import React, { useRef, useEffect, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { m, AnimatePresence, type Variants } from 'framer-motion';
-import { T, RADIUS, SHADOW, Z_INDEX, dk } from '../../../design-system/tokens';
+import { T, RADIUS, SHADOW, Z_INDEX, boxLine, dk } from '../../../design-system/tokens';
 import { DiSelectorContext } from './DiSelectorOption';
-import { usePopoverPosition, PopoverPlacement, PopoverAlign } from './usePopoverPosition';
+import { POPOVER_OFFSET, usePopoverPosition, PopoverPlacement, PopoverAlign } from './usePopoverPosition';
 
 // ── Animation variants (no scale — popovers don't scale like modals) ──────────
 
@@ -38,7 +38,7 @@ export function DiSelectorPopover({
 }: DiSelectorPopoverProps) {
 	const popoverRef = useRef<HTMLDivElement>(null);
 	const { top, left, resolvedPlacement } = usePopoverPosition(
-		anchorRef, popoverRef, placement, align, 8, open,
+		anchorRef, popoverRef, placement, align, POPOVER_OFFSET, open,
 	);
 
 	const variants = resolvedPlacement === 'top' ? topVariants : bottomVariants;
@@ -120,6 +120,7 @@ export function DiSelectorPopover({
 						animate="visible"
 						exit="hidden"
 						role="listbox"
+						data-box
 						style={{
 							position: 'fixed',
 							top,
@@ -132,7 +133,7 @@ export function DiSelectorPopover({
 							flexDirection: 'column',
 							gap: 2,
 							background: dk(dark, T.white, T.panelDarkOpaque) as string,
-							border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
+							border: boxLine(dark),
 							borderRadius: RADIUS.panel,
 							boxShadow: dk(dark, SHADOW.modal, SHADOW.modalDark) as string,
 						}}

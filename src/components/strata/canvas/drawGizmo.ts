@@ -1,10 +1,11 @@
 import { DRAW_FOCAL_LENGTH } from '../../../constants/renderConstants';
-import { T, TYPE } from '../../../design-system/tokens';
+import { TYPE } from '../../../design-system/tokens';
 
 type Point2D = { x: number; y: number };
 
 /** The box of one layer, and the light on the layer just chosen (viewport/LayerFlash.tsx). «Todas las capas» is purple. */
 export const GIZMO_BLUE = '#3b82f6';
+const PURPLE = 'rgb(154, 15, 249)';
 
 export type GizmoHandles = {
 	tl: Point2D;
@@ -44,7 +45,7 @@ const drawSceneLabel = (ctx: CanvasRenderingContext2D, text: string, x: number, 
 	const width = ctx.measureText(text).width + 20;
 	const left = clamp(x, 16, w - width - 16);
 	const top = clamp(y - height - 12, UI_BAND, h - UI_BAND - height);
-	ctx.fillStyle = T.purple;
+	ctx.fillStyle = PURPLE;
 	ctx.beginPath();
 	ctx.roundRect(left, top, width, height, height / 2);
 	ctx.fill();
@@ -208,7 +209,7 @@ export const drawGizmo = (
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.lineWidth = 2;
 	// «Todas las capas»: purple and labelled, so the whole scene is never moved believing it is one layer.
-	const color = tr.sceneLabel ? T.purple : GIZMO_BLUE;
+	const color = tr.sceneLabel ? PURPLE : GIZMO_BLUE;
 	ctx.strokeStyle = color;
 	ctx.beginPath();
 	ctx.moveTo(pTL.x, pTL.y);

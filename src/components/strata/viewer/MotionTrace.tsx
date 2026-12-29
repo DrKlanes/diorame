@@ -32,9 +32,9 @@ export function MotionTrace({ start }: { start: boolean }) {
 	const length = 2 * Math.max(0, w - h) + Math.PI * h;
 	const lengths = { '--trace-dash': `${length * 0.3}px`, '--trace-gap': `${length}px`, '--trace-from': `${length * 1.3}px` } as CSSProperties;
 	return (<>
-		{on && <span aria-hidden="true" className="viewer-motion-gleam" style={{ '--gleam': T.purpleLight, '--gleam-core': T.purple } as CSSProperties} />}
+		{on && <span aria-hidden="true" className="viewer-motion-gleam" style={{ '--gleam': T.viewer.gleam, '--gleam-core': T.viewer.trace } as CSSProperties} />}
 		<svg ref={ref} aria-hidden="true" className="viewer-motion-trace" width={w + 2} height={h + 2} style={{ position: 'absolute', left: -OUT - 1, top: -OUT - 1, overflow: 'visible', pointerEvents: 'none' }}>
-			{on && box && <rect x={1} y={1} width={w} height={h} rx={h / 2} fill="none" stroke={T.purple} strokeWidth={2} strokeLinecap="round" style={lengths} />}
+			{on && box && <rect x={1} y={1} width={w} height={h} rx={h / 2} fill="none" stroke={T.viewer.trace} strokeWidth={2} strokeLinecap="round" style={lengths} />}
 		</svg>
 	</>);
 }

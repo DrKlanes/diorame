@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { useStrata } from '../StrataContext';
@@ -19,10 +20,16 @@ import { ExportPill, type ExportPillProps } from './ExportPill';
  * Grid prevents center group from overlapping left/right cells on any screen
  * width, fixing the tablet overlap issue without conditional pill positions.
  */
-export function TopBar({ onExportSvg, isBare = false }: Pick<ExportPillProps, 'onExportSvg'> & { /** Only the middle: the new interface has the rest (newui/bar/). */ isBare?: boolean }) {
+export function TopBar({ onExportSvg, isBare = false, Modes }: Pick<ExportPillProps, 'onExportSvg'> & {
+	/** Only the middle: the new interface has the rest (newui/bar/). */
+	isBare?: boolean;
+	/** Its mode switch, once it has arrived. */
+	Modes?: ComponentType<{ dark: boolean }>;
+}) {
 	const { dark } = useTheme();
 	const isStandalone = useIsStandalone();
 	const { state } = useStrata();
+	const edge = isBare ? 10 : 12;
 
 	return (
 		<div style={{
@@ -30,11 +37,11 @@ export function TopBar({ onExportSvg, isBare = false }: Pick<ExportPillProps, 'o
 			top: 0,
 			left: 0,
 			right: 0,
-			padding: '12px',
+			padding: edge,
 			// In standalone PWA (iOS) the system status strip overlays the content; reserve the
 			// top safe-area inset so the DocumentPill clears it. Browser (isStandalone=false) →
 			// plain 12px, byte-identical. paddingTop after padding so the longhand wins.
-			paddingTop: isStandalone ? 'calc(12px + env(safe-area-inset-top, 0px))' : '12px',
+			paddingTop: isStandalone ? `calc(${edge}px + env(safe-area-inset-top, 0px))` : edge,
 			display: 'grid',
 			gridTemplateColumns: isBare ? '1fr' : 'auto 1fr auto',
 			alignItems: 'start',
@@ -51,7 +58,7 @@ export function TopBar({ onExportSvg, isBare = false }: Pick<ExportPillProps, 'o
 
 			{/* Center cell — mode switch + animation player */}
 			<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, pointerEvents: 'auto', justifySelf: isBare ? 'center' : undefined }}>
-				<ModeSwitchPill dark={dark} />
+				{isBare ? Modes && <Modes dark={dark} /> : <ModeSwitchPill dark={dark} />}
 				{(!isBare || state.isAnimationMode) && <AnimationPlayerUI />}
 			</div>
 

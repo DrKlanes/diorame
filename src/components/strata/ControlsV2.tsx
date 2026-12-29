@@ -122,7 +122,7 @@ export function ControlsV2() {
 			{!state.isUIHidden && (
 				<div className={New && !isToday ? 'nu-old' : undefined} style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
 					{/* TopBar — absolute top-12, three slots; with the new interface, only the middle one */}
-					<TopBar onExportSvg={handleExportRequest} isBare={!isToday} />
+					<TopBar onExportSvg={handleExportRequest} isBare={!isToday} Modes={news?.modes} />
 
 					{/* BottomBar — absolute bottom-12 center. DrawingToolbar in draw, CameraBar in view */}
 					{isToday && <BottomBar />}
@@ -219,7 +219,7 @@ export function ControlsV2() {
 			{PerfHud && <PerfHud />}
 
 			{/* Persistent mini-button — only visible when UI is hidden, allows reactivation */}
-			{state.isUIHidden && <ShowUIButton />}
+			{state.isUIHidden && (news && !isToday ? <news.show /> : <ShowUIButton />)}
 
 			{/* Canvas input blocker during animation playback in DRAW mode.
 			    z-index 1: above canvas (auto), below all UI panels (≥50). */}

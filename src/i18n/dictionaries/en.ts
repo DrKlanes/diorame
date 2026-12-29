@@ -37,6 +37,7 @@ export const en: Dictionary = {
 	// Theme toggle
 	'topbar.theme.light': 'Light mode',
 	'topbar.theme.dark': 'Dark mode',
+	'topbar.darkPaper': 'Dark paper',
 
 	// Snapshot/Record
 	'topbar.snapshot.deviceSize': 'Screen resolution',
@@ -139,8 +140,9 @@ export const en: Dictionary = {
 	'topbar.export.tooltip':      'Export',
 	'topbar.export.capture':      'Snapshot',
 	'topbar.export.pngSeq':       'PNG sequence',
-	'topbar.export.group.image':  'IMAGE',
-	'topbar.export.group.motion': 'MOTION',
+	'topbar.export.group.image':  'Image',
+	'topbar.export.group.motion': 'Motion',
+	'topbar.export.group.depth': 'In depth',
 	'topbar.export.superRiso':     'Super Riso ↗',
 	'topbar.export.superRisoDesc': 'Print as riso, photocopy or stencil · export in high resolution',
 

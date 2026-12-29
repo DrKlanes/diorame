@@ -19,7 +19,7 @@ export function FileDropOverlay({ open, dark }: { open: boolean; dark: boolean }
 				style={{
 					padding: '48px 64px', borderRadius: RADIUS.modal, border: `2px dashed ${T.purple}`,
 					background: T.purple10, color: dk(dark, T.dark, T.textDark),
-					fontFamily: TYPE.manrope, fontWeight: 700, fontSize: 20, textAlign: 'center',
+					fontFamily: TYPE.controlLabel.family, fontWeight: 700, fontSize: 20, textAlign: 'center',
 				}}
 			>
 				{t('drop.openProject')}

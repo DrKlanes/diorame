@@ -1,0 +1,48 @@
+/* The panels and windows that are still today's, as the boxes of the new interface (docs/pictogramas.md). Their colours, type and
+   sizes come from design-system/tokens.ts; here, what is not a value. `!important`: theirs are inline styles. */
+[data-box] { background-image: var(--nu-grain-box) !important; background-size: 100% 100% !important; }
+[data-bar] { background-image: var(--nu-grain) !important; background-size: 180px 180px !important; }
+/* The grain stays off what is drawn: 6 px around. */
+[data-bar] button:not([aria-pressed=true]) { background-image: radial-gradient(circle, var(--nu-body) 16.5px, transparent 17px) !important; }
+[data-box] button, [data-box] [role=button], [data-box] [role=option], [data-bar] button { touch-action: manipulation; }
+
+/* The title, 42 px, and to close it, always in the same place */
+[data-box] [data-head] { box-sizing: border-box; height: 42px; margin-top: 4px; padding: 0 6px 0 16px !important; }
+[data-close] { width: 38px !important; height: 38px !important; color: var(--nu-ink) !important; background: none !important; }
+
+/* The rows: 38 px, with no arrow */
+[data-box] [data-row] { box-sizing: border-box; min-height: 38px; display: flex; flex-direction: column; align-items: flex-start !important; justify-content: center !important; }
+[data-row] > svg { display: none; }
+[data-sep] { opacity: .5; }
+
+/* The buttons with words: 34 px seen, 44 to touch */
+[data-act] { position: relative; }
+[data-act]::before { content: ''; position: absolute; inset: -5px 0; }
+[data-nu] .di-brand { background: var(--nu-ink) !important; color: var(--nu-body); box-shadow: none; }
+[data-box] [data-slot=button] { height: 34px; border-radius: 17px; box-shadow: none; font: 600 13px 'Parkinsans Variable', sans-serif; }
+
+/* The notices (ui/toast-provider.tsx, notices.tsx): the slab of the bars, that grows with a second line or with a button, that goes
+   under the words. The pictogram and what closes it are always beside the first line. */
+[data-nu] [data-sonner-toast][data-styled=true] {
+	min-height: 42px; padding: 10px 44px 10px 14px; gap: 0 10px; flex-wrap: wrap; align-items: flex-start; border: 0; border-radius: 16px;
+	background: var(--nu-body) var(--nu-grain-box) 0 0 / 100% 100%; box-shadow: 0 0 0 .75px var(--nu-edge); color: var(--nu-ink);
+	font: 500 14px/22px 'Parkinsans Variable', sans-serif; pointer-events: auto;
+}
+[data-nu] [data-sonner-toast][data-styled=true]:focus-visible { box-shadow: 0 0 0 2px var(--nu-ink); }
+[data-nu] [data-sonner-toast][data-styled=true] [data-icon] { width: 22px; height: 22px; margin: 0; justify-content: center; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-icon] svg { margin: 0; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-content] { flex: 1 0 calc(100% - 32px); max-width: calc(100% - 32px); gap: 0; }
+[data-nu] [data-sonner-toast][data-styled=true]:not([data-type]) [data-content] { position: relative; box-sizing: border-box; flex-basis: 100%; max-width: 100%; padding-left: 32px; }
+[data-nu] [data-sonner-toast][data-styled=true]:not([data-type]) [data-content]::before { content: ''; position: absolute; left: 0; top: 0; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--nu-info) center / 22px no-repeat; mask: var(--nu-info) center / 22px no-repeat; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-title] { font-weight: 600; line-height: 22px; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-description] { color: var(--nu-grey); font-size: 13px; line-height: 19px; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-close-button] { left: auto; right: 0; top: -1px; width: 44px; height: 44px; transform: none; border: 0; background: none; color: var(--nu-ink); }
+[data-nu] [data-sonner-toast][data-styled=true] [data-close-button]:focus-visible { box-shadow: inset 0 0 0 2px var(--nu-ink); border-radius: 16px; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-button] { position: relative; height: 34px; margin: 8px 8px 4px 0; padding: 0 14px; border-radius: 17px; background: var(--nu-ink); color: var(--nu-body); font: 600 13px 'Parkinsans Variable', sans-serif; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-content] + [data-button] { margin-left: 32px; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-button]::before { content: ''; position: absolute; inset: -5px 0; }
+[data-nu] [data-sonner-toast][data-styled=true] [data-cancel] { background: none; color: var(--nu-ink); box-shadow: inset 0 0 0 1px var(--nu-soft); }
+.nu-failed { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--nu-ink); color: var(--nu-body); }
+.nu-waiting { display: block; width: 22px; height: 22px; animation: nu-turn 1.1s linear infinite; }
+@keyframes nu-turn { to { transform: rotate(1turn); } }
+[data-nu] .di-kofi-note { background: var(--nu-wash); }

@@ -1,3 +1,5 @@
+import { SPACE } from '../../../design-system/tokens';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { useState, useLayoutEffect, useCallback, RefObject } from 'react';
 
 export type PopoverPlacement = 'top' | 'bottom' | 'auto';
@@ -10,15 +12,16 @@ export type PopoverPosition = {
 };
 
 const ESTIMATED_HEIGHT = 150;
-const VIEWPORT_MARGIN  = 16;
-const DEFAULT_OFFSET   = 8;
+/** From the edges of the screen, and from what opens it: in the new interface, what there is between any two pieces. */
+const VIEWPORT_MARGIN  = NEW_INTERFACE ? SPACE.edge : 16;
+export const POPOVER_OFFSET = NEW_INTERFACE ? SPACE.edge : 8;
 
 export function usePopoverPosition(
 	anchorRef:  RefObject<HTMLElement | null>,
 	popoverRef: RefObject<HTMLElement | null>,
 	placement:  PopoverPlacement,
 	align:      PopoverAlign,
-	offset:     number = DEFAULT_OFFSET,
+	offset:     number = POPOVER_OFFSET,
 	open:       boolean,
 ): PopoverPosition {
 	const [position, setPosition] = useState<PopoverPosition>({

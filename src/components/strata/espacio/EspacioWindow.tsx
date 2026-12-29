@@ -1,9 +1,10 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
 import { DiPanel, DiActionButton } from '../../../design-system';
-import { T, TYPE, SPACE, RADIUS, dk } from '../../../design-system/tokens';
+import { T, TYPE, SPACE, RADIUS, SIZE, dk } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { setEspacioOpen } from '../../../hooks/useEspacioOpen';
 import { useLayerThumbs } from '../../../hooks/useLayerThumbs';
 import { usePaletteHeight } from '../../../hooks/usePaletteHeight';
@@ -16,8 +17,10 @@ import { EspacioStage } from './EspacioStage';
 
 // The window of «Espacio»; when and where it shows, in EspacioPanel.tsx.
 
-const PADDING = 12;
-const ROW = 30;                                  // header and footer: the height of a DiActionButton
+const PADDING = NEW_INTERFACE ? 16 : 12;
+/** What a button at the right end goes over the padding: in the new interface it is in the middle of its 38 px, at 25 from the edge. */
+const END = NEW_INTERFACE ? -10 : 0;
+const ROW = SIZE.row;                                  // header and footer: the height of a DiActionButton
 const CHROME = 2 * ROW + 2 * 8 + 2 * PADDING + 2;    // header, footer, the two gaps, the panel's padding and its border
 const MIN_SCALE = 0.6;
 
@@ -84,16 +87,16 @@ export function EspacioWindow({ isNew }: { isNew: boolean }) {
 		<div ref={bandRef} style={{ position: 'absolute', ...band, zIndex: 50, display: 'flex', pointerEvents: 'none' }}>
 			<DiPanel dark={dark} radius={RADIUS.panel} padding={`${PADDING}px`} style={{ pointerEvents: state.isDrawing ? 'none' : 'auto', marginTop: inDraw ? fit.drop : 0 }}>
 				<div role="group" aria-label={t('espacio.title')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-					<div style={{ display: 'flex', alignItems: 'center', gap: 2, height: ROW, flexShrink: 0 }}>
+					<div style={{ display: 'flex', alignItems: 'center', gap: 2, height: ROW, flexShrink: 0, marginRight: END }}>
 						<span style={{
-							fontFamily: TYPE.panelHeader.family,
-							fontWeight: TYPE.panelHeader.weight,
-							fontSize: TYPE.panelHeader.size,
-							letterSpacing: TYPE.panelHeader.letterSpacing,
-							textTransform: TYPE.panelHeader.textTransform,
+							fontFamily: TYPE.title.family,
+							fontWeight: TYPE.title.weight,
+							fontSize: TYPE.title.size,
+							letterSpacing: TYPE.title.letterSpacing,
+							textTransform: TYPE.title.textTransform,
 							color: text,
 							flexGrow: 1,
-							paddingLeft: 4,
+							paddingLeft: NEW_INTERFACE ? 0 : 4,
 						}}>
 							{t('espacio.title')}
 						</span>
@@ -111,7 +114,7 @@ export function EspacioWindow({ isNew }: { isNew: boolean }) {
 
 					<EspacioStage dark={dark} scale={scale} pictures={pictures} held={held} onHeld={setHeld} formatPosition={formatPosition} />
 
-					<div style={{ display: 'flex', alignItems: 'center', height: ROW, flexShrink: 0, width: STAGE.w * scale }}>
+					<div style={{ display: 'flex', alignItems: 'center', height: ROW, flexShrink: 0, width: STAGE.w * scale - END }}>
 						<span style={{ width: ROW, flexShrink: 0 }} />
 						<span aria-live="polite" style={{ ...small, color: held !== null ? text : muted, flex: 1, minWidth: 0, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis' }}>
 							{readout}

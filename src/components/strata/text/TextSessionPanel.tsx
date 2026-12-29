@@ -216,7 +216,7 @@ export function TextSessionPanel({ dark }: TextSessionPanelProps) {
 						fontFamily: TYPE.controlLabel.family,
 						fontSize: TYPE.controlLabel.size,
 						fontWeight: TYPE.controlLabel.weight,
-						color: T.white,
+						color: T.onPurple,
 					}}
 				>
 					{t('text.action.done')}

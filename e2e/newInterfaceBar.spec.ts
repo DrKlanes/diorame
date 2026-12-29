@@ -159,9 +159,7 @@ for (const [width, height] of [[768, 1024], [820, 1180], [1180, 820], [1366, 900
 		await page.setViewportSize({ width, height });
 		await page.waitForTimeout(400);
 		const apart = () => page.evaluate(() => {
-			const all = ['.nu-file > .nu-plate', '.nu-export > .nu-plate', '.nu-look > .nu-plate', '.nu-slab', '.nu-base', '.nu-tool'].flatMap(s => [...document.querySelectorAll(s)].map(el => ({ s, r: el.getBoundingClientRect() })));
-			const pill = [...document.querySelectorAll('button')].find(b => b.textContent === 'Cine' || b.ariaLabel === 'Cine')!.closest('div[style*="border-radius"]')!.getBoundingClientRect();
-			all.push({ s: 'pill', r: pill });
+			const all = ['.nu-file > .nu-plate', '.nu-export > .nu-plate', '.nu-modes > .nu-plate', '.nu-look > .nu-plate', '.nu-slab', '.nu-base', '.nu-tool'].flatMap(s => [...document.querySelectorAll(s)].map(el => ({ s, r: el.getBoundingClientRect() })));
 			return all.flatMap(({ s, r }, i) => [
 				...(r.left < 0 || r.right > innerWidth || r.top < 0 ? [`${s} out`] : []),
 				...all.slice(i + 1).filter(o => o.s !== s && r.left < o.r.right && o.r.left < r.right && r.top < o.r.bottom && o.r.top < r.bottom).map(o => `${s} / ${o.s}`),
@@ -201,4 +199,50 @@ test('the animation from the sheet brings its controls, and Cine has the same ba
 	await app.button('Dibujar').click();
 	await expect(key(page, 'save')).toBeVisible();
 	await expect(app.button('Nuevo')).toHaveCount(0);
+});
+
+test('the diorama is a way out of the drawing, at the end of Exportar, in Dibujar and in Cine', async ({ app, page }) => {
+	const diorama = page.getByRole('option', { name: 'Ver como diorama' });
+	await expect(app.button('Diorama')).toHaveCount(0);
+	await key(page, 'export').click();
+	await expect(diorama).toHaveAttribute('aria-disabled', 'true');
+	await page.keyboard.press('Escape');
+	await app.stroke([400, 250], [700, 300]);
+	for (const mode of ['Dibujar', 'Cine']) {
+		await app.button(mode).click();
+		await key(page, 'export').click();
+		await expect(page.getByRole('option').last()).toHaveText('Ver como diorama');
+		await diorama.click();
+		await page.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+		await expect(key(page, 'export')).toBeVisible();
+	}
+});
+
+test('dark paper is the third button of the view, in Dibujar and in Cine, and a row of the file', async ({ app, page }) => {
+	const paper = page.locator('.nu-look [data-key=paper]'), row = page.locator('.nu-file [data-key=paper]');
+	for (const mode of ['Dibujar', 'Cine']) {
+		await app.button(mode).click();
+		await expect(page.locator('.nu-look [data-key]').nth(2)).toHaveAttribute('data-key', 'paper');
+		await expect(paper).toHaveAccessibleName('Papel oscuro');
+		await paper.click();
+		await expect(paper).toHaveAttribute('aria-pressed', 'true');
+		await page.keyboard.press('Shift+D');
+		await expect(paper).toHaveAttribute('aria-pressed', 'false');
+	}
+	await key(page, 'file').click();
+	await row.click();
+	await expect(row).toHaveAttribute('aria-pressed', 'true');
+	await expect(row).toContainText('Papel oscuro');
+	await expect(paper).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('a notice has its pictogram at the left and what closes it inside, at the right', async ({ app, page }) => {
+	await app.stroke([400, 250], [700, 300]);
+	await app.save('aviso');
+	const notice = page.locator('[data-sonner-toast][data-type=success]').first();
+	await expect(notice.locator('[data-icon] .nu-icon')).toBeVisible();
+	const box = (await notice.boundingBox())!, close = (await notice.locator('[data-close-button]').boundingBox())!;
+	expect(close.width).toBeGreaterThanOrEqual(43.5);
+	expect(close.height).toBeGreaterThanOrEqual(43.5);
+	expect(close.x + close.width).toBeLessThanOrEqual(box.x + box.width + .5);
 });

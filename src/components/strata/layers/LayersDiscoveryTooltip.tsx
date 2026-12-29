@@ -86,7 +86,7 @@ export function LayersDiscoveryTooltip({ anchorRef, open, dark, onDismiss }: Pro
 							fontFamily: TYPE.panelHeader.family,
 							fontWeight: 700,
 							fontSize: 13,
-							color: T.white,
+							color: T.onPurple,
 							flexGrow: 1,
 							paddingTop: 4,
 						}}>
@@ -107,7 +107,7 @@ export function LayersDiscoveryTooltip({ anchorRef, open, dark, onDismiss }: Pro
 						fontWeight: 400,
 						fontSize: 12,
 						lineHeight: 1.45,
-						color: T.white,
+						color: T.onPurple,
 					}}>
 						{t('layers.discoveryTooltip.body')}
 					</p>

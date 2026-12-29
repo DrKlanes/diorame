@@ -4,7 +4,7 @@ import { Icon } from '../glyphs';
 import type { LayerKey } from './useLayerKeys';
 
 export function LayerKeyButton({ of: k }: { of: LayerKey }) {
-	return <button type="button" className="nu-key" data-key={k.id} aria-label={k.name} aria-pressed={k.on} disabled={k.off}><i /><Icon name={k.icon} size={20} /></button>;
+	return <button type="button" className="nu-key" data-key={k.id} aria-label={k.name} aria-pressed={k.on} disabled={k.off}><i /><Icon name={k.icon} /></button>;
 }
 
 export function LayerTab({ name, keys, isOpen }: { name: string; keys: LayerKey[]; isOpen: boolean }) {

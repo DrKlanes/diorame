@@ -76,7 +76,7 @@ export function SaveDialogsV2({ dark }: { dark: boolean }) {
 							border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
 							background: 'transparent',
 							outline: 'none',
-							fontFamily: TYPE.manrope,
+							fontFamily: TYPE.controlLabel.family,
 							fontSize: 14,
 							fontWeight: 600,
 							color: dk(dark, T.dark, T.textDark) as string,
