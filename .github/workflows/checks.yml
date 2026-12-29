@@ -39,14 +39,14 @@ jobs:
       - name: Build
         run: npm run build
 
-  # In four parts at once: one after the other they take about 20 minutes.
+  # In eight parts at once: one after the other they take more than half an hour, and not every machine is as fast.
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
 
@@ -66,7 +66,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end
-        run: npm run e2e -- --shard=${{ matrix.part }}/4
+        run: npm run e2e -- --shard=${{ matrix.part }}/8
 
       - name: Keep the report of a failed run
         if: failure()

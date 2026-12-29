@@ -1,4 +1,5 @@
-// CINEMA's effects in the new interface, on trial (?interfaz=nueva): a tap turns one on or off, a drag is its strength.
+// CINEMA's effects in the new interface, on trial (?interfaz=nueva): a tap turns one on or off, a drag is its strength. The options of the
+// ones that have them, in newInterfaceEffectOptions.spec.ts.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from './app';

@@ -20,7 +20,7 @@ export function Level({ r, share, mark, arrows }: { r: number; share: number; ma
 	);
 }
 
-/** The steps of something that has a few, as dots. */
-export function Steps({ r, of, on }: { r: number; of: number; on: number }) {
-	return <g className="nu-level">{Array.from({ length: of }, (_, i) => { const { x, y } = at(r, .5 + (i - (of - 1) / 2) * .16); return <circle key={i} className="nu-level-mark" cx={x} cy={y} r={i < on ? 2.3 : 1} />; })}</g>;
+/** The steps of something that has a few, as dots. `isOne`: they are not an amount, only one of them is chosen. */
+export function Steps({ r, of, on, isOne }: { r: number; of: number; on: number; isOne?: boolean }) {
+	return <g className="nu-level">{Array.from({ length: of }, (_, i) => { const { x, y } = at(r, .5 + (i - (of - 1) / 2) * .16); return <circle key={i} className="nu-level-mark" cx={x} cy={y} r={(isOne ? i === on - 1 : i < on) ? 2.3 : 1} />; })}</g>;
 }
