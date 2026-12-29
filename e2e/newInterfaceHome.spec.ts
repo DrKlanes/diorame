@@ -2,6 +2,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from './app';
 
+// Without the owl of its logo floating (newInterfaceOwl.spec.ts).
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva')));
 
 const files = (drawings: Record<string, object>) => Object.entries(drawings)

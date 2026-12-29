@@ -1,7 +1,6 @@
 // The welcome of the new interface: the video whole, in its frame; what to do, with one thing first; and the last drawings under
 // it. What each thing does is App.tsx's and the gallery's, the same as in modals/WelcomeModalV2.tsx.
 import { useEffect, useRef, useState } from 'react';
-import logo from '../../../../assets/diorame-inicio.png';
 import { APP_VERSION } from '../../../../constants/version';
 import { INTERFACE_TOUR_SRC } from '../../../../constants/videos';
 import { KOFI_URL } from '../../../../constants/kofi';
@@ -19,6 +18,7 @@ import { Icon } from '../glyphs';
 import { Foot } from './Foot';
 import { fit } from './frame';
 import { Framed } from './Framed';
+import { Logo } from './Logo';
 import { More } from './More';
 import { Recents } from './Recents';
 import { useAside } from './useAside';
@@ -39,7 +39,7 @@ export function Home(props: WelcomeProps) {
 	);
 }
 
-function Inside({ open, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession }: WelcomeProps) {
+function Inside({ open, dark, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession }: WelcomeProps) {
 	const { t } = useTranslation();
 	const [page, setPage] = useState<Page>('main');
 	const root = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ function Inside({ open, onClose, onLoadExample, onRestoreAutosave, onStart, isMi
 				<Video />
 				<div className="nu-home-side">
 					{page === 'main'
-						? <Main {...{ open, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession, onPage: setPage }} />
+						? <Main {...{ open, dark, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession, onPage: setPage }} />
 						: <More privacyOpen={page === 'privacy'} onBack={() => setPage('main')} />}
 					<Foot />
 				</div>
@@ -77,7 +77,7 @@ function Video() {
 	);
 }
 
-function Main({ onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession, onPage }: Omit<WelcomeProps, 'dark'> & { onPage: (page: Page) => void }) {
+function Main({ dark, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession, onPage }: WelcomeProps & { onPage: (page: Page) => void }) {
 	const { t, language } = useTranslation();
 	const [loading, setLoading] = useState(false);
 	const example = async () => { setLoading(true); try { await onLoadExample(); } finally { setLoading(false); } };
@@ -95,7 +95,7 @@ function Main({ onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession
 
 	return (
 		<>
-			<img className="nu-home-logo" src={logo} width={624} height={305} alt={t('modal.welcome.logoAlt')} />
+			<Logo dark={dark} />
 			<p>{t('modal.welcome.tagline')}</p>
 			<div className="nu-home-acts">
 				<button type="button" className="nu-act nu-first" onClick={first.act}>{first.name}</button>

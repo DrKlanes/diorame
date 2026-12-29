@@ -30,9 +30,13 @@
 .nu-home-video { flex: none; width: 332px; height: 403px; display: grid; place-items: center; }
 .nu-home-side { flex: 1; min-width: 0; height: 403px; display: flex; flex-direction: column; }
 .nu-home-close { position: absolute; right: 6px; top: 6px; }
-.nu-home-logo { display: block; flex: none; align-self: flex-start; width: 156px; height: auto; margin: 4px 0 15px; }
+.nu-home-logo { flex: none; align-self: flex-start; margin: 4px 0 15px; }
+.nu-home-logo > span { position: relative; display: block; width: 156px; }
+.nu-home-logo img { display: block; width: 100%; height: auto; }
+.nu-home-logo canvas { position: absolute; pointer-events: none; }
 /* It is the same drawing in the dark, never its negative: on a label of light paper */
-[data-nu=dark] .nu-home-logo { width: 140px; margin: -4px 0 20px; padding: 7px 12px 4px; border-radius: 14px; background: #f7f5f0; }
+[data-nu=dark] .nu-home-logo { margin: -4px 0 20px; padding: 7px 12px 4px; border-radius: 14px; background: #f7f5f0; }
+[data-nu=dark] .nu-home-logo > span { width: 140px; }
 .nu-home-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; margin-top: 13px; }
 .nu-home-acts > :first-child, .nu-home-acts > :last-child:nth-child(even) { grid-column: 1 / -1; }
 .nu-home-links { margin-top: auto; }

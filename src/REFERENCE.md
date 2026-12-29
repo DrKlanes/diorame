@@ -1182,7 +1182,8 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `newui/tip.ts` | ~65 | (v3.71.0: `tipUnder`; a name never covers a button) (v3.68.0: a notice with its own time is not taken away by the name of a button; `above` too) (v3.67.0: at the left of something too) (v3.64.0: `tipBeside` can last) (v3.63.0: `tipBeside`, under a row or at the right of a column) (v3.56.0) One label for all of it: name and shortcut. `trace.ts` (~20), `ContactHud.tsx` (~25) and `arrivals.ts` (~55): what each touch measured and whether the last stroke reached the canvas, only with `?perf=1`. `glyphs.tsx` (~60): its icons. `newui.css` (~130): its look, light and dark. |
 | `newui/drawn.ts`, `newui/drawn.css` | ~145, ~40 | (v3.68.0) The look of what goes over the drawing (`canvas/drawnLook.ts`): ink over a line of paper, points for all the layers at once, with how many they are, and the round handles. Where one takes hold of each does not change. |
 | `newui/MoveKeys.tsx`, `newui/bar/FormatHandles.tsx` | ~30, ~40 | (v3.68.0) The buttons under the Move box, placed by the render loop as today's, and the handles of the format with their bar, in DRAW and in CINEMA (`skin` of `viewport/FormatFrameEditor.tsx`). |
-| `newui/home/Home.tsx`, `More.tsx`, `Recents.tsx`, `Foot.tsx` | ~115, ~50, ~50, ~20 | (v3.69.0) The welcome of the new interface: the video whole in its frame, one thing first and the rest in pairs, the last drawings, and the second page. `SHAPES`, the shape of each video, held to its poster by `tests/homeFrame.test.ts`. The logo is `assets/diorame-inicio.png`, a file of its own, never in negative: in the dark it goes on a label of paper. |
+| `newui/home/Home.tsx`, `More.tsx`, `Recents.tsx`, `Foot.tsx` | ~115, ~50, ~50, ~20 | (v3.72.0: its logo is `newui/home/Logo.tsx`) (v3.69.0) The welcome of the new interface: the video whole in its frame, one thing first and the rest in pairs, the last drawings, and the second page. `SHAPES`, the shape of each video, held to its poster by `tests/homeFrame.test.ts`. The logo is `assets/diorame-inicio.png`, a file of its own, never in negative: in the dark it goes on a label of paper. |
+| `newui/home/Logo.tsx`, `owlFloat.ts` | ~55, ~210 | (v3.72.0) The logo of the welcome, and its owl floating. The still picture (`assets/diorame-inicio.png`) is there first and stays if anything else does not arrive. `floatOwl(canvas, width, body, shadow)` is the engine: Canvas 2D at 30 fps, without React; it paints once before it returns and gives back how to stop it. It and its two pictures (`assets/owl-body.png`, `owl-shadow.png`, ~25 KB in all) come with an `import()` once the browser is idle with the welcome open, out of the precache, and a failure is not told. Not loaded at all with less motion; put together again when the paper changes (156 or 140 px) |
 | `newui/home/Gallery.tsx`, `Sheet.tsx` | ~135, ~80 | (v3.69.0) The gallery: one bar, sheets of 4:3 with their actions in the dots, a ring around the open one. What it does is `gallery/useGallery.tsx`. |
 | `newui/home/frame.ts`, `Framed.tsx`, `useAside.ts`, `home.css` | ~25, ~25, ~15, ~125 | (v3.69.0) The outline of a picture, with the uneven corners of the pictograms (each size worked out once), also for the tour (`TourFrame`); the interface aside with the welcome, the gallery or the tour open. |
 | `lazyPanel.tsx` | ~20 | (v3.36.2) `lazyPanel(() => import(…))`: a panel in a file of its own, as a `lazyPiece`. Loaded, it renders in the same pass as any component (`React.lazy` always leaves an empty frame the first time); `needed={false}` keeps it mounted without asking for it. Use it instead of `React.lazy` in the editor |
@@ -2221,7 +2222,18 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.71.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.72.0)
+
+### 3.72.0 · Interfaz nueva: la lechuza del logo flota (30 dic 2026)
+
+Solo con el interruptor de la v3.56.0; apagado, todo igual: 0 px de diferencia. Ningún otro logo cambia.
+
+- **feat(interfaz): en la pantalla de inicio, la lechuza del logo flota** (`newui/home/Logo.tsx`, `owlFloat.ts`): sube y baja despacio, la tela llega tarde y su sombra pierde puntos cuando sube. El nombre no se mueve.
+- **El logo quieto sale primero y es lo que queda si algo no llega.** El motor y sus dos imágenes (~25 KB) se piden con el inicio abierto y el navegador desocupado: fuera del archivo principal, del arranque y del precache. Abrir y cerrar el inicio tardan lo mismo.
+- **Al cerrar el inicio no queda nada pintando.** Con «reducir movimiento» no se carga nada; si se activa con el inicio abierto, vuelve la imagen entera.
+- **Tests:** `e2e/newInterfaceOwl.spec.ts`, nuevo; `newInterfaceHome` usa «reducir movimiento».
+- **Sin ver en aparato:** todo. `docs/ux-debt.md`.
+- REFERENCE.md §10 y Apéndice C sync: updated (nuevos `Logo.tsx` y `owlFloat.ts`; fila de `Home`).
 
 ### 3.71.0 · Interfaz nueva: Super Riso en la fila, y botones que no se mueven (30 dic 2026)
 
