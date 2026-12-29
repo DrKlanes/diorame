@@ -13,13 +13,11 @@ import { isWebGL2Available } from '../canvas/superRiso/flag';
 import { setSuperRisoSessionOff } from '../canvas/superRiso/failure';
 import { useSuperRisoSessionOff } from '../../../hooks/useSuperRisoSessionOff';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
-import { useIsCameraBarCompact, useIsCameraBarNarrow, useMatches } from '../../../hooks/useIsCameraBarCompact';
+import { useIsCameraBarCompact, useIsCameraBarNarrow } from '../../../hooks/useIsCameraBarCompact';
 import { useIsAnimationBarStacked } from '../../../hooks/useTopBarRoom';
 import { rightPanelInsets, CAMERA_BAR_HEIGHT, NEW_CORNER } from '../../../utils/panelLayout';
 
 const STORAGE_KEY = 'diorame-fx-expanded';
-/** Under it, the pill in one column does not fit between the export button and the corner of the cameras. */
-const LOW_QUERY = '(max-height: 900px)';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 // All visible strings carry i18n keys (resolved via t() in FXRow at render time).
@@ -147,7 +145,7 @@ const GroupLabel = ({ dark, label }: { dark: boolean; label: string }) => (
 	</span>
 );
 
-/** `isNew`: with the new interface, its bottom is the corner of the cameras (newui/cinema/), and in a low window its pill goes in two columns. */
+/** `isNew`: with the new interface, its bottom is the corner of the cameras (newui/cinema/), and what is in its row is not here. */
 export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
@@ -157,7 +155,7 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 		catch { return false; }
 	});
 	const isStandalone = useIsStandalone();
-	const isCameraBarCompact = useIsCameraBarCompact(), isLow = useMatches(LOW_QUERY) && isNew;
+	const isCameraBarCompact = useIsCameraBarCompact();
 	// Only on an upright tablet does the panel reach under the row of the animation controls.
 	const isBarStacked = useIsAnimationBarStacked(), isCameraBarNarrow = useIsCameraBarNarrow();
 	const underAnimationRow = isBarStacked && isCameraBarNarrow;
@@ -171,7 +169,7 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 	const px = superRisoSessionOff ? { ...state.postProcessingEnabled, superRiso: false } : state.postProcessingEnabled;
 	const snap = state.postProcessingSnapshot;
 	const hasSnapshot = snap !== null;
-	// Unico punto que decide si un FX cuenta como "aplicado".
+	// Con la fila de la interfaz nueva (newui/cinema/EffectRow.tsx), unico punto que decide si un FX cuenta como "aplicado".
 	// TOGGLE_FX es bidireccional: solo cuenta al ENCENDER (px[key] es el estado previo).
 	// TOGGLE_FX_MASTER queda fuera a proposito: encender un bloque entero no es
 	// aplicar un FX concreto.
@@ -230,12 +228,13 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 							}}>{t('common.off')}</span></>
 						)}
 						<div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-							<FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />
+							{!isNew && <FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />}
 							<DiActionButton name="chevron-right" onClick={() => toggle(false)} dark={dark} tooltip={t('fx.panel.collapse')} />
 						</div>
 					</div>
 					<PanelHSep dark={dark} />
 					<div className="di-panel-scroll" style={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0 }}>
+					{!isNew && <>
 					<GroupLabel dark={dark} label={t('fx.group.texture')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{TEXTURE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
@@ -270,6 +269,7 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 					</div>
 					<PanelHSep dark={dark} />
 					<GroupLabel dark={dark} label={t('fx.group.superRiso')} />
+					</>}
 					<SuperRisoBlock dark={dark} isActive={px.superRiso} onToggle={() => toggleFx('superRiso')} />
 					</div>
 				</DiPanel>
@@ -282,31 +282,31 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 			? { position: 'absolute', top: insets.top, bottom: insets.bottom, right: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }
 			: { position: 'absolute', top: '50%', right: SPACE.edge, transform: 'translateY(-50%)', zIndex: 50 }}>
 			<DiPill dark={dark} padding="8px 0" gap={2}
-				style={{ flexDirection: 'column', width: isLow ? 76 : 40, height: 'auto', pointerEvents: isNew ? 'auto' : undefined } as React.CSSProperties}
+				style={{ flexDirection: 'column', width: 40, height: 'auto', pointerEvents: isNew ? 'auto' : undefined } as React.CSSProperties}
 			>
-				<div style={{ display: 'flex', flexDirection: isLow ? 'row' : 'column', alignItems: 'center', gap: 2 }}>
-				<FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />
-				{!isLow && <PillHSep dark={dark} />}
+				{!isNew && <><FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />
+				<PillHSep dark={dark} /></>}
 				<DiActionButton name="chevron-left" onClick={() => toggle(true)} dark={dark} tooltip={t('fx.panel.expand')} />
-				</div>
-				<div style={{ display: 'flex', flexDirection: isLow ? 'row' : 'column', flexWrap: isLow ? 'wrap' : undefined, justifyContent: 'center', alignItems: 'center', gap: 2, width: isLow ? 76 : 40, opacity: hasSnapshot ? 0.5 : 1 }}>
-				{!isLow && <PillHSep dark={dark} />}
+				<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, width: 40, opacity: hasSnapshot ? 0.5 : 1 }}>
+				{!isNew && <>
+				<PillHSep dark={dark} />
 				<DiActionButton name="fx-grain"     onClick={fxClick('grain')} dark={dark} active={snap ? snap.grain : px.grain}  tooltip={t('fx.texture.grain.tooltip')} />
 				<DiActionButton name="fx-grunge"    onClick={fxClick('grunge')} dark={dark} active={snap ? snap.grunge : px.grunge} tooltip={t('fx.texture.grunge.tooltip')} />
 				<DiActionButton name="fx-riso"      onClick={fxClick('riso')} dark={dark} active={snap ? snap.riso : px.riso}   tooltip={t('fx.texture.riso.tooltip')} />
-				{!isLow && <PillHSep dark={dark} />}
+				<PillHSep dark={dark} />
 				<DiActionButton name="fx-vignette"   onClick={fxClick('vignette')} dark={dark} active={snap ? snap.vignette : px.vignette}            tooltip={t('fx.lens.vignette.tooltip')} />
 				<DiActionButton name="fx-chroma"     onClick={fxClick('chromaticAberration')} dark={dark} active={snap ? snap.chromaticAberration : px.chromaticAberration} tooltip={t('fx.lens.chromaticAb.tooltip')} />
 				<DiActionButton name="fx-distortion" onClick={fxClick('distortion')} dark={dark} active={snap ? snap.distortion : px.distortion}          tooltip={t('fx.lens.distortion.tooltip')} />
 				<DiActionButton name="fx-glow"       onClick={fxClick('glow')} dark={dark} active={snap ? snap.glow : px.glow}                tooltip={t('fx.lens.glow.tooltip')} />
 				<DiActionButton name="fx-dof"        onClick={fxClick('dof')} dark={dark} active={snap ? snap.dof : px.dof}                 tooltip={t('fx.lens.dof.tooltip')} />
-				{!isLow && <PillHSep dark={dark} />}
+				<PillHSep dark={dark} />
 				<DiActionButton name="fx-fog"       onClick={fxClick('fog')} dark={dark} active={snap ? snap.fog : px.fog}       tooltip={t('fx.atmosphere.fog.tooltip')} />
 				<DiActionButton name="fx-particles" onClick={fxClick('particles')} dark={dark} active={snap ? snap.particles : px.particles} tooltip={t('fx.atmosphere.particles.tooltip')} />
 				<DiActionButton name="fx-wiggle"    onClick={fxClick('wiggle')} dark={dark} active={snap ? snap.wiggle : px.wiggle}    tooltip={t('fx.atmosphere.wiggle.tooltip')} />
 				<DiActionButton name="fx-living-ink" onClick={fxClick('livingInk')} dark={dark} active={snap ? !!snap.livingInk : !!px.livingInk} tooltip={t('fx.atmosphere.livingInk.tooltip')} />
 				<DiActionButton name="fx-pixel"     onClick={fxClick('pixelArt')} dark={dark} active={snap ? snap.pixelArt : px.pixelArt}  tooltip={t('fx.atmosphere.pixelArt.tooltip')} />
-				{!isLow && <PillHSep dark={dark} />}
+				<PillHSep dark={dark} />
+				</>}
 				<DiActionButton name="fx-super-riso" onClick={fxClick('superRiso')} dark={dark} active={snap ? snap.superRiso : px.superRiso} tooltip={t('fx.superRiso.tooltip')} />
 				</div>
 			</DiPill>

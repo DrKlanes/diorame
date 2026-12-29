@@ -46,6 +46,8 @@ export type Control = {
 	open?: () => void; tap?: () => void; drag?: Drag;
 	/** Pencil and mouse: it is a tap only if it never went farther than this (px). With a longer `drag.from`, what falls between does nothing. */
 	still?: number;
+	/** The same for a finger, instead of FINGER's: up to where it is a tap, from where a drag (px), and how long a tap may last (ms). */
+	finger?: { tap: number; drag: number; ms: number };
 };
 
 type Press = {
@@ -146,7 +148,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		const { drag } = p.control;
 		if (!drag || (p.finger && drag.noFinger)) return;
 		if (!p.dragging) {
-			if (p.far < (p.finger ? FINGER.dragFrom : drag.from ?? (p.pen ? PEN_SLIP : MOUSE_SLIP))) return;
+			if (p.far < (p.finger ? p.control.finger?.drag ?? FINGER.dragFrom : drag.from ?? (p.pen ? PEN_SLIP : MOUSE_SLIP))) return;
 			p.dragging = true;
 			drag.begin(p.finger ? 'touch' : p.pen ? 'pen' : 'mouse');
 		}
@@ -168,7 +170,8 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		if (p.dragging) { p.control.drag!.end(); if (p.finger) report(p, true); return; }
 		if (p.finger) {
 			p.size = Math.max(p.size, sizeOf(e));
-			const chosen = p.size <= FINGER.widest && pressedAt - p.at <= FINGER.longest && p.far <= FINGER.slip;
+			const { ms = FINGER.longest, tap = FINGER.slip } = p.control.finger ?? {};
+			const chosen = p.size <= FINGER.widest && pressedAt - p.at <= ms && p.far <= tap;
 			report(p, chosen);
 			if (!chosen) return;
 			p.control.open?.();

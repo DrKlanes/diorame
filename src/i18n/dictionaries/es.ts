@@ -515,7 +515,9 @@ export const es: Dictionary = {
 	'fx.superRiso.failed.inExport': '{reason} La exportación se ha cancelado para no guardar el archivo sin el efecto.',
 	'fx.superRiso.failed.retry': 'Reactivar',
 
+	'fx.options': 'Opciones de {name}',
 	'fx.subcontrol.size': 'Tamaño',
+	'fx.subcontrol.form': 'Forma',
 	'fx.subcontrol.depth': 'Profundidad',
 	'fx.subcontrol.dither': 'Dither',
 	'fx.subcontrol.zPlane': 'Plano Z',
@@ -530,6 +532,7 @@ export const es: Dictionary = {
 	'fx.livingInk.rate.tooltip': '{n} poses por segundo',
 	'fx.livingInk.noInk': 'Este dibujo no tiene trazos de Tinta. Se hacen con el Pincel en modo Tinta.',
 
+	'fx.dof.mode': 'Enfoque',
 	'fx.dof.free': 'Libre',
 	'fx.dof.lock': 'Fija',
 	'fx.dof.sweep': 'Barrido',
