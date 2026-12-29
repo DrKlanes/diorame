@@ -1,0 +1,89 @@
+// The drawing as a file, in the top left corner: save, undo and redo always in view, with whether there is anything to save; the rest
+// in the sheet that grows out of the first button. The actions and the names are those of today's bar (topbar/DocumentPill.tsx).
+import { useRef } from 'react';
+import { setGalleryOpen } from '../../../../hooks/useGalleryOpen';
+import { useProjectNameField } from '../../../../hooks/useProjectNameField';
+import { useSaveLoad } from '../../../../hooks/useSaveLoad';
+import { useTranslation } from '../../../../i18n';
+import { canRedo, canUndo } from '../../../../state/history';
+import { localizeShortcut } from '../../../../utils/keyboardShortcuts';
+import { canOverwriteFiles } from '../../../../utils/projectFile';
+import { useStrata } from '../../StrataContext';
+import { useNewDrawing } from '../../topbar/useNewDrawing';
+import { Icon, type GlyphName } from '../glyphs';
+import { usePiece, useSheet, type Key } from './usePiece';
+
+export function FileBar({ dark }: { dark: boolean }) {
+	const { state, dispatch } = useStrata();
+	const { t } = useTranslation();
+	const { handleSaveProject, handleSaveProjectAs, handleDuplicateProject } = useSaveLoad();
+	const newDrawing = useNewDrawing(dark), name = useProjectNameField();
+	const root = useRef<HTMLDivElement>(null), menu = useSheet(root, 'file');
+	const { isDirty, isAnimationMode } = state;
+	/** Nothing to say of a sheet still blank. */
+	const saved = isDirty ? 'unsaved' : state.projectMeta.version > 0 ? 'saved' : null;
+
+	const key = (text: string, act?: () => void, shortcut?: string): Key => ({ tip: { text, shortcut: shortcut && localizeShortcut(shortcut, t) }, act });
+	/** After it there is nothing more to do here. */
+	const row = (text: string, act: () => void, shortcut?: string) => key(text, () => { menu.close(); act(); }, shortcut);
+	const keys: Record<string, Key> = {
+		file: key(t('shortcuts.category.file'), menu.toggle),
+		save: key(t('topbar.file.save'), () => { menu.close(); handleSaveProject(); }, 'Ctrl+S'),
+		undo: key(t('topbar.file.undo'), canUndo(state) ? () => dispatch({ type: 'UNDO' }) : undefined, 'Ctrl+Z'),
+		redo: key(t('topbar.file.redo'), canRedo(state) ? () => dispatch({ type: 'REDO' }) : undefined, 'Ctrl+Shift+Z'),
+		new: row(t('topbar.file.new'), newDrawing.ask),
+		open: row(t('topbar.file.open'), () => setGalleryOpen(true), 'Ctrl+O'),
+		saveAs: row(t('topbar.file.saveAs'), handleSaveProjectAs, 'Ctrl+Shift+S'),
+		duplicate: row(t('topbar.file.duplicate'), handleDuplicateProject),
+		animation: row(t('topbar.anim.toggle'), () => dispatch({ type: 'TOGGLE_ANIMATION_MODE' })),
+		// It stays open: the other one is where it was.
+		theme: key(t(dark ? 'topbar.theme.light' : 'topbar.theme.dark'), () => dispatch({ type: 'TOGGLE_DARK_MODE' }), 'Shift+D'),
+		info: row(t('topbar.info.about'), () => dispatch({ type: 'TOGGLE_WELCOME_MODAL' }), 'Shift+?'),
+	};
+	usePiece(root, 'below', keys);
+
+	const button = (id: string, icon: GlyphName) => (
+		<button type="button" className="nu-key" data-key={id} aria-label={keys[id].tip.text} disabled={!keys[id].act}><Icon name={icon} /></button>
+	);
+	const item = (id: string, isOn?: boolean) => (
+		<button key={id} type="button" className="nu-item" data-key={id} aria-pressed={isOn}><span>{keys[id].tip.text}</span>{isOn ? <i /> : <small>{keys[id].tip.shortcut}</small>}</button>
+	);
+
+	return (
+		<>
+			<div ref={root} className="nu-piece nu-file" data-open={menu.isOpen || undefined}>
+				<div className="nu-plate" />
+				<div className="nu-keys-row" data-part>
+					<button type="button" className="nu-key" data-key="file" aria-label={keys.file.tip.text} aria-expanded={menu.isOpen} aria-pressed={menu.isOpen}><i /><Icon name="file" /></button>
+					<button type="button" className="nu-key" data-key="save" aria-label={keys.save.tip.text} aria-description={saved ? t(`topbar.file.${saved}`) : undefined} data-saved={saved ?? undefined}>
+						<Icon name={saved === 'saved' ? 'saved' : 'save'} /><b />
+					</button>
+					{button('undo', 'undo')}
+					{button('redo', 'redo')}
+				</div>
+				<div ref={menu.sheet} className="nu-paper">
+					<div className="nu-name" data-own>
+						<input ref={name.inputRef} aria-label={t('modal.saveName.title')} value={name.editing ? name.draft : name.displayedName} spellCheck={false} autoComplete="off"
+							onFocus={e => { name.start(); e.target.select(); }} onChange={e => name.setDraft(e.target.value)} onBlur={name.commit}
+							onKeyDown={e => {
+								if (e.key === 'Enter') { name.commit(); e.currentTarget.blur(); }
+								if (e.key === 'Escape') { name.cancel(); e.currentTarget.blur(); }
+							}} />
+						{saved && <small>{t(`topbar.file.${saved}`)}</small>}
+					</div>
+					<div data-part>
+						{item('new')}
+						{item('open')}
+						{canOverwriteFiles() && item('saveAs')}
+						{item('duplicate')}
+						<hr />
+						{item('animation', isAnimationMode)}
+						{item('theme')}
+						{item('info')}
+					</div>
+				</div>
+			</div>
+			{newDrawing.question}
+		</>
+	);
+}

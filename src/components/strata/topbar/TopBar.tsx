@@ -1,5 +1,6 @@
 import { useTheme } from '../../../design-system/useTheme';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
+import { useStrata } from '../StrataContext';
 import { ModeSwitchPill } from './ModeSwitchPill';
 import { ThemeTogglePill } from './ThemeTogglePill';
 import { AnimationPlayerUI, AnimationRow } from './AnimationPlayerUI';
@@ -18,9 +19,10 @@ import { ExportPill, type ExportPillProps } from './ExportPill';
  * Grid prevents center group from overlapping left/right cells on any screen
  * width, fixing the tablet overlap issue without conditional pill positions.
  */
-export function TopBar({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
+export function TopBar({ onExportSvg, isBare = false }: Pick<ExportPillProps, 'onExportSvg'> & { /** Only the middle: the new interface has the rest (newui/bar/). */ isBare?: boolean }) {
 	const { dark } = useTheme();
 	const isStandalone = useIsStandalone();
+	const { state } = useStrata();
 
 	return (
 		<div style={{
@@ -34,28 +36,32 @@ export function TopBar({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 			// plain 12px, byte-identical. paddingTop after padding so the longhand wins.
 			paddingTop: isStandalone ? 'calc(12px + env(safe-area-inset-top, 0px))' : '12px',
 			display: 'grid',
-			gridTemplateColumns: 'auto 1fr auto',
+			gridTemplateColumns: isBare ? '1fr' : 'auto 1fr auto',
 			alignItems: 'start',
 			gap: 8,
 			zIndex: 50,
 			pointerEvents: 'none',
 		}}>
 			{/* Left cell — document operations (transversal) */}
-			<div style={{ pointerEvents: 'auto' }}>
-				<DocumentPill dark={dark} />
-			</div>
+			{!isBare && (
+				<div style={{ pointerEvents: 'auto' }}>
+					<DocumentPill dark={dark} />
+				</div>
+			)}
 
 			{/* Center cell — mode switch + animation player */}
-			<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, pointerEvents: 'auto' }}>
+			<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, pointerEvents: 'auto', justifySelf: isBare ? 'center' : undefined }}>
 				<ModeSwitchPill dark={dark} />
-				<AnimationPlayerUI />
+				{(!isBare || state.isAnimationMode) && <AnimationPlayerUI />}
 			</div>
 
 			{/* Right cell — export (contextual) + theme toggle */}
-			<div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end', pointerEvents: 'auto' }}>
-				<ExportPill dark={dark} onExportSvg={onExportSvg} />
-				<ThemeTogglePill dark={dark} />
-			</div>
+			{!isBare && (
+				<div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'flex-end', pointerEvents: 'auto' }}>
+					<ExportPill dark={dark} onExportSvg={onExportSvg} />
+					<ThemeTogglePill dark={dark} />
+				</div>
+			)}
 
 			<AnimationRow />
 		</div>

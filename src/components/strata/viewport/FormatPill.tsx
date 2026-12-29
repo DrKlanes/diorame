@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { useStrata } from '../StrataContext';
 import { DiActionButton, DiSegmentControl, T, TYPE, dk } from '../../../design-system';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
 import { DiSelectorPopover } from '../popovers/DiSelectorPopover';
 import { DiSelectorOption } from '../popovers/DiSelectorOption';
-import { fitFormat, newFormat, reshapeFormat, toFramePlane, visibleWorldRect } from '../../../utils/formatFrame';
-import type { FormatOrientation, FormatType } from '../../../types/strataTypes';
-import { flatViewCamera } from '../../../utils/flatView';
-import { formatGateApplies, frameViewOf, gateStage } from '../../../utils/formatGate';
+import type { FormatOrientation } from '../../../types/strataTypes';
+import { useFormatChoices, type FormatChoice } from '../../../hooks/useFormatChoices';
 import { FormatFrameEditor } from './FormatFrameEditor';
-
-type Choice = FormatType | 'free';
 
 /**
  * FormatPill — DRAW format guide: button in the bottom-left ViewPills + its menu.
@@ -25,38 +20,14 @@ type Choice = FormatType | 'free';
  * gate sits where DRAW draws the frame, so the whole menu works as in DRAW.
  */
 export function FormatPill() {
-	const { state, dispatch, getState } = useStrata();
+	const { format, orientation, hasOrientation, choose, orient, fit, remove } = useFormatChoices();
 	const { dark } = useTheme();
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const anchorRef = useRef<HTMLDivElement>(null);
-	const format = state.format;
 
-	// The view in the frame's plane (layer 0's): a new frame fills ~88 % of what is on screen from any layer.
-	// In the 3D presets the canvas is the gate, not the screen: the view is the stage it sits in.
-	const view = () => {
-		const stage = formatGateApplies(state) ? gateStage() : null;
-		const vw = stage ? stage.width : state.viewportSize.w;
-		const vh = stage ? stage.height : state.viewportSize.h;
-		const fv = frameViewOf(getState()); // in Plana, DRAW's view it keeps
-		return toFramePlane(visibleWorldRect(fv.zoom, fv.pan, vw, vh),
-			state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z, state.isAnimationMode); // CINEMA: DRAW's camera
-	};
-	const orientation: FormatOrientation = format?.orientation ?? 'landscape';
 	useEffect(() => { if (!format) setEditing(false); }, [format]);
-
-	const choose = (choice: Choice) => {
-		if (choice === 'free') { if (format) dispatch({ type: 'SET_FORMAT', payload: null }); return; }
-		if (format?.type === choice || choice === 'custom') return;
-		dispatch({ type: 'SET_FORMAT', payload: format ? reshapeFormat(format, choice, orientation, view()) : newFormat(choice, orientation, view()) });
-	};
-
-	const orient = (o: FormatOrientation) => {
-		if (format && format.type !== 'custom' && format.orientation !== o) dispatch({ type: 'SET_FORMAT', payload: reshapeFormat(format, format.type, o, view()) });
-	};
-
-	const hasOrientation = !!format && (format.type === 'A' || format.type === '16:9' || format.type === '4:3');
 
 	return (
 		<>
@@ -75,7 +46,7 @@ export function FormatPill() {
 			<DiSelectorPopover key={`${!!format}-${hasOrientation}`} anchorRef={anchorRef} open={open} onClose={() => setOpen(false)} dark={dark} placement="top" align="start">
 				<Header label={t('viewport.format.header')} dark={dark} />
 				<div style={{ padding: '2px 10px 6px' }}>
-					<DiSegmentControl<Choice>
+					<DiSegmentControl<FormatChoice>
 						options={[
 							{ value: 'free', label: t('viewport.format.free') },
 							{ value: 'A', label: 'A', tooltip: t('viewport.format.aTooltip') },
@@ -101,7 +72,7 @@ export function FormatPill() {
 									{ value: 'portrait', label: t('viewport.format.portrait') },
 									{ value: 'landscape', label: t('viewport.format.landscape') },
 								]}
-								value={format.orientation}
+								value={orientation}
 								onChange={orient}
 								dark={dark}
 								small
@@ -114,7 +85,7 @@ export function FormatPill() {
 						<DiSelectorOption
 							title={t('viewport.format.fitToView')}
 							description={t('viewport.format.fitToViewDesc')}
-							onSelect={() => dispatch({ type: 'SET_FORMAT', payload: fitFormat(format, view()) })}
+							onSelect={fit}
 						/>
 						<DiSelectorOption
 							title={t('viewport.format.handles')}
@@ -127,7 +98,7 @@ export function FormatPill() {
 					<>
 						<DiSelectorOption
 							title={t('viewport.format.remove')}
-							onSelect={() => dispatch({ type: 'SET_FORMAT', payload: null })}
+							onSelect={remove}
 						/>
 					</>
 				)}

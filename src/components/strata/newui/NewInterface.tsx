@@ -1,14 +1,18 @@
-// The new DRAW interface: the palette in the corner, the five tools and their options, instead of ColorPalette, DrawingToolbar and
-// ToolOptionsPanel. In a file of its own, downloaded only with the switch on (newInterfaceLazy.tsx).
+// The new DRAW interface: the file, undo, export and view buttons in loose pieces, the layers, the palette in the corner and the five
+// tools with their options, instead of today's panels. In a file of its own, downloaded only with the switch on (newInterfaceLazy.tsx).
 import '@fontsource-variable/parkinsans';
 import './newui.css';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
 import { Axis } from './axis/Axis';
+import { ExportKey } from './bar/ExportKey';
+import { FileBar } from './bar/FileBar';
+import { ViewBar } from './bar/ViewBar';
 import { ContactHud } from './ContactHud';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
+import type { ExportPillProps } from '../topbar/useExportMenu';
 import { Palette } from './Palette';
 import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
@@ -19,7 +23,7 @@ import { comeBack, stepAside, watchZones, type Zone } from './zones';
 
 const PERF = new URLSearchParams(window.location.search).get('perf') === '1';
 
-export function NewInterface() {
+export function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	const { dark } = useTheme();
 	const { state } = useStrata();
 	const ink = useInk();
@@ -38,9 +42,12 @@ export function NewInterface() {
 		<div className="nu" data-dark={dark || undefined}>
 			<InkDefs ink={ink} />
 			<Axis />
+			<ViewBar dark={dark} />
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />
 			<Palette ink={ink} dark={dark} locked={locked} paletteZone={paletteZone} onZone={() => refreshTools.current()} />
 			{!state.isAnimationMode && <Layers dark={dark} />}
+			<FileBar dark={dark} />
+			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			{state.textSession.isActive && <TextBar />}
 			<div ref={setTraceElement} className="nu-trace" aria-hidden="true" />
 			<div ref={setTipElement} className="nu-tip" aria-hidden="true"><i /><span /><b /></div>

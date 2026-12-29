@@ -103,7 +103,7 @@ describe('the handles', () => {
 	it('at rest, the axis of always has its handle at the top; lying down, on the left', () => {
 		const room = roomOf(1180, 820, 62, 146), view = { x: 590, y: 410, zoom: 1 };
 		expect(gripAt(view, CENTRED_AXIS, room)).toEqual({ x: 590, y: 88 });
-		expect(gripAt(view, { angle: Math.PI / 2, offset: 0 }, room).x).toBeCloseTo(34);
+		expect(gripAt(view, { angle: Math.PI / 2, offset: 0 }, room).x).toBeCloseTo(76);
 	});
 
 	it('it catches on the centre, upright and lying down, exactly, and lets go without a jump', () => {

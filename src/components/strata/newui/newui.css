@@ -96,6 +96,47 @@
 .nu-mark { width: 24px; height: 24px; border-radius: 50%; pointer-events: none; outline: none; }
 :is(.nu-key, .nu-eye, .nu-sheet, .nu-mark):focus-visible { box-shadow: 0 0 0 2px var(--nu-ink); border-radius: 12px; }
 
+/* The bar (bar/): loose pieces, some of which grow into a sheet. How large, --nu-w and --nu-h (usePiece.ts). */
+.nu-piece { position: fixed; z-index: 50; transition: opacity .18s; }
+.nu-file, .nu-export { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.nu-file { left: 10px; width: 156px; height: 40px; z-index: 52; }
+.nu-export { right: 10px; width: 42px; height: 40px; }
+/* Off the corner and the bottom edge, that on an iPad are the system's. */
+.nu-look { left: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); width: 42px; height: 118px; }
+/* The panel of the format clears the head of the first tool there. */
+@media (max-width: 900px) { .nu-look { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); } }
+.nu-plate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); transition: width .26s var(--nu-heavy), height .26s var(--nu-heavy); }
+.nu-file[data-open] > .nu-plate { width: var(--nu-w); height: calc(var(--nu-h) + 40px); }
+.nu-look > .nu-plate { top: auto; bottom: 0; }
+.nu-look[data-open] > .nu-plate { width: calc(var(--nu-w) + 42px); height: max(100%, var(--nu-h)); }
+.nu-keys-row { position: relative; display: flex; height: 100%; padding: 0 2px; align-items: center; }
+.nu-look > .nu-keys-row { flex-direction: column; padding: 2px 0; }
+.nu-piece .nu-key { position: relative; width: 38px; height: 38px; flex: none; }
+.nu-piece .nu-key > i { position: absolute; inset: 3px; border-radius: 50%; background: var(--nu-ink); opacity: 0; transform: scale(.72); transition: transform .2s var(--nu-quick), opacity .12s; }
+/* Something to save. */
+.nu-key > b { position: absolute; right: 4px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--nu-ink); box-shadow: 0 0 0 2px var(--nu-body); opacity: 0; transition: opacity .12s; }
+.nu-key[data-saved=unsaved] > b { opacity: 1; }
+.nu-paper { position: absolute; opacity: 0; visibility: hidden; transition: opacity .1s, visibility 0s .1s; }
+.nu-piece[data-open] > .nu-paper { opacity: 1; visibility: visible; transition: opacity .16s .08s, visibility 0s; }
+.nu-file > .nu-paper { left: 0; top: 40px; width: 250px; padding: 4px 0 8px; box-sizing: border-box; }
+.nu-look > .nu-paper { left: 42px; bottom: 0; width: 270px; min-height: 118px; padding: 6px 8px 6px 4px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+.nu .nu-item { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 38px; padding: 0 17px; font-size: 14px; text-align: left; white-space: nowrap; }
+.nu-item > small { font-size: 12px; font-weight: 500; opacity: .55; }
+.nu-item > i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.nu-item > span, .nu-choice { transition: transform .14s var(--nu-quick); }
+.nu-item.nu-pressed > span { transform: translateX(3px); }
+.nu-paper hr { height: 1px; margin: 7px 17px; border: 0; background: var(--nu-soft); opacity: .5; }
+.nu-name { padding: 0 9px 6px; }
+.nu-name input { display: block; box-sizing: border-box; width: 100%; height: 34px; padding: 0 8px; border: 0; border-radius: 9px; outline: 0; background: none; color: inherit; font: inherit; font-size: 16px; text-overflow: ellipsis; -webkit-user-select: text; user-select: text; }
+.nu-name input:focus { background: var(--nu-paper); box-shadow: 0 0 0 1.5px var(--nu-ink); }
+.nu-name small { display: block; height: 14px; padding: 0 8px; font-size: 12px; font-weight: 500; opacity: .55; }
+.nu-words { display: flex; gap: 1px; padding-bottom: 4px; }
+.nu .nu-choice { width: auto; min-width: 34px; height: 34px; padding: 0 10px; justify-content: center; border-radius: 17px; font-size: 13px; }
+.nu .nu-choice[aria-pressed=true] { background: var(--nu-ink); color: var(--nu-body); }
+.nu-choice.nu-pressed { transform: scale(.94); }
+.nu-look .nu-item:not(.nu-choice) { padding: 0 11px; }
+.nu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--nu-ink); border-radius: 12px; }
+
 /* The text being written (text/) */
 .nu-ghost { position: fixed; z-index: 40; pointer-events: none; }
 
@@ -172,7 +213,7 @@
 .nu-old { transition: opacity .18s; }
 [data-nu-away] .nu-old { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
 [data-nu-away] :is(.nu-options, .nu-axis, .nu-dial) { opacity: 0 !important; }
-[data-nu-away] .nu-layers { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+[data-nu-away] :is(.nu-layers, .nu-piece) { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
 [data-nu-away] .nu-palette { transform: translate(72px, 72px) scale(var(--nu-shrink, 1)); }
 [data-nu-deaf] .nu-old, [data-nu-deaf] .nu * { pointer-events: none !important; }
 

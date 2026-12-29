@@ -121,8 +121,8 @@ export function ControlsV2() {
 			{/* Wrapper applies pointer-events: none during active drag → panels become pass-through */}
 			{!state.isUIHidden && (
 				<div className={New && !isToday ? 'nu-old' : undefined} style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
-					{/* TopBar — absolute top-12, three slots */}
-					<TopBar onExportSvg={handleExportRequest} />
+					{/* TopBar — absolute top-12, three slots; with the new interface, only the middle one */}
+					<TopBar onExportSvg={handleExportRequest} isBare={!isToday} />
 
 					{/* BottomBar — absolute bottom-12 center. DrawingToolbar in draw, CameraBar in view */}
 					{isToday && <BottomBar />}
@@ -137,7 +137,7 @@ export function ControlsV2() {
 					{isToday && <ColorPalette />}
 
 					{/* ViewPills — fixed left-8 bottom-8, drawing mode only. Single DiPill: GridToggle · Format · ResetView */}
-					{state.mode === 'drawing' && (
+					{state.mode === 'drawing' && isToday && (
 						<div style={{
 							position: 'fixed',
 							left: 8,
@@ -191,8 +191,8 @@ export function ControlsV2() {
 				</div>
 			)}
 
-			{/* The new interface: palette, tools and their options, DRAW only */}
-			{New && !isToday && !state.isUIHidden && <New />}
+			{/* The new interface, DRAW only */}
+			{New && !isToday && !state.isUIHidden && <New onExportSvg={handleExportRequest} />}
 
 			{/* Save flow questions (empty canvas, name) — outside the hidden-UI block: Ctrl+S works with the UI hidden */}
 			<SaveDialogsV2 dark={dark} />
