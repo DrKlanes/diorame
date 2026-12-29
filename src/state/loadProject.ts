@@ -236,6 +236,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		handheldIntensity: safeHandheldIntensity,
 		shouldFitToView: true,
 		isDrawing: false,
+		symmetryAxis: initialState.symmetryAxis,
 		paletteApplyToAllActive: safePaletteApplyToAllActive,
 		paletteApplyToAllSnapshot: safePaletteApplyToAllSnapshot,
 		pointOfInterest: safePointOfInterest,

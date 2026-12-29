@@ -92,6 +92,23 @@ describe('a long stroke under the pen', () => {
 		});
 	});
 
+	for (const mode of ['uniform', 'ink', 'cleanInk', 'tapered'] as const) it(`${mode}, with the axis of the symmetry moved and tilted: both sides are where the released stroke leaves them`, () => {
+		const state = pen(mode, true, { isSymmetryEnabled: true, symmetryAxis: { angle: 0.6, offset: -70 } }), key = (x: number, y: number) => `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
+		live(scribble(9), state, (points, view, i) => {
+			if (i !== 300 && i !== 539) return;
+			const grid = new Map<string, Curve[]>();
+			for (const c of seen(view)) grid.set(key(c[0], c[1]), [...(grid.get(key(c[0], c[1])) ?? []), c]);
+			let worst = 0;
+			for (const [x, y] of whole(points, state)) {
+				let best = Infinity;
+				for (const dx of [-4, 0, 4]) for (const dy of [-4, 0, 4]) for (const c of grid.get(key(x + dx, y + dy)) ?? []) best = Math.min(best, Math.hypot(c[0] - x, c[1] - y));
+				worst = Math.max(worst, best);
+			}
+			expect(view.copied.length).toBe(1);
+			expect(worst).toBeLessThan(mode === 'tapered' ? 0.5 : 0.02);
+		});
+	});
+
 	it('Ink, thick and slow, with samples it passes over: every curve of the released stroke is painted, and no other', () => {
 		// 2.2 to 6.2 units from one sample to the next, and at this thickness Ink wants them 4.05 apart.
 		let a = 0;

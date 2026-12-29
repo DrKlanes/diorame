@@ -5,6 +5,7 @@ import './newui.css';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
+import { Axis } from './axis/Axis';
 import { ContactHud } from './ContactHud';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
@@ -36,6 +37,7 @@ export function NewInterface() {
 	return (
 		<div className="nu" data-dark={dark || undefined}>
 			<InkDefs ink={ink} />
+			<Axis />
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />
 			<Palette ink={ink} dark={dark} locked={locked} paletteZone={paletteZone} onZone={() => refreshTools.current()} />
 			{!state.isAnimationMode && <Layers dark={dark} />}

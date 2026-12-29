@@ -1,4 +1,6 @@
 
+import type { SymmetryAxis } from '../utils/symmetryAxis';
+
 export type Point = { x: number; y: number; pressure?: number };
 
 // Text local frame → world around the anchor, canvas order (a, b, c, d). Read via utils/textTransform.ts.
@@ -379,7 +381,8 @@ export interface AppState {
   isDrawing: boolean; // Transient: true during active pointer drag (draw/move/orbit). NOT serialized.
   projectWasLoaded: boolean; // Transient: true once LOAD_PROJECT ran this session (.dior or autosave restore). NOT serialized.
   cinemaViewInitialized: boolean; // Transient: the CINEMA view params (focal, zoom, spacing, preset) hold values of the project's own (true: opened from a file, whose gaps LOAD_PROJECT filled with CINEMA_VIEW_DEFAULTS, or the first CINEMA entry already ran) or still the app's initial placeholders (false: a new project). NOT serialized.
-  isSymmetryEnabled: boolean; // Vertical Symmetry Mode
+  isSymmetryEnabled: boolean; // Symmetry Mode
+  symmetryAxis: SymmetryAxis; // Where its mirror is. Transient: back to the centre with every drawing. Not in the history, NOT serialized.
   gridEnabled: boolean; // Composition guide overlay (3x3 dot grid). Persisted in localStorage. NOT serialized in .dior.
   paletteMode: 'flat' | 'grad'; // Palette Rendering Mode
   layerRenderModes: Record<number, 'flat' | 'grad'>; // Per-layer render mode

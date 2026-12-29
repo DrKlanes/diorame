@@ -1,5 +1,6 @@
 // The state a new session starts from, evaluated once when the module loads: a fresh project identity
 // (createProjectMeta) and the grid, QuickShape and Suavizado preferences read from localStorage.
+import { CENTRED_AXIS } from '../utils/symmetryAxis';
 import type { AppState } from '../types/strataTypes';
 import { FIXED_PALETTE } from './palette';
 import { SUPER_RISO_DEFAULTS } from './superRiso';
@@ -108,6 +109,7 @@ export const initialState: AppState = {
 	projectWasLoaded: false,
 	cinemaViewInitialized: false,
 	isSymmetryEnabled: false,
+	symmetryAxis: CENTRED_AXIS,
 	gridEnabled: typeof window !== 'undefined' && window.localStorage?.getItem('diorame-grid-enabled') === 'true',
 	paletteMode: 'flat',
 	layerRenderModes: {},

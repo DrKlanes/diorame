@@ -3,8 +3,16 @@
 import { cleanInkStroke, cleanStep, type CleanStretch } from '../../../utils/cleanInk';
 import { inkGap, isApart } from '../../../utils/inkSamples';
 import { generateInkStroke, inkSegment } from '../../../utils/strokeGenerators';
+import type { Mirror } from '../../../utils/symmetryAxis';
 
 type P = { x: number; y: number };
+
+/** Points of the line, on the side they go. */
+export function acrossOf(points: readonly P[], mirror: Mirror | null): P[] {
+	if (!mirror) return points.map(p => ({ x: p.x, y: p.y }));
+	const { xx, xy, x0, yy, y0 } = mirror;
+	return points.map(p => ({ x: xx * p.x + xy * p.y + x0, y: xy * p.x + yy * p.y + y0 }));
+}
 
 /** Points of the outline made again before the stretch: what is missing before them no longer reaches it. */
 export const LEAD = 24;
@@ -34,8 +42,8 @@ export class GrowingOutline {
 	private known = 1;
 	private made: { nodes: number[]; arcs: number[] } = { nodes: [], arcs: [] };
 
-	/** `side`: -1 for the mirror of the symmetry. */
-	constructor(private readonly isClean: boolean, private readonly thickness: number, private readonly seed: number, private readonly side: 1 | -1) {}
+	/** `mirror`: for the other side of the symmetry. */
+	constructor(private readonly isClean: boolean, private readonly thickness: number, private readonly seed: number, private readonly mirror: Mirror | null) {}
 
 	/** `line`: the whole line; `settled`: how many of its points will not change. */
 	next(line: readonly P[], settled: number): Stretch {
@@ -44,7 +52,7 @@ export class GrowingOutline {
 		let a = marks.length - 1;
 		while (a > 0 && marks[a] > near) a--;
 		// «Tinta limpia» also takes the point before, for the curve to come in as it does.
-		const start = a < 2 ? 0 : isClean ? a - 1 : through[a], points = (start ? line.slice(start) : line).map(p => ({ x: this.side * p.x, y: p.y }));
+		const start = a < 2 ? 0 : isClean ? a - 1 : through[a], points = acrossOf(start ? line.slice(start) : line, this.mirror);
 		const stretch: CleanStretch = { first: start && !isClean ? marks[a] : 0, from: start && isClean ? marks[a] : undefined, known: start ? painted : null, nodes: [], arcs: [], lengths: [] };
 		const outline = isClean ? cleanInkStroke(points, thickness, this.seed, false, stretch) : generateInkStroke(points, thickness, this.seed, false, stretch);
 		const step = inkSegment(thickness), gap = inkGap(step);

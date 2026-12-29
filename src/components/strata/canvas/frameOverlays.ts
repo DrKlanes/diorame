@@ -66,7 +66,7 @@ export function drawOverlays(ctx: CanvasRenderingContext2D, rc: RenderContext, p
 	// --- Symmetry Axis Guide ---
 	// Off while exporting, same reason as the gizmo above.
 	if (state.mode === 'drawing' && state.isSymmetryEnabled && !state.isExporting) {
-		drawSymmetryAxis(ctx, w, h, state.drawingPan?.x || 0);
+		drawSymmetryAxis(ctx, w, h, state.symmetryAxis, state.drawingZoom || 1, state.drawingPan || { x: 0, y: 0 });
 	}
 
 	// --- Composition Guide (DRAW only) ---

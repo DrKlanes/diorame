@@ -1,4 +1,5 @@
 // The reducer's action union, and the payload LOAD_PROJECT reads. Types only: nothing in this file exists at runtime.
+import type { SymmetryAxis } from '../utils/symmetryAxis';
 import type {
 	Shape, LayerTransform, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
 	PostProcessingSettings, PostProcessingEnabled, HandheldIntensity,
@@ -82,6 +83,7 @@ export type Action =
 	| { type: 'TOGGLE_UI' }
 	| { type: 'SET_DRAWING_ACTIVE'; payload: boolean }
 	| { type: 'TOGGLE_SYMMETRY' }
+	| { type: 'SET_SYMMETRY_AXIS'; payload: SymmetryAxis } // refused during a stroke
 	| { type: 'TOGGLE_GRID' }
 	| { type: 'SET_PALETTE_MODE'; payload: 'flat' | 'grad' }
 	| { type: 'SET_PALETTE_GRADIENT_ANGLE'; payload: number }

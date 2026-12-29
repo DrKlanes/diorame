@@ -1,4 +1,5 @@
 import { drawSmoothLine } from '../../../utils/canvasUtils';
+import type { Mirror } from '../../../utils/symmetryAxis';
 import type { Point } from '../../../types/strataTypes';
 import type { Projection } from './transformPoint';
 
@@ -8,13 +9,14 @@ export type RenderLiveStrokeOpts = {
 	currentColorIndex: number;
 	isDrawBehind: boolean;
 	isDrawInside: boolean;
-	isSymmetryEnabled: boolean;
+	/** The other side of the symmetry (utils/symmetryAxis.ts), or null. */
+	mirror: Mirror | null;
 	viewZoom: number;
 };
 
 /**
  * Renders the live stroke preview for the current drawing in progress,
- * including the symmetry mirror when isSymmetryEnabled. The brush does not
+ * including the other side when there is a mirror. The brush does not
  * come here: it shows the shapes it will leave (liveBrushShapes.ts).
  *
  * Two branches per side (main + mirror = 4 paths total, kept duplicated):
@@ -47,7 +49,7 @@ export const renderLiveStroke = (
 		currentColorIndex,
 		isDrawBehind,
 		isDrawInside,
-		isSymmetryEnabled,
+		mirror,
 		viewZoom,
 	} = opts;
 
@@ -81,8 +83,9 @@ export const renderLiveStroke = (
 		}
 		layerCtx.globalCompositeOperation = 'source-over';
 	}
-	if (isSymmetryEnabled) {
-		const mirPoints = currentPoints.map(p => transformPoint(-p.x, p.y));
+	if (mirror) {
+		const { xx, xy, x0, yy, y0 } = mirror;
+		const mirPoints = currentPoints.map(p => transformPoint(xx * p.x + xy * p.y + x0, xy * p.x + yy * p.y + y0));
 
 		if (mirPoints.length > 1) {
 			if (tool === 'eraser') {
