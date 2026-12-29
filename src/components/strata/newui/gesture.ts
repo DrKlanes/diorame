@@ -11,9 +11,11 @@ export const DIAL = {
 	/** How long what has just been set stays written, and what has to be read (ms). */
 	sayMs: 1100, noticeMs: 1800,
 	/** Px of a drag from one end to the other. Fewer: faster and less fine. */
-	range: { speed: 128, focal: 200, distance: 280, spacing: 150, effect: 130 },
+	range: { speed: 128, focal: 200, distance: 280, spacing: 150, effect: 130, option: 200 },
 	/** Px of a drag from one step of the handheld to the next. */
 	handStep: 26,
+	/** The same from one step of an option to the next, while the whole of it takes no more than its range. */
+	optionStep: 26,
 };
 
 /** What a press on one of them does. `noFinger`: a finger only taps it. */

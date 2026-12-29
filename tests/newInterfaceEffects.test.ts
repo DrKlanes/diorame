@@ -27,6 +27,15 @@ describe('the column of an effect', () => {
 		expect([-60, 0, 60].map(d => drag('wiggle', .5, d))).toEqual([0, .5, 1]);
 	});
 
+	it('the lowest of the living ink and of the pixels is not nothing: it has its place, and under it is off', () => {
+		for (const [key, min, steps] of [['livingInk', .5, 31], ['pixelArt', 2, 11]] as const) {
+			const step = DIAL.range.effect / steps;
+			expect(shareOf(find(key), min)).toBeGreaterThan(0);
+			expect(drag(key, null, step)).toBe(min);
+			expect(drag(key, min, -step)).toBeNull();
+		}
+	});
+
 	it('the distortion goes both ways, stops on its nothing when it goes by, and is never off by dragging', () => {
 		expect(drag('distortion', null, 0)).toBe(0);
 		expect(drag('distortion', null, 300)).toBe(1);
@@ -43,9 +52,9 @@ it('a tap and a drag never touch each other, with the pencil or with a finger', 
 	expect(DIAL.finger.ms).toBeLessThanOrEqual(FINGER.longest);
 });
 
-it.each([1366, 1180, 1024, 820, 768])('at %i the row is whole, clear of the view column and of the corner of the cameras', width => {
+it.each([1366, 1180, 1024, 820, 768])('at %i the row is whole, clear of the view column, that upright is over it, and of the corner of the cameras', width => {
 	const { left, pitch, wide } = rowIn(width, EFFECTS.length);
-	expect(left).toBeGreaterThanOrEqual(62);
+	expect(left).toBeGreaterThanOrEqual(width <= 900 ? 10 : 62);
 	expect(left + wide).toBeLessThanOrEqual(width - 215);
 	expect(pitch).toBeGreaterThanOrEqual(36);
 });
