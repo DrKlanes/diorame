@@ -8,6 +8,7 @@ import { flToMm, mmToFl } from '../../../../utils/cinematic';
 import { flatViewUsesLens, isFlatView } from '../../../../utils/flatView';
 import { distanceIsSeen } from '../../canvas/cinemaDistance';
 import { useStrataCamera } from '../../StrataContext';
+import { DIAL } from '../gesture';
 import { clamp } from '../springs';
 import { dragSpeed } from './dragSpeed';
 
@@ -17,8 +18,6 @@ export type Dial = {
 	slider: { min: number; max: number; step: number; value: number; set: (v: number) => void };
 	drag: () => (d: number) => void;
 };
-/** Px of a drag for the whole range of a lens and of the distance, and for one step of the handheld. */
-const LENS_PX = 200, DISTANCE_PX = 280, HAND_PX = 26;
 const HANDS: readonly (HandheldIntensity | null)[] = [null, 'low', 'medium', 'high'];
 
 export function useCameraDials() {
@@ -44,17 +43,17 @@ export function useCameraDials() {
 			name: t('bottombar.view.slider.focal'), said: `${t('bottombar.view.slider.focal')} ${number(mm)} mm`, share: mmToSlider(mm) / LENS_SLIDER_STEPS, off: isFocalOff,
 			reason: isFlat ? t(state.isAnimationMode ? 'bottombar.view.slider.focal.flatOffAnim' : 'bottombar.view.slider.focal.flatOff') : undefined,
 			slider: { min: 0, max: LENS_SLIDER_STEPS, step: 1, value: mmToSlider(mm), set: setLens },
-			drag: () => { const from = mmToSlider(mm); return d => setLens(Math.round(clamp(from + d / LENS_PX * LENS_SLIDER_STEPS, 0, LENS_SLIDER_STEPS))); },
+			drag: () => { const from = mmToSlider(mm); return d => setLens(Math.round(clamp(from + d / DIAL.range.focal * LENS_SLIDER_STEPS, 0, LENS_SLIDER_STEPS))); },
 		},
 		distance: {
 			name: t('bottombar.view.slider.distance'), said: `${t('bottombar.view.slider.distance')} ${distance > 0 ? '+' : ''}${number(distance)}`, share: (distance - range.min) / (range.max - range.min), off: isFlat || !distanceIsSeen(state),
 			slider: { min: range.min, max: range.max, step: 10, value: distance, set: setDistance },
-			drag: () => d => setDistance(distance + d / DISTANCE_PX * (range.max - range.min)),
+			drag: () => d => setDistance(distance + d / DIAL.range.distance * (range.max - range.min)),
 		},
 		spacing: {
 			name: t('bottombar.view.slider.spacing'), said: `${t('bottombar.view.slider.spacing')} ${number(spacing * 100)}`, share: spacing / 2, off: isFlat || isAnimationFlat,
 			slider: { min: 0, max: 2, step: .05, value: spacing, set: setSpacing },
-			drag: () => d => setSpacing(spacing + d / 75),
+			drag: () => d => setSpacing(spacing + d / DIAL.range.spacing * 2),
 		},
 	};
 
@@ -68,17 +67,7 @@ export function useCameraDials() {
 		value: handheld, step, steps: HANDS.length - 1, off: isFlat,
 		said: handheld ? t('bottombar.view.handheld.dynamic', { intensity: t(`bottombar.view.handheld.intensity.${handheld}`) }) : t('cinema.handheldOff'),
 		next: () => setHand((step + 1) % HANDS.length),
-		drag: () => (d: number) => setHand(step + Math.round(d / HAND_PX)),
+		drag: () => (d: number) => setHand(step + Math.round(d / DIAL.handStep)),
 	};
 	return { ...dials, hand };
-}
-
-/** A drag of the interface as one of these: it starts where it becomes a drag, not where it was pressed, and up or to the right is more. */
-export function dragOf(start: () => (d: number) => void, moved: () => void, ended: () => void) {
-	let set: ((d: number) => void) | null = null, from: number | null = null;
-	return {
-		begin: () => { set = start(); from = null; },
-		move: (dx: number, dy: number) => { const d = dx - dy; from ??= d; set?.(d - from); moved(); },
-		end: ended,
-	};
 }

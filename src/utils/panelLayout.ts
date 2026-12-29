@@ -21,8 +21,9 @@ export const DRAW_BAR_LEFT = 'clamp(316px, 100% - 468px, 50%)';
 /** Height of the CINEMA camera bar: one row, or two when `useIsCameraBarCompact`. */
 export const CAMERA_BAR_HEIGHT = { wide: 40, compact: 88 } as const;
 
-/** The new interface of CINEMA (newui/cinema/): its view column, and the height of its corner of cameras, open, from the bottom edge. */
-export const NEW_VIEW = { right: 52, bottom: 96 } as const;
+/** The new interface of CINEMA (newui/cinema/): its view column and how high a column of its effects stands, and the height of its
+ *  corner of cameras, open, from the bottom edge. */
+export const NEW_VIEW = { right: 52, bottom: 216 } as const;
 export const NEW_CORNER = 213;
 
 /**

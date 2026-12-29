@@ -1,6 +1,6 @@
 // The gradient under the pen, in the new interface: what is seen while drawing is what stays.
 import type { Page } from '@playwright/test';
-import { test, expect, type App } from './app';
+import { atRelease, test, expect, type App } from './app';
 
 const picture = (app: App) => app.canvas.evaluate((c: HTMLCanvasElement) => { const s = document.createElement('canvas'); s.width = c.width; s.height = c.height; s.getContext('2d')!.drawImage(c, 0, 0); return s.toDataURL(); });
 /** Pixels that differ between two pictures, by more than what the two ways of adding up a gradient round to. */
@@ -25,15 +25,15 @@ async function begin(app: App, page: Page) {
 const finish = (page: Page, name: string) => page.locator(`[data-station=${name}]`).evaluate(g => (g as unknown as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
 
 /** Round and round from (300, 300), and what was seen just before letting go. */
-async function loop(app: App, page: Page, samples: number, hold: number) {
+async function loop(page: Page, samples: number, hold: number) {
 	await page.mouse.move(300, 300);
+	const live = await atRelease(page);
 	await page.mouse.down();
 	for (let i = 1; i <= samples; i++) await page.mouse.move(300 + (70 + i / 12) * Math.sin(i / 6), 300 + (70 + i / 9) * (1 - Math.cos(i / 6)));
 	await page.waitForTimeout(hold);
-	const live = await picture(app);
 	await page.mouse.up();
 	await still(page);
-	return live;
+	return live();
 }
 
 for (const tool of ['Pincel', 'Blob']) for (const look of ['gradient', 'fade']) for (const symmetry of [false, true]) test(`${tool}, ${look}${symmetry ? ', with symmetry' : ''}: short, held into a shape and long, it is painted as it stays`, async ({ app, page }) => {
@@ -46,7 +46,7 @@ for (const tool of ['Pincel', 'Blob']) for (const look of ['gradient', 'fade']) 
 		await page.mouse.move(300, 300);
 		await app.canvasInReach();
 		await still(page);
-		const before = await picture(app), live = await loop(app, page, samples, hold), left = await picture(app);
+		const before = await picture(app), live = await loop(page, samples, hold), left = await picture(app);
 		expect(await apart(page, before, left), `${samples} ${hold}`).toBeGreaterThan(1500);
 		// A long one is painted by stretches: here and there, a soft px of its edge where two of them meet. On each side.
 		expect(await apart(page, live, left), `${samples} ${hold}`).toBeLessThan(symmetry ? 80 : 40);
@@ -81,7 +81,7 @@ for (const [name, keys] of [['radial', ['radial']], ['the whole layer', ['layer'
 	await symmetry();
 	for (const samples of [38, 420]) {
 		await away(app, page);
-		const live = await loop(app, page, samples, 100), left = await picture(app);
+		const live = await loop(page, samples, 100), left = await picture(app);
 		expect(await apart(page, live, left), `alone, ${samples}`).toBeLessThan(80);
 		await page.keyboard.press('Control+z');
 	}
@@ -90,7 +90,7 @@ for (const [name, keys] of [['radial', ['radial']], ['the whole layer', ['layer'
 	await app.stroke([140, 120], [330, 240]);
 	await app.stroke([820, 640], [980, 700]);
 	await away(app, page);
-	const live = await loop(app, page, 60, 100);
+	const live = await loop(page, 60, 100);
 	expect(await apart(page, live, await picture(app)), 'between').toBeLessThan(40);
 	// And past them: they stay as they are until it is let go. Then, over the whole layer, the light is another.
 	const before = await corner(app);

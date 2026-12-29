@@ -121,6 +121,8 @@ test('every camera, the lens, the distance, the handheld and the spacing', async
 	await unfold(page);
 	await press(page, await middle(page, '.nu-corner [data-loaded] .nu-disc'));
 	await isPaused(page, false);
+	// And it stays long enough to be read: the name of the viewfinder does not come up over it.
+	await page.waitForTimeout(600);
 	await expect(tip(page)).toHaveText('Esta cámara la mueves tú');
 });
 

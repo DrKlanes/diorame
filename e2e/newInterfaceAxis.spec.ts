@@ -1,6 +1,6 @@
 // The axis of the symmetry in the new interface: moved and turned by hand, and what is drawn with it.
 import type { CDPSession, Page } from '@playwright/test';
-import { test, expect, type App } from './app';
+import { atRelease, test, expect, type App } from './app';
 
 type Spot = [x: number, y: number];
 const middleOf = async (page: Page, id: string): Promise<Spot> => { const b = (await page.locator(`[data-axis=${id}]`).first().boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -93,13 +93,13 @@ for (const tool of ['Pincel', 'Blob', 'Borrador']) test(`${tool} with the axis t
 	await page.keyboard.press('Escape');
 	const loop = async (hold: number) => {
 		await page.mouse.move(300, 300);
+		const live = await atRelease(page);
 		await page.mouse.down();
 		for (let i = 1; i <= 38; i++) await page.mouse.move(300 + 70 * Math.sin(i / 6), 300 + 70 * (1 - Math.cos(i / 6)));
 		await page.waitForTimeout(hold);
-		const live = await picture(app);
 		await page.mouse.up();
 		await still(page);
-		return live;
+		return live();
 	};
 	if (tool === 'Borrador') {
 		await app.button('Blob').click();

@@ -4,6 +4,17 @@ import { test as base, expect, type Download, type Locator, type Page } from '@p
 
 export { expect };
 
+/** The canvas as it is seen when the next press is let go, before the app hears of it. Taken there and then: a copy asked for from here takes
+ *  so long on a slow machine that the pen is held still for half a second, and that makes a shape of the stroke. */
+export async function atRelease(page: Page): Promise<() => Promise<string>> {
+	const seen = await page.evaluateHandle(() => {
+		const copy = document.createElement('canvas');
+		window.addEventListener('pointerup', () => { const c = document.querySelector('canvas')!; copy.width = c.width; copy.height = c.height; copy.getContext('2d')!.drawImage(c, 0, 0); }, { capture: true, once: true });
+		return copy;
+	});
+	return () => seen.evaluate(copy => copy.toDataURL());
+}
+
 type Point = [x: number, y: number];
 type SavedShape = { type: string; zIndex: number; points: unknown[] };
 type Dior = {

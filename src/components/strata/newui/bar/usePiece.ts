@@ -1,11 +1,12 @@
 // What the loose pieces of the bar have in common: the presses, the name under the pointer, coming back when the hand goes for them
 // after a stroke, and the sheet that grows out of some of them.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { listen, type Control, type Drag } from '../press';
+import { listen, type Control } from '../press';
 import { hideTip, nameOnHover, tipBeside, type Side, type Tip } from '../tip';
 import { addZone, removeZone } from '../zones';
 
-export type Key = { tip: Tip; act?: () => void; drag?: Drag };
+/** `dial`: instead of a button, something that is also dragged (gesture.ts). */
+export type Key = { tip: Tip; act?: () => void; dial?: Control };
 /** How near a piece the hand is already going for it (px). */
 const NEAR = 8;
 
@@ -15,7 +16,7 @@ export function usePiece(root: RefObject<HTMLElement>, side: Side, keys: Record<
 	latest.current = keys;
 	useEffect(() => {
 		const el = root.current!, keyOf = (target: Element) => target.closest<HTMLElement>('[data-key]');
-		const find = (target: Element): Control | null => { const key = latest.current[keyOf(target)?.dataset.key ?? '']; return { tap: key?.act, drag: key?.drag }; };
+		const find = (target: Element): Control | null => { const key = latest.current[keyOf(target)?.dataset.key ?? '']; return key?.dial ?? { tap: key?.act }; };
 		const say = (target: Element) => {
 			const key = keyOf(target), tip = latest.current[key?.dataset.key ?? '']?.tip;
 			// What is written out says its name already.
