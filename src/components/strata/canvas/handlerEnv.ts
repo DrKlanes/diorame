@@ -7,6 +7,7 @@ import type { GizmoHandles } from './drawGizmo';
 import type { TransformMode } from './moveGizmoInteraction';
 import type { QuickShapeGesture } from './quickShapeGesture';
 import type { LayerTapState } from './layerTap';
+import type { PenTouch } from './penStroke';
 
 /**
  * What the pointer and touch handlers of the canvas (canvas/touchHandlers.ts, canvas/pointer*Handler.ts) read from
@@ -37,6 +38,8 @@ export type CanvasHandlerEnv = {
 	activePointerIdRef: React.MutableRefObject<number | null>;
 	// QuickShape: the stillness timer and, once snapped, the stroke as drawn (canvas/quickShapeGesture.ts)
 	quickShapeRef: React.MutableRefObject<QuickShapeGesture>;
+	// Whether the pen is really there, by the touches (canvas/penStroke.ts)
+	penTouchRef: React.MutableRefObject<PenTouch>;
 
 	// Touch gestures, pan and zoom
 	gestureRef: React.MutableRefObject<GestureState>;

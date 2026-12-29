@@ -2,6 +2,9 @@ import type React from 'react';
 import { dropLayerPress } from './layerTap';
 import { clearQuickShape } from './quickShapeGesture';
 import type { CanvasHandlerEnv } from './handlerEnv';
+import { hasPenLeft, isPenAtWork } from './penStroke';
+import { endLostPen } from './lostPen';
+import { createPointerDownHandler } from './pointerDownHandler';
 import { isFlatView } from '../../../utils/flatView';
 import { twoTouchMetrics, threeTouchCenter, hasTapMoved, canStartPinch, tapGestureAction, pinchZoom, pinchPan, orbitTouchPan, orbitTouchRotation, orbitPinchZoomOffset } from './touchGestures';
 
@@ -17,16 +20,21 @@ import { twoTouchMetrics, threeTouchCenter, hasTapMoved, canStartPinch, tapGestu
  * two-finger tap — current behaviour, pinned by tests/handlers.characterization.test.ts.
  */
 export const createTouchHandlers = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, gestureRef, pinchEndTimestampRef, isPanningRef, orbitRef, transformRef, pendingDeselectRef, layerTapRef, quickShapeRef, setIsDrawing, MAX_PAN } = env;
+	const { state, dispatch, canvasRef, currentPointsRef, drawingPointerTypeRef, gestureRef, pinchEndTimestampRef, isPanningRef, orbitRef, transformRef, pendingDeselectRef, quickShapeRef, penTouchRef, setIsDrawing, MAX_PAN } = env;
 
 	const handleTouchStart = (e: React.TouchEvent) => {
 		if (state.textSession.isActive) return;
 		// Support both drawing mode and orbit (free view) mode; the flat view takes DRAW's gestures.
 		if (state.mode === 'drawing' || isFlatView(state)) {
-			// Protect Pen Drawing: If we are already drawing with a pen, ignore touch gestures (palm rejection)
-			if (isDrawingRef.current && drawingPointerTypeRef.current === 'pen') return;
-			// Nor with one that is choosing a layer.
-			if (layerTapRef.current.press?.pointerType === 'pen') return;
+			// With the pen at work, no touch gestures (the palm), unless it left without a word: then this touch goes on.
+			const pen = penTouchRef.current, hasLeft = hasPenLeft(pen, e.touches);
+			if (isPenAtWork(env)) {
+				const finger = pen.waiting;
+				pen.waiting = null;
+				if (!hasLeft) return;
+				const live = endLostPen(env);
+				if (finger) createPointerDownHandler({ ...env, state: live })(finger);
+			}
 
 			if (e.touches.length === 2) {
 				setIsDrawing(false);
@@ -117,6 +125,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 	};
 
 	const handleTouchMove = (e: React.TouchEvent) => {
+		if (isPenAtWork(env)) return;
 		if (state.mode === 'drawing' || isFlatView(state)) {
 			if (e.touches.length === 2) {
 				if (!gestureRef.current.tapMoved) {

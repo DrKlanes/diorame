@@ -11,6 +11,8 @@ import { isDoubleClick, frameCinemaPoint } from './cinemaFraming';
 import { isFlatView } from '../../../utils/flatView';
 import { endLayerFlash } from '../../../utils/layerFlash';
 import { takesDistanceGesture } from './cinemaDistance';
+import { isPenAtWork } from './penStroke';
+import { endLostPen } from './lostPen';
 
 /**
  * The pointerdown handler of the canvas: which pointers may start a gesture (pen priority, pinch
@@ -25,19 +27,31 @@ import { takesDistanceGesture } from './cinemaDistance';
  * Maths and decisions: canvas/pointerMath.ts, canvas/cinemaFraming.ts, canvas/moveGizmoInteraction.ts.
  */
 export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, t, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, layerTapRef, quickShapeRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
+	const { state, dispatch, t, canvasRef, canvasRectRef, currentPointsRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, isSpaceDownRef, lastClickTimeRef, lastClickPosRef, drawnFrameRef, moveRef, transformRef, transformHandlesRef, pendingDeselectRef, layerTapRef, quickShapeRef, penTouchRef, setIsDrawing, setCursorOverride, getActiveZ } = env;
 
 	const handlePointerDown = (e: CanvasPointerInput) => {
 		// Pen Priority: If using a pen, ignore/cancel pinch and allow secondary pointer (palm rejection)
 		if (e.pointerType === 'pen') {
 			gestureRef.current.isPinching = false;
+			// Nor is a palm that was already there the start of an undo.
+			gestureRef.current.tapTouchCount = 0;
+			penTouchRef.current = { isListed: false, waiting: null };
 		} else {
+			if (isPenAtWork(env)) {
+				const canvas = canvasRef.current!;
+				if (!canvas.hasPointerCapture(activePointerIdRef.current!)) {
+					createPointerDownHandler({ ...env, state: endLostPen(env) })(e);
+				} else if (e.pointerType === 'touch' && e.isPrimary) {
+					// Its touchstart, right after, says whether the pen is still there (canvas/touchHandlers.ts).
+					const { pointerId, pointerType, isPrimary, button, clientX, clientY, ctrlKey, metaKey } = e;
+					penTouchRef.current.waiting = { pointerId, pointerType, isPrimary, button, clientX, clientY, ctrlKey, metaKey, preventDefault: () => {}, currentTarget: canvas };
+				}
+				return;
+			}
 			if (gestureRef.current.isPinching) return;
 			if (!e.isPrimary) return;
 				// Post-pinch cooldown: ignore touch shortly after pinch to prevent ghost strokes
 				if (e.pointerType === 'touch' && (Date.now() - pinchEndTimestampRef.current) < 150) return;
-				// The palm under a Pencil that is choosing or moving a layer
-				if (e.pointerType === 'touch' && layerTapRef.current.press?.pointerType === 'pen') return;
 		}
 
 		// Track the active pointer so an orphaned capture (app sent to background mid-gesture)

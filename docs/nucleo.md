@@ -214,7 +214,7 @@ Medido y sin ganancia, o con un precio que no toca pagar aquí:
 Nada de esto llega al iPad hasta que se publique una versión.
 
 1. **Trazo con el Pencil**, rápido y lento, en Uniforme, Fluido y Tinta: sigue la punta, la presión responde y al levantarlo no salta.
-2. **La palma apoyada** mientras dibujas, y **dos dedos en mitad de un trazo**: el trazo se cancela y la vista se mueve, sin dejar restos.
+2. **La palma apoyada** mientras dibujas, y **dos dedos en mitad de un trazo de dedo**: el trazo se cancela y la vista se mueve, sin dejar restos (con el lápiz, desde la v3.58.1 manda el lápiz).
 3. **Pellizco y mover la vista** en un dibujo cargado: más suelto que antes, y al dibujar justo después el trazo cae donde tocas.
 4. **Borrar toda la tinta de una capa** y volver a dibujar en ella: «Dentro» y «Detrás» se apagan y se encienden cuando toca.
 5. **Mover** una capa: tiradores, girar, estirar, los tres botones, y soltar fuera del lienzo.

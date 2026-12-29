@@ -8,6 +8,7 @@ import type { Action } from '../../src/types/strataActions';
 import type { AppState } from '../../src/types/strataTypes';
 import { add, drag, key, moveSetup, p, ref, square, tick, touch, withHandles, type HandlerScenario, type PointerOpts, type Step } from './gestures';
 import { layerTapScenarios } from './layerTapScenarios';
+import { palmScenarios } from './palmScenarios';
 
 export type { HandlerScenario, Step };
 
@@ -378,6 +379,7 @@ export const HANDLER_SCENARIOS: readonly HandlerScenario[] = [
 	// v3.26.116, where that tap was a finger micro-stroke, discarded.
 	...quickShapeTapScenarios(),
 	...layerTapScenarios,
+	...palmScenarios,
 	{ name: 'flat/pen/pan/palm-lands/pan-not-reseeded', state: cinema('flat', { drawingPan: { x: 12, y: -7 } }), steps: [
 		p('down', 0, 0, { type: 'pen', id: 2 }), p('move', 30, -20, { type: 'pen', id: 2 }),
 		touch('start', [200, 200]), p('down', 200, 200, { type: 'touch', id: 7 }),

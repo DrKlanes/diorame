@@ -8,7 +8,6 @@ import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader, ExportGroupRow, ExportSeparator } from './exportMenuParts';
 import { DrawCaptureSection, readPngBackground, savePngBackground, type DrawFraming, type DrawOutput } from './DrawCaptureSection';
-import { FlatCaptureSection } from './FlatCaptureSection';
 import { lazyPanel } from '../lazyPanel';
 import { exportPieces } from '../canvas/exportLazy';
 import { withPiece } from '../../../utils/lazyPiece';
@@ -17,6 +16,7 @@ import { fitsInstagram, socialImage } from '../../../utils/socialExport';
 import { ExportHelper } from './exportConfigParts';
 
 const TimelapseSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.TimelapseSection));
+const FlatCaptureSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.FlatCaptureSection));
 const CinemaVideoSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.CinemaVideoSection));
 
 export interface ExportPillProps {
