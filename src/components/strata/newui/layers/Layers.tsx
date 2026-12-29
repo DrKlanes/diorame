@@ -15,7 +15,6 @@ import { canAddImage } from '../../../../state/images';
 import { KEY_STEP } from '../../../../utils/espacioGeometry';
 import { positionList, positionRange } from '../../../../utils/layerDepth';
 import { flashLayer } from '../../../../utils/layerFlash';
-import { LayerGlow } from '../../layers/LayerGlow';
 import { LayersDiscoveryTooltip } from '../../layers/LayersDiscoveryTooltip';
 import { useStrata } from '../../StrataContext';
 import { Icon } from '../glyphs';
@@ -29,6 +28,7 @@ import { makeLayers } from './makeLayers';
 import { settleLayers } from './settle';
 import { useLayerKeys } from './useLayerKeys';
 import { useLayerTab } from './useLayerTab';
+import { useStripLight } from './useStripLight';
 
 const SMALL = { width: 180, frame: framed, carry: carryPictures }, LARGE = { width: 640, carry: carryPictures };
 /** What is always at hand under the sheets, after a new layer and a picture. The rest, in the options of each layer. */
@@ -60,7 +60,7 @@ export function Layers({ dark }: { dark: boolean }) {
 	const rootRef = useRef<HTMLDivElement>(null), slabRef = useRef<HTMLDivElement>(null), fileRef = useRef<HTMLInputElement>(null), largeRef = useRef<LayerThumbs | null>(null);
 	const [layers] = useState(() => makeLayers(() => rootRef.current));
 	const wide = useEspacioOpen(), small = useLayerThumbs(SMALL), keys = useLayerKeys(), importPictures = useImageImport();
-	const hint = useLayersDiscoveryTooltip();
+	const hint = useLayersDiscoveryTooltip(), light = useStripLight();
 	const { totalLayers, currentLayerIndex, hiddenLayers, locked3DLayers, layerPositions } = state;
 	const indexes = Array.from({ length: totalLayers }, (_, i) => i);
 	const whole = state.moveAllLayers && state.tool === 'move';
@@ -177,7 +177,7 @@ export function Layers({ dark }: { dark: boolean }) {
 						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || undefined}>
 						<Picture source={small.thumbs[i]} />
 						{locked3DLayers.includes(i) && <b />}
-						<LayerGlow layer={i} radius={9} width={3} />
+						{light?.layer === i && <span key={light.id} aria-hidden className="di-layer-flash nu-lit" />}
 					</button>
 				))}
 				<LayerTab name={nameOf(currentLayerIndex)} keys={keys} isOpen={tab.isOpen} />

@@ -114,7 +114,6 @@
 .nu .nu-modes .nu-choice { padding: 0 12px; transition: color .14s, transform .14s var(--nu-quick); }
 .nu .nu-modes .nu-choice[aria-pressed=true] { background: none; }
 .nu-modes .nu-choice::before { content: ''; position: absolute; inset: -5px 0; }
-.nu-modes .nu-choice::after { content: ''; position: absolute; z-index: -1; inset: 8px 6px; background: var(--nu-body); }
 .nu-modes .nu-choice:disabled { opacity: .34; }
 /* Seen of 34, taken from 44 around. */
 .nu-show { right: 5px; bottom: calc(env(safe-area-inset-bottom, 0px) + 15px); }
@@ -124,9 +123,8 @@
 .nu-look { left: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); width: 42px; height: 156px; }
 /* The panel of the format clears the head of the first tool there. */
 @media (max-width: 900px) { .nu-look { bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); } }
-.nu-keys-row, .nu-dial-keys > div, .nu-slab { background-image: var(--nu-grain); background-size: 180px 180px; }
-/* The grain stays off what is drawn (grain.ts). */
-:is(.nu-piece, .nu-dial, .nu-layers) .nu-key::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: var(--nu-body); }
+/* What is seen of a button on its own. */
+:is(.nu-show, .nu-every) .nu-key::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: var(--nu-body); }
 .nu-keys-row, .nu-dial-keys > div, .nu-layers { isolation: isolate; }
 .nu-plate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); transition: width .26s var(--nu-heavy), height .26s var(--nu-heavy); }
 .nu-file[data-open] > .nu-plate { width: var(--nu-w); height: calc(var(--nu-h) + 40px); }
@@ -156,7 +154,7 @@
 .nu-paper hr { height: 1px; margin: 7px 17px; border: 0; background: var(--nu-soft); opacity: .5; }
 .nu-name { padding: 0 9px 6px; }
 .nu-name input { display: block; box-sizing: border-box; width: 100%; height: 34px; padding: 0 8px; border: 0; border-radius: 9px; outline: 0; background: none; color: inherit; font: inherit; font-size: 16px; text-overflow: ellipsis; -webkit-user-select: text; user-select: text; }
-.nu-name input:focus { background: var(--nu-paper); box-shadow: 0 0 0 1.5px var(--nu-ink); }
+.nu-name input:focus { box-shadow: 0 0 0 1.5px var(--nu-ink); }
 .nu-name small { display: block; height: 14px; padding: 0 8px; font-size: 12px; font-weight: 500; opacity: .55; }
 .nu-words { display: flex; align-items: center; gap: 1px; height: 38px; }
 .nu .nu-choice { width: auto; min-width: 34px; height: 34px; padding: 0 10px; justify-content: center; border-radius: 17px; font-size: 13px; }
@@ -198,7 +196,7 @@
 .nu-row { display: flex; align-items: center; gap: 2px; padding: 6px 8px; touch-action: none; }
 .nu-text .nu-key { position: relative; flex: none; }
 .nu-row > u { flex: 1; }
-.nu-text textarea { display: block; box-sizing: border-box; width: 100%; padding: 8px 16px; border: 0; outline: 0; resize: none; background: var(--nu-paper); color: inherit; font-size: 17px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+.nu-text textarea { display: block; box-sizing: border-box; width: 100%; padding: 8px 16px; border: 0; outline: 0; resize: none; background: none; box-shadow: inset 0 .75px var(--nu-soft), inset 0 -.75px var(--nu-soft); color: inherit; font-size: 17px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
 .nu-text textarea::placeholder { color: var(--nu-soft); }
 .nu-size { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; cursor: pointer; }
 .nu-size > div { position: relative; height: 100%; background: radial-gradient(circle, var(--nu-ink) 1px, transparent 1.5px) -5.5px 50% / 11px 4px repeat-x; }

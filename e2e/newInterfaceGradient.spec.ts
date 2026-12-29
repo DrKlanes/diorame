@@ -25,7 +25,7 @@ async function begin(app: App, page: Page) {
 const finish = (page: Page, name: string) => page.locator(`[data-station=${name}]`).evaluate(g => (g as unknown as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
 
 /** Round and round from (300, 300), and what was seen just before letting go. */
-async function loop(app: App, page: Page, samples: number, hold: number) {
+async function draw(app: App, page: Page, samples: number, hold: number) {
 	await page.mouse.move(300, 300);
 	await page.mouse.down();
 	for (let i = 1; i <= samples; i++) await page.mouse.move(300 + (70 + i / 12) * Math.sin(i / 6), 300 + (70 + i / 9) * (1 - Math.cos(i / 6)));
@@ -34,6 +34,12 @@ async function loop(app: App, page: Page, samples: number, hold: number) {
 	await page.mouse.up();
 	await still(page);
 	return live;
+}
+/** Held into a shape or, without that, in time. */
+async function loop(app: App, page: Page, samples: number, hold: number) {
+	if (hold > 500) return draw(app, page, samples, hold);
+	const before = await picture(app);
+	return app.inTime(() => draw(app, page, samples, hold), async () => await apart(page, before, await picture(app)) < 40);
 }
 
 for (const tool of ['Pincel', 'Blob']) for (const look of ['gradient', 'fade']) for (const symmetry of [false, true]) test(`${tool}, ${look}${symmetry ? ', with symmetry' : ''}: short, held into a shape and long, it is painted as it stays`, async ({ app, page }) => {

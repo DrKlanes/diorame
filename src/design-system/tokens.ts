@@ -89,6 +89,9 @@ export const T = inNew({
 // ──────────────────────────────────────────────────────────────────
 // Backdrop blur values (separate from color tokens)
 // ──────────────────────────────────────────────────────────────────
+/** Behind a choice inside a box: in the new interface, the box itself, that nothing covers. */
+export const SEGMENT_BACK = (dark: boolean) => (NEW_INTERFACE ? 'none' : dk(dark, T.white, T.panelDarkOpaque));
+
 export const BLUR = inNew({
 	default: 'blur(12px)',
 	viewer:  'blur(8px)',   // the diorama viewer's glass: over a picture that moves

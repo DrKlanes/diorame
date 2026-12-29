@@ -136,12 +136,16 @@ export function setActivePalette(state: AppState, action: Extract<Action, { type
 	};
 }
 
-/** Everything of one colour in the active layer, in another. Its gradient or its fade are the layer's, and stay as they are. One undo step. */
+/** Everything of one colour in the active layer, in another. Its gradient or its fade are the layer's, and stay as they are. One undo
+ *  step. `everywhere`: in all the layers one sees, and it is one step with the change it goes on from, the last one. */
 export function changeInk(state: AppState, action: Extract<Action, { type: 'CHANGE_INK' }>): AppState {
-	const shapes = withInk(state.shapes, state.currentLayerIndex, action.payload.from, action.payload.to);
+	const { from, to, everywhere } = action.payload;
+	const layers = everywhere ? Array.from({ length: state.totalLayers }, (_, i) => i).filter(i => !state.hiddenLayers.includes(i)) : [state.currentLayerIndex];
+	const shapes = layers.reduce((all, layer) => withInk(all, layer, from, to), state.shapes);
 	if (shapes === state.shapes) return state;
 	playSound('click');
-	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot({ ...state, shapes }));
+	const isLast = state.historyIndex > 0 && state.history[state.historyIndex].shapes === state.shapes;
+	const { history, index } = pushHistory(state.history, state.historyIndex - (everywhere && isLast ? 1 : 0), createSnapshot({ ...state, shapes }));
 	return { ...state, shapes, history, historyIndex: index, isDirty: true };
 }
 

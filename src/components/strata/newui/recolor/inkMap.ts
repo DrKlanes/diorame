@@ -22,9 +22,9 @@ const isPicture = (s: Shape) => s.type === 'image';
 
 export type InkMap = ReturnType<typeof makeInkMap>;
 
-/** The active layer as it is now on the screen. One px per CSS px, as the light of a layer (viewport/LayerFlash.tsx). */
-export function makeInkMap(state: AppState, rect: DOMRect) {
-	const layer = state.currentLayerIndex, zoom = state.drawingZoom, w = Math.round(rect.width), h = Math.round(rect.height);
+/** A layer, the active one, as it is now on the screen. One px per CSS px, as the light of a layer (viewport/LayerFlash.tsx). */
+export function makeInkMap(state: AppState, rect: DOMRect, layer = state.currentLayerIndex) {
+	const zoom = state.drawingZoom, scale = zoom * scenePlaneScale(state, layer * -BASE_DEPTH_STEP), w = Math.round(rect.width), h = Math.round(rect.height);
 	const shapes = state.hiddenLayers.includes(layer) ? [] : layerShapes(state, layer), hasPicture = shapes.some(isPicture);
 	const inks = [...new Set(shapes.map(inkOf))].filter(ink => ink !== null), index = new Map(inks.map((ink, i) => [ink, i]));
 	const isGraded = state.layerRenderModes[layer] === 'grad', fades = isGraded && state.layerGradParams[layer]?.gradType === 'fade';
@@ -32,7 +32,7 @@ export function makeInkMap(state: AppState, rect: DOMRect) {
 	const canvas = document.createElement('canvas'), g = canvas.getContext('2d', { willReadFrequently: true });
 	/** Setting its size also clears it, and whatever a painter left set. */
 	const clean = () => { canvas.width = w; canvas.height = h; };
-	const paint = (of: Shape[], look: InkLook, k = zoom) => {
+	const paint = (of: Shape[], look: InkLook, k = scale) => {
 		clean();
 		paintLayerInk(g!, of, look, -(w / 2 + state.drawingPan.x) / k, -(h / 2 + state.drawingPan.y) / k, k);
 	};
@@ -46,11 +46,16 @@ export function makeInkMap(state: AppState, rect: DOMRect) {
 	};
 
 	const works = !!g && inks.length > 0 && w > 0 && h > 0;
-	const one = works ? tinted(0) : null;
-	// A pixel of a picture may happen to be like a tint, but not like two.
-	const two = works && hasPicture ? tinted(1) : one;
-	let seen: Uint8ClampedArray | null = null;
-	if (works && fades) { paint(shapes, state); seen = read().data; }
+	/** Read once, when somebody first points at it. */
+	let looked: { one: ReturnType<typeof tinted>; two: ReturnType<typeof tinted>; seen: Uint8ClampedArray | null } | null = null;
+	const look = () => {
+		if (looked) return looked;
+		const one = tinted(0);
+		// A pixel of a picture may happen to be like a tint, but not like two.
+		const two = hasPicture ? tinted(1) : one;
+		if (fades) paint(shapes, state);
+		return (looked = { one, two, seen: fades ? read().data : null });
+	};
 
 	/** What the layers on top have. Asked for once there is something to compare. In animation there is one frame on screen. */
 	let covered: Uint8ClampedArray | null = null;
@@ -77,7 +82,8 @@ export function makeInkMap(state: AppState, rect: DOMRect) {
 		 *  one may point and still mean it. */
 		inkAt(clientX: number, clientY: number, reach: number): string | null {
 			const cx = Math.floor(clientX - rect.left), cy = Math.floor(clientY - rect.top);
-			if (!one || !two || cx < 0 || cy < 0 || cx >= w || cy >= h) return null;
+			if (!works || cx < 0 || cy < 0 || cx >= w || cy >= h) return null;
+			const { one, two, seen } = look();
 			let found = -1, nearest = Infinity;
 			const r = Math.ceil(reach);
 			for (let y = Math.max(0, cy - r); y <= Math.min(h - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(w - 1, cx + r); x++) {
@@ -128,6 +134,6 @@ export function makeInkMap(state: AppState, rect: DOMRect) {
 		},
 
 		/** Given back at once: iPadOS counts canvases until it collects them. */
-		release: () => { canvas.width = canvas.height = 0; covered = null; },
+		release: () => { canvas.width = canvas.height = 0; covered = looked = null; },
 	};
 }

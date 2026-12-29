@@ -1,11 +1,12 @@
-// The format, as a button of the view column and the sheet that unfolds beside it. Its handles are today's
-// (viewport/FormatFrameEditor.tsx). Of DRAW (ViewBar.tsx) and of CINEMA (cinema/CinemaViewBar.tsx).
+// The format, as a button of the view column and the sheet that unfolds beside it. Its handles are
+// viewport/FormatFrameEditor.tsx, with the look of FormatHandles.tsx. Of DRAW (ViewBar.tsx) and of CINEMA (cinema/CinemaViewBar.tsx).
 import { useEffect, useState, type RefObject } from 'react';
 import { useFormatChoices, type FormatChoice } from '../../../../hooks/useFormatChoices';
 import { useTranslation } from '../../../../i18n';
 import type { FormatOrientation } from '../../../../types/strataTypes';
 import { FormatFrameEditor } from '../../viewport/FormatFrameEditor';
 import { Icon } from '../glyphs';
+import { FORMAT_SKIN } from './FormatHandles';
 import { useSheet, type Key } from './usePiece';
 
 const TYPES = ['free', 'A', '16:9', '4:3', '4:5', '1:1'] as const;
@@ -42,6 +43,6 @@ export function useFormatSheet(root: RefObject<HTMLDivElement>, dark: boolean) {
 				{format && ['fit', 'handles'].map(id => <button key={id} type="button" className="nu-item" data-key={id}><span>{keys[id].tip.text}</span></button>)}
 			</div>
 		),
-		editor: editing && format && <FormatFrameEditor dark={dark} anchorRef={root} onDone={() => setEditing(false)} />,
+		editor: editing && format && <FormatFrameEditor dark={dark} anchorRef={root} onDone={() => setEditing(false)} skin={FORMAT_SKIN} />,
 	};
 }

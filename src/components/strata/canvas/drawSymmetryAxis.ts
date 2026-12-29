@@ -1,4 +1,5 @@
 import type { SymmetryAxis } from '../../../utils/symmetryAxis';
+import { drawnLook } from './drawnLook';
 
 /**
  * Draws the symmetry axis guide as a dashed line, from edge to edge of the canvas.
@@ -20,6 +21,13 @@ export const drawSymmetryAxis = (
 	zoom: number,
 	pan: { x: number; y: number },
 ): void => {
+	const look = drawnLook();
+	if (look) {
+		const nx = Math.cos(angle), ny = Math.sin(angle), d = offset * zoom, far = w + h + Math.abs(pan.x) + Math.abs(pan.y);
+		const x = w / 2 + pan.x + d * nx, y = h / 2 + pan.y + d * ny;
+		look.line(ctx, { x: x + far * ny, y: y - far * nx }, { x: x - far * ny, y: y + far * nx }, { x, y });
+		return;
+	}
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.strokeStyle = 'rgba(59, 130, 246, 0.3)';
 	ctx.lineWidth = 1;

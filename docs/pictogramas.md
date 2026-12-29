@@ -47,4 +47,13 @@ Panel, ventana, galería, avisos y espera son la misma losa: relleno 16, radio 1
 - **Botones con palabras:** cápsula de 34 con 44 para tocar. El principal, de tinta, uno por caja; los demás, con línea interior de 1 px `--nu-soft`. La opción elegida entre varias, cápsula de tinta.
 - **Filas** de 38, sin flecha ni raya; una raya suave solo entre dos grupos.
 - **Avisos:** la losa de 42, que crece con la segunda línea o con un botón. A la izquierda, a 22: `done` si salió bien, `alert` si advierte, `alert` en papel sobre un disco de tinta de 26 si falló, `waiting` girando si espera, `info` si informa. `close` dentro, a la derecha, con 44 para tocar.
-- **Grano de tinta:** se pierde hacia dentro y deja 6 px de aire a textos y pictogramas. Una imagen por caja, hecha cuando está quieta: nada de esto corre al dibujar. Las barras comparten una que se repite. Una caja nueva lo lleva con `data-box`; una barra, con `data-bar`.
+- **Grano de tinta:** nace en la esquina inferior derecha, la misma en todas las cajas y barras, y se pierde en diagonal hacia dentro (`newui/grain.ts`). Es una sola capa al fondo, continua: todo lo demás va encima, sin fondos del color de la caja en textos, filas ni cabeceras. Solo lo tapan los rellenos de verdad: el botón principal, la opción elegida y las imágenes. Con scroll, se queda quieto. Una imagen por tamaño, hecha cuando la caja está quieta: nada de esto corre al dibujar. Una caja nueva lo lleva con `data-box`; una barra, con `data-bar`.
+
+## Lo que va sobre el dibujo
+
+Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles (`newui/drawn.ts`). Cambia el aspecto, no el comportamiento.
+
+- **Una capa:** línea de tinta de 1,5 sobre 3,6 de papel al 55 %. **Todas las capas:** la misma caja en puntos, 3,4 de tinta, uno cada 11, sobre 6,4 de papel al 90 %, y una cápsula de tinta en la esquina con «Todas las capas» y cuántas son.
+- **Tiradores:** puntos de tinta con 2,2 de papel alrededor. Esquinas 5,5; giro 5; lados 3,5; hasta el giro, dos puntitos de 1,1.
+- **Formato:** los mismos tiradores y la misma línea; fuera del marco, velo del color del papel. Centro: un punto con cuatro alrededor.
+- **Simetría y guía:** la misma línea; el centro, un punto.

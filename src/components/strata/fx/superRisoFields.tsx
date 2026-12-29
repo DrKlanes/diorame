@@ -1,5 +1,5 @@
 import React, { ReactNode } from 'react';
-import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
+import { T, TYPE, RADIUS, SEGMENT_BACK, dk } from '../../../design-system/tokens';
 
 // Shared by SuperRisoBlock (Riso) and XeroxControls (Fotocopia).
 type FieldProps = { label: string; value?: string; dark: boolean; muted: boolean; children: ReactNode };
@@ -25,7 +25,7 @@ export function Field({ label, value, dark, muted, children }: FieldProps) {
 }
 
 export const segmentWrap = (dark: boolean): React.CSSProperties =>
-	({ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: dk(dark, T.white, T.panelDarkOpaque) });
+	({ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: SEGMENT_BACK(dark) });
 
 export const pct = (v: number) => `${Math.round(v * 100)}`;
 

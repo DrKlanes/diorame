@@ -8,12 +8,15 @@ type Box = { left: number; right: number; top: number; bottom: number };
 const HOVER_MS = 420, MARGIN = 8;
 let label: HTMLElement | null = null;
 let waiting = 0, hiding = 0;
+/** Until when what it says is a notice, and not a name (performance.now()): it is read whole, whatever the pointer does over the button. */
+let notice = 0;
 
 export function setTipElement(el: HTMLElement | null) { label = el; if (!el) { clearTimeout(waiting); clearTimeout(hiding); } }
 
 export function hideTip() {
 	clearTimeout(waiting);
 	clearTimeout(hiding);
+	notice = 0;
 	label?.classList.remove('nu-on');
 }
 
@@ -33,6 +36,7 @@ function put({ el, w, h }: { el: HTMLElement; w: number; h: number }, x: number,
 	el.classList.add('nu-on');
 	clearTimeout(waiting);
 	clearTimeout(hiding);
+	notice = ms && performance.now() + ms;
 	if (ms) hiding = window.setTimeout(hideTip, ms);
 }
 
@@ -42,12 +46,12 @@ export function tipAbove(box: Box, tip: Tip, ms = 900) {
 	if (size) put(size, (box.left + box.right - size.w) / 2, box.top - size.h - 9, ms);
 }
 
-export type Side = 'below' | 'right' | 'left';
+export type Side = 'above' | 'below' | 'right' | 'left';
 /** Beside a box, where it does not cover what the hand is going for next: a row at the top, a column at the left, one at the right. `ms`, as above. */
 export function tipBeside(side: Side, box: Box, tip: Tip, ms = 0) {
 	const size = write(tip);
 	if (!size) return;
-	if (side === 'below') put(size, (box.left + box.right - size.w) / 2, box.bottom + 11, ms);
+	if (side === 'above' || side === 'below') put(size, (box.left + box.right - size.w) / 2, side === 'above' ? box.top - 11 - size.h : box.bottom + 11, ms);
 	else put(size, side === 'right' ? box.right + 11 : box.left - 11 - size.w, (box.top + box.bottom - size.h) / 2, ms);
 }
 
@@ -63,12 +67,13 @@ export function tipAround(cornerX: number, cornerY: number, r: number, angle: nu
 export function nameOnHover(el: HTMLElement | SVGElement, show: (target: Element) => void): () => void {
 	const over = (event: Event) => {
 		const e = event as PointerEvent;
-		if (e.pointerType === 'touch' || e.buttons) return;
+		if (e.pointerType === 'touch' || e.buttons || performance.now() < notice) return;
 		clearTimeout(waiting);
 		label?.classList.remove('nu-on');
 		waiting = window.setTimeout(show, HOVER_MS, e.target);
 	};
+	const leave = () => { clearTimeout(waiting); if (performance.now() >= notice) hideTip(); };
 	el.addEventListener('pointerover', over);
-	el.addEventListener('pointerleave', hideTip);
-	return () => { el.removeEventListener('pointerover', over); el.removeEventListener('pointerleave', hideTip); };
+	el.addEventListener('pointerleave', leave);
+	return () => { el.removeEventListener('pointerover', over); el.removeEventListener('pointerleave', leave); };
 }

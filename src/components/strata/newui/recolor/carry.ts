@@ -3,6 +3,7 @@
 import type { AppState } from '../../../../types/strataTypes';
 import { mix, place, pull, spring } from '../springs';
 import { makeInkMap, type InkMap } from './inkMap';
+import { isInkElsewhere } from './offer';
 
 export type Hand = 'mouse' | 'pen' | 'touch';
 /** How far from the ink each hand may point and still mean it, and how far over the point its drop hangs (px): a finger hides what is under it. */
@@ -10,10 +11,13 @@ const REACH = { mouse: 3, pen: 5, touch: 10 }, HANG = { mouse: 5, pen: 9, touch:
 /** A finger has to have seen what it is about to change for this long (ms): a palm that slips across does not. */
 const SEEN_MS = 150;
 
+export const paperRect = () => document.querySelector('[data-drawing-canvas]')?.getBoundingClientRect();
+/** What letting go found. `from`: the colour to be changed, or null when there it does nothing. `isElsewhere`: that ink is of another layer. */
+export type Dropped = { from: string | null; isElsewhere: boolean; x: number; y: number };
 type Parts = { root: HTMLElement; drop: SVGSVGElement; light: HTMLCanvasElement };
 
 export function makeCarry(parts: () => Parts | null) {
-	let on = false, color = '', hand: Hand = 'mouse', x = 0, y = 0, target: string | null = null, since = 0, map: InkMap | null = null;
+	let on = false, isOnPaper = false, color = '', hand: Hand = 'mouse', x = 0, y = 0, target: string | null = null, since = 0, map: InkMap | null = null;
 	const paint = () => {
 		const p = parts();
 		if (!p) return;
@@ -27,9 +31,9 @@ export function makeCarry(parts: () => Parts | null) {
 	const inkUnder = (state: AppState) => {
 		if (!map?.isOf(state)) {
 			forget();
-			const paper = document.querySelector('[data-drawing-canvas]');
+			const paper = paperRect();
 			if (!paper) return null;
-			map = makeInkMap(state, paper.getBoundingClientRect());
+			map = makeInkMap(state, paper);
 		}
 		return map.inkAt(x, y, REACH[hand]);
 	};
@@ -70,15 +74,15 @@ export function makeCarry(parts: () => Parts | null) {
 		},
 		/** `isOver`: whether it is over the drawing, and not over a piece of the interface. */
 		move: (toX: number, toY: number, isOver: boolean, state: AppState) => {
-			x = toX; y = toY;
+			x = toX; y = toY; isOnPaper = isOver;
 			paint();
 			aim(isOver ? inkUnder(state) : null);
 		},
-		/** The colour to be changed, or null when letting go there does nothing. */
-		drop: (): string | null => {
-			const to = target && (hand !== 'touch' || performance.now() - since >= SEEN_MS) ? target : null;
+		drop: (state: AppState): Dropped => {
+			const from = target && (hand !== 'touch' || performance.now() - since >= SEEN_MS) ? target : null, paper = paperRect();
+			const isElsewhere = !target && isOnPaper && !!paper && isInkElsewhere(state, paper, x, y, REACH[hand]);
 			leave();
-			return to;
+			return { from, isElsewhere, x, y };
 		},
 		leave,
 	};

@@ -5,7 +5,7 @@ import type { AppState } from '../../../types/strataTypes';
 import type { TransformRefState } from '../canvas/renderContext';
 import { centerAction, flipAction } from '../canvas/sceneBox';
 
-type Props = {
+export type GizmoButtonsProps = {
 	overlayRef: RefObject<HTMLDivElement>;
 	stateRef: MutableRefObject<AppState>;
 	transformRef: MutableRefObject<TransformRefState>;
@@ -16,7 +16,7 @@ type Props = {
 const hold = (e: SyntheticEvent) => { e.stopPropagation(); e.preventDefault(); };
 
 /** The three buttons under the Move box: flip both ways and centre. The render loop places and shows them (canvas/drawGizmo.ts). */
-export const GizmoButtons = memo(({ overlayRef, stateRef, transformRef, dispatch, allLayers }: Props) => {
+export const GizmoButtons = memo(({ overlayRef, stateRef, transformRef, dispatch, allLayers }: GizmoButtonsProps) => {
 	const { t } = useTranslation();
 	const button = (title: string, action: () => Action | null, icon: ReactNode) => (
 		<button

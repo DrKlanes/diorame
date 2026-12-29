@@ -51,3 +51,32 @@ describe('changing the ink of a layer', () => {
 		for (const action of [change('#123456', LIME), change(RED, RED), change(RED, RED.toUpperCase())]) expect(run(before, action)).toBe(before);
 	});
 });
+
+describe('and in every layer', () => {
+	/** `drawing`, with a layer 2 in the same ink that is hidden, dropped on in layer 0. */
+	const dropped = () => {
+		const before = run(drawing(), { type: 'ADD_LAYER' }, { type: 'ADD_LAYER' }, { type: 'ADD_SHAPES', payload: [
+			stroke('other', 'ink', straight(0), 20, 1, { color: RED }), stroke('hidden', 'ink', straight(0), 20, 2, { color: RED }),
+		] },
+			{ type: 'TOGGLE_LAYER_VISIBILITY', payload: 2 }, { type: 'SET_CURRENT_LAYER', payload: 0 });
+		return { before, after: run(before, change(RED, LIME)) };
+	};
+	const everywhere = { type: 'CHANGE_INK', payload: { from: RED, to: LIME, everywhere: true } } as const;
+
+	it('changes it in the other layers one sees: not in a hidden one, nor a picture, nor the eraser', () => {
+		const { before, after } = dropped(), all = run(after, everywhere);
+		expect(before.hiddenLayers).toEqual([2]);
+		expect(changed(after, all)).toEqual(['other']);
+		expect(changed(before, all)).toEqual(['red', 'red-too', 'text', 'other']);
+		expect(all.layerGradParams).toEqual(before.layerGradParams);
+		expect(all.layerRenderModes).toEqual(before.layerRenderModes);
+	});
+
+	it('is one undo step with the drop, there and back', () => {
+		const { before, after } = dropped(), all = run(after, everywhere);
+		expect(all.historyIndex).toBe(after.historyIndex);
+		const back = run(all, { type: 'UNDO' });
+		expect(back.shapes).toEqual(before.shapes);
+		expect(run(back, { type: 'REDO' }).shapes).toEqual(all.shapes);
+	});
+});

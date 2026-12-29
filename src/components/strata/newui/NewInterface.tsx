@@ -3,6 +3,7 @@
 import '@fontsource-variable/parkinsans';
 import './newui.css';
 import './boxes.css';
+import './drawn.css';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
@@ -13,11 +14,14 @@ import { ModeBar } from './bar/ModeBar';
 import { ShowKey } from './bar/ShowKey';
 import { ViewBar } from './bar/ViewBar';
 import { CinemaInterface } from './cinema/CinemaInterface';
+import { setDrawnLook } from '../canvas/drawnLook';
 import { ContactHud } from './ContactHud';
+import { DRAWN } from './drawn';
 import { growGrain } from './grain';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
+import { MoveKeys } from './MoveKeys';
 import { Palette } from './Palette';
 import { hangNotices, NOTICES } from './notices';
 import { hangPictures } from './pictures';
@@ -69,5 +73,6 @@ export async function ready() {
 	hangPictures();
 	hangNotices();
 	growGrain();
-	return { drawing: NewInterface, cinematic: CinemaInterface, modes: ModeBar, show: ShowKey, notices: NOTICES };
+	setDrawnLook(DRAWN);
+	return { drawing: NewInterface, cinematic: CinemaInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys };
 }

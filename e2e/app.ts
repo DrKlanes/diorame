@@ -48,6 +48,32 @@ export class App {
 		await this.page.mouse.up();
 	}
 
+	/**
+	 * A stroke by hand, that is not held anywhere. A slow machine may stop in it for longer than the app waits before it turns it into a
+	 * shape (QUICKSHAPE_PAUSE_MS, 500): then it is undone, until `isAsBefore`, and made again.
+	 */
+	async inTime<T>(stroke: () => Promise<T>, isAsBefore: () => Promise<boolean>): Promise<T> {
+		await this.page.evaluate(() => {
+			const w = window as unknown as { longestPause?: number };
+			if (w.longestPause === undefined) {
+				let last = 0;
+				const hear = (e: PointerEvent) => { const now = performance.now(); if (e.type === 'pointerdown') w.longestPause = 0; else if (e.buttons || e.type === 'pointerup') w.longestPause = Math.max(w.longestPause!, now - last); last = now; };
+				for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const) window.addEventListener(type, hear, { capture: true, passive: true });
+			}
+			w.longestPause = 0;
+		});
+		for (let tries = 1; ; tries++) {
+			const made = await stroke();
+			if (tries === 6 || await this.page.evaluate(() => (window as unknown as { longestPause: number }).longestPause) < 450) return made;
+			// The hand and the shape are two steps.
+			for (let i = 0; i < 2; i++) {
+				await this.page.keyboard.press('Control+z');
+				await this.page.waitForTimeout(500);
+				if (await isAsBefore()) break;
+			}
+		}
+	}
+
 	/** «Guardar» where the browser downloads a copy: the first time it asks for the name. */
 	async save(name?: string): Promise<Dior> {
 		const download = this.page.waitForEvent('download');

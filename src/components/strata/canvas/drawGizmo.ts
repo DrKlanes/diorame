@@ -1,5 +1,6 @@
 import { DRAW_FOCAL_LENGTH } from '../../../constants/renderConstants';
 import { TYPE } from '../../../design-system/tokens';
+import { drawnLook } from './drawnLook';
 
 type Point2D = { x: number; y: number };
 
@@ -36,6 +37,13 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 
 /** Height (px) the TopBar and the bottom bar take from the canvas, each with its margin. */
 const UI_BAND = 72;
+
+/** Where the top middle of the buttons goes. While the box is being dragged, they are not there. */
+const placeButtons = (el: HTMLDivElement, { x, y }: Point2D, isDragged: boolean) => {
+	el.style.transform = `translate(${x}px, ${y}px) translate(-50%, 0)`;
+	el.style.opacity = isDragged ? '0' : '1';
+	el.style.pointerEvents = isDragged ? 'none' : 'auto';
+};
 
 /** The scene's label over the top left corner of its box, never outside the part of the canvas the bars leave free. */
 const drawSceneLabel = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, w: number, h: number) => {
@@ -206,6 +214,13 @@ export const drawGizmo = (
 		return handles;
 	}
 
+	const look = drawnLook(), under = { x: (pBL.x + pBR.x) / 2, y: (pBL.y + pBR.y) / 2 };
+	if (look) {
+		look.box(ctx, w, h, [pTL, pTR, pBR, pBL], [pMT, pMB, pML, pMR], pRot, tr.sceneLabel);
+		if (flipButtonsEl) placeButtons(flipButtonsEl, look.keysAt(under, w, h), tr.isActive);
+		return handles;
+	}
+
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.lineWidth = 2;
 	// «Todas las capas»: purple and labelled, so the whole scene is never moved believing it is one layer.
@@ -272,16 +287,13 @@ export const drawGizmo = (
 	if (tr.sceneLabel) drawSceneLabel(ctx, tr.sceneLabel, Math.min(pTL.x, pTR.x, pBR.x, pBL.x), Math.min(pTL.y, pTR.y, pBR.y, pBL.y), w, h);
 
 	if (flipButtonsEl) {
-		const bottomMid = { x: (pBL.x + pBR.x) / 2, y: (pBL.y + pBR.y) / 2 };
 		// A scene is often larger than the screen: its buttons stay at hand, over the bottom bar.
 		if (tr.sceneLabel) {
-			const y = clamp(bottomMid.y, UI_BAND, h - UI_BAND - 40);
-			bottomMid.x = y === bottomMid.y ? clamp(bottomMid.x, 64, w - 64) : w / 2; // centred, clear of the palette
-			bottomMid.y = y;
+			const y = clamp(under.y, UI_BAND, h - UI_BAND - 40);
+			under.x = y === under.y ? clamp(under.x, 64, w - 64) : w / 2; // centred, clear of the palette
+			under.y = y;
 		}
-		flipButtonsEl.style.transform = `translate(${bottomMid.x}px, ${bottomMid.y + 16}px) translate(-50%, 0)`;
-		flipButtonsEl.style.opacity = tr.isActive ? '0' : '1';
-		flipButtonsEl.style.pointerEvents = tr.isActive ? 'none' : 'auto';
+		placeButtons(flipButtonsEl, { x: under.x, y: under.y + 16 }, tr.isActive);
 	}
 
 	return handles;

@@ -1,7 +1,8 @@
 // The palette in the corner: the twenty-four colours always in sight and in their place, the loaded one in the core, and
 // around it, once open, the finish, «all the layers» and the other palette. It uses the actions of today's palette
 // (colorpalette/): finish, angle and intensity belong to the layer.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { COLOR_NAME_KEYS } from '../../../constants/palette';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
@@ -13,6 +14,8 @@ import { dialBox, isByDial } from './hand';
 import { FINGERTIP, listen, type Control } from './press';
 import { Carried } from './recolor/Carried';
 import { makeCarry } from './recolor/carry';
+import { EveryLayer } from './recolor/EveryLayer';
+import { layersWith, type Offer } from './recolor/offer';
 import { clamp, mix, place, pull, spring } from './springs';
 import { Swatches } from './Swatches';
 import { hideTip, nameOnHover, tipAbove, tipAround } from './tip';
@@ -73,7 +76,8 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 	const [palette] = useState(() => makePalette(() => svgRef.current, () => dialRef.current, onZone));
 	const carriedRef = useRef<HTMLDivElement>(null);
 	const [carry] = useState(() => makeCarry(() => { const root = carriedRef.current; return root && { root, light: root.querySelector('canvas')!, drop: root.querySelector('svg')! }; }));
-	const [pulling, setPulling] = useState(false);
+	const [pulling, setPulling] = useState(false), [offer, setOffer] = useState<Offer | null>(null);
+	const endOffer = useCallback(() => setOffer(null), []);
 	const gradientPull = useGradientPull(ink, setPulling);
 	const { activePaletteId, currentColorIndex } = state;
 	const places = PLACES[activePaletteId];
@@ -153,8 +157,11 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 				},
 				end: () => {
 					if (carry.isOn()) {
-						const from = carry.drop(), s = getState();
-						if (from) dispatch({ type: 'CHANGE_INK', payload: { from, to: s.palette[PLACES[s.activePaletteId][at]] } });
+						const s = getState(), { from, isElsewhere, x: px, y: py } = carry.drop(s), to = s.palette[PLACES[s.activePaletteId][at]];
+						if (isElsewhere) toast(t('toast.ink.elsewhere'), { id: 'ink-elsewhere', duration: 2500 });
+						if (!from) return;
+						dispatch({ type: 'CHANGE_INK', payload: { from, to } });
+						if (from !== to.toLowerCase() && layersWith(s, from).length) setOffer({ from, to, x: px, y: py, at: performance.now() });
 					} else if (last === at && hand !== 'touch') chooseAt(at);
 				},
 				cancel: () => carry.leave(),
@@ -217,6 +224,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 			</div>
 			<Dial ink={ink} locked={locked} open={() => openZone(palette.zone)} rootRef={dialRef} />
 			<Carried ref={carriedRef} />
+			{offer && <EveryLayer key={offer.at} offer={offer} onEnd={endOffer} />}
 		</>
 	);
 }

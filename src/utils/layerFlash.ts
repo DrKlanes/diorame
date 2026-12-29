@@ -10,7 +10,7 @@ export type LayerFlash = {
 };
 
 /** How long it lasts (ms). The same as `di-layer-flash` in styles/globals.css. */
-const LAYER_FLASH_MS = 700;
+export const LAYER_FLASH_MS = 700;
 
 let current: LayerFlash | null = null;
 let count = 0;

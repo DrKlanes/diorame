@@ -1,9 +1,7 @@
 /* The panels and windows that are still today's, as the boxes of the new interface (docs/pictogramas.md). Their colours, type and
    sizes come from design-system/tokens.ts; here, what is not a value. `!important`: theirs are inline styles. */
-[data-box] { background-image: var(--nu-grain-box) !important; background-size: 100% 100% !important; }
-[data-bar] { background-image: var(--nu-grain) !important; background-size: 180px 180px !important; }
-/* The grain stays off what is drawn: 6 px around. */
-[data-bar] button:not([aria-pressed=true]) { background-image: radial-gradient(circle, var(--nu-body) 16.5px, transparent 17px) !important; }
+/* The grain (grain.ts): the bottom of the box, still while what it has is scrolled. Over it, nothing in the colour of the box. */
+:is([data-box]:not([data-joined]), [data-bar], .nu-plate, .nu-slab, .nu-effects-cells, .nu-dial-keys > div) { background-image: var(--nu-grain, none) !important; background-position: 100% 100% !important; background-size: var(--nu-grain-size) !important; background-repeat: no-repeat !important; }
 [data-box] button, [data-box] [role=button], [data-box] [role=option], [data-bar] button { touch-action: manipulation; }
 
 /* The title, 42 px, and to close it, always in the same place */
@@ -25,7 +23,7 @@
    under the words. The pictogram and what closes it are always beside the first line. */
 [data-nu] [data-sonner-toast][data-styled=true] {
 	min-height: 42px; padding: 10px 44px 10px 14px; gap: 0 10px; flex-wrap: wrap; align-items: flex-start; border: 0; border-radius: 16px;
-	background: var(--nu-body) var(--nu-grain-box) 0 0 / 100% 100%; box-shadow: 0 0 0 .75px var(--nu-edge); color: var(--nu-ink);
+	background: var(--nu-body) var(--nu-grain, none) 100% 100% / var(--nu-grain-size, auto) no-repeat; box-shadow: 0 0 0 .75px var(--nu-edge); color: var(--nu-ink);
 	font: 500 14px/22px 'Parkinsans Variable', sans-serif; pointer-events: auto;
 }
 [data-nu] [data-sonner-toast][data-styled=true]:focus-visible { box-shadow: 0 0 0 2px var(--nu-ink); }
@@ -46,3 +44,7 @@
 .nu-waiting { display: block; width: 22px; height: 22px; animation: nu-turn 1.1s linear infinite; }
 @keyframes nu-turn { to { transform: rotate(1turn); } }
 [data-nu] .di-kofi-note { background: var(--nu-wash); }
+
+/* The menu of Exportar: it keeps its right side as it grows with what each one asks, and what does not fit on the screen is scrolled. */
+[data-nu] [role=listbox][data-box] { left: auto !important; right: 10px; box-sizing: border-box; width: max-content; max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+[data-nu] [role=listbox][data-box] > * { flex: none; }

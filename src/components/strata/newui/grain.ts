@@ -1,20 +1,28 @@
-// The grain of ink of the boxes (docs/pictogramas.md): dots that get lost inwards from the edge, and never under a word or a
-// pictogram. One picture for each box, made once it is still, and again only if its size, what it says or the theme change:
-// nothing of this runs while drawing. The bars, that are narrow, share one that repeats.
-const DOT = .3, DENSITY = .175, REACH = 74, FALL = 1.6, AIR = 6;
+// The grain of ink of the boxes (docs/pictogramas.md): dots that rise from the bottom right corner, the same one in every box and
+// bar, and get lost inwards. It is the bottom of the box, in one piece: everything else is over it. One picture for each size, made
+// once the box is still: nothing of this runs while drawing.
+const DOT = .42, DENSITY = .3, FALL = 1.9, REACH = .31, SIN = Math.sin(32 * Math.PI / 180), COS = Math.cos(32 * Math.PI / 180);
 const INK = { light: 'rgb(27 27 26 / .22)', dark: 'rgb(243 241 236 / .35)' };
-/** What a bar gets: the grain of a box this far from its edge (px), and the side of the picture that repeats. */
-const BAR_DEPTH = 25, TILE = 180;
 const STILL_MS = 180;
+/** How many pictures are kept after the last box that had them is gone. */
+const SPARE = 24;
 
-/** What has a grain of its own: what says so, and the notices, that are a library's. */
-const BOX = '[data-box], [data-sonner-toast]';
+/** What has it: the boxes and the bars that say so, the pieces of the new interface, and the notices, that are a library's. A sheet
+ *  that comes out of its bar is one piece with it, and the bar's plate has the grain of both. */
+const BOX = '[data-box]:not([data-joined]), [data-bar], [data-sonner-toast], .nu-plate, .nu-slab, .nu-dial-keys > div, .nu-effects-cells';
 
-type Rect = [left: number, top: number, right: number, bottom: number];
-type Seen = { sizes: ResizeObserver; inside: MutationObserver; timer: number; made: string; url: string };
+type Picture = { url: string; size: string; users: number };
+type Seen = { sizes: ResizeObserver; timer: number; key: string };
 
-const densityAt = (d: number) => (d >= REACH ? 0 : (1 - d / REACH) ** FALL);
 const theme = () => (document.documentElement.dataset.nu === 'dark' ? 'dark' : 'light');
+
+/** How far it gets from the corner of a box, along its diagonal (px). */
+export const grainReach = (w: number, h: number) => REACH * (w * SIN + h * COS);
+/** How many dots there are in a px, this far from the right side and from the bottom. */
+export function grainAt(right: number, bottom: number, reach: number): number {
+	const d = right * SIN + bottom * COS;
+	return d < reach ? DENSITY * (1 - d / reach) ** FALL : 0;
+}
 
 /** The same dots every time. */
 function dice(seed: number) {
@@ -22,88 +30,68 @@ function dice(seed: number) {
 	return () => { a = a + 0x6d2b79f5 >>> 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
-/** `keep`: how likely a dot is to stay at this point, of the ones there would be on the edge. */
-function sprinkle(w: number, h: number, keep: (x: number, y: number) => number): HTMLCanvasElement {
+/** The corner of a box of this size, as far as the grain gets. */
+function draw(w: number, h: number): { canvas: HTMLCanvasElement; size: string } {
+	const reach = grainReach(w, h), wide = Math.ceil(Math.min(w, reach / SIN)), tall = Math.ceil(Math.min(h, reach / COS));
 	const canvas = document.createElement('canvas'), k = Math.min(3, Math.max(1, devicePixelRatio)), g = canvas.getContext('2d')!, roll = dice(w * 4099 + h);
-	canvas.width = Math.ceil(w * k); canvas.height = Math.ceil(h * k);
-	g.scale(k, k);
+	canvas.width = Math.ceil(wide * k); canvas.height = Math.ceil(tall * k);
+	g.translate(canvas.width, canvas.height);
+	g.scale(-k, -k);
 	g.fillStyle = INK[theme()];
 	g.beginPath();
-	for (let n = Math.round(w * h * DENSITY); n > 0; n--) {
-		const x = roll() * w, y = roll() * h, chance = roll();
-		if (chance < keep(x, y)) { g.moveTo(x + DOT, y); g.arc(x, y, DOT, 0, 7); }
+	for (let n = Math.round(wide * tall * DENSITY); n > 0; n--) {
+		const x = roll() * wide, y = roll() * tall;
+		if (roll() * DENSITY < grainAt(x, y, reach)) { g.moveTo(x + DOT, y); g.arc(x, y, DOT, 0, 7); }
 	}
 	g.fill();
-	return canvas;
+	return { canvas, size: `${canvas.width / k}px ${canvas.height / k}px` };
 }
 
-/** What is written or drawn in a box, in its own px, with air around. Of what scrolls, the whole column it goes along. */
-function taken(box: HTMLElement): Rect[] {
-	const at = box.getBoundingClientRect(), k = box.offsetWidth / at.width || 1, rects: Rect[] = [], columns = new Map<Element, Rect>();
-	const scrollers = [...box.querySelectorAll<HTMLElement>('*')].filter(el => el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY));
-	const add = (el: Element, r: DOMRect) => {
-		if (!r.width || !r.height) return;
-		const rect: Rect = [(r.left - at.left) * k - AIR, (r.top - at.top) * k - AIR, (r.right - at.left) * k + AIR, (r.bottom - at.top) * k + AIR];
-		const scroller = scrollers.find(s => s.contains(el));
-		if (!scroller) { rects.push(rect); return; }
-		const s = scroller.getBoundingClientRect(), column = columns.get(scroller) ?? [Infinity, (s.top - at.top) * k - AIR, -Infinity, (s.bottom - at.top) * k + AIR];
-		columns.set(scroller, [Math.min(column[0], rect[0]), column[1], Math.max(column[2], rect[2]), column[3]]);
-	};
-	const words = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
-	for (let node = words.nextNode(); node; node = words.nextNode()) {
-		if (!node.nodeValue?.trim()) continue;
-		range.selectNodeContents(node);
-		for (const r of range.getClientRects()) add(node.parentElement!, r);
-	}
-	for (const el of box.querySelectorAll('svg, img, video, canvas, input, textarea, [data-content]')) add(el, el.getBoundingClientRect());
-	return [...rects, ...columns.values()];
-}
+const boxes = new Map<HTMLElement, Seen>(), pictures = new Map<string, Picture>();
 
-const boxes = new Map<HTMLElement, Seen>();
+function leave(key: string) {
+	const picture = pictures.get(key);
+	if (picture) picture.users--;
+	if (pictures.size > SPARE) for (const [old, { url, users }] of pictures) if (users <= 0 && old !== key) { URL.revokeObjectURL(url); pictures.delete(old); }
+}
 
 function make(box: HTMLElement, seen: Seen) {
-	const w = box.offsetWidth, h = box.offsetHeight;
-	if (!w || !h) return;
-	const rects = taken(box), made = `${theme()}|${w}|${h}|${rects.map(r => r.map(Math.round).join()).join(' ')}`;
-	if (made === seen.made) return;
-	seen.made = made;
-	// The side by which it grows out of its bar has no edge.
-	const { joined } = box.dataset;
-	sprinkle(w, h, (x, y) => {
-		const chance = densityAt(Math.min(joined === 'left' ? Infinity : x, joined === 'top' ? Infinity : y, w - x, h - y));
-		return chance && !rects.some(([l, t, r, b]) => x > l && x < r && y > t && y < b) ? chance : 0;
-	}).toBlob(blob => {
-		if (!blob || boxes.get(box) !== seen) return;
-		const before = seen.url;
-		seen.url = URL.createObjectURL(blob);
-		box.style.setProperty('--nu-grain-box', `url(${seen.url})`);
-		if (before) URL.revokeObjectURL(before);
+	const w = box.offsetWidth, h = box.offsetHeight, key = `${theme()}|${w}|${h}`;
+	if (!w || !h || key === seen.key) return;
+	const wear = (picture: Picture) => {
+		if (boxes.get(box) !== seen) return;
+		picture.users++;
+		if (seen.key) leave(seen.key);
+		seen.key = key;
+		box.style.setProperty('--nu-grain', `url(${picture.url})`);
+		box.style.setProperty('--nu-grain-size', picture.size);
+	};
+	const kept = pictures.get(key);
+	if (kept) { wear(kept); return; }
+	const { canvas, size } = draw(w, h);
+	canvas.toBlob(blob => {
+		if (!blob) return;
+		const picture = pictures.get(key) ?? { url: URL.createObjectURL(blob), size, users: 0 };
+		pictures.set(key, picture);
+		wear(picture);
 	});
 }
 
 function forget(box: HTMLElement, seen: Seen) {
 	clearTimeout(seen.timer);
 	seen.sizes.disconnect();
-	seen.inside.disconnect();
-	if (seen.url) URL.revokeObjectURL(seen.url);
 	boxes.delete(box);
+	if (seen.key) leave(seen.key);
 }
 
 function look() {
 	for (const [box, seen] of boxes) if (!box.isConnected) forget(box, seen);
 	for (const box of document.querySelectorAll<HTMLElement>(BOX)) {
 		if (boxes.has(box)) continue;
-		const soon = () => { clearTimeout(seen.timer); seen.timer = window.setTimeout(make, STILL_MS, box, seen); };
-		const seen: Seen = { sizes: new ResizeObserver(soon), inside: new MutationObserver(soon), timer: 0, made: '', url: '' };
+		const seen: Seen = { sizes: new ResizeObserver(() => { clearTimeout(seen.timer); seen.timer = window.setTimeout(make, STILL_MS, box, seen); }), timer: 0, key: '' };
 		boxes.set(box, seen);
 		seen.sizes.observe(box);
-		seen.inside.observe(box, { childList: true, characterData: true, subtree: true });
 	}
-}
-
-function bars() {
-	const share = densityAt(BAR_DEPTH);
-	document.documentElement.style.setProperty('--nu-grain', `url(${sprinkle(TILE, TILE, () => share).toDataURL()})`);
 }
 
 /** From here on, every box of the page has its grain. */
@@ -112,7 +100,6 @@ export function growGrain(): void {
 	const soon = () => { if (!waiting) waiting = window.setTimeout(() => { waiting = 0; look(); }, 60); };
 	const hasBox = (nodes: NodeList) => [...nodes].some(n => n instanceof Element && (n.matches(BOX) || n.querySelector(BOX)));
 	new MutationObserver(changes => { if (changes.some(c => hasBox(c.addedNodes) || hasBox(c.removedNodes))) soon(); }).observe(document.body, { childList: true, subtree: true });
-	new MutationObserver(() => { bars(); boxes.forEach((seen, box) => make(box, seen)); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-nu'] });
-	bars();
+	new MutationObserver(() => boxes.forEach((seen, box) => make(box, seen))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-nu'] });
 	look();
 }

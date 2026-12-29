@@ -91,7 +91,7 @@ for (const tool of ['Pincel', 'Blob', 'Borrador']) test(`${tool} with the axis t
 	await page.locator('[data-axis=grip]').click();
 	await drag(page, 'turn', 60, 20);
 	await page.keyboard.press('Escape');
-	const loop = async (hold: number) => {
+	const draw = async (hold: number) => {
 		await page.mouse.move(300, 300);
 		await page.mouse.down();
 		for (let i = 1; i <= 38; i++) await page.mouse.move(300 + 70 * Math.sin(i / 6), 300 + 70 * (1 - Math.cos(i / 6)));
@@ -100,6 +100,12 @@ for (const tool of ['Pincel', 'Blob', 'Borrador']) test(`${tool} with the axis t
 		await page.mouse.up();
 		await still(page);
 		return live;
+	};
+	/** Held into a shape or, without that, in time. */
+	const loop = async (hold: number) => {
+		if (hold > 500) return draw(hold);
+		const before = await picture(app);
+		return app.inTime(() => draw(hold), async () => await apart(page, before, await picture(app)) < 40);
 	};
 	if (tool === 'Borrador') {
 		await app.button('Blob').click();

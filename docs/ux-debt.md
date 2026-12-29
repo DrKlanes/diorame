@@ -25,9 +25,12 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **De la v3.65.0, sin ver en el iPad** [POR CONFIRMAR]: si tocar y arrastrar un efecto se distinguen con el dedo y con el Pencil, si la columna sigue bien a la mano, y si encendido a cero se distingue de apagado. Las distancias y los tiempos se ajustan en `newui/gesture.ts`.
 - **De la v3.66.0, sin ver en el iPad** [POR CONFIRMAR]: si los tres puntos de una columna se aciertan con el dedo sin apagar el efecto, si las opciones se entienden solo con su icono, y si estorban sobre el dibujo mientras se ajusta. Super Riso sigue en su panel.
 - **De la v3.67.0, sin ver en el iPad** [POR CONFIRMAR]: si el grano de las cajas se nota lo justo en pantalla retina, si las palabras de arriba se aciertan con el dedo, y si el ojo que devuelve la interfaz queda a mano.
+- **De la v3.68.0, sin ver en el iPad** [POR CONFIRMAR]: la caja de Mover y los tiradores del formato con el dedo y con el Pencil, si el botón «En todas las capas» queda libre de la mano al soltar un color, si sus cinco segundos bastan, y el grano en diagonal en pantalla retina.
+- **«En todas las capas» no sale en animación:** cada capa es un fotograma, y solo se ve uno.
+- **El aviso de descubrir las capas** (`layers/LayersDiscoveryTooltip.tsx`) sigue saliendo con la interfaz nueva, con la tira ya siempre a la vista. Pendiente de decidir si se quita.
 - **Iconos sin pictograma en la familia:** los del reproductor de animación, los de las ventanas de progreso y «Repartir», en Espacio. Conservan el suyo (`newui/pictures.tsx`).
 - **La pausa de Cine es de la cámara:** grano, tinta viva y partículas siguen. Al parar, Adelante, Espiral, Pulso y Giro se corren entre 2 y 6 unidades de fondo, y la cámara en mano vuelve a su sitio.
-- **Las ventanas que abre la barra nueva** (galería, exportar, guardar, acerca de) y la de los tiradores del formato conservan el aspecto de siempre. Van en otra fase.
+- **Las ventanas que abre la barra nueva** (galería, exportar, guardar, acerca de) conservan el aspecto de siempre. Van en otra fase.
 - **Toda la capa mide lo dibujado, no lo que se ve:** una pieza borrada con el borrador sigue contando para los extremos, porque sigue en el dibujo.
 - **Al encender «Aplicar a todas»** se copia el acabado de la capa a las demás sin un paso propio de deshacer. Deshacer el primer cambio de después se lleva las dos cosas. Ya pasaba con el ángulo y la intensidad.
 - **SVG sin degradado:** exportar o copiar a SVG saca color plano, como siempre, también con luz radial o de toda la capa.
