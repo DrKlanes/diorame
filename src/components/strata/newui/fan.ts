@@ -7,6 +7,11 @@ export const BOX = 214;
 export const FOLDED = 138, OPEN = 203;
 /** From the edges of the screen to the corner of the piece. */
 export const EDGE = 10;
+/** How far around the piece the pointer opens it, and how much wider it is once open. */
+const NEAR = 6, WIDER = 12;
+export const corner = () => ({ x: window.innerWidth - EDGE, y: window.innerHeight - EDGE });
+/** Over the piece itself, folded or open. */
+export const isOver = (x: number, y: number, isOpen: boolean) => Math.hypot(window.innerWidth - x, window.innerHeight - y) < EDGE + (isOpen ? OPEN + WIDER : FOLDED + NEAR);
 
 /** All twenty-four measure the same and have the same gap along their row, in the three rows: no colour looks more important than
  *  another. What a longer row has over is more colours; and what is left goes to its two ends. The rows are in the middle of the band

@@ -9,6 +9,7 @@ import { Axis } from './axis/Axis';
 import { ExportKey } from './bar/ExportKey';
 import { FileBar } from './bar/FileBar';
 import { ViewBar } from './bar/ViewBar';
+import { CinemaInterface } from './cinema/CinemaInterface';
 import { ContactHud } from './ContactHud';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
@@ -23,7 +24,7 @@ import { comeBack, stepAside, watchZones, type Zone } from './zones';
 
 const PERF = new URLSearchParams(window.location.search).get('perf') === '1';
 
-export function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
+function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	const { dark } = useTheme();
 	const { state } = useStrata();
 	const ink = useInk();
@@ -56,8 +57,8 @@ export function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg
 	);
 }
 
-/** With its drawings already here. */
+/** The interface of each mode, with the drawings of DRAW's already here. */
 export async function ready() {
 	await loadTools();
-	return NewInterface;
+	return { drawing: NewInterface, cinematic: CinemaInterface };
 }

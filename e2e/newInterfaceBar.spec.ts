@@ -187,7 +187,7 @@ for (const [width, height] of [[768, 1024], [820, 1180], [1180, 820], [1366, 900
 	});
 }
 
-test('the animation from the sheet brings its controls, and Cine keeps today’s bar', async ({ app, page }) => {
+test('the animation from the sheet brings its controls, and Cine has the same bar', async ({ app, page }) => {
 	await key(page, 'file').click();
 	await key(page, 'animation').click();
 	await expect(app.button('Fotograma siguiente')).toBeVisible();
@@ -196,8 +196,8 @@ test('the animation from the sheet brings its controls, and Cine keeps today’s
 	await app.button('Modo animación').click();
 	await expect(app.button('Fotograma siguiente')).toHaveCount(0);
 	await app.button('Cine').click();
-	await expect(key(page, 'save')).toHaveCount(0);
-	for (const name of ['Nuevo', 'Abrir', 'Deshacer', 'Exportar', 'Modo oscuro', 'Acerca de Diorame']) await expect(app.button(name)).toBeVisible();
+	for (const name of ['save', 'undo', 'export']) await expect(key(page, name)).toBeVisible();
+	await expect(app.button('Nuevo')).toHaveCount(0);
 	await app.button('Dibujar').click();
 	await expect(key(page, 'save')).toBeVisible();
 	await expect(app.button('Nuevo')).toHaveCount(0);

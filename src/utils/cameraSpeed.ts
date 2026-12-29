@@ -4,7 +4,7 @@
 export const CAMERA_SPEED_MAX = 3;
 export const SPEED_SLIDER_STEPS = 80;
 /** Where 1 begins and ends on the slider. */
-const REST_FROM = 30, REST_TO = 50;
+export const REST_FROM = 30, REST_TO = 50;
 
 /** In tenths up to 1, as always; in fifths from there on. */
 export const CAMERA_SPEEDS: readonly number[] = [

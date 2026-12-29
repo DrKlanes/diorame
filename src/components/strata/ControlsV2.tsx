@@ -15,7 +15,6 @@ import { ColorPalette } from './colorpalette/ColorPalette';
 import { ResetViewPill } from './viewport/ResetViewPill';
 import { GridTogglePill } from './viewport/GridTogglePill';
 import { FormatPill } from './viewport/FormatPill';
-import { POIPill } from './viewport/POIPill';
 import { useIsCameraBarNarrow } from '../../hooks/useIsCameraBarCompact';
 import { DRAW_BAR_LEFT, VIEW_PILL } from '../../utils/panelLayout';
 import { lazyPanel } from './lazyPanel';
@@ -34,6 +33,7 @@ import { useBeforeUnload } from '../../hooks/useBeforeUnload';
 import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
 import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
 
+const POIPill = lazyPanel(() => import('./viewport/POIPill').then(m => m.POIPill));
 const FXPanel = lazyPanel(() => import('./fx/FXPanel').then(m => m.FXPanel));
 const PerfHud = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('perf') === '1'
 	? lazyPanel(() => import('./viewport/PerfHud').then(m => m.PerfHud)) : null;
@@ -75,9 +75,9 @@ export function ControlsV2() {
 
 	const isPlaybackLocked = state.isAnimationMode && state.isAnimationPlaying;
 	const isCameraBarNarrow = useIsCameraBarNarrow();
-	// The new DRAW interface, on trial (utils/newInterface.ts). Off: `isToday`, and nothing below changes.
-	const { New, today } = useNewInterface();
-	const isToday = today || state.mode !== 'drawing';
+	// The new interface, on trial (utils/newInterface.ts). Off: `isToday`, and nothing below changes.
+	const { New: news, today: isToday } = useNewInterface();
+	const New = news?.[state.mode];
 
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
 	const exportFlow = useExportFlow();
@@ -131,7 +131,7 @@ export function ControlsV2() {
 					{(isToday || state.isAnimationMode) && <LayersPanel />}
 
 					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill */}
-					{(isToday || state.isAnimationMode) && <EspacioPanel />}
+					{(isToday || state.isAnimationMode || state.mode === 'cinematic') && <EspacioPanel isNew={!isToday} />}
 
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
 					{isToday && <ColorPalette />}
@@ -153,7 +153,7 @@ export function ControlsV2() {
 					)}
 
 					{/* CINEMA's view pill — the sister of DRAW's: Formato · Centrar vista · Espacio */}
-					{state.mode === 'cinematic' && (
+					{state.mode === 'cinematic' && isToday && (
 						<div style={{
 							position: 'fixed',
 							left: VIEW_PILL.edge,
@@ -165,7 +165,7 @@ export function ControlsV2() {
 					)}
 
 					{/* FXPanel — absolute top-50% right-12, cinematic mode only */}
-					<FXPanel needed={state.mode === 'cinematic'} />
+					<FXPanel needed={state.mode === 'cinematic'} isNew={!isToday} />
 
 					{/* ToolOptionsPanel — no built-in position; floated above DrawingToolbar (tool=line only) */}
 					<div style={{
@@ -191,7 +191,7 @@ export function ControlsV2() {
 				</div>
 			)}
 
-			{/* The new interface, DRAW only */}
+			{/* The new interface of this mode */}
 			{New && !isToday && !state.isUIHidden && <New onExportSvg={handleExportRequest} />}
 
 			{/* Save flow questions (empty canvas, name) — outside the hidden-UI block: Ctrl+S works with the UI hidden */}

@@ -43,12 +43,12 @@ export function tipAbove(box: Box, tip: Tip, ms = 900) {
 }
 
 export type Side = 'below' | 'right';
-/** Beside a box, where it does not cover what the hand is going for next: a row at the top, a column at the left. Until it is hidden. */
-export function tipBeside(side: Side, box: Box, tip: Tip) {
+/** Beside a box, where it does not cover what the hand is going for next: a row at the top, a column at the left. `ms`, as above. */
+export function tipBeside(side: Side, box: Box, tip: Tip, ms = 0) {
 	const size = write(tip);
 	if (!size) return;
-	if (side === 'below') put(size, (box.left + box.right - size.w) / 2, box.bottom + 11, 0);
-	else put(size, box.right + 11, (box.top + box.bottom - size.h) / 2, 0);
+	if (side === 'below') put(size, (box.left + box.right - size.w) / 2, box.bottom + 11, ms);
+	else put(size, box.right + 11, (box.top + box.bottom - size.h) / 2, ms);
 }
 
 /** Outside a fan of radius `r` around a corner, where the hand does not cover it. */

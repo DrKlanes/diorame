@@ -1,32 +1,12 @@
-import { useEffect, useRef } from 'react';
-import { toast } from 'sonner';
 import { useStrata } from '../StrataContext';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
+import { useCinemaHint } from '../../../hooks/useCinemaHint';
 import { FormatPill } from './FormatPill';
 import { ResetViewPill } from './ResetViewPill';
 import { EspacioButton } from '../espacio/EspacioPanel';
 import { DiPill, DiActionButton } from '../../../design-system';
 import { EnhancedTooltip } from '../../ui/enhanced-tooltip';
-
-const HINTS_KEY = 'diorame-cinema-hints';
-const HINT_TIMES = 3;
-
-type Hint = 'viewport.cinema.doubleTapHint' | 'viewport.cinema.storytellingHint' | 'viewport.cinema.flatHint';
-
-// How each kind of preset is framed, said a few times and no more: the pill has no room for a sentence, and a touch
-// screen has no hover to show the button's help.
-function sayHint(hint: Hint, text: string): void {
-	try {
-		const seen = JSON.parse(localStorage.getItem(HINTS_KEY) ?? '{}') as Partial<Record<Hint, number>>;
-		const times = seen[hint] ?? 0;
-		if (times >= HINT_TIMES) return;
-		localStorage.setItem(HINTS_KEY, JSON.stringify({ ...seen, [hint]: times + 1 }));
-	} catch {
-		return;
-	}
-	toast(text, { id: 'cinema-hint', duration: 3500 });
-}
 
 /**
  * POIPill: CINEMA's view pill, bottom left, the sister of DRAW's ViewPills (ControlsV2 places both): Formato,
@@ -53,13 +33,7 @@ export function POIPill() {
 	// The flat front view has no camera to aim: its framing is DRAW's pan and zoom.
 	const isFlat = state.cinematicType === 'flat';
 
-	const hint: Hint = isStorytelling ? 'viewport.cinema.storytellingHint' : state.cinematicType === 'orbit' ? 'viewport.cinema.doubleTapHint' : 'viewport.cinema.flatHint';
-	const saidRef = useRef<Hint | null>(null);
-	useEffect(() => {
-		if (saidRef.current === hint) return;
-		saidRef.current = hint;
-		sayHint(hint, t(hint));
-	}, [hint, t]);
+	const hint = useCinemaHint(state.cinematicType);
 
 	return (
 		<DiPill dark={dark} padding="5px">

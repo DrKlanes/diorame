@@ -9,7 +9,7 @@ import { useLayerThumbs } from '../../../hooks/useLayerThumbs';
 import { usePaletteHeight } from '../../../hooks/usePaletteHeight';
 import { useIsCameraBarNarrow } from '../../../hooks/useIsCameraBarCompact';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
-import { bandDrop, rightPanelInsets, LAYER_PILL, VIEW_PILL } from '../../../utils/panelLayout';
+import { bandDrop, rightPanelInsets, LAYER_PILL, NEW_VIEW, VIEW_PILL } from '../../../utils/panelLayout';
 import { positionList } from '../../../utils/layerDepth';
 import { STAGE } from '../../../utils/espacioGeometry';
 import { EspacioStage } from './EspacioStage';
@@ -21,7 +21,7 @@ const ROW = 30;                                  // header and footer: the heigh
 const CHROME = 2 * ROW + 2 * 8 + 2 * PADDING + 2;    // header, footer, the two gaps, the panel's padding and its border
 const MIN_SCALE = 0.6;
 
-export function EspacioWindow() {
+export function EspacioWindow({ isNew }: { isNew: boolean }) {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
 	const { t, language } = useTranslation();
@@ -40,8 +40,8 @@ export function EspacioWindow() {
 		? { top: insets.top, bottom: insets.bottom, right: SPACE.edge + LAYER_PILL.width + LAYER_PILL.gap, alignItems: 'flex-start' }
 		: {
 			top: insets.top,
-			bottom: `calc(env(safe-area-inset-bottom, 0px) + ${pillBottom + VIEW_PILL.height + 8}px)`,
-			left: VIEW_PILL.edge,
+			bottom: `calc(env(safe-area-inset-bottom, 0px) + ${isNew ? NEW_VIEW.bottom : pillBottom + VIEW_PILL.height + 8}px)`,
+			left: isNew ? NEW_VIEW.right + 8 : VIEW_PILL.edge,
 			alignItems: 'flex-end',
 		};
 
