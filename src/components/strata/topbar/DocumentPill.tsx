@@ -6,13 +6,13 @@ import { useSaveLoad } from '../../../hooks/useSaveLoad';
 import { useTranslation } from '../../../i18n';
 import { localizeShortcut } from '../../../utils/keyboardShortcuts';
 import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
-import { ClearCanvasAlertV2 } from '../modals/ClearCanvasAlertV2';
 import { InfoButton } from './InfoButton';
 import { DiSelectorPopover, DiSelectorOption } from '../popovers';
 import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { canOverwriteFiles, getProjectFileLink } from '../../../utils/projectFile';
 import { projectFileStem } from '../../../utils/projectMeta';
 import { ProjectNameButton } from './ProjectNameButton';
+import { useNewDrawing } from './useNewDrawing';
 import { canUndo, canRedo } from '../../../state/history';
 
 interface DocumentPillProps { dark: boolean; }
@@ -21,7 +21,7 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 	const { state, dispatch } = useStrata();
 	const { handleSaveProject, handleSaveProjectAs, handleDuplicateProject } = useSaveLoad();
 	const { t } = useTranslation();
-	const [clearCanvasOpen, setClearCanvasOpen] = useState(false);
+	const newDrawing = useNewDrawing(dark);
 	const [saveMenuOpen, setSaveMenuOpen] = useState(false);
 	const saveMenuRef = useRef<HTMLDivElement>(null);
 	// Overwriting the same file exists only with the File System Access API (Chromium desktop); elsewhere every
@@ -36,15 +36,6 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 		: link ? t('topbar.file.saveAsNew', { file: `${projectFileStem(docName)}.dior` })
 		: t('topbar.file.save');
 
-	const handleNew = () => setClearCanvasOpen(true);
-	const handleClearConfirm = () => {
-		// The name first: renaming marks the project dirty and CLEAR_CANVAS resets that, so a new project starts clean.
-		dispatch({ type: 'SET_PROJECT_NAME', payload: UNTITLED_PROJECT_SENTINEL });
-		dispatch({ type: 'CLEAR_CANVAS' });
-		dispatch({ type: 'UPDATE_CAMERA', payload: { x: 0, y: 0, z: 0, rotation: 0 } });
-		setClearCanvasOpen(false);
-	};
-
 	const handleUndo = () => { if (canUndo(state)) dispatch({ type: 'UNDO' }); };
 	const handleRedo = () => { if (canRedo(state)) dispatch({ type: 'REDO' }); };
 
@@ -54,7 +45,7 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 				<InfoButton dark={dark} />
 				<DiVSep dark={dark} />
 
-				<DiActionButton name="new"  onClick={handleNew}         dark={dark} tooltip={t('topbar.file.new')} />
+				<DiActionButton name="new"  onClick={newDrawing.ask}    dark={dark} tooltip={t('topbar.file.new')} />
 				{/* Open = the gallery panel; the classic picker is its «Abrir archivo…» */}
 				<DiActionButton name="open" onClick={() => setGalleryOpen(true)} dark={dark} tooltip={t('topbar.file.open')} shortcut="Ctrl+O" />
 				{/* Split button: Save + menu are one control */}
@@ -82,12 +73,7 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 				<DiSelectorOption title={t('topbar.file.duplicate')} description={t('topbar.file.duplicateDesc')} onSelect={handleDuplicateProject} />
 			</DiSelectorPopover>
 
-			<ClearCanvasAlertV2
-				open={clearCanvasOpen}
-				onClose={() => setClearCanvasOpen(false)}
-				onConfirm={handleClearConfirm}
-				dark={dark}
-			/>
+			{newDrawing.question}
 		</>
 	);
 }

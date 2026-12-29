@@ -16,7 +16,7 @@ const normal = (angle: number): Spot => ({ x: Math.cos(angle), y: Math.sin(angle
 
 /** What is left of the screen for the handles: clear of its edges, the top bar, the strip of layers, the tools and the palette. */
 export function roomOf(width: number, height: number, top: number, side: number): Room {
-	const left = 34, right = Math.max(left + 90, width - side), low = top + 26;
+	const left = 76, right = Math.max(left + 90, width - side), low = top + 26;
 	return { left, top: low, right, bottom: Math.max(low + 70, height - 176) };
 }
 const less = (r: Room, by: number): Room => ({ left: r.left + by, top: r.top + by, right: r.right - by, bottom: r.bottom - by });

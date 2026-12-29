@@ -117,7 +117,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		const finger = e.pointerType === 'touch';
 		const p: Press = {
 			id: e.pointerId, el, control, finger, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY,
-			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye'), dragging: false, frame: 0, rest: 0,
+			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye, .nu-item'), dragging: false, frame: 0, rest: 0,
 		};
 		if (finger && fingerRefused(e)) { report(p, false); return; }
 		live = p;

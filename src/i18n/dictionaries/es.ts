@@ -21,6 +21,8 @@ export const es: Dictionary = {
 	'topbar.file.svg': 'SVG',
 	'topbar.file.svgCompressed': 'SVG (comprimido)',
 	'topbar.file.untitledProject': 'Proyecto sin título',
+	'topbar.file.unsaved': 'Sin guardar',
+	'topbar.file.saved': 'Guardado',
 
 	'topbar.mode.draw': 'Dibujar',
 	'topbar.mode.drawTooltip': 'Modo dibujo',
