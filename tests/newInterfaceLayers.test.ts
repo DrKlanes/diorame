@@ -1,6 +1,6 @@
 // The layers of the new interface: dragging one past the others, and what it writes. What it looks like, in e2e/newInterface.spec.ts.
 import { describe, expect, it } from 'vitest';
-import { column, framed, reachOf } from '../src/components/strata/newui/layers/geometry';
+import { column, framed, headOf, KEYS_MIDDLE, reachOf } from '../src/components/strata/newui/layers/geometry';
 import { push } from '../src/components/strata/newui/layers/push';
 import { settleLayers } from '../src/components/strata/newui/layers/settle';
 import { barTop, LARGEST, placeOf, sizeAt, SMALLEST } from '../src/components/strata/newui/text/size';
@@ -73,6 +73,13 @@ describe('the strip', () => {
 		const { y, end } = column(Array.from({ length: 10 }, (_, i) => (i ? 0 : 1)), 1, 1.5, reachOf(820));
 		for (let i = 1; i < y.length; i++) expect(y[i] - y[i - 1]).toBeGreaterThanOrEqual(40);
 		expect(end).toBeLessThan(reachOf(820));
+	});
+	it.each([.4, .75, 1.5, 3])('leaves its buttons where they are, with one layer or ten, at rest or open: a drawing of %f', aspect => {
+		for (const inCinema of [false, true]) for (const n of [1, 10]) for (const e of [0, 1]) for (const lift of [0, 1]) {
+			const { y, h, width } = column(Array.from({ length: n }, () => lift), e, aspect, reachOf(820, inCinema), headOf(inCinema));
+			expect(y[0] - h * 1.24 / 2).toBeGreaterThanOrEqual(headOf(inCinema) - h * .12 - .01);
+			expect(width).toBeGreaterThanOrEqual(2 * KEYS_MIDDLE);
+		}
 	});
 	it('frames what is painted, and not something tiny until it cannot be recognised', () => {
 		const whole = { x: 0, y: 0, w: 900, h: 600 };

@@ -24,11 +24,11 @@ import { useStrata } from '../../StrataContext';
 import { DIAL } from '../gesture';
 import { Icon } from '../glyphs';
 import { isFinger, listen, type Control } from '../press';
-import { hideTip, nameOnHover, tipAbove, tipBeside, type Tip } from '../tip';
+import { hideTip, nameOnHover, tipAbove, tipBeside, tipUnder, type Tip } from '../tip';
 import { openZone, removeZone } from '../zones';
 import { carryPictures } from './carry';
 import { framed } from './geometry';
-import { LayerKeyButton, LayerTab } from './LayerTab';
+import { LayerActions, LayerKeyButton, LayerTab } from './LayerTab';
 import { makeLayers } from './makeLayers';
 import { placeLayers, settleLayers } from './settle';
 import { useLayerKeys } from './useLayerKeys';
@@ -36,7 +36,7 @@ import { useLayerTab } from './useLayerTab';
 import { useStripLight } from './useStripLight';
 
 const SMALL = { width: 180, frame: framed, carry: carryPictures }, LARGE = { width: 640, carry: carryPictures };
-/** What is always at hand under the sheets, after a new layer and a picture. The rest, in the options of each layer. */
+/** What is always at hand over the sheets, after a new layer and a picture. The rest, in the options of each layer. */
 const AT_HAND = ['duplicate', 'merge'];
 const TWICE_MS = 450;
 /** The row of the animation, under the top bar. */
@@ -79,6 +79,8 @@ export function Layers({ dark }: { dark: boolean }) {
 	useLayoutEffect(() => { layers.stand(inCinema, lower); layers.show(small, largeRef.current, dark); layers.take(getState()); });
 	const isPlaced = useRef(false);
 	useLayoutEffect(() => { layers.widen(wide, !isPlaced.current); isPlaced.current = true; }, [layers, wide]);
+	// The notices come out beside the strip and never over its buttons (boxes.css).
+	useEffect(() => { document.documentElement.dataset.layers = wide ? 'wide' : 'strip'; return () => { delete document.documentElement.dataset.layers; }; }, [wide]);
 	useLayoutEffect(() => { layers.tab(tab.isOpen, wide); }, [layers, tab.isOpen, wide]);
 	useEffect(() => {
 		window.addEventListener('resize', layers.draw);
@@ -158,8 +160,13 @@ export function Layers({ dark }: { dark: boolean }) {
 		if (tab.isOpen && Number(sheet) === currentLayerIndex) return;
 		const tip = key ? buttons[key]?.tip : { text: sheet !== undefined ? nameOf(Number(sheet)) : t(hiddenLayers.includes(Number(eye)) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: Number(eye) + 1 }) };
 		if (!tip) return;
-		// Of the options and of the larger view, over each button; of the strip, beside all of it, and nothing while one of its panels is open.
-		if (eye || el.closest('.nu-tab, .nu-foot')) tipAbove(el.getBoundingClientRect(), tip, 0);
+		// Of the options and of the larger view, by each button; of the strip, beside all of it, and nothing while one of its panels is open.
+		if (wide && key) {
+			// In the free room beside the buttons: over none of them, nor over an eye.
+			const box = el.getBoundingClientRect(), { left } = (rootRef.current!.querySelector('.nu-four') ?? rootRef.current!.querySelector('.nu-eye'))!.getBoundingClientRect();
+			if (el.closest('.nu-four')) tipBeside('left', { left, right: left, top: box.top, bottom: box.bottom }, tip);
+			else tipUnder(box, left, tip);
+		} else if (eye || el.closest('.nu-tab')) tipAbove(el.getBoundingClientRect(), tip, 0);
 		else if (!wide && !tab.isOpen) { const { top, bottom } = el.getBoundingClientRect(), { left, right } = slabRef.current!.getBoundingClientRect(); tipBeside('left', { left, right, top, bottom }, tip); }
 	};
 	const latest = useRef({ find, say });
@@ -198,6 +205,11 @@ export function Layers({ dark }: { dark: boolean }) {
 			<div ref={rootRef} className="nu-layers" data-wide={wide || undefined} data-layers-panel style={lower ? { marginTop: lower } : undefined}>
 				<div ref={slabRef} className="nu-slab" />
 				<button type="button" className="nu-key" data-key="wide" aria-label={buttons.wide.tip.text} aria-expanded={wide} aria-disabled={isDepthless || undefined}><i /><Icon name="layers" /></button>
+				{!inCinema && <div className="nu-four">
+					<button type="button" className="nu-key" data-key="add" aria-label={buttons.add.tip.text} disabled={!canAdd}><Icon name="plus" /></button>
+					<button type="button" className="nu-key" data-key="image" data-native aria-label={buttons.image.tip.text} disabled={!canImport} onClick={() => fileRef.current?.click()}><Icon name="image" /></button>
+					{keys.filter(k => AT_HAND.includes(k.id)).map(k => <LayerKeyButton key={k.id} of={k} />)}
+				</div>}
 				{indexes.map(i => (
 					<button key={i} type="button" className="nu-sheet" data-sheet={i} aria-label={t('layers.row.goTo', { n: i + 1 })} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide && !isPlaying ? tab.isOpen : undefined}
 						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || undefined}>
@@ -207,11 +219,6 @@ export function Layers({ dark }: { dark: boolean }) {
 					</button>
 				))}
 				<LayerTab name={nameOf(currentLayerIndex)} keys={keys} isOpen={tab.isOpen} />
-				{!inCinema && <div className="nu-four">
-					<button type="button" className="nu-key" data-key="add" aria-label={buttons.add.tip.text} disabled={!canAdd}><Icon name="plus" /></button>
-					<button type="button" className="nu-key" data-key="image" data-native aria-label={buttons.image.tip.text} disabled={!canImport} onClick={() => fileRef.current?.click()}><Icon name="image" /></button>
-					{keys.filter(k => AT_HAND.includes(k.id)).map(k => <LayerKeyButton key={k.id} of={k} />)}
-				</div>}
 				<input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={e => {
 					const files = Array.from(e.target.files ?? []);
 					e.target.value = '';
@@ -219,6 +226,8 @@ export function Layers({ dark }: { dark: boolean }) {
 				}} />
 				{wide && <Large give={giveLarge} />}
 				<div className="nu-view" role="group" aria-label={t('espacio.title')}>
+					{/* There each layer has its eye beside it. */}
+					<div className="nu-crown"><LayerActions name={nameOf(currentLayerIndex)} keys={keys} without="eye" /></div>
 					<canvas className="nu-tower" />
 					{indexes.map(i => {
 						const p = positionList(layerPositions, totalLayers)[i], { min, max } = positionRange(layerPositions, totalLayers, i), off = hiddenLayers.includes(i);
@@ -230,11 +239,6 @@ export function Layers({ dark }: { dark: boolean }) {
 							</div>
 						);
 					})}
-					<div className="nu-foot">
-						<span>{nameOf(currentLayerIndex)}</span>
-						{/* There each layer has its eye beside it. */}
-						{keys.filter(k => k.id !== 'eye').map(k => <LayerKeyButton key={k.id} of={k} />)}
-					</div>
 				</div>
 			</div>
 			<LayersDiscoveryTooltip anchorRef={slabRef} open={hint.isOpen} dark={dark} onDismiss={hint.dismiss} />

@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from 'react';
-import { DiMiniSlider, DiSegmentControl, DiChip } from '../../../design-system';
+import { DiMiniSlider, DiSegmentControl, DiChip, Ico } from '../../../design-system';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { xeroxGamut } from '../../../constants/superRisoXerox';
 import type { SuperRisoPatch } from '../../../constants/superRiso';
 import { getXeroxPalette, subscribeXeroxPalette, type XeroxRow } from '../canvas/superRiso/xeroxPalette';
@@ -38,7 +39,7 @@ export function XeroxControls({ dark, muted, x, set }: XeroxControlsProps) {
 		if ('zone' in tgt) setX({ over: { ...withoutOver(tgt.over), [tgt.zone]: hex } });
 		else { const box = rows.map(q => q.hex); if (tgt.box < 0) box.push(hex); else box[tgt.box] = hex; setX({ box: box.slice(0, 6) }); }
 	};
-	const sectionTitle = (key: string) => <span style={{ ...labelStyle, color: dk(dark, T.dark, T.textDark) as string }}>{t(key)}</span>;
+	const sectionTitle = (key: string) => <span data-title style={{ ...labelStyle, color: dk(dark, T.dark, T.textDark) as string }}>{t(key)}</span>;
 
 	return (
 		<>
@@ -87,7 +88,7 @@ export function XeroxControls({ dark, muted, x, set }: XeroxControlsProps) {
 											{rows.length > 1 && (
 												<button onClick={() => { setPicking(null); setX({ box: rows.map(q => q.hex).filter((_, j) => j !== i) }); }}
 													onMouseDown={(e) => e.preventDefault()} aria-label={t('fx.superRiso.xerox.removeColor')}
-													style={{ ...labelStyle, width: 18, flexShrink: 0, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: dk(dark, T.muted, T.textDarkMuted) as string }}>×</button>
+													style={{ ...labelStyle, width: 18, flexShrink: 0, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: dk(dark, T.muted, T.textDarkMuted) as string }}>{NEW_INTERFACE ? <Ico name="x" /> : '×'}</button>
 											)}
 										</div>
 									))}
@@ -127,7 +128,7 @@ export function XeroxControls({ dark, muted, x, set }: XeroxControlsProps) {
 												{r.over && (
 													<button onClick={() => { setPicking(null); setX({ over: withoutOver(r.over) }); }} onMouseDown={(e) => e.preventDefault()}
 														aria-label={t('fx.superRiso.xerox.resetZone')} title={t('fx.superRiso.xerox.resetZone')}
-														style={{ ...labelStyle, width: 18, flexShrink: 0, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: T.purple }}>↺</button>
+														style={{ ...labelStyle, width: 18, flexShrink: 0, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: T.purple }}>{NEW_INTERFACE ? <Ico name="undo" /> : '↺'}</button>
 												)}
 											</div>
 										))}

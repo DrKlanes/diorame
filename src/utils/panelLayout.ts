@@ -21,9 +21,6 @@ export const DRAW_BAR_LEFT = 'clamp(316px, 100% - 468px, 50%)';
 /** Height of the CINEMA camera bar: one row, or two when `useIsCameraBarCompact`. */
 export const CAMERA_BAR_HEIGHT = { wide: 40, compact: 88 } as const;
 
-/** The new interface of CINEMA (newui/cinema/): what its view column and the options of its effects take of the left edge, from the bottom. */
-export const NEW_LEFT = 324;
-
 /**
  * `top` / `bottom` CSS values for an absolutely positioned wrapper that spans the free band on the
  * right edge. `bottomBarHeight` is the height of whatever sits at the bottom edge (a bar; 0 = none).

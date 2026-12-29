@@ -11,6 +11,9 @@ const REACH = { mouse: 3, pen: 5, touch: 10 }, HANG = { mouse: 5, pen: 9, touch:
 /** A finger has to have seen what it is about to change for this long (ms): a palm that slips across does not. */
 const SEEN_MS = 150;
 
+/** Almost white: a shine of paper would not be seen on it. */
+const isPale = (hex: string) => Math.min(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))) >= 225;
+
 export const paperRect = () => document.querySelector('[data-drawing-canvas]')?.getBoundingClientRect();
 /** What letting go found. `from`: the colour to be changed, or null when there it does nothing. `isElsewhere`: that ink is of another layer. */
 export type Dropped = { from: string | null; isElsewhere: boolean; x: number; y: number };
@@ -68,6 +71,7 @@ export function makeCarry(parts: () => Parts | null) {
 			on = true; color = what; hand = by; target = null;
 			p.root.classList.add('nu-carrying');
 			p.drop.style.color = what;
+			p.drop.toggleAttribute('data-pale', isPale(what));
 			p.drop.style.setProperty('--nu-hang', `${HANG[by]}px`);
 			place(sure, 0);
 			pull(born, 1);

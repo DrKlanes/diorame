@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { EFFECTS, dragFrom, shareOf, valueAt } from '../src/components/strata/newui/cinema/effects';
 import { rowIn } from '../src/components/strata/newui/cinema/columns';
+import { mostOf, styleOf, techniqueOf, TECHNIQUES } from '../src/components/strata/newui/cinema/print';
 import { DIAL } from '../src/components/strata/newui/gesture';
 import { FINGER } from '../src/components/strata/newui/press';
+import { applySuperRisoStyle, patchSuperRiso, SUPER_RISO_DEFAULTS } from '../src/constants/superRiso';
 
 const find = (key: string) => EFFECTS.find(e => e.key === key)!;
 const drag = (key: string, from: number | null, px: number) => valueAt(find(key), dragFrom(find(key), from) + px / DIAL.range.effect);
@@ -43,6 +45,22 @@ describe('the column of an effect', () => {
 		const all = Array.from({ length: 300 }, (_, i) => drag('distortion', -1, i)!);
 		expect([...all].sort((a, b) => a - b)).toEqual(all);
 		expect(all.filter(v => v === 0).length).toBeGreaterThan(8);
+	});
+});
+
+describe('the column of Super Riso', () => {
+	it.each(TECHNIQUES.map(x => [x.id, x] as const))('%s: it is how badly that technique prints, and leaves the other two as they were', (_, x) => {
+		const before = { ...SUPER_RISO_DEFAULTS, technique: x.id }, after = patchSuperRiso(before, x.to(.73));
+		expect(techniqueOf(after)).toBe(x);
+		expect(x.at(after)).toBe(.73);
+		for (const other of TECHNIQUES) if (other !== x) expect(other.at(after)).toBe(other.at(before));
+	});
+	it('knows the style that is on, and that none is once a control has been changed', () => {
+		for (const x of TECHNIQUES) x.styles.forEach((id, i) => {
+			const sr = applySuperRisoStyle({ ...SUPER_RISO_DEFAULTS, technique: x.id }, id);
+			expect(styleOf(sr)).toBe(i);
+			expect(x.at(sr)).toBeLessThanOrEqual(mostOf(SUPER_RISO_DEFAULTS));
+		});
 	});
 });
 

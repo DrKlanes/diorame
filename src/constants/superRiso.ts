@@ -59,6 +59,11 @@ export function sanitizeSuperRiso(incoming: unknown): SuperRisoSettings {
 	};
 }
 
+export const RISO_STYLE_ORDER: readonly SuperRisoStyle[] = ['clean', 'zine', 'lofi', 'cmyk'];
+/** A style is on only while the controls still match it. */
+export const risoStyleMatches = (sr: SuperRisoSettings, id: SuperRisoStyle): boolean => sr.style === id
+	&& (Object.entries(SUPER_RISO_STYLES[id].panel) as [keyof SuperRisoSettings, unknown][]).every(([k, v]) => sr[k] === v);
+
 /** SET_SUPER_RISO: the patch over the current settings, xerox merged field by field (its fine overrides survive). */
 export function patchSuperRiso(current: SuperRisoSettings, patch: SuperRisoPatch): SuperRisoSettings {
 	return sanitizeSuperRiso({ ...current, ...patch, xerox: patch.xerox ? { ...current.xerox, ...patch.xerox } : current.xerox,

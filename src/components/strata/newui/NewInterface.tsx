@@ -15,6 +15,7 @@ import { ModeBar } from './bar/ModeBar';
 import { ShowKey } from './bar/ShowKey';
 import { ViewBar } from './bar/ViewBar';
 import { CinemaPieces } from './cinema/CinemaPieces';
+import { TakePill } from './cinema/TakePill';
 import { setDrawnLook } from '../canvas/drawnLook';
 import { ContactHud } from './ContactHud';
 import { DRAWN } from './drawn';
@@ -91,5 +92,5 @@ export async function ready() {
 	hangNotices();
 	growGrain();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, take: TakePill };
 }

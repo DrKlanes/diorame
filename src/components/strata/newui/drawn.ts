@@ -140,5 +140,16 @@ export const DRAWN: DrawnLook = {
 		ctx.restore();
 	},
 
+	mark(ctx, ring, x, y) {
+		for (const [wide, dot, color] of [[4.4, 4, theme().solid], [1.7, 2.2, theme().ink]] as const) {
+			ctx.lineWidth = wide;
+			ctx.strokeStyle = ctx.fillStyle = color;
+			ctx.stroke(ring);
+			ctx.beginPath();
+			ctx.arc(x, y, dot, 0, Math.PI * 2);
+			ctx.fill();
+		}
+	},
+
 	light: () => ({ lines: [[3.5, theme().paper], [2, theme().ink]], veil: theme().wash }),
 };

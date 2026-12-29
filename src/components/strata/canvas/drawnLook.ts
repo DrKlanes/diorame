@@ -12,6 +12,8 @@ export type DrawnLook = {
 	/** A dot at every `xs` of every `ys`. */
 	guide: (ctx: CanvasRenderingContext2D, xs: number[], ys: number[], centre: Point, radius: number) => void;
 	frame: (ctx: CanvasRenderingContext2D, w: number, h: number, x: number, y: number, wide: number, tall: number) => void;
+	/** The point of interest (drawPoiMarker.ts), from the ring and the four ticks around it. */
+	mark: (ctx: CanvasRenderingContext2D, ring: Path2D, x: number, y: number) => void;
 	/** The light of a layer (viewport/LayerFlash.tsx): the lines around it, the widest first, and the veil over it. */
 	light: () => { lines: [px: number, color: string][]; veil: string };
 };

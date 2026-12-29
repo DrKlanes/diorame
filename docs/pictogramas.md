@@ -37,6 +37,7 @@ Cuerpo `--nu-body`, filo exterior de 0,75 `--nu-edge`, sin sombra.
 - **Lo que es de tinta** y va suelto (nombre, disco del degradado, mover el eje) lleva 1 px de papel alrededor.
 - **Apagado:** opacidad 0,34 siempre. **Separación:** 10 entre piezas y con los bordes; abajo, la zona de gestos del iPad.
 - **Nombre (tooltip):** nombre y atajo. Nunca tapa otra pieza ni lo siguiente que va a buscar la mano. Con su panel abierto no sale, tampoco en los demás botones de esa pieza.
+- **Lo que se pulsa varias veces seguidas no se mueve:** `docs/teclas-fijas.md`.
 - **Contornos que crecen** (la fila de los efectos, `newui/cinema/bandBody.ts`): solo trozos de círculo que entran unos en otros sin esquina, también a mitad de la animación.
 
 ## Cajas
@@ -48,6 +49,7 @@ Panel, ventana, galería, avisos y espera son la misma losa: relleno 16, radio 1
 - **Filas** de 38, sin flecha ni raya; una raya suave solo entre dos grupos.
 - **Avisos:** la losa de 42, que crece con la segunda línea o con un botón. A la izquierda, a 22: `done` si salió bien, `alert` si advierte, `alert` en papel sobre un disco de tinta de 26 si falló, `waiting` girando si espera, `info` si informa. `close` dentro, a la derecha, con 44 para tocar.
 - **Grano de tinta:** nace en la esquina inferior derecha, la misma en todas las cajas y barras, y se pierde en diagonal hacia dentro (`newui/grain.ts`). Es una sola capa al fondo, continua: todo lo demás va encima, sin fondos del color de la caja en textos, filas ni cabeceras. Solo lo tapan los rellenos de verdad: el botón principal, la opción elegida y las imágenes. Con scroll, se queda quieto. Una imagen por tamaño, hecha cuando la caja está quieta: nada de esto corre al dibujar. Una caja nueva lo lleva con `data-box`; una barra, con `data-bar`.
+- **Grano en una columna de fuerza** (la fila de los efectos): en el color contrario, puntos de 0,84 al 55 % en claro y al 60 % en oscuro, solo en los 64 px de abajo y quieto. Aparece entre 40 y 90 px de alto. Una imagen para todas, que solo cambia con el papel.
 
 ## Imágenes dentro de una caja
 

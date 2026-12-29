@@ -12,7 +12,7 @@ const NOT_PICTOGRAMS: Record<string, number> = {
 	'cinema/EffectRow.tsx': 2,    // the mark on top of a column
 	'cinema/Level.tsx': 1,        // the arrows of what is dragged
 	'ink.tsx': 2,                 // the paper under a transparent ink
-	'recolor/Carried.tsx': 1,     // the drop of ink that is carried
+	'recolor/Carried.tsx': 2,     // the drop of ink that is carried, and its shine
 };
 
 describe('the pictograms', () => {

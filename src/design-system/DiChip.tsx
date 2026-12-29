@@ -26,6 +26,7 @@ export function DiChip({ onClick, dark, active = false, label, swatch, tooltip, 
 			onPointerLeave={() => setHov(false)}
 			aria-pressed={active}
 			aria-label={ariaLabel ?? label}
+			data-chip={swatch ? (label ? 'both' : 'swatch') : 'word'}
 			style={{
 				flex: 1,
 				minWidth: 0,

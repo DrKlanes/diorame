@@ -11,7 +11,7 @@ const SAME: Record<string, GlyphName> = {
 	'draw-behind': 'behind', 'draw-inside': 'inside', 'line-tapered': 'tapered', 'line-uniform': 'uniform', 'line-ink': 'ink', 'line-ink-clean': 'cleanInk',
 	'align-left': 'left', 'align-center': 'center', 'align-right': 'right', 'ctrl-focal': 'FOCAL', 'ctrl-distance': 'DISTANCE', 'ctrl-handshake': 'HANDHELD', 'ctrl-spacing': 'SPACING',
 	'fx-grain': 'grain', 'fx-grunge': 'grunge', 'fx-riso': 'riso', 'fx-vignette': 'vignette', 'fx-chroma': 'chromaticAberration', 'fx-distortion': 'distortion',
-	'fx-glow': 'glow', 'fx-dof': 'dof', 'fx-fog': 'fog', 'fx-particles': 'particles', 'fx-wiggle': 'wiggle', 'fx-living-ink': 'livingInk', 'fx-pixel': 'pixelArt',
+	'fx-glow': 'glow', 'fx-dof': 'dof', 'fx-fog': 'fog', 'fx-particles': 'particles', 'fx-wiggle': 'wiggle', 'fx-living-ink': 'livingInk', 'fx-pixel': 'pixelArt', 'fx-super-riso': 'superRiso',
 };
 /** In every panel they are as large as in the bars, but for closing one. */
 const SMALL = new Set(['x']);

@@ -8,12 +8,14 @@ import { formatZPlane } from '../../fx/fxSubControl';
 import type { GlyphName } from '../glyphs';
 import { clamp } from '../springs';
 import type { Effect } from './effects';
+import { styleOf, techniqueOf, TECHNIQUES } from './print';
 
 /** `face`: its icon or, where a number says it better, `number`. `steps`, `at`: how many it has and where it is.
- *  `isAmount`: many steps in a row, that are dragged; a tap on the others goes to the next one. */
+ *  `isAmount`: many steps in a row, that are dragged; a tap on the others goes to the next one. `isOpen`: a button for something else, and
+ *  whether that is open. */
 export type Option = {
 	id: string; name: string; said: string; face?: GlyphName; number?: string;
-	steps: number; at: number; isAmount?: true; go: (to: number) => void;
+	steps: number; at: number; isAmount?: true; go: (to: number) => void; isOpen?: boolean;
 };
 type Words = { t: (key: string, params?: Record<string, string | number>) => string; language: string };
 
@@ -25,7 +27,7 @@ const DEPTHS = ['1bit', 'cga', '8color', 'retro', 'hiColor', 'pocket', 'stylized
 const nearest = (values: readonly number[], v: number) => values.reduce((best, x, i) => Math.abs(x - v) < Math.abs(values[best] - v) ? i : best, 0);
 
 /** The options of an effect, as they are now; none for the ones that have only their strength. */
-export function optionsOf(key: Effect['key'], state: Pick<AppState, 'postProcessing' | 'currentLayerIndex' | 'totalLayers'>, dispatch: (action: Action) => void, { t, language }: Words): readonly Option[] {
+export function optionsOf(key: Effect['key'], state: Pick<AppState, 'postProcessing' | 'currentLayerIndex' | 'totalLayers'>, dispatch: (action: Action) => void, { t, language }: Words, print: { isOpen: boolean; toggle: () => void }): readonly Option[] {
 	const now = state.postProcessing;
 	const set = (fx: keyof PostProcessingSettings, value: number) => dispatch({ type: 'SET_FX_INTENSITY', payload: { fx, value } });
 	/** Every value from `min` to `max`, `step` by `step`. */
@@ -71,6 +73,14 @@ export function optionsOf(key: Effect['key'], state: Pick<AppState, 'postProcess
 		return [
 			{ id: 'depth', name: t('fx.subcontrol.depth'), said: t(`fx.depth.${DEPTHS[depth.at]}`), number: String(2 + depth.at * 2), ...depth },
 			{ id: 'dither', name: t('fx.subcontrol.dither'), said: dither < .05 ? t('fx.dither.clean') : `${Math.round(dither * 100)}%`, face: 'op_dither', isAmount: true, ...range('pixelArtDither', 0, 1, .1) },
+		];
+	}
+	if (key === 'superRiso') {
+		const now = state.postProcessing.superRiso, technique = techniqueOf(now), { styles, styleName } = technique, style = styleOf(now);
+		return [
+			{ id: 'technique', name: t('fx.superRiso.technique'), said: t(`fx.superRiso.technique.${technique.id}`), face: technique.face, steps: TECHNIQUES.length, at: TECHNIQUES.indexOf(technique), go: to => dispatch({ type: 'SET_SUPER_RISO', payload: { technique: TECHNIQUES[to].id } }) },
+			{ id: 'style', name: t('fx.superRiso.style'), said: style < 0 ? t('fx.superRiso.style.own') : t(`${styleName}${styles[style]}`), ...(style < 0 ? { face: 'op_own' as const } : { number: String(style + 1) }), steps: styles.length, at: style, go: to => dispatch({ type: 'APPLY_SUPER_RISO_STYLE', payload: styles[to] }) },
+			{ id: 'settings', name: t('fx.superRiso.settings'), said: '', face: 'op_settings', steps: 1, at: 0, go: print.toggle, isOpen: print.isOpen },
 		];
 	}
 	return [];

@@ -21,6 +21,9 @@
 
 /* The notices (ui/toast-provider.tsx, notices.tsx): the slab of the bars, that grows with a second line or with a button, that goes
    under the words. The pictogram and what closes it are always beside the first line. */
+/* Beside the layers, whose buttons are pressed again and again; with the larger view, under its row and clear of the eyes. */
+[data-layers=strip] [data-sonner-toaster][data-x-position=right] { right: 122px; }
+[data-layers=wide] [data-sonner-toaster][data-x-position=right] { right: 164px; margin-top: 50px; }
 [data-nu] [data-sonner-toast][data-styled=true] {
 	min-height: 42px; padding: 10px 44px 10px 14px; gap: 0 10px; flex-wrap: wrap; align-items: flex-start; border: 0; border-radius: 16px;
 	background: var(--nu-body) var(--nu-grain, none) 100% 100% / var(--nu-grain-size, auto) no-repeat; box-shadow: 0 0 0 .75px var(--nu-edge); color: var(--nu-ink);

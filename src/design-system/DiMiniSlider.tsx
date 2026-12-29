@@ -1,3 +1,4 @@
+import type React from 'react';
 import { T, TYPE, dk } from './tokens';
 
 interface DiMiniSliderProps {
@@ -32,10 +33,11 @@ export function DiMiniSlider({
 	mark,
 }: DiMiniSliderProps) {
 	const pctOf = (v: number) => ((v - min) / (max - min)) * 100;
-	const pct = pctOf(value);
+	const pct = pctOf(value), steps = Math.round((max - min) / step) + 1;
 
 	return (
-		<div style={{ width, display: 'flex', flexDirection: 'column', gap: 3, opacity: disabled ? 0.4 : 1 }}>
+		// Where it is and in how many steps, for whoever draws it in dots (newui/cinema/print.css).
+		<div data-slider style={{ '--di-at': pct / 100, '--di-n': Math.min(steps, 12), width, display: 'flex', flexDirection: 'column', gap: 3, opacity: disabled ? 0.4 : 1 } as React.CSSProperties}>
 			{(label || formattedValue) && (
 				<div style={{
 					display: 'flex',

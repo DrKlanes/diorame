@@ -2,6 +2,9 @@
 // bar, and get lost inwards. It is the bottom of the box, in one piece: everything else is over it. One picture for each size, made
 // once the box is still: nothing of this runs while drawing.
 const DOT = .42, DENSITY = .3, FALL = 1.9, REACH = .31, SIN = Math.sin(32 * Math.PI / 180), COS = Math.cos(32 * Math.PI / 180);
+/** The one of the columns that rise with the strength of an effect (cinema/columns.ts), in the opposite colour: as wide as they are, and up from their foot. */
+export const COLUMN = { wide: 32, reach: 64 };
+const COLUMN_DENSITY = .42, COLUMN_FALL = 1.7, ON_INK = { light: 'rgb(247 245 240 / .55)', dark: 'rgb(27 27 26 / .6)' };
 const INK = { light: 'rgb(27 27 26 / .22)', dark: 'rgb(243 241 236 / .35)' };
 const STILL_MS = 180;
 /** How many pictures are kept after the last box that had them is gone. */
@@ -24,6 +27,9 @@ export function grainAt(right: number, bottom: number, reach: number): number {
 	return d < reach ? DENSITY * (1 - d / reach) ** FALL : 0;
 }
 
+/** The same in a column, this far from its foot. */
+export const columnGrainAt = (up: number) => (up < COLUMN.reach ? COLUMN_DENSITY * (1 - up / COLUMN.reach) ** COLUMN_FALL : 0);
+
 /** The same dots every time. */
 function dice(seed: number) {
 	let a = seed >>> 0;
@@ -31,17 +37,22 @@ function dice(seed: number) {
 }
 
 /** The corner of a box of this size, as far as the grain gets. */
-function draw(w: number, h: number): { canvas: HTMLCanvasElement; size: string } {
-	const reach = grainReach(w, h), wide = Math.ceil(Math.min(w, reach / SIN)), tall = Math.ceil(Math.min(h, reach / COS));
-	const canvas = document.createElement('canvas'), k = Math.min(3, Math.max(1, devicePixelRatio)), g = canvas.getContext('2d')!, roll = dice(w * 4099 + h);
+function draw(w: number, h: number) {
+	const reach = grainReach(w, h);
+	return sow(Math.ceil(Math.min(w, reach / SIN)), Math.ceil(Math.min(h, reach / COS)), w * 4099 + h, INK[theme()], DENSITY, (x, y) => grainAt(x, y, reach));
+}
+
+/** Dots from the bottom right corner of a picture of this size: `most` a px, and in each place the ones `at` says. */
+function sow(wide: number, tall: number, seed: number, colour: string, most: number, at: (right: number, bottom: number) => number): { canvas: HTMLCanvasElement; size: string } {
+	const canvas = document.createElement('canvas'), k = Math.min(3, Math.max(1, devicePixelRatio)), g = canvas.getContext('2d')!, roll = dice(seed);
 	canvas.width = Math.ceil(wide * k); canvas.height = Math.ceil(tall * k);
 	g.translate(canvas.width, canvas.height);
 	g.scale(-k, -k);
-	g.fillStyle = INK[theme()];
+	g.fillStyle = colour;
 	g.beginPath();
-	for (let n = Math.round(wide * tall * DENSITY); n > 0; n--) {
+	for (let n = Math.round(wide * tall * most); n > 0; n--) {
 		const x = roll() * wide, y = roll() * tall;
-		if (roll() * DENSITY < grainAt(x, y, reach)) { g.moveTo(x + DOT, y); g.arc(x, y, DOT, 0, 7); }
+		if (roll() * most < at(x, y)) { g.moveTo(x + DOT, y); g.arc(x, y, DOT, 0, 7); }
 	}
 	g.fill();
 	return { canvas, size: `${canvas.width / k}px ${canvas.height / k}px` };
@@ -94,12 +105,25 @@ function look() {
 	}
 }
 
-/** From here on, every box of the page has its grain. */
+/** One picture for every column, that changes with the theme. */
+let column = '';
+function growColumns() {
+	const mine = theme();
+	sow(COLUMN.wide, COLUMN.reach, 19, ON_INK[mine], COLUMN_DENSITY, (_, up) => columnGrainAt(up)).canvas.toBlob(blob => {
+		if (!blob || mine !== theme()) return;
+		URL.revokeObjectURL(column);
+		column = URL.createObjectURL(blob);
+		document.documentElement.style.setProperty('--nu-column-grain', `url(${column})`);
+	});
+}
+
+/** From here on, every box of the page has its grain, and the columns theirs. */
 export function growGrain(): void {
 	let waiting = 0;
 	const soon = () => { if (!waiting) waiting = window.setTimeout(() => { waiting = 0; look(); }, 60); };
 	const hasBox = (nodes: NodeList) => [...nodes].some(n => n instanceof Element && (n.matches(BOX) || n.querySelector(BOX)));
 	new MutationObserver(changes => { if (changes.some(c => hasBox(c.addedNodes) || hasBox(c.removedNodes))) soon(); }).observe(document.body, { childList: true, subtree: true });
-	new MutationObserver(() => boxes.forEach((seen, box) => make(box, seen))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-nu'] });
+	new MutationObserver(() => { boxes.forEach((seen, box) => make(box, seen)); growColumns(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-nu'] });
 	look();
+	growColumns();
 }

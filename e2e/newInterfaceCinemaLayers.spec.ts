@@ -61,8 +61,8 @@ test('order, depth and eye from CINEMA, with undo, save and reopen; no layer is 
 	expect(order(await saved(app))).toEqual([first, second, third]);
 	expect(await at(page, 3)).toBe(far);
 	await page.keyboard.press('Control+Shift+z');
-	// Up, from the foot of the view.
-	await page.locator('.nu-foot').getByRole('button', { name: 'Subir capa' }).click();
+	// Up, from the row over the view.
+	await page.locator('.nu-crown').getByRole('button', { name: 'Subir capa' }).click();
 	expect(order(await saved(app))).toEqual([second, third, first]);
 	await app.button('Ocultar capa 1').click();
 
@@ -111,7 +111,7 @@ test('the frames of an animation are placed in depth and never cross; played fla
 	await page.keyboard.press('Control+Shift+z');
 
 	await app.button('Reproducir').click();
-	await expect(page.locator('.nu-foot').getByRole('button', { name: 'Fijar como fondo' })).toBeDisabled();
+	await expect(page.locator('.nu-crown').getByRole('button', { name: 'Fijar como fondo' })).toBeDisabled();
 	await pull(page, 3, 60);
 	expect(await at(page, 3)).toBeGreaterThan(2.5);
 	await app.button('Pausar').click();

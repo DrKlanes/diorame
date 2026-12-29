@@ -55,6 +55,12 @@ export function tipBeside(side: Side, box: Box, tip: Tip, ms = 0) {
 	else put(size, side === 'right' ? box.right + 11 : box.left - 11 - size.w, (box.top + box.bottom - size.h) / 2, ms);
 }
 
+/** Under a box of a row at the top, and never past `before`, where there is something else to press. */
+export function tipUnder(box: Box, before: number, tip: Tip) {
+	const size = write(tip);
+	if (size) put(size, Math.min((box.left + box.right - size.w) / 2, before - 11 - size.w), box.bottom + 5, 0);
+}
+
 /** Outside a fan of radius `r` around a corner, where the hand does not cover it. */
 export function tipAround(cornerX: number, cornerY: number, r: number, angle: number, tip: Tip, ms = 900) {
 	const size = write(tip);

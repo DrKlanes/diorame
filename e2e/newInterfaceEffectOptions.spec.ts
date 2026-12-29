@@ -17,6 +17,8 @@ async function openCine(app: App, on: string[] = [], values: object = {}) {
 	await app.button('Cine').click();
 	await expect(effect(app.page, 'grain')).toBeVisible({ timeout: 60_000 });
 }
+/** The controls of Super Riso without what prints, that here, with no graphics card, takes seconds for each picture. */
+const withoutTheEngine = (page: Page) => page.route(/applySuperRiso/, () => {});
 const effect = (page: Page, key: string) => page.locator(`[data-fx=${key}]`);
 const more = (page: Page, key: string) => page.locator(`[data-more=${key}]`);
 const option = (page: Page, id: string) => page.locator(`[data-opt=${id}]`);
@@ -180,21 +182,20 @@ for (const [name, viewport] of Object.entries({ 'lying down': { width: 1180, hei
 	test.describe(name, () => {
 		test.use({ viewport });
 
-		test('the options cover nothing of the interface, with every effect at its highest and the Super Riso panel open', async ({ app, page }) => {
-			const every = ['grain', 'grunge', 'riso', 'vignette', 'chromaticAberration', 'distortion', 'glow', 'dof', 'fog', 'particles', 'wiggle', 'livingInk', 'pixelArt'];
+		test('the options cover nothing of the interface, with every effect at its highest and the settings of Super Riso open', async ({ app, page }) => {
+			const every = ['grain', 'grunge', 'riso', 'vignette', 'chromaticAberration', 'distortion', 'glow', 'dof', 'fog', 'particles', 'wiggle', 'livingInk', 'pixelArt', 'superRiso'];
+			await withoutTheEngine(page);
 			await openCine(app, every, { grain: 1, grungeIntensity: 1, glow: 1, dof: 1, fog: 1, particles: 1, wiggle: 1, livingInk: 3.5, pixelArtSize: 12, distortion: 1 });
-			// One touch, and what it has is there.
-			await app.button('Expandir panel de FX').click();
-			await expect(app.button('Contraer')).toBeVisible();
-			for (const key of ['dof', 'particles', 'livingInk', 'pixelArt']) {
+			await more(page, 'superRiso').click();
+			await option(page, 'settings').click();
+			await expect(page.locator('.nu-print section')).toBeVisible();
+			for (const key of ['dof', 'particles', 'livingInk', 'pixelArt', 'superRiso']) {
 				await more(page, key).click();
-				await expect(options(page)).toHaveCount(2);
+				await expect(options(page)).toHaveCount(key === 'superRiso' ? 3 : 2);
 				await page.waitForTimeout(500);
 				const problems = await page.evaluate(() => {
 					const at = (el: Element) => el.getBoundingClientRect(), all = (s: string) => [...document.querySelectorAll(s)];
-					const mine = all('.nu-fx-options > *').map(at), others = [...all('.nu-effects [data-fx][aria-pressed=true]'), ...all('.nu-look, .nu-file, .nu-export')].map(at);
-					const panel = document.querySelector('.di-panel-scroll');
-					if (panel) others.push(at(panel.parentElement!));
+					const mine = all('.nu-fx-options > *').map(at), others = [...all('.nu-effects [data-fx][aria-pressed=true]'), ...all('.nu-look, .nu-file, .nu-export, .nu-print section')].map(at);
 					const out: string[] = [];
 					for (const a of mine) {
 						if (a.left < 0 || a.right > innerWidth || a.top < 0) out.push('off the screen');

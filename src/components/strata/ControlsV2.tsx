@@ -167,7 +167,7 @@ export function ControlsV2() {
 					)}
 
 					{/* FXPanel — absolute top-50% right-12, cinematic mode only */}
-					<FXPanel needed={state.mode === 'cinematic'} isNew={!isToday} />
+					{isToday && <FXPanel needed={state.mode === 'cinematic'} />}
 
 					{/* ToolOptionsPanel — no built-in position; floated above DrawingToolbar (tool=line only) */}
 					<div style={{
@@ -215,7 +215,7 @@ export function ControlsV2() {
 			<SuperRisoHealth />
 
 			{/* «Grabar toma» of the Free camera (canvas/orbitTake.ts): stays with the UI hidden, so the take can be stopped */}
-			<OrbitTakePill />
+			{news && !isToday ? <news.take /> : <OrbitTakePill />}
 
 			{/* ?perf=1 only: frame cadence + autosave cost (tools/draw-stress). Stays visible with the UI hidden */}
 			{PerfHud && <PerfHud />}

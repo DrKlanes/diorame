@@ -1,4 +1,4 @@
-// The same settings of the effects are the same picture in the new interface of CINEMA and in today's, to the pixel. All but the particles, that are never still, and Super Riso, that is not in the row. In a file of its own:
+// The same settings of the effects are the same picture in the new interface of CINEMA and in today's, to the pixel. All but the particles, that are never still, and Super Riso, that takes seconds here for each picture. In a file of its own:
 // it is compared without a graphics card, whose edges are never twice the same.
 import { readFileSync } from 'node:fs';
 import { test, expect, type App } from './app';

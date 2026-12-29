@@ -1,4 +1,4 @@
-// What is done with the chosen layer (under the strip, in its options and at the foot of the larger view), with the actions and the names of today's layer panel
+// What is done with the chosen layer (over the sheets, in its options and over the larger view), with the actions and the names of today's layer panel
 // (layers/LayersPanel.tsx) and of «Espacio» (espacio/EspacioWindow.tsx).
 import { useMemo } from 'react';
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../../../../constants/layers';

@@ -71,7 +71,7 @@
 /* Layers (layers/): measured from the top right corner of the strip */
 .nu-layers { position: fixed; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 60px); width: 0; height: 0; z-index: 50; transition: opacity .18s; }
 .nu-slab { position: absolute; right: 0; top: 0; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
-.nu-layers :is(.nu-key, .nu-sheet, .nu-eye, .nu-tower, .nu-foot, .nu-mark, .nu-four) { position: absolute; left: 0; top: 0; }
+.nu-layers :is(.nu-key, .nu-sheet, .nu-eye, .nu-tower, .nu-crown, .nu-mark, .nu-four) { position: absolute; left: 0; top: 0; }
 .nu-key, .nu-eye { width: 38px; height: 38px; display: grid; place-items: center; }
 .nu-layers .nu-key > i, .nu-text .nu-key > i { position: absolute; inset: 3px; border-radius: 50%; background: var(--nu-ink); opacity: 0; transform: scale(.72); transition: transform .2s var(--nu-quick), opacity .12s; }
 .nu .nu-key[aria-pressed=true] { color: var(--nu-body); }
@@ -89,16 +89,19 @@
 .nu-tower { touch-action: none; cursor: grab; }
 .nu-layers .nu-four { display: grid; grid-template-columns: 38px 38px; }
 .nu-layers .nu-four > .nu-key { position: relative; }
-.nu-foot, .nu-tab { display: flex; align-items: center; height: 40px; }
-:is(.nu-foot, .nu-tab) > span { min-width: 66px; padding: 0 8px; font-size: 14px; white-space: nowrap; }
-.nu-layers :is(.nu-foot, .nu-tab) > .nu-key { position: relative; }
+.nu-crown, .nu-tab { display: flex; align-items: center; height: 40px; }
+/* Of a width of its own: with another layer the button after it stays where it was. */
+:is(.nu-crown, .nu-tab) > span { box-sizing: border-box; width: 82px; padding: 0 0 0 8px; font-size: 14px; white-space: nowrap; }
+.nu-layers :is(.nu-crown, .nu-tab) > .nu-key { position: relative; }
+.nu-layers .nu-crown { box-sizing: border-box; height: 38px; padding-left: 8px; }
+.nu-crown > u { flex: 1; }
+.nu-tab > u { width: 16px; }
 /* The options of the chosen layer: the strip itself, that comes out beside it (geometry.ts draws it in one piece). */
 .nu-tab { position: absolute; right: 0; top: 0; padding: 0 2px 0 6px; }
 .nu-tab > svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: var(--nu-body); }
 .nu-tab > svg > :last-child { fill: none; stroke: var(--nu-edge); stroke-width: .75; }
 .nu-tab > :is(span, .nu-key) { position: relative; }
 .nu-tab:not([data-open]) { pointer-events: none; }
-.nu-tab > [data-key=delete] { margin-left: 16px; }
 @media (max-width: 480px) { .nu-tab > span { display: none; } }
 .nu-mark { width: 24px; height: 24px; border-radius: 50%; pointer-events: none; outline: none; }
 :is(.nu-key, .nu-eye, .nu-sheet, .nu-mark):focus-visible { box-shadow: 0 0 0 2px var(--nu-ink); border-radius: 12px; }
@@ -193,7 +196,11 @@
 .nu-carry canvas.nu-lit { opacity: 1; transition: opacity .12s; }
 .nu-carry svg { position: absolute; left: 0; top: 0; overflow: visible; opacity: 0; transform-origin: 0 0; will-change: transform; }
 .nu-carry g { transform: translateY(calc(var(--nu-hang, 5px) * -1)); }
-.nu-carry path { fill: currentColor; stroke: var(--nu-body); stroke-width: 2.5; paint-order: stroke; filter: drop-shadow(0 0 .75px var(--nu-ink)) drop-shadow(0 2px 4px rgb(0 0 0 / .25)); }
+/* The same in both themes: it is ink, on paper, and what changes is its colour. */
+.nu-carry path { fill: none; stroke: #f7f5f0; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; }
+.nu-carry path:nth-child(2) { fill: currentColor; stroke: #0b0c0e; stroke-width: 2.5; }
+.nu-carry path:nth-child(3) { stroke-width: 3; }
+.nu-carry [data-pale] path:nth-child(3) { stroke: rgb(11 12 14 / .2); }
 .nu-text { position: fixed; left: 50%; width: min(404px, calc(100vw - 20px)); transform: translateX(-50%); z-index: 60; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
 .nu-row { display: flex; align-items: center; gap: 2px; padding: 6px 8px; touch-action: none; }
 .nu-text .nu-key { position: relative; flex: none; }

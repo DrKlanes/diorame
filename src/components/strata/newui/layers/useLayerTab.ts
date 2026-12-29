@@ -2,7 +2,8 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import type { Zone } from '../zones';
 
-const focusFirst = () => document.querySelector<HTMLElement>('.nu-tab .nu-key:not(:disabled)')?.focus();
+/** Never the one that deletes. */
+const focusFirst = () => document.querySelector<HTMLElement>('.nu-tab > u ~ .nu-key:not(:disabled)')?.focus();
 
 export function useLayerTab(root: RefObject<HTMLElement>, layers: { zone: Zone }, wide: boolean) {
 	const [asked, setAsked] = useState(false);

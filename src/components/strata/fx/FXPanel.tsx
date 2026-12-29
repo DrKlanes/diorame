@@ -5,18 +5,13 @@ import { DiPill, DiPanel, DiActionButton, Ico } from '../../../design-system';
 import { T, TYPE, RADIUS, dk, SPACE } from '../../../design-system/tokens';
 import { useTheme } from '../../../design-system/useTheme';
 import { useTranslation } from '../../../i18n';
-import { analytics } from '../../../analytics/analytics';
-import { toast } from 'sonner';
 import { FXRow } from './FXRow';
 import { SuperRisoBlock } from './SuperRisoBlock';
-import { isWebGL2Available } from '../canvas/superRiso/flag';
-import { setSuperRisoSessionOff } from '../canvas/superRiso/failure';
-import { useSuperRisoSessionOff } from '../../../hooks/useSuperRisoSessionOff';
-import { useEspacioOpen } from '../../../hooks/useEspacioOpen';
+import { useFxToggle } from '../../../hooks/useFxToggle';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { useIsCameraBarCompact, useIsCameraBarNarrow } from '../../../hooks/useIsCameraBarCompact';
 import { useIsAnimationBarStacked } from '../../../hooks/useTopBarRoom';
-import { rightPanelInsets, CAMERA_BAR_HEIGHT, NEW_LEFT } from '../../../utils/panelLayout';
+import { rightPanelInsets, CAMERA_BAR_HEIGHT } from '../../../utils/panelLayout';
 
 const STORAGE_KEY = 'diorame-fx-expanded';
 
@@ -146,8 +141,7 @@ const GroupLabel = ({ dark, label }: { dark: boolean; label: string }) => (
 	</span>
 );
 
-/** `isNew`: with the new interface it is on the left, over the view column (the layers are on the right, newui/layers/), and what is in its row is not here. */
-export function FXPanel({ isNew = false }: { isNew?: boolean }) {
+export function FXPanel() {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
 	const { t } = useTranslation();
@@ -160,37 +154,17 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 	// Only on an upright tablet does the panel reach under the row of the animation controls.
 	const isBarStacked = useIsAnimationBarStacked(), isCameraBarNarrow = useIsCameraBarNarrow();
 	const underAnimationRow = isBarStacked && isCameraBarNarrow;
-	const superRisoSessionOff = useSuperRisoSessionOff(), isEspacioOpen = useEspacioOpen();
+	const { on: px, toggle: toggleFx } = useFxToggle();
 
 	if (state.mode !== 'cinematic') return null;
 	if (state.isUIHidden) return null;
 
 	const { fxMasterEnabled } = state;
-	// After an engine failure Super Riso shows off for the session while the project keeps its setting (failure.ts).
-	const px = superRisoSessionOff ? { ...state.postProcessingEnabled, superRiso: false } : state.postProcessingEnabled;
 	const snap = state.postProcessingSnapshot;
 	const hasSnapshot = snap !== null;
-	// Con la fila de la interfaz nueva (newui/cinema/EffectRow.tsx), unico punto que decide si un FX cuenta como "aplicado".
-	// TOGGLE_FX es bidireccional: solo cuenta al ENCENDER (px[key] es el estado previo).
-	// TOGGLE_FX_MASTER queda fuera a proposito: encender un bloque entero no es
-	// aplicar un FX concreto.
-	const toggleFx = (key: keyof typeof px) => {
-		if (key === 'superRiso' && !px.superRiso && !isWebGL2Available()) {
-			toast.warning(t('fx.superRiso.noWebgl2'));
-			return;
-		}
-		if (key === 'superRiso' && superRisoSessionOff) {
-			// Switching it on again: the project still has it on (nothing to dispatch) unless Riso took its place meanwhile.
-			setSuperRisoSessionOff(false);
-			if (state.postProcessingEnabled.superRiso) { analytics.filterApplied(key); return; }
-		}
-		dispatch({ type: 'TOGGLE_FX', payload: key });
-		if (!px[key]) analytics.filterApplied(key);
-	};
-
 	const fxClick = (key: keyof typeof px) => hasSnapshot
 		? () => dispatch({ type: 'TOGGLE_FX_MASTER' })
-		: () => toggleFx(key);
+		: () => { toggleFx(key); };
 
 	const toggle = (expanded: boolean) => {
 		setIsExpanded(expanded);
@@ -198,17 +172,15 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 		catch {}
 	};
 
-	const insets = rightPanelInsets(isNew ? NEW_LEFT : isCameraBarCompact ? CAMERA_BAR_HEIGHT.compact : CAMERA_BAR_HEIGHT.wide, isStandalone, underAnimationRow && state.isAnimationMode);
+	const insets = rightPanelInsets(isCameraBarCompact ? CAMERA_BAR_HEIGHT.compact : CAMERA_BAR_HEIGHT.wide, isStandalone, underAnimationRow && state.isAnimationMode);
 
-	const side = isNew ? 'left' : 'right';
-	// On an upright tablet it and the larger view of the layers do not fit side by side.
-	if (isExpanded && !(isNew && isEspacioOpen && isCameraBarNarrow)) {
+	if (isExpanded) {
 		return (
 			// The wrapper spans the free band between the TopBar and the camera bar (utils/panelLayout.ts): the panel is
 			// centred in it and never taller than it. Only the panel takes pointer events.
-			<div style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, [side]: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
-				<DiPanel dark={dark} width={248} radius={RADIUS.panel} padding={isNew ? '10px 16px 16px' : '10px'} style={{ gap: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
-					<div style={{ display: 'flex', alignItems: 'center', marginBottom: 4, flexShrink: 0, marginRight: isNew ? -10 : undefined }}>
+			<div style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, right: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
+				<DiPanel dark={dark} width={248} radius={RADIUS.panel} padding="10px" style={{ gap: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
+					<div style={{ display: 'flex', alignItems: 'center', marginBottom: 4, flexShrink: 0 }}>
 						<span style={{
 							fontFamily: TYPE.title.family,
 							fontWeight: TYPE.title.weight,
@@ -231,13 +203,12 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 							}}>{t('common.off')}</span></>
 						)}
 						<div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-							{!isNew && <FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />}
+							<FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />
 							<DiActionButton name="chevron-right" onClick={() => toggle(false)} dark={dark} tooltip={t('fx.panel.collapse')} />
 						</div>
 					</div>
 					<PanelHSep dark={dark} />
 					<div className="di-panel-scroll" style={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0 }}>
-					{!isNew && <>
 					<GroupLabel dark={dark} label={t('fx.group.texture')} />
 					<div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 						{TEXTURE_FX.map(({ fxKey, iconName, labelKey, level, valueKey, discreteOptions, compositeOptions }) => (
@@ -272,7 +243,6 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 					</div>
 					<PanelHSep dark={dark} />
 					<GroupLabel dark={dark} label={t('fx.group.superRiso')} />
-					</>}
 					<SuperRisoBlock dark={dark} isActive={px.superRiso} onToggle={() => toggleFx('superRiso')} />
 					</div>
 				</DiPanel>
@@ -281,17 +251,14 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 	}
 
 	return (
-		<div style={isNew
-			? { position: 'absolute', top: insets.top, bottom: insets.bottom, [side]: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }
-			: { position: 'absolute', top: '50%', right: SPACE.edge, transform: 'translateY(-50%)', zIndex: 50 }}>
+		<div style={{ position: 'absolute', top: '50%', right: SPACE.edge, transform: 'translateY(-50%)', zIndex: 50 }}>
 			<DiPill dark={dark} padding="8px 0" gap={2}
-				style={{ flexDirection: 'column', width: 40, height: 'auto', pointerEvents: isNew ? 'auto' : undefined } as React.CSSProperties}
+				style={{ flexDirection: 'column', width: 40, height: 'auto' } as React.CSSProperties}
 			>
-				{!isNew && <><FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />
-				<PillHSep dark={dark} /></>}
+				<FXMasterBtn dark={dark} active={fxMasterEnabled && Object.values(px).some(v => v)} onClick={() => dispatch({ type: 'TOGGLE_FX_MASTER' })} />
+				<PillHSep dark={dark} />
 				<DiActionButton name="chevron-left" onClick={() => toggle(true)} dark={dark} tooltip={t('fx.panel.expand')} />
 				<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, width: 40, opacity: hasSnapshot ? 0.5 : 1 }}>
-				{!isNew && <>
 				<PillHSep dark={dark} />
 				<DiActionButton name="fx-grain"     onClick={fxClick('grain')} dark={dark} active={snap ? snap.grain : px.grain}  tooltip={t('fx.texture.grain.tooltip')} />
 				<DiActionButton name="fx-grunge"    onClick={fxClick('grunge')} dark={dark} active={snap ? snap.grunge : px.grunge} tooltip={t('fx.texture.grunge.tooltip')} />
@@ -309,7 +276,6 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 				<DiActionButton name="fx-living-ink" onClick={fxClick('livingInk')} dark={dark} active={snap ? !!snap.livingInk : !!px.livingInk} tooltip={t('fx.atmosphere.livingInk.tooltip')} />
 				<DiActionButton name="fx-pixel"     onClick={fxClick('pixelArt')} dark={dark} active={snap ? snap.pixelArt : px.pixelArt}  tooltip={t('fx.atmosphere.pixelArt.tooltip')} />
 				<PillHSep dark={dark} />
-				</>}
 				<DiActionButton name="fx-super-riso" onClick={fxClick('superRiso')} dark={dark} active={snap ? snap.superRiso : px.superRiso} tooltip={t('fx.superRiso.tooltip')} />
 				</div>
 			</DiPill>
