@@ -27,13 +27,21 @@ const finish = (page: Page, name: string) => page.locator(`[data-station=${name}
 /** Round and round from (300, 300), and what was seen just before letting go. */
 async function loop(app: App, page: Page, samples: number, hold: number) {
 	await page.mouse.move(300, 300);
-	await page.mouse.down();
-	for (let i = 1; i <= samples; i++) await page.mouse.move(300 + (70 + i / 12) * Math.sin(i / 6), 300 + (70 + i / 9) * (1 - Math.cos(i / 6)));
-	await page.waitForTimeout(hold);
-	const live = await picture(app);
-	await page.mouse.up();
-	await still(page);
-	return live;
+	const before = await picture(app);
+	for (let tries = 1; ; tries++) {
+		await page.mouse.down();
+		for (let i = 1; i <= samples; i++) await page.mouse.move(300 + (70 + i / 12) * Math.sin(i / 6), 300 + (70 + i / 9) * (1 - Math.cos(i / 6)));
+		const stopped = performance.now();
+		await page.waitForTimeout(hold);
+		const live = await picture(app);
+		await page.mouse.up();
+		const held = performance.now() - stopped;
+		await still(page);
+		// Half a second without moving makes a shape of the stroke: a slow machine that lets go that late has to draw it again.
+		if (hold >= 500 || held < 450 || tries === 5) return live;
+		for (let steps = 0; steps < 2 && await picture(app) !== before; steps++) { await page.keyboard.press('Control+z'); await still(page); }
+		await page.mouse.move(300, 300);
+	}
 }
 
 for (const tool of ['Pincel', 'Blob']) for (const look of ['gradient', 'fade']) for (const symmetry of [false, true]) test(`${tool}, ${look}${symmetry ? ', with symmetry' : ''}: short, held into a shape and long, it is painted as it stays`, async ({ app, page }) => {

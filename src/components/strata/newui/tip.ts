@@ -8,12 +8,15 @@ type Box = { left: number; right: number; top: number; bottom: number };
 const HOVER_MS = 420, MARGIN = 8;
 let label: HTMLElement | null = null;
 let waiting = 0, hiding = 0;
+/** What is written was said by a press, for a while: it is not the name of what is under the pointer. */
+let isSaying = false;
 
 export function setTipElement(el: HTMLElement | null) { label = el; if (!el) { clearTimeout(waiting); clearTimeout(hiding); } }
 
 export function hideTip() {
 	clearTimeout(waiting);
 	clearTimeout(hiding);
+	isSaying = false;
 	label?.classList.remove('nu-on');
 }
 
@@ -33,6 +36,7 @@ function put({ el, w, h }: { el: HTMLElement; w: number; h: number }, x: number,
 	el.classList.add('nu-on');
 	clearTimeout(waiting);
 	clearTimeout(hiding);
+	isSaying = ms > 0;
 	if (ms) hiding = window.setTimeout(hideTip, ms);
 }
 
@@ -61,14 +65,21 @@ export function tipAround(cornerX: number, cornerY: number, r: number, angle: nu
 
 /** Mouse or Pencil in the air: the name comes up when they stop over something. `show` finds it and puts it. */
 export function nameOnHover(el: HTMLElement | SVGElement, show: (target: Element) => void): () => void {
+	// Letting go of a press gives the pointer back to what is under it, and the browser says so with a `pointerover` of its own: nobody
+	// has gone anywhere, and it does not take away what the press has just said.
+	let isBack = false;
+	const up = () => { isBack = true; };
 	const over = (event: Event) => {
-		const e = event as PointerEvent;
+		const e = event as PointerEvent, wasBack = isBack;
 		if (e.pointerType === 'touch' || e.buttons) return;
+		isBack = false;
+		if (wasBack && isSaying) return;
 		clearTimeout(waiting);
 		label?.classList.remove('nu-on');
 		waiting = window.setTimeout(show, HOVER_MS, e.target);
 	};
+	el.addEventListener('pointerup', up);
 	el.addEventListener('pointerover', over);
 	el.addEventListener('pointerleave', hideTip);
-	return () => { el.removeEventListener('pointerover', over); el.removeEventListener('pointerleave', hideTip); };
+	return () => { el.removeEventListener('pointerup', up); el.removeEventListener('pointerover', over); el.removeEventListener('pointerleave', hideTip); };
 }

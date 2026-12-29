@@ -14,7 +14,7 @@ async function openCine(app: App, on: string[] = [], values: object = {}, isNew 
 	await app.open();
 	await app.openFile('efectos.dior', { ...example, projectName: 'efectos', cinematicType: 'orbit', postProcessing: { ...example.postProcessing, ...values }, postProcessingEnabled: enabled(...on) });
 	await app.button('Cine').click();
-	if (isNew) await expect(effect(app.page, 'grain')).toBeVisible({ timeout: 20_000 });
+	if (isNew) await expect(effect(app.page, 'grain')).toBeVisible({ timeout: 60_000 });
 }
 const effect = (page: Page, key: string) => page.locator(`[data-fx=${key}]`);
 const isOn = (page: Page, key: string, is: boolean) => expect(effect(page, key)).toHaveAttribute('aria-pressed', String(is));
@@ -33,7 +33,7 @@ async function press(page: Page, key: string, up = 0, right = 0) {
 }
 
 // Long on purpose: the machine of GitHub is several times slower than a desk computer.
-test.beforeEach(() => test.setTimeout(150_000));
+test.beforeEach(() => test.setTimeout(400_000));
 
 test('a tap turns it on and off, a drag is its strength, also from off, and what falls between is neither', async ({ app, page }) => {
 	await openCine(app, [], { grain: .5, vignette: .2 });

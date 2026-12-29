@@ -2209,6 +2209,8 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 Solo con el interruptor de la v3.56.0; apagado, Cine es el de siempre. El motor, los efectos por dentro, el `.dior`, el guardado y las exportaciones no cambian.
 
 - **feat(interfaz): nueve efectos en una fila, abajo en el centro** (`newui/cinema/EffectRow.tsx`): grano, grunge, riso, viñeta, aberración, distorsión, resplandor, niebla y stop motion. Tocar enciende o apaga; arrastrar regula, también desde apagado, y el valor se lee mientras tanto. Los valores y sus topes son los del panel.
+- **fix(interfaz): lo que dice un botón al soltarlo se queda para leerse** (`newui/tip.ts`). Con ratón o lápiz, el navegador manda un `pointerover` al soltar, y el nombre del botón tapaba el aviso («En pausa», «Esta cámara la mueves tú»).
+- **test(e2e): las pruebas del degradado y del eje repiten el trazo** si una máquina lenta suelta tan tarde que salta la forma al mantener, y la de todos los efectos tiene más tiempo.
 - **Encendido se ve siempre, también a cero:** una columna con su icono y su raya, cuya altura es la fuerza. Apagado es solo el icono. Bajar del todo apaga y conserva la fuerza que tenía; la distorsión, que va en los dos sentidos, se para en su cero y se apaga tocando. Dos flechas en la raya hasta que se arrastra uno por primera vez.
 - **refactor(interfaz): el gesto, en un solo sitio** (`newui/gesture.ts`): el visor, focal, distancia, cámara en mano, separación y los efectos comparten distancias y tiempos.
 - **El panel de efectos** se queda con DoF, partículas, tinta viva, pixel art, Super Riso y el interruptor de todos, otra vez en una columna.
