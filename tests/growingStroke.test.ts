@@ -27,7 +27,7 @@ function sheet(): Sheet {
 		fill: () => { s.touched++; },
 		stroke: () => { s.touched++; },
 		drawImage: (from: { sheet: Sheet }) => { s.copied.push(from.sheet); },
-		createLinearGradient: () => ({ addColorStop: () => {} }),
+		createLinearGradient: (...line: number[]) => { laid.push(line); return { addColorStop: () => {} }; },
 	};
 	s.ctx = new Proxy(known, { get: (o, key: string) => (key in o ? o[key] : () => {}), set: (o, key: string, value) => { o[key] = value; return true; } }) as unknown as CanvasRenderingContext2D;
 	return s;
@@ -54,9 +54,12 @@ const whole = (points: Point[], state: AppState): Curve[] => {
 };
 
 let made: Sheet[] = [];
+/** The gradients asked for: where each one begins and ends. */
+let laid: number[][] = [];
 beforeEach(() => {
 	vi.useFakeTimers();
 	made = [];
+	laid = [];
 	vi.stubGlobal('document', { createElement: () => { const s = sheet(); made.push(s); return s.ctx.canvas; } });
 });
 afterEach(() => {
@@ -67,13 +70,13 @@ afterEach(() => {
 });
 
 /** Draws it sample by sample, and says what each frame painted. */
-function live(all: Point[], state: AppState, after: (points: Point[], view: Sheet, i: number) => void): void {
+function live(all: Point[], state: AppState, after: (points: Point[], view: Sheet, i: number) => void, look = params): void {
 	const points: Point[] = [], view = sheet();
 	all.forEach((p, i) => {
 		points.push(p);
 		view.curves = [];
 		view.copied = [];
-		paintLiveBrush(view.ctx, points, state, 0, null, project, params);
+		paintLiveBrush(view.ctx, points, state, 0, null, project, look);
 		after(points, view, i);
 	});
 }
@@ -107,6 +110,43 @@ describe('a long stroke under the pen', () => {
 			expect(view.copied.length).toBe(1);
 			expect(worst).toBeLessThan(mode === 'tapered' ? 0.5 : 0.02);
 		});
+	});
+
+	for (const mode of ['uniform', 'ink', 'cleanInk', 'tapered'] as const) for (const isSymmetryEnabled of [false, true]) it(`${mode} in a layer with a gradient, symmetry ${isSymmetryEnabled ? 'on' : 'off'}: it is by stretches too, and each side has the gradient of the released stroke`, () => {
+		const state = pen(mode, true, { isSymmetryEnabled, symmetryAxis: { angle: 0.6, offset: -70 } }), graded = { ...params, layerRenderModes: { 0: 'grad' } } as typeof params, sides = isSymmetryEnabled ? 2 : 1;
+		live(scribble(9), state, (points, view, i) => {
+			const live = laid;
+			laid = [];
+			expect(live).toHaveLength(i ? sides : 0);
+			if (i !== 100 && i !== 300 && i !== 539) return;
+			expect(view.copied.length).toBe(i === 100 ? 0 : sides);
+			const { shapeOriginal, shapeMirrored } = buildStrokeShapes(points, state, 0);
+			for (const shape of shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal]) renderPathShape(sheet().ctx, shape, shape.points, project, 0, 0, graded, true);
+			live.flat().forEach((v, k) => expect(Math.abs(v - laid.flat()[k])).toBeLessThan(0.5));
+			laid = [];
+		}, graded);
+	});
+
+	it('Blob in a layer with a gradient: on every frame it is the shape it would leave, with its gradient, on both sides. In a flat layer it is as always', () => {
+		const state = pen('ink', false, { tool: 'blob', blobSmoothing: false, isSymmetryEnabled: true }), graded = { ...params, layerRenderModes: { 0: 'grad' } } as typeof params;
+		live(scribble(3), state, (points, view, i) => {
+			if (i % 40) return;
+			const live = laid, left = sheet(), { shapeOriginal, shapeMirrored } = buildStrokeShapes(points, state, 0);
+			laid = [];
+			if (i) for (const shape of [shapeOriginal, shapeMirrored!]) renderPathShape(left.ctx, shape, shape.points, project, 0, 0, graded, true);
+			expect(view.curves).toEqual(left.curves);
+			expect(live.slice(-2)).toEqual(laid);
+			laid = [];
+		}, graded);
+		expect(paintLiveBrush(sheet().ctx, scribble(1), state, 0, null, project, params)).toBeNull();
+		expect(paintLiveBrush(sheet().ctx, scribble(1), { ...state, tool: 'eraser' }, 0, null, project, graded)).toBeNull();
+	});
+
+	it('Blob with Suavizado: under the pen, the outline of the hand; held into a shape, what will stay', () => {
+		const state = pen('ink', false, { tool: 'blob', blobSmoothing: true }), graded = { ...params, layerRenderModes: { 0: 'grad' } } as typeof params, points = scribble(1);
+		const curvesOf = (hand: Point[] | null) => { const s = sheet(); paintLiveBrush(s.ctx, points, state, 0, hand, project, graded); return s.curves; };
+		expect(curvesOf(null)).toHaveLength(points.length - 2);
+		expect(curvesOf(points)).toEqual(whole(points, state));
 	});
 
 	it('Ink, thick and slow, with samples it passes over: every curve of the released stroke is painted, and no other', () => {

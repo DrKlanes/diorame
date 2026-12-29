@@ -43,8 +43,10 @@ const FLUID_STILL = 3;
 /** Ms without painting a long stroke after which its canvases are given back: they are as big as the view. */
 const IDLE = 4000;
 
-/** Canvases of the size of the view: what is settled, Fluido's next one, and the one where a gradient is laid. */
-const sheets: (Ctx | null)[] = [null, null, null];
+/** Canvases of the size of the view: what is settled and Fluido's next one, the same two for the other half of a symmetric stroke with
+ *  a gradient, and the one where a gradient is laid. */
+const sheets: (Ctx | null)[] = [null, null, null, null, null];
+const GRADED = 4;
 let idle: ReturnType<typeof setTimeout> | undefined;
 function sheet(i: number, w: number, h: number, color: string): Ctx | null {
 	const ctx = sheets[i] ??= document.createElement('canvas').getContext('2d');
@@ -55,15 +57,17 @@ function sheet(i: number, w: number, h: number, color: string): Ctx | null {
 	return ctx;
 }
 function giveBack(): void {
-	kept = null;
+	kept = [];
 	for (const ctx of sheets) if (ctx) ctx.canvas.width = ctx.canvas.height = 0;
 	sheets.fill(null);
 }
 
-type Fluid = { ctx: Ctx; i: number; to: number; goal: number; total: number };
+type Fluid = { ctx: Ctx; box: Box; i: number; to: number; goal: number; total: number };
 type Growing = {
 	points: Point[];
 	key: string;
+	/** Which of the canvases are its own: this one and the next. */
+	first: number;
 	grown: GrowingLine;
 	/** The points of the line, as an array: another one is another line. */
 	line: Point[];
@@ -79,7 +83,8 @@ type Growing = {
 	total: number;
 	still: number;
 };
-let kept: Growing | null = null;
+/** The stroke, or each half of it when they are painted apart. */
+let kept: Growing[] = [];
 
 const run = new ScreenRun(), corners = new ScreenRun();
 const nothing = (): Box => [Infinity, Infinity, -Infinity, -Infinity];
@@ -101,7 +106,7 @@ function hold(box: Box, xy: Float64Array, from: number, to: number): void {
 
 type Brush = { thickness: number; project: LayerProjector; sides: (Mirror | null)[]; overlap: number; color: string; w: number; h: number };
 
-const hasPicture = (k: Growing, { w, h, color }: Brush): boolean => !!(k.picture ??= sheet(0, w, h, color));
+const hasPicture = (k: Growing, { w, h, color }: Brush): boolean => !!(k.picture ??= sheet(k.first, w, h, color));
 
 /** Uniforme: the line itself, stroked. */
 function paintUniform(k: Growing, to: Ctx, tip: Box, brush: Brush): boolean {
@@ -185,17 +190,17 @@ function paintFluid(k: Growing, to: Ctx, tip: Box, brush: Brush): boolean {
 	/** Points the stroke can grow, or be short of, before a picture up to `end` is off. */
 	const lasts = (end: number) => FLUID_OFF * then / (Math.PI * most * brush.project.scale * change(end / then));
 	if (!k.nextFluid && goal >= FLUID_LEAST && (!k.fluid || (isStill ? k.fluid.total !== total : then - k.fluid.total > lasts(k.fluid.to)))) {
-		const i = k.fluid?.i === 0 ? 1 : 0, ctx = sheet(i, brush.w, brush.h, brush.color);
+		const i = k.fluid?.i === k.first ? k.first + 1 : k.first, ctx = sheet(i, brush.w, brush.h, brush.color);
 		if (!ctx) return false;
 		// Made for how long the stroke will be when the picture is half way through its time.
-		k.nextFluid = { ctx, i, to: 0, goal, total: isStill ? total : Math.round(then + lasts(goal)) };
+		k.nextFluid = { ctx, box: nothing(), i, to: 0, goal, total: isStill ? total : Math.round(then + lasts(goal)) };
 	}
 	const next = k.nextFluid;
 	if (next) {
 		const end = Math.min(next.goal, next.to + FLUID_PIECE);
-		fillFluid(next.ctx, k.box, line, back(next.to), end, halfOf(next.total), brush);
+		fillFluid(next.ctx, next.box, line, back(next.to), end, halfOf(next.total), brush);
 		next.to = end;
-		if (end === next.goal) { k.fluid = next; k.nextFluid = null; k.picture = next.ctx; }
+		if (end === next.goal) { k.fluid = next; k.nextFluid = null; k.picture = next.ctx; k.box = next.box; }
 	}
 	if (!k.fluid) { fillFluid(to, tip, line, 0, null, now, brush); return true; }
 	// The tip has the thickness of now, and comes out of the picture with the picture's.
@@ -210,55 +215,69 @@ type LiveState = CommitStrokeState & Pick<AppState, 'tool'>;
 function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, smoothing: BrushSmoothing | null, project: LayerProjector, params: PathShapeParams): boolean {
 	const layer = layerIndexOf(z), isGradient = params.layerRenderModes?.[layer] === 'grad';
 	if (points.length < (isGradient ? LONG_GRADIENT : LONG) || !smoothing || smoothing.hand || params.isPixelArt || !project.isStraight || project.opacity < 1) return false;
-	// Each half of a symmetric stroke has its own gradient.
-	if (isGradient && state.isSymmetryEnabled) return false;
 	const { w, h } = params, { brushMode: mode, currentBrushThickness: thickness } = state, color = state.palette[state.currentColorIndex];
-	const origin = project.point(0, 0), key = [mode, thickness, color, state.isSymmetryEnabled, state.symmetryAxis?.angle, state.symmetryAxis?.offset, smoothing.pxPerWorld, smoothing.reachPx, w, h, origin.x, origin.y, project.scale].join();
-	const was = kept?.points === points && kept.key === key ? kept : null;
-	const grown = growLine(points, mode, thickness, smoothing, was?.grown), { line } = grown;
-	const k: Growing = was?.line === line ? was : { points, key, grown, line, paintedTo: 0, outlines: [], picture: null, box: nothing(), fluid: null, nextFluid: null, total: 0, still: 0 };
-	k.grown = grown;
-	kept = k;
+	const origin = project.point(0, 0), key = [mode, thickness, color, isGradient, state.isSymmetryEnabled, state.symmetryAxis?.angle, state.symmetryAxis?.offset, smoothing.pxPerWorld, smoothing.reachPx, w, h, origin.x, origin.y, project.scale].join();
+	const mirror = mirrorOf(state);
+	// Each half of a symmetric stroke has its own gradient: then they are painted apart.
+	const halves: (Mirror | null)[][] = !mirror ? [[null]] : isGradient ? [[null], [mirror]] : [[null, mirror]];
+	const was = kept[0]?.points === points && kept[0].key === key ? kept : null;
+	const grown = growLine(points, mode, thickness, smoothing, was?.[0].grown), { line } = grown;
+	if (was?.[0].line !== line) kept = halves.map((_, i) => ({ points, key, first: 2 * i, grown, line, paintedTo: 0, outlines: [], picture: null, box: nothing(), fluid: null, nextFluid: null, total: 0, still: 0 }));
+	for (const k of kept) k.grown = grown;
 	if (grown.settled < SETTLED) return false;
 	clearTimeout(idle);
 	idle = setTimeout(giveBack, IDLE);
-	const mirror = mirrorOf(state), sides = mirror ? [null, mirror] : [null];
-	if (!k.outlines.length && (mode === 'ink' || mode === 'cleanInk')) {
-		k.outlines = sides.map(side => new GrowingOutline(mode === 'cleanInk', thickness, strokeSeed(points, mode, smoothing, side)!.inkSeed, side));
-	}
 
-	// A gradient is laid over the whole stroke, picture and tip together.
-	const to = isGradient ? sheet(2, w, h, color) : ctx;
-	if (!to) return false;
-	const tip = nothing(), brush: Brush = { thickness, project, sides, overlap: Math.min(LEAD / 2, Math.max(1, Math.ceil(2 / (inkSegment(thickness) * project.scale)))), color, w, h };
 	const blend = state.isDrawBehind ? 'destination-over' : state.isDrawInside ? 'source-atop' : 'source-over';
-	to.globalAlpha = 1;
-	to.globalCompositeOperation = isGradient ? 'source-over' : blend;
-	to.fillStyle = to.strokeStyle = color;
-	const isPainted = mode === 'uniform' ? paintUniform(k, to, tip, brush) : mode === 'tapered' ? paintFluid(k, to, tip, brush) : paintInk(k, to, tip, brush);
-	if (!isPainted) return false;
-	if (k.picture) to.drawImage(k.picture.canvas, 0, 0);
-	if (isGradient) {
-		const { box } = k, xy = corners.resize(2);
-		xy[0] = Math.min(box[0], tip[0]); xy[1] = Math.min(box[1], tip[1]); xy[2] = Math.max(box[2], tip[2]); xy[3] = Math.max(box[3], tip[3]);
-		to.globalCompositeOperation = 'source-in';
-		to.fillStyle = corners.gradient(to, color, params.layerGradParams?.[layer]);
-		to.fillRect(0, 0, w, h);
-		ctx.globalAlpha = 1;
-		ctx.globalCompositeOperation = blend;
-		ctx.drawImage(to.canvas, 0, 0);
+	const overlap = Math.min(LEAD / 2, Math.max(1, Math.ceil(2 / (inkSegment(thickness) * project.scale))));
+	for (const [i, sides] of halves.entries()) {
+		const k = kept[i];
+		if (!k.outlines.length && (mode === 'ink' || mode === 'cleanInk')) {
+			k.outlines = sides.map(side => new GrowingOutline(mode === 'cleanInk', thickness, strokeSeed(points, mode, smoothing, side)!.inkSeed, side));
+		}
+		// A gradient is laid over the whole stroke, picture and tip together.
+		const to = isGradient ? sheet(GRADED, w, h, color) : ctx;
+		if (!to) return false;
+		const tip = nothing(), brush: Brush = { thickness, project, sides, overlap, color, w, h };
+		to.globalAlpha = 1;
+		to.globalCompositeOperation = isGradient ? 'source-over' : blend;
+		to.fillStyle = to.strokeStyle = color;
+		const isPainted = mode === 'uniform' ? paintUniform(k, to, tip, brush) : mode === 'tapered' ? paintFluid(k, to, tip, brush) : paintInk(k, to, tip, brush);
+		if (!isPainted) return false;
+		if (k.picture) to.drawImage(k.picture.canvas, 0, 0);
+		if (isGradient) {
+			const { box } = k, xy = corners.resize(2);
+			xy[0] = Math.min(box[0], tip[0]); xy[1] = Math.min(box[1], tip[1]); xy[2] = Math.max(box[2], tip[2]); xy[3] = Math.max(box[3], tip[3]);
+			to.globalCompositeOperation = 'source-in';
+			to.fillStyle = corners.gradient(to, color, params.layerGradParams?.[layer]);
+			// Only where the stroke is: the view can be many times larger.
+			const reach = thickness * project.scale / 2 + 2, x = Math.max(0, Math.floor(xy[0] - reach)), y = Math.max(0, Math.floor(xy[1] - reach));
+			const across = Math.min(w, Math.ceil(xy[2] + reach)) - x, down = Math.min(h, Math.ceil(xy[3] + reach)) - y;
+			if (across <= 0 || down <= 0) continue;
+			to.save();
+			to.beginPath();
+			to.rect(x, y, across, down);
+			to.clip();
+			to.fillRect(x, y, across, down);
+			to.restore();
+			ctx.globalAlpha = 1;
+			ctx.globalCompositeOperation = blend;
+			ctx.drawImage(to.canvas, x, y, across, down, x, y, across, down);
+		}
 	}
 	ctx.globalCompositeOperation = 'source-over';
 	return true;
 }
 
-/** Paints the stroke of the Pincel under the pen: whether there was anything to paint, or null for the other tools (renderLiveStroke.ts). */
+/** Paints the stroke of the Pincel under the pen, and that of Blob in a layer with a gradient: whether there was anything to paint, or null
+ *  for the rest (renderLiveStroke.ts). */
 export function paintLiveBrush(
 	ctx: Ctx, points: Point[], state: LiveState, z: number, hand: Point[] | null | undefined, project: LayerProjector, params: PathShapeParams,
 	smoothing: BrushSmoothing | null = brushSmoothingFor(state, z, hand),
 ): boolean | null {
-	if (state.tool !== 'brush') return null;
-	if (paintGrowing(ctx, points, state, z, smoothing, project, params)) return true;
+	const isBrush = state.tool === 'brush';
+	if (!isBrush && !(state.tool === 'blob' && params.layerRenderModes?.[layerIndexOf(z)] === 'grad')) return null;
+	if (isBrush && paintGrowing(ctx, points, state, z, smoothing, project, params)) return true;
 	let hasContent = false;
 	for (const shape of liveBrushShapes(points, state, z, hand, smoothing) ?? []) if (renderPathShape(ctx, shape, shape.points, project, 0, 0, params, true)) hasContent = true;
 	return hasContent;

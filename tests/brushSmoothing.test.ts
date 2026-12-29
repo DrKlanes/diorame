@@ -231,10 +231,10 @@ describe('the strength of each device', () => {
 });
 
 describe('under the pen', () => {
-	it('a single point shows nothing yet, and the other tools are not its business', () => {
+	it('a single point shows nothing yet, and the Eraser is not its business', () => {
 		const points = draw('ese');
 		expect(liveBrushShapes(points.slice(0, 1), pen(), 0, null)).toEqual([]);
-		for (const tool of ['blob', 'eraser'] as const) expect(liveBrushShapes(points, pen({ tool }), 0, null)).toBeNull();
+		expect(liveBrushShapes(points, pen({ tool: 'eraser' }), 0, null)).toBeNull();
 	});
 });
 

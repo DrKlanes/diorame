@@ -75,6 +75,14 @@ test('the options of a layer: opened by pressing the chosen one, they go with it
 	const at = (await tab.boundingBox())!;
 	expect(Math.abs(at.y + at.height / 2 - (await middle(3))[1])).toBeLessThan(2);
 	await expect(tab.getByRole('button', { name: 'Subir capa' })).toBeDisabled();
+	// The eye hides that layer, which stays in the strip, and says what it would do now.
+	await tab.getByRole('button', { name: 'Ocultar capa' }).click();
+	await expect(tab.getByRole('button', { name: 'Mostrar capa' })).toBeVisible();
+	expect((await app.save()).hiddenLayers).toEqual([2]);
+	await isOpen(true);
+	await tab.getByRole('button', { name: 'Mostrar capa' }).click();
+	await expect(tab.getByRole('button', { name: 'Ocultar capa' })).toBeVisible();
+	expect((await app.save()).hiddenLayers).toEqual([]);
 	await sheet(3).click();
 	await isOpen(false);
 

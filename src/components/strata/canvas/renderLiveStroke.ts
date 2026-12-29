@@ -17,7 +17,8 @@ export type RenderLiveStrokeOpts = {
 /**
  * Renders the live stroke preview for the current drawing in progress,
  * including the other side when there is a mirror. The brush does not
- * come here: it shows the shapes it will leave (liveBrushShapes.ts).
+ * come here, nor Blob in a layer with a gradient: they show the shapes
+ * they will leave (liveBrushShapes.ts).
  *
  * Two branches per side (main + mirror = 4 paths total, kept duplicated):
  *   - eraser: destination-out fill + dashed white outline
@@ -74,9 +75,7 @@ export const renderLiveStroke = (
 			if (isDrawBehind) layerCtx.globalCompositeOperation = 'destination-over';
 			else layerCtx.globalCompositeOperation = isDrawInside ? 'source-atop' : 'source-over';
 
-			layerCtx.fillStyle = palette[currentColorIndex]; /* Redundant ternary removed — both branches identical
-			  ? palette[currentColorIndex] // Color for live drawing (gradient not applied during stroke for perf) both branches were identical
-			  : palette[currentColorIndex]; */
+			layerCtx.fillStyle = palette[currentColorIndex];
 
 			drawSmoothLine(layerCtx, projPoints);
 			layerCtx.fill();
