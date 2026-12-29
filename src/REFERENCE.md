@@ -2203,7 +2203,15 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.66.0)
+## Appendix C: Changelog Highlights (1.7.3 → 3.66.1)
+
+### 3.66.1 · Interfaz nueva: el grabado de las herramientas, afinado (29 dic 2026)
+
+Solo con `?interfaz=nueva`, y solo cambia una imagen (`assets/new-tools.webp`): ni código, ni dibujos, ni `.dior`, ni interfaz actual.
+
+- **Una sola trama por pieza,** con el mismo paso y el mismo grosor, que sigue la forma y llega limpia al borde: la bola del Blob, y las fichas de Mover y Texto, donde las rayas suben arriba y bajan abajo.
+- **Uniones limpias:** la cabeza asienta en el mango, los cuatro casquillos acaban en una curva y no quedan huecos ni dobles líneas en las esquinas.
+- **Borrador:** las líneas de la funda, más inclinadas y afiladas en la esquina, y un labio claro donde entra la goma. El Blob lleva un tercer brillo.
 
 ### 3.66.0 · Interfaz nueva de Cine: los efectos con opciones (29 dic 2026)
 
