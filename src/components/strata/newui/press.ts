@@ -42,7 +42,11 @@ export type Drag = {
 	from?: number;
 };
 /** What is under a press. `open`: as soon as it is pressed. `tap`: once it has been chosen. */
-export type Control = { open?: () => void; tap?: () => void; drag?: Drag };
+export type Control = {
+	open?: () => void; tap?: () => void; drag?: Drag;
+	/** Pencil and mouse: it is a tap only if it never went farther than this (px). With a longer `drag.from`, what falls between does nothing. */
+	still?: number;
+};
 
 type Press = {
 	id: number; el: Element; control: Control; finger: boolean; pen: boolean;
@@ -168,7 +172,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 			report(p, chosen);
 			if (!chosen) return;
 			p.control.open?.();
-		} else if (Math.hypot(p.nowX - p.x, p.nowY - p.y) > PEN_SLIP) return;
+		} else if (p.control.still ? p.far > p.control.still : Math.hypot(p.nowX - p.x, p.nowY - p.y) > PEN_SLIP) return;
 		p.control.tap?.();
 	};
 	const gone = (event: Event) => { if (live?.el === el && live.id === (event as PointerEvent).pointerId) drop(); };

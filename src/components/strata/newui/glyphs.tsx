@@ -55,8 +55,9 @@ const GLYPHS = {
 
 export type GlyphName = keyof typeof GLYPHS;
 
-export function Glyph({ name }: { name: GlyphName }) {
-	const [line, ...dots] = GLYPHS[name].split('•');
+/** A drawing like these, given as its text. */
+export function Drawing({ of }: { of: string }) {
+	const [line, ...dots] = of.split('•');
 	return (
 		<>
 			<path className="nu-line" d={line} />
@@ -67,6 +68,8 @@ export function Glyph({ name }: { name: GlyphName }) {
 		</>
 	);
 }
+
+export const Glyph = ({ name }: { name: GlyphName }) => <Drawing of={GLYPHS[name]} />;
 
 export function Icon({ name, size = 22 }: { name: GlyphName; size?: number }) {
 	return <svg className="nu-icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><Glyph name={name} /></svg>;

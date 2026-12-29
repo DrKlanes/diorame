@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { HearsCamera, StrataProvider, useStrata } from './components/strata/StrataContext';
+import { LiveView } from './components/strata/LiveView';
 import { StrataCanvas } from './components/strata/StrataCanvas';
 import { ControlsV2 } from './components/strata/ControlsV2';
 import { useIsMobile } from './hooks/useIsMobile';
@@ -247,7 +248,7 @@ function AppContent() {
       `}} />
 
       <HearsCamera><AutoSave /></HearsCamera>
-      <StrataCanvas />
+      <LiveView><StrataCanvas /></LiveView>
       <ControlsV2 />
       <WelcomeModalV2
         // Hidden under the tour, the gallery and the question about the last session's drawing, never

@@ -1,0 +1,25 @@
+/* CINEMA (CinemaInterface.tsx): what it has besides newui.css. The corner is the palette's piece. */
+.nu-corner [data-place] { color: var(--nu-ink); }
+.nu-corner .nu-disc { fill: var(--nu-ink); opacity: 0; transform: scale(.72); transition: transform .2s var(--nu-quick), opacity .12s; }
+.nu-corner [data-place] > g { fill: currentColor; transition: color .14s; }
+.nu-corner [data-place][aria-pressed=true] { color: var(--nu-body); }
+.nu-corner [data-place][aria-pressed=true] .nu-disc { opacity: 1; transform: none; }
+.nu-corner [data-place]:focus-visible .nu-reach { stroke: var(--nu-ink); stroke-width: 1.5; }
+.nu-corner :is([data-station], [data-loaded]) { color: var(--nu-body); fill: currentColor; }
+.nu-corner [data-loaded] .nu-disc { fill: var(--nu-body); opacity: 1; transform: none; transition: none; }
+.nu-corner [data-loaded][data-paused] .nu-disc { opacity: 0; }
+.nu-corner [data-off] :is(.nu-level, .nu-line, .nu-line ~ circle) { opacity: .4; }
+.nu-corner [data-loaded]:focus-visible .nu-reach, .nu-corner:has([data-dial=speed]:focus-visible) [data-loaded] .nu-reach { stroke: var(--nu-body); stroke-width: 1.5; }
+.nu-corner:has([data-dial=focal]:focus-visible) [data-station=focal] .nu-reach, .nu-corner:has([data-dial=distance]:focus-visible) [data-station=distance] .nu-reach { stroke: var(--nu-body); stroke-width: 1.5; }
+.nu-lens { position: absolute; left: 0; top: 0; width: 40px; height: 40px; pointer-events: none; }
+
+.nu-level > path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.nu-level > .nu-level-track { opacity: .3; stroke-width: 1.2; }
+.nu-level-mark { fill: currentColor; }
+.nu-level-arrows { fill: none; stroke: var(--nu-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.nu-look.nu-cinema-look > .nu-paper { min-height: 156px; }
+.nu-look.nu-cinema-look { height: 156px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+.nu-key[aria-disabled=true] > .nu-icon, .nu-key[data-off] > .nu-icon { opacity: .34; }
+.nu-key[data-key=spacing] { touch-action: none; cursor: pointer; }
+.nu-keys:focus-visible + .nu-key { box-shadow: 0 0 0 2px var(--nu-ink); border-radius: 12px; }

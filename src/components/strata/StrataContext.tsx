@@ -20,7 +20,8 @@ type LiveContextValue = { state: AppState; dispatch: React.Dispatch<Action> };
 
 const StrataContext = createContext<ContextValue<UIState> | undefined>(undefined);
 const StrataCameraContext = createContext<ContextValue<CameraState> | undefined>(undefined);
-const StrataLiveContext = createContext<LiveContextValue | undefined>(undefined);
+/** LiveView.tsx gives the canvas its own. */
+export const StrataLiveContext = createContext<LiveContextValue | undefined>(undefined);
 
 /** The state as it was the last time something changed that `quiet` does not cover. */
 function useHeld(state: AppState, quiet: (a: AppState, b: AppState) => boolean): AppState {

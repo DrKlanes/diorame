@@ -1,4 +1,4 @@
-// The door to the new DRAW interface (newui/), in a file of its own that only a browser with it on asks for
+// The door to the new interface (newui/), in a file of its own that only a browser with it on asks for
 // (utils/newInterface.ts). If that file does not arrive, today's palette and toolbar come out: nobody is left without tools.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { lazyPiece } from '../../utils/lazyPiece';
@@ -12,7 +12,7 @@ const PATIENCE_MS = 2500;
 const noSubscription = () => () => {};
 const nothing = () => null;
 
-/** What DRAW shows: today's interface, the new one, or for a moment neither, while the new one arrives. */
+/** What is shown: today's interface, the new one (of each mode), or for a moment neither, while the new one arrives. */
 export function useNewInterface() {
 	const New = useSyncExternalStore(piece?.subscribe ?? noSubscription, piece?.now ?? nothing);
 	const [standIn, setStandIn] = useState(false);

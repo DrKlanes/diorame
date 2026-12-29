@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COLOR_NAME_KEYS } from '../../../constants/palette';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
-import { basePath, BOX, corePath, EDGE, FOLDED, loadedTransform, makeFan, OPEN, PLACES, stationAngle, stationTransform } from './fan';
+import { basePath, BOX, corePath, corner, FOLDED, isOver, loadedTransform, makeFan, OPEN, PLACES, stationAngle, stationTransform } from './fan';
 import { Dial } from './Dial';
 import { Glyph } from './glyphs';
 import { FINISHES, type Finish, type Ink } from './ink';
@@ -20,12 +20,6 @@ import { GradientKeys, useGradientPull } from './GradientPull';
 import { addZone, closeZone, onAway, openZone, removeZone, type Zone } from './zones';
 
 const FINISH_KEYS: Record<Finish, string> = { flat: 'palette.segment.flat', gradient: 'palette.segment.gradient', fade: 'palette.segment.fade' };
-/** How far around the piece the pointer opens it, and how much wider it is once open. */
-const NEAR = 6, WIDER = 12;
-const corner = () => ({ x: window.innerWidth - EDGE, y: window.innerHeight - EDGE });
-
-/** Over the piece itself, folded or open. */
-const isOver = (x: number, y: number, isOpen: boolean) => Math.hypot(window.innerWidth - x, window.innerHeight - y) < EDGE + (isOpen ? OPEN + WIDER : FOLDED + NEAR);
 
 /** The palette's own life outside React: its springs and what they paint. `dial`: with a gradient, the other piece it opens. */
 function makePalette(svg: () => SVGSVGElement | null, dial: () => HTMLElement | null, onZone: () => void) {
