@@ -4,6 +4,7 @@
 // The render loop (what is seen under the pen) and the release (what stays) ask this same file, so there is no jump between
 // them. The line IS the stroke's `originalPoints`: nothing new travels in the .dior, and a drawing made before, or opened in
 // an older version, is built again from its own points like always.
+import type { Mirror } from './symmetryAxis';
 import type { AppState, BrushMode, Point } from '../types/strataTypes';
 import { SMOOTHING } from '../constants/brushSmoothing';
 import { DRAW_FOCAL_LENGTH } from '../constants/renderConstants';
@@ -133,10 +134,10 @@ export const smoothSpine = (points: Point[], mode: BrushMode, thickness: number,
 
 /**
  * The seed of a stroke of Ink, from its first two samples: one that looked at the last would deal another thick and thin with
- * every move of the pen. Null: the seed of always. `mirrored`: for the other side of the symmetry, which has a grain of its own.
+ * every move of the pen. Null: the seed of always. `mirror`: for the other side of the symmetry, which has a grain of its own.
  */
-export function strokeSeed(points: Point[], mode: BrushMode, how: BrushSmoothing | null, mirrored = false): { inkSeed: number } | null {
+export function strokeSeed(points: Point[], mode: BrushMode, how: BrushSmoothing | null, mirror: Mirror | null = null): { inkSeed: number } | null {
 	if (!how || (mode !== 'ink' && mode !== 'cleanInk') || points.length < 2) return null;
 	const first = (how.hand ?? points).slice(0, 2);
-	return { inkSeed: inkSeedFor(mirrored ? first.map(p => ({ x: -p.x, y: p.y })) : first) };
+	return { inkSeed: inkSeedFor(mirror ? first.map(mirror.point) : first) };
 }

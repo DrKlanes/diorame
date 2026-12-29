@@ -13,8 +13,9 @@ import type { AppState, Point } from '../../../types/strataTypes';
 import { layerIndexOf } from '../../../utils/layerDepth';
 import { brushSmoothingFor, growLine, strokeSeed, type BrushSmoothing, type GrowingLine } from '../../../utils/strokeSmoothing';
 import { inkSegment } from '../../../utils/strokeGenerators';
+import { mirrorOf, type Mirror } from '../../../utils/symmetryAxis';
 import type { CommitStrokeState } from './commitStroke';
-import { GrowingOutline, LEAD, traceLine, traceStretch } from './growingOutline';
+import { acrossOf, GrowingOutline, LEAD, traceLine, traceStretch } from './growingOutline';
 import type { LayerProjector } from './layerProjector';
 import { liveBrushShapes } from './liveBrushShapes';
 import { passingOutline } from './outline';
@@ -98,7 +99,7 @@ function hold(box: Box, xy: Float64Array, from: number, to: number): void {
 	}
 }
 
-type Brush = { thickness: number; project: LayerProjector; sides: (1 | -1)[]; overlap: number; color: string; w: number; h: number };
+type Brush = { thickness: number; project: LayerProjector; sides: (Mirror | null)[]; overlap: number; color: string; w: number; h: number };
 
 const hasPicture = (k: Growing, { w, h, color }: Brush): boolean => !!(k.picture ??= sheet(0, w, h, color));
 
@@ -109,7 +110,7 @@ function paintUniform(k: Growing, to: Ctx, tip: Box, brush: Brush): boolean {
 	if (isMore && !hasPicture(k, brush)) return false;
 	const first = Math.max(0, from - 2), rest = line.slice(first);
 	for (const side of sides) {
-		const xy = onScreen(rest.map(p => ({ x: side * p.x, y: p.y })), project), n = rest.length;
+		const xy = onScreen(acrossOf(rest, side), project), n = rest.length;
 		const stroke = (ctx: Ctx, box: Box, a: number, b: number | null) => {
 			ctx.lineWidth = thickness * project.scale;
 			ctx.lineCap = 'round';
@@ -148,23 +149,26 @@ function paintInk(k: Growing, to: Ctx, tip: Box, brush: Brush): boolean {
 	return true;
 }
 
+/** The side of the hand. */
+const AS_IS = { xx: 1, xy: 0, x0: 0, yy: 1, y0: 0 };
+
 /** Fluido: a stretch of the line, from one of its points to another, with half its width at each one. */
 function fillFluid(ctx: Ctx, box: Box, line: Point[], from: number, to: number | null, half: (i: number) => number, { project, sides }: Brush): void {
 	const last = line.length - 1, a = Math.max(0, from - 1), b = Math.min(last, (to ?? last) + 1);
 	for (const side of sides) {
-		const left: P[] = [], right: P[] = [];
+		const left: P[] = [], right: P[] = [], { xx, xy, x0, yy, y0 } = side ?? AS_IS;
 		let nx = 0, ny = 0;
 		for (let i = a; i <= b; i++) {
-			const p = line[Math.max(0, i - 1)], q = line[Math.min(last, i + 1)], dx = side * (q.x - p.x), dy = q.y - p.y, d = Math.hypot(dx, dy);
+			const p = line[Math.max(0, i - 1)], q = line[Math.min(last, i + 1)], rx = q.x - p.x, ry = q.y - p.y, dx = xx * rx + xy * ry, dy = xy * rx + yy * ry, d = Math.hypot(dx, dy);
 			if (d > 0) { nx = -dy / d; ny = dx / d; }
-			const w = half(i), x = side * line[i].x, y = line[i].y;
+			const w = half(i), at = line[i], x = xx * at.x + xy * at.y + x0, y = xy * at.x + yy * at.y + y0;
 			left.push({ x: x + nx * w, y: y + ny * w });
 			right.push({ x: x - nx * w, y: y - ny * w });
 		}
-		const points = [...left, ...right.reverse()], xy = onScreen(points, project);
-		traceStretch(ctx, xy, points.length, 0, from - a, to === null ? null : to - a);
+		const points = [...left, ...right.reverse()], seen = onScreen(points, project);
+		traceStretch(ctx, seen, points.length, 0, from - a, to === null ? null : to - a);
 		ctx.fill();
-		hold(box, xy, 0, points.length - 1);
+		hold(box, seen, 0, points.length - 1);
 	}
 }
 
@@ -209,7 +213,7 @@ function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, sm
 	// Each half of a symmetric stroke has its own gradient.
 	if (isGradient && state.isSymmetryEnabled) return false;
 	const { w, h } = params, { brushMode: mode, currentBrushThickness: thickness } = state, color = state.palette[state.currentColorIndex];
-	const origin = project.point(0, 0), key = [mode, thickness, color, state.isSymmetryEnabled, smoothing.pxPerWorld, smoothing.reachPx, w, h, origin.x, origin.y, project.scale].join();
+	const origin = project.point(0, 0), key = [mode, thickness, color, state.isSymmetryEnabled, state.symmetryAxis?.angle, state.symmetryAxis?.offset, smoothing.pxPerWorld, smoothing.reachPx, w, h, origin.x, origin.y, project.scale].join();
 	const was = kept?.points === points && kept.key === key ? kept : null;
 	const grown = growLine(points, mode, thickness, smoothing, was?.grown), { line } = grown;
 	const k: Growing = was?.line === line ? was : { points, key, grown, line, paintedTo: 0, outlines: [], picture: null, box: nothing(), fluid: null, nextFluid: null, total: 0, still: 0 };
@@ -218,9 +222,9 @@ function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, sm
 	if (grown.settled < SETTLED) return false;
 	clearTimeout(idle);
 	idle = setTimeout(giveBack, IDLE);
-	const sides: (1 | -1)[] = state.isSymmetryEnabled ? [1, -1] : [1];
+	const mirror = mirrorOf(state), sides = mirror ? [null, mirror] : [null];
 	if (!k.outlines.length && (mode === 'ink' || mode === 'cleanInk')) {
-		k.outlines = sides.map(side => new GrowingOutline(mode === 'cleanInk', thickness, strokeSeed(points, mode, smoothing, side < 0)!.inkSeed, side));
+		k.outlines = sides.map(side => new GrowingOutline(mode === 'cleanInk', thickness, strokeSeed(points, mode, smoothing, side)!.inkSeed, side));
 	}
 
 	// A gradient is laid over the whole stroke, picture and tip together.

@@ -7,10 +7,11 @@ import { brushOutline } from '../../../utils/smallStroke';
 import { smoothOutline } from '../../../utils/closedSmoothing';
 import { modeFields } from '../../../utils/layerBrush';
 import { brushSmoothingFor, pxPerWorldOf, smoothSpine, strokeSeed, type BrushSmoothing } from '../../../utils/strokeSmoothing';
+import { mirrorOf } from '../../../utils/symmetryAxis';
 import type { AppState, Point, Shape } from '../../../types/strataTypes';
 
 export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>
-	& Partial<Pick<AppState, 'brushSmoothing' | 'camera'>>;
+	& Partial<Pick<AppState, 'brushSmoothing' | 'camera' | 'symmetryAxis'>>;
 
 /**
  * `shapeMirrored` only with symmetry on: the caller dispatches ADD_SHAPES for the pair, ADD_SHAPE otherwise.
@@ -100,14 +101,15 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		...shapeProps
 	};
 
-	if (state.isSymmetryEnabled) {
+	const mirror = mirrorOf(state);
+	if (mirror) {
 		// For lines, we mirror the original points and then regenerate the taper
 		let shapeMirrored: Shape;
 
 		if (isBrushTool) {
-			const mirroredOriginals = originalPoints.map(p => ({ ...p, x: -p.x }));
+			const mirroredOriginals = originalPoints.map(mirror.point);
 			const thicknessVal = state.currentBrushThickness;
-			const mirroredSeed = strokeSeed(points, state.brushMode, smoothing, true);
+			const mirroredSeed = strokeSeed(points, state.brushMode, smoothing, mirror);
 			const mirroredFinals = brushOutline(state.brushMode, mirroredOriginals, thicknessVal, undefined, mirroredSeed?.inkSeed);
 			shapeMirrored = {
 				id: crypto.randomUUID(),
@@ -119,10 +121,10 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		} else {
 			shapeMirrored = {
 				id: crypto.randomUUID(),
-				points: finalPoints.map(p => ({ ...p, x: -p.x })),
+				points: finalPoints.map(mirror.point),
 				...shapeProps,
 				// H11: the eraser's polygon goes through the same mirror as its points.
-				eraserPolygon: shapeProps.eraserPolygon?.map(p => ({ ...p, x: -p.x }))
+				eraserPolygon: shapeProps.eraserPolygon?.map(mirror.point)
 			};
 		}
 		return { shapeOriginal, shapeMirrored };

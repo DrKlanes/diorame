@@ -11,6 +11,7 @@ import { shapeWiggle } from './shapeWiggle';
 import { moveTransformPreview } from './moveTransformPreview';
 import { inkFrameOf, livingInkPoints } from './livingInkFrame';
 import { sceneProjection } from './scenePreview';
+import { mirrorOf } from '../../../utils/symmetryAxis';
 import { renderLiveStroke } from './renderLiveStroke';
 import { paintLiveBrush } from './growingStroke';
 import { composeLayer, composeLayerStart, composeLayerEnd, composeOptions } from './composeLayer';
@@ -339,7 +340,7 @@ export function renderLayer(
 				currentColorIndex: currentState.currentColorIndex,
 				isDrawBehind: currentState.isDrawBehind,
 				isDrawInside: currentState.isDrawInside,
-				isSymmetryEnabled: currentState.isSymmetryEnabled,
+				mirror: mirrorOf(currentState),
 				viewZoom,
 			},
 		);

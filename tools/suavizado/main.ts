@@ -107,7 +107,7 @@ function frame(): void {
 			if (isWhole) paint(ctx, make(live));
 			else paintLiveBrush(ctx, live.hand, stateOf(live), 0, null, projector(), params(), smoothingOf(live));
 		}
-		else renderLiveStroke(ctx, live.hand, projector().point, { ...stateOf(live), viewZoom: canvas.width / canvas.clientWidth });
+		else renderLiveStroke(ctx, live.hand, projector().point, { ...stateOf(live), mirror: null, viewZoom: canvas.width / canvas.clientWidth });
 		cost.work += performance.now() - began;
 	}
 	if (live) {

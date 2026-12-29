@@ -150,6 +150,10 @@ export const es: Dictionary = {
 	'bottombar.draw.tool.text': 'Texto',
 	'bottombar.draw.tool.move': 'Mover',
 
+	'bottombar.draw.axis.grip': 'Eje de simetría',
+	'bottombar.draw.axis.move': 'Mover el eje',
+	'bottombar.draw.axis.turn': 'Girar el eje',
+	'bottombar.draw.axis.centre': 'Al centro',
 	'bottombar.draw.mod.symmetry': 'Simetría',
 	'bottombar.draw.mod.drawInside': 'Pintar dentro',
 	'bottombar.draw.mod.drawBehind': 'Pintar detrás',

@@ -157,6 +157,10 @@ export const en: Dictionary = {
 	'bottombar.draw.tool.move': 'Move',
 
 	// Modifiers
+	'bottombar.draw.axis.grip': 'Symmetry axis',
+	'bottombar.draw.axis.move': 'Move the axis',
+	'bottombar.draw.axis.turn': 'Turn the axis',
+	'bottombar.draw.axis.centre': 'Centre it',
 	'bottombar.draw.mod.symmetry': 'Symmetry',
 	'bottombar.draw.mod.drawInside': 'Draw Inside',
 	'bottombar.draw.mod.drawBehind': 'Draw Behind',

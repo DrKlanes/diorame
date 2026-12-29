@@ -43,6 +43,11 @@ export function toggleSymmetry(state: AppState): AppState {
 	return { ...state, isSymmetryEnabled: !state.isSymmetryEnabled };
 }
 
+// Where the mirror is: the same for the whole of a stroke. No undo step, no dirty: it is not in the .dior.
+export function setSymmetryAxis(state: AppState, action: Extract<Action, { type: 'SET_SYMMETRY_AXIS' }>): AppState {
+	return state.isDrawing ? state : { ...state, symmetryAxis: action.payload };
+}
+
 export function toggleDrawBehind(state: AppState): AppState {
 	if (state.tool === 'eraser') return state;
 	const willBeBehind = !state.isDrawBehind;

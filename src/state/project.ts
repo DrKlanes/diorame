@@ -52,6 +52,7 @@ export function clearCanvas(state: AppState): AppState {
 		isLayerSelected: true,
 		moveAllLayers: false,
 		textSession: initialState.textSession,
+		symmetryAxis: initialState.symmetryAxis,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
 		// Emptied from CINEMA, DRAW starts again from the centre too.
