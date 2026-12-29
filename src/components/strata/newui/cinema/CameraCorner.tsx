@@ -5,6 +5,7 @@ import { analytics } from '../../../../analytics/analytics';
 import { useTranslation } from '../../../../i18n';
 import { setCameraPaused, useCameraPaused } from '../../../../utils/cameraPause';
 import { useStrataCamera } from '../../StrataContext';
+import { dial as dialOf, DIAL, dragOf, useDragged } from '../gesture';
 import { basePath, BOX, corePath, corner, EDGE, FOLDED, isOver, OPEN } from '../fan';
 import { Drawing } from '../glyphs';
 import { listen, type Control } from '../press';
@@ -15,14 +16,8 @@ import { cameraSpot, LENS, lensSpot, LEVEL, partAt, stationSpot, type Part } fro
 import { CAMERAS, DISTANCE, FOCAL, HANDHELD } from './cameras';
 import { Level, Steps } from './Level';
 import { movesAlone } from './motes';
-import { dragOf, useCameraDials, type Dial } from './useCameraDials';
+import { useCameraDials, type Dial } from './useCameraDials';
 import { Viewfinder } from './Viewfinder';
-
-const USED_KEY = 'diorame-camera-speed-used';
-const wasUsed = () => { try { return localStorage.getItem(USED_KEY) === '1'; } catch { return false; } };
-/** Pencil and mouse on the viewfinder: a tap up to here, a drag from there, and nothing in between (px). A finger has its own (press.ts). */
-const TAP = 7, DRAG = 10;
-const SAY_MS = 1100;
 
 const place = (g: Element, { x, y, scale }: { x: number; y: number; scale: number }) => g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${scale.toFixed(3)})`);
 
@@ -54,13 +49,13 @@ export function CameraCorner({ dark }: { dark: boolean }) {
 	const isPaused = useCameraPaused();
 	const root = useRef<HTMLDivElement>(null);
 	const [piece] = useState(() => makeCorner(() => root.current));
-	const [isUsed, setUsed] = useState(wasUsed);
+	const [isUsed, markUsed] = useDragged('diorame-camera-speed-used');
 	const type = state.cinematicType, canPause = movesAlone(type, hand.value !== null);
 
 	useLayoutEffect(() => piece.paint(), [piece]);
 	useEffect(() => () => removeZone(piece.zone), [piece]);
 
-	const say = (angle: number, text: string, ms = SAY_MS) => { const c = corner(); tipAround(c.x, c.y, piece.zone.open ? OPEN : FOLDED, angle, { text }, ms); };
+	const say = (angle: number, text: string, ms = DIAL.sayMs) => { const c = corner(); tipAround(c.x, c.y, piece.zone.open ? OPEN : FOLDED, angle, { text }, ms); };
 	const stations = [
 		{ id: 'focal', line: FOCAL, name: focal.name, dial: focal },
 		{ id: 'distance', line: DISTANCE, name: distance.name, dial: distance },
@@ -73,16 +68,15 @@ export function CameraCorner({ dark }: { dark: boolean }) {
 		say(cameraSpot(i, 1).angle, t(next.name));
 	};
 	const togglePause = () => {
-		if (!canPause) { say(Math.PI / 4, t('cinema.byHand'), 1800); return; }
+		if (!canPause) { say(Math.PI / 4, t('cinema.byHand'), DIAL.noticeMs); return; }
 		setCameraPaused(!isPaused);
 		say(Math.PI / 4, t(isPaused ? 'cinema.running' : 'cinema.paused'));
 	};
-	const markUsed = () => { if (isUsed) return; setUsed(true); try { localStorage.setItem(USED_KEY, '1'); } catch { /* it will be shown again */ } };
 
 	// What a drag says is read after the state it has just changed (`latest`).
 	const following = (which: 'speed' | 'focal' | 'distance' | 'hand', angle: number, begun?: () => void) => {
 		const tell = (ms: number) => requestAnimationFrame(() => latest.current.say(angle, latest.current.dials[which].said, ms));
-		return dragOf(() => { begun?.(); return dials[which].drag(); }, () => tell(0), () => tell(SAY_MS));
+		return dragOf(() => { begun?.(); return dials[which].drag(); }, () => tell(0), () => tell(DIAL.sayMs));
 	};
 
 	const partOf = (target: Element, x: number, y: number): Part | null => {
@@ -98,12 +92,12 @@ export function CameraCorner({ dark }: { dark: boolean }) {
 		const open = () => openZone(piece.zone, x || undefined, y || undefined);
 		if (!part) return { open };
 		if (part.kind === 'camera') return { open, tap: () => choose(part.at) };
-		if (part.kind === 'lens') return { open, tap: togglePause, still: TAP, drag: speed.off ? undefined : { ...following('speed', Math.PI / 4, markUsed), from: DRAG } };
+		if (part.kind === 'lens') return { open, ...dialOf(togglePause, speed.off ? undefined : following('speed', Math.PI / 4, markUsed)) };
 		const { id, dial } = stations[part.at], angle = stationSpot(part.at, 1).angle, isOff = dial ? dial.off : hand.off;
-		if (isOff) return { open, tap: () => { if (dial?.reason) say(angle, dial.reason, 1800); } };
+		if (isOff) return { open, tap: () => { if (dial?.reason) say(angle, dial.reason, DIAL.noticeMs); } };
 		const tap = dial ? () => say(angle, dial.said) : () => { hand.next(); requestAnimationFrame(() => latest.current.say(angle, latest.current.dials.hand.said)); };
 		// Folded it is not seen, and a finger cannot drag what it does not see.
-		return { open, tap: wasOpen ? tap : undefined, still: TAP, drag: { ...following(id as 'focal' | 'distance' | 'hand', angle), from: DRAG, noFinger: !wasOpen } };
+		return { open, ...dialOf(wasOpen ? tap : undefined, { ...following(id as 'focal' | 'distance' | 'hand', angle), noFinger: !wasOpen }) };
 	};
 	const sayName = (target: Element) => {
 		const el = target.closest('[data-loaded], [data-station], [data-place]');

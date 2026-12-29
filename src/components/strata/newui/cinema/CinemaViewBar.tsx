@@ -9,10 +9,11 @@ import { isAnimationFlat } from '../../../../utils/layerDepth';
 import { useStrata } from '../../StrataContext';
 import { useFormatSheet } from '../bar/useFormatSheet';
 import { usePiece, type Key } from '../bar/usePiece';
+import { dial, DIAL, dragOf } from '../gesture';
 import { Drawing, Icon } from '../glyphs';
 import { tipBeside } from '../tip';
 import { Level } from './Level';
-import { dragOf, useCameraDials } from './useCameraDials';
+import { useCameraDials } from './useCameraDials';
 
 const SPACING = 'M7.4 6.5V17.5M12 6.5V17.5M16.6 6.5V17.5';
 
@@ -33,9 +34,9 @@ export function CinemaViewBar({ dark }: { dark: boolean }) {
 		// The flat view has no camera to aim: its framing is DRAW's pan and zoom.
 		centre: isFlat
 			? { tip: { text: t(state.format ? 'viewport.resetViewFormat' : 'viewport.resetView'), shortcut: localizeShortcut('Space', t) }, act: () => dispatch({ type: 'RESET_DRAWING_VIEW' }) }
-			: { tip: { text: t('viewport.cinema.centre') }, act: () => { if (!isCentreOff) dispatch({ type: 'CLEAR_POINT_OF_INTEREST' }); else if (isTour) say('centre', t(hint), 1800); } },
-		espacio: { tip: { text: t('espacio.open') }, act: isDepthless ? () => say('espacio', t(isFlat ? 'topbar.anim.flatView' : 'espacio.off.flatAnim'), 1800) : toggleEspacio },
-		spacing: { tip: { text: spacing.name }, act: spacing.off ? undefined : () => tell(1100), drag: spacing.off ? undefined : dragOf(spacing.drag, () => tell(0), () => tell(1100)) },
+			: { tip: { text: t('viewport.cinema.centre') }, act: () => { if (!isCentreOff) dispatch({ type: 'CLEAR_POINT_OF_INTEREST' }); else if (isTour) say('centre', t(hint), DIAL.noticeMs); } },
+		espacio: { tip: { text: t('espacio.open') }, act: isDepthless ? () => say('espacio', t(isFlat ? 'topbar.anim.flatView' : 'espacio.off.flatAnim'), DIAL.noticeMs) : toggleEspacio },
+		spacing: { tip: { text: spacing.name }, dial: spacing.off ? undefined : dial(() => tell(DIAL.sayMs), dragOf(spacing.drag, () => tell(0), () => tell(DIAL.sayMs))) },
 		...format.keys,
 	};
 	usePiece(root, 'right', keys);

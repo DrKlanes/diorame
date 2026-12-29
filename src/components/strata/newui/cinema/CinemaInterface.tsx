@@ -11,6 +11,7 @@ import { setTipElement } from '../tip';
 import { watchZones } from '../zones';
 import { CameraCorner } from './CameraCorner';
 import { CinemaViewBar } from './CinemaViewBar';
+import { EffectRow } from './EffectRow';
 
 export function CinemaInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	const { dark } = useTheme();
@@ -22,6 +23,7 @@ export function CinemaInterface({ onExportSvg }: Pick<ExportPillProps, 'onExport
 	return (
 		<div className="nu" data-dark={dark || undefined}>
 			<CinemaViewBar dark={dark} />
+			<EffectRow />
 			<CameraCorner dark={dark} />
 			<FileBar dark={dark} />
 			<ExportKey dark={dark} onExportSvg={onExportSvg} />
