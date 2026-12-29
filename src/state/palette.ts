@@ -1,5 +1,5 @@
 // The palette of the document: flat or gradient per layer (or for all layers at once), the gradient's angle,
-// intensity and type, the ink set (primary / alternative: the shapes are remapped by index), and the chosen colour.
+// intensity, type, light and what it goes over, the ink set (primary / alternative: the shapes are remapped by index), and the chosen colour.
 // Mode and ink set follow the hybrid undo contract (CLAUDE.md): with shapes to repaint, one undo step; without, a
 // stamp on the current snapshot. A gradient drag is one step, on release.
 import { BASE_DEPTH_STEP } from '../constants/layers';
@@ -34,62 +34,36 @@ export function setPaletteMode(state: AppState, action: Extract<Action, { type: 
 	return { ...nextState, history, historyIndex: index };
 }
 
-// The three gradient setters mutate layerGradParams live and stay OUT of the
+/** The gradient of the active layer with something changed or, with «Aplicar a todas» on, that of every layer. */
+function withGradient(state: AppState, change: Partial<LayerGradParams>): AppState['layerGradParams'] {
+	const isAll = state.paletteApplyToAllActive, next: AppState['layerGradParams'] = isAll ? {} : { ...state.layerGradParams };
+	for (const i of isAll ? Array(state.totalLayers).keys() : [state.currentLayerIndex]) next[i] = { ...(state.layerGradParams[i] || GRADIENT_DEFAULTS), ...change };
+	return next;
+}
+
+// These gradient setters mutate layerGradParams live and stay OUT of the
 // history: they are the drag preview, same role as SET_BRUSH_THICKNESS_PREVIEW.
 // The undo step (or the last-writer-wins patch) lands on release, in
 // COMMIT_PALETTE_GRADIENT — see the hybrid contract in CLAUDE.md.
-export function setPaletteGradientAngle(state: AppState, action: Extract<Action, { type: 'SET_PALETTE_GRADIENT_ANGLE' }>): AppState {
-	const currentParams = state.layerGradParams[state.currentLayerIndex] || GRADIENT_DEFAULTS;
-	if (state.paletteApplyToAllActive) {
-		const allParams: Record<number, LayerGradParams> = {};
-		for (let i = 0; i < state.totalLayers; i++) {
-			allParams[i] = { ...(state.layerGradParams[i] || GRADIENT_DEFAULTS), angle: action.payload };
-		}
-		return { ...state, layerGradParams: allParams, gradParamsPendingCommit: true };
-	}
-	return {
-		...state,
-		gradParamsPendingCommit: true,
-		layerGradParams: { ...state.layerGradParams, [state.currentLayerIndex]: { ...currentParams, angle: action.payload } }
-	};
-}
+const dragged = (state: AppState, change: Partial<LayerGradParams>): AppState => ({ ...state, layerGradParams: withGradient(state, change), gradParamsPendingCommit: true });
 
-export function setPaletteGradientIntensity(state: AppState, action: Extract<Action, { type: 'SET_PALETTE_GRADIENT_INTENSITY' }>): AppState {
-	const currentParams = state.layerGradParams[state.currentLayerIndex] || GRADIENT_DEFAULTS;
-	if (state.paletteApplyToAllActive) {
-		const allParams: Record<number, LayerGradParams> = {};
-		for (let i = 0; i < state.totalLayers; i++) {
-			allParams[i] = { ...(state.layerGradParams[i] || GRADIENT_DEFAULTS), intensity: action.payload };
-		}
-		return { ...state, layerGradParams: allParams, gradParamsPendingCommit: true };
-	}
-	return {
-		...state,
-		gradParamsPendingCommit: true,
-		layerGradParams: { ...state.layerGradParams, [state.currentLayerIndex]: { ...currentParams, intensity: action.payload } }
-	};
+export const setPaletteGradientAngle = (state: AppState, { payload: angle }: Extract<Action, { type: 'SET_PALETTE_GRADIENT_ANGLE' }>): AppState => dragged(state, { angle });
+export const setPaletteGradientIntensity = (state: AppState, { payload: intensity }: Extract<Action, { type: 'SET_PALETTE_GRADIENT_INTENSITY' }>): AppState => dragged(state, { intensity });
+export const setPaletteGradientLight = (state: AppState, { payload: { x, y } }: Extract<Action, { type: 'SET_PALETTE_GRADIENT_LIGHT' }>): AppState => dragged(state, { lightX: x, lightY: y });
+
+/** One press, one undo step. What is not on is not written: a drawing that never used it stays as it was. */
+export function setPaletteGradientSpread(state: AppState, { payload }: Extract<Action, { type: 'SET_PALETTE_GRADIENT_SPREAD' }>): AppState {
+	playSound('click');
+	return commitPaletteGradient(dragged(state, 'whole' in payload ? { whole: payload.whole || undefined } : { radial: payload.radial || undefined }));
 }
 
 export function setPaletteGradientType(state: AppState, action: Extract<Action, { type: 'SET_PALETTE_GRADIENT_TYPE' }>): AppState {
-	const currentParams = state.layerGradParams[state.currentLayerIndex] || GRADIENT_DEFAULTS;
-	let nextParams: Record<number, LayerGradParams>;
-	if (state.paletteApplyToAllActive) {
-		nextParams = {};
-		for (let i = 0; i < state.totalLayers; i++) {
-			nextParams[i] = { ...(state.layerGradParams[i] || GRADIENT_DEFAULTS), gradType: action.payload };
-		}
-	} else {
-		nextParams = { ...state.layerGradParams, [state.currentLayerIndex]: { ...currentParams, gradType: action.payload } };
-	}
+	const layerGradParams = withGradient(state, { gradType: action.payload });
 	// TYPE only ever arrives right behind SET_PALETTE_MODE (PaletteHeader fires
 	// both for one tap), and MODE already applied the contract for that gesture.
 	// Patching completes its post-change pair instead of opening a second undo
 	// step for what the user felt as a single action.
-	return {
-		...state,
-		layerGradParams: nextParams,
-		history: patchCurrentSnapshot(state.history, state.historyIndex, { layerGradParams: nextParams })
-	};
+	return { ...state, layerGradParams, history: patchCurrentSnapshot(state.history, state.historyIndex, { layerGradParams }) };
 }
 
 export function commitPaletteGradient(state: AppState): AppState {

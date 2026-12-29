@@ -41,7 +41,7 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 		'fx.lens.dof.label', 'fx.atmosphere.stopMotion.label', 'fx.atmosphere.pixelArt.label', 'fx.atmosphere.pixelArt.tooltip',
 		'fx.atmosphere.wiggle.tooltip', 'fx.superRiso.style.lofi', 'fx.superRiso.stencil.spray', 'fx.subcontrol.dither',
 		'fx.depth.retro', 'fx.depth.hiColor', 'fx.depth.pocket',
-		'palette.segment.alt', 'palette.segment.fade',
+		'palette.segment.alt', 'palette.segment.fade', 'palette.spread.radial',
 	] },
 	{ reason: 'same word in both languages', keys: [
 		'fx.superRiso.paper.natural', 'fx.superRiso.stencil.no', 'fx.superRiso.xerox.marker.magenta', 'fx.depth.original',

@@ -1,6 +1,7 @@
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { CINEMATIC_DEPTH_MULTIPLIER } from './cinematicCamera';
 import { DRAW_FOCAL_LENGTH, NEAR_CLIP } from '../../../constants/renderConstants';
+import type { Shape } from '../../../types/strataTypes';
 import type { LayerProjectionParams, FrameProjectionParams } from './transformPoint';
 import { createLayerProjector, projectorOf } from './layerProjector';
 import { renderParticles } from './renderParticles';
@@ -8,6 +9,7 @@ import { renderTextShape } from './renderTextShape';
 import { renderImageShape } from './renderImageShape';
 import { renderPathShape, type PathShapeParams } from './renderPathShape';
 import { shapeWiggle } from './shapeWiggle';
+import { layerLight } from './light';
 import { moveTransformPreview } from './moveTransformPreview';
 import { inkFrameOf, livingInkPoints } from './livingInkFrame';
 import { sceneProjection } from './scenePreview';
@@ -249,11 +251,17 @@ export function renderLayer(
 		h,
 	};
 	const wiggleOn = fxEnabled && currentState.postProcessingEnabled.wiggle;
+	const isMovePreview = isMoving && !currentState.moveAllLayers;
+	// A gradient over the whole layer: its light, and while the layer is moved, with the shapes where they will stay.
+	let previews: Map<Shape, Shape> | null = null;
+	if (currentState.layerRenderModes?.[layerIndex] === 'grad' && currentState.layerGradParams?.[layerIndex]?.whole) {
+		if (isMovePreview && z === activeZ) previews = new Map(shapes.map(s => [s, moveTransformPreview(s, rc.transformState)]));
+		pathParams.light = layerLight(previews ? [...previews.values()] : rc.drawnByZ?.get(z) ?? shapes, currentState.layerGradParams[layerIndex], project);
+	}
 	// «Tinta viva» (livingInkFrame.ts): an Ink stroke is painted with its moving outline. Off, nothing below runs.
 	const ink = fxEnabled && currentState.postProcessingEnabled.livingInk
 		? inkFrameOf(currentState, rc.accumulatedHandheldTimeRef.current, rc.exportFrame)
 		: null;
-	const isMovePreview = isMoving && !currentState.moveAllLayers;
 	const activeLayerZ = currentState.currentLayerIndex * -BASE_DEPTH_STEP;
 	// While CINEMA's camera moves, the layer's picture (movingPictures.ts), if nothing in it moves by itself. Over particles, only
 	// what is laid on top of them; a gradient follows the screen, not the layer, so a view that turns paints it again. What is
@@ -286,7 +294,7 @@ export function renderLayer(
 		let currentPoints = shape.points;
 		let previewShape = shape;
 		if (isMovePreview && shape.zIndex === activeLayerZ) {
-			previewShape = moveTransformPreview(shape, rc.transformState);
+			previewShape = previews?.get(shape) ?? moveTransformPreview(shape, rc.transformState);
 			currentPoints = previewShape.points;
 		}
 
@@ -298,10 +306,7 @@ export function renderLayer(
 				project.point,
 				wiggleX,
 				wiggleY,
-				{
-					layerRenderModes: currentState.layerRenderModes,
-					layerGradParams: currentState.layerGradParams,
-				},
+				pathParams,
 			);
 			if (textHadContent) hasContent = true;
 			return; // Sale del forEach callback al siguiente shape (NO cambia comportamiento)

@@ -8,9 +8,10 @@ import { buildStrokeShapes } from '../src/components/strata/canvas/commitStroke'
 import { paintLiveBrush } from '../src/components/strata/canvas/growingStroke';
 import { createLayerProjector } from '../src/components/strata/canvas/layerProjector';
 import { lostSamples } from '../src/components/strata/canvas/penSamples';
+import { layerLight } from '../src/components/strata/canvas/light';
 import { renderPathShape } from '../src/components/strata/canvas/renderPathShape';
 import { growLine, type GrowingLine } from '../src/utils/strokeSmoothing';
-import type { AppState, BrushMode, Point } from '../src/types/strataTypes';
+import type { AppState, BrushMode, LayerGradParams, Point } from '../src/types/strataTypes';
 
 const MODES: BrushMode[] = ['uniform', 'tapered', 'ink', 'cleanInk'];
 const W = 1600, H = 1200;
@@ -28,6 +29,7 @@ function sheet(): Sheet {
 		stroke: () => { s.touched++; },
 		drawImage: (from: { sheet: Sheet }) => { s.copied.push(from.sheet); },
 		createLinearGradient: (...line: number[]) => { laid.push(line); return { addColorStop: () => {} }; },
+		createRadialGradient: (...circles: number[]) => { laid.push(circles); return { addColorStop: () => {} }; },
 	};
 	s.ctx = new Proxy(known, { get: (o, key: string) => (key in o ? o[key] : () => {}), set: (o, key: string, value) => { o[key] = value; return true; } }) as unknown as CanvasRenderingContext2D;
 	return s;
@@ -123,6 +125,36 @@ describe('a long stroke under the pen', () => {
 			const { shapeOriginal, shapeMirrored } = buildStrokeShapes(points, state, 0);
 			for (const shape of shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal]) renderPathShape(sheet().ctx, shape, shape.points, project, 0, 0, graded, true);
 			live.flat().forEach((v, k) => expect(Math.abs(v - laid.flat()[k])).toBeLessThan(0.5));
+			laid = [];
+		}, graded);
+	});
+
+	for (const mode of ['uniform', 'ink', 'tapered'] as const) for (const look of [{ radial: true, lightX: .3, lightY: -.4 }, { whole: true }, { whole: true, radial: true, lightX: -.5 }]) it(`${mode}, symmetric, the first of its layer, with a gradient ${JSON.stringify(look)}: it is lit as the released stroke`, () => {
+		const grad = { angle: 30, intensity: 0.5, gradType: 'solid', ...look } as LayerGradParams, state = pen(mode, true, { isSymmetryEnabled: true, symmetryAxis: { angle: 0.6, offset: -70 } });
+		const graded = { ...params, layerRenderModes: { 0: 'grad' }, layerGradParams: { 0: grad } } as typeof params, sides = grad.whole ? 1 : 2;
+		live(scribble(9), state, (points, _view, i) => {
+			const live = laid;
+			laid = [];
+			if (i !== 300 && i !== 539) return;
+			expect(live).toHaveLength(sides);
+			const { shapeOriginal, shapeMirrored } = buildStrokeShapes(points, state, 0), both = [shapeOriginal, shapeMirrored!], light = layerLight(both, grad, project);
+			for (const shape of both) renderPathShape(sheet().ctx, shape, shape.points, project, 0, 0, { ...graded, light }, true);
+			// Where a line is laid does not matter, only how far along it each point is. A round one is measured in thirty-two directions:
+			// half a hundredth of its radius.
+			const along = ([ax, ay, bx, by]: number[], x: number, y: number) => ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2);
+			live.forEach((of, k) => {
+				if (grad.radial) of.forEach((v, j) => expect(Math.abs(v - laid[k][j])).toBeLessThan(6));
+				else for (const [x, y] of [[0, 0], [900, 100], [300, 1100]]) expect(Math.abs(along(of, x, y) - along(laid[k], x, y))).toBeLessThan(0.001);
+			});
+			laid = [];
+		}, graded);
+	});
+
+	it('over a layer with a light of its own, the stroke takes that one from the first sample to the last', () => {
+		const graded = { ...params, layerRenderModes: { 0: 'grad' }, layerGradParams: { 0: { angle: 30, intensity: 0.5, gradType: 'solid', whole: true } }, light: { ax: 1, ay: 2, bx: 30, by: 40 } } as typeof params;
+		for (const tool of ['brush', 'blob'] as const) live(scribble(6), pen('ink', true, { tool, isSymmetryEnabled: true }), (_points, _view, i) => {
+			if (i) for (const line of laid) expect(line).toEqual([1, 2, 30, 40]);
+			expect(laid.length).toBeGreaterThan(i ? 0 : -1);
 			laid = [];
 		}, graded);
 	});

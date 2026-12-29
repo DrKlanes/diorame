@@ -634,6 +634,13 @@ export const es: Dictionary = {
 	'palette.direction': 'Dirección e intensidad',
 	'palette.angle': 'Ángulo',
 	'palette.intensity': 'Intensidad',
+	'palette.spread.shape': 'Por forma',
+	'palette.spread.layer': 'Toda la capa',
+	'palette.spread.linear': 'Lineal',
+	'palette.spread.radial': 'Radial',
+	'palette.light': 'Luz',
+	'palette.lightX': 'Luz, horizontal',
+	'palette.lightY': 'Luz, vertical',
 
 	'palette.color.black': 'Negro',
 	'palette.color.charcoal': 'Carbón',

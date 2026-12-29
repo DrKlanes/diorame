@@ -4,6 +4,8 @@ import { useLayoutEffect, useRef, useState, useEffect } from 'react';
 import { BASE_DEPTH_STEP } from '../../../../constants/layers';
 import type { Shape } from '../../../../types/strataTypes';
 import { pxPerWorldOf } from '../../../../utils/strokeSmoothing';
+import { projectorOf } from '../../canvas/layerProjector';
+import { layerLight } from '../../canvas/light';
 import { renderTextShape } from '../../canvas/renderTextShape';
 import { useStrataLive } from '../../StrataContext';
 import { USUAL } from './size';
@@ -12,7 +14,7 @@ export function TextGhost() {
 	const { state } = useStrataLive();
 	const ref = useRef<HTMLCanvasElement>(null);
 	const [arrived, again] = useState(0);
-	const { textSession: text, currentLayerIndex, drawingPan, layerRenderModes, layerGradParams } = state;
+	const { textSession: text, currentLayerIndex, drawingPan, layerRenderModes, layerGradParams, shapes } = state;
 	const color = state.palette[state.currentColorIndex], z = currentLayerIndex * -BASE_DEPTH_STEP, scale = pxPerWorldOf(state, z);
 
 	// Its font may still be on the way, or the window change.
@@ -35,8 +37,12 @@ export function TextGhost() {
 		if (!text.content) return;
 		const at = { x: text.x, y: text.y };
 		const shape: Shape = { id: 'ghost', type: 'text', points: [at], color, zIndex: z, text: text.content, font: text.font, align: text.align, fontSize: text.fontSize ?? USUAL, rotation: 0, isDrawInside: false, isDrawBehind: false };
-		renderTextShape(g, shape, at, (x, y) => ({ x: (paper.width / 2 + x * scale + drawingPan.x) * D, y: (paper.height / 2 + y * scale + drawingPan.y) * D, scale: scale * D, opacity: 1 }), 0, 0, { layerRenderModes, layerGradParams });
-	}, [arrived, text, color, z, scale, drawingPan, layerRenderModes, layerGradParams]);
+		const project = { ...projectorOf((x, y, out) => { Object.assign(out, { x: (paper.width / 2 + x * scale + drawingPan.x) * D, y: (paper.height / 2 + y * scale + drawingPan.y) * D, scale: scale * D, opacity: 1 }); }), isStraight: true };
+		// Over the whole layer, the light is the one there is: the first text of all brings its own.
+		const grad = layerRenderModes[currentLayerIndex] === 'grad' ? layerGradParams[currentLayerIndex] : undefined;
+		const light = grad?.whole ? layerLight(shapes.filter(s => s.zIndex === z), grad, project) ?? layerLight([shape], grad, project) : null;
+		renderTextShape(g, shape, at, project.point, 0, 0, { layerRenderModes, layerGradParams, light });
+	}, [arrived, text, color, z, scale, drawingPan, currentLayerIndex, layerRenderModes, layerGradParams, shapes]);
 
 	return <canvas ref={ref} className="nu-ghost" aria-hidden="true" />;
 }

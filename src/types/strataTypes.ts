@@ -67,6 +67,13 @@ export type LayerGradParams = {
     angle: number;
     intensity: number;
     gradType: 'solid' | 'fade';
+    /** Over all that is drawn in the layer, as if it were one piece. Absent: over each shape. */
+    whole?: boolean;
+    /** From a point, as on a ball. Absent: along a line, in the direction of `angle`. */
+    radial?: boolean;
+    /** Where that point is, from the centre: 1 would be the edge (LIGHT_REACH). Absent: in the centre. */
+    lightX?: number;
+    lightY?: number;
 };
 
 export type SuperRisoStyle = 'clean' | 'zine' | 'lofi' | 'cmyk';

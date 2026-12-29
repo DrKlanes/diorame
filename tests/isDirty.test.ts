@@ -30,6 +30,7 @@ const DRAG_PREVIEWS: Record<string, string[]> = {
 	SET_PALETTE_GRADIENT_ANGLE: ['layerGradParams'],
 	SET_PALETTE_GRADIENT_INTENSITY: ['layerGradParams'],
 	SET_PALETTE_GRADIENT_TYPE: ['layerGradParams'],
+	SET_PALETTE_GRADIENT_LIGHT: ['layerGradParams'],
 };
 
 /**

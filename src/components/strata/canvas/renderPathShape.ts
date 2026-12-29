@@ -1,6 +1,7 @@
 import type { Point, Shape, LayerGradParams } from '../../../types/strataTypes';
 import { fluidDot, isTap } from '../../../utils/brushTap';
 import { layerIndexOf } from '../../../utils/layerDepth';
+import { paintOf, type Light } from './light';
 import { outlineOf, passingOutline, type Outline } from './outline';
 import { ScreenRun } from './screenRun';
 import type { LayerProjector } from './layerProjector';
@@ -13,6 +14,8 @@ export type PathShapeParams = {
 	pixelArtSize: number;
 	layerRenderModes: Record<number, 'flat' | 'grad'>;
 	layerGradParams: Record<number, LayerGradParams>;
+	/** The light of the layer, when its gradient goes over all of it (light.ts): then no shape measures its own. */
+	light?: Light | null;
 	/** The canvas: a shape that falls whole outside it is not painted. */
 	w: number;
 	h: number;
@@ -36,7 +39,7 @@ function isOffCanvas(o: Outline, project: LayerProjector, reach: number, w: numb
 }
 
 /** A dot as wide as the line. In pixel art (`cell`) it keeps to the cells, and one narrower than two of them fills the cell it is in. */
-function paintDot(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, color: string, cell: number | null): void {
+function paintDot(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, color: string | CanvasGradient, cell: number | null): void {
 	const cells = cell ? Math.round(width / cell) : 0;
 	if (cell && cells < 2) {
 		// Round, it would fall between the points where the layer is read when it is reduced to its cells.
@@ -98,7 +101,8 @@ export function renderPathShape(
 
 	const layer = layerIndexOf(shape.zIndex);
 	const isGradient = params.layerRenderModes?.[layer] === 'grad';
-	const gradient = (over: ScreenRun) => over.gradient(ctx, shape.color, params.layerGradParams?.[layer]);
+	const grad = params.layerGradParams?.[layer], lit = isGradient && params.light ? paintOf(ctx, params.light, shape.color, grad) : null;
+	const gradient = (over: ScreenRun) => lit ?? over.gradient(ctx, shape.color, grad);
 
 	ctx.globalAlpha = alpha;
 	ctx.globalCompositeOperation = !isUniform && shape.isEraser ? 'destination-out'
@@ -114,7 +118,7 @@ export function renderPathShape(
 	// one single point: with no path of its own, the canvas would paint the line before it again, in this one's colour.
 	if (isTapped || (isUniform && run.n < 2)) {
 		const p = project.point(spine![0].x, spine![0].y);
-		paintDot(ctx, p.x + wiggleX, p.y + wiggleY, thickness * p.scale, shape.color, isPixelArt ? pSize : null);
+		paintDot(ctx, p.x + wiggleX, p.y + wiggleY, thickness * p.scale, lit ?? shape.color, isPixelArt ? pSize : null);
 	} else {
 		let cells: ReturnType<ScreenRun['snapOutline']> = null;
 		if (isUniform) {
@@ -126,7 +130,7 @@ export function renderPathShape(
 		} else {
 			if (shape.isEraser) ctx.fillStyle = '#000000';
 			else if (!isGradient) ctx.fillStyle = shape.color;
-			else if (!gradientPoints) ctx.fillStyle = gradient(run);
+			else if (lit || !gradientPoints) ctx.fillStyle = gradient(run);
 			else {
 				const s = outlineOf(gradientPoints);
 				project.run(s.xy, s.n, wiggleX, wiggleY, still.resize(s.n));

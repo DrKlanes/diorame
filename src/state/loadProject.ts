@@ -3,7 +3,7 @@
 // is utils/diorPayload.ts.
 import { initialState } from '../constants/initialState';
 import { sanitizeSuperRiso } from '../constants/superRiso';
-import { GRADIENT_DEFAULTS, FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
+import { FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
 import { MAX_LAYERS } from '../constants/layers';
 import { BRUSH_THICKNESS_MIN, BRUSH_THICKNESS_MAX } from '../constants/brush';
 import { CINEMA_VIEW_DEFAULTS } from '../constants/cinemaView';
@@ -13,7 +13,7 @@ import { resolveLayerBrush } from '../utils/layerBrush';
 import { sanitizeFormat } from '../utils/formatFrame';
 import { sanitizeOrbitView } from '../utils/orbitView';
 import { readableShapes, isPointList } from '../utils/readableShapes';
-import { dropBadFields, numberIn, numbersOr, planeOf, safeColor } from '../utils/safeFields';
+import { dropBadFields, gradientFrom, numberIn, numbersOr, planeOf, safeColor } from '../utils/safeFields';
 import { readLayerPositions } from '../utils/layerDepth';
 import { readImages } from './images';
 import type {
@@ -65,7 +65,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 	) as Record<number, 'flat' | 'grad'>;
 	const rawGradParams = action.payload.layerGradParams || {};
 	const loadedLayerGradParams = Object.fromEntries(
-		Object.entries(rawGradParams).map(([k, v]: [string, any]) => [k, numbersOr({ ...GRADIENT_DEFAULTS, ...v }, GRADIENT_DEFAULTS)])
+		Object.entries(rawGradParams).map(([k, v]: [string, any]) => [k, gradientFrom(v)])
 	) as Record<number, LayerGradParams>;
 
 	const loadedPaletteId = action.payload.activePaletteId === 'alternative' ? 'alternative' : 'primary';

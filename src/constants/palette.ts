@@ -71,6 +71,9 @@ export const GRADIENT_DEFAULTS = {
 	gradType: 'solid' as const,
 } satisfies { angle: number; intensity: number; gradType: 'solid' | 'fade' };
 
+/** How far from the centre the light of a radial gradient can be, 1 being the edge: right on it, half of the ball would have no paint. */
+export const LIGHT_REACH = 0.84;
+
 // Lookup hex → i18n nameKey. Combina ambas paletas; hex codes son únicos cross-palette.
 // Consumido por SwatchGrid para mostrar el nombre traducido como title en hover.
 export const COLOR_NAME_KEYS = new Map<string, string>([

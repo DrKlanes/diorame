@@ -61,6 +61,8 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'SET_PALETTE_GRADIENT_ANGLE', setup: [grad], action: { type: 'SET_PALETTE_GRADIENT_ANGLE', payload: 45 } },
 	{ label: 'SET_PALETTE_GRADIENT_INTENSITY', setup: [grad], action: { type: 'SET_PALETTE_GRADIENT_INTENSITY', payload: 0.6 } },
 	{ label: 'SET_PALETTE_GRADIENT_TYPE', setup: [grad], action: { type: 'SET_PALETTE_GRADIENT_TYPE', payload: 'fade' } },
+	{ label: 'SET_PALETTE_GRADIENT_LIGHT', setup: [grad], action: { type: 'SET_PALETTE_GRADIENT_LIGHT', payload: { x: 0.3, y: -0.2 } } },
+	{ label: 'SET_PALETTE_GRADIENT_SPREAD', setup: [grad], action: { type: 'SET_PALETTE_GRADIENT_SPREAD', payload: { whole: true } } },
 	{ label: 'COMMIT_PALETTE_GRADIENT', setup: [grad, { type: 'SET_PALETTE_GRADIENT_ANGLE', payload: 45 }], action: { type: 'COMMIT_PALETTE_GRADIENT' } },
 	{ label: 'SET_ACTIVE_PALETTE', action: { type: 'SET_ACTIVE_PALETTE', payload: 'alternative' } },
 	{ label: 'CHANGE_INK', action: { type: 'CHANGE_INK', payload: { from: '#222222', to: '#6FD452' } }, setup: [{ type: 'ADD_SHAPE', payload: blob('ink-a', 1, 40) }] },

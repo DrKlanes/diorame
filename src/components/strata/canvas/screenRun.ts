@@ -1,5 +1,4 @@
-import { GRADIENT_DEFAULTS } from '../../../constants/palette';
-import { hexToRgba, getVibrantVariant } from '../../../utils/colorUtils';
+import { overBox, paintOf } from './light';
 import type { LayerGradParams } from '../../../types/strataTypes';
 
 /**
@@ -93,22 +92,13 @@ export class ScreenRun {
 	/** The gradient of a layer in gradient mode, laid over the box of these points. */
 	gradient(ctx: CanvasRenderingContext2D, color: string, params: LayerGradParams | undefined): CanvasGradient {
 		const { minX, maxX, minY, maxY } = this.box();
-		const { angle, intensity, gradType } = params || GRADIENT_DEFAULTS;
-		const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-		const ang = (angle * Math.PI) / 180;
-		const r = Math.hypot(maxX - minX, maxY - minY) / 2;
-		const grad = ctx.createLinearGradient(
-			cx - Math.cos(ang) * r, cy - Math.sin(ang) * r,
-			cx + Math.cos(ang) * r, cy + Math.sin(ang) * r,
-		);
-		if (gradType === 'fade') {
-			grad.addColorStop(0, hexToRgba(color, 1));
-			grad.addColorStop(1, hexToRgba(color, Math.max(0, 1 - (0.2 + intensity * 0.8))));
-		} else {
-			grad.addColorStop(0, getVibrantVariant(color, intensity, 'light'));
-			grad.addColorStop(0.5, color);
-			grad.addColorStop(1, getVibrantVariant(color, intensity, 'dark'));
-		}
-		return grad;
+		return paintOf(ctx, overBox(minX, maxX, minY, maxY, params, (cx, cy) => this.farthest(cx, cy)), color, params);
+	}
+
+	private farthest(cx: number, cy: number): number {
+		const { xy, n } = this;
+		let most = 0;
+		for (let i = 0; i < 2 * n; i += 2) most = Math.max(most, Math.hypot(xy[i] - cx, xy[i + 1] - cy));
+		return most;
 	}
 }

@@ -105,6 +105,9 @@ export type RenderContext = {
 	/** While currentPoints show a recognized shape (QuickShape): what the hand drew before it. */
 	quickShapeHand?: Point[] | null;
 	shapesByZ: Map<number, Shape[]>;
+	/** The layers as they are in the drawing, when `shapesByZ` has others in their place (a part of one, ink that walks): the light of
+	 *  a gradient over a whole layer is measured on them. */
+	drawnByZ?: Map<number, Shape[]>;
 	waypoints: Waypoint[];
 	sortedZs: number[];
 	transformState: TransformRefState;
