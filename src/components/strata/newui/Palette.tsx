@@ -10,15 +10,19 @@ import { Dial } from './Dial';
 import { Glyph } from './glyphs';
 import { FINISHES, type Finish, type Ink } from './ink';
 import { listen, type Control } from './press';
+import { Carried } from './recolor/Carried';
+import { makeCarry } from './recolor/carry';
 import { clamp, mix, place, pull, spring } from './springs';
 import { Swatches } from './Swatches';
-import { nameOnHover, tipAround } from './tip';
+import { hideTip, nameOnHover, tipAround } from './tip';
 import { GradientKeys, useGradientPull } from './GradientPull';
-import { addZone, onAway, openZone, removeZone, type Zone } from './zones';
+import { addZone, closeZone, onAway, openZone, removeZone, type Zone } from './zones';
 
 const FINISH_KEYS: Record<Finish, string> = { flat: 'palette.segment.flat', gradient: 'palette.segment.gradient', fade: 'palette.segment.fade' };
 /** How far around the piece the pointer opens it, and how much wider it is once open. */
 const NEAR = 6, WIDER = 12;
+/** A finger that carries a colour is a fingertip (px): narrower than what may press a button. */
+const FINGERTIP = 60;
 const corner = () => ({ x: window.innerWidth - EDGE, y: window.innerHeight - EDGE });
 
 /** The palette's own life outside React: its springs and what they paint. */
@@ -70,6 +74,8 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 	const { t } = useTranslation();
 	const svgRef = useRef<SVGSVGElement>(null);
 	const [palette] = useState(() => makePalette(() => svgRef.current, onZone));
+	const carriedRef = useRef<HTMLDivElement>(null);
+	const [carry] = useState(() => makeCarry(() => { const root = carriedRef.current; return root && { root, light: root.querySelector('canvas')!, drop: root.querySelector('svg')! }; }));
 	const [pulling, setPulling] = useState(false);
 	const gradientPull = useGradientPull(ink, setPulling);
 	const { activePaletteId, currentColorIndex } = state;
@@ -120,15 +126,37 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 		if (at < 0) return { open };
 		// The colour that was touched is the one chosen, though the fan opens under the hand. Sliding on, the rest follow from it.
 		const from = fan.rest[at];
-		let ox = 0, oy = 0, last = at;
+		let ox = 0, oy = 0, last = at, hand: 'mouse' | 'pen' | 'touch' = 'mouse', before = -1;
+		// Out of the palette, it is the colour that was pressed that goes: the one to paint with stays as it was.
+		const takeOut = (nx: number, ny: number) => {
+			const s = getState();
+			if (s.isDrawing || s.textSession.isActive || zone.inside(nx, ny, zone.open)) return;
+			if (before >= 0 && before !== s.currentColorIndex) dispatch({ type: 'SET_COLOR_INDEX', payload: before });
+			hideTip();
+			closeZone(zone);
+			carry.start(s.palette[PLACES[s.activePaletteId][at]], hand);
+		};
+		const isOnPaper = (nx: number, ny: number) => !!document.elementsFromPoint(nx, ny).find(el => !carriedRef.current!.contains(el))?.matches('[data-drawing-canvas]');
 		return {
 			open,
 			tap: () => chooseAt(at),
 			drag: {
-				noFinger: true,
-				begin: () => { if (!(wasOpen && palette.open.x > .95)) { ox = from.x - (x - c.x + BOX); oy = from.y - (y - c.y + BOX); } },
-				move: (_dx, _dy, nx, ny) => { const next = fan.placeAt(c.x - nx - ox, c.y - ny - oy); if (next !== last) { last = next; chooseAt(next); } },
-				end: () => { if (last === at) chooseAt(at); },
+				widest: FINGERTIP,
+				begin: by => { hand = by; before = getState().currentColorIndex; if (!(wasOpen && palette.open.x > .95)) { ox = from.x - (x - c.x + BOX); oy = from.y - (y - c.y + BOX); } },
+				move: (_dx, _dy, nx, ny) => {
+					if (!carry.isOn()) takeOut(nx, ny);
+					if (carry.isOn()) { carry.move(nx, ny, isOnPaper(nx, ny), getState()); return; }
+					// A finger does not choose by sliding: it cannot see what it covers.
+					if (hand === 'touch') return;
+					const next = fan.placeAt(c.x - nx - ox, c.y - ny - oy); if (next !== last) { last = next; chooseAt(next); }
+				},
+				end: () => {
+					if (carry.isOn()) {
+						const from = carry.drop(), s = getState();
+						if (from) dispatch({ type: 'CHANGE_INK', payload: { from, to: s.palette[PLACES[s.activePaletteId][at]] } });
+					} else if (last === at && hand !== 'touch') chooseAt(at);
+				},
+				cancel: () => carry.leave(),
 			},
 		};
 	};
@@ -187,6 +215,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 				{ink.finish !== 'flat' && <GradientKeys ink={ink} />}
 			</div>
 			<Dial ink={ink} on={pulling} />
+			<Carried ref={carriedRef} />
 		</>
 	);
 }

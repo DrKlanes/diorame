@@ -9,11 +9,13 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Interfaz nueva de Dibujar, a prueba (v3.56.0 a v3.57.0, 28 dic 2026): lo que queda
+## Interfaz nueva de Dibujar, a prueba (v3.56.0 a v3.58.0, 28 dic 2026): lo que queda
 
 - **Visto en el iPad (v3.56.0):** la palma no interfiere y las esquinas van bien.
 - **Resuelto en el iPad con la v3.56.1:** el primer trazo después de un botón y los rastros del disco.
 - **De la v3.57.0, sin ver en el iPad** [POR CONFIRMAR]: que las herramientas no se abran solas al pasar el lápiz, la vuelta inmediata, el color del disco mientras se tira (en Chromium no fallaba) y la barra del texto con el teclado de verdad.
+- **De la v3.58.0, sin ver en el iPad** [POR CONFIRMAR]: arrastrar un color con el Pencil y con el dedo, si la gota se ve por encima de la mano y si una palma puede dispararlo.
+- **Cambiar una tinta a un color que la capa ya tenía las junta:** desde entonces cambian a la vez. Deshacer las separa. Es lo que se pidió, no un fallo.
 - **Lo que se escribe puede quedar debajo de la barra del texto,** si se empieza en la parte baja del lienzo.
 - **La fuente «dungeons» sale con su clave** en el panel de texto de siempre: el diccionario la llama `text.font.dungeon`. Ya pasaba.
 - **«Copiar» y «Pegar» de Mover actúan al levantar** [POR CONFIRMAR en Safari], que solo deja usar el portapapeles dentro de un toque.

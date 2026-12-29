@@ -88,6 +88,15 @@
 
 /* The text being written (text/) */
 .nu-ghost { position: fixed; z-index: 40; pointer-events: none; }
+
+/* A colour carried out of the palette (recolor/). The sheet over everything keeps a palm from painting meanwhile. */
+.nu-carry { position: fixed; inset: 0; z-index: 60; pointer-events: none; touch-action: none; }
+.nu-carry.nu-carrying { pointer-events: auto; cursor: grabbing; }
+.nu-carry canvas { position: fixed; opacity: 0; }
+.nu-carry canvas.nu-lit { opacity: 1; transition: opacity .12s; }
+.nu-carry svg { position: absolute; left: 0; top: 0; overflow: visible; opacity: 0; transform-origin: 0 0; will-change: transform; }
+.nu-carry g { transform: translateY(calc(var(--nu-hang, 5px) * -1)); }
+.nu-carry path { fill: currentColor; stroke: var(--nu-body); stroke-width: 2.5; paint-order: stroke; filter: drop-shadow(0 0 .75px var(--nu-ink)) drop-shadow(0 2px 4px rgb(0 0 0 / .25)); }
 .nu-text { position: fixed; left: 50%; width: min(404px, calc(100vw - 20px)); transform: translateX(-50%); z-index: 60; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
 .nu-row { display: flex; align-items: center; gap: 2px; padding: 6px 8px; touch-action: none; }
 .nu-text .nu-key { position: relative; flex: none; }

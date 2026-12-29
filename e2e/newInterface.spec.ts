@@ -128,6 +128,56 @@ test('with the new interface on: the size of a text, without losing the cursor, 
 	expect((await app.save('texto')).shapes).toMatchObject([{ text: 'Uno dos', fontSize: size }]);
 });
 
+test('with the new interface on: a colour dropped on another changes it in that layer, in one undo step, saved and opened again', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+	await app.startDrawing();
+	await app.button('Pincel').click();
+	const swatch = async (name: string): Promise<[number, number]> => {
+		await page.mouse.move(page.viewportSize()!.width - 40, page.viewportSize()!.height - 30);
+		await page.waitForTimeout(500);
+		const box = (await app.button(name).boundingBox())!;
+		return [box.x + box.width / 2, box.y + box.height / 2];
+	};
+	const choose = async (name: string) => { await page.mouse.click(...await swatch(name)); await page.mouse.move(600, 150); await page.waitForTimeout(500); };
+	/** Whether something was lit before letting go. */
+	const drop = async (name: string, ...way: [number, number][]) => {
+		await page.mouse.move(...await swatch(name));
+		await page.mouse.down();
+		for (const at of way) await page.mouse.move(...at, { steps: 8 });
+		await page.waitForTimeout(100);
+		const isLit = await page.locator('.nu-carry canvas').evaluate(el => el.classList.contains('nu-lit'));
+		await page.mouse.up();
+		return isLit;
+	};
+	const colours = async (name?: string) => (await app.save(name)).shapes.map(s => (s as unknown as { color: string }).color.toLowerCase());
+
+	await choose('Rojo');
+	await app.stroke([400, 250], [800, 250]);
+	await choose('Azul');
+	await app.stroke([400, 350], [800, 350]);
+	const RED = '#e73d3d', BLUE = '#387fba', LIME = '#6fd452';
+	expect(await colours('tinta')).toEqual([RED, BLUE]);
+
+	expect(await drop('Lima', [600, 450])).toBe(false);
+	expect(await drop('Lima', [600, 250], await swatch('Negro'))).toBe(false);
+	await choose('Azul');
+	expect(await colours()).toEqual([RED, BLUE]);
+
+	expect(await drop('Lima', [600, 250])).toBe(true);
+	expect(await colours()).toEqual([LIME, BLUE]);
+	await expect(app.button('Azul')).toHaveAttribute('aria-pressed', 'true');
+	await app.button('Deshacer').click();
+	expect(await colours()).toEqual([RED, BLUE]);
+	await app.button('Rehacer').click();
+	const saved = await app.save();
+	expect(saved.shapes).toMatchObject([{ color: '#6FD452' }, { color: BLUE }]);
+
+	const again = await app.tab();
+	await again.page.goto('/?interfaz=actual');
+	await again.openFile('tinta.dior', saved);
+	expect((await again.save()).shapes).toEqual(saved.shapes);
+});
+
 test('with it off, today\'s palette and toolbar, and nothing of the new one is downloaded', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (/NewInterface|parkinsans|new-tools/.test(r.url())) asked.push(r.url()); });
