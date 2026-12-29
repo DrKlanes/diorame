@@ -35,12 +35,14 @@ function makePalette(svg: () => SVGSVGElement | null, dial: () => HTMLElement | 
 		root.querySelector('.nu-core')!.setAttribute('d', corePath(e));
 		const swatches = root.querySelector('.nu-swatches')!.children;
 		for (const d of fan.dots) {
-			const [reach, ring, dot] = swatches[d.place].children as unknown as SVGCircleElement[], near = d.near.x * (1 - d.chosen.x) * e;
-			for (const circle of [reach, ring, dot]) { circle.setAttribute('cx', d.x.toFixed(2)); circle.setAttribute('cy', d.y.toFixed(2)); }
+			const [reach, ring, dot] = swatches[d.place].children as unknown as SVGElement[], near = d.near.x * (1 - d.chosen.x) * e;
+			const cut = (r: number) => `translate(${d.x.toFixed(2)} ${d.y.toFixed(2)}) scale(${r.toFixed(3)})`;
+			reach.setAttribute('cx', d.x.toFixed(2));
+			reach.setAttribute('cy', d.y.toFixed(2));
 			reach.setAttribute('r', (d.half + .5).toFixed(2));
 			// The light ones have an edge, half of it outside: it is not to make them larger.
-			dot.setAttribute('r', (d.r - (dot.classList.contains('nu-faint') ? .5 : 0)).toFixed(2));
-			ring.setAttribute('r', (d.r + mix(2.3, 3.2, e) * d.chosen.x + 2 * near).toFixed(2));
+			dot.setAttribute('transform', cut(d.r - (dot.classList.contains('nu-faint') ? .5 : 0)));
+			ring.setAttribute('transform', cut(d.r + mix(2.3, 3.2, e) * d.chosen.x + 2 * near));
 			ring.setAttribute('stroke-width', (mix(1.4, 1.9, e) * d.chosen.x + 1.3 * near).toFixed(2));
 			ring.style.opacity = d.chosen.x > .01 ? '1' : near > .01 ? '.7' : '0';
 		}

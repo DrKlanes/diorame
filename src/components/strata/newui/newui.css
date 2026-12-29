@@ -55,6 +55,8 @@
 .nu-palette :is([role=button], [data-loaded]) { cursor: pointer; }
 .nu-ring { fill: none; stroke: var(--nu-ink); }
 .nu-faint { stroke: var(--nu-soft); stroke-width: 1; }
+/* Drawn with a radius of 1 and scaled (fan.ts, swatchPath): their lines are not. */
+.nu-ring, .nu-dot { vector-effect: non-scaling-stroke; }
 .nu-edge { stroke: var(--nu-body); stroke-opacity: .3; stroke-width: .75; }
 .nu-sign { color: var(--nu-body); fill: currentColor; }
 .nu-back { fill: var(--nu-body); opacity: 0; transition: opacity .12s; }

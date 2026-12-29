@@ -14,7 +14,7 @@ import { FileBar } from './bar/FileBar';
 import { ModeBar } from './bar/ModeBar';
 import { ShowKey } from './bar/ShowKey';
 import { ViewBar } from './bar/ViewBar';
-import { CinemaInterface } from './cinema/CinemaInterface';
+import { CinemaPieces } from './cinema/CinemaPieces';
 import { setDrawnLook } from '../canvas/drawnLook';
 import { ContactHud } from './ContactHud';
 import { DRAWN } from './drawn';
@@ -38,8 +38,7 @@ import { comeBack, stepAside, watchZones, type Zone } from './zones';
 
 const PERF = new URLSearchParams(window.location.search).get('perf') === '1';
 
-function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
-	const { dark } = useTheme();
+function DrawPieces({ dark }: { dark: boolean }) {
 	const { state } = useStrata();
 	const ink = useInk();
 	const paletteZone = useRef<Zone | null>(null), refreshTools = useRef<() => void>(() => {});
@@ -48,35 +47,49 @@ function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	const drawing = state.isDrawing && !state.textSession.isActive;
 
 	useEffect(() => { if (drawing) stepAside(); else comeBack(); }, [drawing]);
-	useEffect(() => {
-		const off = [watchContacts(), watchZones()];
-		return () => { off.forEach(stop => stop()); comeBack(true); };
-	}, []);
+	useEffect(() => () => comeBack(true), []);
 
 	return (
-		<div className="nu" data-dark={dark || undefined}>
+		<>
 			<InkDefs ink={ink} />
 			<Axis />
 			<ViewBar dark={dark} />
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />
 			<Palette ink={ink} dark={dark} locked={locked} paletteZone={paletteZone} onZone={() => refreshTools.current()} />
-			{!state.isAnimationMode && <Layers dark={dark} />}
-			<FileBar dark={dark} />
-			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			{state.textSession.isActive && <TextBar />}
 			<div ref={setTraceElement} className="nu-trace" aria-hidden="true" />
+		</>
+	);
+}
+
+/** One for both modes: what they share (the file, the export and the layers, with their larger view open or not) stays as it was from one to the other. */
+function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
+	const { dark } = useTheme();
+	const { state } = useStrata();
+	const inCinema = state.mode === 'cinematic';
+	useEffect(() => {
+		const off = [watchContacts(), watchZones()];
+		return () => off.forEach(stop => stop());
+	}, []);
+
+	return (
+		<div className="nu" data-dark={dark || undefined}>
+			{inCinema ? <CinemaPieces dark={dark} /> : <DrawPieces dark={dark} />}
+			{(inCinema || !state.isAnimationMode) && <Layers dark={dark} />}
+			<FileBar dark={dark} />
+			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			<div ref={setTipElement} className="nu-tip" aria-hidden="true"><i /><span /><b /></div>
 			{PERF && <ContactHud />}
 		</div>
 	);
 }
 
-/** The interface of each mode, the switch between them and the way back from hiding it all, with the drawings of DRAW's already here. */
+/** The interface of both modes, the switch between them and the way back from hiding it all, with the drawings of DRAW's already here. */
 export async function ready() {
 	await loadTools();
 	hangPictures();
 	hangNotices();
 	growGrain();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: CinemaInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame };
 }

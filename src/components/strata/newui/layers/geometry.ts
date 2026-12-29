@@ -19,17 +19,20 @@ export function sheetOf(aspect: number): { w: number; h: number } {
 	return h > 50 ? { w: 50 * aspect, h: 50 } : { w, h };
 }
 
-/** What there is for the pieces of the right edge: down to the palette at rest. */
-export const reachOf = (screenHeight: number) => screenHeight - EDGE - FOLDED - 10 - TOP;
+/** What there is for the pieces of the right edge: in DRAW, down to the palette at rest; in CINEMA, down to its corner open and to
+ *  what a column of the effects grows, that the larger view passes over. `lower`: how much lower than the top bar they begin. */
+export const reachOf = (screenHeight: number, inCinema = false, lower = 0) => screenHeight - (inCinema ? CORNER : EDGE + FOLDED + 10) - TOP - lower;
+const CORNER = 226;
 
 export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** From the right edge to the sheets. */ margin: number; /** Under the last sheet. */ end: number };
 /** Two buttons side by side always fit under the sheets, also when the drawing is upright and they are narrow. */
 const LEAST = 2 * KEY + 4;
 
-/** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take. */
-export function column(lift: readonly number[], e: number, aspect: number, reach: number): Column {
+/** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take;
+ *  `keys`: what the buttons under the sheets take of it. */
+export function column(lift: readonly number[], e: number, aspect: number, reach: number, keys = 2 * KEY): Column {
 	const n = lift.length, base = sheetOf(aspect), k = mix(1, GROW, e), w = base.w * k, h = base.h * k;
-	const room = reach - HEAD - 2 * KEY - 6, most = n > 1 ? (room - h * (1 + LIFT * 2)) / (n - 1) : 0;
+	const room = reach - HEAD - keys - 6, most = n > 1 ? (room - h * (1 + LIFT * 2)) / (n - 1) : 0;
 	const pitch = mix(Math.min(base.h * .62, most), Math.min(base.h * GROW + 6, most), e);
 	const y: number[] = [];
 	let at = HEAD + h * (1 + LIFT * lift[0]) / 2;

@@ -65,6 +65,27 @@ describe('deshacer y rehacer en CINE', () => {
 		expect(press(s, REDO)).toBe(s);
 	});
 
+	it('el orden de las capas cambiado en CINE se deshace y se rehace allí, con la profundidad del mismo gesto, y la cámara no se mueve', () => {
+		const s = cinema(richState(1)), of = (at: AppState) => at.shapes.map(shape => [shape.id, shape.zIndex]);
+		const moved = run(s, { type: 'SET_LAYER_POSITION', payload: { layerIndex: 2, position: 6 } }, { type: 'MOVE_LAYER_TO', payload: { fromIndex: 0, toIndex: 2 } });
+		expect(of(moved)).not.toEqual(of(s));
+		expect(moved.camera).toEqual(s.camera);
+		expect(canUndo(moved)).toBe(true);
+		const undone = press(moved, UNDO);
+		expect(of(undone)).toEqual(of(s));
+		expect(undone.layerPositions).toBeNull();
+		expect(undone.camera).toEqual(s.camera);
+		expect(canUndo(undone)).toBe(false);
+		const again = press(undone, REDO);
+		expect(of(again)).toEqual(of(moved));
+		expect(again.layerPositions).toEqual(moved.layerPositions);
+	});
+
+	it('acoplar una capa no se cruza desde CINE: allí no se hace', () => {
+		const merged = cinema(run(richState(1), { type: 'SET_CURRENT_LAYER', payload: 1 }, { type: 'MERGE_LAYER_DOWN' }));
+		expect(canUndo(merged)).toBe(false);
+	});
+
 	it('el marco de Formato de CINE se cruza; el de DIBUJAR, que allí no se ve, no', () => {
 		const inCinema = run(cinema(richState(1)), ...framed(null, frame(10)));
 		expect(canUndo(inCinema)).toBe(true);

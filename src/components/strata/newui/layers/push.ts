@@ -21,14 +21,15 @@ export type Pushed = {
 };
 
 /**
+ * `crosses`: false for the frames of an animation, whose order is their time: they stop at their neighbours.
  * `sites`: where each layer stood when the gesture began. `order`: the one it has reached so far (coming back takes the same pull
  * as going). `moving`: the layer in hand, `wanted`: where the hand asks for it, `unit`: px from one position to the next.
  */
-export function push(sites: readonly number[], order: readonly number[], moving: number, wanted: number, unit: number): Pushed {
+export function push(sites: readonly number[], order: readonly number[], moving: number, wanted: number, unit: number, crosses = true): Pushed {
 	const o = [...order], n = o.length, jump = clamp(unit * JUMP.part, JUMP.least, JUMP.most) / unit;
 	let i = o.indexOf(moving);
-	while (i < n - 1 && wanted >= sites[o[i + 1]] + jump) { o[i] = o[i + 1]; o[++i] = moving; }
-	while (i > 0 && wanted <= sites[o[i - 1]] - jump) { o[i] = o[i - 1]; o[--i] = moving; }
+	while (crosses && i < n - 1 && wanted >= sites[o[i + 1]] + jump) { o[i] = o[i + 1]; o[++i] = moving; }
+	while (crosses && i > 0 && wanted <= sites[o[i - 1]] - jump) { o[i] = o[i - 1]; o[--i] = moving; }
 	const behind = o[i - 1], ahead = o[i + 1];
 	const from = behind === undefined ? 0 : sites[behind] + MIN_LAYER_GAP, to = ahead === undefined ? MAX_LAYER_POSITION : sites[ahead] - MIN_LAYER_GAP;
 	const mark = Math.round(wanted), held = Math.abs(wanted - mark) < MAGNET ? mark : wanted;

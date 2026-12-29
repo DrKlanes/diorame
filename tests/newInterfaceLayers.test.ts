@@ -23,6 +23,10 @@ describe('a layer pulled in depth', () => {
 		expect(push(sites, order, 1, 1.7, UNIT)).toMatchObject({ order, caught: 2 });
 		expect(push(sites, order, 1, 1.3, UNIT).order).toEqual(still);
 	});
+	it('does not go past another if they do not cross: the frames of an animation', () => {
+		expect(push(sites, still, 1, 9, UNIT, false)).toMatchObject({ order: still, positions: [0, 1.9, 2, 3] });
+		expect(push(sites, still, 1, -3, UNIT, false)).toMatchObject({ order: still, positions: [0, .1, 2, 3] });
+	});
 	it('always leaves them in order, inside the rail and with their gap, also ten of them close together', () => {
 		const tight = Array.from({ length: 10 }, (_, i) => i / 10 + 8.1);
 		for (const from of [sites, tight, Array.from({ length: 10 }, (_, i) => i)]) for (let moving = 0; moving < from.length; moving++) {

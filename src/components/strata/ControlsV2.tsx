@@ -132,8 +132,8 @@ export function ControlsV2() {
 					{/* LayersPanel — absolute top-72 right-12, drawing mode only */}
 					{(isToday || state.isAnimationMode) && <LayersPanel />}
 
-					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill */}
-					{(isToday || state.isAnimationMode || state.mode === 'cinematic') && <EspacioPanel isNew={!isToday} />}
+					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill. The new interface has it in its layers (newui/layers/) */}
+					{isToday && <EspacioPanel />}
 
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
 					{isToday && <ColorPalette />}

@@ -1,12 +1,26 @@
 // The new DRAW interface: the geometry that a hand notices. What it looks like and what it does, in e2e/newInterface.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { goingFor } from '../src/components/strata/newui/approach';
-import { BOX, CORE, FOLDED, makeFan, OPEN, PLACES } from '../src/components/strata/newui/fan';
+import { BOX, CORE, FOLDED, makeFan, OPEN, PLACES, swatchPath, wobble } from '../src/components/strata/newui/fan';
 import { follow } from '../src/components/strata/newui/reach';
 import { arc, PITCH } from '../src/components/strata/newui/ring';
 
 const RIM = 56, screen = { width: 1180, height: 820 };
 const point = (deg: number, r: number) => ({ x: Math.cos(deg * Math.PI / 180) * r, y: Math.sin(deg * Math.PI / 180) * r });
+
+describe('the cut of the swatches', () => {
+	it('is off a circle by 3 % at most, different in the twenty-four places, and leaves all of them the same area', () => {
+		const N = 3600;
+		for (let i = 1; i <= 24; i++) {
+			let area = 0, most = 0;
+			for (let k = 0; k < N; k++) { const r = wobble(k / N * 2 * Math.PI, i); area += r * r / 2 * (2 * Math.PI / N); most = Math.max(most, Math.abs(r - 1)); }
+			expect(area).toBeCloseTo(Math.PI, 3);
+			expect(most).toBeGreaterThan(.015);
+			expect(most).toBeLessThan(.05);
+		}
+		expect(new Set(Array.from({ length: 24 }, (_, i) => swatchPath(i))).size).toBe(24);
+	});
+});
 
 describe('the hand of the gradient', () => {
 	// 46 px from the edges is the middle of the loaded colour; 32, its far side after what it takes to become a drag.

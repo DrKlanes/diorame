@@ -19,8 +19,8 @@ const MARK = 8, TO_ICON = 14;
 /** The widest an effect gets, and what the row leaves free: on the right, the corner of the cameras, open; on the left, the view column, that
  *  on an upright tablet (`UPRIGHT`, as in newui.css) is over the row and not beside it. */
 const PITCH = 46, LEFT = 62, EDGE = 10, UPRIGHT = 900, RIGHT = 225;
-/** What a column with options carries on top, to open them, and what they leave: under them, and the FX panel, open. */
-const MORE = 14, GAP = 7, PANEL = 268;
+/** What a column with options carries on top, to open them, and what they leave under them. */
+const MORE = 14, GAP = 7;
 const NEAR = 8;
 
 /** The row in a window of this width: its left edge and what each effect takes. Always the same place, whatever is on or open. */
@@ -97,12 +97,12 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 		/** The options that are there, and whose. Measured only now: they go up and down with their column at every step of a drag. */
 		hold(el: HTMLElement | null, i: number) { options = el && { el, i, wide: el.offsetWidth, tall: el.offsetHeight }; covered = null; },
 		/** Once every column has been set: all of them are painted, and the options go over theirs, over the ones beside it that
-		 *  they would cover, and clear of the FX panel. They are part of the zone: going up to them is not leaving it. */
+		 *  they would cover, and clear of the corner of the cameras. They are part of the zone: going up to them is not leaving it. */
 		settle() {
 			paint();
 			if (!options) return;
 			const { el, i, wide, tall } = options, reach = WIDE / 2 + AROUND;
-			const left = Math.min(centreOf(i) - wide / 2, innerWidth - PANEL - wide);
+			const left = Math.min(centreOf(i) - wide / 2, innerWidth - RIGHT - wide);
 			const under = Math.max(...columns.map((_, k) => centreOf(k) > left - reach && centreOf(k) < left + wide + reach ? goingTo(k) : BAND));
 			el.style.translate = `${left.toFixed(1)}px ${(-under).toFixed(1)}px`;
 			covered = new DOMRect(left, innerHeight - OFF_EDGE - GAP - under - tall, wide, tall);

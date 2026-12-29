@@ -12,10 +12,11 @@ import { SuperRisoBlock } from './SuperRisoBlock';
 import { isWebGL2Available } from '../canvas/superRiso/flag';
 import { setSuperRisoSessionOff } from '../canvas/superRiso/failure';
 import { useSuperRisoSessionOff } from '../../../hooks/useSuperRisoSessionOff';
+import { useEspacioOpen } from '../../../hooks/useEspacioOpen';
 import { useIsStandalone } from '../../../hooks/useIsStandalone';
 import { useIsCameraBarCompact, useIsCameraBarNarrow } from '../../../hooks/useIsCameraBarCompact';
 import { useIsAnimationBarStacked } from '../../../hooks/useTopBarRoom';
-import { rightPanelInsets, CAMERA_BAR_HEIGHT, NEW_CORNER } from '../../../utils/panelLayout';
+import { rightPanelInsets, CAMERA_BAR_HEIGHT, NEW_LEFT } from '../../../utils/panelLayout';
 
 const STORAGE_KEY = 'diorame-fx-expanded';
 
@@ -145,7 +146,7 @@ const GroupLabel = ({ dark, label }: { dark: boolean; label: string }) => (
 	</span>
 );
 
-/** `isNew`: with the new interface, its bottom is the corner of the cameras (newui/cinema/), and what is in its row is not here. */
+/** `isNew`: with the new interface it is on the left, over the view column (the layers are on the right, newui/layers/), and what is in its row is not here. */
 export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 	const { state, dispatch } = useStrata();
 	const { dark } = useTheme();
@@ -159,7 +160,7 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 	// Only on an upright tablet does the panel reach under the row of the animation controls.
 	const isBarStacked = useIsAnimationBarStacked(), isCameraBarNarrow = useIsCameraBarNarrow();
 	const underAnimationRow = isBarStacked && isCameraBarNarrow;
-	const superRisoSessionOff = useSuperRisoSessionOff();
+	const superRisoSessionOff = useSuperRisoSessionOff(), isEspacioOpen = useEspacioOpen();
 
 	if (state.mode !== 'cinematic') return null;
 	if (state.isUIHidden) return null;
@@ -197,13 +198,15 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 		catch {}
 	};
 
-	const insets = rightPanelInsets(isNew ? NEW_CORNER - SPACE.edge : isCameraBarCompact ? CAMERA_BAR_HEIGHT.compact : CAMERA_BAR_HEIGHT.wide, isStandalone, underAnimationRow && state.isAnimationMode);
+	const insets = rightPanelInsets(isNew ? NEW_LEFT : isCameraBarCompact ? CAMERA_BAR_HEIGHT.compact : CAMERA_BAR_HEIGHT.wide, isStandalone, underAnimationRow && state.isAnimationMode);
 
-	if (isExpanded) {
+	const side = isNew ? 'left' : 'right';
+	// On an upright tablet it and the larger view of the layers do not fit side by side.
+	if (isExpanded && !(isNew && isEspacioOpen && isCameraBarNarrow)) {
 		return (
 			// The wrapper spans the free band between the TopBar and the camera bar (utils/panelLayout.ts): the panel is
 			// centred in it and never taller than it. Only the panel takes pointer events.
-			<div style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, right: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
+			<div style={{ position: 'absolute', top: insets.top, bottom: insets.bottom, [side]: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
 				<DiPanel dark={dark} width={248} radius={RADIUS.panel} padding={isNew ? '10px 16px 16px' : '10px'} style={{ gap: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', pointerEvents: 'auto' }}>
 					<div style={{ display: 'flex', alignItems: 'center', marginBottom: 4, flexShrink: 0, marginRight: isNew ? -10 : undefined }}>
 						<span style={{
@@ -279,7 +282,7 @@ export function FXPanel({ isNew = false }: { isNew?: boolean }) {
 
 	return (
 		<div style={isNew
-			? { position: 'absolute', top: insets.top, bottom: insets.bottom, right: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }
+			? { position: 'absolute', top: insets.top, bottom: insets.bottom, [side]: SPACE.edge, zIndex: 50, display: 'flex', alignItems: 'center', pointerEvents: 'none' }
 			: { position: 'absolute', top: '50%', right: SPACE.edge, transform: 'translateY(-50%)', zIndex: 50 }}>
 			<DiPill dark={dark} padding="8px 0" gap={2}
 				style={{ flexDirection: 'column', width: 40, height: 'auto', pointerEvents: isNew ? 'auto' : undefined } as React.CSSProperties}
