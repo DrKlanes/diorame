@@ -9,7 +9,7 @@ import { askWholeCells, type WholeCells } from './wholeCells';
 import type { ExportBackground, Shape } from '../../../types/strataTypes';
 
 /** What a render paints: the layers' shapes by z (each in paint order) and the z order. */
-export type SnapshotScene = { shapesByZ: Map<number, Shape[]>; sortedZs: number[] };
+export type SnapshotScene = { shapesByZ: Map<number, Shape[]>; sortedZs: number[]; drawnByZ?: Map<number, Shape[]> };
 
 /** Renders the same framing many times into the same canvases (timelapse). */
 export type SnapshotSession = {
@@ -66,6 +66,7 @@ export const createSnapshotSession = (
 			isDrawing: false,
 			currentPoints: [],
 			shapesByZ: scene.shapesByZ,
+			drawnByZ: scene.drawnByZ,
 			waypoints: [],
 			sortedZs: scene.sortedZs,
 			transformState: {

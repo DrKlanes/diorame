@@ -29,7 +29,7 @@ export function layerSession(from: LayerSource, z: number, others: readonly numb
 		paperImg: null, risoGrain: null, grungeImg: null, particles: [], noiseCanvas: null, shapePattern: null,
 		getActiveZ: (layerIndex: number) => layerIndex * -BASE_DEPTH_STEP,
 	}, S, 'transparent');
-	return { paint: (shapes?: Shape[]) => session.render(shapes && { shapesByZ: new Map([[z, shapes]]), sortedZs }), release: session.release };
+	return { paint: (shapes?: Shape[]) => session.render(shapes && { shapesByZ: new Map([[z, shapes]]), sortedZs, drawnByZ: shapesByZ }), release: session.release };
 }
 
 export function layerCanvas(...of: Parameters<typeof layerSession>): HTMLCanvasElement {

@@ -23,15 +23,17 @@ export const canMergeDown = (state: UIState): boolean => {
 };
 
 const sameGradient = (a: LayerGradParams | undefined, b: LayerGradParams | undefined) => {
-	const pa = a || GRADIENT_DEFAULTS, pb = b || GRADIENT_DEFAULTS;
-	return pa.angle === pb.angle && pa.intensity === pb.intensity && (pa.gradType || 'solid') === (pb.gradType || 'solid');
+	const pa: LayerGradParams = a || GRADIENT_DEFAULTS, pb: LayerGradParams = b || GRADIENT_DEFAULTS;
+	return pa.angle === pb.angle && pa.intensity === pb.intensity && (pa.gradType || 'solid') === (pb.gradType || 'solid')
+		&& !pa.radial === !pb.radial && (!pa.radial || ((pa.lightX ?? 0) === (pb.lightX ?? 0) && (pa.lightY ?? 0) === (pb.lightY ?? 0)));
 };
 
-/** The merged layer takes the render mode of the one below: true when that repaints the upper layer's ink. */
+/** The merged layer takes the render mode of the one below: true when that repaints the upper layer's ink. A gradient over the whole
+ *  layer always does: there is more to go over. */
 export const mergeChangesGradient = (state: UIState): boolean => {
 	const a = state.currentLayerIndex, b = a - 1;
 	const modeA = state.layerRenderModes[a] || 'flat', modeB = state.layerRenderModes[b] || 'flat';
-	return modeA !== modeB || (modeA === 'grad' && !sameGradient(state.layerGradParams[a], state.layerGradParams[b]));
+	return modeA !== modeB || (modeA === 'grad' && (state.layerGradParams[a]?.whole || state.layerGradParams[b]?.whole || !sameGradient(state.layerGradParams[a], state.layerGradParams[b])));
 };
 
 // A shape keeps its screen position across a change of plane only if its world coordinates absorb

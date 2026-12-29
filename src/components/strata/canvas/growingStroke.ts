@@ -10,6 +10,7 @@
 // Its picture has only the part that hardly changes. The next one is painted a piece per frame on a second canvas, and comes
 // out when it is finished: it never is more than a fraction of a pixel off.
 import type { AppState, Point } from '../../../types/strataTypes';
+import { GRADIENT_DEFAULTS } from '../../../constants/palette';
 import { layerIndexOf } from '../../../utils/layerDepth';
 import { brushSmoothingFor, growLine, strokeSeed, type BrushSmoothing, type GrowingLine } from '../../../utils/strokeSmoothing';
 import { inkSegment } from '../../../utils/strokeGenerators';
@@ -17,6 +18,7 @@ import { mirrorOf, type Mirror } from '../../../utils/symmetryAxis';
 import type { CommitStrokeState } from './commitStroke';
 import { acrossOf, GrowingOutline, LEAD, traceLine, traceStretch } from './growingOutline';
 import type { LayerProjector } from './layerProjector';
+import { layerLight, lightOfGrowing, paintOf, waysOf } from './light';
 import { liveBrushShapes } from './liveBrushShapes';
 import { passingOutline } from './outline';
 import { renderPathShape, type PathShapeParams } from './renderPathShape';
@@ -24,7 +26,8 @@ import { ScreenRun } from './screenRun';
 
 type P = { x: number; y: number };
 type Ctx = CanvasRenderingContext2D;
-type Box = [minX: number, minY: number, maxX: number, maxY: number];
+/** minX, minY, maxX, maxY and, where the gradient needs it, how far it goes in each of `ways` (light.ts). */
+type Box = number[];
 
 /** Samples of the pen, and settled points of the line, from which a stroke is painted by stretches. */
 const LONG = 60, SETTLED = 30;
@@ -86,8 +89,10 @@ type Growing = {
 /** The stroke, or each half of it when they are painted apart. */
 let kept: Growing[] = [];
 
-const run = new ScreenRun(), corners = new ScreenRun();
-const nothing = (): Box => [Infinity, Infinity, -Infinity, -Infinity];
+const run = new ScreenRun(), NO_WAYS = new Float64Array(0);
+/** The directions the stroke is measured in, or null: a gradient along a line over each shape does with the box. */
+let ways: Float64Array | null = null;
+const nothing = (): Box => [Infinity, Infinity, -Infinity, -Infinity, ...(ways ? Array(ways.length / 2).fill(-Infinity) : [])];
 
 /** The points on screen, in `run`, and `box` grown to hold those between two of them. */
 function onScreen(points: readonly P[], project: LayerProjector): Float64Array {
@@ -101,6 +106,12 @@ function hold(box: Box, xy: Float64Array, from: number, to: number): void {
 		if (xy[i + 1] < box[1]) box[1] = xy[i + 1];
 		if (xy[i] > box[2]) box[2] = xy[i];
 		if (xy[i + 1] > box[3]) box[3] = xy[i + 1];
+	}
+	if (ways) for (let k = 0; k < ways.length; k += 2) {
+		const x = ways[k], y = ways[k + 1];
+		let far = box[4 + k / 2];
+		for (let i = 2 * from; i <= 2 * to; i += 2) far = Math.max(far, xy[i] * x + xy[i + 1] * y);
+		box[4 + k / 2] = far;
 	}
 }
 
@@ -213,13 +224,14 @@ type LiveState = CommitStrokeState & Pick<AppState, 'tool'>;
 
 /** Paints a long stroke. False if it has to be painted whole. */
 function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, smoothing: BrushSmoothing | null, project: LayerProjector, params: PathShapeParams): boolean {
-	const layer = layerIndexOf(z), isGradient = params.layerRenderModes?.[layer] === 'grad';
+	const layer = layerIndexOf(z), isGradient = params.layerRenderModes?.[layer] === 'grad', grad = params.layerGradParams?.[layer] ?? GRADIENT_DEFAULTS;
 	if (points.length < (isGradient ? LONG_GRADIENT : LONG) || !smoothing || smoothing.hand || params.isPixelArt || !project.isStraight || project.opacity < 1) return false;
 	const { w, h } = params, { brushMode: mode, currentBrushThickness: thickness } = state, color = state.palette[state.currentColorIndex];
-	const origin = project.point(0, 0), key = [mode, thickness, color, isGradient, state.isSymmetryEnabled, state.symmetryAxis?.angle, state.symmetryAxis?.offset, smoothing.pxPerWorld, smoothing.reachPx, w, h, origin.x, origin.y, project.scale].join();
+	const origin = project.point(0, 0), key = [mode, thickness, color, isGradient, state.isSymmetryEnabled, state.symmetryAxis?.angle, state.symmetryAxis?.offset, grad.angle, grad.radial, grad.whole, smoothing.pxPerWorld, smoothing.reachPx, w, h, origin.x, origin.y, project.scale].join();
 	const mirror = mirrorOf(state);
-	// Each half of a symmetric stroke has its own gradient: then they are painted apart.
-	const halves: (Mirror | null)[][] = !mirror ? [[null]] : isGradient ? [[null], [mirror]] : [[null, mirror]];
+	// Each half of a symmetric stroke has its own gradient, unless it is the layer's: then they are painted apart.
+	const halves: (Mirror | null)[][] = !mirror ? [[null]] : isGradient && !grad.whole ? [[null], [mirror]] : [[null, mirror]];
+	ways = isGradient && !params.light && (grad.whole || grad.radial) ? waysOf(grad.angle) : null;
 	const was = kept[0]?.points === points && kept[0].key === key ? kept : null;
 	const grown = growLine(points, mode, thickness, smoothing, was?.[0].grown), { line } = grown;
 	if (was?.[0].line !== line) kept = halves.map((_, i) => ({ points, key, first: 2 * i, grown, line, paintedTo: 0, outlines: [], picture: null, box: nothing(), fluid: null, nextFluid: null, total: 0, still: 0 }));
@@ -246,13 +258,12 @@ function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, sm
 		if (!isPainted) return false;
 		if (k.picture) to.drawImage(k.picture.canvas, 0, 0);
 		if (isGradient) {
-			const { box } = k, xy = corners.resize(2);
-			xy[0] = Math.min(box[0], tip[0]); xy[1] = Math.min(box[1], tip[1]); xy[2] = Math.max(box[2], tip[2]); xy[3] = Math.max(box[3], tip[3]);
+			const whole = k.box.map((v, i) => (i < 2 ? Math.min(v, tip[i]) : Math.max(v, tip[i])));
 			to.globalCompositeOperation = 'source-in';
-			to.fillStyle = corners.gradient(to, color, params.layerGradParams?.[layer]);
+			to.fillStyle = paintOf(to, params.light ?? lightOfGrowing(whole, ways ?? NO_WAYS, grad, mode === 'uniform' ? thickness * project.scale / 2 : 0), color, grad);
 			// Only where the stroke is: the view can be many times larger.
-			const reach = thickness * project.scale / 2 + 2, x = Math.max(0, Math.floor(xy[0] - reach)), y = Math.max(0, Math.floor(xy[1] - reach));
-			const across = Math.min(w, Math.ceil(xy[2] + reach)) - x, down = Math.min(h, Math.ceil(xy[3] + reach)) - y;
+			const reach = thickness * project.scale / 2 + 2, x = Math.max(0, Math.floor(whole[0] - reach)), y = Math.max(0, Math.floor(whole[1] - reach));
+			const across = Math.min(w, Math.ceil(whole[2] + reach)) - x, down = Math.min(h, Math.ceil(whole[3] + reach)) - y;
 			if (across <= 0 || down <= 0) continue;
 			to.save();
 			to.beginPath();
@@ -279,6 +290,9 @@ export function paintLiveBrush(
 	if (!isBrush && !(state.tool === 'blob' && params.layerRenderModes?.[layerIndexOf(z)] === 'grad')) return null;
 	if (isBrush && paintGrowing(ctx, points, state, z, smoothing, project, params)) return true;
 	let hasContent = false;
-	for (const shape of liveBrushShapes(points, state, z, hand, smoothing) ?? []) if (renderPathShape(ctx, shape, shape.points, project, 0, 0, params, true)) hasContent = true;
+	const shapes = liveBrushShapes(points, state, z, hand, smoothing) ?? [], layer = layerIndexOf(z), { layerRenderModes: modes, layerGradParams: grads } = params;
+	// Over the whole layer, the light is the one there is: the first stroke of all brings its own.
+	const look = modes?.[layer] === 'grad' && !params.light ? { ...params, light: layerLight(shapes, grads?.[layer], project) } : params;
+	for (const shape of shapes) if (renderPathShape(ctx, shape, shape.points, project, 0, 0, look, true)) hasContent = true;
 	return hasContent;
 }

@@ -1,7 +1,6 @@
-import { hexToRgba, getVibrantVariant } from '../../../utils/colorUtils';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
-import { GRADIENT_DEFAULTS } from '../../../constants/palette';
 import type { Shape, Point, LayerGradParams } from '../../../types/strataTypes';
+import { lightWithin, overBox, paintOf, type Light } from './light';
 import type { Projection } from './transformPoint';
 import { layoutText } from '../../../utils/textLayout';
 import { textMatrix } from '../../../utils/textTransform';
@@ -9,7 +8,12 @@ import { textMatrix } from '../../../utils/textTransform';
 export type RenderTextShapeOpts = {
 	layerRenderModes: Record<number, 'flat' | 'grad'>;
 	layerGradParams: Record<number, LayerGradParams>;
+	/** The light of the layer, when its gradient goes over all of it (light.ts). */
+	light?: Light | null;
 };
+
+/** For a round light over a stretched text: it is laid on the letters once they are painted. */
+let letters: CanvasRenderingContext2D | null = null;
 
 /**
  * Renders a single text shape into a layer context.
@@ -97,56 +101,56 @@ export const renderTextShape = (
 		// Font, weight, spacing and line positions: shared with the SVG export (utils/textLayout.ts)
 		// Font size is in World Units (which setTransform maps to Screen Pixels)
 		const layout = layoutText(shape, effectiveFontSize);
-		layerCtx.font = layout.font;
-		// @ts-ignore - letterSpacing is standard in modern browsers but TS might not know
-		layerCtx.letterSpacing = layout.letterSpacing;
-
+		const dress = (ctx: CanvasRenderingContext2D) => {
+			ctx.font = layout.font;
+			// @ts-ignore - letterSpacing is standard in modern browsers but TS might not know
+			ctx.letterSpacing = layout.letterSpacing;
+			ctx.textAlign = layout.align;
+			ctx.textBaseline = 'middle';
+		};
+		const write = (ctx: CanvasRenderingContext2D) => layout.lines.forEach(line => { ctx.fillText(line.text, 0, line.y); });
+		dress(layerCtx);
 		layerCtx.globalAlpha = pOrigin.opacity;
-		layerCtx.textAlign = layout.align;
-		layerCtx.textBaseline = 'middle';
-
-		const totalHeight = layout.totalHeight;
 
 		// Apply paletteMode gradient (mirrors shape path; bbox in local text coords)
 		const shapeLayerIndex = Math.round(Math.abs(shape.zIndex / BASE_DEPTH_STEP));
 		const renderMode = opts.layerRenderModes?.[shapeLayerIndex] || 'flat';
-		if (renderMode === 'grad') {
+		const grad = opts.layerGradParams?.[shapeLayerIndex];
+		if (renderMode !== 'grad') {
+			layerCtx.fillStyle = shape.color;
+			write(layerCtx);
+		} else if (opts.light) {
+			const local = lightWithin(opts.light, [m11, m12, m21, m22], pOrigin.x + wiggleX, pOrigin.y + wiggleY);
+			if (local) {
+				layerCtx.fillStyle = paintOf(layerCtx, local, shape.color, grad);
+				write(layerCtx);
+			} else {
+				letters ??= document.createElement('canvas').getContext('2d')!;
+				const { canvas } = letters, { width, height } = layerCtx.canvas;
+				canvas.width = width;
+				canvas.height = height;
+				letters.setTransform(m11, m12, m21, m22, pOrigin.x + wiggleX, pOrigin.y + wiggleY);
+				dress(letters);
+				write(letters);
+				letters.setTransform(1, 0, 0, 1, 0, 0);
+				letters.globalCompositeOperation = 'source-in';
+				letters.fillStyle = paintOf(letters, opts.light, shape.color, grad);
+				letters.fillRect(0, 0, width, height);
+				layerCtx.setTransform(1, 0, 0, 1, 0, 0);
+				layerCtx.drawImage(canvas, 0, 0);
+				canvas.width = canvas.height = 0;
+			}
+		} else {
 			let maxWidth = 0;
 			for (const l of layout.lines) {
 				const w = layerCtx.measureText(l.text).width;
 				if (w > maxWidth) maxWidth = w;
 			}
-			const align = layout.align;
-			let minX = 0, maxX = maxWidth;
-			if (align === 'center') { minX = -maxWidth / 2; maxX = maxWidth / 2; }
-			else if (align === 'right') { minX = -maxWidth; maxX = 0; }
-			const minY = -totalHeight / 2, maxY = totalHeight / 2;
-			const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-			const gradParams = opts.layerGradParams?.[shapeLayerIndex] || GRADIENT_DEFAULTS;
-			const ang = (gradParams.angle * Math.PI) / 180;
-			const r = Math.hypot(maxX - minX, maxY - minY) / 2;
-			const grad = layerCtx.createLinearGradient(
-				cx - Math.cos(ang) * r, cy - Math.sin(ang) * r,
-				cx + Math.cos(ang) * r, cy + Math.sin(ang) * r
-			);
-			const c = shape.color, ints = gradParams.intensity;
-			if (gradParams.gradType === 'fade') {
-				const endAlpha = Math.max(0, 1 - (0.2 + ints * 0.8));
-				grad.addColorStop(0, hexToRgba(c, 1));
-				grad.addColorStop(1, hexToRgba(c, endAlpha));
-			} else {
-				grad.addColorStop(0, getVibrantVariant(c, ints, 'light'));
-				grad.addColorStop(0.5, c);
-				grad.addColorStop(1, getVibrantVariant(c, ints, 'dark'));
-			}
-			layerCtx.fillStyle = grad;
-		} else {
-			layerCtx.fillStyle = shape.color;
+			const minX = layout.align === 'center' ? -maxWidth / 2 : layout.align === 'right' ? -maxWidth : 0;
+			const maxX = layout.align === 'center' ? maxWidth / 2 : layout.align === 'right' ? 0 : maxWidth;
+			layerCtx.fillStyle = paintOf(layerCtx, overBox(minX, maxX, -layout.totalHeight / 2, layout.totalHeight / 2, grad), shape.color, grad);
+			write(layerCtx);
 		}
-
-		layout.lines.forEach(line => {
-			layerCtx.fillText(line.text, 0, line.y);
-		});
 
 		layerCtx.restore();
 	}

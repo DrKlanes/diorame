@@ -9,7 +9,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Interfaz nueva de Dibujar, a prueba (v3.56.0 a v3.61.0, 29 dic 2026): lo que queda
+## Interfaz nueva de Dibujar, a prueba (v3.56.0 a v3.62.0, 29 dic 2026): lo que queda
 
 - **Visto en el iPad (v3.56.0):** la palma no interfiere y las esquinas van bien.
 - **Resuelto en el iPad con la v3.56.1:** el primer trazo después de un botón y los rastros del disco.
@@ -19,6 +19,10 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **De la v3.60.0, sin ver en el iPad** [POR CONFIRMAR]: el eje de simetría con el Pencil y con el dedo, si el enganche se nota lo justo, si el agarre estorba al dibujar y que la palma no lo mueva.
 - **«Al centro» también endereza el eje:** lo deja centrado y vertical, como sale siempre.
 - **De la v3.61.0, sin ver en el iPad** [POR CONFIRMAR]: que un trazo muy largo con degradado siga al lápiz, sobre todo con simetría, y el ojo de la lengüeta con el dedo.
+- **De la v3.62.0, sin ver en el iPad** [POR CONFIRMAR]: los interruptores y el aro del disco con el Pencil y con el dedo, si el disco estorba al quedarse junto a la paleta abierta, y la luz de toda la capa en un dibujo muy cargado.
+- **Toda la capa mide lo dibujado, no lo que se ve:** una pieza borrada con el borrador sigue contando para los extremos, porque sigue en el dibujo.
+- **Al encender «Aplicar a todas»** se copia el acabado de la capa a las demás sin un paso propio de deshacer. Deshacer el primer cambio de después se lleva las dos cosas. Ya pasaba con el ángulo y la intensidad.
+- **SVG sin degradado:** exportar o copiar a SVG saca color plano, como siempre, también con luz radial o de toda la capa.
 - **Blob con «Suavizado» encendido:** el contorno se alisa al soltar, con degradado y sin él. Alisado bajo el lápiz, la punta retrocede hasta 40 px. De fábrica está apagado.
 - **Cambiar una tinta a un color que la capa ya tenía las junta:** desde entonces cambian a la vez. Deshacer las separa. Es lo que se pidió, no un fallo.
 - **Lo que se escribe puede quedar debajo de la barra del texto,** si se empieza en la parte baja del lienzo.

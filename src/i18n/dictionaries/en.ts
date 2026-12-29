@@ -655,6 +655,13 @@ export const en: Dictionary = {
 	'palette.direction': 'Direction and intensity',
 	'palette.angle': 'Angle',
 	'palette.intensity': 'Intensity',
+	'palette.spread.shape': 'Per shape',
+	'palette.spread.layer': 'Whole layer',
+	'palette.spread.linear': 'Linear',
+	'palette.spread.radial': 'Radial',
+	'palette.light': 'Light',
+	'palette.lightX': 'Light, across',
+	'palette.lightY': 'Light, up and down',
 
 	// Color names (primary palette) — visibles solo en hover
 	'palette.color.black': 'Black',

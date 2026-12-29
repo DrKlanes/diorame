@@ -5,6 +5,8 @@ import { sameShapes } from './drawLayerCache';
 import { createLayerProjector, type LayerProjector } from './layerProjector';
 import { useNativeBlur } from './postProcessing';
 import type { RenderContext } from './renderContext';
+import { layerIndexOf } from '../../../utils/layerDepth';
+import { layerLight } from './light';
 import { renderImageShape } from './renderImageShape';
 import { renderPathShape } from './renderPathShape';
 import { paintShapeRun } from './renderShapeRun';
@@ -83,8 +85,9 @@ const onPicture = ({ x0, y0 }: Box, res: number): LayerProjector => createLayerP
 
 /** The strokes of a layer that only moves with the camera, on a canvas of w × h; true if there was anything. */
 function paintStrokes(ctx: CanvasRenderingContext2D, shapes: Shape[], project: LayerProjector, state: AppState, w: number, h: number): boolean {
-	const { layerRenderModes, layerGradParams } = state;
-	const params = { isPixelArt: false, pSize: 1, pixelArtSize: 1, layerRenderModes, layerGradParams, w, h };
+	const { layerRenderModes, layerGradParams } = state, layer = layerIndexOf(shapes[0]?.zIndex ?? 0);
+	const light = layerRenderModes?.[layer] === 'grad' ? layerLight(shapes, layerGradParams?.[layer], project) : null;
+	const params = { light, isPixelArt: false, pSize: 1, pixelArtSize: 1, layerRenderModes, layerGradParams, w, h };
 	let inked = false;
 	paintShapeRun(ctx, shapes, (ctx, shape) => {
 		if (shape.points.length === 0) return;

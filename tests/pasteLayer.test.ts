@@ -43,6 +43,12 @@ describe('PASTE_LAYERS', () => {
 		expect(copy.map(x => x.id.slice(0, 2))).toEqual(original.map(x => x.id.slice(0, 2)));
 	});
 
+	it('its gradient comes whole: over the layer, from a point, and where the light is', () => {
+		const light = { ...GRADIENT_DEFAULTS, whole: true, radial: true, lightX: -.3, lightY: .5 }, old = richState(1);
+		const before: AppState = { ...old, layerRenderModes: { ...old.layerRenderModes, 1: 'grad' }, layerGradParams: { ...old.layerGradParams, 1: light } }, s = run(before, pasteOf(before, 1));
+		expect([s.layerRenderModes[3], s.layerGradParams[3], diorOf(s).layerGradParams]).toEqual(['grad', light, { ...before.layerGradParams, 3: light }]);
+	});
+
 	it('an Ink stroke styled again after being pasted draws the same grain as the one it was copied from', () => {
 		const old = run(base('ink', 30), { type: 'ADD_SHAPE', payload: stroke('a', 'ink', straight(100), 30) });
 		const unseeded = { ...old, shapes: old.shapes.map(({ inkSeed: _s, ...x }) => x) };

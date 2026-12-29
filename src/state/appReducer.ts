@@ -11,7 +11,7 @@ import { moveLayer, transformLayer, flipLayer } from './layerTransform';
 import { transformAllLayers, flipAllLayers, setMoveAllLayers, leaveMoveAllLayers } from './sceneTransform';
 import { nextLayer, prevLayer, addLayer, setLayerSelected, setCurrentLayer, deleteCurrentLayer, toggleLayerVisibility, toggle3dLock } from './layerNav';
 import { reorderLayers, moveLayerTo, duplicateLayer } from './layerReorder';
-import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, commitPaletteGradient, setActivePalette, changeInk, togglePaletteApplyToAll, setColorIndex } from './palette';
+import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, setPaletteGradientLight, setPaletteGradientSpread, commitPaletteGradient, setActivePalette, changeInk, togglePaletteApplyToAll, setColorIndex } from './palette';
 import { setFxIntensity, setParticleType, toggleFx, setSuperRiso, setSuperRisoStyle, toggleFxMaster } from './fx';
 import { toggleAnimationMode, setAnimationPlaying, setAnimationFramerate, setAnimationExportLoops, setGifExportScale, toggleOnionSkin, toggleAnimationFlatZ, advanceAnimationFrame, stepAnimationFrame, toggleAnimationPlaybackMode } from './animation';
 import { startTextSession, updateTextSession, commitTextSession, cancelTextSession } from './textSession';
@@ -54,6 +54,8 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'SET_PALETTE_GRADIENT_ANGLE': return setPaletteGradientAngle(state, action);
 		case 'SET_PALETTE_GRADIENT_INTENSITY': return setPaletteGradientIntensity(state, action);
 		case 'SET_PALETTE_GRADIENT_TYPE': return setPaletteGradientType(state, action);
+		case 'SET_PALETTE_GRADIENT_LIGHT': return setPaletteGradientLight(state, action);
+		case 'SET_PALETTE_GRADIENT_SPREAD': return setPaletteGradientSpread(state, action);
 		case 'COMMIT_PALETTE_GRADIENT': return commitPaletteGradient(state);
 		case 'RESET_DRAWING_VIEW': return resetDrawingView(state);
 		case 'SET_FLAT_FRAME_VIEW': return setFlatFrameView(state, action);

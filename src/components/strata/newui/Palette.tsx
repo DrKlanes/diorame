@@ -1,7 +1,7 @@
 // The palette in the corner: the twenty-four colours always in sight and in their place, the loaded one in the core, and
 // around it, once open, the finish, «all the layers» and the other palette. It uses the actions of today's palette
 // (colorpalette/): finish, angle and intensity belong to the layer.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { COLOR_NAME_KEYS } from '../../../constants/palette';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
@@ -9,24 +9,26 @@ import { basePath, BOX, corePath, EDGE, FOLDED, loadedTransform, makeFan, OPEN, 
 import { Dial } from './Dial';
 import { Glyph } from './glyphs';
 import { FINISHES, type Finish, type Ink } from './ink';
-import { listen, type Control } from './press';
+import { dialBox, isByDial } from './hand';
+import { FINGERTIP, listen, type Control } from './press';
 import { Carried } from './recolor/Carried';
 import { makeCarry } from './recolor/carry';
 import { clamp, mix, place, pull, spring } from './springs';
 import { Swatches } from './Swatches';
-import { hideTip, nameOnHover, tipAround } from './tip';
+import { hideTip, nameOnHover, tipAbove, tipAround } from './tip';
 import { GradientKeys, useGradientPull } from './GradientPull';
 import { addZone, closeZone, onAway, openZone, removeZone, type Zone } from './zones';
 
 const FINISH_KEYS: Record<Finish, string> = { flat: 'palette.segment.flat', gradient: 'palette.segment.gradient', fade: 'palette.segment.fade' };
 /** How far around the piece the pointer opens it, and how much wider it is once open. */
 const NEAR = 6, WIDER = 12;
-/** A finger that carries a colour is a fingertip (px): narrower than what may press a button. */
-const FINGERTIP = 60;
 const corner = () => ({ x: window.innerWidth - EDGE, y: window.innerHeight - EDGE });
 
-/** The palette's own life outside React: its springs and what they paint. */
-function makePalette(svg: () => SVGSVGElement | null, onZone: () => void) {
+/** Over the piece itself, folded or open. */
+const isOver = (x: number, y: number, isOpen: boolean) => Math.hypot(window.innerWidth - x, window.innerHeight - y) < EDGE + (isOpen ? OPEN + WIDER : FOLDED + NEAR);
+
+/** The palette's own life outside React: its springs and what they paint. `dial`: with a gradient, the other piece it opens. */
+function makePalette(svg: () => SVGSVGElement | null, dial: () => HTMLElement | null, onZone: () => void) {
 	const paint = () => {
 		const root = svg();
 		if (!root) return;
@@ -50,9 +52,10 @@ function makePalette(svg: () => SVGSVGElement | null, onZone: () => void) {
 	};
 	const open = spring(0, 300, paint), fan = makeFan(paint);
 	const zone: Zone = addZone(
-		(x, y, isOpen) => Math.hypot(window.innerWidth - x, window.innerHeight - y) < EDGE + (isOpen ? OPEN + WIDER : FOLDED + NEAR),
+		(x, y, isOpen) => isOver(x, y, isOpen) || (isOpen && dial()?.dataset.flat === undefined && isByDial(x, y)),
 		(isOpen, x, y) => {
 			svg()?.classList.toggle('nu-open', isOpen);
+			dial()?.toggleAttribute('data-open', isOpen);
 			if (!isOpen) point(-1);
 			pull(open, isOpen ? 1 : 0, isOpen ? 330 : 190);
 			const { x: cx, y: cy } = corner(), px = x === undefined ? BOX : x - cx + BOX, py = y === undefined ? 0 : y - cy + BOX;
@@ -72,8 +75,8 @@ type Props = { ink: Ink; dark: boolean; locked: boolean; onZone: () => void; pal
 export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
-	const svgRef = useRef<SVGSVGElement>(null);
-	const [palette] = useState(() => makePalette(() => svgRef.current, onZone));
+	const svgRef = useRef<SVGSVGElement>(null), dialRef = useRef<HTMLDivElement>(null);
+	const [palette] = useState(() => makePalette(() => svgRef.current, () => dialRef.current, onZone));
 	const carriedRef = useRef<HTMLDivElement>(null);
 	const [carry] = useState(() => makeCarry(() => { const root = carriedRef.current; return root && { root, light: root.querySelector('canvas')!, drop: root.querySelector('svg')! }; }));
 	const [pulling, setPulling] = useState(false);
@@ -104,7 +107,11 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 		{ id: 'other', name: t(other === 'primary' ? 'palette.segment.primary' : 'palette.segment.alt'), tip: t('palette.other'), on: undefined, act: () => dispatch({ type: 'SET_ACTIVE_PALETTE', payload: other }) },
 	];
 
-	const sayAround = (angle: number, text: string, ms?: number, color?: string) => { const c = corner(); tipAround(c.x, c.y, OPEN, angle, { text, color }, ms); };
+	/** Around the fan; with the dial there, over it. */
+	const sayAround = (angle: number, text: string, ms?: number, color?: string, finish = ink.finish) => {
+		const c = corner();
+		if (finish === 'flat') tipAround(c.x, c.y, OPEN, angle, { text, color }, ms); else tipAbove(dialBox(), { text, color }, ms);
+	};
 	const chooseAt = (at: number) => {
 		const s = getState(), index = PLACES[s.activePaletteId][at], color = s.palette[index], key = COLOR_NAME_KEYS.get(color);
 		if (index !== s.currentColorIndex) dispatch({ type: 'SET_COLOR_INDEX', payload: index });
@@ -119,7 +126,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 		if (target.closest('[data-loaded]')) {
 			// Folded, a touch only opens: and a finger cannot pull what it could not see.
 			const next = FINISHES[(FINISHES.indexOf(ink.finish) + 1) % FINISHES.length];
-			return { open, tap: wasOpen ? () => { setFinish(next); sayAround(Math.PI / 4, t(FINISH_KEYS[next])); } : undefined, drag: { ...gradientPull, noFinger: !wasOpen } };
+			return { open, tap: wasOpen ? () => { setFinish(next); sayAround(Math.PI / 4, t(FINISH_KEYS[next]), 900, undefined, next); } : undefined, drag: { ...gradientPull, noFinger: !wasOpen } };
 		}
 		const swatch = target.closest('[data-place]');
 		const at = swatch ? Number(swatch.getAttribute('data-place')) : fan.nearest(x - c.x + BOX, y - c.y + BOX);
@@ -130,7 +137,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 		// Out of the palette, it is the colour that was pressed that goes: the one to paint with stays as it was.
 		const takeOut = (nx: number, ny: number) => {
 			const s = getState();
-			if (s.isDrawing || s.textSession.isActive || zone.inside(nx, ny, zone.open)) return;
+			if (s.isDrawing || s.textSession.isActive || isOver(nx, ny, zone.open)) return;
 			if (before >= 0 && before !== s.currentColorIndex) dispatch({ type: 'SET_COLOR_INDEX', payload: before });
 			hideTip();
 			closeZone(zone);
@@ -163,7 +170,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 	const say = (target: Element) => {
 		const id = target.closest('[data-station]')?.getAttribute('data-station');
 		if (id) { const i = stations.findIndex(s => s.id === id); sayAround(stationAngle(i), stations[i].tip, 0); return; }
-		if (target.closest('[data-loaded]')) sayAround(Math.PI / 4, t('palette.direction'), 0);
+		if (target.closest('[data-loaded]')) sayAround(Math.PI / 4, t(ink.radial && ink.finish !== 'flat' ? 'palette.light' : 'palette.direction'), 0);
 	};
 	const latest = useRef({ find, say });
 	latest.current = { find, say };
@@ -178,7 +185,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 		return () => { svg.removeEventListener('pointermove', hover); svg.removeEventListener('pointerleave', leave); svg.removeEventListener('focusin', focus); off.forEach(f => f()); };
 	}, [palette]);
 
-	const loadedDot = useMemo(() => { const a = ink.angle * Math.PI / 180, l = mix(5, 15, ink.intensity); return { cx: Math.cos(a) * l, cy: Math.sin(a) * l }; }, [ink.angle, ink.intensity]);
+	const a = ink.angle * Math.PI / 180, l = mix(5, 15, ink.intensity), loadedDot = ink.radial ? { cx: ink.lightX * 18, cy: ink.lightY * 18 } : { cx: Math.cos(a) * l, cy: Math.sin(a) * l };
 
 	return (
 		<>
@@ -214,7 +221,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 				</svg>
 				{ink.finish !== 'flat' && <GradientKeys ink={ink} />}
 			</div>
-			<Dial ink={ink} on={pulling} />
+			<Dial ink={ink} locked={locked} open={() => openZone(palette.zone)} rootRef={dialRef} />
 			<Carried ref={carriedRef} />
 		</>
 	);

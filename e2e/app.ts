@@ -8,7 +8,7 @@ type Point = [x: number, y: number];
 type SavedShape = { type: string; zIndex: number; points: unknown[] };
 type Dior = {
 	projectName: string; totalLayers: number; hiddenLayers: number[]; shapes: SavedShape[]; postProcessing: object; postProcessingEnabled: Record<string, boolean>;
-	pointOfInterest: { x: number; y: number; z: number } | null; viewZoomOffset: number;
+	pointOfInterest: { x: number; y: number; z: number } | null; viewZoomOffset: number; layerGradParams: Record<string, object>;
 };
 
 export class App {

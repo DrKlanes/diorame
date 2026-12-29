@@ -89,6 +89,10 @@ export type Action =
 	| { type: 'SET_PALETTE_GRADIENT_ANGLE'; payload: number }
 	| { type: 'SET_PALETTE_GRADIENT_INTENSITY'; payload: number }
 	| { type: 'SET_PALETTE_GRADIENT_TYPE'; payload: 'solid' | 'fade' }
+	/** Where the light of a radial gradient is (LayerGradParams). */
+	| { type: 'SET_PALETTE_GRADIENT_LIGHT'; payload: { x: number; y: number } }
+	/** Over each shape or over the whole layer; along a line or from a point. */
+	| { type: 'SET_PALETTE_GRADIENT_SPREAD'; payload: { whole: boolean } | { radial: boolean } }
 	| { type: 'COMMIT_PALETTE_GRADIENT' }
 	| { type: 'RESET_DRAWING_VIEW' }
 	| { type: 'SET_FLAT_FRAME_VIEW'; payload: { view: { zoom: number; pan: { x: number; y: number } } | null; zoom: number; pan: { x: number; y: number } } }

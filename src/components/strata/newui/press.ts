@@ -21,6 +21,8 @@ export const FINGER = {
 	/** To start a drag. */
 	dragFrom: 12,
 };
+/** A finger that changes the drawing while it drags is a fingertip (px): narrower than what may press a button. */
+export const FINGERTIP = 60;
 /** The Pencil's shake, in CSS px: under this it is a tap. */
 export const PEN_SLIP = 14;
 const MOUSE_SLIP = 5;
@@ -36,6 +38,8 @@ export type Drag = {
 	noFinger?: boolean;
 	/** A finger wider than this (px) while it drags is a palm: for what changes the drawing. */
 	widest?: number;
+	/** With the Pencil and the mouse, it follows them from here on (px) and does not wait for more than a shaky hand: what is moved itself. */
+	from?: number;
 };
 /** What is under a press. `open`: as soon as it is pressed. `tap`: once it has been chosen. */
 export type Control = { open?: () => void; tap?: () => void; drag?: Drag };
@@ -138,7 +142,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		const { drag } = p.control;
 		if (!drag || (p.finger && drag.noFinger)) return;
 		if (!p.dragging) {
-			if (p.far < (p.finger ? FINGER.dragFrom : p.pen ? PEN_SLIP : MOUSE_SLIP)) return;
+			if (p.far < (p.finger ? FINGER.dragFrom : drag.from ?? (p.pen ? PEN_SLIP : MOUSE_SLIP))) return;
 			p.dragging = true;
 			drag.begin(p.finger ? 'touch' : p.pen ? 'pen' : 'mouse');
 		}
