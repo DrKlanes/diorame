@@ -18,6 +18,8 @@ export type Zone = {
 	stays: boolean;
 	/** Nothing closes it but whoever keeps it. */
 	kept: boolean;
+	/** What of it is pressed as it is, and coming near it does not open the rest. */
+	quiet?: (x: number, y: number) => boolean;
 };
 
 const CLOSE_MS = 240;
@@ -103,7 +105,7 @@ export function watchZones(): () => void {
 			if (!isAt(zone, e, zone.open)) {
 				if (!zone.open) still(zone);
 				else if (!zone.closing && !zone.stays) zone.closing = window.setTimeout(closeZone, CLOSE_MS, zone);
-			} else if (zone.open) still(zone);
+			} else if (zone.open || zone.quiet?.(e.clientX, e.clientY)) still(zone);
 			else if (!zone.opening) {
 				const wait = drew ? STAY_MS.drew : e.pointerType === 'mouse' ? STAY_MS.mouse : STAY_MS.pen;
 				if (wait) zone.opening = window.setTimeout(openZone, wait, zone, e.clientX, e.clientY);

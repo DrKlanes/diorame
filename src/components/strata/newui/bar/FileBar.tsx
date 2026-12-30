@@ -1,11 +1,14 @@
 // The drawing as a file, in the top left corner: save, undo and redo always in view, with whether there is anything to save; the rest
 // in the sheet that grows out of the first button. The actions and the names are those of today's bar (topbar/DocumentPill.tsx).
 import { useRef } from 'react';
+import { IMAGE_ACCEPT } from '../../../../constants/imageImport';
 import { setGalleryOpen } from '../../../../hooks/useGalleryOpen';
+import { useImageImport } from '../../../../hooks/useImageImport';
 import { useProjectNameField } from '../../../../hooks/useProjectNameField';
 import { useSaveLoad } from '../../../../hooks/useSaveLoad';
 import { useTranslation } from '../../../../i18n';
 import { canRedo, canUndo } from '../../../../state/history';
+import { canAddImage } from '../../../../state/images';
 import { localizeShortcut } from '../../../../utils/keyboardShortcuts';
 import { canOverwriteFiles } from '../../../../utils/projectFile';
 import { useStrata } from '../../StrataContext';
@@ -19,9 +22,11 @@ export function FileBar({ dark }: { dark: boolean }) {
 	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	const { handleSaveProject, handleSaveProjectAs, handleDuplicateProject } = useSaveLoad();
-	const newDrawing = useNewDrawing(dark), name = useProjectNameField(), paper = usePaper();
-	const root = useRef<HTMLDivElement>(null), menu = useSheet(root, 'file');
+	const newDrawing = useNewDrawing(dark), name = useProjectNameField(), paper = usePaper(), importPictures = useImageImport();
+	const root = useRef<HTMLDivElement>(null), menu = useSheet(root, 'file'), picker = useRef<HTMLInputElement>(null);
 	const { isDirty, isAnimationMode } = state;
+	/** In CINEMA no layer is made, and while an animation plays in DRAW none is touched. */
+	const canImport = state.mode !== 'cinematic' && !(isAnimationMode && state.isAnimationPlaying) && canAddImage(state);
 	/** Nothing to say of a sheet still blank. */
 	const saved = isDirty ? 'unsaved' : state.projectMeta.version > 0 ? 'saved' : null;
 
@@ -77,6 +82,8 @@ export function FileBar({ dark }: { dark: boolean }) {
 					<div data-part>
 						{item('new')}
 						{item('open')}
+						{/* The picker opens with the browser's own click, or an iPad does not open it. */}
+						<button type="button" className="nu-item" data-key="picture" data-native disabled={!canImport} onClick={() => { picker.current?.click(); menu.close(); }}><span>{t('layers.action.importImage')}</span></button>
 						{canOverwriteFiles() && item('saveAs')}
 						{item('duplicate')}
 						<hr />
@@ -87,6 +94,11 @@ export function FileBar({ dark }: { dark: boolean }) {
 					</div>
 				</div>
 			</div>
+			<input ref={picker} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={e => {
+				const files = Array.from(e.target.files ?? []);
+				e.target.value = '';
+				if (files.length) importPictures(files);
+			}} />
 			{newDrawing.question}
 		</>
 	);

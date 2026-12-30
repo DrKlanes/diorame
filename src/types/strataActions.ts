@@ -144,7 +144,7 @@ export type Action =
 	| { type: 'FLIP_LAYER'; payload: { layerIndex: number; direction: 'horizontal' | 'vertical'; centerX: number; centerY: number } }
 	| { type: 'TOGGLE_PALETTE_APPLY_TO_ALL' }
 	| { type: 'MARK_CLEAN' }
-	| { type: 'PROJECT_SAVED'; payload: ProjectMeta; saved?: SavedFields } // saved: what the file holds; without it, the drawing as it is now
+	| { type: 'PROJECT_SAVED'; payload: ProjectMeta; saved?: SavedFields; isOnlyStarted?: true } // saved: what the file holds; without it, the drawing as it is now. isOnlyStarted: a download that may have been given up, so it is as unsaved as it was
 	| { type: 'DUPLICATE_PROJECT'; payload: { projectName: string } }
 	| { type: 'SET_SOUNDS_ENABLED'; payload: boolean }
 	| { type: 'TOGGLE_ANIMATION_MODE' }

@@ -309,6 +309,9 @@ export type HistorySnapshot = {
     // Only on a step that transformed every layer with a point of interest set: it travelled with the scene.
     // Undo/redo move it back or forth unless the user has placed another one since.
     poiChange?: { before: PointOfInterest; after: PointOfInterest };
+    // Only on a step that deleted a layer: which one, and what it had of the view (hidden, pinned, in focus), that is in
+    // no snapshot. Undo brings it back as it was; redo takes it away again.
+    deletedLayer?: { index: number; hidden: boolean; pinned: boolean; inFocus: boolean };
     // «Espacio»: the depth position of each layer, only while some layer is moved (absent = none is). Document
     // content: it travels with undo/redo like the shapes.
     layerPositions?: readonly number[];

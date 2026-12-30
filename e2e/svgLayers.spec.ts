@@ -23,14 +23,10 @@ test('a hidden layer stays out of the SVG, and with none in sight it says so', a
 	const both = await layersInSvg(app);
 	expect(both).toHaveLength(2);
 
-	const tab = page.locator('.nu-tab'), sheet = (n: number) => page.getByRole('button', { name: `Ir a capa ${n}`, exact: true });
-	await sheet(2).click();
-	await tab.getByRole('button', { name: 'Ocultar capa' }).click();
+	await app.button('Ocultar capa 2').click();
 	expect(await layersInSvg(app)).toEqual(both.slice(0, 1));
 
-	await sheet(1).click();
-	await sheet(1).click();
-	await tab.getByRole('button', { name: 'Ocultar capa' }).click();
+	await app.button('Ocultar capa 1').click();
 	await expect.poll(async () => (await app.save('ocultas')).hiddenLayers.length).toBe(2);
 	let files = 0;
 	page.on('download', () => { files++; });

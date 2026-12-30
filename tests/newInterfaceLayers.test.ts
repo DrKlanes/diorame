@@ -1,6 +1,6 @@
 // The layers of the new interface: dragging one past the others, and what it writes. What it looks like, in e2e/newInterface.spec.ts.
 import { describe, expect, it } from 'vitest';
-import { column, framed, headOf, KEYS_MIDDLE, reachOf } from '../src/components/strata/newui/layers/geometry';
+import { column, EYE, framed, headOf, KEYS_MIDDLE, LIFT, reachOf } from '../src/components/strata/newui/layers/geometry';
 import { push } from '../src/components/strata/newui/layers/push';
 import { settleLayers } from '../src/components/strata/newui/layers/settle';
 import { barTop, LARGEST, placeOf, sizeAt, SMALLEST } from '../src/components/strata/newui/text/size';
@@ -79,6 +79,14 @@ describe('the strip', () => {
 			const { y, h, width } = column(Array.from({ length: n }, () => lift), e, aspect, reachOf(820, inCinema), headOf(inCinema));
 			expect(y[0] - h * 1.24 / 2).toBeGreaterThanOrEqual(headOf(inCinema) - h * .12 - .01);
 			expect(width).toBeGreaterThanOrEqual(2 * KEYS_MIDDLE);
+		}
+	});
+	it.each([.4, .75, 1.5, 1.9, 3])('leaves beside its sheets, also the chosen one, room for the eye, and is 102 px wide at rest: a drawing of %f', aspect => {
+		for (const e of [0, .5, 1]) {
+			const { w, width, margin, eye } = column([0, 1, 0], e, aspect, reachOf(820));
+			expect(eye).toBeGreaterThan(2);
+			expect(width - margin - w * (1 + LIFT) - eye - EYE).toBeGreaterThan(3);
+			if (!e) expect(width).toBe(102);
 		}
 	});
 	it('frames what is painted, and not something tiny until it cannot be recognised', () => {

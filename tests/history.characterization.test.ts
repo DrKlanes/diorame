@@ -174,11 +174,12 @@ describe('historial · caracterización', () => {
 	});
 
 	describe('I13: ocultar y fijar capas es estado de vista, nunca entra en el historial', () => {
-		it('ningún snapshot guarda otra cosa que las seis claves del contrato', () => {
+		it('ningún snapshot guarda otra cosa que las seis claves del contrato; el que borra una capa, además, cómo estaba esa', () => {
 			let s = base();
 			for (const gesture of SESSION) s = run(s, ...gesture, { type: 'TOGGLE_LAYER_VISIBILITY', payload: 0 }, { type: 'TOGGLE_3D_LOCK', payload: 0 });
 			const keys = ['activePaletteId', 'layerBrushSettings', 'layerGradParams', 'layerRenderModes', 'shapes', 'totalLayers'];
-			for (const snapshot of s.history) expect(Object.keys(snapshot).sort()).toEqual(keys);
+			const last = s.history.length - 1;
+			s.history.forEach((snapshot, i) => expect(Object.keys(snapshot).sort()).toEqual(i === last ? [...keys, 'deletedLayer'].sort() : keys));
 		});
 
 		it('ocultar o fijar una capa no crea paso, y deshacer otra cosa no lo revierte', () => {

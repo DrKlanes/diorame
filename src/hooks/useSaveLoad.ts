@@ -27,6 +27,7 @@ import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave, askBeforeOpe
 import type { AppState, ProjectMeta } from '../types/strataTypes';
 import { recordRecent, recentsAvailable } from '../utils/galleryRecents';
 import { openLimitMB, tooBigToOpen } from '../utils/openLimit';
+import { canHandOver, handOver, isUnsureOfDownloads, noteStarted, offerSheet, takeSheet } from '../utils/saveSheet';
 
 /** Nothing takes the drawing's place in the middle of a stroke: it would end in the one just opened. */
 const strokeOver = async (getState: () => AppState) => {
@@ -44,8 +45,13 @@ export function useSaveLoad() {
 
 	// Writes the file. Chromium desktop: over the file this drawing is linked to ("Guardar" with the name it was
 	// linked with), or a new one chosen in the save dialog ("Guardar como…", first save, or "Guardar" after a
-	// rename: new name = new file, the original is never touched). Elsewhere: a download named "<name> (<date time>).dior".
+	// rename: new name = new file, the original is never touched). Elsewhere: a file named "<name> (<date time>).dior", which a
+	// computer downloads and a tablet gives to the system's sheet (utils/saveSheet.ts).
 	const performSave = useCallback(async (intent: 'save' | 'saveAs', requestedName: string) => {
+		const unsure = isUnsureOfDownloads();
+		// The one on its way answers for both, a «Guardar antes» included.
+		const leaveSheet = unsure ? takeSheet() : null;
+		if (unsure && !leaveSheet) return;
 		let name = requestedName;
 		const requested = getState();
 		const { projectId } = requested.projectMeta;
@@ -74,6 +80,12 @@ export function useSaveLoad() {
 		// Linked before it is written: «Guardar» again meanwhile goes to the same file, without another dialog.
 		if (handle && stillOpen()) setProjectFileLink(projectId, handle, name);
 
+		const failed = (err: unknown) => {
+			console.warn('[save] failed:', err);
+			if (!savesWaiting()) setAfterSave(null);
+			if (handle && getProjectFileLink(projectId)?.handle === handle) setProjectFileLink(projectId, null);
+			toast.error(t('toast.save.errorTitle'), { description: t('common.pleaseRetry') });
+		};
 		await inTurn(async () => {
 			// Opened between «Guardar» and here: the file gets the drawing, not what the help is trying.
 			if (isDrawingHeld()) closeHelp();
@@ -89,40 +101,69 @@ export function useSaveLoad() {
 				const fileMeta: DiorFileMeta = { formatVersion: DIOR_FORMAT_VERSION, ...nextMeta, shapeCount: full.shapes.length, thumbnail };
 				const data = buildDiorData(full, name, fileMeta);
 				const blob = diorBlob(data);
-				let filename: string;
+				const filename = handle ? handle.name : `${projectFileStem(name, now)}.dior`;
+				// `saved`: the file is where the user wanted it. `downloaded`: a computer says no more than that. `started`: a tablet's
+				// download, that Safari asks about afterwards: nothing is taken for saved.
+				const settle = async (how: 'saved' | 'downloaded' | 'started') => {
+					const isSaved = how !== 'started';
+					// Gallery «Recientes»: every save, with the file's handle where there is one; only where a card can reopen its file.
+					if (isSaved && recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: thumbnail, projectId });
+					const said = { description: t('toast.save.successDesc', { filename }), duration: 2000 };
+					if (isSaved) {
+						toast.success(t(how === 'saved' ? 'toast.save.successTitle' : 'toast.save.downloadedTitle'), said);
+						playSound('success');
+						if (stillOpen()) dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
+						analytics.projectSaved();
+					} else {
+						toast.info(t('toast.save.startedTitle'), said);
+						if (stillOpen()) dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, isOnlyStarted: true });
+					}
+					// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
+					const upToDate = () => stillOpen() && isStillAsSaved(data, getState());
+					// The autosave writes it again as it is, also when its turn comes after this.
+					noteStarted(isSaved ? null : nextMeta.projectId, data);
+					if (upToDate() && !getPendingWork()) {
+						// A download can be cancelled, and the sheet only says that the file was handed over: the copy stays, and the next drawing goes
+						// to its own. So does that of a file this device could not open.
+						const only = tooBigToOpen(blob.size);
+						(handle && !only ? eraseCopy(nextMeta) : writeCopy({ ...data, meta: nextMeta }, only ? 'only' : 'downloaded')).catch(err => console.warn('[save] safety copy:', err));
+					}
+					await strokeOver(getState);
+					if (savesWaiting()) return; // «Guardar antes» is answered by the last one
+					const next = takeAfterSave();
+					if (next) { if (isSaved && upToDate()) next(); else askBeforeOpening(next); }
+				};
+				const giveToSheet = async (file: File, pressedAgain: boolean): Promise<void> => {
+					const answer = await handOver(file);
+					if (answer === 'left') return; // the save that took its place answers for both
+					if (answer === 'canceled') { setAfterSave(null); return; }
+					if (answer === 'late' && !pressedAgain) {
+						offerSheet({ title: t('toast.save.readyTitle'), filename, button: t('topbar.file.save') }, () => {
+							const leave = takeSheet();
+							if (!leave) return;
+							void inTurn(async () => {
+								if (isDrawingHeld()) closeHelp();
+								try { await giveToSheet(file, true); } catch (err) { failed(err); }
+							}).finally(leave);
+						}, () => setAfterSave(null));
+						return;
+					}
+					if (answer !== 'done') downloadBlob(blob, filename);
+					await settle(answer === 'done' ? 'saved' : 'started');
+				};
 				if (handle) {
 					await writeProjectFile(handle, blob);
 					// Again: a failed save before this one may have undone the link.
 					if (stillOpen() && !getProjectFileLink(projectId)) setProjectFileLink(projectId, handle, name);
-					filename = handle.name;
-				} else {
-					filename = `${projectFileStem(name, now)}.dior`;
-					downloadBlob(blob, filename);
+					await settle('saved');
+					return;
 				}
-				// Gallery «Recientes»: every save, with the file's handle where there is one; only where a card can reopen its file.
-				if (recentsAvailable()) void recordRecent({ name: filename, size: blob.size, lastModified: now.getTime(), handle, thumbDataUrl: thumbnail, projectId });
-				toast.success(t('toast.save.successTitle'), { description: t('toast.save.successDesc', { filename }), duration: 2000 });
-				playSound('success');
-				if (stillOpen()) dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
-				// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
-				const upToDate = () => stillOpen() && isStillAsSaved(data, getState());
-				if (upToDate() && !getPendingWork()) {
-					// A download can be cancelled, and nothing tells the page: its copy stays. So does that of a file this device could not open.
-					const only = tooBigToOpen(blob.size);
-					(handle && !only ? eraseCopy(nextMeta) : writeCopy({ ...data, meta: nextMeta }, only ? 'only' : 'downloaded')).catch(err => console.warn('[save] safety copy:', err));
-				}
-				analytics.projectSaved();
-				await strokeOver(getState);
-				if (savesWaiting()) return; // «Guardar antes» is answered by the last one
-				const next = takeAfterSave();
-				if (next) { if (upToDate()) next(); else askBeforeOpening(next); }
-			} catch (err) {
-				console.warn('[save] failed:', err);
-				if (!savesWaiting()) setAfterSave(null);
-				if (handle && getProjectFileLink(projectId)?.handle === handle) setProjectFileLink(projectId, null);
-				toast.error(t('toast.save.errorTitle'), { description: t('common.pleaseRetry') });
-			}
-		});
+				const file = unsure ? new File([blob], filename, { type: blob.type }) : null;
+				if (file && canHandOver(file)) { await giveToSheet(file, false); return; }
+				downloadBlob(blob, filename);
+				await settle(unsure ? 'started' : 'downloaded');
+			} catch (err) { failed(err); }
+		}).finally(() => leaveSheet?.());
 	}, [dispatch, getState, t]);
 
 	// Before writing: an empty canvas asks first, and a drawing without a name gets one.

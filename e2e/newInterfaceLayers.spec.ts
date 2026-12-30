@@ -41,7 +41,7 @@ test('no layer looks empty, not even one frame: duplicate, merge, order and dele
 		['.nu-four [data-key=duplicate]', [...before, `3 ${black}`]],
 		['.nu-four [data-key=merge]', before.concat(`2 ${black}`)],
 		['.nu-tab [data-key=down]', [`0 ${red}`, `1 ${black}`, `1 ${black}`, `2 ${blue}`]],
-		['.nu-tab [data-key=delete]', [`0 ${red}`, `1 ${blue}`]],
+		['.nu-four [data-key=delete]', [`0 ${red}`, `1 ${blue}`]],
 	];
 	for (const [press, after] of steps) {
 		expect(await blankAfter(page, press), press).toEqual([]);
@@ -69,20 +69,23 @@ test('the options of a layer: opened by pressing the chosen one, they stay under
 	await sheet(2).click();
 	await isOpen(true);
 	await page.waitForTimeout(400);
-	const at = (await tab.boundingBox())!;
+	const mid = (b: { y: number; height: number } | null) => b!.y + b!.height / 2, was = mid(await tab.boundingBox());
+	expect(Math.abs(was - mid(await sheet(2).boundingBox()))).toBeLessThan(1);
 	await tab.getByRole('button', { name: 'Subir capa' }).click();
 	await page.waitForTimeout(500);
 	await isOpen(true);
 	await expect(sheet(3)).toHaveAttribute('aria-pressed', 'true');
-	expect((await tab.boundingBox())!).toEqual(at);
+	// They stay where they came out, with the sheet a place higher.
+	expect(Math.abs(mid(await tab.boundingBox()) - was)).toBeLessThan(.6);
+	expect(was - mid(await sheet(3).boundingBox())).toBeGreaterThan(25);
 	await expect(tab.getByRole('button', { name: 'Subir capa' })).toBeDisabled();
 	// The eye hides that layer, which stays in the strip, and says what it would do now.
-	await tab.getByRole('button', { name: 'Ocultar capa' }).click();
-	await expect(tab.getByRole('button', { name: 'Mostrar capa' })).toBeVisible();
+	await app.button('Ocultar capa 3').click();
+	await expect(app.button('Mostrar capa 3')).toBeVisible();
 	expect((await app.save()).hiddenLayers).toEqual([2]);
 	await isOpen(true);
-	await tab.getByRole('button', { name: 'Mostrar capa' }).click();
-	await expect(tab.getByRole('button', { name: 'Ocultar capa' })).toBeVisible();
+	await app.button('Mostrar capa 3').click();
+	await expect(app.button('Ocultar capa 3')).toBeVisible();
 	expect((await app.save()).hiddenLayers).toEqual([]);
 	await sheet(3).click();
 	await isOpen(false);
@@ -150,4 +153,42 @@ test('the options of a layer with the finger and with the Pencil, and the first 
 	await pen('mouseReleased', 600, 596);
 	await expect(tab).not.toHaveAttribute('data-open');
 	expect((await app.save()).shapes).toHaveLength(5);
+});
+
+test('a picture comes in from the menu of the file with one press; and its layer, hidden and pinned, deleted and undone, is the same', async ({ app, page }) => {
+	const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+	const tab = page.locator('.nu-tab'), bin = page.locator('.nu-four [data-key=delete]'), sheets = page.locator('.nu-sheet');
+	const whole = async () => { const d = await app.save(); return { shapes: d.shapes, images: Object.keys((d as unknown as { images?: object }).images ?? {}), total: d.totalLayers, hidden: d.hiddenLayers, pinned: (d as unknown as { locked3DLayers: number[] }).locked3DLayers }; };
+	await page.locator('.nu-file [data-key=file]').click();
+	const names = await page.locator('.nu-file .nu-item > span').allTextContents();
+	expect(names[names.indexOf('Abrir') + 1]).toBe('Importar imagen o SVG');
+	const chooser = page.waitForEvent('filechooser');
+	await app.button('Importar imagen o SVG').click();
+	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+	await expect(page.locator('.nu-file')).not.toHaveAttribute('data-open');
+	await expect(sheets).toHaveCount(4);
+
+	// On the picture, a stroke too.
+	await app.button('Pincel').click();
+	await app.canvasInReach();
+	await app.stroke([350, 480], [560, 500]);
+	await page.locator('.nu-sheet[aria-pressed=true]').click();
+	await tab.getByRole('button', { name: 'Fijar capa' }).click();
+	await app.button('Ocultar capa 4').click();
+	const before = await whole();
+	expect([before.total, before.hidden, before.pinned, before.images.length]).toEqual([4, [3], [3], 1]);
+	await bin.click();
+	await expect(sheets).toHaveCount(3);
+	expect((await whole()).hidden).toEqual([]);
+	await page.keyboard.press('Control+z');
+	await expect(sheets).toHaveCount(4);
+	expect(await whole()).toEqual(before);
+
+	// With only one layer there is nothing to delete; and in CINEMA no picture comes in.
+	for (let n = 3; n >= 1; n--) { await bin.click(); await expect(sheets).toHaveCount(n); }
+	await expect(bin).toBeDisabled();
+	await app.button('Cine').click();
+	await page.locator('.nu-file [data-key=file]').click();
+	await expect(app.button('Importar imagen o SVG')).toBeDisabled();
+	expect(app.errors).toEqual([]);
 });

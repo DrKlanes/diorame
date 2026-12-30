@@ -11,7 +11,7 @@ import { hideTip } from './tip';
 export const FINGER = {
 	/** The wider side of the contact, in CSS px. A fingertip reads about 25 to 50, a thumb up to 70; a resting palm, more. */
 	widest: 75,
-	/** From touching to lifting. */
+	/** From touching to lifting, on the screen: a page busy with something else hears of both later. */
 	longest: 500,
 	/** How far it may slip and still choose. */
 	slip: 10,
@@ -168,7 +168,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		const finger = e.pointerType === 'touch';
 		const p: Press = {
 			id: e.pointerId, el, control, finger, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY,
-			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye, .nu-item'), held: false, dragging: false, frame: 0, rest: 0,
+			at: e.timeStamp, size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye, .nu-item'), held: false, dragging: false, frame: 0, rest: 0,
 		};
 		if (finger && fingerRefused(e)) { report(p, false); turnedAway = () => press(e); return; }
 		live = p;
@@ -216,7 +216,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		if (p.finger) {
 			p.size = Math.max(p.size, sizeOf(e));
 			const { ms = FINGER.longest, tap = FINGER.slip } = p.control.finger ?? {};
-			const chosen = p.size <= FINGER.widest && pressedAt - p.at <= ms && p.far <= tap;
+			const chosen = p.size <= FINGER.widest && e.timeStamp - p.at <= ms && p.far <= tap;
 			report(p, chosen);
 			if (!chosen) return;
 			p.control.open?.();

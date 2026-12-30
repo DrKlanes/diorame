@@ -46,14 +46,14 @@ const byTool = (tool: 'blob' | 'brush' | 'eraser' | 'move', items: InnerId[]): R
 
 export const ROOMS: Record<RoomId, Room> = {
 	ink: { items: ['carry', 'other', 'all', 'flat', 'gradient', 'fade', 'light', 'spread', 'way', 'strength'], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false) },
-	layers: { items: ['add', 'picture', 'duplicate', 'merge', 'order', 'eye', 'pin', 'trash'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
-	depth: { items: ['closer', 'pass', 'home', 'eyes', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
+	layers: { items: ['add', 'duplicate', 'merge', 'trash', 'order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
+	depth: { items: ['closer', 'pass', 'home', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
 	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
 	brush: byTool('brush', ['split', 'kind', 'size', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
 	eraser: byTool('eraser', ['organic', 'smooth', 'symmetry', 'shapes', 'perfect']),
 	move: byTool('move', ['box', 'allLayers', 'copy', 'fit']),
 	text: { items: ['fonts', 'side', 'letter'], panel: '.nu-text', borrows: true, shut: () => {}, open: (dispatch, is) => { if (is.tool !== 'text') dispatch({ type: 'SET_TOOL', payload: 'text' }); dispatch({ type: 'START_TEXT_SESSION', payload: { x: 0, y: 0 } }); } },
-	file: bySheet('file', '.nu-file .nu-paper', ['save', 'open', 'twin', 'animation', 'paper']),
+	file: bySheet('file', '.nu-file .nu-paper', ['save', 'open', 'picture', 'twin', 'animation', 'paper']),
 	export: bySheet('export', '.nu-export .nu-paper', ['capture', 'svg', 'timelapse', 'diorama', 'print']),
 	cameras: { items: [...CAMERAS.map(c => `cam_${c.type}` as const), 'speed', 'focal', 'distance', 'hand'], panel: '.nu-corner', open: () => holdZone('corner', true), shut: () => holdZone('corner', false) },
 	effects: { items: [...EFFECTS.map(e => `fx_${e.key}` as const), 'xerox', 'stencil', 'settings'], panel: '.nu-effects-cells', open: () => holdZone('effects', true), shut: () => holdZone('effects', false) },
@@ -97,14 +97,12 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'strength': return out(around('.nu-dial-face'), 3);
 		case 'spread': return out(around('[data-spread=shape]', '[data-spread=layer]'), 2);
 		case 'way': return out(around('[data-spread=linear]', '[data-spread=radial]'), 2);
-		case 'picture': return key('.nu-four', 'image');
 		case 'add': case 'duplicate': case 'merge': return key('.nu-four', item);
 		case 'order': return key('.nu-tab', 'up', 'down');
-		case 'eye': return key('.nu-tab', item);
 		case 'pin': return key(room === 'depth' ? '.nu-crown' : '.nu-tab', item);
-		case 'trash': return key('.nu-tab', 'delete');
+		case 'trash': return key('.nu-four', 'delete');
 		case 'crown': return around('.nu-crown');
-		case 'eyes': return around('.nu-eye');
+		case 'eye': return around('.nu-eye');
 		// The end of a sheet, that is not a box: only its dot.
 		case 'closer': case 'pass': case 'home': {
 			const marks = [...document.querySelectorAll<HTMLElement>('.nu-mark')], at = Number(chosen()?.dataset.sheet ?? 0);
@@ -121,7 +119,7 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'fonts': return out(around('.nu-text [data-font]'), 1);
 		case 'side': return out(around('.nu-text [data-side]'), 1);
 		case 'letter': return around('.nu-size');
-		case 'save': case 'open': case 'animation': return key('.nu-file', item);
+		case 'save': case 'open': case 'picture': case 'animation': return key('.nu-file', item);
 		case 'twin': return key('.nu-file', 'duplicate');
 		case 'paper': return key(room === 'file' ? '.nu-file' : '.nu-look', 'paper');
 		case 'centre': case 'format': case 'guide': return key('.nu-look', item);
@@ -130,9 +128,9 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 }
 
 /** With others of its panel between it and the card: its ring is enough, a thread would cross them. */
-export const BARE: readonly InnerId[] = ['svg', 'timelapse', 'print', 'video', 'speed', 'focal', 'distance', 'hand', ...CAMERAS.map(c => `cam_${c.type}` as const)];
+export const BARE: readonly InnerId[] = ['eye', 'svg', 'timelapse', 'print', 'video', 'speed', 'focal', 'distance', 'hand', ...CAMERAS.map(c => `cam_${c.type}` as const)];
 
-const OF_TAB: InnerId[] = ['order', 'eye', 'pin', 'trash'];
+const OF_TAB: InnerId[] = ['order', 'pin'];
 /** The top left corner of the card, once in the panel: the same for everything in it, but for the options of a layer, that are told from under them. */
 export function cardIn(room: RoomId, item: InnerId, h: number): Spot | null {
 	const W = innerWidth, H = innerHeight, p = boxOf(ROOMS[room].panel);
@@ -147,7 +145,7 @@ export function cardIn(room: RoomId, item: InnerId, h: number): Spot | null {
 	const left = p.left - GAP - CARD, right = p.right + GAP;
 	if (room === 'text') return at((W - CARD) / 2, p.top - GAP - h);
 	if ((room === 'layers' || room === 'sheets') && OF_TAB.includes(item)) return at(p.left - 24, p.bottom + GAP + h + EDGE > H - 60 ? p.top - GAP - h : p.bottom + GAP);
-	if (room === 'layers') return at(left, p.top - 60);
+	if (room === 'layers' || room === 'sheets') return at(left, p.top - 60);
 	if (room === 'look') return at(right, Math.min(H - 154 - h, p.top));
 	if (left >= EDGE) return at(left, Math.max(60, p.top + 40));
 	if (right + CARD + EDGE <= W) {

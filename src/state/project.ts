@@ -14,7 +14,7 @@ export function markClean(state: AppState): AppState {
 export function projectSaved(state: AppState, action: Extract<Action, { type: 'PROJECT_SAVED' }>): AppState {
 	// Another drawing was opened while the file was being written: this save is not its own.
 	if (action.saved && action.payload.projectId !== state.projectMeta.projectId) return state;
-	return { ...state, projectMeta: action.payload, isDirty: state.isDirty && !!action.saved && !isStillAsSaved(action.saved, state) };
+	return { ...state, projectMeta: action.payload, isDirty: state.isDirty && (!!action.isOnlyStarted || (!!action.saved && !isStillAsSaved(action.saved, state))) };
 }
 
 export function setProjectName(state: AppState, action: Extract<Action, { type: 'SET_PROJECT_NAME' }>): AppState {

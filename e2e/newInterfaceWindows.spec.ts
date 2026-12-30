@@ -129,7 +129,7 @@ test('frames are made, put in order by hand, deleted and undone, and nothing is 
 
 	await sheet.nth(1).click();
 	await sheet.nth(1).click();
-	await page.locator('.nu-tab [data-key=delete]').click();
+	await page.locator('.nu-four [data-key=delete]').click();
 	await expect(sheet).toHaveCount(2);
 	expect(await order(app)).toEqual([first[0], first[2]]);
 	await page.keyboard.press('Control+z');

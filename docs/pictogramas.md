@@ -10,9 +10,9 @@ en `newui/grain.ts`. Aquí, la regla y su porqué.
 2. **Lo macizo es tinta.** Los cuatro trazos del Pincel son manchas enteras. Nada más va relleno.
 3. **Cuadrícula de 24**, dibujo entre 2 y 22, línea de 1,7 con extremos y uniones redondos. Punto de radio 1,9; entre 2,3 y 4,5 si manda; nunca menos de 1,2. 1,4 de aire entre dos partes que no se tocan.
 4. **Irregularidad, una para todos.** Lo recto, recto; lo redondo, un pelo desigual y siempre hacia el mismo lado. No se hace a mano: la da `tools/pictogramas/pulso.mjs`.
-5. **Un dibujo, un significado.** Ni dos dibujos para lo mismo ni dos cosas con el mismo.
+5. **Un dibujo, un significado.** Ni dos dibujos para lo mismo ni dos cosas con el mismo. Y dos vecinos no se parecen: el menú de Archivo (`file`) son tres líneas con su punto, y Guardar es un disquete, que con el tic (`saved`) conserva su pestaña. Hasta la v3.83.0 el menú era una hoja con punto, y se confundían.
 6. **Lo que abre otra página** lleva `export` a 14, arriba a la derecha de su pictograma, o detrás de su palabra.
-7. **Tamaño:** 22 px en todas partes; 20 en el centro de la paleta; 16 dentro de un mando con arco, con la línea a 2,3 para que en pantalla mida lo mismo; 18 cerrar y volver.
+7. **Tamaño:** 22 px en todas partes; 20 en el centro de la paleta; 16 el ojo de cada capa y dentro de un mando con arco, con la línea a 2,3 para que en pantalla mida lo mismo; 18 cerrar y volver.
 
 ### Añadir uno
 
@@ -80,6 +80,6 @@ Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no 
 
 ## La lechucita
 
-La silueta es un icono: solo a tamaño muy pequeño, y hoy ninguna pantalla la usa. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. Solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
+La silueta es un icono: solo a tamaño muy pequeño, y hoy ninguna pantalla la usa. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. Solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72), la ayuda cuando se ofrece y cuando termina (114) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
 
 Flota como en el logo. Mientras se crea un vídeo está quieta: una animación haría esperar al render. Con «reducir movimiento», quieta siempre.

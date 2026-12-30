@@ -54,7 +54,7 @@ export const PALETTE_ALTERNATIVE: PaletteColor[] = [
 	{ hex: '#5C8F8C', nameKey: 'palette.colorAlt.teal',         isDark: false },
 	{ hex: '#8FA9C4', nameKey: 'palette.colorAlt.lightBlue',    isDark: false },
 	{ hex: '#422c50', nameKey: 'palette.colorAlt.darkPurple',   isDark: true  },
-	{ hex: '#7476db', nameKey: 'palette.colorAlt.greyBlue',     isDark: false },
+	{ hex: '#7476db', nameKey: 'palette.colorAlt.amethyst',     isDark: false },
 	{ hex: '#661e40', nameKey: 'palette.colorAlt.darkMaroon',   isDark: true  },
 	{ hex: '#a53729', nameKey: 'palette.colorAlt.rust',         isDark: true  },
 	{ hex: '#C94A4A', nameKey: 'palette.colorAlt.red',          isDark: false },

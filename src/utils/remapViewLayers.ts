@@ -9,8 +9,8 @@ const layerOf = (shape: Shape) => Math.round(Math.abs(shape.zIndex) / BASE_DEPTH
  * each index goes to the layer(s) of `targetShapes` that now hold the shapes it held in
  * `currentShapes` (all of them: undoing a merge of a hidden layer leaves both origins hidden).
  * An index whose content is not in the target (empty layer, or shapes that do not exist there, such
- * as a duplicate's clones) is kept while it is still a layer, dropped otherwise. Known limit: a
- * hidden layer deleted and then restored by undo comes back visible, because nothing recorded it.
+ * as a duplicate's clones) is kept while it is still a layer, dropped otherwise. A deleted layer is not
+ * for this: its step says what it had (`deletedLayer`, state/history.ts).
  * When the structure did not change every layer maps to itself, so the result equals the input.
  */
 export const remapLayerIndices = (
@@ -33,6 +33,13 @@ export const remapLayerIndices = (
 		if (!found && i < targetTotalLayers) out.add(i);
 	}
 	return [...out].sort((a, b) => a - b);
+};
+
+/** The same indices once the layer `at` is gone, and once it is back; `had`: it was one of them. */
+export const withoutLayer = (indices: readonly number[], at: number): number[] => indices.filter(i => i !== at).map(i => (i > at ? i - 1 : i));
+export const withLayerBack = (indices: readonly number[], at: number, had: boolean): number[] => {
+	const moved = indices.map(i => (i >= at ? i + 1 : i));
+	return had ? [...moved, at].sort((a, b) => a - b) : moved;
 };
 
 /** The pinned depth-of-field layer follows its content; -1 (free focus) stays -1, a vanished one frees the focus. */

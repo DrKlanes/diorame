@@ -11,7 +11,7 @@ veces esa otra cosa borra.
 1. **Mismo sitio.** El botón está donde estaba antes de pulsarlo, con cualquier contenido: una capa o diez, dibujo apaisado o vertical, vista ampliada abierta o no.
 2. **Cada toque cuenta**, también a mitad de una animación. Los botones no esperan a que lo de debajo se quede quieto.
 3. **Cuando ya no se puede, se apaga en su sitio.** No desaparece ni deja pasar el toque a lo que hay debajo, sea una hoja o el lienzo.
-4. **Lo que borra va aparte**, lejos de lo que se pulsa varias veces.
+4. **Lo que borra va aparte.** Entre los cuatro de las capas, en la esquina opuesta a Añadir (v3.84.0), y con deshacer devuelve la capa entera.
 5. **Los nombres no tapan otro botón**: salen hacia un hueco libre.
 
 ## Cómo está resuelto
@@ -19,7 +19,8 @@ veces esa otra cosa borra.
 | Pieza | Qué la movía | Ahora |
 |---|---|---|
 | Capas (`newui/layers/`) | los botones iban al pie de la tira y bajaban con cada capa | cabecera fija arriba, `headOf` en `geometry.ts`; las hojas crecen hacia abajo |
-| Opciones de una capa | seguían a su hoja al subirla o bajarla | se quedan donde salieron, aunque la hoja se vaya |
+| Opciones de una capa | seguían a su hoja al subirla o bajarla (también en la v3.84.0) | salen en la fila de su capa y, al pulsar Subir o Bajar, se quedan ahí: se van la hoja y su ojo (`hold`, `makeLayers.ts`). Al cerrarlas y abrirlas otra vez, salen en la fila donde esté la capa |
+| El ojo de cada capa | acercarse abría la tira y lo corría | con el dedo o el Pencil la tira no se abre por ir a un ojo (`quiet`, `newui/zones.ts`): se toca otra vez en el mismo sitio |
 | Vista ampliada | sus acciones estaban abajo | la misma cabecera; lo que falta, hacia la izquierda |
 | Técnica y estilo de Super Riso (`cinema/columns.ts`) | subían y bajaban con la columna de cada estilo | se ponen a la altura del estilo más alto (`mostOf`, `cinema/print.ts`) |
 | Los demás efectos con opciones | nada: una opción no cambia la fuerza | igual |
