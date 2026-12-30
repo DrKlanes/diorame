@@ -8,6 +8,7 @@ import { SPREADS, type TablePick } from '../../../utils/tablePick';
 import { layoutOf, type Layout } from './tableLayout';
 import { INKS, RISE, landingOf, marksOf, type Ink, type Patch } from './tableMarks';
 import { leanOf, shadowOf, type Lean } from './tableShadow';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { TABLE_DEPTH, TABLE_SIDE, TABLE_TURN } from './tableDefaults';
 import type { Weather } from './tableTextures';
 import type { PartedSheets, WholeSheets } from './inkSheets';
@@ -162,9 +163,11 @@ export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pict
 		sheet.visible = pick.marks; if (stamp) stamp.visible = pick.marks;
 		stamp?.scale.set(k.stamp.w, 1, k.stamp.h); stamp?.position.set(k.stamp.x, 0.0012, k.stamp.z); if (stamp) stamp.rotation.y = k.stamp.turn;
 	}
-	/** The pink pass, still looking for its place: it jumps about while one aims and falls into register on landing. */
+	/** The pink pass, still looking for its place: it jumps about while one aims and falls into register on landing. The paper of the
+	 *  new interface does not move from under its ink. */
 	let landed = -10;
 	function misregister(t: number) {
+		if (NEW_INTERFACE) return;
 		const step = Math.floor(t * WIGGLE_FPS), far = Math.max(layout.width, layout.height) * 0.012, since = Math.floor((t - landed) * 12);
 		landing.getObjectByName('Rosa')?.position.set(Math.sin(step * 2.4) * far, RISE.Rosa, Math.cos(step * 1.7) * far);
 		const k = since >= 0 && since < 5 ? [1, 0.7, -0.25, 0.1, 0][since] : 0;

@@ -37,6 +37,7 @@
 .nv-sheet { position: absolute; z-index: 1; top: 58px; right: 10px; box-sizing: border-box; max-width: calc(100% - 20px); max-height: calc(100% - 68px); padding: 6px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; pointer-events: auto; }
 .nv-choices { display: grid; }
 .nv-choices[data-two] { grid-template-columns: 1fr 1fr; }
+.nv-choices[data-two] > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .nv .nv-choices > button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 38px; padding: 0 14px 0 3px; font-weight: 600; line-height: 16px; text-align: left; }
 .nv-choices span { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; transition: background-color .14s; }
 .nv-choices [aria-pressed=true] > span { background: var(--nu-ink); color: var(--nu-body); }
@@ -78,9 +79,16 @@
 .nv-room[data-veil] { z-index: 2; background: var(--nu-veil); }
 .nv-card { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; margin: auto; padding: 0 16px 16px; }
 .nv-card[data-bare] { padding-top: 16px; }
+.nv-card[data-wide] { max-width: 700px; }
 .nv-card > header { display: flex; align-items: center; min-height: 42px; margin: 4px -10px -8px 0; }
 .nv-card strong { flex: 1; font-size: 15px; font-weight: 600; }
 .nv-card b { font-weight: 600; }
+.nv .nv-whole { flex-basis: 100%; }
+/* The table: what to do, and what can still be changed */
+.nv-halves, .nv-halves > div { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.nv-halves[data-beside] { grid-template-columns: 1fr 1fr; gap: 24px; }
+.nv-tuning { margin: 0 -6px 0 -3px; }
+.nv-tuning .nv-spreads { margin-top: 2px; }
 .nv small { color: var(--nu-grey); font-size: 12px; line-height: 17px; }
 .nv-progress { display: grid; gap: 6px; }
 .nv-progress > div { height: 6px; border-radius: 3px; background: radial-gradient(circle, var(--nu-soft) 1.2px, transparent 1.8px) 50% 50% / 11px 100%; }
@@ -95,6 +103,12 @@
 .nv-surround { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .nv-surround > :first-child { fill: var(--nu-body); fill-rule: evenodd; transition: fill .3s; }
 .nv-surround > :last-child { fill: none; stroke: var(--nu-ink); stroke-width: 1.7; }
+
+/* Over a camera (table/TableOverlay.tsx): the screen is the real one, with its notch and its edges */
+.nv-camera { position: absolute; inset: 0; pointer-events: none; }
+.nv-camera > .nv-slabs { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); }
+.nv-camera > .nv-sheet { top: calc(max(10px, env(safe-area-inset-top)) + 48px); right: max(10px, env(safe-area-inset-right)); max-height: calc(100% - 68px - env(safe-area-inset-top)); }
+.nv-camera > .nv-foot { bottom: max(16px, env(safe-area-inset-bottom)); }
 
 /* A computer: the shapes of screen at the left, to another device at the right */
 .nv-shapes { position: absolute; }

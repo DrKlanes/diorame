@@ -6,6 +6,7 @@ import { T, TYPE } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import type { TablePick } from '../../../utils/tablePick';
 import { CloseButton } from '../viewer/CloseButton';
+import { worn } from '../viewer/look';
 import { ViewerRange } from '../viewer/ViewerRange';
 import { useShortWindow } from '../viewer/viewerFxMenu';
 import { CHIP, ROUND, SOLID } from '../viewer/viewerStyles';
@@ -50,10 +51,14 @@ export const TableOverlay = forwardRef<HTMLDivElement, Props>(function TableOver
 			<span style={{ minWidth: 52, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{said}</span>
 		</label>
 	);
+	const dress = worn();
 	return (
 		<div ref={ref} data-table-overlay="" style={{ position: 'fixed', inset: 0, zIndex: 3, display: shown ? 'block' : 'none', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
-			<div ref={inner} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
-			{!bare && <>
+			{dress && <dress.CameraControls inner={inner} short={short} bare={bare} hint={read && hint === 'on' ? null : t(HINTS[hint])} adrift={hint === 'adrift'} placed={placed} there={there}
+				size={{ said: length(measures.size), value: measures.size, onChange: onSize }} spread={layered ? { said: length(measures.spread * measures.size), value: measures.spread, onChange: onSpread } : null}
+				more={more} onMore={() => setMore(m => !m)} fxOpen={fxOpen} onFxOpen={() => setFxOpen(o => !o)} walks={walks} pick={pick} onPick={onPick} onDrop={onDrop} onAgain={onAgain} onExit={onExit} />}
+			{!dress && <div ref={inner} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />}
+			{!dress && !bare && <>
 				<div style={{ position: 'absolute', top: 'max(12px, env(safe-area-inset-top))', left: 12, right: 12, display: 'flex', justifyContent: 'space-between', pointerEvents: 'none' }}>
 					<CloseButton onClick={onExit} style={{ pointerEvents: 'auto' }} />
 					<button type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={{ ...ROUND, pointerEvents: 'auto' }}><Ico name="sparkles" size={20} /></button>
@@ -76,7 +81,7 @@ export const TableOverlay = forwardRef<HTMLDivElement, Props>(function TableOver
 				</div>}
 			</>}
 			{/* The phone got lost with the controls put away: said all the same */}
-			{bare && hint === 'adrift' && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 'max(16px, env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center' }}>{said}</div>}
+			{!dress && bare && hint === 'adrift' && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 'max(16px, env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center' }}>{said}</div>}
 		</div>
 	);
 });

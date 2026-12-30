@@ -85,7 +85,7 @@ async function openArTable(stage: ArStage, overlay: HTMLElement, on: ArEvents, w
 		under.multiplyScalar(k).add(eye); return true;
 	}
 	const hold1 = (f: { x: number; y: number }) => { gesture.x = f.x; gesture.y = f.y; if (touch(f.x, f.y)) grab.copy(diorama.position).sub(under); };
-	const onControl = (e: Event) => (e.target as Element).closest('button, label') !== null;
+	const onControl = (e: Event) => (e.target as Element).closest('button, label, .nv-box') !== null;
 	overlay.addEventListener('pointerdown', e => {
 		if (onControl(e)) return;
 		if (!fingers.size) { gesture.moved = false; gesture.since = e.timeStamp; gesture.stood = placed; }

@@ -4,12 +4,19 @@ import { useState } from 'react';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { handOverLink } from '../../../utils/handOverLink';
+import { worn } from '../viewer/look';
 import { RAISED, SMALL, SOLID } from '../viewer/viewerStyles';
 
 export function TableElsewhere({ browser, link }: { browser: 'safari' | 'chrome'; link: string }) {
 	const { t } = useTranslation();
 	const [handed, setHanded] = useState<'copied' | 'failed' | null>(null);
 	const copy = async () => { setHanded(await handOverLink({ url: link, text: '' }, false) === 'copied' ? 'copied' : 'failed'); };
+	const dress = worn();
+	if (dress) return (
+		<dress.Elsewhere said={t(browser === 'safari' ? 'viewer.table.elsewhere.safari' : 'viewer.table.elsewhere.chrome')} go={browser === 'safari' ? `x-safari-${link}` : null}
+			copy={t(handed === 'copied' ? 'viewer.send.copied' : 'viewer.send.copy')} onCopy={() => void copy()} failed={handed === 'failed' ? t('viewer.table.elsewhere.copyFailed') : null}
+			foot={t(browser === 'safari' ? 'viewer.table.elsewhere.safariFoot' : 'viewer.table.elsewhere.foot')} />
+	);
 	return (
 		<>
 			<span>{t(browser === 'safari' ? 'viewer.table.elsewhere.safari' : 'viewer.table.elsewhere.chrome')}</span>

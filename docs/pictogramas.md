@@ -75,6 +75,7 @@ Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no 
 - **Sobre el dibujo todo es macizo,** sin desenfoque. Una espera o un error, caja en el centro; si tapa algo que sigue vivo, velo de papel.
 - **Una cantidad:** regla de puntos con un disco de tinta de 18.
 - **Un código QR:** negro sobre placa clara, siempre.
+- **Lo impreso en la mesa** (marcas, puntos y sello): tinta con un filete de papel alrededor, porque la mesa puede ser clara u oscura. El sello es la lechuza del logo recortada en su papel (`assets/owl-stamp.png`).
 
 ## La lechucita
 
