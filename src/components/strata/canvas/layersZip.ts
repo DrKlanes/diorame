@@ -1,6 +1,6 @@
 import { downloadBlob } from '../../../utils/downloadBlob';
 import type { AnimationExportRenderOptions } from './animationExportRender';
-import type { ExportBackground } from '../../../types/strataTypes';
+import type { AppState, ExportBackground } from '../../../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { seededRandom } from '../../../utils/seededRandom';
 
@@ -31,6 +31,14 @@ export function exportedLayers(options: AnimationExportRenderOptions): number[] 
 			&& (!s.isAnimationMode || z === frameZ || pinned.has(z)))
 		.map(([z]) => Math.round(Math.abs(z / BASE_DEPTH_STEP)))
 		.sort((a, b) => a - b);
+}
+
+/** Whether a picture of DRAW shows the layer at `z`: the same rule as exportedLayers, for the SVG of the new interface. */
+export function shownInPicture(s: Pick<AppState, 'hiddenLayers' | 'isAnimationMode' | 'currentLayerIndex' | 'locked3DLayers'>): (z: number) => boolean {
+	return z => {
+		const layer = Math.round(Math.abs(z / BASE_DEPTH_STEP));
+		return !s.hiddenLayers.includes(layer) && (!s.isAnimationMode || layer === s.currentLayerIndex || s.locked3DLayers.includes(layer));
+	};
 }
 
 /** How many layers «Capas (ZIP)» will write, from the live state (same filter as exportedLayers; for the menu's summary). */

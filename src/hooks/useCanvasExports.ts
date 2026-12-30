@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, type Dispatch, type MutableRefObject, type RefObject } from 'react';
+import { toast } from 'sonner';
 import { exportAsPNG, exportAsMP4 } from '../components/strata/canvas/exportHandlers';
 import { exportAsTimelapse, exportAsCinemaVideo, exportAsSVG, renderAnimationFrames, exportAsPNGSequence, exportAsGIF } from '../components/strata/canvas/exportLazy';
 import type { FrameRefs } from '../components/strata/canvas/frameRefs';
 import { whenGrungeReady } from '../components/strata/canvas/grungeTexture';
+import { shownInPicture } from '../components/strata/canvas/layersZip';
 import { liveCanvas } from '../components/strata/canvas/movingPictures';
 import { registerOrbitTakeSource } from '../components/strata/canvas/orbitTake';
 import { registerThumbnailSource } from '../components/strata/canvas/projectThumbnail';
@@ -15,6 +17,7 @@ import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 import { getAnimationFrames } from '../utils/animationFrames';
 import { flatExportState } from '../utils/formatGate';
+import { NEW_INTERFACE } from '../utils/newInterface';
 import type { CanvasTextures } from './useCanvasTextures';
 import type { GestureRefs } from './useGestureRefs';
 import type { SceneIndex } from './useSceneIndex';
@@ -92,7 +95,10 @@ export function useCanvasExports({ canvasRef, containerRef, state, stateRef, dis
 			}, state.projectName, onFinish, t);
 		}
 		if (state.exportRequest === 'svg' || state.exportRequest === 'svgz') {
-			exportAsSVG(state.exportRequest, state.shapes, state.projectName, onFinish, t, state.mode);
+			// In the new interface, only what the picture shows; if that leaves nothing to write, it is said.
+			const isShown = shownInPicture(state), shapes = NEW_INTERFACE ? state.shapes.filter(s => isShown(s.zIndex)) : state.shapes;
+			if (NEW_INTERFACE && !shapes.some(s => s.type !== 'image')) toast.warning(t(shapes.length ? 'toast.export.vector.imagesLeftOutTitle' : 'topbar.snapshot.drawingEmpty'));
+			exportAsSVG(state.exportRequest, shapes, state.projectName, onFinish, t, state.mode);
 		}
 		const mp4 = () => {
 			// In animation mode, record the live flipbook for the chosen loops.
