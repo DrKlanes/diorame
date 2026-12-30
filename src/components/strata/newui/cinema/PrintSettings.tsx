@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useFxToggle } from '../../../../hooks/useFxToggle';
 import { setEspacioOpen, useEspacioOpen } from '../../../../hooks/useEspacioOpen';
 import { useIsCameraBarNarrow } from '../../../../hooks/useIsCameraBarCompact';
+import { useSuperRisoExport } from '../../../../hooks/useSuperRisoExport';
 import { useIsStandalone } from '../../../../hooks/useIsStandalone';
 import { useIsAnimationBarStacked } from '../../../../hooks/useTopBarRoom';
 import { useTranslation } from '../../../../i18n';
@@ -18,7 +19,7 @@ import { TECHNIQUES } from './print';
 export function PrintSettings({ dark, onClose }: { dark: boolean; onClose: () => void }) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
-	const { on } = useFxToggle();
+	const { on } = useFxToggle(), toLab = useSuperRisoExport();
 	const waiting = state.postProcessingSnapshot, isOn = (waiting ?? on).superRiso, { technique } = state.postProcessing.superRiso;
 	// On an upright tablet it and the larger view of the layers do not fit side by side: the last one asked for stays.
 	const isNarrow = useIsCameraBarNarrow(), isEspacioOpen = useEspacioOpen(), secondRow = useIsAnimationBarStacked() && isNarrow && state.isAnimationMode;
@@ -46,6 +47,8 @@ export function PrintSettings({ dark, onClose }: { dark: boolean; onClose: () =>
 					{/* Of each technique, its own: a colour being chosen in one is not of the next. */}
 					<SuperRisoControls key={technique} dark={dark} muted={!!waiting} isNew />
 				</div>
+				{/* A way out, and not a setting: the drawing goes on in the Lab, as from «Llevar a…» (export/TakeTo.tsx). */}
+				<footer><button type="button" aria-description={t('take.lab.opens')} onClick={toLab}>{t('topbar.export.printOpen')}<Icon name="export" size={16} /></button></footer>
 			</section>
 		</div>
 	);

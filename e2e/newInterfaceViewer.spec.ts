@@ -54,7 +54,7 @@ test('over the editor it leaves everything as it was, and what it sends does not
 	const saved = () => page.locator('.nu-key[data-key=save]').innerHTML();
 	const mark = await saved();
 
-	await app.button('Exportar').click();
+	await app.button('Llevar a…').click();
 	await page.locator('[data-to=diorama]').click();
 	await app.button('Ver como diorama').click();
 	await expect(dressed(page)).toBeVisible();

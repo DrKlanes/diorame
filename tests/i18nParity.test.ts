@@ -35,7 +35,7 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 		'gallery.card.meta',
 	] },
 	{ reason: 'product, technique, tool and font names', keys: [
-		'topbar.export.superRiso', 'fx.group.superRiso', 'fx.superRiso.label', 'fx.superRiso.tooltip',
+		'topbar.export.superRiso', 'take.lab', 'take.timelapse', 'fx.group.superRiso', 'fx.superRiso.label', 'fx.superRiso.tooltip',
 		'fx.texture.riso.label', 'fx.texture.riso.tooltip', 'fx.superRiso.inks.dpal', 'fx.superRiso.technique.riso',
 		'fx.superRiso.technique.stencil', 'fx.superRiso.xerox.style.munari', 'bottombar.draw.tool.blob',
 		'modal.onboarding.card.blob.title', 'shortcuts.label.blob', 'modal.mobile.alt', 'modal.welcome.sounds.creditSuffix',
@@ -51,7 +51,7 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 	] },
 	{ reason: 'names of the help: the ones of the tools, techniques, formats and terms above', keys: [
 		'help.of', 'help.step.blob.name', 'help.place.blob.name', 'help.place.riso.name', 'help.inner.fade.name', 'help.inner.svg.name', 'help.inner.timelapse.name',
-		'help.inner.diorama.name', 'help.inner.cam_zoom.name', 'help.inner.fx_grunge.name', 'help.inner.fx_riso.name', 'help.inner.fx_superRiso.name', 'help.inner.stencil.name',
+		'help.inner.diorama.name', 'help.inner.print.name', 'help.inner.cam_zoom.name', 'help.inner.fx_grunge.name', 'help.inner.fx_riso.name', 'help.inner.fx_superRiso.name', 'help.inner.stencil.name',
 	] },
 	{ reason: 'same word in both languages', keys: [
 		'fx.superRiso.paper.natural', 'fx.superRiso.stencil.no', 'fx.superRiso.xerox.marker.magenta', 'fx.depth.original',

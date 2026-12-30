@@ -99,6 +99,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 	}
 
 	const zone: Zone = addZone(
+		'.nu-layers',
 		(x, y, open) => x > window.innerWidth - EDGE - seen.width - (open ? 24 : 6) && y > TOP + now.lower - (open ? 16 : 4) && y < TOP + now.lower + seen.height + (open ? 20 : 4),
 		open => { pull(s.open, open ? 1 : 0, open ? 260 : 200); },
 	);

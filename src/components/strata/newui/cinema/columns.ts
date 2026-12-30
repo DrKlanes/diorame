@@ -4,18 +4,19 @@ import { DIAL } from '../gesture';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
 import { addZone } from '../zones';
 import { bandBody } from './bandBody';
+import { CLEAN, MOST, seenAt, WIDE } from './columnGrain';
 
 /** The band, what it leaves at its two ends, and off the bottom edge of the screen, that on an iPad is the system's. */
 export const BAND = 56, OFF_EDGE = 20;
 const PAD = 18, CORNER = 16;
-/** The column: its width, from the bottom of the band to it, how tall it is with nothing (its foot, that carries the icon and the mark), and what the arrows add. */
-const WIDE = 32, UNDER = 12, FOOT = 40, ARROWS = 11;
+/** The column: from the bottom of the band to it, how tall it is with nothing (its foot, that carries the icon and the mark), and what the arrows add. */
+const UNDER = 12, FOOT = 40, ARROWS = 11;
+/** What the foot of one with its nothing in the middle has more: at its lowest there is still clean ink under its icon, for its grain. */
+const BELOW = 26;
 /** How much of its height it keeps at rest: the foot does not shrink. */
 const AT_REST = .5;
 /** The body around a column, and how it joins the band. */
 const AROUND = 7, JOIN = 9;
-/** The height from which the grain of its foot starts to be seen, and what it takes to be there whole: the icon, when it is low, is on clean ink. */
-const GRAIN_FROM = 40, GRAIN_IN = 50;
 /** From the top of a column to its mark, and from there to the icon. */
 const MARK = 8, TO_ICON = 14;
 /** The widest an effect gets, and what the row leaves free: on the right, the corner of the cameras, open; on the left, the view column, that
@@ -38,7 +39,15 @@ export function rowIn(width: number, n: number): { left: number; pitch: number; 
 type Look = { arrows: boolean; middle?: number; more?: boolean; most?: number };
 type Column = Look & { on: Spring; share: Spring };
 
-const heightAt = (c: Column, share: number, open: number) => FOOT + (c.arrows ? ARROWS : 0) + share * DIAL.range.effect * mix(AT_REST, 1, open);
+const heightAt = (c: Column, share: number, open: number) => FOOT + (c.middle === undefined ? 0 : BELOW) + (c.arrows ? ARROWS : 0) + share * DIAL.range.effect * mix(AT_REST, 1, open);
+
+/** The pictures of its grain, each as seen as it has to be, and touched only when that changes. */
+function grain(column: HTMLElement, room: number, pile: number) {
+	for (let k = 0; k < column.children.length; k++) {
+		const { style } = column.children[k] as HTMLElement, to = String(Math.round(seenAt(k, room, pile) * 100) / 100);
+		if (style.opacity !== to) style.opacity = to;
+	}
+}
 
 /** `closed`: nobody is here any more. */
 export function makeRow(root: () => HTMLElement | null, n: number, closed: () => void) {
@@ -50,7 +59,9 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 			const on = clamp(c.on.x, 0, 1), tall = on * heightAt(c, c.share.x, open.x), cell = cells[i];
 			const [column, mark, icon] = cell.children as unknown as HTMLElement[], up = (y: number) => `translateY(${(-UNDER - y).toFixed(2)}px)`;
 			column.style.height = `${tall.toFixed(2)}px`;
-			(column.firstElementChild as HTMLElement).style.opacity = clamp((tall - (c.arrows ? ARROWS : 0) - GRAIN_FROM) / GRAIN_IN, 0, 1).toFixed(2);
+			// How much there is of it: of one with its nothing in the middle, how far it is from there, up or down.
+			const off = c.middle === undefined ? 0 : c.share.x / c.middle - 1;
+			grain(column, c.middle === undefined ? tall - (c.arrows ? ARROWS : 0) - CLEAN : off > 0 ? on * off * MOST * mix(AT_REST, 1, open.x) : 0, on > .95 && off < 0 ? -off : 0);
 			mark.style.transform = up(tall - MARK - (c.arrows ? ARROWS / 2 : 0));
 			icon.style.transform = up(mix(BAND / 2 - UNDER, tall - MARK - TO_ICON - (c.arrows ? ARROWS : 0), on));
 			let top = tall;
@@ -80,7 +91,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 	const centreOf = (i: number) => at.left + PAD + at.pitch * (i + .5);
 	/** Where the top of a column is going to be, from the bottom of the band. */
 	const goingTo = (i: number, atLeast = 0) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, Math.max(c.share.to, atLeast), open.to))) : BAND; };
-	const zone = addZone((x, y, isOpen) => {
+	const zone = addZone('.nu-effects, .nu-fx-options', (x, y, isOpen) => {
 		const bottom = innerHeight - OFF_EDGE, top = isOpen ? Math.max(...columns.map((_, i) => goingTo(i))) : BAND;
 		if (covered && x > covered.left - NEAR && x < covered.right + NEAR && y > covered.top - NEAR && y < bottom) return true;
 		return x > at.left - NEAR && x < at.left + at.wide + NEAR && y > bottom - top - NEAR && y < bottom + NEAR;

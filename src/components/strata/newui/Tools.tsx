@@ -49,6 +49,7 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 	/** At rest the options are only seen: what is pressed there is the drawing. */
 	const show = (open: boolean) => { const el = root(); if (el) el.toggleAttribute('data-open', open); };
 	const zone: Zone = addZone(
+		'.nu-tools',
 		(x, y, open) => nearTools(x - middle(), window.innerHeight - y, now.chosen, open),
 		open => { if (!open) now.pointed = -1; show(open); stand(); aim(); },
 		'tools',

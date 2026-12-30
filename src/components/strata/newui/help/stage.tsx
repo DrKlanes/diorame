@@ -8,7 +8,7 @@ import { clamp, mix } from '../springs';
 import { TOOLS } from '../toolbox';
 
 export const W = 276, H = 146;
-export type Look = { t: number; dark: boolean; palette: readonly string[]; paletteId: 'primary' | 'alternative'; color: string; tool: string; words: { draw: string; cinema: string; text: string } };
+export type Look = { t: number; dark: boolean; palette: readonly string[]; paletteId: 'primary' | 'alternative'; color: string; tool: string; cinema?: boolean; words: { draw: string; cinema: string; text: string; take: string } };
 /** `for`: how long it takes (s). `still`: the moment that tells it, for whoever does not want movement. */
 export type Demo = { for: number; still: number; show: (look: Look) => ReactNode };
 export type Spot = [x: number, y: number];

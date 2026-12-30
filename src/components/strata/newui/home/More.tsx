@@ -6,6 +6,8 @@ import { DUMAKER_URL, GRAINTOUCH_URL, SOUND_CREDITS, writeAboutBug } from '../..
 import { Icon } from '../glyphs';
 import { LogoOwl } from '../LogoOwl';
 
+/** The export of today's interface is «Llevar a…» here, also in the list. */
+const CALLED: Record<string, string> = { 'shortcuts.label.exportSvg': 'take.svg.shortcut', 'shortcuts.label.exportSvgz': 'take.svgz.shortcut' };
 /** What opens is read without having to look for it. */
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
 
@@ -37,7 +39,7 @@ export function More({ privacyOpen, onBack }: { privacyOpen: boolean; onBack: ()
 							<dl key={group.categoryKey}>
 								<dt>{t(group.categoryKey)}</dt>
 								{group.items.map(item => (
-									<div key={item.labelKey}><dt>{t(item.labelKey)}</dt><dd>{localizeShortcut(formatShortcut(item.shortcut), t)}{item.qualifierKey ? ` (${t(item.qualifierKey)})` : ''}</dd></div>
+									<div key={item.labelKey}><dt>{t(CALLED[item.labelKey] ?? item.labelKey)}</dt><dd>{localizeShortcut(formatShortcut(item.shortcut), t)}{item.qualifierKey ? ` (${t(item.qualifierKey)})` : ''}</dd></div>
 								))}
 							</dl>
 						))}

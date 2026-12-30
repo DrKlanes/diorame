@@ -113,7 +113,7 @@
 .nu-piece { position: fixed; z-index: 50; transition: opacity .18s; }
 .nu-file, .nu-export { top: calc(env(safe-area-inset-top, 0px) + 10px); }
 .nu-file { left: 10px; width: 156px; height: 40px; z-index: 52; }
-.nu-export { right: 10px; width: 42px; height: 40px; }
+.nu-export { right: 10px; height: 40px; }
 /* In the row of today's top bar (topbar/TopBar.tsx), and measured by what it says. */
 .nu-piece.nu-modes { position: relative; height: 40px; }
 .nu-modes > .nu-keys-row { gap: 2px; padding: 0 2px 0 3px; }

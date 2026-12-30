@@ -1,77 +1,21 @@
-// The scenes of the tools and of what comes out around each one. A switch is told by doing the same twice: without it, and with it.
+// The scenes of Move and of the Text, and of each option of the tools; a tool with all of them around, in demosArc.tsx. A switch is told by doing the same twice: without it, and with it.
 import type { ReactNode } from 'react';
 import { cleanInkStroke } from '../../../../utils/cleanInk';
 import { generateStrokeForMode } from '../../../../utils/strokeGenerators';
 import { TEXT_FONTS } from '../../../../utils/textLayout';
 import type { GlyphName } from '../glyphs';
 import { clamp, mix } from '../springs';
-import { airy, bodyAt, Country, Figure, pathOf, Plane, sideAt, SWAP } from './drawing';
+import { Country, Figure, Holds, Layer, SWAP } from './drawing';
 import { along, during, H, Hand, line, Orb, Press, seg, Slab, Tool, W, Wave, type Demo, type Look, type Spot } from './stage';
 
 type P = { x: number; y: number };
 export const paint = (points: readonly P[]) => `${line(points.map(p => [p.x, p.y]))}Z`;
-const spots = (points: readonly Spot[]) => points.map(([x, y]) => ({ x, y }));
+export const spots = (points: readonly Spot[]) => points.map(([x, y]) => ({ x, y }));
 /** More points between the ones there are: a hand does not go from corner to corner. */
-function fine(at: readonly (readonly [number, number])[], n = 72): Spot[] {
+export function fine(at: readonly (readonly [number, number])[], n = 72): Spot[] {
 	const mid = (i: number): Spot => { const a = at[i % at.length], b = at[(i + 1) % at.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 	return Array.from({ length: n }, (_, q) => { const u = q / n * at.length, i = Math.floor(u), k = u - i, a = mid(i), c = at[(i + 1) % at.length], b = mid(i + 1), m = 1 - k; return [m * m * a[0] + 2 * m * k * c[0] + k * k * b[0], m * m * a[1] + 2 * m * k * c[1] + k * k * b[1]]; });
 }
-const SIDE_AT = fine(sideAt, 48);
-const put = (at: Spot[], x: number, y: number, k: number): Spot[] => at.map(([a, b]) => [x + a * k, y + b * k]);
-
-/** One loose form, as they come out of the Blob: a single line, thick here and thin there. */
-const FREE = fine([[158, 88], [150, 62], [166, 40], [190, 46], [204, 34], [232, 28], [256, 44], [252, 70], [230, 78], [236, 100], [218, 118], [196, 106], [178, 112]], 110);
-export const blob: Demo = {
-	for: 5.6, still: 5,
-	show: ({ t, color }) => {
-		const X = 74, out = seg(t, .75, 1.15), on = seg(t, 1.95, 2.1), top = mix(84, 98, out), names: GlyphName[] = ['organic', 'smooth', 'inside', 'behind', 'symmetry'];
-		const orb = (i: number): Spot => { const a = -Math.PI / 2 + (i - 2) * .66, r = mix(20, 56, out); return [X + Math.cos(a) * r, H - top + 33 + Math.sin(a) * r]; };
-		const shape = FREE, many = Math.floor(seg(t, 2.95, 4.1) * shape.length), pen = shape[Math.min(many, shape.length - 1)];
-		const at = along(t, [[0, 128, 128], [.6, X, H - 58], [1.2, X, H - 58], [1.8, ...orb(1)], [2.3, ...orb(1)], [2.9, ...shape[0]]]);
-		return (
-			<g opacity={1 - seg(t, 5.4, 5.6)}>
-				{many > 2 && <path d={paint(spots(shape.slice(0, many)))} fill={color} />}
-				<Tool i={0} x={X} out={top} color={color} />
-				{names.map((name, i) => <Orb key={name} name={name} at={orb(i)} on={i === 1 ? on : 0} k={.7 * mix(.4, 1, out)} o={clamp(out * 2 - .5, 0, 1)} />)}
-				<Wave at={[X, H - 58]} t={t} from={.85} /><Wave at={orb(1)} t={t} from={2.05} />
-				<Hand at={t > 2.95 ? pen : at} down={during(t, .62, .8) + during(t, 1.82, 2) + during(t, 2.88, 4.1)} o={seg(t, 0, .25) - seg(t, 4.3, 4.6)} />
-			</g>
-		);
-	},
-};
-
-const CURL = Array.from({ length: 110 }, (_, i) => { const u = i / 109; return { x: 112 + u * 146, y: 70 + Math.cos(u * 8.6) * (25 - 5 * u) }; });
-export const brush: Demo = {
-	for: 4.4, still: 3.4,
-	show: ({ t, color }) => {
-		const n = Math.max(2, Math.floor(seg(t, .8, 2.8) * CURL.length)), pen = CURL[n - 1], out = 1 - seg(t, 4.1, 4.4);
-		return (
-			<>
-				{t > .85 && <path d={paint(generateStrokeForMode('tapered', CURL.slice(0, n), 15))} fill={color} opacity={out} />}
-				<Tool i={1} x={62} out={96} k={1.02} color={color} />
-				<Hand at={t < .8 ? along(t, [[0, 96, 122], [.7, CURL[0].x, CURL[0].y]]) : [pen.x, pen.y]} down={during(t, .7, 2.85)} o={seg(t, 0, .25) - seg(t, 3.1, 3.4)} />
-			</>
-		);
-	},
-};
-
-const RUB: Spot[] = Array.from({ length: 34 }, (_, i) => [158 + i * 2.7, 74 + Math.sin(i * .85) * 25]);
-/** Over the layer that is chosen, and through it, the others. */
-export const eraser: Demo = {
-	for: 4.4, still: 2.6,
-	show: ({ t, palette, color }) => {
-		const n = Math.floor(seg(t, .9, 2.8) * RUB.length), at = RUB[Math.min(n, RUB.length - 1)], back = seg(t, 4.1, 4.4);
-		return (
-			<>
-				<mask id="nu-help-rub" maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}><rect width={W} height={H} fill="#fff" />{n > 1 && back < .5 && <path d={paint(generateStrokeForMode('uniform', spots(RUB.slice(0, n)), 22))} fill="#000" />}</mask>
-				<Plane of="back" /><Plane of="middle" />
-				<g mask="url(#nu-help-rub)"><Figure x={196} y={76} k={1.05} palette={palette} fill={airy(palette)} /></g>
-				<Tool i={2} x={66} out={98} k={1.05} color={color} />
-				<Hand at={t < .9 ? along(t, [[0, 120, 122], [.8, ...RUB[0]]]) : at} down={during(t, .8, 2.85)} o={seg(t, 0, .25) - seg(t, 3.1, 3.4)} />
-			</>
-		);
-	},
-};
 
 /** The box of Move around something, with its handle above. */
 function Hold({ w, h, o }: { w: number; h: number; o: number }) {
@@ -89,8 +33,8 @@ export const move: Demo = {
 		const box = seg(t, .85, 1.05) - seg(t, 4.2, 4.5), go = seg(t, 1.5, 2.6) - seg(t, 4.2, 4.55), x = 150 + 62 * go, y = 88 - 26 * go;
 		return (
 			<>
-				<Plane of="back" /><Plane of="middle" />
-				<g transform={`translate(${x} ${y})`}><Figure x={0} y={0} k={.62} palette={palette} fill={airy(palette)} /><Hold w={37} h={31} o={box} /></g>
+				<Layer of="back" /><Layer of="middle" />
+				<g transform={`translate(${x} ${y})`}><Figure day x={0} y={0} k={.8} palette={palette} /><Hold w={24} h={37} o={box} /></g>
 				<Tool i={3} x={62} out={96} k={1.02} color={color} />
 				<Wave at={[150, 88]} t={t} from={.85} />
 				<Hand at={t < 1.4 ? along(t, [[0, 120, 126], [.6, 150, 88]]) : [x, y]} down={during(t, .65, .82) + during(t, 1.3, 2.75)} o={seg(t, 0, .25) - seg(t, 3, 3.3)} />
@@ -210,39 +154,39 @@ function afterwards(name: GlyphName, draw: (look: Look, k: number, on: number) =
 	};
 }
 const KEY_AT: Spot = [38, 73], C: Spot = [172, 73];
-const partly = <T,>(at: readonly T[], k: number) => at.slice(0, Math.max(3, Math.round(at.length * k)));
+export const partly = <T,>(at: readonly T[], k: number) => at.slice(0, Math.max(3, Math.round(at.length * k)));
 /** The outline of a hand around C, with its tremor. */
 const around = (tremor: (i: number) => number, n = 96, r = 46): Spot[] => Array.from({ length: n }, (_, i) => { const a = -2.2 + i / n * Math.PI * 2, R = r * (1 + .18 * Math.cos(2 * a + .6) + .09 * Math.sin(3 * a)) + tremor(i); return [C[0] + Math.cos(a) * R * 1.25, C[1] + Math.sin(a) * R * .95]; });
 const shaky = around(i => Math.sin(i * .9) * 1.9 + Math.sin(i * 2.1) * 1.1), clean = around(() => 0), cut = around(i => Math.sin(i * 1.55) * 1.7 + Math.sin(i * .62) * 2.3);
-const penOn = (at: Spot[]) => (k: number) => at[Math.min(at.length - 1, Math.round(k * at.length))];
-const area = (at: readonly Spot[], fill: string) => <path d={paint(spots(at))} fill={fill} />;
+export const penOn = (at: Spot[]) => (k: number) => at[Math.min(at.length - 1, Math.round(k * at.length))];
+export const inkArea = (at: readonly Spot[], fill: string) => <path d={paint(spots(at))} fill={fill} />;
 
 const LINE: P[] = Array.from({ length: 70 }, (_, i) => ({ x: 92 + i * 2.35, y: 76 - Math.sin(i * .085) * 34 })), LINE_SHAKY = LINE.map((p, i) => ({ x: p.x, y: p.y + Math.sin(i * 1.1) * 2.3 + Math.sin(i * .57) * 2 }));
 const between = (a: Spot[], b: Spot[], q: number) => a.map(([x, y], i): Spot => [mix(x, b[i][0], q), mix(y, b[i][1], q)]);
-const smoothCut = twice('smooth', ({ color }, k, on, after) => area(partly(between(shaky, clean, on ? seg(after, 0, .28) : 0), k), color), penOn(shaky));
-const smoothBlob = afterwards('smooth', ({ color }, k, on) => area(partly(between(shaky, clean, on), k), color), penOn(shaky));
+const smoothCut = twice('smooth', ({ color }, k, on, after) => inkArea(partly(between(shaky, clean, on ? seg(after, 0, .28) : 0), k), color), penOn(shaky));
+const smoothBlob = afterwards('smooth', ({ color }, k, on) => inkArea(partly(between(shaky, clean, on), k), color), penOn(shaky));
 const smoothLine = afterwards('smooth', ({ color }, k, on) => <path d={paint(generateStrokeForMode('tapered', partly(LINE_SHAKY.map((p, i) => ({ x: p.x, y: mix(p.y, LINE[i].y, on) })), k), 18))} fill={color} />, k => { const p = LINE_SHAKY[Math.min(69, Math.round(k * 69))]; return [p.x, p.y]; });
-const organicCut = twice('organic', ({ color }, k, on) => area(partly(on ? cut : clean, k), color), penOn(clean));
-const organicBlob = afterwards('organic', ({ color }, k, on) => area(partly(between(clean, cut, on), k), color), penOn(clean));
+const organicCut = twice('organic', ({ color }, k, on) => inkArea(partly(on ? cut : clean, k), color), penOn(clean));
+const organicBlob = afterwards('organic', ({ color }, k, on) => inkArea(partly(between(clean, cut, on), k), color), penOn(clean));
 /** The eraser decides them when it is drawn; Blob and the Pincel, also after. */
 const smooth: Demo = { ...smoothBlob, show: look => (look.tool === 'brush' ? smoothLine : look.tool === 'eraser' ? smoothCut : smoothBlob).show(look) };
 const organic: Demo = { ...organicBlob, show: look => (look.tool === 'eraser' ? organicCut : organicBlob).show(look) };
 
 const ZIG: P[] = Array.from({ length: 90 }, (_, i) => ({ x: 104 + i * 1.55, y: 73 + Math.sin(i * .28) * 50 })), zigPen = (k: number): Spot => { const p = ZIG[Math.min(89, Math.round(k * 89))]; return [p.x, p.y]; };
 const zig = (k: number, color: string) => <path d={paint(generateStrokeForMode('uniform', partly(ZIG, k), 10))} fill={color} />;
-const HERE = { x: C[0], y: C[1] + 4, k: 1.12 }, inHere = `translate(${HERE.x} ${HERE.y}) scale(${HERE.k})`;
-const inside = twice('inside', ({ color }, k, on) => <><clipPath id="nu-help-body"><path d={pathOf(bodyAt)} transform={inHere} /></clipPath><g clipPath={on ? 'url(#nu-help-body)' : undefined}>{zig(k, color)}</g></>, zigPen,
+const HERE = { x: C[0], y: C[1], k: 1.5 }, inHere = `translate(${HERE.x} ${HERE.y}) scale(${HERE.k})`;
+const inside = twice('inside', ({ color }, k, on) => <><clipPath id="nu-help-body"><Holds transform={inHere} /></clipPath><g clipPath={on ? 'url(#nu-help-body)' : undefined}>{zig(k, color)}</g></>, zigPen,
 	({ palette }) => <Figure {...HERE} palette={palette} />);
 const behind = twice('behind', () => null, penOn(around(() => 0, 96, 58)));
 const BIG = around(() => 0, 96, 58);
 // Here what is new goes under what there was, so it is painted in its place.
 behind.show = (show => (look: Look) => {
-	const { t, palette } = look, on = t > 2.25, k = on ? seg(t, 2.95, 4.05) : seg(t, .35, 1.45), o = on ? 1 - seg(t, 5.45, 5.7) : 1 - seg(t, 2.17, 2.25), one = k > 0 && <g opacity={o}>{area(partly(BIG, k), palette[SWAP])}</g>;
+	const { t, palette } = look, on = t > 2.25, k = on ? seg(t, 2.95, 4.05) : seg(t, .35, 1.45), o = on ? 1 - seg(t, 5.45, 5.7) : 1 - seg(t, 2.17, 2.25), one = k > 0 && <g opacity={o}>{inkArea(partly(BIG, k), palette[SWAP])}</g>;
 	return <>{on && one}<Figure {...HERE} palette={palette} />{!on && one}{show(look)}</>;
 })(behind.show);
 
-const SIDE = put(SIDE_AT, 158, 98, 1.05), MIRROR = 172, other = SIDE.map(([x, y]): Spot => [2 * MIRROR - x, y]);
-const symmetry = twice('symmetry', ({ color }, k, on) => <>{area(partly(SIDE, k), color)}{on && area(partly(other, k), color)}</>, penOn(SIDE),
+const SIDE = fine([[168, 116], [152, 128], [126, 114], [108, 84], [112, 48], [134, 24], [150, 38], [152, 66], [163, 88]], 80), MIRROR = 172, other = SIDE.map(([x, y]): Spot => [2 * MIRROR - x, y]);
+const symmetry = twice('symmetry', ({ color }, k, on) => <>{inkArea(partly(SIDE, k), color)}{on && inkArea(partly(other, k), color)}</>, penOn(SIDE),
 	({ t }) => <path d={`M${MIRROR} 12V134`} className="nu-hold" strokeDasharray="1 6" strokeLinecap="round" opacity={seg(t, 2.25, 2.5) - seg(t, 5.4, 5.7)} />);
 
 /** A round one by hand, the wait, and what it becomes. */
@@ -256,7 +200,7 @@ const shapes: Demo = {
 		const k = seg(t, .6, 1.8), snap = seg(t, 2.6, 2.75);
 		return (
 			<g opacity={1 - seg(t, 4.35, 4.6)}>
-				{k > 0 && area(partly(becomes(oval(60, 42), snap), k), color)}
+				{k > 0 && inkArea(partly(becomes(oval(60, 42), snap), k), color)}
 				<Orb name="shapes" at={KEY_AT} on={1} k={1.2} />
 				<Waits k={clamp((t - 1.9) / .7, 0, 1)} />
 				<Hand at={t < .6 ? along(t, [[0, 104, 26], [.5, ...OVAL[0]]]) : penOn(OVAL)(k)} down={during(t, .5, 2.95)} o={seg(t, 0, .2) - seg(t, 3.3, 3.6)} />
@@ -264,7 +208,7 @@ const shapes: Demo = {
 		);
 	},
 };
-const perfect = twice('perfect', ({ color }, k, on, after) => area(partly(becomes(on ? oval(49, 49) : oval(60, 42), seg(after, .02, .16)), k), color), penOn(OVAL));
+const perfect = twice('perfect', ({ color }, k, on, after) => inkArea(partly(becomes(on ? oval(49, 49) : oval(60, 42), seg(after, .02, .16)), k), color), penOn(OVAL));
 
 const MODES = ['tapered', 'uniform', 'ink', 'cleanInk'] as const;
 const kind: Demo = {
@@ -297,12 +241,12 @@ const size: Demo = {
 
 const allLayers: Demo = {
 	for: 4.8, still: 3.2,
-	show: ({ t, palette }) => {
+	show: ({ t }) => {
 		const on = seg(t, .9, 1.05) - seg(t, 4.55, 4.8), go = seg(t, 1.9, 3.1) - seg(t, 4.4, 4.75), k = mix(.5, .62, go), x = 164 + 10 * go, y = 80 - 6 * go, turn = -7 * go;
 		return (
 			<>
 				<g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`}>
-					<g transform={`translate(${-W / 2} ${-H / 2})`}><Country r={6} /><Figure day x={92} y={50} k={.55} palette={palette} /></g>
+					<g transform={`translate(${-W / 2} ${-H / 2})`}><Country r={6} /></g>
 				</g>
 				<g transform={`translate(${x} ${y}) rotate(${turn})`}><Hold w={W / 2 * k + 3} h={H / 2 * k + 3} o={on} /></g>
 				<Orb name="allLayers" at={KEY_AT} on={on} k={1.2} />
@@ -318,8 +262,8 @@ const copy: Demo = {
 		const a: Spot = [38, 46], b: Spot = [38, 100], came = seg(t, 2.3, 2.6), k = came * (1 - seg(t, 4.1, 4.4));
 		return (
 			<>
-				<Figure x={136} y={64} k={.72 * mix(1, 1.08, during(t, .95, 1.1))} palette={palette} />
-				<Figure x={mix(136, 212, came)} y={mix(64, 92, came)} k={.72} palette={palette} o={k} />
+				<Figure x={128} y={60} k={1.02 * mix(1, 1.08, during(t, .95, 1.1))} palette={palette} />
+				<Figure x={mix(128, 208, came)} y={mix(60, 86, came)} k={1.02} palette={palette} o={k} />
 				<Orb name="copy" at={a} on={during(t, .85, 1.05) * .9} k={1.1} /><Orb name="paste" at={b} on={during(t, 2.15, 2.35) * .9} k={1.1} />
 				<Press t={t} at={.85} on={a} to={[62, 74]} /><Press t={t} at={2.15} on={b} from={[62, 74]} to={[92, 126]} />
 			</>
@@ -343,16 +287,16 @@ const fit: Demo = {
 const box: Demo = {
 	for: 6, still: 2,
 	show: ({ t, palette }) => {
-		const turn = 26 * (seg(t, .9, 1.7) - seg(t, 5.6, 5.95)), big = mix(1, 1.32, seg(t, 2.4, 3.2) - seg(t, 5.6, 5.95)), flip = mix(1, -1, seg(t, 4.2, 4.55) - seg(t, 5.6, 5.95)), w = 40 * big, h = 33 * big, a = turn * Math.PI / 180, X = 116, Y = 80;
-		const on = (x: number, y: number): Spot => [X + x * Math.cos(a) - y * Math.sin(a), Y + x * Math.sin(a) + y * Math.cos(a)], keys: Spot[] = [[222, 40], [222, 73], [222, 106]];
+		const turn = 26 * (seg(t, .9, 1.7) - seg(t, 5.6, 5.95)), big = mix(1, 1.32, seg(t, 2.4, 3.2) - seg(t, 5.6, 5.95)), flip = mix(1, -1, seg(t, 4.2, 4.55) - seg(t, 5.6, 5.95)), w = 17.5 * big, h = 28 * big, a = turn * Math.PI / 180, X = 138, Y = 56;
+		const on = (x: number, y: number): Spot => [X + x * Math.cos(a) - y * Math.sin(a), Y + x * Math.sin(a) + y * Math.cos(a)], keys: Spot[] = [[105, 122], [138, 122], [171, 122]];
 		const top = on(0, -h - 15), corner = on(w, h);
 		return (
 			<>
-				<g transform={`translate(${X} ${Y}) rotate(${turn})`}><g transform={`scale(${(flip * big).toFixed(3)} ${big.toFixed(3)})`}><Figure x={0} y={0} k={.68} palette={palette} /></g><Hold w={w} h={h} o={1} /></g>
-				<Slab x={203} y={20} w={38} h={106} />
+				<g transform={`translate(${X} ${Y}) rotate(${turn})`}><g transform={`scale(${(flip * big).toFixed(3)} ${big.toFixed(3)})`}><Figure x={0} y={0} k={.6} palette={palette} /></g><Hold w={w} h={h} o={1} /></g>
+				<Slab x={85} y={103} w={106} h={38} />
 				{(['flipH', 'flipV', 'op_free'] as const).map((name, i) => <Orb key={name} name={name} at={keys[i]} on={i ? 0 : during(t, 4.1, 4.35)} k={.86} />)}
 				<Wave at={keys[0]} t={t} from={4.2} />
-				<Hand at={t < .9 ? along(t, [[0, 150, 14], [.6, ...top]]) : t < 1.8 ? top : t < 2.4 ? along(t, [[1.8, ...top], [2.3, ...corner]]) : t < 3.3 ? corner : along(t, [[3.3, ...corner], [4, ...keys[0]], [4.5, ...keys[0]], [5, 236, 60]])}
+				<Hand at={t < .9 ? along(t, [[0, 178, 14], [.6, ...top]]) : t < 1.8 ? top : t < 2.4 ? along(t, [[1.8, ...top], [2.3, ...corner]]) : t < 3.3 ? corner : along(t, [[3.3, ...corner], [4, ...keys[0]], [4.5, ...keys[0]], [5, 70, 96]])}
 					down={during(t, .7, 1.75) + during(t, 2.35, 3.25) + during(t, 4.05, 4.2)} o={seg(t, 0, .2) - seg(t, 4.8, 5.1)} />
 			</>
 		);

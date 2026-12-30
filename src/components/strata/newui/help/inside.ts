@@ -48,8 +48,8 @@ export const ROOMS: Record<RoomId, Room> = {
 	ink: { items: ['carry', 'other', 'all', 'flat', 'gradient', 'fade', 'light', 'spread', 'way', 'strength'], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false) },
 	layers: { items: ['add', 'picture', 'duplicate', 'merge', 'order', 'eye', 'pin', 'trash'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
 	depth: { items: ['closer', 'pass', 'home', 'eyes', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
-	blob: byTool('blob', ['organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
-	brush: byTool('brush', ['kind', 'size', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
+	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
+	brush: byTool('brush', ['split', 'kind', 'size', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
 	eraser: byTool('eraser', ['organic', 'smooth', 'symmetry', 'shapes', 'perfect']),
 	move: byTool('move', ['box', 'allLayers', 'copy', 'fit']),
 	text: { items: ['fonts', 'side', 'letter'], panel: '.nu-text', borrows: true, shut: () => {}, open: (dispatch, is) => { if (is.tool !== 'text') dispatch({ type: 'SET_TOOL', payload: 'text' }); dispatch({ type: 'START_TEXT_SESSION', payload: { x: 0, y: 0 } }); } },
@@ -59,7 +59,7 @@ export const ROOMS: Record<RoomId, Room> = {
 	effects: { items: [...EFFECTS.map(e => `fx_${e.key}` as const), 'xerox', 'stencil', 'settings'], panel: '.nu-effects-cells', open: () => holdZone('effects', true), shut: () => holdZone('effects', false) },
 	sheets: { items: ['order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
 	look: { items: ['aim', 'format', 'paper', 'every', 'air'], panel: '.nu-look', open: () => {}, shut: () => {} },
-	take: bySheet('export', '.nu-export .nu-paper', ['shot', 'video', 'takeIt', 'diorama']),
+	take: bySheet('export', '.nu-export .nu-paper', ['shot', 'video', 'diorama', 'print']),
 	view: { items: ['centre', 'format', 'paper', 'guide'], panel: '.nu-look', open: () => {}, shut: () => {} },
 };
 /** The core of the palette, the viewfinder and Super Riso are inside the same panel as what is around them, further on. */
@@ -91,7 +91,6 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'every': return key('.nu-look', 'effects');
 		case 'air': return key('.nu-look', 'spacing');
 		case 'shot': return around('[data-to=capture]');
-		case 'takeIt': return around('[data-to=take]');
 		case 'carry': return around(`[data-place="${SWATCHES[document.querySelector('.nu-palette')?.getAttribute('data-palette') === 'alternative' ? 'alternative' : 'primary'].indexOf(SWAP)}"]`);
 		case 'all': case 'flat': case 'gradient': case 'fade': case 'other': return out(around(`[data-station=${item}]`), 1);
 		case 'light': return out(around('.nu-dial canvas'), 3);
@@ -115,6 +114,7 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 			return { left: x, right: x, top: y, bottom: y };
 		}
 		case 'box': { const el = document.querySelector<HTMLElement>('.nu-mover'); return el && Number(getComputedStyle(el).opacity) > .1 ? el.getBoundingClientRect() : null; }
+		case 'split': return out(around('.nu-part'), 9);
 		case 'copy': return around('[data-option=copy]', '[data-option=paste]');
 		case 'kind': return around('[data-option=line]');
 		case 'organic': case 'smooth': case 'inside': case 'behind': case 'symmetry': case 'shapes': case 'perfect': case 'size': case 'allLayers': case 'fit': return around(`[data-option=${item}]`);
@@ -130,7 +130,7 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 }
 
 /** With others of its panel between it and the card: its ring is enough, a thread would cross them. */
-export const BARE: readonly InnerId[] = ['svg', 'timelapse', 'print', 'video', 'takeIt', 'speed', 'focal', 'distance', 'hand', ...CAMERAS.map(c => `cam_${c.type}` as const)];
+export const BARE: readonly InnerId[] = ['svg', 'timelapse', 'print', 'video', 'speed', 'focal', 'distance', 'hand', ...CAMERAS.map(c => `cam_${c.type}` as const)];
 
 const OF_TAB: InnerId[] = ['order', 'eye', 'pin', 'trash'];
 /** The top left corner of the card, once in the panel: the same for everything in it, but for the options of a layer, that are told from under them. */

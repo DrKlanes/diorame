@@ -28,7 +28,7 @@ export function usePiece(root: RefObject<HTMLElement>, side: Side, keys: Record<
 		const sizes = new ResizeObserver(measure);
 		sizes.observe(el);
 		window.addEventListener('resize', measure);
-		const zone = addZone((x, y) => x > box.left - NEAR && x < box.right + NEAR && y > box.top - NEAR && y < box.bottom + NEAR, () => {});
+		const zone = addZone(el, (x, y) => x > box.left - NEAR && x < box.right + NEAR && y > box.top - NEAR && y < box.bottom + NEAR, () => {});
 		const parts = [...el.querySelectorAll<HTMLElement>('[data-part]')];
 		const off = parts.flatMap(part => [listen(part, find), nameOnHover(part, say)]);
 		return () => { sizes.disconnect(); window.removeEventListener('resize', measure); removeZone(zone); off.forEach(stop => stop()); hideTip(); };

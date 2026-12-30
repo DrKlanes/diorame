@@ -81,6 +81,7 @@
 .nu-scene .nu-mini { fill: var(--nu-paper); }
 .nu-scene .nu-mini-edge { fill: none; stroke: var(--nu-soft); }
 .nu-scene .nu-mini-on { fill: none; stroke: var(--nu-ink); stroke-width: 2; }
+.nu-scene .nu-thread { fill: none; stroke: var(--nu-grey); stroke-width: 1.7; stroke-linecap: round; }
 .nu-scene .nu-rail { fill: none; stroke: var(--nu-soft); stroke-width: 1; }
 .nu-scene .nu-word-in { font: 600 12px 'Parkinsans Variable', sans-serif; text-anchor: middle; fill: currentColor; }
 .nu-scene .nu-hold { fill: none; stroke: var(--nu-ink); stroke-width: 1.5; }

@@ -26,13 +26,14 @@
 
 /* The welcome */
 .nu-home { box-sizing: border-box; max-height: calc(100dvh - 24px); padding: 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-.nu-home-top { display: flex; gap: 20px; }
-.nu-home-video { flex: none; width: 332px; height: 403px; display: grid; place-items: center; }
-.nu-home-side { flex: 1; min-width: 0; height: 403px; display: flex; flex-direction: column; }
+.nu-home-top { display: flex; align-items: flex-start; gap: 20px; }
+.nu-home-video { flex: none; }
+.nu-home-video video { object-position: var(--nu-focus); }
+.nu-home-side { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .nu-home-close { position: absolute; right: 6px; top: 6px; }
 .nu-home-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; margin-top: 13px; }
 .nu-home-acts > :first-child, .nu-home-acts > :last-child:nth-child(even) { grid-column: 1 / -1; }
-.nu-home-links { margin-top: auto; }
+.nu-home-links { margin-top: 16px; }
 .nu-home-links > div { display: flex; gap: 20px; }
 .nu-home-links > div + div { margin-top: 8px; }
 .nu-home-links .nu-icon { margin: -2px 0; }

@@ -75,7 +75,7 @@ export function cardAt(help: 'tour' | 'map', id: string, h: number): Spot {
 	if (!p) return at((W - CARD) / 2, (H - h) / 2);
 	if (id === 'effects' || id === 'riso') return at(p.dot.x - CARD / 2, H - 190 - h);
 	if (id === 'ink' || id === 'finish' || id === 'cameras' || id === 'lens') return at(W - 10 - 138 - 20 - CARD, heads - 34 - h);
-	if (id === 'export' || id === 'take') return at(W - 98 - GAP - CARD, 60);
+	if (id === 'export' || id === 'take') return at(p.dot.x - GAP - CARD, 60);
 	if (p.side === 'down') return at(p.dot.x - CARD / 2, p.dot.y + GAP);
 	if (p.side === 'up') return at(p.dot.x - CARD / 2, heads - GAP - 14 - h);
 	return at(p.side === 'left' ? p.dot.x - GAP - CARD : p.dot.x + GAP, Math.max(60, Math.min(p.dot.y - 40, heads - (id === 'look' ? 44 : 20) - h)));

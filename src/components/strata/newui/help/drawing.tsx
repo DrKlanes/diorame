@@ -1,8 +1,10 @@
-// The drawing of the little scenes. It is one: four planes as pictures and a loose figure as paths, so that its inks and its light change like the
-// app's. All that is known of it is in the files of drawing/, that come out of a .dior (tools/ayuda-dibujo/dibujo.mjs): with others of the same
-// names, another drawing in the same scenes. In figure.json: `body` and `side`, its largest closed form and one of its sides; `bends`, the parts
-// that fold and from where; `inks`, the one the `swap` pictures are painted with, and the figure's over the drawing, at night and on dark paper.
+// The drawing of the little scenes. It is one, of five layers: four as pictures, and a figure in the middle of them as paths, so that its inks and its
+// light change like the app's. All that is known of it is in the files of drawing/, that come out of a .dior (tools/ayuda-dibujo/dibujo.mjs): with
+// others of the same names, another drawing in the same scenes. In figure.json: `home`, its place in the drawing; `body`, its largest form; `holds`,
+// the ones that what is painted inside it stays in; `bends`, the parts that move in an animation, from where and to what size; `inks`, the one the
+// `swap` pictures are painted with, and the figure's at night and on dark paper; `shared`, an ink of the figure that is also in one of the pictures.
 import { createContext, useContext } from 'react';
+import { ALTERNATIVE_PALETTE, FIXED_PALETTE } from '../../../../constants/palette';
 import { getVibrantVariant } from '../../../../utils/colorUtils';
 import back from './drawing/back.webp';
 import backOther from './drawing/back-other.webp';
@@ -14,25 +16,33 @@ import middleOther from './drawing/middle-other.webp';
 import middleSwap from './drawing/middle-swap.webp';
 import near from './drawing/near.webp';
 import nearOther from './drawing/near-other.webp';
-import nearSwap from './drawing/near-swap.webp';
 import { H, W } from './stage';
 
 export type PlaneId = 'back' | 'middle' | 'near' | 'front';
 /** `swap`: with one ink in another. `other`: with the other palette. */
 export type Kind = 'swap' | 'other';
 const PICTURES: Record<PlaneId, { is: string; swap?: string; other: string }> = {
-	back: { is: back, other: backOther }, middle: { is: middle, swap: middleSwap, other: middleOther }, near: { is: near, swap: nearSwap, other: nearOther }, front: { is: front, other: frontOther },
+	back: { is: back, other: backOther }, middle: { is: middle, swap: middleSwap, other: middleOther }, near: { is: near, other: nearOther }, front: { is: front, other: frontOther },
 };
-export const PLANES: PlaneId[] = ['back', 'middle', 'near', 'front'];
+/** From the furthest to the nearest. */
+export type LayerId = PlaneId | 'figure';
+export const LAYERS: LayerId[] = ['back', 'middle', 'figure', 'near', 'front'];
+/** Where the figure is in the drawing, and how large. */
+export const HOME = figure.home;
 /** What there is of each picture around what is seen, for the camera. */
 const BLEED = 1.24, BOX = { x: -W * (BLEED - 1) / 2, y: -H * (BLEED - 1) / 2, width: W * BLEED, height: H * BLEED };
 
 export function Plane({ of, kind, transform, o }: { of: PlaneId; kind?: Kind; transform?: string; o?: number }) {
 	return <image href={(kind && PICTURES[of][kind]) ?? PICTURES[of].is} {...BOX} transform={transform} opacity={o} />;
 }
-/** All its planes, in a window of the scene. `kinds`: the ones that are not as always. */
-export function Country({ x = 0, y = 0, w = W, h = H, r = 0, kinds, without, children }: { x?: number; y?: number; w?: number; h?: number; r?: number; kinds?: Partial<Record<PlaneId, Kind>>; without?: PlaneId[]; children?: React.ReactNode }) {
-	return <Pane {...{ x, y, w, h, r }}>{PLANES.filter(p => !without?.includes(p)).map(p => <Plane key={p} of={p} kind={kinds?.[p]} />)}{children}</Pane>;
+/** One of its layers, the figure too, in its place and in the inks of the drawing. */
+export function Layer({ of, kind, transform, o, fill }: { of: LayerId; kind?: Kind; transform?: string; o?: number; fill?: (ink: number) => string }) {
+	if (of !== 'figure') return <Plane {...{ of, kind, transform, o }} />;
+	return <g transform={transform} opacity={o}><Figure day {...HOME} palette={kind === 'other' ? ALTERNATIVE_PALETTE : FIXED_PALETTE} fill={fill} /></g>;
+}
+/** The whole of it, in a window of the scene. `kinds`: the layers that are not as always. `figure`: what goes in the place of the figure, among the others. */
+export function Country({ x = 0, y = 0, w = W, h = H, r = 0, kinds, without, figure: other, children }: { x?: number; y?: number; w?: number; h?: number; r?: number; kinds?: Partial<Record<LayerId, Kind>>; without?: LayerId[]; figure?: React.ReactNode; children?: React.ReactNode }) {
+	return <Pane {...{ x, y, w, h, r }}>{LAYERS.filter(p => !without?.includes(p)).map(p => (p === 'figure' && other ? <g key={p}>{other}</g> : <Layer key={p} of={p} kind={kinds?.[p]} />))}{children}</Pane>;
 }
 /** A window on the drawing: what does not fit is cut, never squeezed. */
 export function Pane({ x, y, w, h, r = 8, edge = r > 0, over = true, children }: { x: number; y: number; w: number; h: number; r?: number; edge?: boolean; /** What is in it is on the drawing, and not on the paper. */ over?: boolean; children?: React.ReactNode }) {
@@ -50,29 +60,35 @@ type Part = { ink: number; inside?: boolean; at: number[][] };
 const PARTS = figure.parts as Part[];
 /** Round between its points, as the canvas paints an outline. */
 const d = (at: number[][]) => { const n = at.length, mid = (i: number) => [(at[i % n][0] + at[(i + 1) % n][0]) / 2, (at[i % n][1] + at[(i + 1) % n][1]) / 2]; return `M${mid(0)}${at.map((_, i) => `Q${at[(i + 1) % n]} ${mid(i + 1)}`).join('')}Z`; };
-const { bends, inks: INKS } = figure as unknown as { bends: { parts: number[]; from: [number, number] }; inks: { swap: number; air: Inks; night: Inks; onPaper: Record<string, string> } };
+const { bends, inks: INKS } = figure as unknown as { bends: { parts: number[]; from: [number, number]; to: [number, number] }[]; inks: { swap: number; night: Inks; onPaper: Record<string, string> } };
 type Inks = Record<string, number>;
-/** Its largest closed form, that a hand could draw in one go, and one of the two that repeat at its sides. */
+/** Its largest form. */
 export const BODY = figure.body, COUNT = PARTS.length;
-export const bodyAt = PARTS[BODY].at as [number, number][], sideAt = PARTS[figure.side].at as [number, number][];
-export const pathOf = d;
+export const bodyAt = PARTS[BODY].at as [number, number][];
+/** What is painted inside the figure stays in these. */
+export const Holds = ({ transform }: { transform?: string }) => <>{figure.holds.map(i => <path key={i} d={d(PARTS[i].at)} transform={transform} />)}</>;
 /** The ink that the `swap` pictures are painted with. */
 export const SWAP = INKS.swap;
+/** An ink that is in the figure and also in one of the planes, and what there is of it there. */
+export const SHARED = figure.shared.ink;
+export const Shared = ({ color }: { color: string }) => <>{(figure.shared.at as number[][][]).map((at, i) => <path key={i} d={`M${at.map(p => p.join(' ')).join('L')}Z`} fill={color} />)}</>;
 
-/** Over the drawing, what would be lost against what is behind: in a lighter ink of the same palette. */
-export const airy = (palette: readonly string[]) => (ink: number) => palette[INKS.air[ink] ?? ink];
 /** On the paper of a drawing turned dark, whatever the palette. */
 export const onPaper = (palette: readonly string[]) => (ink: number) => INKS.onPaper[ink] ?? palette[ink];
 /** On dark paper: its darkest inks would not be seen, and the figure goes lighter. */
 export const Night = createContext(false);
 export const useInks = (palette: readonly string[]) => (useContext(Night) ? palette.map((c, i) => palette[INKS.night[i]] ?? c) : palette);
-/** The figure, `k` of 100 px wide. `fill`: what each part is painted with; by itself, its ink. */
-export function Figure({ x, y, k = .6, turn = 0, palette, fill, only, o, bend = 0, day }: { x: number; y: number; k?: number; turn?: number; palette: readonly string[]; fill?: (ink: number, part: number) => string; only?: (part: number) => boolean; o?: number; /** How much its sides are folded, 0 to 1. */ bend?: number; /** Over the drawing, in its own inks also at night. */ day?: boolean }) {
+const bent = (part: number, much: number) => {
+	const b = bends.find(one => one.parts.includes(part));
+	return b && `translate(${b.from}) scale(${b.to.map(v => (1 + (v - 1) * much).toFixed(3))}) translate(${b.from.map(v => -v)})`;
+};
+/** The figure, `k` of its size in figure.json. `fill`: what each part is painted with; by itself, its ink. */
+export function Figure({ x, y, k = .6, turn = 0, palette, fill, only, o, bend = 0, day }: { x: number; y: number; k?: number; turn?: number; palette: readonly string[]; fill?: (ink: number, part: number) => string; only?: (part: number) => boolean; o?: number; /** How far its loose parts have moved, 0 to 1. */ bend?: number; /** Over the drawing, in its own inks also at night. */ day?: boolean }) {
 	const night = useInks(palette), inks = day ? palette : night;
 	return (
 		<g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${turn.toFixed(2)}) scale(${k.toFixed(3)})`} opacity={o}>
-			<clipPath id="nu-figure"><path d={d(PARTS[BODY].at)} /></clipPath>
-			{PARTS.map((p, i) => (!only || only(i)) && <path key={i} d={d(p.at)} fill={fill?.(p.ink, i) ?? inks[p.ink]} clipPath={p.inside ? 'url(#nu-figure)' : undefined} transform={bend && bends.parts.includes(i) ? `translate(${bends.from}) scale(1 ${(1 - bend * .6).toFixed(3)}) translate(${bends.from.map(v => -v)})` : undefined} />)}
+			<clipPath id="nu-figure"><Holds /></clipPath>
+			{PARTS.map((p, i) => (!only || only(i)) && <path key={i} d={d(p.at)} fill={fill?.(p.ink, i) ?? inks[p.ink]} clipPath={p.inside ? 'url(#nu-figure)' : undefined} transform={bend ? bent(i, bend) : undefined} />)}
 		</g>
 	);
 }
@@ -95,5 +111,4 @@ export function Lights({ id, colors, light: { finish, angle = 60, intensity = .7
 }
 /** The inks of the figure, for Lights. */
 export const figureInks = (palette: readonly string[]) => Object.fromEntries([...new Set(PARTS.map(p => p.ink))].map(i => [i, palette[i]]));
-/** Its middle and half its size, in its own px. */
-export const FIGURE = { r: 58, height: figure.height };
+/** Half its size, in its own px. */

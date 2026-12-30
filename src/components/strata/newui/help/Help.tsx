@@ -11,7 +11,7 @@ import { InkDefs, useInk } from '../ink';
 import { LogoOwl } from '../LogoOwl';
 import { isPressing } from '../press';
 import { clamp, place as putAt, pull, spring } from '../springs';
-import { Scene } from './demos';
+import { Scene, type SceneId } from './demos';
 import { loadEffects } from './demosEffects';
 import { showInk } from './door';
 import { CINEMA, IN_DRAW, leaveHelp, openMap, openTour, setHelp, STEPS, useHelp, ZONES, type Help as Now, type StepId } from './helpStore';
@@ -287,7 +287,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	else if (!at && !state.isAnimationMode) foot = act(inCinema ? t('help.map.cinema') : t('help.map.tour'), begin);
 
 	const tie: React.CSSProperties = { animation: 'none', transition: 'opacity .2s', opacity: item && BARE.includes(item) ? 0 : 1 };
-	const scene = item ?? (id as PlaceId | null), tool = at && ['blob', 'brush', 'eraser', 'move', 'text'].includes(at) ? at : state.tool;
+	const scene: SceneId | null = step === 'mirror' ? 'options' : item ?? (id as PlaceId | null), tool = at && ['blob', 'brush', 'eraser', 'move', 'text'].includes(at) ? at : state.tool;
 	const spots = help.is === 'map' && !panel ? places.flatMap(place => { const p = placeOf(place); return p ? [{ place, ...p.dot }] : []; }) : [];
 	return (
 		<>
@@ -304,7 +304,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 			)}
 			{!isWatching && (
 				<div ref={card} className="nu-help-card" data-greets={help.is === 'offer' || help.is === 'end' || undefined} data-box role="dialog" aria-labelledby="nu-help-name" aria-describedby="nu-help-says" tabIndex={-1}>
-					{scene && <Framed w={W} h={H} radius={10} line><div key={scene} className="nu-help-in"><Scene of={scene} dark={dark} palette={state.palette} paletteId={state.activePaletteId} color={ink.color} tool={tool} words={{ draw: t('topbar.mode.draw'), cinema: t('topbar.mode.view'), text: t('help.scene.text') }} /></div></Framed>}
+					{scene && <Framed w={W} h={H} radius={10} line><div key={scene} className="nu-help-in"><Scene of={scene} dark={dark} palette={state.palette} paletteId={state.activePaletteId} color={ink.color} tool={tool} cinema={inCinema} words={{ draw: t('topbar.mode.draw'), cinema: t('topbar.mode.view'), text: t('help.scene.text'), take: t('topbar.export.takeTo') }} /></div></Framed>}
 					{(help.is === 'end' || help.is === 'offer') && <div className="nu-help-end"><LogoOwl tall={114} /></div>}
 					<div key={item ?? id ?? help.is} className="nu-help-in">
 						<header><h2 id="nu-help-name">{said('name')}</h2>{help.is !== 'end' && <button type="button" className="nu-key" aria-label={help.is === 'offer' ? t('help.offer.no') : t('help.close')} onClick={() => leaveHelp()}><Icon name="close" size={18} /></button>}</header>

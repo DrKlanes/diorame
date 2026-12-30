@@ -18,8 +18,3 @@ export function frame(w: number, h: number, radius: number): string {
 	if (!d) made.set(key, d = draw(w, h, radius));
 	return d;
 }
-
-/** The largest size of a picture of this shape that fits in the room there is, whole. */
-export function fit(shape: number, w: number, h: number): { w: number; h: number } {
-	return shape > w / h ? { w, h: Math.round(w / shape) } : { w: Math.round(h * shape), h };
-}

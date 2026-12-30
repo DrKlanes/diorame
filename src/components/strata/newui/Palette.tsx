@@ -51,6 +51,7 @@ function makePalette(svg: () => SVGSVGElement | null, dial: () => HTMLElement | 
 	};
 	const open = spring(0, 300, paint), fan = makeFan(paint);
 	const zone: Zone = addZone(
+		'.nu-palette, .nu-dial, .nu-every',
 		(x, y, isOpen) => isOver(x, y, isOpen) || (isOpen && dial()?.dataset.flat === undefined && isByDial(x, y)),
 		(isOpen, x, y) => {
 			svg()?.classList.toggle('nu-open', isOpen);
