@@ -33,6 +33,9 @@ const ACTION_BASE_LG: React.CSSProperties = {
 	borderRadius: RADIUS.pill,
 };
 
+/** What cannot be pressed. */
+const OFF = NEW_INTERFACE ? 0.34 : 0.45;
+
 type ActionProps = {
 	children: React.ReactNode;
 	onClick?: () => void;
@@ -56,7 +59,7 @@ export function PrimaryAction({ children, onClick, disabled }: ActionProps) {
 				...ACTION_BASE,
 				background: T.purple,
 				color: T.onPurple,
-				opacity: disabled ? 0.45 : hovered ? 0.87 : 1,
+				opacity: disabled ? OFF : hovered ? 0.87 : 1,
 			}}
 		>
 			{children}
@@ -81,7 +84,7 @@ export function SecondaryAction({ children, onClick, disabled, keeps }: ActionPr
 				background: hovered ? dk(dark, T.light, T.hoverDark) : 'transparent',
 				color: dk(dark, T.dark, T.textDark),
 				border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
-				opacity: disabled ? 0.45 : 1,
+				opacity: disabled ? OFF : 1,
 				...(NEW_INTERFACE && keeps ? OF_INK : null),
 			}}
 		>
@@ -106,7 +109,7 @@ export function DestructiveAction({ children, onClick, disabled }: ActionProps) 
 					? dk(dark, T.dangerHover, T.dangerHoverDark)
 					: dk(dark, T.danger, T.dangerDark),
 				color: T.onPurple,
-				opacity: disabled ? 0.45 : 1,
+				opacity: disabled ? OFF : 1,
 				...(NEW_INTERFACE ? OF_LINE : null),
 			}}
 		>
@@ -134,7 +137,7 @@ export function TertiaryAction({ children, onClick, disabled, cancel }: ActionPr
 					? dk(dark, T.dark, T.textDark)
 					: NEW_INTERFACE ? T.dark : dk(dark, T.muted, T.textDarkMuted),
 				border: NEW_INTERFACE ? `1px solid ${T.border}` : 'none',
-				opacity: disabled ? 0.45 : 1,
+				opacity: disabled ? OFF : 1,
 			}}
 		>
 			{children}
@@ -155,7 +158,7 @@ export function PrimaryActionLg({ children, onClick, disabled }: ActionProps) {
 				...ACTION_BASE_LG,
 				background: T.purple,
 				color: T.onPurple,
-				opacity: disabled ? 0.45 : hovered ? 0.87 : 1,
+				opacity: disabled ? OFF : hovered ? 0.87 : 1,
 			}}
 		>
 			{children}
@@ -178,7 +181,7 @@ export function SecondaryActionLg({ children, onClick, disabled }: ActionProps) 
 				background: hovered ? dk(dark, T.light, T.hoverDark) : 'transparent',
 				color: dk(dark, T.dark, T.textDark),
 				border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
-				opacity: disabled ? 0.45 : 1,
+				opacity: disabled ? OFF : 1,
 			}}
 		>
 			{children}

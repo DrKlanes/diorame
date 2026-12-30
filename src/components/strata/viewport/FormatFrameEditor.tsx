@@ -128,7 +128,6 @@ export function FormatFrameEditor({ dark, anchorRef, onDone, skin }: Props) {
 
 	return createPortal(
 		<>
-			{skin && isGate && <div className="nu-frame-line" style={{ left: x0, top: y0, width: sw, height: sh, zIndex: Z_INDEX.formatHandles }} />}
 			{FRAME_HANDLES.map(h => {
 				const { fx, fy } = handleAnchor(h);
 				const move = h === 'move';

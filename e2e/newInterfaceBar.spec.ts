@@ -154,6 +154,13 @@ test('the format, its handles, the guide and the centre, from the bottom left', 
 	await expect(key(page, 'guide')).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('a word has its own room at the sides: 12 in the modes, 14 in the formats', async ({ page }) => {
+	const sides = (name: string) => key(page, name).evaluate(el => { const { paddingLeft, paddingRight } = getComputedStyle(el); return [paddingLeft, paddingRight]; });
+	for (const mode of ['drawing', 'cinematic']) expect(await sides(mode), mode).toEqual(['12px', '12px']);
+	await key(page, 'format').click();
+	for (const format of ['free', 'A', '16:9', '4:3', '4:5', '1:1']) expect(await sides(format), format).toEqual(['14px', '14px']);
+});
+
 for (const [width, height] of [[768, 1024], [820, 1180], [1180, 820], [1366, 900]]) {
 	test(`at ${width} × ${height} the pieces do not touch one another, and step aside for a stroke`, async ({ app, page }) => {
 		await page.setViewportSize({ width, height });

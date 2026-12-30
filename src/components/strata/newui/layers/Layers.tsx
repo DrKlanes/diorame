@@ -99,9 +99,9 @@ export function Layers({ dark }: { dark: boolean }) {
 	const frameOf = (layer: number) => { const n = frames?.indexOf(layer) ?? -1; return n >= 0 ? t('layers.row.frame', { n: n + 1 }) : t(!small.inked[layer] ? 'layers.row.empty' : hiddenLayers.includes(layer) ? 'layers.row.hidden' : 'layers.row.background'); };
 	const canAdd = totalLayers < MAX_LAYERS;
 	const buttons: Record<string, { tip: Tip; act?: () => void }> = {
-		wide: isDepthless
-			? { tip: { text: t('layers.panel.expand') }, act: () => tipBeside('left', slabRef.current!.getBoundingClientRect(), { text: t(isFlatView(state) ? 'topbar.anim.flatView' : 'espacio.off.flatAnim') }, DIAL.noticeMs) }
-			: { tip: { text: t(wide ? 'layers.panel.collapse' : 'layers.panel.expand') }, act: () => { tab.close(); setEspacioOpen(!wide); } },
+		wide: { tip: { text: t('espacio.open') }, act: isDepthless
+			? () => tipBeside('left', slabRef.current!.getBoundingClientRect(), { text: t(isFlatView(state) ? 'topbar.anim.flatView' : 'espacio.off.flatAnim') }, DIAL.noticeMs)
+			: () => { tab.close(); setEspacioOpen(!wide); } },
 		add: { tip: { text: t('layers.action.add') }, act: canAdd ? () => { dispatch({ type: 'ADD_LAYER' }); analytics.layerAdded(totalLayers + 1); } : undefined },
 		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : () => { if (k.leaves) tab.close(); if (k.id === 'up' || k.id === 'down') layers.hold(); k.act(); } }])),
 	};

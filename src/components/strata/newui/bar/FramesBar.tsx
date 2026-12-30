@@ -31,7 +31,7 @@ export function FramesBar({ dark }: { dark: boolean }) {
 		play: { icon: isPlaying ? 'pause' : 'play', tip: { text: t(isPlaying ? 'topbar.anim.pause' : 'topbar.anim.play'), shortcut: 'P' }, act: frames.length < 2 ? undefined : () => dispatch({ type: 'SET_ANIMATION_PLAYING', payload: !isPlaying }) },
 		next: { icon: 'frameNext', tip: { text: t('topbar.anim.frameForward'), shortcut: '.' }, act: isPlaying ? undefined : () => dispatch({ type: 'STEP_ANIMATION_FRAME', payload: 1 }) },
 		blank: { icon: 'newFrame', tip: { text: t('topbar.anim.blankFrame'), shortcut: 'N' }, act: canAdd ? () => dispatch({ type: 'ADD_LAYER' }) : undefined },
-		copy: { icon: 'copy', tip: { text: t('topbar.anim.newFrame'), shortcut: 'Shift+N' }, act: canAdd && here !== -1 ? () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) : undefined },
+		copy: { icon: 'duplicate', tip: { text: t('topbar.anim.newFrame'), shortcut: 'Shift+N' }, act: canAdd && here !== -1 ? () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) : undefined },
 		order: { icon: isPingpong ? 'pingpong' : 'loop', tip: { text: t(isPingpong ? 'topbar.anim.playbackPingpong' : 'topbar.anim.playbackLoop') }, act: () => dispatch({ type: 'TOGGLE_ANIMATION_PLAYBACK_MODE' }) },
 		onion: { icon: 'onion', on: state.isOnionSkinEnabled, tip: { text: t('topbar.anim.onionSkin'), shortcut: 'O' }, act: () => dispatch({ type: 'TOGGLE_ONION_SKIN' }) },
 		// The flat view is always flat: there is nothing to switch there.

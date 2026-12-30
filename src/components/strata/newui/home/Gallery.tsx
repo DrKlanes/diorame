@@ -80,11 +80,11 @@ function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
 	const sheets = g.items.length && !g.shown.length ? <Empty title={t('gallery.noMatch', { q: g.query.trim() })} /> : <Sheets g={g} />;
 	if (g.tab === 'recent') {
 		if (!g.recents) return null;
-		if (!g.recents.length) return <Empty title={t('gallery.none')} />;
+		if (!g.recents.length) return <Empty owl title={t('gallery.none')} />;
 		return <>{g.items.some(opensFromFiles) && <p className="nu-gallery-note">{t('gallery.recent.filesHint')}</p>}{sheets}</>;
 	}
 	if (g.tab === 'opened') {
-		if (!g.items.length) return <Empty title={t('gallery.none')} act={{ name: t('gallery.opened.pick'), go: g.pickOpened }} />;
+		if (!g.items.length) return <Empty owl title={t('gallery.none')} act={{ name: t('gallery.opened.pick'), go: g.pickOpened }} />;
 		return <><p className="nu-gallery-note"><button type="button" className="nu-link" onClick={g.pickOpened}>{t('gallery.opened.pick')}</button></p>{sheets}</>;
 	}
 	if (folder.status === 'idle') return <Empty title={t('gallery.folder.emptyTitle')} hint={t('gallery.folder.emptyHint')} act={{ name: t('gallery.folder.choose'), go: g.choose }} />;
@@ -105,9 +105,11 @@ function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
 
 type Way = { name: string; go: () => void };
 
-function Empty({ title, hint, act, other }: { title: string; hint?: string; act?: Way; other?: Way }): ReactNode {
+/** `owl`: there is nothing here yet, and nothing to decide either. */
+function Empty({ owl, title, hint, act, other }: { owl?: boolean; title: string; hint?: string; act?: Way; other?: Way }): ReactNode {
 	return (
 		<div className="nu-empty">
+			{owl && <Icon name="owl" />}
 			<b>{title}</b>
 			{hint && <p>{hint}</p>}
 			{act && <div><button type="button" className="nu-act nu-first" onClick={act.go}>{act.name}</button>{other && <button type="button" className="nu-act" onClick={other.go}>{other.name}</button>}</div>}

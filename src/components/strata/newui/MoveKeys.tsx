@@ -8,7 +8,7 @@ import type { GizmoButtonsProps } from '../viewport/GizmoButtons';
 import { usePiece, type Key } from './bar/usePiece';
 import { Icon, type GlyphName } from './glyphs';
 
-const KEYS: [string, GlyphName][] = [['flipH', 'flipH'], ['flipV', 'flipV'], ['middle', 'op_free']];
+const KEYS: [string, GlyphName][] = [['flipH', 'flipH'], ['flipV', 'flipV'], ['middle', 'toCentre']];
 
 export const MoveKeys = memo(function MoveKeys({ overlayRef, stateRef, transformRef, dispatch, allLayers }: GizmoButtonsProps) {
 	const { t } = useTranslation();

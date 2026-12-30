@@ -12,7 +12,7 @@ const mark = (page: Page, n: number) => page.getByRole('slider', { name: `Capa $
 const sheet = (page: Page, n: number) => page.locator(`.nu-sheet[data-sheet="${n - 1}"]`);
 const at = async (page: Page, n: number) => Number(await mark(page, n).getAttribute('aria-valuenow'));
 const view = (page: Page) => page.locator('.nu-layers');
-const spaceKey = (page: Page) => page.locator('.nu-look [data-key=espacio]');
+const spaceKey = (page: Page) => page.locator('.nu-layers [data-key=wide]');
 const settled = (page: Page) => page.waitForTimeout(700);
 const undo = (page: Page) => page.keyboard.press('Control+z');
 /** Pulls a layer along the rail, so many px up. */
@@ -39,8 +39,12 @@ test('order, depth and eye from CINEMA, with undo, save and reopen; no layer is 
 	await threeLayers(app);
 	const before = await saved(app, 'capas en cine');
 	await app.button('Cine').click();
+	// One button for it, called the same with the view open.
+	await expect(app.button('Espacio')).toHaveCount(1);
+	await expect(app.button('Espacio')).toHaveAttribute('aria-expanded', 'false');
 	await spaceKey(page).click();
 	await expect(view(page)).toHaveAttribute('data-wide', 'true');
+	await expect(app.button('Espacio')).toHaveAttribute('aria-expanded', 'true');
 	await expect(page.getByRole('button', { name: 'Cerrar Espacio' })).toHaveCount(0);
 	for (const name of ['Añadir capa', 'Importar imagen', 'Eliminar capa', 'Duplicar capa']) await expect(app.button(name)).toHaveCount(0);
 	await settled(page);

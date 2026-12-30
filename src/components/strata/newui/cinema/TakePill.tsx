@@ -25,7 +25,7 @@ export function TakePill() {
 			<Icon name="take" />
 			<span>{clock(elapsedMs)} / {clock(TAKE_MAX_SECONDS * 1000)}</span>
 			<button type="button" title={t('take.stop.tooltip')} onMouseDown={e => e.preventDefault()} onClick={() => orbitTake.stop()}><Icon name="done" />{t('take.stop')}</button>
-			<button type="button" title={t('take.discard')} aria-label={t('take.discard')} onMouseDown={e => e.preventDefault()} onClick={() => orbitTake.discard()}><Icon name="close" size={18} /></button>
+			<button type="button" title={t('take.discard')} aria-label={t('take.discard')} onMouseDown={e => e.preventDefault()} onClick={() => orbitTake.discard()}><Icon name="trash" /></button>
 		</div>
 	);
 }

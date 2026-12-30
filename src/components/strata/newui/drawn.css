@@ -30,8 +30,8 @@
 [data-nu] [data-wait-box] button { position: relative; height: 34px !important; border: 0 !important; border-radius: 17px !important; background: none !important; box-shadow: inset 0 0 0 1px var(--nu-soft); color: var(--nu-ink) !important; font: 600 13px 'Parkinsans Variable', sans-serif !important; }
 [data-nu] [data-wait-box] button::before { content: ''; position: absolute; inset: -5px 0; }
 
-/* The frame of CINEMA has no line of its own: the canvas ends there. Half of it on each side, as the canvas draws it in DRAW. */
-.nu-frame-line { position: fixed; pointer-events: none; box-shadow: 0 0 0 .75px var(--nu-ink), inset 0 0 0 .75px var(--nu-ink), 0 0 0 1.8px var(--nu-veil), inset 0 0 0 1.8px var(--nu-veil); }
+/* The frame of CINEMA has no line of its own: the canvas ends there (StrataCanvas.tsx puts it on that edge). Half of it on each side, as the canvas draws it in DRAW. */
+.nu-frame-line { position: absolute; z-index: 0; pointer-events: none; box-shadow: 0 0 0 .75px var(--nu-ink), inset 0 0 0 .75px var(--nu-ink), 0 0 0 1.8px var(--nu-veil), inset 0 0 0 1.8px var(--nu-veil); }
 
 /* The button of a colour just dropped (recolor/EveryLayer.tsx): seen of 34, taken from 44. And what it would change. */
 .nu-piece.nu-every { z-index: 61; width: 44px; height: 44px; margin: -22px; animation: nu-born .2s var(--nu-quick); }

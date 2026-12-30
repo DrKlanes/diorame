@@ -822,7 +822,7 @@ export const es: Dictionary = {
 	// ═══════════════════════════════════════════════
 
 	'modal.welcome.logoAlt': 'Logo de Diorame',
-	'modal.welcome.tagline': 'Dibuja en 2D. Y mira cómo cobra vida en 3D.',
+	'modal.welcome.tagline': 'Dibuja. Métete dentro.',
 	'home.example': 'Escena de ejemplo',
 	'home.look': 'Mirar un diorama',
 	'home.tour': 'Tour de 2 min',
@@ -1038,7 +1038,7 @@ export const es: Dictionary = {
 	'viewer.table.unsupported': 'Este navegador no puede ponerlo en la mesa. Hace falta un iPhone o un iPad, o un móvil Android compatible con ARCore, con Chrome.',
 
 	'modal.onboarding.header': 'Bienvenido a Diorame',
-	'modal.onboarding.tagline': 'Dibuja en 2D. Y mira cómo cobra vida en 3D.',
+	'modal.onboarding.tagline': 'Dibuja. Métete dentro.',
 	'modal.onboarding.section.draw': 'DIBUJAR',
 	'modal.onboarding.section.view': 'CINE',
 
@@ -1366,7 +1366,7 @@ export const es: Dictionary = {
 	'gallery.opened.pick': 'Elegir varios .dior',
 	'gallery.recent.filesHint': 'En iPad se abren desde Archivos',
 	'gallery.card.openFromFiles': 'Abrir «{name}» desde Archivos',
-	'gallery.none': 'Aún no hay dibujos',
+	'gallery.none': 'Aquí no hay ni un alma. Y sé de lo que hablo.',
 	'gallery.recent.emptyTitle': 'Aún no has abierto ni guardado ningún dibujo',
 	'gallery.recent.emptyHint': 'Los que abras o guardes aparecerán aquí.',
 	'gallery.noMatch': 'Nada coincide con «{q}»',

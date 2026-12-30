@@ -187,12 +187,12 @@ export const take: Demo = {
 		);
 	},
 };
-/** The six of the column, one after another. */
+/** The five of the column, one after another. */
 export const look: Demo = {
-	for: 6, still: 1.6,
+	for: 5, still: 1.6,
 	show: ({ t }: Look) => {
-		const names: GlyphName[] = ['recentre', 'format', 'darkPaper', 'EFFECTS', 'layers', 'SPACING'], i = Math.min(5, Math.floor(t)), y = (q: number) => 14 + q * 23.6;
-		return <><World x={Math.sin(turnOf(t, 6)) * 56} z={.2} /><Slab x={9} y={-8} w={38} h={162} />{names.map((name, q) => <g key={name}><circle cx={28} cy={y(q)} r={11.5} className="nu-solid" opacity={q === i ? 1 : 0} /><g className={q === i ? 'nu-on-ink' : undefined}><Pic name={name} at={[28, y(q)]} size={18} /></g></g>)}</>;
+		const names: GlyphName[] = ['recentre', 'format', 'darkPaper', 'EFFECTS', 'SPACING'], i = Math.min(4, Math.floor(t)), y = (q: number) => 25.8 + q * 23.6;
+		return <><World x={Math.sin(turnOf(t, 5)) * 56} z={.2} /><Slab x={9} y={3.8} w={38} h={138.4} />{names.map((name, q) => <g key={name}><circle cx={28} cy={y(q)} r={11.5} className="nu-solid" opacity={q === i ? 1 : 0} /><g className={q === i ? 'nu-on-ink' : undefined}><Pic name={name} at={[28, y(q)]} size={18} /></g></g>)}</>;
 	},
 };
 

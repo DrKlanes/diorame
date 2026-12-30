@@ -26,7 +26,7 @@ async function openRound(page: Page, first = 'Blob') {
 }
 /** Where there is no card. */
 const TRIED = [[900, 300], [1080, 320]] as [[number, number], [number, number]];
-const ROUND = ['Blob', 'Sus opciones', 'Cambiar una tinta', 'La luz', 'Capas', 'Profundidad', 'Y ahora, Cine', 'Cámaras', 'El visor'];
+const ROUND = ['Blob', 'Sus opciones', 'Cambiar una tinta', 'La luz', 'Capas', 'Espacio', 'Y ahora, Cine', 'Cámaras', 'El visor'];
 /** What there is to keep, as it can be seen from outside: the file, how much can be undone and redone, and the mark of saved. */
 async function kept(page: Page) {
 	return { saved: await file(page, 'save').getAttribute('data-saved'), undo: await file(page, 'undo').isEnabled(), redo: await file(page, 'redo').isEnabled() };

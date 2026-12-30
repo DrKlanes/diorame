@@ -18,9 +18,9 @@
 .nu-level-mark { fill: currentColor; }
 .nu-level-arrows { fill: none; stroke: var(--nu-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.nu-look.nu-cinema-look > .nu-paper { min-height: 232px; }
+.nu-look.nu-cinema-look > .nu-paper { min-height: 194px; }
 /* On an upright tablet the row of the effects takes the whole width: the column goes over it, and over what its columns grow. */
-.nu-look.nu-cinema-look { height: 232px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+.nu-look.nu-cinema-look { height: 194px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 @media (max-width: 900px) { .nu-look.nu-cinema-look { bottom: calc(env(safe-area-inset-bottom, 0px) + 236px); } }
 .nu-key[aria-disabled=true] > .nu-icon, .nu-key[data-off] > .nu-icon { opacity: .34; }
 .nu-key[data-key=spacing] { touch-action: none; cursor: pointer; }

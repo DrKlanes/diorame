@@ -32,7 +32,7 @@ export function useLayerKeys(): LayerKey[] {
 		{ id: 'up', name: t('layers.action.moveUp'), icon: 'up', off: at >= totalLayers - 1, act: () => swap(at + 1) },
 		{ id: 'down', name: t('layers.action.moveDown'), icon: 'down', off: at <= 0, act: () => swap(at - 1) },
 		{ id: 'pin', name: isAnimation ? t(pinned ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : t(pinned ? 'layers.action.unpin' : 'layers.action.pin'), icon: 'pin', on: pinned, off: isAnimation && state.isAnimationPlaying, act: () => dispatch({ type: 'TOGGLE_3D_LOCK', payload: at }) },
-		{ id: 'duplicate', name: t('layers.action.duplicate'), icon: 'copy', off: empty || totalLayers >= MAX_LAYERS, act: () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) },
+		{ id: 'duplicate', name: t('layers.action.duplicate'), icon: 'duplicate', off: empty || totalLayers >= MAX_LAYERS, act: () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) },
 		{ id: 'merge', name: t('layers.action.mergeDown'), shortcut: 'Shift+M', icon: 'merge', off: !canMerge, act: mergeDown },
 		{ id: 'delete', name: t('layers.action.delete'), icon: 'trash', leaves: true, off: totalLayers <= 1, act: () => dispatch({ type: 'DELETE_CURRENT_LAYER' }) },
 	];

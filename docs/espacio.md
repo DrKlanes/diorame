@@ -320,7 +320,7 @@ Petición de Moisés, tras descubrir que en Cine la animación apagaba Espacio y
 
 ## Con la interfaz nueva (v3.70.0, 29 dic 2026)
 
-«Espacio» no es una ventana aparte: es la vista ampliada de la tira de capas (`newui/layers/`), la misma pieza en Dibujar y en Cine. La abren el botón de la columna de vista de Cine y el de la tira; un solo «abierto» para los dos modos (`hooks/useEspacioOpen.ts`). La ventana de arriba (`espacio/`) queda para la interfaz de siempre.
+«Espacio» no es una ventana aparte: es la vista ampliada de la tira de capas (`newui/layers/`), la misma pieza en Dibujar y en Cine. La abre el botón de la tira, «Espacio», en los dos modos (v3.85.0; antes había otro en la columna de vista de Cine); un solo «abierto» para los dos modos (`hooks/useEspacioOpen.ts`). La ventana de arriba (`espacio/`) queda para la interfaz de siempre.
 
 - **Orden:** al tirar de una capa se para en la vecina y, si se sigue, la adelanta. Una acción de profundidad y otra de orden, un solo paso de deshacer. En Cine la escena enseña la profundidad en vivo; el orden nuevo, al soltar.
 - **Deshacer en Cine** cruza lo que solo coloca u ordena capas: la forma es la misma salvo su capa (`sameButLayer`, `state/history.ts`). Cualquier paso que cambie el dibujo sigue siendo de Dibujar.
