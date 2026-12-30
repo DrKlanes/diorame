@@ -36,10 +36,21 @@ let isAway = false, drewAt = -Infinity, restX = 0, restY = 0;
 let ends: Spot[] = [], air: Spot | null = null, isPenFelt = false, drewWith = 'mouse';
 const spot = (e: PointerEvent): Spot => ({ x: e.clientX, y: e.clientY, at: performance.now() });
 
-export function addZone(inside: Zone['inside'], changed: Zone['changed']): Zone {
+/** The ones with panels have a name, for the help to open them (help/inside.ts). */
+export type ZoneName = 'palette' | 'tools' | 'corner' | 'effects';
+const named = new Map<ZoneName, Zone>();
+export function addZone(inside: Zone['inside'], changed: Zone['changed'], name?: ZoneName): Zone {
 	const zone: Zone = { open: false, inside, changed, closing: 0, opening: 0, stays: false, kept: false };
 	zones.add(zone);
+	if (name) named.set(name, zone);
 	return zone;
+}
+/** Open, and nothing closes it until it is let go. */
+export function holdZone(name: ZoneName, on: boolean) {
+	const zone = named.get(name);
+	if (!zone) return;
+	zone.kept = on;
+	if (on) openZone(zone); else closeZone(zone);
 }
 export function removeZone(zone: Zone) { still(zone); zones.delete(zone); }
 function still(zone: Zone) { clearTimeout(zone.closing); clearTimeout(zone.opening); zone.closing = zone.opening = 0; }

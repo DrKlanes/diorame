@@ -152,6 +152,7 @@ export const es: Dictionary = {
 	'topbar.export.superRiso':     'Super Riso ↗',
 	'topbar.export.superRisoDesc': 'Imprimir en riso, fotocopia o stencil · exportar en alta',
 
+	'topbar.info.help': 'Ayuda',
 	'topbar.info.about': 'Acerca de Diorame',
 
 	// ═══════════════════════════════════════════════

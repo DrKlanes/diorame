@@ -25,10 +25,10 @@ import { ContactHud } from './ContactHud';
 import { DRAWN } from './drawn';
 import { growGrain } from './grain';
 import { TourFrame } from './home/Framed';
-import { FirstSteps } from './home/FirstSteps';
 import { Gallery } from './home/Gallery';
 import { Home } from './home/Home';
 import { TourEnd } from './home/TourEnd';
+import { HelpHost, offerHelp, useShownInk } from './help/door';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
@@ -48,7 +48,7 @@ const PERF = new URLSearchParams(window.location.search).get('perf') === '1';
 
 function DrawPieces({ dark }: { dark: boolean }) {
 	const { state } = useStrata();
-	const ink = useInk();
+	const ink = useShownInk(useInk());
 	const paletteZone = useRef<Zone | null>(null), refreshTools = useRef<() => void>(() => {});
 	const locked = state.isAnimationMode && state.isAnimationPlaying;
 	// While a text is being written nothing steps aside: its field would lose the keyboard.
@@ -87,6 +87,7 @@ function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 			<FileBar dark={dark} />
 			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			<div ref={setTipElement} className="nu-tip" aria-hidden="true"><i /><span /><b /></div>
+			<HelpHost dark={dark} />
 			{PERF && <ContactHud />}
 		</div>
 	);
@@ -99,5 +100,5 @@ export async function ready() {
 	hangNotices();
 	growGrain();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, firstSteps: FirstSteps, owl: LogoOwl, take: TakePill };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, take: TakePill };
 }

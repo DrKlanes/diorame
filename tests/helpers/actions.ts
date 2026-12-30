@@ -70,6 +70,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'SET_COLOR_INDEX', action: { type: 'SET_COLOR_INDEX', payload: 5 } },
 	// Project
 	{ label: 'LOAD_PROJECT', action: { type: 'LOAD_PROJECT', payload: diorOf(base('uniform', 12)) as never } },
+	{ label: 'HELP_RESTORE', action: { type: 'HELP_RESTORE', payload: { before: base('uniform', 12) } } },
 	{ label: 'MARK_CLEAN', action: { type: 'MARK_CLEAN' } },
 	{ label: 'PROJECT_SAVED', action: { type: 'PROJECT_SAVED', payload: { projectId: 'p-saved', version: 3, createdAt: '2026-11-15T10:00:00.000Z', updatedAt: '2026-11-15T11:00:00.000Z', derivedFrom: null } } },
 	{ label: 'DUPLICATE_PROJECT', action: { type: 'DUPLICATE_PROJECT', payload: { projectName: 'Copia' } } },

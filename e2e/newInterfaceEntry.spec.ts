@@ -1,4 +1,4 @@
-// The way in with the new interface: the first steps, and the owl, that is only where there is nothing to decide nor to lose.
+// The way in with the new interface: the owl, that is only where there is nothing to decide nor to lose.
 import { test, expect } from './app';
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva')));
@@ -27,20 +27,6 @@ test('the owl is in «Más» and at the end of the tour, not in an empty gallery
 	await expect(owl).toHaveCount(1);
 	await app.button('Reproducir vídeo').click();
 	await expect(owl).toHaveCount(0);
-});
-
-test('the first steps leave the sheet to draw on, and are said once', async ({ app, page }) => {
-	await page.addInitScript(() => { if (!sessionStorage.getItem('again')) localStorage.removeItem('diorame-onboarding-seen'); sessionStorage.setItem('again', '1'); });
-	await app.open();
-	await app.button('Empezar a dibujar').click();
-	const steps = page.locator('.nu-steps');
-	await expect(steps.getByRole('heading', { level: 2 })).toHaveText('Bienvenido a Diorame');
-	await expect(steps.getByRole('listitem')).toHaveCount(7);
-	await expect(page.locator('.nu-owl')).toHaveCount(0);
-	await steps.getByRole('button', { name: 'Empezar a dibujar' }).click();
-	await expect(steps).toHaveCount(0);
-	await app.stroke([500, 350], [800, 380]);
-	expect((await app.save('primero')).shapes).toHaveLength(1);
 });
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) test.describe(reducedMotion, () => {

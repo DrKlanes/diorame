@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStrata } from '../components/strata/StrataContext';
 import { writeCopy } from '../utils/autosave';
 import { buildAutosaveData } from '../utils/diorPayload';
+import { drawingToKeep } from '../utils/heldDrawing';
 import { getPendingWork } from '../utils/pendingWork';
 import { setSaveBeforeReload } from '../utils/reloadFresh';
 
@@ -11,7 +12,7 @@ export function useSaveBeforeReload(): void {
 	const { getState } = useStrata();
 	useEffect(() => {
 		setSaveBeforeReload(async () => {
-			const state = getState();
+			const state = drawingToKeep(getState());
 			// As in useAutoSave: with last session's drawing still waiting for an answer, it is not written over.
 			if (!state.isDirty || (getPendingWork() && state.isWelcomeModalOpen)) return;
 			await writeCopy(buildAutosaveData(state));

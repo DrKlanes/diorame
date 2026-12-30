@@ -78,7 +78,9 @@ export function makeLayers(root: () => HTMLElement | null) {
 		// Up to the buttons of the strip, that stay where they are.
 		crown.style.width = `${(A + c.width - KEYS_MIDDLE - (now.inCinema ? KEY / 2 : KEY) - 10).toFixed(1)}px`;
 		crown.style.transform = `translate(${left.toFixed(1)}px,${KEYS_TOP}px)`;
-		all('.nu-mark').forEach((mark, l) => { mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(CROWN + G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
+		// Where the left end of its sheet is, from the mark: the help points at it (help/inside.ts).
+		const tip = `${(G.xc - (G.a * G.w + G.c * G.h) / 2 - G.rail + 4).toFixed(1)},${(-(G.b * G.w + G.d * G.h)).toFixed(1)}`;
+		all('.nu-mark').forEach((mark, l) => { mark.dataset.tip = tip; mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(CROWN + G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
 		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
 	}
 

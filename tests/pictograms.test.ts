@@ -8,10 +8,14 @@ import { OUT, cocer } from '../tools/pictogramas/cocer.mjs';
 const NEWUI = 'src/components/strata/newui';
 /** What is drawn in a component and is not a pictogram: marks, levels and shapes that change with a value. */
 const NOT_PICTOGRAMS: Record<string, number> = {
-	'Tools.tsx': 2,               // the illustrated tools
 	'cinema/EffectRow.tsx': 2,    // the mark on top of a column
 	'cinema/Level.tsx': 1,        // the arrows of what is dragged
+	'help/demosBars.tsx': 1,      // the help's little scenes: the corners of a frame
+	'help/demosCinema.tsx': 1,    // the same corners, around the camera
+	'help/demosInk.tsx': 1,       // the drop of ink that is carried
+	'help/demosTools.tsx': 1,     // the axis that a text is lined up with
 	'ink.tsx': 2,                 // the paper under a transparent ink
+	'inkShape.ts': 2,             // the ink of the illustrated tools
 	'recolor/Carried.tsx': 2,     // the drop of ink that is carried, and its shine
 };
 

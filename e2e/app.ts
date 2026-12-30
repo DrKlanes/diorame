@@ -133,6 +133,7 @@ export async function prepare(page: Page) {
 		localStorage.setItem('diorame-language', 'es');
 		localStorage.setItem('diorame-onboarding-seen', 'true');
 		localStorage.setItem('diorame-tour-seen', 'true');
+		localStorage.setItem('diorame-help-offered', 'true');
 		// Saving by download, as Safari and Firefox do; e2e/save.spec.ts brings the file picker back.
 		for (const picker of ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker']) {
 			Reflect.deleteProperty(Window.prototype, picker);

@@ -1,5 +1,6 @@
 import { askAboutPendingWork, discardPendingWork, getPendingQuestion } from '../utils/pendingWork';
 import { useEffect } from 'react';
+import { isDrawingHeld } from '../utils/heldDrawing';
 import { isViewerOpen } from '../utils/viewerOpen';
 import { useStrata } from '../components/strata/StrataContext';
 import { shouldIgnoreGlobalKey, historyShortcut } from '../utils/keyboardShortcuts';
@@ -82,7 +83,7 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 				return;
 			}
 			if (!cmd && shift && e.key === '?') {
-				if (!getPendingQuestion()) askAboutPendingWork(() => { discardPendingWork(); dispatch({ type: 'TOGGLE_WELCOME_MODAL' }); });
+				if (!isDrawingHeld() && !getPendingQuestion()) askAboutPendingWork(() => { discardPendingWork(); dispatch({ type: 'TOGGLE_WELCOME_MODAL' }); });
 				return;
 			}
 

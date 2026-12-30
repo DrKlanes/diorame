@@ -38,7 +38,7 @@ function makeCorner(root: () => HTMLElement | null) {
 	const zone = addZone(isOver, isOpen => {
 		root()?.querySelector('svg')?.classList.toggle('nu-open', isOpen);
 		pull(open, isOpen ? 1 : 0, isOpen ? 330 : 190);
-	});
+	}, 'corner');
 	return { open, zone, paint };
 }
 

@@ -13,10 +13,16 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { en } from '../src/i18n/dictionaries/en';
 import { es } from '../src/i18n/dictionaries/es';
+import { en as helpEn } from '../src/i18n/dictionaries/help.en';
+import { es as helpEs } from '../src/i18n/dictionaries/help.es';
 import { scanSource, sourceFiles, readSource, dictionaryKeys, type Rule } from './helpers/i18nScan';
 
 const SRC = join(__dirname, '..', 'src');
-const NAMESPACES: ReadonlySet<string> = new Set(Object.keys(en).map(k => k.split('.')[0]));
+/** The app's, and the one that comes with the help and with nothing else (newui/help/): the same rules for both, and no key in the two of them. */
+const DICTIONARIES = [['en', en], ['es', es], ['help.en', helpEn], ['help.es', helpEs]] as const;
+const PAIRS = [['en.ts and es.ts', en, es], ['help.en.ts and help.es.ts', helpEn, helpEs]] as const;
+const EN: Record<string, string> = { ...en, ...helpEn }, ES: Record<string, string> = { ...es, ...helpEs };
+const NAMESPACES: ReadonlySet<string> = new Set(Object.keys(EN).map(k => k.split('.')[0]));
 
 // ── Same value in both languages ─────────────────────────────────────────────
 const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
@@ -42,6 +48,10 @@ const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 		'fx.atmosphere.wiggle.tooltip', 'fx.superRiso.style.lofi', 'fx.superRiso.stencil.spray', 'fx.subcontrol.dither',
 		'fx.depth.retro', 'fx.depth.hiColor', 'fx.depth.pocket',
 		'palette.segment.alt', 'palette.segment.fade', 'palette.spread.radial',
+	] },
+	{ reason: 'names of the help: the ones of the tools, techniques, formats and terms above', keys: [
+		'help.of', 'help.step.blob.name', 'help.place.blob.name', 'help.place.riso.name', 'help.inner.fade.name', 'help.inner.svg.name', 'help.inner.timelapse.name',
+		'help.inner.diorama.name', 'help.inner.cam_zoom.name', 'help.inner.fx_grunge.name', 'help.inner.fx_riso.name', 'help.inner.fx_superRiso.name', 'help.inner.stencil.name',
 	] },
 	{ reason: 'same word in both languages', keys: [
 		'fx.superRiso.paper.natural', 'fx.superRiso.stencil.no', 'fx.superRiso.xerox.marker.magenta', 'fx.depth.original',
@@ -72,6 +82,7 @@ const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: str
 	{ file: 'components/AppErrorBoundary.tsx', texts: ["'Parkinsans Variable',"], reason: 'CSS font stack' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/newui/text/TextBar.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
+	{ file: 'components/strata/newui/help/demosTools.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ["'Courier Prime', monospace", "'Cinzel', serif", "'Inter', sans-serif", "'Bangers', cursive", "'Inknut Antiqua', serif"], reason: 'CSS font stacks' },
 	{ file: 'components/strata/canvas/diorRender.ts', texts: ['Courier Prime', 'Inknut Antiqua'], reason: 'font family names to load' },
 	{ file: 'design-system/tokens.ts', texts: ["'Manrope', sans-serif", "'Sora', sans-serif", "'Parkinsans Variable', sans-serif"], reason: 'CSS font stacks' },
@@ -100,12 +111,16 @@ const files = sourceFiles(SRC).filter(f => !SKIPPED_FILES.some(s => s.path.test(
 const scans = files.map(file => ({ file, ...scanSource(readSource(SRC, file), NAMESPACES) }));
 
 describe('i18n parity · dictionaries', () => {
-	it('every key exists in both languages', () => {
-		expect(Object.keys(en).filter(k => !(k in es)), 'in en.ts, missing from es.ts').toEqual([]);
-		expect(Object.keys(es).filter(k => !(k in en)), 'in es.ts, missing from en.ts').toEqual([]);
+	it.each(PAIRS)('%s: every key exists in both languages', (_, inEnglish, inSpanish) => {
+		expect(Object.keys(inEnglish).filter(k => !(k in inSpanish)), 'missing in Spanish').toEqual([]);
+		expect(Object.keys(inSpanish).filter(k => !(k in inEnglish)), 'missing in English').toEqual([]);
 	});
 
-	it.each([['en', en], ['es', es]] as const)('%s: no empty value and no key written twice', (lang, dict) => {
+	it('the help has no key of the app: its own would hide it', () => {
+		expect(Object.keys(helpEn).filter(k => k in en)).toEqual([]);
+	});
+
+	it.each(DICTIONARIES)('%s: no empty value and no key written twice', (lang, dict) => {
 		expect(Object.keys(dict).filter(k => !dict[k].trim())).toEqual([]);
 		const written = dictionaryKeys(readSource(SRC, `i18n/dictionaries/${lang}.ts`));
 		expect(written.filter((k, i) => written.indexOf(k) !== i)).toEqual([]);
@@ -113,12 +128,12 @@ describe('i18n parity · dictionaries', () => {
 	});
 
 	it('both languages take the same {parameters}', () => {
-		expect(Object.keys(en).filter(k => k in es && placeholders(en[k]) !== placeholders(es[k]))).toEqual([]);
+		expect(Object.keys(EN).filter(k => k in ES && placeholders(EN[k]) !== placeholders(ES[k]))).toEqual([]);
 	});
 
 	it('a value identical in both languages is a listed exception', () => {
 		const allowed = SAME_IN_BOTH.flatMap(g => g.keys);
-		const identical = Object.keys(en).filter(k => en[k] === es[k]);
+		const identical = Object.keys(EN).filter(k => EN[k] === ES[k]);
 		expect(identical.filter(k => !allowed.includes(k)), 'not translated? translate it, or list it in SAME_IN_BOTH').toEqual([]);
 		expect(allowed.filter(k => !identical.includes(k)), 'stale entries of SAME_IN_BOTH').toEqual([]);
 	});
@@ -126,12 +141,12 @@ describe('i18n parity · dictionaries', () => {
 
 describe('i18n parity · code', () => {
 	it('every key the code names exists', () => {
-		const missing = scans.flatMap(s => s.keys.filter(k => !(k.key in en) || !(k.key in es)).map(k => `${s.file}:${k.line} ${k.key}`));
+		const missing = scans.flatMap(s => s.keys.filter(k => !(k.key in EN) || !(k.key in ES)).map(k => `${s.file}:${k.line} ${k.key}`));
 		expect(missing).toEqual([]);
 	});
 
 	it('every built key starts like some existing key', () => {
-		const dead = scans.flatMap(s => s.prefixes.filter(p => !Object.keys(en).some(k => k.startsWith(p.prefix))).map(p => `${s.file}:${p.line} ${p.prefix}…`));
+		const dead = scans.flatMap(s => s.prefixes.filter(p => !Object.keys(EN).some(k => k.startsWith(p.prefix))).map(p => `${s.file}:${p.line} ${p.prefix}…`));
 		expect(dead).toEqual([]);
 	});
 

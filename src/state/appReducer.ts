@@ -1,5 +1,6 @@
 // The app reducer: the `switch` over every action, each case one line that delegates to the function of its subject
 // in src/state/. No React: canvas/diorRender.ts (the Lab contract), tools/ and tests/ run it outside the app.
+import { helpRestore } from './helpRestore';
 import { mergeLayerDown } from '../utils/mergeLayers';
 import { pushHistory, createSnapshot, undo, redo } from './history';
 import { loadProject } from './loadProject';
@@ -98,6 +99,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'TOGGLE_PALETTE_APPLY_TO_ALL': return togglePaletteApplyToAll(state);
 		case 'REQUEST_EXPORT': return requestExport(state, action);
 		case 'FINISH_EXPORT': return finishExport(state);
+		case 'HELP_RESTORE': return helpRestore(state, action);
 		case 'CLEAR_CANVAS': return clearCanvas(state);
 		case 'LOAD_PROJECT': return loadProject(state, action);
 		case 'COMPLETE_FIT_TO_VIEW': return completeFitToView(state);

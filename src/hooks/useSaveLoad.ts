@@ -9,6 +9,7 @@ import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { hasWords } from '../state/textSession';
 import { inTurn, savesWaiting } from '../utils/saveQueue';
+import { closeHelp, isDrawingHeld } from '../utils/heldDrawing';
 import { lostPictures } from '../state/images';
 import { buildDiorData, isFromNewerVersion, isStillAsSaved } from '../utils/diorPayload';
 import { diorBlob } from '../utils/diorFile';
@@ -74,6 +75,8 @@ export function useSaveLoad() {
 		if (handle && stillOpen()) setProjectFileLink(projectId, handle, name);
 
 		await inTurn(async () => {
+			// Opened between «Guardar» and here: the file gets the drawing, not what the help is trying.
+			if (isDrawingHeld()) closeHelp();
 			try {
 				let thumbnail = await renderProjectThumbnail();
 				// Read now, not when it was asked for: after waiting for another save, the file gets the drawing as it is.
@@ -124,6 +127,7 @@ export function useSaveLoad() {
 
 	// Before writing: an empty canvas asks first, and a drawing without a name gets one.
 	const startSave = useCallback((intent: 'save' | 'saveAs', emptyConfirmed = false) => {
+		if (isDrawingHeld()) return;
 		// A text being typed is placed first, as with «Listo»: what is saved is what is on the canvas.
 		if (hasWords(getState())) flushSync(() => dispatch({ type: 'COMMIT_TEXT_SESSION' }));
 		const { shapes, projectName } = getState();
@@ -134,7 +138,7 @@ export function useSaveLoad() {
 
 	const handleSaveProject = useCallback(() => startSave('save'), [startSave]);
 	const handleSaveProjectAs = useCallback(() => startSave('saveAs'), [startSave]);
-	const handleDuplicateProject = useCallback(() => setSavePrompt({ step: 'name', intent: 'duplicate' }), []);
+	const handleDuplicateProject = useCallback(() => { if (!isDrawingHeld()) setSavePrompt({ step: 'name', intent: 'duplicate' }); }, []);
 
 	// Answers from SaveDialogsV2.
 	const confirmEmptySave = useCallback((intent: SaveIntent) => {
@@ -156,6 +160,7 @@ export function useSaveLoad() {
 
 	// `total` / `readable`: shapes the file lists and how many of them can be drawn, counted off the main thread.
 	const applyProject = useCallback((json: any, total: number, readable: number, handle: ProjectFileHandle | null, onLoaded?: () => void, file?: File) => {
+		closeHelp();
 		try {
 			// Decided here, not in the reducer, so the linked file knows its projectId.
 			const meta = readProjectMeta(json.meta) ?? createProjectMeta();
@@ -199,6 +204,7 @@ export function useSaveLoad() {
 	// Read, parsed and validated off the main thread (utils/diorLoader.ts), with the canvas wait up meanwhile.
 	// Another load started before this one lands drops it: nothing is asked, nothing is opened, no toast.
 	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean) => {
+		closeHelp(); // the drawing from before is the one there is to ask about
 		if (tooBigToOpen(file.size)) {
 			toast.error(t('toast.load.errorDescFile'), { description: t('toast.load.errorDescSize', { mb: openLimitMB() }) });
 			if (fileInputRef.current) fileInputRef.current.value = '';

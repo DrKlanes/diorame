@@ -20,11 +20,12 @@ type TFunction = (key: string, params?: TranslationParams) => string;
 /** Every piece, in the order the background loads them. */
 export const pieces: Piece<unknown>[] = [];
 
-export function lazyPiece<T>(load: () => Promise<T>): Piece<T> {
+/** One that is loaded when it is asked for, and not before: what most people never open. */
+export function askedPiece<T>(load: () => Promise<T>): Piece<T> {
 	let value: T | null = null;
 	let asking: Promise<T> | null = null;
 	const waiting = new Set<() => void>();
-	const piece: Piece<T> = {
+	return {
 		now: () => value,
 		ask: () => (asking ??= loadChunk(load).then(
 			v => { value = v; waiting.forEach(f => f()); return v; },
@@ -32,6 +33,11 @@ export function lazyPiece<T>(load: () => Promise<T>): Piece<T> {
 		)),
 		subscribe: onArrival => { waiting.add(onArrival); return () => { waiting.delete(onArrival); }; },
 	};
+}
+
+/** One that the background loads too. */
+export function lazyPiece<T>(load: () => Promise<T>): Piece<T> {
+	const piece = askedPiece(load);
 	pieces.push(piece);
 	return piece;
 }

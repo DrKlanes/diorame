@@ -62,6 +62,7 @@ function makePalette(svg: () => SVGSVGElement | null, dial: () => HTMLElement | 
 			for (const d of fan.dots) pull(d.open, isOpen ? 1 : 0, isOpen ? mix(330, 150, clamp(Math.hypot(d.x - px, d.y - py) / 230, 0, 1)) : 260);
 			onZone();
 		},
+		'palette',
 	);
 	/** Marks the colour under the pointer, and no other. */
 	const point = (at: number) => { for (const d of fan.dots) { const to = d.place === at ? 1 : 0; if (d.near.to !== to) pull(d.near, to); } };
@@ -192,7 +193,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 
 	return (
 		<>
-			<div className="nu-palette" data-color-palette data-locked={locked || undefined}>
+			<div className="nu-palette" data-palette={activePaletteId} data-color-palette data-locked={locked || undefined}>
 				<svg ref={svgRef} width={BOX} height={BOX} viewBox={`0 0 ${BOX} ${BOX}`}>
 					<path className="nu-base" />
 					<path className="nu-core" />

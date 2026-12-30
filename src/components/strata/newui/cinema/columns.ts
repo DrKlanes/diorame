@@ -81,7 +81,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 		const bottom = innerHeight - OFF_EDGE, top = isOpen ? Math.max(...columns.map((_, i) => goingTo(i))) : BAND;
 		if (covered && x > covered.left - NEAR && x < covered.right + NEAR && y > covered.top - NEAR && y < bottom) return true;
 		return x > at.left - NEAR && x < at.left + at.wide + NEAR && y > bottom - top - NEAR && y < bottom + NEAR;
-	}, isOpen => { pull(open, isOpen ? 1 : 0, isOpen ? 260 : 170); if (!isOpen) closed(); });
+	}, isOpen => { pull(open, isOpen ? 1 : 0, isOpen ? 260 : 170); if (!isOpen) closed(); }, 'effects');
 
 	return {
 		zone, paint,

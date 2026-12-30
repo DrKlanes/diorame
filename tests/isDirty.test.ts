@@ -17,8 +17,9 @@ import { base, diffKeys, diorOf, richState, run, setThickness, straight, stroke,
 
 const CLEAN: Action = { type: 'MARK_CLEAN' };
 
-/** By design: these leave a document that is, by definition, in sync with its file (or brand new). */
-const BY_DESIGN = ['LOAD_PROJECT', 'PROJECT_SAVED', 'CLEAR_CANVAS', 'INIT_CINEMA_VIEW'];
+/** By design: these leave a document that is, by definition, in sync with its file (or brand new). HELP_RESTORE brings back the drawing from before
+ *  the help, with its own mark (tests/helpRestore.test.ts). */
+const BY_DESIGN = ['LOAD_PROJECT', 'PROJECT_SAVED', 'CLEAR_CANVAS', 'INIT_CINEMA_VIEW', 'HELP_RESTORE'];
 
 /** Halfway through a drag: the gesture's closing action decides (see «gestos completos» below). */
 const DRAG_PREVIEWS: Record<string, string[]> = {

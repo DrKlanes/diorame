@@ -7,7 +7,7 @@ import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
 import { MobileBlockScreenV2, ExportProgressV2, TourModalV2 } from './components/strata/modals';
 import { lazyPanel } from './components/strata/lazyPanel';
-import { Welcome } from './components/strata/newInterfaceLazy';
+import { useNewInterface, Welcome } from './components/strata/newInterfaceLazy';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
@@ -43,6 +43,7 @@ import { useTranslation } from './i18n';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
 import { NEW_INTERFACE } from './utils/newInterface';
+import { closeHelp } from './utils/heldDrawing';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 // It comes with the exports, which are there before it shows.
@@ -62,6 +63,7 @@ function AppContent() {
   const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
   const showsProgress = state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding);
   const loadExampleScene = useLoadExampleScene();
+  const { New } = useNewInterface();
   const isStandalone = useIsStandalone();
   const pendingWork = usePendingWork();
   const pendingQuestion = usePendingQuestion();
@@ -148,6 +150,7 @@ function AppContent() {
     },
     // Varios a la vez: la galería los enseña en «Abiertos» y no abre ninguno.
     many: launched => {
+      closeHelp();
       dropPendingOpen();
       setTourOpen(false);
       setViewerOpen(false); // the gallery is the editor's: under the viewer nobody would see it
@@ -156,6 +159,7 @@ function AppContent() {
     // A .dior shared to the app while this window was open: the file does not arrive, the drawing here stays.
     shareLost: () => { toast(launchRef.current.t('toast.share.lost')); },
     viewer: link => {
+      closeHelp();
       dropPendingOpen();
       setTourOpen(false);
       setViewerLink(link);
@@ -226,14 +230,16 @@ function AppContent() {
   // The X, Escape or a click outside are no answer about the last session's drawing: they ask.
   const handleCloseWelcome = () => { void readPendingWork().then(() => askAboutPendingWork(closeWelcome)); };
 
-  // "Start drawing" of a first-time user: tour video. Never for restore, .dior or example (they use other exits).
+  // "Start drawing" of a first-time user: tour video, or the offer of the help in the new interface. Never for restore, .dior or example (they use other exits).
   // With a drawing left from the last session it asks first, like every other way out.
   const handleStart = () => {
     void readPendingWork().then(() => {
       const hadAutosave = getPendingWork() !== null;
       askAboutPendingWork(() => {
         closeWelcome();
-        if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
+        // The new interface has its own first time: the offer of the help (newui/help/door.tsx).
+        if (New) New.offerHelp({ dispatch, getState });
+        else if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
       });
     });
   };
