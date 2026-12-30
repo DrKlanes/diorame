@@ -25,11 +25,11 @@ async function footOf(page: Page, key: string): Promise<[number, number]> {
 	const b = (await effect(page, key).boundingBox())!;
 	return [b.x + b.width / 2, b.y + b.height - 28];
 }
-async function press(page: Page, key: string, up = 0, right = 0) {
+async function press(page: Page, key: string, up = 0, right = 0, steps = 10) {
 	const [x, y] = await footOf(page, key);
 	await page.mouse.move(x, y);
 	await page.mouse.down();
-	if (up || right) await page.mouse.move(x + right, y - up, { steps: 10 });
+	if (up || right) await page.mouse.move(x + right, y - up, { steps });
 	await page.mouse.up();
 }
 
@@ -100,8 +100,10 @@ test('with the keyboard, and with all of them turned off at once', async ({ app,
 
 test('all the effects on, saved and opened again: the same in the two interfaces', async ({ app, page }) => {
 	const values = { grungeIntensity: 1, fog: .33, vignette: .81, chromaticAberration: .62, wiggle: .5, dof: .4, focusTargetLayer: 2, particles: .7, particleType: 'square', particleSize: 1.5, livingInk: 2.5, livingInkRate: 4, livingInkMark: 1.1, pixelArtSize: 5, pixelArtDepth: 6, pixelArtDither: .5 };
+	// A small window, and as few steps as a drag has: without a graphics card each picture of them all takes seconds.
+	await page.setViewportSize({ width: 1024, height: 768 });
 	await openCine(app, KEYS, values);
-	await press(page, 'riso', 50);
+	await press(page, 'riso', 50, 0, 2);
 	const first = await saved(app);
 	expect(first.postProcessing).toMatchObject(values);
 	expect(first.postProcessingEnabled).toMatchObject(enabled(...KEYS));

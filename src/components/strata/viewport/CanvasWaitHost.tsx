@@ -28,7 +28,8 @@ export function CanvasWaitHost() {
 	const visibleAt = useRef(0);
 
 	// In: after SHOW_MS (or at once, swapping the content, when the veil is already up). Out: after MIN_MS on screen, with a fade —
-	// or at once when the wait was cancelled (end({ atOnce })).
+	// or at once when the wait was cancelled (end({ atOnce })). `isShown`: a wait can end between the timer and the render that shows it.
+	const isShown = shown !== null;
 	useEffect(() => {
 		if (wait) {
 			if (shownRef.current) { setShown(wait); setLeaving(false); return; }
@@ -39,7 +40,7 @@ export function CanvasWaitHost() {
 		if (lastEndedCanvasWait()?.atOnce) { setShown(null); setLeaving(false); return; }
 		const id = window.setTimeout(() => setLeaving(true), Math.max(0, visibleAt.current + MIN_MS - performance.now()));
 		return () => window.clearTimeout(id);
-	}, [wait]);
+	}, [wait, isShown]);
 
 	useEffect(() => {
 		if (!leaving) return;

@@ -12,6 +12,8 @@ export default defineConfig({
 	workers: 2,
 	// The gradient tests draw long strokes point by point: over a minute each on a machine without a GPU.
 	timeout: 180_000,
+	// The machines of GitHub are not all as fast: what takes one second here can take ten there.
+	expect: { timeout: 30_000 },
 	reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
 	use: {
 		...devices['Desktop Chrome'],

@@ -2345,6 +2345,14 @@ Solo con el interruptor de la v3.56.0; apagado, todo igual: 0 px de diferencia e
 - **feat(interfaz): «Papel oscuro», tercero en la columna de vista** (`newui/bar/usePaper.tsx`), en Dibujar y en Cine; en Archivo, con el mismo nombre y pictograma. Sin efecto durante una toma o una exportación (`utils/turnPaper.ts`).
 - REFERENCE.md §10 y Apéndice C sync: updated (nuevos `newui/notices.tsx`, `bar/usePaper.tsx`, `utils/turnPaper.ts`, `newui/{glyphs,pictures}.tsx`, `boxes.css`, `grain.ts`, `bar/ModeBar.tsx`, `bar/ShowKey.tsx`, `cinema/bandBody.ts` y sus pruebas; fuera `topbar/TravellingPill.tsx`; filas de `ControlsV2`, `TopBar`, `ModeSwitchPill`, `newInterfaceLazy`, `design-system/`, `DiModal`, `EspacioWindow` y `newui/`).
 
+### 3.66.1 · Interfaz nueva: el grabado de las herramientas, afinado (29 dic 2026)
+
+Solo con `?interfaz=nueva`, y solo cambia una imagen (`assets/new-tools.webp`): ni código, ni dibujos, ni `.dior`, ni interfaz actual.
+
+- **Una sola trama por pieza,** con el mismo paso y el mismo grosor, que sigue la forma y llega limpia al borde: la bola del Blob, y las fichas de Mover y Texto, donde las rayas suben arriba y bajan abajo.
+- **Uniones limpias:** la cabeza asienta en el mango, los cuatro casquillos acaban en una curva y no quedan huecos ni dobles líneas en las esquinas.
+- **Borrador:** las líneas de la funda, más inclinadas y afiladas en la esquina, y un labio claro donde entra la goma. El Blob lleva un tercer brillo.
+
 ### 3.66.0 · Interfaz nueva de Cine: los efectos con opciones (29 dic 2026)
 
 Solo con el interruptor de la v3.56.0; apagado, Cine es el de siempre. El motor, los efectos por dentro, el `.dior`, el guardado y las exportaciones no cambian.
@@ -2354,6 +2362,7 @@ Solo con el interruptor de la v3.56.0; apagado, Cine es el de siempre. El motor,
 - **El interruptor de todos los efectos** pasa a la columna de la vista, entre Centrar y Formato. En una ventana estrecha esa columna queda por encima de la fila.
 - **El panel de efectos** se queda solo con Super Riso, a un toque.
 - **Tests:** `e2e/newInterfaceEffectOptions.spec.ts`, nuevo; ampliados `e2e/newInterfaceEffects.spec.ts`, `e2e/newInterfaceSamePicture.spec.ts` y `tests/newInterfaceEffects.test.ts`. Mismos ajustes, misma imagen que en la interfaz de siempre: 0 px en pantalla, efecto por efecto, y 150 de 150 fotogramas iguales en el vídeo con los trece encendidos, con Chrome sin GPU. Super Riso, cuyo código no cambia, no se ha comparado en vídeo. Arrastrar cuesta lo mismo que en el panel: DoF 54 a 56 ms de trabajo por paso frente a 57, partículas 56 a 58 frente a 59, con la CPU frenada ×4.
+- **chore(ci): las pruebas que usan la app corren en ocho partes a la vez** (`checks.yml`): en cuatro, una rozaba el tope de 20 minutos.
 - **Sin ver en aparato:** todo. `docs/ux-debt.md`.
 - REFERENCE.md §10 y Apéndice C sync: updated (nuevos `newui/cinema/EffectOptions.tsx` y `options.ts`; filas de `FXPanel`, `newui/gesture.ts`, `EffectRow`, `CinemaInterface` y `tests/newInterfaceEffects.test.ts`; corregidas dos medidas de la 3.65.0).
 
@@ -2362,6 +2371,9 @@ Solo con el interruptor de la v3.56.0; apagado, Cine es el de siempre. El motor,
 Solo con el interruptor de la v3.56.0; apagado, Cine es el de siempre. El motor, los efectos por dentro, el `.dior`, el guardado y las exportaciones no cambian.
 
 - **feat(interfaz): nueve efectos en una fila, abajo en el centro** (`newui/cinema/EffectRow.tsx`): grano, grunge, riso, viñeta, aberración, distorsión, resplandor, niebla y stop motion. Tocar enciende o apaga; arrastrar regula, también desde apagado, y el valor se lee mientras tanto. Los valores y sus topes son los del panel.
+- **fix(interfaz): lo que dice un botón al soltarlo se queda para leerse** (`newui/tip.ts`). Con ratón o lápiz, el navegador manda un `pointerover` al soltar, y el nombre del botón tapaba el aviso («En pausa», «Esta cámara la mueves tú»).
+- **fix(dibujar): «Abriendo el dibujo…» ya no puede quedarse tapando el lienzo** (`viewport/CanvasWaitHost.tsx`), en las dos interfaces. Si el dibujo terminaba de abrirse en el instante en que salía la espera, al segundo justo, la espera no se iba hasta recargar. `e2e/openingWait.spec.ts`, nuevo.
+- **test(e2e): las pruebas aguantan una máquina lenta:** más margen para lo que se espera ver (`playwright.config.ts`); en las del degradado y el eje, el lienzo se copia en el momento de soltar (`atRelease`, `e2e/app.ts`); la de todos los efectos, en una ventana pequeña.
 - **Encendido se ve siempre, también a cero:** una columna con su icono y su raya, cuya altura es la fuerza. Apagado es solo el icono. Bajar del todo apaga y conserva la fuerza que tenía; la distorsión, que va en los dos sentidos, se para en su cero y se apaga tocando. Dos flechas en la raya hasta que se arrastra uno por primera vez.
 - **refactor(interfaz): el gesto, en un solo sitio** (`newui/gesture.ts`): el visor, focal, distancia, cámara en mano, separación y los efectos comparten distancias y tiempos.
 - **El panel de efectos** se queda con DoF, partículas, tinta viva, pixel art, Super Riso y el interruptor de todos, otra vez en una columna.
