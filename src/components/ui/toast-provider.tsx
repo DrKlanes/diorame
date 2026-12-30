@@ -14,39 +14,42 @@ export function ToastProvider() {
 	const { state } = useStrata();
 	const dark = state.isDarkMode;
 	const isStandalone = useIsStandalone();
-	/** With the new interface, its pictograms, and its box (newui/boxes.css). */
-	const notices = useNewInterface().New?.notices;
+	/** With the new interface, its pictograms, its box (newui/boxes.css), and one of each kind at a time. */
+	const { New } = useNewInterface(), notices = New?.notices;
 	// Below the TopBar pills (export, theme), same band as the right-hand panels: a toast never covers them
 	const secondRow = useIsAnimationBarStacked() && state.isAnimationMode;
 	const top = rightPanelInsets(0, isStandalone, secondRow).top;
 
 	return (
-		<Toaster
-			position="top-right"
-			theme={dark ? 'dark' : 'light'}
-			closeButton
-			icons={notices}
-			offset={{ top, right: NEW_INTERFACE && state.mode === 'drawing' ? BESIDE_LAYERS : SPACE.edge }}
-			style={{
-				// Prevent the toaster's container <section> from blocking pointer events
-				// to underlying UI (mode switcher, canvas, etc.). Individual toasts
-				// re-enable pointer-events via toastOptions below.
-				pointerEvents: 'none',
-			}}
-			toastOptions={{
-				style: notices ? undefined : {
-					background:   dk(dark, T.white, T.panelDarkOpaque) as string,
-					color:        dk(dark, T.dark, T.textDark) as string,
-					border:       `1px solid ${dk(dark, T.border, T.borderDark)}`,
-					borderRadius: '1rem',
-					fontSize:     '0.875rem',
-					fontFamily:   'Manrope, sans-serif',
-					// Re-enable pointer events on individual toasts (for close button, hover)
-					pointerEvents: 'auto',
-				},
-				className: 'toast',
-				duration: 2000,
-			}}
-		/>
+		<>
+			{New && <New.oneOfEach />}
+			<Toaster
+				position="top-right"
+				theme={dark ? 'dark' : 'light'}
+				closeButton
+				icons={notices}
+				offset={{ top, right: NEW_INTERFACE && state.mode === 'drawing' ? BESIDE_LAYERS : SPACE.edge }}
+				style={{
+					// Prevent the toaster's container <section> from blocking pointer events
+					// to underlying UI (mode switcher, canvas, etc.). Individual toasts
+					// re-enable pointer-events via toastOptions below.
+					pointerEvents: 'none',
+				}}
+				toastOptions={{
+					style: notices ? undefined : {
+						background:   dk(dark, T.white, T.panelDarkOpaque) as string,
+						color:        dk(dark, T.dark, T.textDark) as string,
+						border:       `1px solid ${dk(dark, T.border, T.borderDark)}`,
+						borderRadius: '1rem',
+						fontSize:     '0.875rem',
+						fontFamily:   'Manrope, sans-serif',
+						// Re-enable pointer events on individual toasts (for close button, hover)
+						pointerEvents: 'auto',
+					},
+					className: 'toast',
+					duration: 2000,
+				}}
+			/>
+		</>
 	);
 }

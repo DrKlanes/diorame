@@ -55,7 +55,8 @@
 .nu-lang[aria-pressed=true] { background: var(--nu-ink); color: var(--nu-body); }
 
 /* «Más» */
-.nu-by { display: flex; align-items: center; gap: 9px; margin: 0 0 9px -4px; }
+/* The owl goes a little past its place as it floats, and what scrolls would cut it */
+.nu-by { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; padding: 3px 0 0 3px; }
 .nu-more-head { flex: none; display: flex; align-items: center; height: 38px; margin: -10px 0 0 -12px; font-size: 15px; }
 .nu-back-key { width: 38px; height: 38px; display: grid; place-items: center; }
 .nu-more { flex: 1; min-height: 0; margin: 7px -6px 0 0; padding-right: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }

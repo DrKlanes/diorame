@@ -1,13 +1,5 @@
-/* The little owl (Owl.tsx): in ink, and in paper in the dark. */
-.nu-owl { position: relative; display: block; flex: none; color: var(--nu-ink); }
-.nu-owl svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: currentColor; }
-.nu-owl .nu-owl-line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-
-/* 3 px in 6 s, slow at both ends, by half a pixel: twelve changes in each turn, at the moment the curve asks for. Never `ease`: with a
-   continuous animation Chrome shows every refresh of the screen, and each GPU read of the render waits for one (docs/ux-debt.md). */
-@media (prefers-reduced-motion: no-preference) {
-	.nu-owl[data-floats] svg { will-change: transform, opacity; animation: nu-owl-floats 6s step-end infinite; }
-	.nu-owl[data-floats] svg:first-child { animation-name: nu-owl-shades; }
-}
-@keyframes nu-owl-floats { 0% { transform: translateY(0); } 9.32% { transform: translateY(-.5px); } 16.67% { transform: translateY(-1px); } 22.33% { transform: translateY(-1.5px); } 27.67% { transform: translateY(-2px); } 33.33% { transform: translateY(-2.5px); } 40.68% { transform: translateY(-3px); } 59.32% { transform: translateY(-2.5px); } 66.67% { transform: translateY(-2px); } 72.33% { transform: translateY(-1.5px); } 77.67% { transform: translateY(-1px); } 83.33% { transform: translateY(-.5px); } 90.68% { transform: translateY(0); } 100% { transform: translateY(0); } }
-@keyframes nu-owl-shades { 0% { opacity: 1; } 9.32% { opacity: .917; } 16.67% { opacity: .833; } 22.33% { opacity: .75; } 27.67% { opacity: .667; } 33.33% { opacity: .583; } 40.68% { opacity: .5; } 59.32% { opacity: .583; } 66.67% { opacity: .667; } 72.33% { opacity: .75; } 77.67% { opacity: .833; } 83.33% { opacity: .917; } 90.68% { opacity: 1; } 100% { opacity: 1; } }
+/* The owl of the logo on its own (LogoOwl.tsx). */
+.nu-owl { position: relative; display: block; flex: none; }
+.nu-owl canvas { position: absolute; opacity: 0; transition: opacity .3s; pointer-events: none; }
+/* In the dark, on its own paper, as in the welcome: turned round, the face would be a hole. */
+[data-nu=dark] .nu-owl { margin: var(--nu-owl-air); border-radius: 4px; background: #f7f5f0; box-shadow: 0 0 0 var(--nu-owl-air) #f7f5f0; }

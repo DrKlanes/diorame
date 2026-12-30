@@ -33,9 +33,9 @@ import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
 import { MoveKeys } from './MoveKeys';
-import { Owl } from './Owl';
+import { LogoOwl } from './LogoOwl';
 import { Palette } from './Palette';
-import { hangNotices, NOTICES } from './notices';
+import { hangNotices, NOTICES, OneOfEach } from './notices';
 import { hangPictures } from './pictures';
 import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
@@ -99,5 +99,5 @@ export async function ready() {
 	hangNotices();
 	growGrain();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, firstSteps: FirstSteps, owl: Owl, take: TakePill };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, firstSteps: FirstSteps, owl: LogoOwl, take: TakePill };
 }
