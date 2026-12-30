@@ -27,7 +27,7 @@ import { setOpenPrompt, getOpenPrompt, setAfterSave, takeAfterSave, askBeforeOpe
 import type { AppState, ProjectMeta } from '../types/strataTypes';
 import { recordRecent, recentsAvailable } from '../utils/galleryRecents';
 import { openLimitMB, tooBigToOpen } from '../utils/openLimit';
-import { canHandOver, handOver, isUnsureOfDownloads, leaveSheet, offerSheet, takeSheet } from '../utils/saveSheet';
+import { canHandOver, handOver, isUnsureOfDownloads, noteStarted, offerSheet, takeSheet } from '../utils/saveSheet';
 
 /** Nothing takes the drawing's place in the middle of a stroke: it would end in the one just opened. */
 const strokeOver = async (getState: () => AppState) => {
@@ -50,7 +50,8 @@ export function useSaveLoad() {
 	const performSave = useCallback(async (intent: 'save' | 'saveAs', requestedName: string) => {
 		const unsure = isUnsureOfDownloads();
 		// The one on its way answers for both, a «Guardar antes» included.
-		if (unsure && !takeSheet()) return;
+		const leaveSheet = unsure ? takeSheet() : null;
+		if (unsure && !leaveSheet) return;
 		let name = requestedName;
 		const requested = getState();
 		const { projectId } = requested.projectMeta;
@@ -113,12 +114,17 @@ export function useSaveLoad() {
 						playSound('success');
 						if (stillOpen()) dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, saved: data });
 						analytics.projectSaved();
-					} else toast.info(t('toast.save.startedTitle'), said);
+					} else {
+						toast.info(t('toast.save.startedTitle'), said);
+						if (stillOpen()) dispatch({ type: 'PROJECT_SAVED', payload: nextMeta, isOnlyStarted: true });
+					}
 					// Drawn on while the file was being written: that is not in it, so the autosave stays and nothing opens over it unasked.
 					const upToDate = () => stillOpen() && isStillAsSaved(data, getState());
-					if (upToDate() && !getPendingWork() && (isSaved || !getState().isDirty)) {
-						// A download can be cancelled, and the sheet only says that the file was handed over: the copy stays. So does that of a
-						// file this device could not open.
+					// The autosave writes it again as it is, also when its turn comes after this.
+					noteStarted(isSaved ? null : nextMeta.projectId, data);
+					if (upToDate() && !getPendingWork()) {
+						// A download can be cancelled, and the sheet only says that the file was handed over: the copy stays, and the next drawing goes
+						// to its own. So does that of a file this device could not open.
 						const only = tooBigToOpen(blob.size);
 						(handle && !only ? eraseCopy(nextMeta) : writeCopy({ ...data, meta: nextMeta }, only ? 'only' : 'downloaded')).catch(err => console.warn('[save] safety copy:', err));
 					}
@@ -129,14 +135,16 @@ export function useSaveLoad() {
 				};
 				const giveToSheet = async (file: File, pressedAgain: boolean): Promise<void> => {
 					const answer = await handOver(file);
+					if (answer === 'left') return; // the save that took its place answers for both
 					if (answer === 'canceled') { setAfterSave(null); return; }
 					if (answer === 'late' && !pressedAgain) {
 						offerSheet({ title: t('toast.save.readyTitle'), filename, button: t('topbar.file.save') }, () => {
-							if (!takeSheet()) return;
+							const leave = takeSheet();
+							if (!leave) return;
 							void inTurn(async () => {
 								if (isDrawingHeld()) closeHelp();
 								try { await giveToSheet(file, true); } catch (err) { failed(err); }
-							}).finally(leaveSheet);
+							}).finally(leave);
 						}, () => setAfterSave(null));
 						return;
 					}
@@ -155,7 +163,7 @@ export function useSaveLoad() {
 				downloadBlob(blob, filename);
 				await settle(unsure ? 'started' : 'downloaded');
 			} catch (err) { failed(err); }
-		}).finally(() => { if (unsure) leaveSheet(); });
+		}).finally(() => leaveSheet?.());
 	}, [dispatch, getState, t]);
 
 	// Before writing: an empty canvas asks first, and a drawing without a name gets one.

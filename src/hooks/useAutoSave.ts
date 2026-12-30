@@ -7,6 +7,7 @@ import { buildAutosaveData } from '../utils/diorPayload';
 import { comeBack, leaveCopy, storeAhead, writeCopy } from '../utils/autosave';
 import { drawingToKeep } from '../utils/heldDrawing';
 import { getPendingWork } from '../utils/pendingWork';
+import { isInStartedDownload } from '../utils/saveSheet';
 
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
 // Quiet time after the last change before it is written: the 30 s interval alone lost up to
@@ -97,7 +98,7 @@ export function useAutoSave() {
 		lastWrittenRef.current = currentState;
 
 		try {
-			await writeCopy(data);
+			await writeCopy(data, isInStartedDownload(currentState) ? 'downloaded' : undefined);
 			failuresRef.current = 0;
 		} catch (err) {
 			if (lastWrittenRef.current === currentState) lastWrittenRef.current = null;

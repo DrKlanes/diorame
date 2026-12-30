@@ -7,7 +7,7 @@ import { stroke, straight } from './helpers/fixtures';
 
 const before = richState(1);
 const saved = buildDiorFields(before, before.projectName);
-const SAVED: Action = { type: 'PROJECT_SAVED', payload: { ...before.projectMeta, version: 7 }, saved };
+const SAVED = { type: 'PROJECT_SAVED', payload: { ...before.projectMeta, version: 7 }, saved } satisfies Action;
 const after = (...actions: Action[]) => run(before, ...actions, SAVED);
 
 describe('PROJECT_SAVED con lo que llevaba el archivo', () => {
@@ -28,6 +28,10 @@ describe('PROJECT_SAVED con lo que llevaba el archivo', () => {
 	it('cambiar de herramienta, de zoom o de modo no cuenta como cambio', () => {
 		expect(after({ type: 'SET_TOOL', payload: 'eraser' }, { type: 'SET_DRAWING_ZOOM', payload: { zoom: 2 } } as unknown as Action).isDirty).toBe(false);
 		expect(after({ type: 'SET_MODE', payload: 'cinematic' }).isDirty).toBe(false);
+	});
+
+	it('una descarga solo iniciada sube la versión y no limpia', () => {
+		expect(run(before, { type: 'PROJECT_SAVED', payload: SAVED.payload, isOnlyStarted: true })).toMatchObject({ isDirty: true, projectMeta: { version: 7 } });
 	});
 
 	it('si entre medias se empezó otro dibujo, el guardado no le toca', () => {

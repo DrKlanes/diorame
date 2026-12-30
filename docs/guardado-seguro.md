@@ -40,8 +40,9 @@ Segunda ronda, lo que decidiste:
     «Proyecto guardado» aunque cancelaras. Desde la v3.83.0 se guarda con la hoja del sistema, que deja elegir carpeta y avisa si
     se cancela: el aviso, el sonido, el tic y «Recientes» salen solo cuando la hoja dice que sí. Si cancelas, el dibujo sigue «Sin
     guardar» y un «Guardar antes» pendiente se anula. Si el archivo tarda y el toque caduca, sale «Listo para guardar» con su
-    botón. Donde la hoja no acepta el archivo se descarga con «Descarga iniciada», y el dibujo sigue «Sin guardar». Un ordenador que
-    descarga dice «Descargado». La copia de seguridad se queda siempre, también cuando la hoja dice que sí: el sistema solo
+    botón. Donde la hoja no acepta el archivo se descarga con «Descarga iniciada», y el dibujo sigue «Sin guardar»; si abres otro
+    encima, su copia de seguridad se queda aparte (v3.84.2). Si la hoja no contesta nunca, a los 2 s «Guardar» vuelve a intentarlo, y lo
+    que la primera diga después ya no cuenta (v3.84.2). Un ordenador que descarga dice «Descargado». La copia de seguridad se queda siempre, también cuando la hoja dice que sí: el sistema solo
     garantiza que entregó el archivo, no que acabara en una carpeta. La
     bienvenida la ofrece. No pregunta por ella y el dibujo siguiente no la pisa. Si hay algo sin guardar, eso va primero. De
     estas se guardan tres.

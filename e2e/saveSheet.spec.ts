@@ -25,6 +25,11 @@ async function sheet(app: App, { late = 0, takes = true } = {}) {
 	return {
 		opened: (times: number) => expect.poll(() => app.page.evaluate(() => (window as unknown as { sheet: Sheet }).sheet.names.length)).toBe(times),
 		shapes: () => app.page.evaluate(() => (window as unknown as { sheet: Sheet }).sheet.shapes),
+		/** Safari closed it and never said so: another one can open. What it returns answers at last. */
+		forget: async () => {
+			const answer = await app.page.evaluateHandle(() => { const { sheet } = window as unknown as { sheet: Sheet }, { end } = sheet; sheet.end = null; return end!; });
+			return () => answer.evaluate(end => { const { sheet } = window as unknown as { sheet: Sheet }, now = sheet.end; end(); sheet.end = now; });
+		},
 		end: (error?: string) => app.page.evaluate(error => (window as unknown as { sheet: Sheet }).sheet.end!(error), error),
 	};
 }
@@ -172,6 +177,77 @@ test('without a sheet for the file it is downloaded, and it does not say that it
 	await app.button('Guardar antes').click();
 	await expect(page.getByText('Cambios sin guardar')).toBeVisible();
 	await expect(says(app, '5 formas')).toHaveCount(0);
+});
+
+/** How many shapes each safety copy has, and whether it is of a downloaded drawing. */
+const copies = (app: App) => app.page.evaluate(() => new Promise<string[]>(resolve => {
+	const request = indexedDB.open('keyval-store');
+	request.onsuccess = () => {
+		const db = request.result, get = db.transaction('keyval').objectStore('keyval').getAll(IDBKeyRange.bound('diorame-copy:', 'diorame-copy:\uffff'));
+		get.onsuccess = () => { db.close(); resolve(get.result.map(c => `${c.shapes.length}${c.downloaded ? ' downloaded' : ''}`).sort()); };
+	};
+}));
+
+test('a download that was only started keeps its safety copy when another drawing is opened over it', async ({ app, page }) => {
+	await sheet(app, { takes: false });
+	const download = page.waitForEvent('download');
+	await drawAndSave(app);
+	await download;
+	await expect(says(app, 'Descarga iniciada')).toBeVisible();
+	await page.waitForTimeout(2500); // past the autosave of the stroke
+	expect(await copies(app)).toEqual(['1 downloaded']);
+	await openAnother(app);
+	await app.button('Abrir igualmente').click();
+	await expect(says(app, '5 formas')).toBeVisible();
+	await app.canvasInReach();
+	await app.stroke([500, 550], [800, 580]);
+	await expect.poll(() => copies(app), { timeout: 15_000 }).toEqual(['1 downloaded', '6']);
+});
+
+test('gone on with, it is unsaved work again, in the same copy', async ({ app, page }) => {
+	await sheet(app, { takes: false });
+	const download = page.waitForEvent('download');
+	await drawAndSave(app);
+	await download;
+	await expect.poll(() => copies(app), { timeout: 15_000 }).toEqual(['1 downloaded']);
+	await app.stroke([500, 550], [800, 580]);
+	await expect.poll(() => copies(app), { timeout: 15_000 }).toEqual(['2']);
+});
+
+test('a sheet that never answers gives way to the next «Guardar», and is not heard any more', async ({ app, page }) => {
+	await newInterface(app);
+	const system = await sheet(app);
+	await drawAndSave(app);
+	await system.opened(1);
+	const late = await system.forget();
+	await app.stroke([500, 500], [800, 470]);
+	await page.waitForTimeout(2100);
+	await page.keyboard.press('Control+s');
+	await system.opened(2);
+	await late();
+	await page.waitForTimeout(500);
+	await expect(says(app, 'Proyecto guardado')).toHaveCount(0);
+	expect(await keySays(app)).toBe('unsaved');
+	await system.end();
+	await expect(says(app, 'Proyecto guardado')).toBeVisible();
+	await expect.poll(() => keySays(app)).toBe('saved');
+	expect(await system.shapes()).toEqual([1, 2]);
+});
+
+test('if the browser takes that sheet for still open, the file is downloaded, and nothing is said to be saved', async ({ app, page }) => {
+	await newInterface(app);
+	const system = await sheet(app);
+	await drawAndSave(app);
+	await system.opened(1);
+	await page.waitForTimeout(2100);
+	const download = page.waitForEvent('download');
+	await page.keyboard.press('Control+s');
+	await download;
+	await expect(says(app, 'Descarga iniciada')).toBeVisible();
+	await system.end();
+	await page.waitForTimeout(500);
+	await expect(says(app, 'Proyecto guardado')).toHaveCount(0);
+	expect(await keySays(app)).toBe('unsaved');
 });
 
 test.describe('on a computer that downloads', () => {
