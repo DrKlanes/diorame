@@ -10,6 +10,12 @@ const eyes = (page: Page) => boxes(page, '.nu-eye'), drawn = (page: Page) => box
 const chosen = (page: Page) => page.locator('.nu-sheet[aria-pressed=true]').getAttribute('data-sheet').then(Number);
 const hidden = (page: Page) => page.locator('.nu-eye').evaluateAll(all => all.flatMap((el, i) => ('off' in (el as HTMLElement).dataset ? [i] : [])));
 
+/** Still for a while: on a slow machine the strip takes longer to settle, and what is measured before would seem to have moved. */
+const atRest = async (page: Page) => {
+	let last = '';
+	await expect.poll(async () => { const before = last; last = JSON.stringify([await eyes(page), await sheets(page)]); return last === before; }, { intervals: [250] }).toBe(true);
+};
+
 async function begin(app: App, page: Page, n: number, [width, height]: readonly [number, number]) {
 	await page.setViewportSize({ width, height });
 	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
@@ -26,7 +32,8 @@ async function begin(app: App, page: Page, n: number, [width, height]: readonly 
 	await page.waitForTimeout(1100);
 	return {
 		penTap: async (x: number, y: number) => { await pen('mouseMoved', x - 4, y); await pen('mouseMoved', x, y); await page.waitForTimeout(180); await pen('mousePressed', x, y); await pen('mouseReleased', x, y); await pen('mouseMoved', x, y); await page.waitForTimeout(220); },
-		fingerTap: async (x: number, y: number) => { await finger('touchStart', [x, y]); await page.waitForTimeout(40); await finger('touchEnd'); await page.waitForTimeout(220); },
+		// It lifts when it lifts, whether the page has answered the start or not: waiting for that, on a slow machine the finger would rest for longer than a tap.
+		fingerTap: async (x: number, y: number) => { const down = finger('touchStart', [x, y]); await page.waitForTimeout(40); await Promise.all([down, finger('touchEnd')]); await page.waitForTimeout(220); },
 	};
 }
 const SIZES = [[1180, 820], [820, 1180]] as const;
@@ -35,6 +42,7 @@ for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.j
 	const { penTap, fingerTap } = await begin(app, page, n, size);
 	for (const mode of ['Dibujar', 'Cine']) {
 		if (mode === 'Cine') { await app.button('Cine').click(); await page.mouse.move(300, 420); await page.waitForTimeout(1100); }
+		await atRest(page);
 		const row = await eyes(page), look = await drawn(page), leaf = await sheets(page), [slab] = await boxes(page, '.nu-slab'), who = await chosen(page);
 		expect(slab.width).toBe(102);
 		row.forEach((b, i) => {
@@ -51,9 +59,9 @@ for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.j
 			if (tap === fingerTap) await page.waitForTimeout(900);
 			const spot = [row[at].x + 5, mid(row[at])] as const;
 			await tap(...spot);
-			expect(await hidden(page)).toEqual([at]);
+			await expect.poll(() => hidden(page)).toEqual([at]);
 			await tap(...spot);
-			expect(await hidden(page)).toEqual([]);
+			await expect.poll(() => hidden(page)).toEqual([]);
 		}
 		expect(await eyes(page)).toEqual(row);
 		expect(await sheets(page)).toEqual(leaf);
@@ -132,6 +140,17 @@ for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.j
 		await expect(tab).not.toHaveAttribute('data-open');
 	}
 	expect(app.errors).toEqual([]);
+});
+
+test('a finger that taps while the page is busy has tapped all the same', async ({ app, page }) => {
+	await begin(app, page, 1, SIZES[0]);
+	const [eye] = await eyes(page), cdp = await page.context().newCDPSession(page);
+	await page.evaluate(() => window.addEventListener('pointerdown', () => { const until = performance.now() + 900; while (performance.now() < until); }, { once: true }));
+	const touch = (type: 'touchStart' | 'touchEnd', touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+	const down = touch('touchStart', [{ x: eye.x + 5, y: mid(eye) }]);
+	await new Promise(resolve => { setTimeout(resolve, 60); });
+	await Promise.all([down, touch('touchEnd', [])]);
+	await expect.poll(() => hidden(page)).toEqual([0]);
 });
 
 test('the eye goes with its sheet when it is dragged', async ({ app, page }) => {
