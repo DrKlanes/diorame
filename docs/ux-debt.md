@@ -25,6 +25,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **De la v3.65.0, sin ver en el iPad** [POR CONFIRMAR]: si tocar y arrastrar un efecto se distinguen con el dedo y con el Pencil, si la columna sigue bien a la mano, y si encendido a cero se distingue de apagado. Las distancias y los tiempos se ajustan en `newui/gesture.ts`.
 - **De la v3.75.0, sin ver en el iPad** [POR CONFIRMAR]: la ayuda entera con el dedo y con el Pencil, en horizontal y en vertical; si la escena de ejemplo llega a tiempo con el lienzo vacío (5,7 MB; a los 4 s el recorrido empieza sin ella); y si con «Por dentro» cada panel vuelve como estaba.
 - **Sin ver en el iPad** [POR CONFIRMAR], de la v3.74.2: el filete de las herramientas sobre colores parecidos, y la lechuza del logo en «Más» y en el final del tour.
+- **De la v3.76.0, sin ver en iPad ni en móvil** [POR CONFIRMAR]: si la línea de tinta sobre el dibujo y el papel de alrededor van fluidos al inclinar, si las losas y la caja se aciertan con el dedo tumbado y en vertical, el código QR leído con una cámara de verdad en oscuro, y la pantalla de móvil con el sistema en oscuro.
 - **El cartel y el vídeo del tour** llevan aún el logo de colores, también con la interfaz nueva: hay que volver a grabarlos.
 - **De la v3.73.0, sin ver en el iPad** [POR CONFIRMAR]: si los destinos de «Llevar a…» se aciertan con el dedo, si la cinta de la animación estorba al dibujar en vertical, ordenar fotogramas arrastrando con el Pencil, y compartir o guardar cada archivo en Safari.
 - **Las capas se ordenan igual en animación, pero en Cine no:** allí arrastrar cambia el fondo, como siempre.
@@ -36,7 +37,6 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **De la v3.69.0, sin ver en el iPad** [POR CONFIRMAR]: el inicio en vertical, si los enlaces y los puntos de cada dibujo se aciertan con el dedo, y si el vídeo enmarcado va fluido al arrancar.
 - **«En todas las capas» no sale en animación:** cada capa es un fotograma, y solo se ve uno.
 - **El aviso de descubrir las capas** (`layers/LayersDiscoveryTooltip.tsx`), solo en la interfaz de siempre desde la v3.74.1. Su código y sus textos se van con ella; antes hay que sacar de `constants/layersDiscoveryTooltip.ts` la marca de visita, que usa el tour (`useVisitMark.ts`).
-- **Iconos sin pictograma en la familia:** los de «Repartir» y mover, en Espacio, y los de ajustar imagen. Conservan el suyo (`newui/pictures.tsx`).
 - **La pausa de Cine es de la cámara:** grano, tinta viva y partículas siguen. Al parar, Adelante, Espiral, Pulso y Giro se corren entre 2 y 6 unidades de fondo, y la cámara en mano vuelve a su sitio.
 - **Toda la capa mide lo dibujado, no lo que se ve:** una pieza borrada con el borrador sigue contando para los extremos, porque sigue en el dibujo.
 - **Al encender «Aplicar a todas»** se copia el acabado de la capa a las demás sin un paso propio de deshacer. Deshacer el primer cambio de después se lleva las dos cosas. Ya pasaba con el ángulo y la intensidad.

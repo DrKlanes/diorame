@@ -16,7 +16,7 @@ en `newui/grain.ts`. Aquí, la regla y su porqué.
 ### Añadir uno
 
 1. El dibujo perfecto, en `tools/pictogramas/fuentes.json`: `línea•x y r` (con puntos) o `línea|mancha`.
-2. `node tools/pictogramas/cocer.mjs lamina.svg`: escribe `newui/pictograms.json` y una lámina con la familia entera.
+2. `node tools/pictogramas/cocer.mjs lamina.svg`: escribe `newui/pictograms.json` y una lámina con la familia entera. Los que usa el visor van además en `newui/viewer/pictograms.json` (lista `VIEWER` de `cocer.mjs`): un móvil no descarga los demás.
 3. Se mira en la lámina, a 22 px, en claro y en oscuro. Si se nota cuál es el nuevo, se rehace.
 
 `tests/pictograms.test.ts` falla si un pictograma no ha salido de ahí. Un panel de los de hoy pide sus iconos por nombre (`Ico`): los que tienen
@@ -65,8 +65,19 @@ Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles
 - **Formato:** los mismos tiradores y la misma línea; fuera del marco, velo del color del papel. Centro: un punto con cuatro alrededor.
 - **Simetría y guía:** la misma línea; el centro, un punto.
 
+## El visor, la mesa y enviar
+
+Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no baje la interfaz de dibujo. Lo suyo:
+
+- **El tema sale del dibujo que enseña,** no de la página: cada raíz lleva su `data-nu`. Sin dibujo (la pantalla de móvil, la ventana que envía), el del sistema.
+- **El dibujo no se recorta:** papel alrededor y línea de tinta de 1,7 por encima, con el contorno de las imágenes.
+- **Botones:** con icono, su nombre y nada más; con texto, sin icono. Con el dedo, 44 px.
+- **Sobre el dibujo todo es macizo,** sin desenfoque. Una espera o un error, caja en el centro; si tapa algo que sigue vivo, velo de papel.
+- **Una cantidad:** regla de puntos con un disco de tinta de 18.
+- **Un código QR:** negro sobre placa clara, siempre.
+
 ## La lechucita
 
-La silueta es un icono: solo a tamaño muy pequeño, y hoy ninguna pantalla la usa. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. Solo donde no hay nada que decidir ni que perder: «Más» (48), el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
+La silueta es un icono: solo a tamaño muy pequeño, y hoy ninguna pantalla la usa. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. Solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
 
 Flota como en el logo. Mientras se crea un vídeo está quieta: una animación haría esperar al render. Con «reducir movimiento», quieta siempre.

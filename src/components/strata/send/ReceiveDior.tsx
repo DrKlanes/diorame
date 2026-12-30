@@ -13,6 +13,7 @@ import { acceptDior, type AcceptState } from './sendRoom';
 import { ReloadButton } from './ReloadButton';
 import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
+import { worn } from '../viewer/look';
 import { CARD, CARD_ROOM, RAISED, SMALL, SOLID } from '../viewer/viewerStyles';
 
 /** `nat` and `relays`: nobody came and it is known why, so the way out is another one. */
@@ -48,6 +49,16 @@ export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: str
 		return () => { window.clearInterval(awake); stop(); wake.release(); };
 	}, [room, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
+	const dress = worn(), again = () => setAttempt(n => n + 1), example = () => window.location.assign(`${window.location.pathname}?ver`);
+	if (dress) return failed === null ? (
+		<dress.Receiving said={t(progress === null ? 'viewer.receive.connecting' : 'viewer.receive.receiving')} stay={isAppleTouchWebKit() ? t('viewer.receive.stay') : null}
+			progress={progress !== null && <TransferBar progress={progress} label={t('viewer.receive.receiving')} />} />
+	) : (
+		<dress.ReceiveFailed said={t(WHY[failed])} planB={phone ? null : t('viewer.receive.planB')}>
+			{failed === 'newer' ? <ReloadButton /> : failed !== 'noRoom' && failed !== 'unsupported' && <dress.Act main onClick={again}>{t('viewer.receive.retry')}</dress.Act>}
+			{phone ? <dress.Act onClick={example}>{t('viewer.receive.example')}</dress.Act> : onOpenFile && <dress.Act onClick={onOpenFile}>{t('viewer.open')}</dress.Act>}
+		</dress.ReceiveFailed>
+	);
 	if (failed === null) return (
 		<div style={{ ...CARD_ROOM, pointerEvents: 'none' }}>
 			<div style={{ ...CARD, gap: 10 }}>
@@ -65,9 +76,9 @@ export default function ReceiveDior({ room, onDrawing, onOpenFile }: { room: str
 				{!phone && <span style={SMALL}>{t('viewer.receive.planB')}</span>}
 				<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
 					{failed === 'newer' ? <ReloadButton />
-						: failed !== 'noRoom' && failed !== 'unsupported' && <button type="button" onClick={() => setAttempt(n => n + 1)} style={SOLID}>{t('viewer.receive.retry')}</button>}
+						: failed !== 'noRoom' && failed !== 'unsupported' && <button type="button" onClick={again} style={SOLID}>{t('viewer.receive.retry')}</button>}
 					{phone
-						? <button type="button" onClick={() => window.location.assign(`${window.location.pathname}?ver`)} style={RAISED}>{t('viewer.receive.example')}</button>
+						? <button type="button" onClick={example} style={RAISED}>{t('viewer.receive.example')}</button>
 						: onOpenFile && <button type="button" onClick={onOpenFile} style={RAISED}>{t('viewer.open')}</button>}
 				</div>
 			</div>

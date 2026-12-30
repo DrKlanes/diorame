@@ -8,9 +8,18 @@ import type { SentLook } from '../../../utils/viewerFraming';
 import type { SendCardProps } from './SendCard';
 import { CARD, CARD_ROOM, RAISED } from '../viewer/viewerStyles';
 import { CloseButton } from '../viewer/CloseButton';
+import { worn } from '../viewer/look';
 
 export function SendUnavailable({ onClose, onOpenFile }: { onClose?: () => void; onOpenFile?: () => void }) {
 	const { t } = useTranslation();
+	const dress = worn();
+	if (dress) return (
+		<dress.Unavailable>
+			<ReloadButton />
+			{onOpenFile && <dress.Act onClick={onOpenFile}>{t('viewer.open')}</dress.Act>}
+			{onClose && <dress.Act onClick={onClose}>{t('viewer.close')}</dress.Act>}
+		</dress.Unavailable>
+	);
 	return (
 		<div style={{ ...CARD_ROOM, zIndex: 2 }}>
 			<div role="alert" style={CARD}>

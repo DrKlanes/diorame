@@ -4,6 +4,10 @@ import { T } from '../../../design-system/tokens';
 /** Px between the button's edge and the stroke. */
 const OUT = 2;
 
+const TODAY: { stroke: string; gleam: string; core: string } = { stroke: T.viewer.trace, gleam: T.viewer.gleam, core: T.viewer.trace };
+/** In the new interface: ink round it, and paper across it (newui/viewer/viewer.css). */
+export const IN_INK: typeof TODAY = { stroke: 'var(--nu-ink)', gleam: 'var(--nv-gleam)', core: 'var(--nv-gleam-core)' };
+
 /**
  * «Here I am»: a stroke in the brand's purple runs round the button it is put in, twice, when it appears,
  * then goes (globals.css: viewer-motion-trace). The button must be `position: relative` and a pill.
@@ -13,7 +17,7 @@ const OUT = 2;
  * The outline is measured and its lengths go to the CSS in px. Nothing here leans on `pathLength` or on CSS
  * sizes for an SVG shape, which the button's first audience (Safari on iPhone and iPad) could not be checked for.
  */
-export function MotionTrace({ start }: { start: boolean }) {
+export function MotionTrace({ start, look = TODAY }: { start: boolean; look?: typeof TODAY }) {
 	const [on, setOn] = useState(start);
 	if (start && !on) setOn(true);
 	const ref = useRef<SVGSVGElement>(null);
@@ -32,9 +36,9 @@ export function MotionTrace({ start }: { start: boolean }) {
 	const length = 2 * Math.max(0, w - h) + Math.PI * h;
 	const lengths = { '--trace-dash': `${length * 0.3}px`, '--trace-gap': `${length}px`, '--trace-from': `${length * 1.3}px` } as CSSProperties;
 	return (<>
-		{on && <span aria-hidden="true" className="viewer-motion-gleam" style={{ '--gleam': T.viewer.gleam, '--gleam-core': T.viewer.trace } as CSSProperties} />}
+		{on && <span aria-hidden="true" className="viewer-motion-gleam" style={{ '--gleam': look.gleam, '--gleam-core': look.core } as CSSProperties} />}
 		<svg ref={ref} aria-hidden="true" className="viewer-motion-trace" width={w + 2} height={h + 2} style={{ position: 'absolute', left: -OUT - 1, top: -OUT - 1, overflow: 'visible', pointerEvents: 'none' }}>
-			{on && box && <rect x={1} y={1} width={w} height={h} rx={h / 2} fill="none" stroke={T.viewer.trace} strokeWidth={2} strokeLinecap="round" style={lengths} />}
+			{on && box && <rect x={1} y={1} width={w} height={h} rx={h / 2} fill="none" stroke={look.stroke} strokeWidth={2} strokeLinecap="round" style={lengths} />}
 		</svg>
 	</>);
 }

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error A tool of plain JavaScript, with no types.
-import { OUT, cocer } from '../tools/pictogramas/cocer.mjs';
+import { OUT, OUT_VIEWER, VIEWER, cocer } from '../tools/pictogramas/cocer.mjs';
 
 const NEWUI = 'src/components/strata/newui';
 /** What is drawn in a component and is not a pictogram: marks, levels and shapes that change with a value. */
@@ -17,11 +17,13 @@ const NOT_PICTOGRAMS: Record<string, number> = {
 	'ink.tsx': 2,                 // the paper under a transparent ink
 	'inkShape.ts': 2,             // the ink of the illustrated tools
 	'recolor/Carried.tsx': 2,     // the drop of ink that is carried, and its shine
+	'viewer/wordmark.ts': 1,      // the name of Diorame, written
 };
 
 describe('the pictograms', () => {
 	it('are the ones the generator bakes: change fuentes.json and run node tools/pictogramas/cocer.mjs', () => {
 		expect(readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n')).toBe(cocer());
+		expect(readFileSync(OUT_VIEWER, 'utf8').replace(/\r\n/g, '\n')).toBe(cocer(VIEWER));
 	});
 
 	it('are not drawn by hand in a component', () => {

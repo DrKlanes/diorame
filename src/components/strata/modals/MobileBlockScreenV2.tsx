@@ -10,10 +10,12 @@ import { handOverLink } from '../../../utils/handOverLink';
 import type { Language } from '../../../i18n';
 import { analytics } from '../../../analytics/analytics';
 import { PRESENTATION_URL } from '../../../constants/videos';
+import { withoutSwitch } from '../../../utils/newInterface';
+import { dressed, useDressSoon } from '../viewer/look';
 import { PrivacyNotice } from './PrivacyNotice';
 
 // The diorama viewer: what a phone CAN do with a .dior. Its own chunk, fetched on the tap.
-const DioramaViewer = React.lazy(() => import('../viewer/DioramaViewer'));
+const DioramaViewer = React.lazy(() => dressed(() => import('../viewer/DioramaViewer')));
 
 // Same pill geometry as the DiModal *ActionLg buttons (Welcome): RADIUS.pill, 44px, 18px padding, 13/600.
 // DiButton wraps shadcn's Button, whose base class is rounded-md, so the radius is set inline.
@@ -68,11 +70,12 @@ const THEME_CSS = `
 export function MobileBlockScreenV2() {
 	const { t, language } = useTranslation();
 	const [viewing, setViewing] = React.useState(false);
+	const dress = useDressSoon();
 
 	React.useEffect(() => { analytics.mobileGateShown(language); }, [language]);
 
 	const sendLink = async () => {
-		const how = await handOverLink({ url: window.location.href, text: t('modal.mobile.shareText') }, true);
+		const how = await handOverLink({ url: withoutSwitch(window.location.href), text: t('modal.mobile.shareText') }, true);
 		if (how === 'shared') analytics.mobileLinkShared(language);
 		if (how !== 'copied') return;
 		toast.success(t('modal.mobile.copied'), { duration: 2500 });
@@ -87,6 +90,9 @@ export function MobileBlockScreenV2() {
 	if (viewing) {
 		return <React.Suspense fallback={null}><DioramaViewer onClose={() => setViewing(false)} /></React.Suspense>;
 	}
+
+	if (dress === undefined) return null;
+	if (dress) return <dress.PhoneScreen about={LANDING_URL[language]} onAbout={() => analytics.mobileLandingOpened(language)} onLook={() => setViewing(true)} onSend={() => void sendLink()} onVideo={openVideo} />;
 
 	return (
 		<>

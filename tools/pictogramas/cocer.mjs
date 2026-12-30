@@ -1,6 +1,7 @@
 // Los pictogramas de la interfaz nueva: fuentes.json -> src/components/strata/newui/pictograms.json. Las reglas, en docs/pictogramas.md.
 //   node tools/pictogramas/cocer.mjs            los cuece
 //   node tools/pictogramas/cocer.mjs lamina.svg  y escribe además la lámina de la familia entera, a 22 px y en los dos temas
+// Los que usa el visor van también en newui/viewer/pictograms.json: un móvil se descarga esos y no la familia.
 // fuentes.json: cada pictograma perfecto, «línea•x y r•x y r» o «línea|mancha maciza». pulso.mjs le da la irregularidad de la familia.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -9,11 +10,15 @@ import { pulso } from './pulso.mjs';
 
 const here = file => fileURLToPath(new URL(file, import.meta.url));
 export const OUT = here('../../src/components/strata/newui/pictograms.json');
+export const OUT_VIEWER = here('../../src/components/strata/newui/viewer/pictograms.json');
+/** Los del visor, la mesa y «Enviar al móvil». */
+export const VIEWER = ['close', 'open', 'recentre', 'EFFECTS', 'darkPaper', 'FOCAL', 'DISTANCE', 'grunge', 'particles', 'wiggle', 'livingInk', 'vignette',
+	'shadow', 'marks', 'onTable0', 'onTable1', 'onTable2', 'onTable3', 'phone', 'phoneWide', 'tablet', 'monitor'];
 const short = d => d ? svgpath(d).round(2).rel().round(2).toString() : '';
 
-/** El texto del archivo cocido: una línea por pictograma. */
-export function cocer() {
-	const baked = Object.entries(JSON.parse(fs.readFileSync(here('fuentes.json'), 'utf8'))).map(([key, drawing]) => {
+/** El texto del archivo cocido: una línea por pictograma. `only`: esos nada más. */
+export function cocer(only) {
+	const baked = Object.entries(JSON.parse(fs.readFileSync(here('fuentes.json'), 'utf8'))).filter(([key]) => !only || only.includes(key)).map(([key, drawing]) => {
 		const { l, s } = pulso(drawing);
 		return `\t${JSON.stringify(key)}: ${JSON.stringify({ line: short(l), solid: short(s) })}`;
 	});
@@ -31,5 +36,6 @@ function lamina(family) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const text = cocer();
 	fs.writeFileSync(OUT, text);
+	fs.writeFileSync(OUT_VIEWER, cocer(VIEWER));
 	if (process.argv[2]) fs.writeFileSync(process.argv[2], lamina(JSON.parse(text)));
 }

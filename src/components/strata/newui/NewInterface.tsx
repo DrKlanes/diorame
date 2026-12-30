@@ -23,7 +23,7 @@ import { TakePill } from './cinema/TakePill';
 import { setDrawnLook } from '../canvas/drawnLook';
 import { ContactHud } from './ContactHud';
 import { DRAWN } from './drawn';
-import { growGrain } from './grain';
+import { growColumnGrain, growGrain } from './grain';
 import { TourFrame } from './home/Framed';
 import { Gallery } from './home/Gallery';
 import { Home } from './home/Home';
@@ -99,6 +99,7 @@ export async function ready() {
 	hangPictures();
 	hangNotices();
 	growGrain();
+	growColumnGrain();
 	setDrawnLook(DRAWN);
 	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, take: TakePill };
 }

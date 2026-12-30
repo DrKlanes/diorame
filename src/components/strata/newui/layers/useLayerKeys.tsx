@@ -37,7 +37,7 @@ export function useLayerKeys(): LayerKey[] {
 		{ id: 'merge', name: t('layers.action.mergeDown'), shortcut: 'Shift+M', icon: 'merge', off: !canMerge, act: mergeDown },
 		{ id: 'delete', name: t('layers.action.delete'), icon: 'trash', leaves: true, off: totalLayers <= 1, act: () => dispatch({ type: 'DELETE_CURRENT_LAYER' }) },
 	];
-	if (image) keys.push({ id: 'adjust', name: t('layers.action.adjustImage'), icon: 'cutout', leaves: true, act: () => openImageAdjust(image) });
+	if (image) keys.push({ id: 'adjust', name: t('layers.action.adjustImage'), icon: 'adjust', leaves: true, act: () => openImageAdjust(image) });
 	if (state.layerPositions !== null) keys.push({ id: 'spread', name: t('espacio.spread.tooltip'), icon: 'spread', act: () => dispatch({ type: 'RESET_LAYER_POSITIONS' }) });
 	return inCinema ? keys.filter(k => !OF_DRAW.includes(k.id) && !(isAnimation && (k.id === 'up' || k.id === 'down'))) : keys;
 }

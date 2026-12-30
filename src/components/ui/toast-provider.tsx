@@ -2,6 +2,7 @@ import { Toaster } from 'sonner';
 import { useNewInterface } from '../strata/newInterfaceLazy';
 import { useStrata } from '../strata/StrataContext';
 import { T, dk, SPACE } from '../../design-system/tokens';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { useIsStandalone } from '../../hooks/useIsStandalone';
 import { useIsAnimationBarStacked } from '../../hooks/useTopBarRoom';
 import { NEW_INTERFACE } from '../../utils/newInterface';
@@ -14,8 +15,8 @@ export function ToastProvider() {
 	const { state } = useStrata();
 	const dark = state.isDarkMode;
 	const isStandalone = useIsStandalone();
-	/** With the new interface, its pictograms, its box (newui/boxes.css), and one of each kind at a time. */
-	const { New } = useNewInterface(), notices = New?.notices;
+	/** With the new interface, its pictograms, its box (newui/boxes.css), and one of each kind at a time. A phone does not get it: its screen has only its look (strata/viewer/look.ts). */
+	const { New } = useNewInterface(!useIsMobile()), notices = New?.notices;
 	// Below the TopBar pills (export, theme), same band as the right-hand panels: a toast never covers them
 	const secondRow = useIsAnimationBarStacked() && state.isAnimationMode;
 	const top = rightPanelInsets(0, isStandalone, secondRow).top;

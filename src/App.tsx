@@ -13,6 +13,7 @@ import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { isConnectionTestLaunch, isViewerAddress } from './constants/viewerScenes';
 import { isSendWindowLaunch } from './utils/sendWindow';
+import { dressed } from './components/strata/viewer/look';
 import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave } from './hooks/useAutoSave';
 import { askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork, takePendingWork, usePendingQuestion, usePendingWork } from './utils/pendingWork';
@@ -306,11 +307,11 @@ function AppContentWithMobileGate() {
 // Phone viewer spike: only with ?tilt=1, in its own chunk, outside the editor and its provider.
 const TiltSpike = React.lazy(() => import('./components/strata/viewer/TiltSpike'));
 // The diorama viewer on any device: ?ver=1. Phones also reach it from the mobile gate.
-const DioramaViewer = React.lazy(() => import('./components/strata/viewer/DioramaViewer'));
+const DioramaViewer = React.lazy(() => dressed(() => import('./components/strata/viewer/DioramaViewer')));
 // «Enviar al móvil», the connection test: only with ?conexion=1, in its own chunk.
 const ConnectionTest = React.lazy(() => import('./components/strata/send/ConnectionTest'));
 // «Enviar al móvil» in a window of its own: ?enviar, opened by the viewer on a computer.
-const SendWindow = React.lazy(() => import('./components/strata/send/SendWindow'));
+const SendWindow = React.lazy(() => dressed(() => import('./components/strata/send/SendWindow')));
 
 // The viewer's own page as the installed app's window: another viewer link takes it there. Its own address also
 // arrives, when the app opens on it. A .dior opened from the OS has nobody here: this page is not the editor.

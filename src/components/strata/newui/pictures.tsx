@@ -14,8 +14,10 @@ const SAME: Record<string, GlyphName> = {
 	'fx-glow': 'glow', 'fx-dof': 'dof', 'fx-fog': 'fog', 'fx-particles': 'particles', 'fx-wiggle': 'wiggle', 'fx-living-ink': 'livingInk', 'fx-pixel': 'pixelArt', 'fx-super-riso': 'superRiso',
 	camera: 'capture', record: 'video', timelapse: 'timelapse', film: 'sequence', bounce: 'gif', svg: 'svg', check: 'done',
 	play: 'play', pause: 'pause', 'frame-back': 'frameBack', 'frame-fwd': 'frameNext', 'anim-loop': 'loop', 'anim-pingpong': 'pingpong', onion: 'onion',
+	'chevron-up': 'chevronUp', 'chevron-right': 'chevronRight', 'chevron-down': 'chevronDown', 'chevron-left': 'back', drag: 'drag', open: 'open',
+	'spread-1': 'spread', 'image-wand': 'adjust', 'scale-centre': 'fromCentre',
 };
-/** In every panel they are as large as in the bars, but for closing one. */
-const SMALL = new Set(['x']);
+/** In every panel they are as large as in the bars, but for closing one, the arrows, and the ones that go inside a drawing. */
+const SMALL = new Set(['x', 'chevron-up', 'chevron-right', 'chevron-down', 'chevron-left']), INSIDE = 12;
 
-export const hangPictures = () => setPictures(name => (SAME[name] ? <Icon name={SAME[name]} size={SMALL.has(name) ? 18 : 22} /> : null));
+export const hangPictures = () => setPictures((name, size) => (SAME[name] ? <Icon name={SAME[name]} size={size <= INSIDE ? size + 3 : SMALL.has(name) ? 18 : 22} /> : null));

@@ -4,14 +4,13 @@
 // ?ver=<name> (constants/viewerScenes.ts). Its own lazy chunk, outside the editor: it reads no state and writes none (docs/mobile-parallax-investigacion.md, phase 1).
 import { useEffect, useRef, useState } from 'react';
 import { parseDior, type DiorProject } from '../canvas/diorRender';
-import { Ico } from '../../../design-system';
-import { T, TYPE, Z_INDEX } from '../../../design-system/tokens';
-import { MotionTrace } from './MotionTrace';
-import { CAN_SHAPE, ratioOf, SHAPE_BAR_HEIGHT, ShapeBar, type ShapeKey } from './ShapeBar';
-import { CloseButton } from './CloseButton';
-import { FxMenu, LOW_WINDOW, useShortWindow, vignetteOf } from './viewerFxMenu';
-import logoImg from '../../../assets/logo-symbol-ui.png';
-import { useTranslation } from '../../../i18n';
+import { T, Z_INDEX } from '../../../design-system/tokens';
+import { CAN_SHAPE, ratioOf, type ShapeKey } from './ShapeBar';
+import { FRAME, ViewerInside, ViewerOutside } from './ViewerControls';
+import { IN_INK, MotionTrace } from './MotionTrace';
+import { useDress } from './look';
+import type { ErrorKey, ViewerParts } from './viewerParts';
+import { LOW_WINDOW, useShortWindow, vignetteOf } from './viewerFxMenu';
 import { flToMm, mmToFl } from '../../../utils/cinematic';
 import { NO_FX_PICK, viewerFxToOpen, type ViewerFxPick } from '../../../utils/viewerFx';
 import { exampleOpensOf, viewerSceneNameOf, viewerSceneOf } from '../../../constants/viewerScenes';
@@ -25,9 +24,7 @@ import { isTouchDevice } from '../../../utils/formatExport';
 import { createTiltInput, type TiltStatus } from '../../../utils/tiltInput';
 import { createViewerEngine, VIEWER_DEFAULTS, VIEWER_FOCAL_MM, type ViewerEngine } from './viewerEngine';
 import { clampMm, openIn } from './openIn';
-import { ViewerRange } from './ViewerRange';
 import { createWakeKeeper } from './wakeKeeper';
-import { CHIP, ROUND, SOLID } from './viewerStyles';
 import { ReceiveDior, SendPanel } from '../send/sendLazy';
 import { changeSent, keepsSecondWindow, sendInWindow } from '../send/sendInWindow';
 import { useTable } from '../table/useTable';
@@ -55,25 +52,15 @@ const usePhoneUpright = () => {
 // The shape last chosen, for the next time the viewer opens in this visit: drawing and looking alternate.
 let lastShape: ShapeKey | null = null;
 
-type ErrorKey = 'viewer.error.open' | 'viewer.error.tooBig' | 'viewer.error.shared';
-
-// The outer frame (Moisés: «no estás en Diorame como tal, sino en algo especial»): the diorama is a rounded
-// window in a surround, not the editor's full-bleed canvas. Thin, so a phone loses little picture. The surround takes
-// the scene's theme: the editor's white bars in light, its dark ones in dark.
-const FRAME = { width: 14, radius: 26, light: '#ffffff', dark: '#161616', lightEdge: 'rgba(0,0,0,0.14)', darkEdge: 'rgba(255,255,255,0.14)' } as const;
-
 // The picture behind the table's card: it says what is coming, and nothing more. The engine rests meanwhile, so it is blurred once.
 const HUSH = 'blur(10px)';
-
-// The narrowest upright phone where the logo, in the middle, clears three buttons on the right.
-const LOGO_ROOM = 410;
 
 /** `project`: the drawing to show (the editor's own); without one, what the address names: the page's, or the
  *  link the editor was handed (`address`). Read once, on opening. `overEditor`: the editor is underneath
  *  and opens the files, so there is no «open» in here; `busy`: it is taking its time with one. */
 export default function DioramaViewer({ onClose, project = null, focalLength = null, address = null, overEditor = false, busy = false }: { onClose?: () => void; project?: DiorProject | null; focalLength?: number | null; address?: ViewerAddress | null; overEditor?: boolean; busy?: boolean }) {
-	const { t } = useTranslation();
 	const { search, hash } = address ?? window.location;
+	const dress = useDress(), { ViewerInside: Inside, ViewerOutside: Outside } = dress ?? { ViewerInside, ViewerOutside };
 	const rootRef = useRef<HTMLDivElement>(null);
 	useCoversTheRest(rootRef);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -297,100 +284,29 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const toggleFx = (key: keyof ViewerFxPick) => { applyFx({ ...fx, [key]: !fx[key] }); };
 	const anyFx = fx.grunge || fx.particles || fx.wiggle || (fx.ink && table.walks) || fx.vignette;
 	const vignette = fx.vignette ? engineRef.current?.vignette ?? null : null;
-	const sensorOn = status === 'granted';
-	const refused = status === 'denied' || status === 'nodata' || status === 'unsupported';
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
+	const pickFile = () => fileRef.current?.click();
+	const parts: ViewerParts = {
+		dark, ready, busy, receiving, error, shows, sends: !!project, overEditor, framed, iconsOnly, phoneUpright, short, low, fx, anyFx, fxOpen, focalMm, canTilt, mouseTaught, status, shape, table, fxRef, sendRef, edge, onClose,
+		trace: <MotionTrace start={ready} look={dress ? IN_INK : undefined} />, focalRange: VIEWER_FOCAL_MM, canShape: CAN_SHAPE,
+		receiver: receiving && <ReceiveDior room={receiveRoomOf(hash)} onDrawing={onReceived} onOpenFile={overEditor ? undefined : pickFile} />,
+		onOpen: pickFile, onErrorRead: () => setError(null), onResetFraming: () => engineRef.current?.resetFraming(), onFxOpen: () => setFxOpen(o => !o), onFx: toggleFx,
+		onDark: toggleDark, onRecalibrate: () => engineRef.current?.recalibrate(), onMotion: motionOn, onMotionOff: motionOff, onFocal, onShape: pickShape, onSend: send,
+	};
 	return (
-		<div ref={rootRef} tabIndex={-1} style={{ position: 'fixed', inset: 0, zIndex: Z_INDEX.viewer, outline: 'none', background: dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+		<div ref={rootRef} tabIndex={-1} className={dress ? 'nv' : undefined} data-nu={dress ? (dark ? 'dark' : 'light') : undefined} style={{ position: 'fixed', inset: 0, zIndex: Z_INDEX.viewer, outline: 'none', background: dress ? 'var(--nu-body)' : dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
 		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
-		<div ref={windowRef} style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: FRAME.radius, overflow: 'hidden', background: T.viewer.ink }}>
-			<canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none', filter: table.isOpen ? HUSH : undefined, transform: table.isOpen ? 'scale(1.08)' : undefined }} />
+		<div ref={windowRef} className={dress ? 'nv-window' : undefined} style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: dress ? undefined : FRAME.radius, overflow: dress ? undefined : 'hidden', background: dress ? 'var(--nu-paper)' : T.viewer.ink }}>
+			<canvas ref={canvasRef} style={{ visibility: dress && (receiving || focalMm === null) ? 'hidden' : undefined, position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none', filter: table.isOpen ? HUSH : undefined, transform: table.isOpen ? 'scale(1.08)' : undefined }} />
 			{/* Over the picture and under every control; it stays put while the picture moves */}
 			{vignette !== null && <div aria-hidden style={{ position: 'absolute', inset: 0, background: vignetteOf(vignette), pointerEvents: 'none' }} />}
-			{/* A hairline where the window meets its frame: a dark scene still shows its edge */}
-			<div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />
+			{/* A hairline where the window meets its frame: a dark scene still shows its edge. The new interface draws its own */}
+			{!dress && <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: FRAME.radius, boxShadow: `inset 0 0 0 1px ${dark ? FRAME.darkEdge : FRAME.lightEdge}`, pointerEvents: 'none' }} />}
 			<input ref={fileRef} type="file" accept={diorAccept()} style={{ display: 'none' }} onChange={openFile} />
-			{(!ready || busy) && (
-				<div style={{ position: 'absolute', left: 0, right: 0, top: '46%', textAlign: 'center', pointerEvents: 'none' }}>
-					<span style={{ ...CHIP, cursor: 'default' }}>{t('viewer.loading')}</span>
-				</div>
-			)}
-			{receiving && <ReceiveDior room={receiveRoomOf(hash)} onDrawing={onReceived} onOpenFile={overEditor ? undefined : () => fileRef.current?.click()} />}
-			{error && (
-				<div style={{ position: 'absolute', left: 16, right: 16, top: '46%', textAlign: 'center' }}>
-					<button type="button" style={{ ...SOLID, height: 'auto', padding: '12px 18px' }} onClick={() => setError(null)}>{t(error)}</button>
-				</div>
-			)}
-			{shows && (
-				<>
-					{/* Same order and side as the editor's top bar: file on the left (open), the theme last on the right */}
-					<div style={{ position: 'absolute', top: 12, left: 12, right: 12, display: 'flex', gap: 8, pointerEvents: 'none' }}>
-						{onClose && <CloseButton onClick={onClose} style={{ pointerEvents: 'auto' }} />}
-						{!overEditor && <button type="button" aria-label={t('viewer.open')} title={t('viewer.open')} onClick={() => fileRef.current?.click()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
-							<Ico name="open" size={18} />{!iconsOnly && t('viewer.open')}
-						</button>}
-						<span style={{ flex: 1 }} />
-						{framed && (
-							<button type="button" aria-label={t('viewer.resetFraming')} title={t('viewer.resetFraming')} onClick={() => engineRef.current?.resetFraming()} style={{ ...(iconsOnly ? ROUND : CHIP), pointerEvents: 'auto' }}>
-								<Ico name="maximize" size={18} />{!iconsOnly && t('viewer.resetFraming')}
-							</button>
-						)}
-						{!receiving && <><button ref={fxRef} type="button" aria-expanded={fxOpen} aria-label={t('viewer.fx')} title={t('viewer.fx')} onClick={() => setFxOpen(o => !o)} style={{ ...ROUND, pointerEvents: 'auto', opacity: anyFx || fxOpen ? 1 : 0.55 }}>
-							<Ico name="sparkles" size={20} />
-						</button>
-						<button type="button" aria-label={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} title={t(dark ? 'viewer.theme.light' : 'viewer.theme.dark')} onClick={toggleDark} style={{ ...ROUND, pointerEvents: 'auto' }}>
-							<Ico name={dark ? 'sun' : 'moon'} size={20} />
-						</button></>}
-					</div>
-					{/* The FX whoever looks can turn on and off: they start as the drawing has them */}
-					{fxOpen && <FxMenu pick={fx} short={short} walks={table.walks} onToggle={toggleFx} table={table.under} />}
-					{/* The fly: Diorame's mark, shown with the interface and gone with it (the same tap). An upright phone has no room
-					    for it next to «Reset framing» when there is one to close too, or under LOGO_ROOM: it gives way. */}
-					{!(framed && iconsOnly && (onClose || window.innerWidth < LOGO_ROOM)) && <img src={logoImg} alt="" aria-hidden draggable={false} style={{ position: 'absolute', top: 17, left: '50%', transform: 'translateX(-50%)', height: 34, opacity: 0.85, pointerEvents: 'none' }} />}
-					{/* Nothing to look into yet while a drawing is on its way: these would sit on the message */}
-					{!receiving && !(low && fxOpen && table.under) && <div style={{ position: 'absolute', left: 12, right: 12, bottom: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
-						{!sensorOn && (canTilt || !mouseTaught) && (
-							<span style={{ font: `500 13px ${TYPE.manrope}`, color: T.white, textShadow: '0 1px 6px rgba(0,0,0,0.7)', textAlign: 'center', visibility: short && fxOpen ? 'hidden' : undefined }}>
-								{t(!canTilt ? 'viewer.mouse.hint' : status === 'denied' ? 'viewer.motion.denied' : refused ? 'viewer.motion.nodata' : 'viewer.motion.hint')}
-							</span>
-						)}
-						{focalMm !== null && (
-							<label style={{ ...CHIP, width: '100%', maxWidth: 420, cursor: 'default', pointerEvents: 'auto' }}>
-								<Ico name="ctrl-focal" size={18} />
-								<ViewerRange label={t('viewer.focal')} min={Math.min(VIEWER_FOCAL_MM.min, focalMm)} max={Math.max(VIEWER_FOCAL_MM.max, focalMm)} step={1} value={focalMm} onChange={onFocal} />
-								<span style={{ minWidth: 52, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{`${focalMm}mm`}</span>
-							</label>
-						)}
-						{canTilt && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', pointerEvents: 'auto' }}>
-							{sensorOn ? (
-								<>
-									<button type="button" onClick={() => engineRef.current?.recalibrate()} style={SOLID}><Ico name="target" size={18} />{t('viewer.recalibrate')}</button>
-									<button type="button" onClick={motionOff} style={CHIP}><Ico name="pause" size={18} />{t('viewer.motion.off')}</button>
-								</>
-							) : status !== 'nodata' && status !== 'unsupported' && (
-								<button type="button" onClick={motionOn} style={{ ...SOLID, position: 'relative', isolation: 'isolate' }}>
-									<Ico name="play" size={18} />{t(status === 'denied' ? 'viewer.motion.retry' : 'viewer.motion.enable')}
-									<MotionTrace start={ready} />
-								</button>
-							)}
-							{ready && !error && table.button(phoneUpright)}
-						</div>}
-					</div>}
-				</>
-			)}
+			<Inside {...parts} />
 		</div>
 		</div>
-			{/* The device to look through, at the foot of the screen's left side: on the surround when the window leaves it free */}
-			{shows && project && CAN_SHAPE && (
-				<ShapeBar shape={shape} onPick={pickShape} left={`calc(${edge('left')} + 12px)`} bottom={`calc(${edge('bottom')} + 16px)`} />
-			)}
-			{/* «Enviar al móvil», over the device shapes: this drawing, on the device itself */}
-			{shows && project && onClose && (
-				<div style={{ position: 'absolute', left: `calc(${edge('left')} + 12px)`, bottom: `calc(${edge('bottom')} + ${CAN_SHAPE ? 16 + SHAPE_BAR_HEIGHT + 16 : 16}px)`, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
-					{table.sendsOut && <button type="button" onClick={() => send('table')} style={CHIP}><Ico name="table" size={18} />{t('viewer.table.button')}</button>}
-					<button ref={sendRef} type="button" onClick={() => send('look')} style={CHIP}><Ico name="qr-code" size={18} />{t('viewer.send.button')}</button>
-				</div>
-			)}
+			<Outside {...parts} />
 			{sendOpen && project && <SendPanel room={sendRoom} project={project} look={sentLook()} table={sendOpen === 'table'} onClose={() => setSendOpen(null)} />}
 			{table.screen}
 		</div>

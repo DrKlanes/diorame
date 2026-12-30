@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
+import { withoutSwitch } from '../../../utils/newInterface';
 import { betterBrowser, isTableLaunch, tableWay, TABLE_PUBLIC, type TableWay } from '../../../utils/tableLaunch';
 import { rememberedUnder, rememberUnder, type TablePick, type UnderPick } from '../../../utils/tablePick';
 import type { ViewerFxPick } from '../../../utils/viewerFx';
 import type { DiorProject } from '../canvas/diorRender';
+import { worn } from '../viewer/look';
 import { CHIP } from '../viewer/viewerStyles';
 import { canWalk } from './inkSplit';
 import { TableHost } from './tableLazy';
@@ -22,7 +24,7 @@ export function useTable({ address, fx, onFx, drawing, sends }: { address: { sea
 	const { t } = useTranslation();
 	/** This page was opened by a code of «Ponerlo en la mesa», and this is the link of that code. */
 	const [asked] = useState(() => isTableLaunch(address.search));
-	const [link] = useState(() => `${window.location.origin}${window.location.pathname}${address.search}${address.hash}`);
+	const [link] = useState(() => withoutSwitch(`${window.location.origin}${window.location.pathname}${address.search}${address.hash}`));
 	const offered = TABLE_PUBLIC || asked;
 	const [way, setWay] = useState<TableWay | null | undefined>(undefined);
 	const [under, setUnder] = useState(rememberedUnder);
@@ -44,6 +46,7 @@ export function useTable({ address, fx, onFx, drawing, sends }: { address: { sea
 	const onPick = ({ shadow, marks, spread, ...moving }: TablePick) => { change({ shadow, marks, spread }); onFx({ ...fx, ...moving }); };
 	const browser = asked && way === null ? betterBrowser(navigator) : null;
 	const now = offered ? drawing() : null, layers = now ? standing(now) : 0;
+	const dress = worn();
 	const here = !!way && layers > 0, sendsOut = offered && sends && way === null && layers > 0;
 	const walks = now !== null && canWalk(now);
 	const pick: TablePick = { grunge: fx.grunge, wiggle: fx.wiggle, particles: fx.particles, ink: fx.ink && walks, ...under };
@@ -64,11 +67,11 @@ export function useTable({ address, fx, onFx, drawing, sends }: { address: { sea
 		/** The FX menu's rows, where there is a table to put them on, here or at the other end. */
 		under: here || sendsOut ? { on: under, apple: way === 'apple', layered: layers > 1, change } : null,
 		/** `brief`: an upright phone, where it sits next to «Activar movimiento». */
-		button: (brief: boolean) => here && (
+		button: (brief: boolean) => here && (dress ? <dress.Act ref={buttonRef} onClick={() => open(false)}>{t(brief ? 'viewer.table.brief' : 'viewer.table.button')}</dress.Act> : (
 			<button ref={buttonRef} type="button" aria-label={t('viewer.table.button')} onClick={() => open(false)} style={CHIP}>
 				<Ico name="table" size={18} />{t(brief ? 'viewer.table.brief' : 'viewer.table.button')}
 			</button>
-		),
+		)),
 		screen: shown && way !== undefined && <TableHost project={shown.project} layered={standing(shown.project) > 1} arrived={shown.arrived} pick={pick} walks={canWalk(shown.project)} onPick={onPick} way={way} elsewhere={browser && { browser, link }} measures={measures} onClose={close} />,
 	};
 }

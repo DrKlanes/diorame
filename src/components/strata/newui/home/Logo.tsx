@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import logo from '../../../../assets/diorame-inicio.png';
 import { useReducedMotion } from '../../../../hooks/useReducedMotion';
 import { useTranslation } from '../../../../i18n';
+import './logo.css';
 import { loadOwl } from './owlPieces';
 
 /** Where the owl ends and the name begins, of the width of the picture. */

@@ -17,6 +17,7 @@ import { TransferBar } from './TransferBar';
 import { createWakeKeeper } from '../viewer/wakeKeeper';
 import { CARD, RAISED, SMALL } from '../viewer/viewerStyles';
 import { CloseButton } from '../viewer/CloseButton';
+import { worn } from '../viewer/look';
 
 const REST = { waiting: 'viewer.send.waiting', offline: 'viewer.send.offline', sent: 'viewer.send.sent', failed: 'viewer.send.failed' } as const;
 
@@ -76,27 +77,38 @@ export default function SendCard({ room, parcel, latest, table = false, inWindow
 		: parcel === 'tooBig' ? t('viewer.send.tooBig')
 		: state.phase === 'sending' ? t('viewer.send.sending')
 		: t(table && state.phase === 'waiting' ? 'viewer.table.scan' : REST[state.phase]);
+	const title = t(table ? 'viewer.table.button' : 'viewer.send.button');
+	const hand = t(handed === 'copied' ? 'viewer.send.copied' : canShare ? 'viewer.send.share' : 'viewer.send.copy');
+	// A tablet that sends drops the connection once the page is not in front: at once on iOS, soon on Android
+	const stays = t(inWindow ? 'viewer.send.window' : touch ? 'viewer.send.stay' : 'viewer.send.whileOpen');
+	const size = ready && t('viewer.send.size', { size: (ready.meta.bytes / 1048576).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
+	const planB = t(table ? 'viewer.table.planB' : 'viewer.send.planB');
+	const code = ready && <QrCode text={link} label={t('viewer.send.qrAlt')} />, bar = sending !== null && <TransferBar progress={sending} label={line} />;
+	const dress = worn();
+	if (dress) return (
+		<dress.SendBox title={title} closeRef={closeRef} onClose={onClose} code={code} line={line} progress={bar} hand={ready && hand} onHand={() => void handOver()}
+			failed={handed === 'failed' ? t('viewer.send.copyFailed') : null} notes={[...(size ? [stays, size] : []), t('viewer.send.private'), planB]} />
+	);
 	return (
 		<div style={CARD}>
 			<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-				<strong style={{ flex: 1, fontSize: 17 }}>{t(table ? 'viewer.table.button' : 'viewer.send.button')}</strong>
+				<strong style={{ flex: 1, fontSize: 17 }}>{title}</strong>
 				<CloseButton ref={closeRef} onClick={onClose} />
 			</div>
-			{ready && <QrCode text={link} label={t('viewer.send.qrAlt')} />}
+			{code}
 			<p role="status" style={{ margin: 0, fontWeight: 600 }}>{line}</p>
-			{sending !== null && <TransferBar progress={sending} label={line} />}
+			{bar}
 			{ready && (
 				<button type="button" onClick={() => void handOver()} style={RAISED}>
 					<Ico name={handed === 'copied' ? 'check' : 'duplicate'} size={18} />
-					<span aria-live="polite">{t(handed === 'copied' ? 'viewer.send.copied' : canShare ? 'viewer.send.share' : 'viewer.send.copy')}</span>
+					<span aria-live="polite">{hand}</span>
 				</button>
 			)}
 			{handed === 'failed' && <p role="alert" style={SMALL}>{t('viewer.send.copyFailed')}</p>}
-			{/* A tablet that sends drops the connection once the page is not in front: at once on iOS, soon on Android */}
-			{ready && <p style={SMALL}>{t(inWindow ? 'viewer.send.window' : touch ? 'viewer.send.stay' : 'viewer.send.whileOpen')}</p>}
-			{ready && <p style={SMALL}>{t('viewer.send.size', { size: (ready.meta.bytes / 1048576).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })}</p>}
+			{ready && <p style={SMALL}>{stays}</p>}
+			{size && <p style={SMALL}>{size}</p>}
 			<p style={SMALL}>{t('viewer.send.private')}</p>
-			<p style={SMALL}>{t(table ? 'viewer.table.planB' : 'viewer.send.planB')}</p>
+			<p style={SMALL}>{planB}</p>
 		</div>
 	);
 }

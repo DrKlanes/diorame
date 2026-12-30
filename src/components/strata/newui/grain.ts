@@ -12,12 +12,13 @@ const SPARE = 24;
 
 /** What has it: the boxes and the bars that say so, the pieces of the new interface, and the notices, that are a library's. A sheet
  *  that comes out of its bar is one piece with it, and the bar's plate has the grain of both. */
-const BOX = '[data-box]:not([data-joined]), [data-bar], [data-sonner-toast], .nu-plate, .nu-slab, .nu-dial-keys > div, .nu-effects-cells';
+const BOX = '[data-box]:not([data-joined]), [data-bar], [data-sonner-toast], .nu-plate, .nu-slab, .nu-dial-keys > div, .nu-effects-cells, .nv-box';
 
 type Picture = { url: string; size: string; users: number };
 type Seen = { sizes: ResizeObserver; timer: number; key: string };
 
-const theme = () => (document.documentElement.dataset.nu === 'dark' ? 'dark' : 'light');
+/** The one of the page, or of the screen it is in: the diorama viewer goes by its drawing. */
+const theme = (box: Element = document.documentElement) => (box.closest<HTMLElement>('[data-nu]')?.dataset.nu === 'dark' ? 'dark' : 'light');
 
 /** How far it gets from the corner of a box, along its diagonal (px). */
 export const grainReach = (w: number, h: number) => REACH * (w * SIN + h * COS);
@@ -37,9 +38,9 @@ function dice(seed: number) {
 }
 
 /** The corner of a box of this size, as far as the grain gets. */
-function draw(w: number, h: number) {
+function draw(w: number, h: number, ink: string) {
 	const reach = grainReach(w, h);
-	return sow(Math.ceil(Math.min(w, reach / SIN)), Math.ceil(Math.min(h, reach / COS)), w * 4099 + h, INK[theme()], DENSITY, (x, y) => grainAt(x, y, reach));
+	return sow(Math.ceil(Math.min(w, reach / SIN)), Math.ceil(Math.min(h, reach / COS)), w * 4099 + h, ink, DENSITY, (x, y) => grainAt(x, y, reach));
 }
 
 /** Dots from the bottom right corner of a picture of this size: `most` a px, and in each place the ones `at` says. */
@@ -67,7 +68,7 @@ function leave(key: string) {
 }
 
 function make(box: HTMLElement, seen: Seen) {
-	const w = box.offsetWidth, h = box.offsetHeight, key = `${theme()}|${w}|${h}`;
+	const w = box.offsetWidth, h = box.offsetHeight, mine = theme(box), key = `${mine}|${w}|${h}`;
 	if (!w || !h || key === seen.key) return;
 	const wear = (picture: Picture) => {
 		if (boxes.get(box) !== seen) return;
@@ -79,7 +80,7 @@ function make(box: HTMLElement, seen: Seen) {
 	};
 	const kept = pictures.get(key);
 	if (kept) { wear(kept); return; }
-	const { canvas, size } = draw(w, h);
+	const { canvas, size } = draw(w, h, INK[mine]);
 	canvas.toBlob(blob => {
 		if (!blob) return;
 		const picture = pictures.get(key) ?? { url: URL.createObjectURL(blob), size, users: 0 };
@@ -117,13 +118,23 @@ function growColumns() {
 	});
 }
 
-/** From here on, every box of the page has its grain, and the columns theirs. */
+const onTheme = (act: () => void) => new MutationObserver(act).observe(document.documentElement, { attributes: true, attributeFilter: ['data-nu'], subtree: true });
+
+/** From here on, every column has its grain. */
+export function growColumnGrain(): void {
+	onTheme(growColumns);
+	growColumns();
+}
+
+let growing = false;
+/** From here on, every box of the page has its grain. */
 export function growGrain(): void {
+	if (growing) return;
+	growing = true;
 	let waiting = 0;
 	const soon = () => { if (!waiting) waiting = window.setTimeout(() => { waiting = 0; look(); }, 60); };
 	const hasBox = (nodes: NodeList) => [...nodes].some(n => n instanceof Element && (n.matches(BOX) || n.querySelector(BOX)));
 	new MutationObserver(changes => { if (changes.some(c => hasBox(c.addedNodes) || hasBox(c.removedNodes))) soon(); }).observe(document.body, { childList: true, subtree: true });
-	new MutationObserver(() => { boxes.forEach((seen, box) => make(box, seen)); growColumns(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-nu'] });
+	onTheme(() => boxes.forEach((seen, box) => make(box, seen)));
 	look();
-	growColumns();
 }
