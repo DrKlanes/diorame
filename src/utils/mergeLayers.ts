@@ -4,6 +4,7 @@ import { isLayerEmpty } from './animationFrames';
 import { bakeTextTransform } from './textTransform';
 import { enlargedSpine, resolveLayerBrush, withInkSeed } from './layerBrush';
 import { withLayerRemoved } from './layerDepth';
+import { movedHand } from './strokeHand';
 import type { AppState, UIState, HistorySnapshot, LayerGradParams, Point, Shape } from '../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../constants/layers';
 
@@ -47,7 +48,7 @@ const planeScale = (fromZ: number, toZ: number, cameraZ: number) =>
 export const onPlane = (unseeded: Shape, toZ: number, k: number): Shape => {
 	const shape = withInkSeed(unseeded);
 	const scaled = (p: Point): Point => ({ ...p, x: p.x * k, y: p.y * k });
-	const out: Shape = { ...shape, zIndex: toZ, points: shape.points.map(scaled) };
+	const out: Shape = { ...shape, ...movedHand(shape, [k, 0, 0, k, 0, 0]), zIndex: toZ, points: shape.points.map(scaled) };
 	if (shape.originalPoints) out.originalPoints = enlargedSpine(shape.originalPoints, shape.originalPoints.map(scaled));
 	if (shape.eraserPolygon) out.eraserPolygon = shape.eraserPolygon.map(scaled);
 	if (shape.brushThickness !== undefined) out.brushThickness = shape.brushThickness * k;

@@ -23,6 +23,8 @@ export type Option = {
 	saysName?: boolean;
 	/** A quantity: it is pulled, or moved with the arrows. */
 	slider?: { drag: Drag; min: number; max: number; now: number; text: string; nudge: (dir: 1 | -1) => void; settle: () => void };
+	/** It can still be changed once drawn: these go first, and a gap parts them from what is decided when drawing. */
+	later?: boolean;
 	/** Not in the row: outside it, beside the option with this id. */
 	beside?: string;
 };
@@ -51,7 +53,7 @@ export function useOptions(): Option[] {
 	const shapes = [toggle('shapes', 'bottombar.draw.mod.quickShape', state.quickShapeEnabled, 'TOGGLE_QUICKSHAPE')];
 	if (state.quickShapeEnabled) shapes.push(toggle('perfect', 'bottombar.draw.mod.quickShapePerfect', state.quickShapePerfect, 'TOGGLE_QUICKSHAPE_PERFECT'));
 
-	if (tool === 'blob') return [organic, smooth, inside, behind, symmetry, ...shapes];
+	if (tool === 'blob') return [{ ...organic, later: true }, { ...smooth, later: true }, inside, behind, symmetry, ...shapes];
 	if (tool === 'eraser') return [organic, smooth, symmetry, ...shapes];
 	if (tool === 'brush') {
 		const mode = state.brushMode ?? 'tapered';
@@ -59,7 +61,8 @@ export function useOptions(): Option[] {
 			id: 'line', name: t('bottombar.draw.lineMode.title', { label: t(`bottombar.draw.lineMode.${mode}`) }), tip: t(`bottombar.draw.lineMode.${mode}`), icon: <Icon name={mode} />, saysName: true,
 			act: () => dispatch({ type: 'SET_BRUSH_MODE', payload: MODES[(MODES.indexOf(mode) + 1) % MODES.length] }),
 		};
-		return [line, ...size, toggle('smooth', 'bottombar.draw.mod.smooth', state.brushSmoothing[mode], 'TOGGLE_BRUSH_SMOOTHING'), inside, behind, symmetry, ...shapes];
+		const later = [line, ...size, toggle('smooth', 'bottombar.draw.mod.smooth', state.brushSmoothing[mode], 'TOGGLE_BRUSH_SMOOTHING')].map(o => ({ ...o, later: true }));
+		return [...later, inside, behind, symmetry, ...shapes];
 	}
 	if (tool === 'move') {
 		const fitKey = state.format ? 'bottombar.draw.move.fitToFormat' : 'bottombar.draw.move.fitToScreen';

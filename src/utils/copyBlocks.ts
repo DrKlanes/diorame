@@ -5,6 +5,7 @@
 //
 // Nothing changes a shape in place, so the same object is the same shape (tests/shapesInPlace.test.ts).
 import type { Shape } from '../types/strataTypes';
+import { handPoints } from './handWeight';
 
 export type Block = { key: string; shapes: readonly Shape[] };
 /** A block already stored, or a run of shapes that is in none. */
@@ -17,7 +18,7 @@ export const BLOCK_POINTS = 10_000;
 
 function weigh(shapes: readonly Shape[]): number {
 	let points = 0;
-	for (const s of shapes) points += 10 + (s.points?.length ?? 0) + (s.originalPoints?.length ?? 0) + (s.eraserPolygon?.length ?? 0);
+	for (const s of shapes) points += 10 + (s.points?.length ?? 0) + (s.originalPoints?.length ?? 0) + (s.eraserPolygon?.length ?? 0) + handPoints(s.hand);
 	return points;
 }
 /** Written whole, in the record, as every drawing was until there were blocks. */

@@ -1,5 +1,6 @@
 import { withInkSeed } from './layerBrush';
 import { DIOR_MIME } from './projectMeta';
+import { HAND_UNIT, isItsOwnLine, packedHand } from './strokeHand';
 import type { buildDiorData } from './diorPayload';
 import type { Point, Shape } from '../types/strataTypes';
 
@@ -22,10 +23,12 @@ const shortPoints = (points: Point[], unit: number): Point[] => points.map(p => 
 });
 
 /** The shape as it leaves. Texts and pictures go as they are: an anchor and four corners weigh nothing. */
-function shortShape(shape: Shape): Shape {
+function shortShape(shape: Shape, hands: boolean): Shape {
 	if (shape.type === 'text' || shape.type === 'image') return shape;
 	// An older Ink stroke has no seed: its noise comes out of its own line, so it is taken before that is rounded.
-	const s = withInkSeed(shape), short = { ...s, points: shortPoints(s.points, s.nodes ? UNIT_OF_A_SOURCE : UNIT) };
+	const { hand, ...rest } = withInkSeed(shape), s: Shape = hands && hand ? { ...rest, hand } : rest;
+	const short = { ...s, points: shortPoints(s.points, s.nodes ? UNIT_OF_A_SOURCE : !s.originalPoints && isItsOwnLine(s) ? HAND_UNIT.blob : UNIT) };
+	if (s.hand) short.hand = packedHand(s);
 	if (s.originalPoints) short.originalPoints = shortPoints(s.originalPoints, UNIT_OF_A_SOURCE);
 	if (s.eraserPolygon) short.eraserPolygon = shortPoints(s.eraserPolygon, UNIT);
 	return short;
@@ -33,5 +36,6 @@ function shortShape(shape: Shape): Shape {
 
 type DiorData = ReturnType<typeof buildDiorData>;
 
-export const diorText = (data: { shapes: Shape[] }): string => JSON.stringify({ ...data, shapes: data.shapes.map(shortShape) });
+/** `hands`: with what Suavizado and Orgánico need to be changed later (utils/strokeHand.ts). A phone that only looks at it does without. */
+export const diorText = (data: { shapes: Shape[] }, hands = true): string => JSON.stringify({ ...data, shapes: data.shapes.map(s => shortShape(s, hands)) });
 export const diorBlob = (data: DiorData): Blob => new Blob([diorText(data)], { type: DIOR_MIME });

@@ -3,6 +3,7 @@
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { bakeTextTransform, flipTextProps } from '../utils/textTransform';
 import { enlargedSpine, resolveLayerBrush, withInkSeed } from '../utils/layerBrush';
+import { movedHand } from '../utils/strokeHand';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState, LayerTransform, Point, Shape } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
@@ -18,6 +19,7 @@ export function moveLayer(state: AppState, action: Extract<Action, { type: 'MOVE
 			const shape = withInkSeed(unseeded);
 			const updatedShape = {
 				...shape,
+				...movedHand(shape, [1, 0, 0, 1, deltaX, deltaY]),
 				points: shape.points.map(point => ({
 					x: point.x + deltaX,
 					y: point.y + deltaY,
@@ -97,6 +99,7 @@ export function transformShape(unseeded: Shape, transform: LayerTransform): Shap
 	const updatedShape = {
 		...shape,
 		...newProps,
+		...movedHand(shape, [cos * sx, -sin * sx, sin * sy, cos * sy, centerX + dx - (centerX * cos - centerY * sin) * sx, centerY + dy - (centerX * sin + centerY * cos) * sy]),
 		points: shape.points.map(transformPoint)
 	};
 
@@ -164,6 +167,7 @@ export function flipShape(unseeded: Shape, direction: 'horizontal' | 'vertical',
 	const updatedShape: Shape = {
 		...shape,
 		...newProps,
+		...movedHand(shape, direction === 'horizontal' ? [-1, 0, 0, 1, 2 * centerX, 0] : [1, 0, 0, -1, 0, 2 * centerY]),
 		points: shape.points.map(flipPoint)
 	};
 	// A seeded stroke remembers it was mirrored: its noise is laid along the normal, which a

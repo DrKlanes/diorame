@@ -12,6 +12,8 @@ de 645 trazos pasa de 15,2 a **9,5 MB**, se ve igual y tarda lo mismo en guardar
 | Contorno (`points`), borrador (`eraserPolygon`) y presión | **3** | Se pintan tal cual |
 | Línea central (`originalPoints`) | **6** | De ella se vuelve a hacer el trazo al cambiar el grosor o el modo |
 | Contorno de un vector importado (con `nodes`) | **6** | De él se saca dónde van sus nodos originales |
+| La mano (`hand`, v3.78.0, `docs/trazo-vivo.md`) | **6** el Pincel, **4** el Blob | De ella se rehace la línea. Va en un texto compacto, no como puntos |
+| Contorno de un Blob liso con mano | **4** | Es su propia mano |
 | Textos e imágenes | todos | Un punto y cuatro esquinas: no pesan |
 
 El encargo pedía 3 para todo. **Con 3 en la línea central no basta,** y es un caso normal: abrir un dibujo y mover el grosor. La mano

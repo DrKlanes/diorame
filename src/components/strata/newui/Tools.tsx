@@ -25,7 +25,7 @@ export async function loadTools(): Promise<void> {
 
 /** What moves of the tools, outside React. */
 function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone | null>) {
-	const now = { chosen: 0, locked: false, pointed: -1, options: 0 };
+	const now = { chosen: 0, locked: false, pointed: -1, options: 0, first: 0 };
 	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
 	const stand = () => {
 		const pose = { open: zone.open, away: steppedAside(), locked: now.locked, pointed: now.pointed };
@@ -37,9 +37,9 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 	};
 	const ring = makeRing(() => {
 		const outer = all('.nu-option[data-beside]')[0], arc = all('.nu-option:not([data-beside])');
-		return { arc, outer: outer ? { el: outer, beside: arc.findIndex(el => el.dataset.option === outer.dataset.beside) } : null };
+		return { arc, outer: outer ? { el: outer, beside: arc.findIndex(el => el.dataset.option === outer.dataset.beside) } : null, mark: all('.nu-part')[0] ?? null };
 	});
-	const aim = () => ring.aim({ tool: now.chosen, count: now.options, open: zone.open, paletteOpen: !!paletteZone.current?.open, locked: now.locked });
+	const aim = () => ring.aim({ tool: now.chosen, count: now.options, first: now.first, open: zone.open, paletteOpen: !!paletteZone.current?.open, locked: now.locked });
 	const refresh = () => {
 		const el = root();
 		if (el) el.style.left = `${middle()}px`;
@@ -67,12 +67,12 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	const [tools] = useState(() => makeTools(() => rootRef.current, paletteZone));
 	const options = useOptions();
 	const { tool } = state;
-	const inArc = options.filter(o => !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
+	const inArc = options.filter(o => !o.beside).length, first = options.filter(o => o.later && !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
 
 	useLayoutEffect(() => {
-		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc });
+		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc, first });
 		tools.refresh();
-	}, [tools, tool, locked, inArc, hasOuter, lit]);
+	}, [tools, tool, locked, inArc, first, hasOuter, lit]);
 
 	useEffect(() => {
 		const { aim, refresh, stand, zone } = tools;
@@ -156,6 +156,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 				</button>
 			))}
 			<div className="nu-options">
+				<i className="nu-part" aria-hidden="true" />
 				{options.map(o => {
 					const common = { className: 'nu-option', 'data-option': o.id, 'data-beside': o.beside, 'aria-label': o.name };
 					if (!o.slider) return <button key={tool + o.id} type="button" {...common} aria-pressed={o.on} disabled={o.off || locked}><i className="nu-body" />{o.icon}</button>;

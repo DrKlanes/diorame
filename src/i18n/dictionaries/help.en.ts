@@ -84,7 +84,7 @@ export const en: Record<string, string> = {
 	'help.place.blob.name': 'Blob',
 	'help.place.blob.says': 'Draw the outline and it fills itself. Its options come out around it.',
 	'help.place.brush.name': 'Brush',
-	'help.place.brush.says': 'One line, four characters. Its size can be changed afterwards.',
+	'help.place.brush.says': 'One line, four characters. Size and smoothing can change afterwards.',
 	'help.place.eraser.name': 'Eraser',
 	'help.place.eraser.says': 'Takes ink off the chosen layer. The others never notice.',
 	'help.place.move.name': 'Move',

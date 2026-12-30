@@ -189,6 +189,26 @@ function twice(name: GlyphName, draw: (look: Look, k: number, on: boolean, /** H
 		},
 	};
 }
+/** Drawn once, and its switch pressed after: on, off and on again. `on`: how much of it, from 0 to 1. */
+function afterwards(name: GlyphName, draw: (look: Look, k: number, on: number) => ReactNode, pen: (k: number) => Spot): Demo {
+	const DRAWN = [.35, 1.45], TAPS = [2.15, 3.25, 4.25];
+	return {
+		for: 5.7, still: 5,
+		show: look => {
+			const { t } = look, k = seg(t, DRAWN[0], DRAWN[1]), drawing = during(t, DRAWN[0] - .12, DRAWN[1] + .05), end = pen(1);
+			const on = (takes: number) => TAPS.reduce((sum, at, i) => sum + (i % 2 ? -1 : 1) * seg(t, at, at + takes), 0);
+			return (
+				<>
+					{k > 0 && <g opacity={1 - seg(t, 5.45, 5.7)}>{draw(look, k, on(.28))}</g>}
+					<Orb name={name} at={KEY_AT} on={on(.15) - seg(t, 5.5, 5.7)} k={1.2} />
+					{TAPS.map(at => <Wave key={at} at={KEY_AT} t={t} from={at + .1} />)}
+					<Hand at={drawing > .5 ? pen(k) : t < DRAWN[1] ? pen(0) : along(t, [[DRAWN[1] + .1, ...end], [TAPS[0] - .1, ...KEY_AT], [TAPS[2] + .2, ...KEY_AT], [TAPS[2] + .7, KEY_AT[0] + 14, KEY_AT[1] + 22]])}
+						down={drawing + TAPS.reduce((sum, at) => sum + during(t, at - .08, at + .08), 0)} o={seg(t, 0, .2) - seg(t, 4.6, 4.9)} />
+				</>
+			);
+		},
+	};
+}
 const KEY_AT: Spot = [38, 73], C: Spot = [172, 73];
 const partly = <T,>(at: readonly T[], k: number) => at.slice(0, Math.max(3, Math.round(at.length * k)));
 /** The outline of a hand around C, with its tremor. */
@@ -198,10 +218,15 @@ const penOn = (at: Spot[]) => (k: number) => at[Math.min(at.length - 1, Math.rou
 const area = (at: readonly Spot[], fill: string) => <path d={paint(spots(at))} fill={fill} />;
 
 const LINE: P[] = Array.from({ length: 70 }, (_, i) => ({ x: 92 + i * 2.35, y: 76 - Math.sin(i * .085) * 34 })), LINE_SHAKY = LINE.map((p, i) => ({ x: p.x, y: p.y + Math.sin(i * 1.1) * 2.3 + Math.sin(i * .57) * 2 }));
-const smoothBlob = twice('smooth', ({ color }, k, on, after) => area(partly(shaky.map(([x, y], i): Spot => { const q = on ? seg(after, 0, .28) : 0; return [mix(x, clean[i][0], q), mix(y, clean[i][1], q)]; }), k), color), penOn(shaky));
-const smoothLine = twice('smooth', ({ color }, k, on, after) => <path d={paint(generateStrokeForMode('tapered', partly(LINE_SHAKY.map((p, i) => ({ x: p.x, y: mix(p.y, LINE[i].y, on ? seg(after, 0, .28) : 0) })), k), 18))} fill={color} />, k => { const p = LINE_SHAKY[Math.min(69, Math.round(k * 69))]; return [p.x, p.y]; });
-const smooth: Demo = { ...smoothBlob, show: look => (look.tool === 'brush' ? smoothLine : smoothBlob).show(look) };
-const organic = twice('organic', ({ color }, k, on) => area(partly(on ? cut : clean, k), color), penOn(clean));
+const between = (a: Spot[], b: Spot[], q: number) => a.map(([x, y], i): Spot => [mix(x, b[i][0], q), mix(y, b[i][1], q)]);
+const smoothCut = twice('smooth', ({ color }, k, on, after) => area(partly(between(shaky, clean, on ? seg(after, 0, .28) : 0), k), color), penOn(shaky));
+const smoothBlob = afterwards('smooth', ({ color }, k, on) => area(partly(between(shaky, clean, on), k), color), penOn(shaky));
+const smoothLine = afterwards('smooth', ({ color }, k, on) => <path d={paint(generateStrokeForMode('tapered', partly(LINE_SHAKY.map((p, i) => ({ x: p.x, y: mix(p.y, LINE[i].y, on) })), k), 18))} fill={color} />, k => { const p = LINE_SHAKY[Math.min(69, Math.round(k * 69))]; return [p.x, p.y]; });
+const organicCut = twice('organic', ({ color }, k, on) => area(partly(on ? cut : clean, k), color), penOn(clean));
+const organicBlob = afterwards('organic', ({ color }, k, on) => area(partly(between(clean, cut, on), k), color), penOn(clean));
+/** The eraser decides them when it is drawn; Blob and the Pincel, also after. */
+const smooth: Demo = { ...smoothBlob, show: look => (look.tool === 'brush' ? smoothLine : look.tool === 'eraser' ? smoothCut : smoothBlob).show(look) };
+const organic: Demo = { ...organicBlob, show: look => (look.tool === 'eraser' ? organicCut : organicBlob).show(look) };
 
 const ZIG: P[] = Array.from({ length: 90 }, (_, i) => ({ x: 104 + i * 1.55, y: 73 + Math.sin(i * .28) * 50 })), zigPen = (k: number): Spot => { const p = ZIG[Math.min(89, Math.round(k * 89))]; return [p.x, p.y]; };
 const zig = (k: number, color: string) => <path d={paint(generateStrokeForMode('uniform', partly(ZIG, k), 10))} fill={color} />;

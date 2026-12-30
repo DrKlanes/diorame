@@ -34,7 +34,8 @@ Se lanza desde esta carpeta y abre la página en el ordenador. En el iPad, con l
 - Uniforme, Fluido, Tinta, Tinta limpia y Blob, con y sin Suavizado, y tres fuerzas. Al elegir un modo se pone la que usa la app en ese
   equipo.
 - **Cambiar también lo dibujado:** al cambiar el botón o la fuerza, lo hecho con esa herramienta se rehace. Así se compara el mismo gesto.
-  En la app no pasa: allí solo cambian los trazos nuevos.
+  En la app, desde la v3.78.0 y con la interfaz nueva, también (`docs/trazo-vivo.md`); con la de siempre, solo cambian los
+  trazos nuevos.
 - **Ver mi pulso** pone encima, en rojo, lo que hizo la mano.
 - **Abajo a la izquierda, lo que ha costado el último trazo:** segundos, puntos, fotogramas por segundo, el fotograma más lento y el
   trabajo de cada uno. Con `?entero` detrás de la dirección se pinta como antes del arreglo del trazo largo, para comparar.
@@ -78,7 +79,8 @@ Todas son reversibles.
   detectan por su tamaño en pantalla y la curva no las cruza.
 - Tinta limpia es `utils/cleanInk.ts`: el reparto de gordos y finos de Tinta sobre su línea central, sin ondulación, con las esquinas
   redondeadas por fuera.
-- La línea se guarda en `originalPoints`, el campo de siempre. El único campo nuevo es `inkClean`, opcional.
+- La línea se guarda en `originalPoints`, el campo de siempre. El único campo nuevo es `inkClean`, opcional. Desde la v3.78.0, con la interfaz
+  nueva, también la mano (`hand`).
 - Las tres fuerzas están en `constants/brushSmoothing.ts` (`SMOOTHING_PX`): suave 10, media 18, fuerte 28 px. Al lado, `SMOOTHING` dice cuál
   usa cada modo en cada equipo.
 

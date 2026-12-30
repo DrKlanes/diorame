@@ -26,6 +26,8 @@
 
 /* Options */
 .nu-options { position: absolute; left: 0; bottom: 0; width: 0; height: 0; z-index: 3; transition: opacity .16s; }
+/* Between what can still be changed after drawing and what is decided when drawing (ring.ts). */
+.nu-part { position: absolute; left: 0; bottom: 0; width: 1.7px; height: 14px; margin: 0 0 -7px -.85px; border-radius: 1px; background: var(--nu-grey); box-shadow: 0 0 0 1.25px var(--nu-body); pointer-events: none; }
 .nu-option { position: absolute; left: -19px; top: -19px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; transition: color .14s; will-change: transform; cursor: pointer; }
 /* What is seen of the button is a little smaller than what it takes. Its size goes with SEEN in ring.ts, that keeps the gap. */
 .nu-body { position: absolute; inset: 1.9px; border-radius: 50%; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }

@@ -1,5 +1,6 @@
 import { MIN_TOUCH_STROKE_POINTS } from '../../../constants/renderConstants';
 import { clampDistance, distanceReach } from '../../../utils/cinemaLens';
+import { nextPhase, tremorAt } from '../../../utils/organicTremor';
 
 /**
  * Pure maths of the single-pointer gestures of the canvas: where a pointer is in the world, the
@@ -49,26 +50,9 @@ export const organicWiggle = (
 	worldY: number,
 	lastPoint: { x: number; y: number },
 ): { phase: number; finalX: number; finalY: number } => {
-	let finalX = worldX;
-	let finalY = worldY;
-
-	const rawDist = Math.hypot(worldX - lastPoint.x, worldY - lastPoint.y);
-	phase += rawDist * 0.25;
-
-	const amp = 8.0; // Doubled amplitude
-	finalX += (
-		Math.sin(phase) +
-		Math.cos(phase * 0.43) * 1.2 +
-		Math.sin(phase * 2.7) * 0.4
-	) * amp;
-
-	finalY += (
-		Math.cos(phase * 0.87) +
-		Math.sin(phase * 0.37) * 1.2 +
-		Math.cos(phase * 2.3) * 0.4
-	) * amp;
-
-	return { phase, finalX, finalY };
+	phase = nextPhase(phase, worldX, worldY, lastPoint);
+	const by = tremorAt(phase);
+	return { phase, finalX: worldX + by.x, finalY: worldY + by.y };
 };
 
 /** DRAW pan of a middle-button / Space drag: the start pan plus the pointer travel, clamped in world space. */

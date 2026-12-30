@@ -1,3 +1,4 @@
+import { handPoints } from './handWeight';
 import { readableShapes } from './readableShapes';
 
 // Reading a .dior off the main thread. Pure: the worker (workers/diorLoad.worker.ts) runs it, the tests run it
@@ -17,7 +18,7 @@ export type DiorLoadMsg =
 export const CHUNK_POINTS = 8000;
 
 const len = (v: unknown): number => (Array.isArray(v) ? v.length : 0);
-const weight = (s: any): number => (s && typeof s === 'object' ? len(s.points) + len(s.originalPoints) + len(s.eraserPolygon) : 0) + 1;
+const weight = (s: any): number => (s && typeof s === 'object' ? len(s.points) + len(s.originalPoints) + len(s.eraserPolygon) + handPoints(s.hand) : 0) + 1;
 
 /** The messages for one file, in order. Not a project (not JSON, not an object, no `shapes` list) → a single `invalid`. */
 export function* diorLoadMessages(text: string, chunkPoints = CHUNK_POINTS): Generator<DiorLoadMsg> {

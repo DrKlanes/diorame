@@ -3,6 +3,7 @@ import { initialState } from '../../constants/initialState';
 import { appReducer } from '../../state/appReducer';
 import type { Action } from '../../types/strataActions';
 import type { AppState, CameraState, UIState } from '../../types/strataTypes';
+import { asTheLayerHasIt } from '../../utils/layerSwitches';
 import { onlyViewChanged, onlyViewOrCameraChanged } from '../../utils/uiState';
 
 // Kept for tests/: everything else imports them from where they live.
@@ -32,7 +33,8 @@ function useHeld(state: AppState, quiet: (a: AppState, b: AppState) => boolean):
 
 export const StrataProvider: React.FC<{ children: ReactNode; initialStateOverride?: Partial<AppState> }> = ({ children, initialStateOverride }) => {
 	const merged = initialStateOverride ? { ...initialState, ...initialStateOverride } : initialState;
-	const [state, dispatch] = useReducer(appReducer, merged);
+	const [kept, dispatch] = useReducer(appReducer, merged);
+	const state = useMemo(() => asTheLayerHasIt(kept), [kept]);
 
 	const latestRef = useRef(state);
 	latestRef.current = state;

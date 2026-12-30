@@ -84,7 +84,7 @@ export const es: Record<string, string> = {
 	'help.place.blob.name': 'Blob',
 	'help.place.blob.says': 'Dibujas el contorno y se rellena solo. Sus opciones salen alrededor.',
 	'help.place.brush.name': 'Pincel',
-	'help.place.brush.says': 'Una línea con cuatro caracteres. El grosor se puede cambiar después.',
+	'help.place.brush.says': 'Una línea con cuatro caracteres. Grosor y suavizado se cambian después.',
 	'help.place.eraser.name': 'Borrador',
 	'help.place.eraser.says': 'Quita tinta de la capa elegida. Las demás ni se enteran.',
 	'help.place.move.name': 'Mover',

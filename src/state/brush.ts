@@ -5,6 +5,7 @@
 import { BASE_DEPTH_STEP } from '../constants/layers';
 import { inkSeedFor } from '../utils/strokeGenerators';
 import { brushOutline } from '../utils/smallStroke';
+import { restyledHand } from '../utils/strokeHand';
 import { pushHistory, createSnapshot, patchCurrentSnapshot } from './history';
 import { layerScaleBounds, modeFields, modeOf } from '../utils/layerBrush';
 import type { AppState, BrushMode, Shape } from '../types/strataTypes';
@@ -18,7 +19,7 @@ const isRegenerable = (s: Shape, layerZ: number) => s.zIndex === layerZ && !!s.o
 const restyle = (s: Shape, mode: BrushMode, thickness: number): Shape => {
 	const inkSeed = mode === 'ink' || mode === 'cleanInk' ? (s.inkSeed ?? inkSeedFor(s.originalPoints!)) : s.inkSeed;
 	const { inkClean: _was, ...rest } = s;
-	const restyled = { ...rest, brushThickness: thickness, ...modeFields(mode), points: brushOutline(mode, s.originalPoints!, thickness, s, inkSeed) };
+	const restyled = { ...rest, ...restyledHand(s), brushThickness: thickness, ...modeFields(mode), points: brushOutline(mode, s.originalPoints!, thickness, s, inkSeed) };
 	return inkSeed === undefined ? restyled : { ...restyled, inkSeed };
 };
 

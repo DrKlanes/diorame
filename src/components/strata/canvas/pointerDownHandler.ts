@@ -1,4 +1,5 @@
 import { clearQuickShape } from './quickShapeGesture';
+import { noteSample } from './drawnHand';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { CanvasPointerInput } from '../../../types/strataTypes';
@@ -289,6 +290,7 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 			currentPointsRef.current = [{ x: worldX, y: worldY, pressure: 0.5 }];
 			drawingPressureRef.current = 0.5;
 			organicPhaseRef.current = Math.random() * 1000;
+			noteSample(currentPointsRef.current[0], worldX, worldY, organicPhaseRef.current);
 
 			// Auto-dismiss onboarding when user starts drawing
 			if (state.isOnboardingVisible) {

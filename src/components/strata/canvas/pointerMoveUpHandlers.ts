@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { buildStrokeShapes } from './commitStroke';
+import { noteSample, withHand } from './drawnHand';
 import { brushSmoothingFor } from '../../../utils/strokeSmoothing';
 import { analytics } from '../../../analytics/analytics';
 import { dragDeadZone, endLayerPress, followDrag, followLayerPress } from './layerTap';
@@ -165,7 +166,9 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 
 			// Increase threshold to reduce number of points and improve performance
 			if (dist > 3) {
-				currentPointsRef.current.push({ x: finalX, y: finalY, pressure: fixedPressure });
+				const sample = { x: finalX, y: finalY, pressure: fixedPressure };
+				currentPointsRef.current.push(sample);
+				noteSample(sample, worldX, worldY, organicPhaseRef.current);
 				drawingPressureRef.current = fixedPressure;
 			}
 		} else if (state.mode === 'cinematic' && state.cinematicType === 'orbit') {
@@ -251,10 +254,10 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 						return;
 					}
 				const strokeZ = getActiveZ(state.currentLayerIndex);
-				const { shapeOriginal, shapeMirrored } = buildStrokeShapes(currentPointsRef.current, state, strokeZ, brushSmoothingFor(state, strokeZ, quickShapeHand));
+				const { shapeOriginal, shapeMirrored } = withHand(buildStrokeShapes(currentPointsRef.current, state, strokeZ, brushSmoothingFor(state, strokeZ, quickShapeHand)), currentPointsRef.current, state, strokeZ);
 				if (quickShapeHand) {
 					// The shape, and one undo step behind it the stroke as drawn (pairs with symmetry).
-					const hand = buildStrokeShapes(quickShapeHand, state, strokeZ);
+					const hand = withHand(buildStrokeShapes(quickShapeHand, state, strokeZ), quickShapeHand, state, strokeZ);
 					dispatch({ type: 'ADD_QUICKSHAPE', payload: {
 						hand: hand.shapeMirrored ? [hand.shapeOriginal, hand.shapeMirrored] : [hand.shapeOriginal],
 						shape: shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal],
