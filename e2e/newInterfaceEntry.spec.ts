@@ -3,7 +3,7 @@ import { test, expect } from './app';
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva')));
 
-test('the owl is in «Más», in an empty gallery and at the end of the tour, one at a time, and says nothing to a reader', async ({ app, page }) => {
+test('the owl is in «Más» and at the end of the tour, not in an empty gallery, and says nothing to a reader', async ({ app, page }) => {
 	const owl = page.locator('.nu-owl');
 	await app.open();
 	await expect(app.button('Empezar a dibujar')).toBeVisible();
@@ -15,8 +15,8 @@ test('the owl is in «Más», in an empty gallery and at the end of the tour, on
 	await app.button('Volver').click();
 
 	await app.button('Cargar archivo').click();
-	await expect(page.getByText('Aquí no hay ni un alma. Y sé de lo que hablo.')).toBeVisible();
-	await expect(owl).toHaveCount(1);
+	await expect(page.getByText('Aún no hay dibujos')).toBeVisible();
+	await expect(owl).toHaveCount(0);
 	await expect(app.button('Elegir varios .dior')).toBeVisible();
 	await page.keyboard.press('Escape');
 

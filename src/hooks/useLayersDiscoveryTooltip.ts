@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStrata } from '../components/strata/StrataContext';
 import { analytics } from '../analytics/analytics';
+import { useVisitMark } from './useVisitMark';
 import {
 	TOOLTIP_TRIGGER_SHAPES,
 	TOOLTIP_TRIGGER_SECONDS,
@@ -40,17 +41,7 @@ export function useLayersDiscoveryTooltip() {
 		catch { return true; }
 	});
 
-	// Marca "sesión real" en el primer trazo (state.shapes deja de estar vacío).
-	// Deliberadamente leído de state.shapes, no de analytics.ts: ese módulo es
-	// tracking, no estado de producto, y no expone su timestamp de arranque.
-	useEffect(() => {
-		if (state.shapes.length === 0) return;
-		try {
-			if (!localStorage.getItem(LAYERS_TOOLTIP_VISITED_KEY)) {
-				localStorage.setItem(LAYERS_TOOLTIP_VISITED_KEY, 'true');
-			}
-		} catch { /* localStorage bloqueado: no persiste, pero no rompe nada */ }
-	}, [state.shapes.length]);
+	useVisitMark();
 
 	const meetsShapeThreshold = state.shapes.length >= TOOLTIP_TRIGGER_SHAPES;
 

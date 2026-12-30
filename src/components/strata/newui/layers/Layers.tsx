@@ -10,7 +10,7 @@ import { IMAGE_ACCEPT } from '../../../../constants/imageImport';
 import { MAX_LAYERS } from '../../../../constants/layers';
 import { setEspacioOpen, useEspacioOpen } from '../../../../hooks/useEspacioOpen';
 import { useImageImport } from '../../../../hooks/useImageImport';
-import { useLayersDiscoveryTooltip } from '../../../../hooks/useLayersDiscoveryTooltip';
+import { useVisitMark } from '../../../../hooks/useVisitMark';
 import { useLayerThumbs, type LayerThumbs } from '../../../../hooks/useLayerThumbs';
 import { useTranslation } from '../../../../i18n';
 import { canAddImage } from '../../../../state/images';
@@ -20,7 +20,6 @@ import { flashLayer } from '../../../../utils/layerFlash';
 import { getAnimationFrames } from '../../../../utils/animationFrames';
 import { isFlatView } from '../../../../utils/flatView';
 import { useIsAnimationBarStacked } from '../../../../hooks/useTopBarRoom';
-import { LayersDiscoveryTooltip } from '../../layers/LayersDiscoveryTooltip';
 import { useStrata } from '../../StrataContext';
 import { DIAL } from '../gesture';
 import { Icon } from '../glyphs';
@@ -70,7 +69,8 @@ export function Layers({ dark }: { dark: boolean }) {
 	const inCinema = state.mode === 'cinematic', isAnimation = state.isAnimationMode, isPlaying = isAnimation && state.isAnimationPlaying, isDepthless = isAnimationFlat(state);
 	const lower = useIsAnimationBarStacked() && isAnimation ? ROW : 0;
 	const wide = useEspacioOpen() && !isDepthless, small = useLayerThumbs(SMALL), keys = useLayerKeys(), importPictures = useImageImport();
-	const hint = useLayersDiscoveryTooltip(), light = useStripLight();
+	const light = useStripLight();
+	useVisitMark();
 	const { totalLayers, currentLayerIndex, hiddenLayers, locked3DLayers, layerPositions } = state;
 	const indexes = Array.from({ length: totalLayers }, (_, i) => i);
 	const whole = state.moveAllLayers && state.tool === 'move';
@@ -248,7 +248,6 @@ export function Layers({ dark }: { dark: boolean }) {
 					})}
 				</div>
 			</div>
-			<LayersDiscoveryTooltip anchorRef={slabRef} open={hint.isOpen} dark={dark} onDismiss={hint.dismiss} />
 		</>
 	);
 }

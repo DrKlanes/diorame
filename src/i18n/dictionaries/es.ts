@@ -1342,7 +1342,7 @@ export const es: Dictionary = {
 	'gallery.opened.pick': 'Elegir varios .dior',
 	'gallery.recent.filesHint': 'En iPad se abren desde Archivos',
 	'gallery.card.openFromFiles': 'Abrir «{name}» desde Archivos',
-	'gallery.nobody': 'Aquí no hay ni un alma. Y sé de lo que hablo.',
+	'gallery.none': 'Aún no hay dibujos',
 	'gallery.recent.emptyTitle': 'Aún no has abierto ni guardado ningún dibujo',
 	'gallery.recent.emptyHint': 'Los que abras o guardes aparecerán aquí.',
 	'gallery.noMatch': 'Nada coincide con «{q}»',

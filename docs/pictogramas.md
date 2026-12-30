@@ -67,6 +67,6 @@ Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles
 
 ## La lechucita
 
-Un dibujo cerrado (`newui/Owl.tsx`), no un pictograma: no pasa por el generador ni se usa por debajo de 32 px. En tinta, y en papel con el tema oscuro. Solo donde no hay nada que decidir ni que perder: la galería vacía (72), «Más» (48), el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
+Un dibujo cerrado (`newui/Owl.tsx`), no un pictograma: no pasa por el generador ni se usa por debajo de 32 px. En tinta, y en papel con el tema oscuro. Solo donde no hay nada que decidir ni que perder: «Más» (48), el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
 
 Al flotar recorre 3 px en 6 s, a saltos de medio píxel: una animación continua haría esperar al render.
