@@ -6,7 +6,7 @@ import type { AppState } from '../../../../types/strataTypes';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
 import { addZone, openZone, type Zone } from '../zones';
 import { EDGE } from '../fan';
-import { column, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
+import { column, EYE, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, LINE, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
 import { push } from './push';
 import { layerAt, paintTower, type Sheet } from './tower';
 
@@ -22,7 +22,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 	const paint = () => draw();
 	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
 	/** What is on the screen now: to know where a press falls. */
-	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer came out. */ tabY: null as number | null };
+	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer are, or were. */ tabY: 0 };
 	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
 	const one = (selector: string) => root()?.querySelector<HTMLElement>(selector);
 
@@ -46,6 +46,15 @@ export function makeLayers(root: () => HTMLElement | null) {
 		slab.style.height = `${height.toFixed(1)}px`;
 		const y: number[] = [];
 		fromTop.forEach((l, j) => { y[l] = now.hand?.layer === l && now.hand.y !== undefined ? now.hand.y : c.y[j] + s.off[l].x; });
+		// The eye of each one takes all the height of its row, up to half way to the next, and all there is between the edge and the sheet.
+		const eyes = all('.nu-eye');
+		fromTop.forEach((l, j) => {
+			const eye = eyes[l], half = c.h * (1 + LIFT * s.lift[l].x) / 2, up = j ? (c.y[j] - c.y[j - 1]) / 2 : half, down = j + 1 < c.y.length ? (c.y[j + 1] - c.y[j]) / 2 : half;
+			eye.style.width = `${(c.width - c.margin - c.w * (1 + LIFT * s.lift[l].x)).toFixed(1)}px`;
+			eye.style.height = `${(up + down).toFixed(1)}px`;
+			eye.style.padding = `${(up - EYE / 2).toFixed(1)}px 0 0 ${c.eye.toFixed(1)}px`;
+			eye.style.transform = `translate(${(-c.width).toFixed(1)}px,${(y[l] - up).toFixed(1)}px)`;
+		});
 		sheets.forEach((sheet, l) => {
 			const k = 1 + LIFT * s.lift[l].x, w = c.w * k, h = c.h * k, held = now.hand?.layer === l;
 			sheet.style.width = `${w.toFixed(1)}px`;
@@ -56,12 +65,12 @@ export function makeLayers(root: () => HTMLElement | null) {
 		// The buttons over the sheets do not go with the width of the strip, and in CINEMA the four are not there.
 		const put = (selector: string, across: number, top: number) => { const el = one(selector); if (el) el.style.transform = `translate(${-KEYS_MIDDLE - across / 2}px,${top}px)`; };
 		put('[data-key=wide]', KEY, KEYS_TOP);
+		put('.nu-divide', LINE.w, KEYS_TOP + KEY - LINE.h / 2);
 		put('.nu-four', 2 * KEY, KEYS_TOP + KEY);
-		drawTab(c.width, y[now.chosen]);
+		drawTab(c.width, y[now.chosen], height);
 
 		const shown = clamp((wide - .5) / .4, 0, 1), left = -c.width - A;
-		all('.nu-eye').forEach((eye, l) => { eye.style.transform = `translate(${-c.width - KEY - 3}px,${(y[l] - KEY / 2).toFixed(1)}px)`; });
-		for (const part of all('.nu-eye, .nu-crown, .nu-mark')) { part.style.opacity = shown.toFixed(3); part.style.visibility = shown > 0 ? 'visible' : 'hidden'; }
+		for (const part of all('.nu-crown, .nu-mark')) { part.style.opacity = shown.toFixed(3); part.style.visibility = shown > 0 ? 'visible' : 'hidden'; }
 		const canvas = one('.nu-tower') as HTMLCanvasElement | null | undefined;
 		if (!canvas) return;
 		canvas.style.opacity = shown.toFixed(3);
@@ -84,15 +93,15 @@ export function makeLayers(root: () => HTMLElement | null) {
 		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
 	}
 
-	/** The options of the chosen layer: they come out of the strip beside it, and stay there when it changes places, so that it can be taken up or
-	 *  down again and again without going after the button. */
-	function drawTab(strip: number, y: number) {
+	/** The options of the chosen layer: they come out of the edge of the strip, in the row of its sheet and of its eye, and go with it when it changes
+	 *  places. Put away, they fold where they were, whichever is chosen now. */
+	function drawTab(strip: number, y: number, height: number) {
 		const tab = one('.nu-tab')!, x = clamp(s.tab.x, 0, 1);
-		if (now.tab && seen.tabY === null) seen.tabY = y;
+		if (now.tab) seen.tabY = y;
 		tab.style.visibility = now.tab || x > .02 ? 'visible' : 'hidden';
 		if (!now.tab && !x) return;
-		tab.style.transform = `translate(${(1 - strip).toFixed(1)}px,${(seen.tabY! - TAB / 2).toFixed(1)}px)`;
-		const { body, edge } = tabOutline(tab.offsetWidth), paths = tab.querySelectorAll('svg:first-child path');
+		tab.style.transform = `translate(${(1 - strip).toFixed(1)}px,${(seen.tabY - TAB / 2).toFixed(1)}px)`;
+		const { body, edge } = tabOutline(tab.offsetWidth, height - 16 - seen.tabY - TAB / 2), paths = tab.querySelectorAll('svg:first-child path');
 		paths[0].setAttribute('d', body);
 		paths[1].setAttribute('d', edge);
 		tab.style.clipPath = x < 1 ? `inset(-12px 0 -12px ${((1 - x) * 100).toFixed(1)}%)` : '';
@@ -103,6 +112,8 @@ export function makeLayers(root: () => HTMLElement | null) {
 		(x, y, open) => x > window.innerWidth - EDGE - seen.width - (open ? 24 : 6) && y > TOP + now.lower - (open ? 16 : 4) && y < TOP + now.lower + seen.height + (open ? 20 : 4),
 		open => { pull(s.open, open ? 1 : 0, open ? 260 : 200); },
 	);
+	// The strip does not open under a hand that goes for an eye: it is there to be pressed again.
+	zone.quiet = (x, y) => { const c = seen.column; return !!c && x < window.innerWidth - EDGE - c.margin - c.w * (1 + LIFT) && y > TOP + now.lower + headOf(now.inCinema) - 4; };
 
 	/** What was drawn the last time React wrote: most of what changes in CINEMA is not of the layers, and costs nothing here. */
 	let taken: unknown[] = [];
@@ -217,7 +228,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 			zone.kept = open || wide;
 			if (now.tab === open) return;
 			now.tab = open;
-			if (open) { seen.tabY = null; openZone(zone); }
+			if (open) openZone(zone);
 			pull(s.tab, open ? 1 : 0, open ? 380 : 460);
 			draw();
 		},

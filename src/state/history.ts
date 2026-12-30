@@ -4,7 +4,7 @@
 import { BASE_DEPTH_STEP, MAX_HISTORY_STEPS } from '../constants/layers';
 import { FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
 import { restoreLayerBrushSettings } from '../utils/layerBrush';
-import { remapLayerIndices, remapFocusLayer } from '../utils/remapViewLayers';
+import { remapLayerIndices, remapFocusLayer, shiftFocusLayer, withLayerBack, withoutLayer } from '../utils/remapViewLayers';
 import { samePositions } from '../utils/layerDepth';
 import type { AppState, HistorySnapshot, Shape } from '../types/strataTypes';
 
@@ -20,6 +20,32 @@ function formatStep(state: AppState, fc: HistorySnapshot['formatChange'], side: 
 function poiStep(state: AppState, pc: HistorySnapshot['poiChange'], side: 'before' | 'after'): Partial<AppState> {
 	const poi = state.pointOfInterest, from = pc?.[side === 'before' ? 'after' : 'before'];
 	return pc && poi && from && poi.x === from.x && poi.y === from.y && poi.z === from.z ? { pointOfInterest: pc[side] } : {};
+}
+
+/** What a layer about to be deleted has of the view, for its step (HistorySnapshot.deletedLayer). */
+export const deletedLayerOf = (state: AppState, index: number): NonNullable<HistorySnapshot['deletedLayer']> => ({
+	index, hidden: state.hiddenLayers.includes(index), pinned: state.locked3DLayers.includes(index), inFocus: state.postProcessing.focusTargetLayer === index,
+});
+
+/** Hidden, pinned and in focus, on the other side of a step. Where a layer was deleted it is known which one, also if it was empty; the rest follow
+ *  their content. */
+function viewStep(state: AppState, snapshot: HistorySnapshot, deleted: HistorySnapshot['deletedLayer'], side: 'before' | 'after'): Partial<AppState> {
+	const { hiddenLayers, locked3DLayers, postProcessing } = state, focus = postProcessing.focusTargetLayer;
+	if (!deleted) return {
+		hiddenLayers: remapLayerIndices(hiddenLayers, state.shapes, snapshot.shapes, snapshot.totalLayers),
+		locked3DLayers: remapLayerIndices(locked3DLayers, state.shapes, snapshot.shapes, snapshot.totalLayers),
+		postProcessing: { ...postProcessing, focusTargetLayer: remapFocusLayer(focus, state.shapes, snapshot.shapes, snapshot.totalLayers) },
+	};
+	const { index: at, hidden, pinned, inFocus } = deleted;
+	if (side === 'after') return {
+		hiddenLayers: withoutLayer(hiddenLayers, at), locked3DLayers: withoutLayer(locked3DLayers, at),
+		postProcessing: { ...postProcessing, focusTargetLayer: shiftFocusLayer(focus, at, -1) },
+	};
+	return {
+		hiddenLayers: withLayerBack(hiddenLayers, at, hidden), locked3DLayers: withLayerBack(locked3DLayers, at, pinned),
+		// Another one put in focus since stays.
+		postProcessing: { ...postProcessing, focusTargetLayer: inFocus && focus < 0 ? at : shiftFocusLayer(focus, at, 1) },
+	};
 }
 
 export function pushHistory(
@@ -116,9 +142,7 @@ function travelTo(state: AppState, newIndex: number, crossed: HistorySnapshot, s
 		palette: snapshot.activePaletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE,
 		currentBrushThickness: restoredBrush.thickness,
 		brushMode: restoredBrush.mode,
-		hiddenLayers: remapLayerIndices(state.hiddenLayers, state.shapes, snapshot.shapes, snapshot.totalLayers),
-		locked3DLayers: remapLayerIndices(state.locked3DLayers, state.shapes, snapshot.shapes, snapshot.totalLayers),
-		postProcessing: { ...state.postProcessing, focusTargetLayer: remapFocusLayer(state.postProcessing.focusTargetLayer, state.shapes, snapshot.shapes, snapshot.totalLayers) },
+		...viewStep(state, snapshot, crossed.deletedLayer, side),
 		historyIndex: newIndex,
 		isDrawInside: hasShapesInCurrentLayer ? state.isDrawInside : false,
 		isDrawBehind: hasShapesInCurrentLayer ? state.isDrawBehind : false,
@@ -171,6 +195,7 @@ export function undo(state: AppState): AppState {
 
 export function redo(state: AppState): AppState {
 	if (state.historyIndex >= state.history.length - 1) return state;
-	const next = state.historyIndex + 1;
-	return travelTo(state, next, state.history[next], 'after');
+	const next = state.historyIndex + 1, step = state.history[next], after = travelTo(state, next, step, 'after');
+	// Hidden or pinned since it came back: that is how the next undo brings it.
+	return step.deletedLayer ? { ...after, history: state.history.map(s => (s === step ? { ...s, deletedLayer: deletedLayerOf(state, s.deletedLayer!.index) } : s)) } : after;
 }

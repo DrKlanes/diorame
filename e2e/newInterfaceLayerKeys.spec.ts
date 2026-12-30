@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './app';
 
-const KEYS = ['add', 'image', 'duplicate', 'merge'];
+const KEYS = ['add', 'duplicate', 'merge', 'delete'];
 const key = (page: Page, name: string) => page.locator(`.nu-four [data-key=${name}]`);
 const middle = async (page: Page, selector: string) => { const b = (await page.locator(selector).boundingBox())!; return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)] as const; };
 const places = async (page: Page, names = KEYS) => Object.fromEntries(await Promise.all(['wide', ...names].map(async n => [n, await middle(page, n === 'wide' ? '.nu-layers > [data-key=wide]' : `.nu-four [data-key=${n}]`)] as const)));
@@ -79,20 +79,23 @@ test('in the same point with a flat and an upright drawing, and the one of the l
 	expect(await places(page, [])).toEqual({ wide: still.wide });
 });
 
-test('no action is there twice, in the strip or in the larger view, and deleting is far from joining', async ({ page }) => {
+test('no action is there twice, in the strip or in the larger view; deleting is in the corner opposite to adding, and the line under the first button takes no room', async ({ page }) => {
 	const shown = () => page.locator('.nu-layers [data-key]').evaluateAll(all => all.filter(el => !el.closest('.nu-tab:not([data-open])') && getComputedStyle(el).visibility !== 'hidden').map(el => (el as HTMLElement).dataset.key!));
 	await key(page, 'add').click();
 	await page.waitForTimeout(500);
 	await page.locator('.nu-sheet[aria-pressed=true]').click();
 	const strip = await shown();
 	expect(new Set(strip).size).toBe(strip.length);
-	expect(strip).toEqual(expect.arrayContaining([...KEYS, 'delete']));
+	expect(strip).toEqual(expect.arrayContaining(KEYS));
+	expect(strip).not.toContain('image');
 	await page.keyboard.press('Escape');
 	await widen(page);
 	await page.waitForTimeout(700);
 	const larger = await shown();
 	expect(new Set(larger).size).toBe(larger.length);
-	expect(larger).toEqual(expect.arrayContaining([...KEYS, 'delete', 'up', 'down', 'pin']));
-	const [away] = await middle(page, '.nu-crown [data-key=delete]'), [joining] = await middle(page, '.nu-four [data-key=merge]');
-	expect(joining - away).toBeGreaterThan(200);
+	expect(larger).toEqual(expect.arrayContaining([...KEYS, 'up', 'down', 'pin']));
+	const { wide, add, duplicate, merge, delete: bin } = await places(page), [x, y] = await middle(page, '.nu-divide');
+	expect([duplicate[0] - add[0], duplicate[1] - add[1], merge[0] - add[0], merge[1] - add[1], bin[0] - add[0], bin[1] - add[1]]).toEqual([38, 0, 0, 38, 38, 38]);
+	expect(add[1] - wide[1]).toBe(38);
+	expect([Math.abs(x - wide[0]) <= 1, Math.abs(y - (wide[1] + 19)) <= 1]).toEqual([true, true]);
 });

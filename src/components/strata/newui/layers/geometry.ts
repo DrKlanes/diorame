@@ -5,17 +5,24 @@ import { clamp, mix } from '../springs';
 
 /** Under the top bar; and a row of buttons. */
 export const TOP = 60, KEY = 38;
-/** The buttons are over the sheets, and always in the same place: with one layer or ten, whatever the drawing and with the larger view open. Only
- *  what is under them grows. How far from the corner the first row and the middle of them are, and the air down to the first sheet. */
-export const KEYS_TOP = 2, KEYS_MIDDLE = 44;
+/** The buttons are over the sheets, and always in the same place: with one layer or ten, whatever the drawing and with the larger view open. Only what is under them
+ *  grows. How far from the corner the first row and the middle of them are, and the air down to the first sheet. */
+export const KEYS_TOP = 2, KEYS_MIDDLE = 51;
 const AIR = 14;
+/** The line between the one of the larger view and the four of DRAW, in the air their pictures leave: it takes no room. */
+export const LINE = { w: 20, h: 1.7 };
 /** What they take: the one of the larger view and, in DRAW, two rows of two more. */
 export const headOf = (inCinema: boolean) => KEYS_TOP + (inCinema ? 1 : 3) * KEY + AIR;
 /** The height of the options of a layer. */
 export const TAB = 40;
+/** The corners of the strip (newui.css). */
+const CURVE = 16;
 /** How much larger the chosen sheet is, and every sheet once the strip is open. */
 export const LIFT = .24, GROW = 1.2;
-const MARGIN = 9;
+const MARGIN = 8;
+/** The eye of each layer, at the left of its sheet, and what the strip leaves for it beside the largest one. */
+export const EYE = 16;
+const BESIDE = 22;
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -30,8 +37,8 @@ export function sheetOf(aspect: number): { w: number; h: number } {
 export const reachOf = (screenHeight: number, inCinema = false, lower = 0) => screenHeight - (inCinema ? CORNER : EDGE + FOLDED + 10) - TOP - lower;
 const CORNER = 226;
 
-export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** From the right edge to the sheets. */ margin: number; /** Under the last sheet. */ end: number };
-/** Two buttons side by side always fit over the sheets, also when the drawing is upright and they are narrow. */
+export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** From the right edge to the sheets. */ margin: number; /** From the left edge to the eyes. */ eye: number; /** Under the last sheet. */ end: number };
+/** At rest it is always this wide, with the buttons in the middle: what the widest sheet and its eye take. */
 const LEAST = 2 * KEYS_MIDDLE;
 
 /** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take;
@@ -46,16 +53,17 @@ export function column(lift: readonly number[], e: number, aspect: number, reach
 		if (i) at += pitch + LIFT * h / 2 * (lift[i - 1] + lift[i]) * mix(.4, 1, e);
 		y.push(at);
 	}
-	const own = MARGIN + base.w * k * (1 + LIFT) + 4, width = Math.max(LEAST, own);
-	return { y, w, h, width, margin: MARGIN + (width - own) / 2, end: at + h * (1 + LIFT * lift[n - 1]) / 2 };
+	const largest = w * (1 + LIFT), width = Math.max(LEAST, MARGIN + largest + BESIDE), free = width - MARGIN - largest - EYE;
+	return { y, w, h, width, margin: MARGIN, eye: free - Math.min((free + 1) / 2, 8), end: at + h * (1 + LIFT * lift[n - 1]) / 2 };
 }
 
 /** The options of a layer, `w` px wide, and the strip they come out of, as one piece: what is filled, over the edge of the strip, and
- *  the line around it, that runs into that edge with a round corner. */
-export function tabOutline(w: number): { body: string; edge: string } {
-	const l = .375, x = w - 1 - l, r = 10, R = 14;
-	const edge = `M${x} ${-l - r}A${r} ${r} 0 0 1 ${x - r} ${-l}H${R}A${R + l} ${R + l} 0 0 0 ${-l} ${R}V${TAB - R}A${R + l} ${R + l} 0 0 0 ${R} ${TAB + l}H${x - r}A${r} ${r} 0 0 1 ${x} ${TAB + l + r}`;
-	return { body: `${edge}H${w}V${-l - r}Z`, edge };
+ *  the line around it, that runs into that edge with a round corner. `room`: from under them to where the corner of the strip begins; with none, that
+ *  of the last layer, the line goes straight into that corner. */
+export function tabOutline(w: number, room = 99): { body: string; edge: string } {
+	const l = .375, x = w - 1 - l, r = 10, R = 14, under = clamp(room, 0, r), deep = Math.min(CURVE, Math.max(0, -room)), into = x + CURVE - Math.sqrt(CURVE * CURVE - deep * deep);
+	const edge = `M${x} ${-l - r}A${r} ${r} 0 0 1 ${x - r} ${-l}H${R}A${R + l} ${R + l} 0 0 0 ${-l} ${R}V${TAB - R}A${R + l} ${R + l} 0 0 0 ${R} ${TAB + l}H${under ? x - under : into}${under ? `A${under} ${under} 0 0 1 ${x} ${TAB + l + under}` : ''}`;
+	return { body: `${edge}H${Math.max(w, into)}V${-l - r}Z`, edge };
 }
 
 /** The slant of the sheets of the larger view. It does not turn. */
@@ -64,10 +72,10 @@ const TURN = .482, TILT = .64;
 /** The larger view: sheets lying one over another, `u` px from one position to the next, and the rail at their right. */
 export type Tower = { A: number; Al: number; w: number; h: number; a: number; b: number; c: number; d: number; xc: number; rail: number; y0: number; u: number };
 
-export const towerWidth = (screenWidth: number, strip: number) => Math.min(486, screenWidth - 2 * EDGE - strip);
+export const towerWidth = (screenWidth: number, strip: number) => Math.min(460, screenWidth - 2 * EDGE - strip);
 
 export function towerOf(A: number, Al: number, aspect: number): Tower {
-	const cos = Math.cos(TURN), sin = Math.sin(TURN), s = Math.sin(TILT), rail = A - 70;
+	const cos = Math.cos(TURN), sin = Math.sin(TURN), s = Math.sin(TILT), rail = A - 44;
 	const w = Math.min((rail - 40) / (cos + sin / aspect), .5 * Al / ((sin + cos / aspect) * s)), h = w / aspect, half = (sin * w + cos * h) * s / 2;
 	const y0 = Al - 14 - half;
 	return { A, Al, w, h, a: cos, b: -sin * s, c: sin, d: cos * s, xc: 14 + (rail - 26) / 2, rail, y0, u: (y0 - half - 18) / 9 };

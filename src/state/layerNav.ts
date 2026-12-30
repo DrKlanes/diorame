@@ -5,9 +5,9 @@ import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
 import { GRADIENT_DEFAULTS } from '../constants/palette';
 import { resolveLayerBrush } from '../utils/layerBrush';
 import { playSound } from '../utils/soundManager';
-import { shiftFocusLayer } from '../utils/remapViewLayers';
+import { shiftFocusLayer, withoutLayer } from '../utils/remapViewLayers';
 import { withLayerInserted, withLayerRemoved } from '../utils/layerDepth';
-import { pushHistory, createSnapshot } from './history';
+import { pushHistory, createSnapshot, deletedLayerOf } from './history';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -241,14 +241,6 @@ export function deleteCurrentLayer(state: AppState): AppState {
 		});
 	}
 
-	const newHidden = state.hiddenLayers
-		.filter(i => i !== layerToDelete)
-		.map(i => i > layerToDelete ? i - 1 : i);
-
-	const newLocked = state.locked3DLayers
-		.filter(i => i !== layerToDelete)
-		.map(i => i > layerToDelete ? i - 1 : i);
-
 	const newRenderModes = { ...state.layerRenderModes };
 	const newGradParams = { ...state.layerGradParams };
 	const newBrushSettings = { ...state.layerBrushSettings };
@@ -277,8 +269,8 @@ export function deleteCurrentLayer(state: AppState): AppState {
 		currentLayerIndex: newCurrentLayer,
 		camera: { ...state.camera, z: newCurrentLayer * -BASE_DEPTH_STEP, rotation: 0 },
 		postProcessing: { ...state.postProcessing, focusTargetLayer: shiftFocusLayer(state.postProcessing.focusTargetLayer, layerToDelete, -1) },
-		hiddenLayers: newHidden,
-		locked3DLayers: newLocked,
+		hiddenLayers: withoutLayer(state.hiddenLayers, layerToDelete),
+		locked3DLayers: withoutLayer(state.locked3DLayers, layerToDelete),
 		layerRenderModes: newRenderModes,
 		layerGradParams: newGradParams,
 		layerBrushSettings: newBrushSettings,
@@ -288,7 +280,7 @@ export function deleteCurrentLayer(state: AppState): AppState {
 		brushMode: nextBrush.mode,
 		isDirty: true,
 	};
-	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot(newState));
+	const { history, index } = pushHistory(state.history, state.historyIndex, { ...createSnapshot(newState), deletedLayer: deletedLayerOf(state, layerToDelete) });
 	return { ...newState, history, historyIndex: index };
 }
 

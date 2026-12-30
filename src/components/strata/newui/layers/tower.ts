@@ -84,7 +84,7 @@ export function paintTower(canvas: HTMLCanvasElement, G: Tower, sheets: readonly
 	g.globalAlpha = .5;
 	for (let p = 0; p <= 9; p++) { g.beginPath(); g.arc(G.rail, railY(G, p, lifted), mix(.8, 2, p / 9), 0, TURN); g.fill(); }
 	for (const s of sheets) {
-		const [cx, cy] = sheetCorner(G, s.position, lifted), y = railY(G, s.position, lifted), r = mix(2.4, 4.8, s.position / 9), end = G.A - 40;
+		const [cx, cy] = sheetCorner(G, s.position, lifted), y = railY(G, s.position, lifted), r = mix(2.4, 4.8, s.position / 9), end = G.A - 2;
 		g.strokeStyle = ink;
 		g.globalAlpha = s.chosen ? 1 : .34;
 		g.lineWidth = s.chosen ? 1.4 : .9;

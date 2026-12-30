@@ -727,7 +727,7 @@ export const es: Dictionary = {
 	'palette.colorAlt.teal': 'Verdeazulado',
 	'palette.colorAlt.lightBlue': 'Azul claro',
 	'palette.colorAlt.darkPurple': 'Morado oscuro',
-	'palette.colorAlt.greyBlue': 'Azul grisáceo',
+	'palette.colorAlt.amethyst': 'Amatista',
 	'palette.colorAlt.darkMaroon': 'Granate oscuro',
 	'palette.colorAlt.rust': 'Óxido',
 	'palette.colorAlt.red': 'Rojo',

@@ -16,7 +16,8 @@ export function usePiece(root: RefObject<HTMLElement>, side: Side, keys: Record<
 	latest.current = keys;
 	useEffect(() => {
 		const el = root.current!, keyOf = (target: Element) => target.closest<HTMLElement>('[data-key]');
-		const find = (target: Element): Control | null => { const key = latest.current[keyOf(target)?.dataset.key ?? '']; return key?.dial ?? { tap: key?.act }; };
+		// Taken here, the click of what opens the file picker would not reach it ([data-native], press.ts).
+		const find = (target: Element): Control | null => { if (target.closest('[data-native]')) return null; const key = latest.current[keyOf(target)?.dataset.key ?? '']; return key?.dial ?? { tap: key?.act }; };
 		const say = (target: Element) => {
 			const key = keyOf(target), tip = latest.current[key?.dataset.key ?? '']?.tip;
 			// What is written out says its name already, and a panel that is open is not covered.

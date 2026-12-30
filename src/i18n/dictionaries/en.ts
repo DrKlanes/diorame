@@ -750,7 +750,7 @@ export const en: Dictionary = {
 	'palette.colorAlt.teal': 'Teal',
 	'palette.colorAlt.lightBlue': 'Light Blue',
 	'palette.colorAlt.darkPurple': 'Dark Purple',
-	'palette.colorAlt.greyBlue': 'Grey Blue',
+	'palette.colorAlt.amethyst': 'Amethyst',
 	'palette.colorAlt.darkMaroon': 'Dark Maroon',
 	'palette.colorAlt.rust': 'Rust',
 	'palette.colorAlt.red': 'Red',

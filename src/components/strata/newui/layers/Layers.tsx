@@ -1,19 +1,16 @@
 // The layers of the new interface: a strip of sheets on the right edge, each one framing what is painted on it, that comes apart
-// when you come near; and beside it, unfolded, the larger view, where a layer is taken nearer or further and past the others.
+// when you come near, with its eye beside it; and, unfolded, the larger view, where a layer is taken nearer or further and past the others.
 // Pressing the layer already chosen opens its options beside it (LayerTab.tsx). The same piece in DRAW and in CINEMA, where the larger view
 // is «Espacio» (hooks/useEspacioOpen.ts) and no layer is made. In animation mode the layers are frames, each one with its number on its sheet: in DRAW
 // they are put in time on the strip, the first one at the bottom (in the place of layers/FrameList.tsx); in depth, in the larger view, they do not go
 // past one another.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { analytics } from '../../../../analytics/analytics';
-import { IMAGE_ACCEPT } from '../../../../constants/imageImport';
 import { MAX_LAYERS } from '../../../../constants/layers';
 import { setEspacioOpen, useEspacioOpen } from '../../../../hooks/useEspacioOpen';
-import { useImageImport } from '../../../../hooks/useImageImport';
 import { useVisitMark } from '../../../../hooks/useVisitMark';
 import { useLayerThumbs, type LayerThumbs } from '../../../../hooks/useLayerThumbs';
 import { useTranslation } from '../../../../i18n';
-import { canAddImage } from '../../../../state/images';
 import { KEY_STEP } from '../../../../utils/espacioGeometry';
 import { isAnimationFlat, positionList, positionRange } from '../../../../utils/layerDepth';
 import { flashLayer } from '../../../../utils/layerFlash';
@@ -27,7 +24,7 @@ import { isFinger, listen, type Control } from '../press';
 import { hideTip, nameOnHover, tipAbove, tipBeside, tipUnder, type Tip } from '../tip';
 import { openZone, removeZone } from '../zones';
 import { carryPictures } from './carry';
-import { framed } from './geometry';
+import { EYE, framed } from './geometry';
 import { LayerActions, LayerKeyButton, LayerTab } from './LayerTab';
 import { makeLayers } from './makeLayers';
 import { placeLayers, settleLayers } from './settle';
@@ -36,8 +33,9 @@ import { useLayerTab } from './useLayerTab';
 import { useStripLight } from './useStripLight';
 
 const SMALL = { width: 180, frame: framed, carry: carryPictures }, LARGE = { width: 640, carry: carryPictures };
-/** What is always at hand over the sheets, after a new layer and a picture. The rest, in the options of each layer. */
-const AT_HAND = ['duplicate', 'merge'];
+/** What is always at hand over the sheets, after a new layer, and in this order: the one that deletes, in the corner opposite the one that adds. The rest,
+ *  in the options of each layer. */
+const AT_HAND = ['duplicate', 'merge', 'delete'];
 const TWICE_MS = 450;
 /** The row of the animation, under the top bar. */
 const ROW = 48;
@@ -64,11 +62,11 @@ function Large({ give }: { give: (pictures: LayerThumbs | null) => void }) {
 export function Layers({ dark }: { dark: boolean }) {
 	const { state, dispatch, getState } = useStrata();
 	const { t, language } = useTranslation();
-	const rootRef = useRef<HTMLDivElement>(null), slabRef = useRef<HTMLDivElement>(null), fileRef = useRef<HTMLInputElement>(null), largeRef = useRef<LayerThumbs | null>(null);
+	const rootRef = useRef<HTMLDivElement>(null), slabRef = useRef<HTMLDivElement>(null), largeRef = useRef<LayerThumbs | null>(null);
 	const [layers] = useState(() => makeLayers(() => rootRef.current));
 	const inCinema = state.mode === 'cinematic', isAnimation = state.isAnimationMode, isPlaying = isAnimation && state.isAnimationPlaying, isDepthless = isAnimationFlat(state);
 	const lower = useIsAnimationBarStacked() && isAnimation ? ROW : 0;
-	const wide = useEspacioOpen() && !isDepthless, small = useLayerThumbs(SMALL), keys = useLayerKeys(), importPictures = useImageImport();
+	const wide = useEspacioOpen() && !isDepthless, small = useLayerThumbs(SMALL), keys = useLayerKeys();
 	const light = useStripLight();
 	useVisitMark();
 	const { totalLayers, currentLayerIndex, hiddenLayers, locked3DLayers, layerPositions } = state;
@@ -80,12 +78,13 @@ export function Layers({ dark }: { dark: boolean }) {
 	useLayoutEffect(() => { rootRef.current!.inert = isLocked; if (isLocked) tab.close(); });
 
 	const [giveLarge] = useState(() => (pictures: LayerThumbs | null) => { largeRef.current = pictures; if (pictures) { layers.now.pictures = pictures.thumbs; layers.draw(); } });
+	// Before the state: put away, they stay by the layer they were of.
+	useLayoutEffect(() => { layers.tab(tab.isOpen, wide); }, [layers, tab.isOpen, wide]);
 	useLayoutEffect(() => { layers.stand(inCinema, lower); layers.show(small, largeRef.current, dark); layers.take(getState()); });
 	const isPlaced = useRef(false);
 	useLayoutEffect(() => { layers.widen(wide, !isPlaced.current); isPlaced.current = true; }, [layers, wide]);
 	// The notices come out beside the strip and never over its buttons (boxes.css).
 	useEffect(() => { document.documentElement.dataset.layers = wide ? 'wide' : 'strip'; return () => { delete document.documentElement.dataset.layers; }; }, [wide]);
-	useLayoutEffect(() => { layers.tab(tab.isOpen, wide); }, [layers, tab.isOpen, wide]);
 	useEffect(() => {
 		window.addEventListener('resize', layers.draw);
 		return () => { window.removeEventListener('resize', layers.draw); layers.zone.kept = false; removeZone(layers.zone); };
@@ -98,13 +97,12 @@ export function Layers({ dark }: { dark: boolean }) {
 	const nameOf = (layer: number) => t('layers.row.name', { n: layer + 1 });
 	/** The frame a layer is, or what it is instead. */
 	const frameOf = (layer: number) => { const n = frames?.indexOf(layer) ?? -1; return n >= 0 ? t('layers.row.frame', { n: n + 1 }) : t(!small.inked[layer] ? 'layers.row.empty' : hiddenLayers.includes(layer) ? 'layers.row.hidden' : 'layers.row.background'); };
-	const canAdd = totalLayers < MAX_LAYERS, canImport = canAddImage(state);
+	const canAdd = totalLayers < MAX_LAYERS;
 	const buttons: Record<string, { tip: Tip; act?: () => void }> = {
 		wide: isDepthless
 			? { tip: { text: t('layers.panel.expand') }, act: () => tipBeside('left', slabRef.current!.getBoundingClientRect(), { text: t(isFlatView(state) ? 'topbar.anim.flatView' : 'espacio.off.flatAnim') }, DIAL.noticeMs) }
 			: { tip: { text: t(wide ? 'layers.panel.collapse' : 'layers.panel.expand') }, act: () => { tab.close(); setEspacioOpen(!wide); } },
 		add: { tip: { text: t('layers.action.add') }, act: canAdd ? () => { dispatch({ type: 'ADD_LAYER' }); analytics.layerAdded(totalLayers + 1); } : undefined },
-		image: { tip: { text: t('layers.action.importImage') } },
 		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : () => { if (k.leaves) tab.close(); k.act(); } }])),
 	};
 	const finish = () => {
@@ -119,8 +117,6 @@ export function Layers({ dark }: { dark: boolean }) {
 	const find = (target: Element, x: number, y: number): Control | null => {
 		const open = () => openZone(layers.zone);
 		const key = target.closest('[data-key]')?.getAttribute('data-key');
-		// The one that opens the file picker is the browser's own click (its onClick): taken here, it would not reach it.
-		if (key === 'image') { open(); return null; }
 		if (key) return { open, tap: buttons[key]?.act };
 		const eye = target.closest('[data-eye]');
 		if (eye) return { tap: () => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: Number(eye.getAttribute('data-eye')) }) };
@@ -172,7 +168,7 @@ export function Layers({ dark }: { dark: boolean }) {
 			const box = el.getBoundingClientRect(), { left } = (rootRef.current!.querySelector('.nu-four') ?? rootRef.current!.querySelector('.nu-eye'))!.getBoundingClientRect();
 			if (el.closest('.nu-four')) tipBeside('left', { left, right: left, top: box.top, bottom: box.bottom }, tip);
 			else tipUnder(box, left, tip);
-		} else if (eye || el.closest('.nu-tab')) tipAbove(el.getBoundingClientRect(), tip, 0);
+		} else if (el.closest('.nu-tab') || (eye && (wide || tab.isOpen))) tipAbove(el.getBoundingClientRect(), tip, 0);
 		else if (!wide && !tab.isOpen) { const { top, bottom } = el.getBoundingClientRect(), { left, right } = slabRef.current!.getBoundingClientRect(); tipBeside('left', { left, right, top, bottom }, tip); }
 	};
 	const latest = useRef({ find, say });
@@ -211,39 +207,31 @@ export function Layers({ dark }: { dark: boolean }) {
 			<div ref={rootRef} className="nu-layers" data-wide={wide || undefined} data-locked={isLocked || undefined} data-layers-panel style={lower ? { marginTop: lower } : undefined}>
 				<div ref={slabRef} className="nu-slab" />
 				<button type="button" className="nu-key" data-key="wide" aria-label={buttons.wide.tip.text} aria-expanded={wide} aria-disabled={isDepthless || undefined}><i /><Icon name="layers" /></button>
+				{!inCinema && <hr className="nu-divide" aria-hidden />}
 				{!inCinema && <div className="nu-four">
 					<button type="button" className="nu-key" data-key="add" aria-label={buttons.add.tip.text} disabled={!canAdd}><Icon name="plus" /></button>
-					<button type="button" className="nu-key" data-key="image" data-native aria-label={buttons.image.tip.text} disabled={!canImport} onClick={() => fileRef.current?.click()}><Icon name="image" /></button>
-					{keys.filter(k => AT_HAND.includes(k.id)).map(k => <LayerKeyButton key={k.id} of={k} />)}
+					{AT_HAND.flatMap(id => keys.filter(k => k.id === id)).map(k => <LayerKeyButton key={k.id} of={k} />)}
 				</div>}
-				{indexes.map(i => (
-					<button key={i} type="button" className="nu-sheet" data-sheet={i} aria-label={`${t('layers.row.goTo', { n: i + 1 })}${frames ? `, ${frameOf(i)}` : ''}`} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide && !isPlaying ? tab.isOpen : undefined}
+				{indexes.map(i => <Fragment key={i}>
+					<button type="button" className="nu-sheet" data-sheet={i} aria-label={`${t('layers.row.goTo', { n: i + 1 })}${frames ? `, ${frameOf(i)}` : ''}`} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide && !isPlaying ? tab.isOpen : undefined}
 						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || undefined}>
 						<Picture source={small.thumbs[i]} />
 						{locked3DLayers.includes(i) && <b />}
 						{frames?.includes(i) && <em aria-hidden>{frames.indexOf(i) + 1}</em>}
 						{light?.layer === i && <span key={light.id} aria-hidden className="di-layer-flash nu-lit" />}
 					</button>
-				))}
+					<button type="button" className="nu-eye" data-eye={i} data-off={hiddenLayers.includes(i) || undefined} aria-label={t(hiddenLayers.includes(i) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: i + 1 })}><Icon name={hiddenLayers.includes(i) ? 'eyeOff' : 'eye'} size={EYE} /></button>
+				</Fragment>)}
 				<LayerTab name={nameOf(currentLayerIndex)} keys={keys} isOpen={tab.isOpen} />
-				<input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={e => {
-					const files = Array.from(e.target.files ?? []);
-					e.target.value = '';
-					if (files.length) importPictures(files);
-				}} />
 				{wide && <Large give={giveLarge} />}
 				<div className="nu-view" role="group" aria-label={t('espacio.title')}>
-					{/* There each layer has its eye beside it. */}
-					<div className="nu-crown"><LayerActions name={nameOf(currentLayerIndex)} keys={keys} without="eye" /></div>
+					<div className="nu-crown"><LayerActions name={nameOf(currentLayerIndex)} keys={keys} /></div>
 					<canvas className="nu-tower" />
 					{indexes.map(i => {
-						const p = positionList(layerPositions, totalLayers)[i], { min, max } = positionRange(layerPositions, totalLayers, i), off = hiddenLayers.includes(i);
+						const p = positionList(layerPositions, totalLayers)[i], { min, max } = positionRange(layerPositions, totalLayers, i);
 						return (
-							<div key={i}>
-								<button type="button" className="nu-eye" data-eye={i} data-off={off || undefined} aria-label={t(off ? 'espacio.layer.show' : 'espacio.layer.hide', { n: i + 1 })}><Icon name={off ? 'eyeOff' : 'eye'} /></button>
-								<span className="nu-mark" role="slider" tabIndex={0} aria-label={nameOf(i)} aria-orientation="vertical" aria-valuemin={min} aria-valuemax={max} aria-valuenow={p}
-									aria-valuetext={notes(i)} onKeyDown={keyDown(i)} onKeyUp={settle} onBlur={settle} />
-							</div>
+							<span key={i} className="nu-mark" role="slider" tabIndex={0} aria-label={nameOf(i)} aria-orientation="vertical" aria-valuemin={min} aria-valuemax={max} aria-valuenow={p}
+								aria-valuetext={notes(i)} onKeyDown={keyDown(i)} onKeyUp={settle} onBlur={settle} />
 						);
 					})}
 				</div>

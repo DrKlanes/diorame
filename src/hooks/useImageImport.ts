@@ -6,7 +6,7 @@ import { pruneDecodedImages } from '../utils/imageAssets';
 import { importPieces } from '../utils/importLazy';
 import { withPiece } from '../utils/lazyPiece';
 
-/** Pictures, PSDs and SVGs into the open drawing (utils/importPictures.ts), from a drop on the window or the layers panel's button. */
+/** Pictures, PSDs and SVGs into the open drawing (utils/importPictures.ts), from a drop on the window, the layers panel's button or the menu of the new interface. */
 export function useImageImport(): (files: readonly File[]) => void {
 	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
