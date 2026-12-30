@@ -10,6 +10,7 @@ import { Icon } from '../glyphs';
 import { listen, type Control } from '../press';
 import { nameOnHover, tipAbove } from '../tip';
 import { openZone, removeZone } from '../zones';
+import { PILING, RISING, WIDE } from './columnGrain';
 import { makeRow } from './columns';
 import { EffectOptions } from './EffectOptions';
 import { dragFrom, EFFECTS, setStrength, shareOf, strengthOf, valueAt, type Effect } from './effects';
@@ -111,7 +112,7 @@ export function EffectRow({ print }: { print: { isOpen: boolean; toggle: () => v
 					{EFFECTS.map(e => (
 						<div key={e.key} style={{ width: at.pitch }}>
 							<div role="button" tabIndex={0} data-fx={e.key} data-option aria-label={e.key === 'superRiso' && on.superRiso ? `${t(e.name)}, ${said(e)}` : said(e)} aria-pressed={!!on[e.key]} data-waiting={waiting?.[e.key] || undefined}>
-								<i><em /></i>
+								<i>{Array.from({ length: e.middle ? RISING + PILING : RISING }, (_, k) => <em key={k} style={{ backgroundPositionX: -k * WIDE }} />)}</i>
 								<b><svg width={18} height={20} viewBox="-9 -10 18 20"><path d={e === withArrows ? 'M-5.5 0H5.5M-4 -4.5L0 -8.5L4 -4.5M-4 4.5L0 8.5L4 4.5' : 'M-5.5 0H5.5'} /></svg></b>
 								<span><Icon name={e.key} /></span>
 								{e.middle && <u />}

@@ -11,12 +11,13 @@ en `newui/grain.ts`. Aquí, la regla y su porqué.
 3. **Cuadrícula de 24**, dibujo entre 2 y 22, línea de 1,7 con extremos y uniones redondos. Punto de radio 1,9; entre 2,3 y 4,5 si manda; nunca menos de 1,2. 1,4 de aire entre dos partes que no se tocan.
 4. **Irregularidad, una para todos.** Lo recto, recto; lo redondo, un pelo desigual y siempre hacia el mismo lado. No se hace a mano: la da `tools/pictogramas/pulso.mjs`.
 5. **Un dibujo, un significado.** Ni dos dibujos para lo mismo ni dos cosas con el mismo.
-6. **Tamaño:** 22 px en todas partes; 20 en el centro de la paleta; 16 dentro de un mando con arco, con la línea a 2,3 para que en pantalla mida lo mismo; 18 cerrar y volver.
+6. **Lo que abre otra página** lleva `export` a 14, arriba a la derecha de su pictograma, o detrás de su palabra.
+7. **Tamaño:** 22 px en todas partes; 20 en el centro de la paleta; 16 dentro de un mando con arco, con la línea a 2,3 para que en pantalla mida lo mismo; 18 cerrar y volver.
 
 ### Añadir uno
 
 1. El dibujo perfecto, en `tools/pictogramas/fuentes.json`: `línea•x y r` (con puntos) o `línea|mancha`.
-2. `node tools/pictogramas/cocer.mjs lamina.svg`: escribe `newui/pictograms.json` y una lámina con la familia entera.
+2. `node tools/pictogramas/cocer.mjs lamina.svg`: escribe `newui/pictograms.json` y una lámina con la familia entera. Los que usa el visor van además en `newui/viewer/pictograms.json` (lista `VIEWER` de `cocer.mjs`): un móvil no descarga los demás.
 3. Se mira en la lámina, a 22 px, en claro y en oscuro. Si se nota cuál es el nuevo, se rehace.
 
 `tests/pictograms.test.ts` falla si un pictograma no ha salido de ahí. Un panel de los de hoy pide sus iconos por nombre (`Ico`): los que tienen
@@ -50,11 +51,11 @@ Panel, ventana, galería, avisos y espera son la misma losa: relleno 16, radio 1
 - **Filas** de 38, sin flecha ni raya; una raya suave solo entre dos grupos.
 - **Avisos:** la losa de 42, que crece con la segunda línea o con un botón. A la izquierda, a 22: `done` si salió bien, `alert` si advierte, `alert` en papel sobre un disco de tinta de 26 si falló, `waiting` girando si espera, `info` si informa. `close` dentro, a la derecha, con 44 para tocar.
 - **Grano de tinta:** nace en la esquina inferior derecha, la misma en todas las cajas y barras, y se pierde en diagonal hacia dentro (`newui/grain.ts`). Es una sola capa al fondo, continua: todo lo demás va encima, sin fondos del color de la caja en textos, filas ni cabeceras. Solo lo tapan los rellenos de verdad: el botón principal, la opción elegida y las imágenes. Con scroll, se queda quieto. Una imagen por tamaño, hecha cuando la caja está quieta: nada de esto corre al dibujar. Una caja nueva lo lleva con `data-box`; una barra, con `data-bar`.
-- **Grano en una columna de fuerza** (la fila de los efectos): en el color contrario, puntos de 0,84 al 55 % en claro y al 60 % en oscuro, solo en los 64 px de abajo y quieto. Aparece entre 40 y 90 px de alto. Una imagen para todas, que solo cambia con el papel.
+- **Grano en una columna de fuerza** (la fila de los efectos): en el color contrario, puntos de 0,84 al 62 % en claro y al 66 % en oscuro (`newui/cinema/columnGrain.ts`). Crece con la fuerza: más puntos, más arriba y también entre los que ya había, siempre más juntos al pie. Cada punto tiene un sitio y una fuerza desde la que está, así que nada baila al arrastrar. Arriba, 37 px limpios para el icono. Distorsión en negativo los junta en los 29 px del pie. Unas pocas imágenes para todas, que solo cambian con el papel.
 
 ## Imágenes dentro de una caja
 
-El vídeo del inicio, los recientes, la galería y el tour llevan el mismo contorno (`newui/home/frame.ts`). Las esquinas, el radio por 0,8, 1,25, 0,95 y 1,45: 18 en un vídeo, 12 en la galería, 9 en los recientes. Los lados ceden un 1,1 %. El vídeo, entero y con línea de tinta de 1,7; las miniaturas, sin línea; la hoja abierta, un aro de tinta de 2 con 2 de papel.
+El vídeo del inicio, los recientes, la galería y el tour llevan el mismo contorno (`newui/home/frame.ts`). Las esquinas, el radio por 0,8, 1,25, 0,95 y 1,45: 18 en un vídeo, 12 en la galería, 9 en los recientes. Los lados ceden un 1,1 %. El vídeo, tan alto como la columna de al lado, recortado y nunca deformado, con línea de tinta de 1,7: se ve al menos dos tercios y no corta ningún texto (`newui/home/videos.ts`); las miniaturas, sin línea; la hoja abierta, un aro de tinta de 2 con 2 de papel.
 
 ## Lo que va sobre el dibujo
 
@@ -65,8 +66,20 @@ Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles
 - **Formato:** los mismos tiradores y la misma línea; fuera del marco, velo del color del papel. Centro: un punto con cuatro alrededor.
 - **Simetría y guía:** la misma línea; el centro, un punto.
 
+## El visor, la mesa y enviar
+
+Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no baje la interfaz de dibujo. Lo suyo:
+
+- **El tema sale del dibujo que enseña,** no de la página: cada raíz lleva su `data-nu`. Sin dibujo (la pantalla de móvil, la ventana que envía), el del sistema.
+- **El dibujo no se recorta:** papel alrededor y línea de tinta de 1,7 por encima, con el contorno de las imágenes.
+- **Botones:** con icono, su nombre y nada más; con texto, sin icono. Con el dedo, 44 px.
+- **Sobre el dibujo todo es macizo,** sin desenfoque. Una espera o un error, caja en el centro; si tapa algo que sigue vivo, velo de papel.
+- **Una cantidad:** regla de puntos con un disco de tinta de 18.
+- **Un código QR:** negro sobre placa clara, siempre.
+- **Lo impreso en la mesa** (marcas, puntos y sello): tinta con un filete de papel alrededor, porque la mesa puede ser clara u oscura. El sello es la lechuza del logo recortada en su papel (`assets/owl-stamp.png`).
+
 ## La lechucita
 
-Un dibujo cerrado (`newui/Owl.tsx`), no un pictograma: no pasa por el generador ni se usa por debajo de 32 px. En tinta, y en papel con el tema oscuro. Solo donde no hay nada que decidir ni que perder: «Más» (48), el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
+La silueta es un icono: solo a tamaño muy pequeño, y hoy ninguna pantalla la usa. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. Solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
 
-Al flotar recorre 3 px en 6 s, a saltos de medio píxel: una animación continua haría esperar al render.
+Flota como en el logo. Mientras se crea un vídeo está quieta: una animación haría esperar al render. Con «reducir movimiento», quieta siempre.

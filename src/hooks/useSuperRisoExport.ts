@@ -1,12 +1,14 @@
 import { useCallback } from 'react';
 import { toast } from 'sonner';
 import { useStrata } from '../components/strata/StrataContext';
+import { BASE_DEPTH_STEP } from '../constants/layers';
 import { UNTITLED_PROJECT_SENTINEL } from '../constants/project';
 import { useTranslation } from '../i18n';
 import { buildDiorData } from '../utils/diorPayload';
 import { diorBlob } from '../utils/diorFile';
 import { DIOR_FORMAT_VERSION, projectFileStem, type DiorFileMeta } from '../utils/projectMeta';
 import { downloadBlob } from '../utils/downloadBlob';
+import { turnMode } from '../state/cinema';
 import { frameInView, layer0Scale, scaleRect } from '../utils/formatFrame';
 import { closeSuperRisoWindow, launchSuperRiso, visibleDrawView } from '../utils/superRisoBridge';
 import { renderProjectThumbnail } from '../components/strata/canvas/projectThumbnail';
@@ -18,9 +20,13 @@ export function useSuperRisoExport() {
 	const { t, language } = useTranslation();
 
 	return useCallback(() => {
-		const full = getState(); // with the DRAW view, as it is at the click
+		// What goes is what DRAW has, as it is at the click: from CINEMA, its frame and its view, that are not the ones on screen.
+		const now = getState(), full = turnMode(now, 'drawing');
 		const canvas = document.querySelector('[data-drawing-canvas]');
-		const box = canvas?.parentElement;
+		// In CINEMA a frame shrinks the canvas to it (utils/formatGate.ts): the paper of DRAW is all of the stage.
+		const box = now.mode === 'drawing' ? canvas?.parentElement : canvas?.parentElement?.parentElement;
+		// And DRAW looks from its active layer; CINEMA's camera, from where its lens says.
+		const z = now.mode === 'drawing' ? now.camera.z : -now.currentLayerIndex * BASE_DEPTH_STEP;
 		const w = box?.clientWidth || window.innerWidth;
 		const h = box?.clientHeight || window.innerHeight;
 		const name = state.projectName === UNTITLED_PROJECT_SENTINEL ? t('topbar.file.untitledProject') : state.projectName;
@@ -44,8 +50,8 @@ export function useSuperRisoExport() {
 			// The Lab opens on the frame or on the view. The Lab renders with the camera at 0, so drawView is in
 			// layer 0's plane: the rectangle seen from the active layer, divided by layer 0's scale from that
 			// camera. For the frame this is format.rect itself (outside animation); the protocol does not change.
-			const seen = state.format ? frameInView(state.format, state.camera.z, state.isAnimationMode) : visibleDrawView(full, w, h);
-			return { blob, name: filename, drawView: scaleRect(seen, 1 / layer0Scale(state.camera.z)) };
+			const seen = full.format ? frameInView(full.format, z, state.isAnimationMode) : visibleDrawView(full, w, h);
+			return { blob, name: filename, drawView: scaleRect(seen, 1 / layer0Scale(z)) };
 		}, language);
 		// A cold Lab takes several seconds to start (superRisoBridge.ts, READY_MS): say that something is happening.
 		toast.loading(t('toast.superRiso.opening'), { id: TOAST_ID, description: t('toast.superRiso.openingDesc') });

@@ -4,6 +4,7 @@ import { cn } from './utils';
 import { useTranslation } from '../../i18n';
 import { Z_INDEX } from '../../design-system/tokens';
 import { localizeShortcut } from '../../utils/keyboardShortcuts';
+import { NEW_INTERFACE } from '../../utils/newInterface';
 
 interface EnhancedTooltipProps {
   children: React.ReactNode;
@@ -67,7 +68,7 @@ export function EnhancedTooltip({
             side={side}
             sideOffset={8}
             style={{ zIndex: Z_INDEX.tooltip }}
-            className={cn(
+            className={NEW_INTERFACE ? 'nu-label' : cn(
               "overflow-hidden rounded-lg bg-slate-900 px-3 py-2 text-xs text-white shadow-md",
               "animate-in fade-in-0 zoom-in-95",
               "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
@@ -80,12 +81,12 @@ export function EnhancedTooltip({
             <div className="flex items-center gap-2">
               <span className="font-medium whitespace-pre-line">{content}</span>
               {shortcut && (
-                <kbd className="inline-flex items-center gap-0.5 rounded bg-white/20 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
+                <kbd className={NEW_INTERFACE ? undefined : "inline-flex items-center gap-0.5 rounded bg-white/20 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white"}>
                   {localizeShortcut(shortcut, t)}
                 </kbd>
               )}
             </div>
-            <TooltipPrimitive.Arrow className="fill-slate-900" />
+            {!NEW_INTERFACE && <TooltipPrimitive.Arrow className="fill-slate-900" />}
           </TooltipPrimitive.Content>
         </TooltipPrimitive.Portal>
       </TooltipPrimitive.Root>

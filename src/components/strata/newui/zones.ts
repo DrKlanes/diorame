@@ -10,6 +10,8 @@ export type Zone = {
 	/** `open`: the zone is wider once open, so that it does not close at its own edge. */
 	inside: (x: number, y: number, open: boolean) => boolean;
 	changed: (open: boolean, x?: number, y?: number) => void;
+	/** Whether what the pointer is on is of the zone. */
+	owns: (on: Element) => boolean;
 	closing: number;
 	opening: number;
 	/** Leaving it does not close it: a stroke or a press somewhere else does. */
@@ -36,10 +38,32 @@ let isAway = false, drewAt = -Infinity, restX = 0, restY = 0;
 let ends: Spot[] = [], air: Spot | null = null, isPenFelt = false, drewWith = 'mouse';
 const spot = (e: PointerEvent): Spot => ({ x: e.clientX, y: e.clientY, at: performance.now() });
 
-export function addZone(inside: Zone['inside'], changed: Zone['changed']): Zone {
-	const zone: Zone = { open: false, inside, changed, closing: 0, opening: 0, stays: false, kept: false };
+/** Whatever can lie over a zone: the pieces of the interface, and the boxes and windows that come out over them. */
+const OVER = '.nu-piece, .nu-layers, .nu-tools, .nu-palette, .nu-dial, .nu-every, .nu-effects, .nu-fx-options, .nu-print, .nu-text, .nu-help-card, [data-box], [data-bar], [role=dialog], [role=alertdialog], [aria-modal=true], [data-sonner-toast]';
+/** Where a zone is, is a matter of numbers, and it goes further than what is seen of it; but what lies on top covers it. */
+const isAt = (zone: Zone, e: PointerEvent, open: boolean) => {
+	if (!zone.inside(e.clientX, e.clientY, open)) return false;
+	const over = e.target instanceof Element ? e.target.closest(OVER) : null;
+	return !over || zone.owns(over);
+};
+
+/** The ones with panels have a name, for the help to open them (help/inside.ts). */
+export type ZoneName = 'palette' | 'tools' | 'corner' | 'effects';
+const named = new Map<ZoneName, Zone>();
+/** `own`: its elements, a selector or the one it all is in. */
+export function addZone(own: string | Element, inside: Zone['inside'], changed: Zone['changed'], name?: ZoneName): Zone {
+	const owns = (on: Element) => (typeof own === 'string' ? !!on.closest(own) : own.contains(on));
+	const zone: Zone = { open: false, inside, changed, owns, closing: 0, opening: 0, stays: false, kept: false };
 	zones.add(zone);
+	if (name) named.set(name, zone);
 	return zone;
+}
+/** Open, and nothing closes it until it is let go. */
+export function holdZone(name: ZoneName, on: boolean) {
+	const zone = named.get(name);
+	if (!zone) return;
+	zone.kept = on;
+	if (on) openZone(zone); else closeZone(zone);
 }
 export function removeZone(zone: Zone) { still(zone); zones.delete(zone); }
 function still(zone: Zone) { clearTimeout(zone.closing); clearTimeout(zone.opening); zone.closing = zone.opening = 0; }
@@ -76,7 +100,7 @@ export function watchZones(): () => void {
 		if (passing || !drew) { restX = e.clientX; restY = e.clientY; }
 		for (const zone of zones) {
 			if (passing && !zone.open) still(zone);
-			if (!zone.inside(e.clientX, e.clientY, zone.open)) {
+			if (!isAt(zone, e, zone.open)) {
 				if (!zone.open) still(zone);
 				else if (!zone.closing && !zone.stays) zone.closing = window.setTimeout(closeZone, CLOSE_MS, zone);
 			} else if (zone.open) still(zone);
@@ -91,7 +115,7 @@ export function watchZones(): () => void {
 		// A second contact during a stroke is not where it began.
 		if (e.isPrimary && !(isAway && !back)) { ends = [spot(e)]; drewWith = e.pointerType; }
 		// Afterwards: a contact that may be a stroke does not wait for the options to be put away. The mouse has only to leave.
-		for (const zone of zones) if (!zone.open) still(zone); else if ((zone.stays || e.pointerType !== 'mouse') && !zone.inside(e.clientX, e.clientY, true)) window.setTimeout(closeZone, 0, zone);
+		for (const zone of zones) if (!zone.open) still(zone); else if ((zone.stays || e.pointerType !== 'mouse') && !isAt(zone, e, true)) window.setTimeout(closeZone, 0, zone);
 	};
 	// The mouse leaving the window. A finger or a Pencil «leaves» every time it lifts: there the zone waits for a touch elsewhere.
 	const left = (e: PointerEvent) => {

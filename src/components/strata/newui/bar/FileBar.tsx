@@ -11,11 +11,12 @@ import { canOverwriteFiles } from '../../../../utils/projectFile';
 import { useStrata } from '../../StrataContext';
 import { useNewDrawing } from '../../topbar/useNewDrawing';
 import { Icon, type GlyphName } from '../glyphs';
+import { openHelp } from '../help/door';
 import { usePaper } from './usePaper';
 import { usePiece, useSheet, type Key } from './usePiece';
 
 export function FileBar({ dark }: { dark: boolean }) {
-	const { state, dispatch } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	const { handleSaveProject, handleSaveProjectAs, handleDuplicateProject } = useSaveLoad();
 	const newDrawing = useNewDrawing(dark), name = useProjectNameField(), paper = usePaper();
@@ -39,6 +40,7 @@ export function FileBar({ dark }: { dark: boolean }) {
 		animation: row(t('topbar.anim.toggle'), () => dispatch({ type: 'TOGGLE_ANIMATION_MODE' })),
 		// It stays open: the other one is where it was.
 		paper: paper.key,
+		help: row(t('topbar.info.help'), () => openHelp({ dispatch, getState }, t)),
 		info: row(t('topbar.info.about'), () => dispatch({ type: 'TOGGLE_WELCOME_MODAL' }), 'Shift+?'),
 	};
 	usePiece(root, 'below', keys);
@@ -80,6 +82,7 @@ export function FileBar({ dark }: { dark: boolean }) {
 						<hr />
 						{item('animation', isAnimationMode)}
 						<button type="button" className="nu-item" data-key="paper" aria-pressed={paper.isDark}><span>{keys.paper.tip.text}</span><small>{keys.paper.tip.shortcut}</small><em><Icon name="darkPaper" /></em></button>
+						{item('help')}
 						{item('info')}
 					</div>
 				</div>

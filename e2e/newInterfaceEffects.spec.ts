@@ -84,6 +84,29 @@ test('on is seen also with nothing, and the ones with three stops and the distor
 	expect((await saved(app)).postProcessing).toMatchObject({ grungeIntensity: .5, wiggle: 1, distortion: -1, fog: 0 });
 });
 
+test('the body goes with the column of the distortion, up and down, and the dots of its nothing are only beside it', async ({ app, page }) => {
+	await openCine(app, ['distortion', 'glow'], { distortion: 0, glow: .5 });
+	/** Whether the top of the body is as far from the top of the column as in any other effect (7 px), and the dots are seen. */
+	const look = () => effect(page, 'distortion').evaluate(cell => {
+		const base = document.querySelector<SVGPathElement>('.nu-effects .nu-base')!, toBase = base.getScreenCTM()!.inverse();
+		const box = cell.querySelector('i')!.getBoundingClientRect(), x = box.x + box.width / 2;
+		let y = box.top + 4;
+		while (y > 0 && base.isPointInFill(new DOMPoint(x, y).matrixTransform(toBase))) y -= .5;
+		return { isClose: Math.abs(box.top - y - 7) < 1.5, dots: Number(getComputedStyle(cell.querySelector('u')!).opacity) };
+	});
+	const [x, y] = await footOf(page, 'distortion');
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	for (const [up, dots] of [[90, 1], [10, 1], [-40, 0], [-150, 0], [-40, 0], [90, 1]]) {
+		await page.mouse.move(x, y - up, { steps: 6 });
+		await expect.poll(look).toEqual({ isClose: true, dots });
+	}
+	await page.mouse.move(x, y + 150, { steps: 6 });
+	await page.mouse.up();
+	await expect(tip(page)).toHaveText('Distorsión -1,00');
+	await expect.poll(look).toEqual({ isClose: true, dots: 0 });
+});
+
 test('with the keyboard, and with all of them turned off at once', async ({ app, page }) => {
 	await openCine(app, ['grain', 'fog'], { grain: .5 });
 	await page.getByRole('slider', { name: 'Grano' }).press('ArrowUp');

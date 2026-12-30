@@ -7,6 +7,7 @@ import { useTranslation } from '../../../i18n';
 import { localizeShortcut } from '../../../utils/keyboardShortcuts';
 import { useStrata } from '../StrataContext';
 import type { Ink } from './ink';
+import { INK_SHAPE } from './inkShape';
 import { listen, type Control } from './press';
 import { makeRing } from './ring';
 import { hideTip, nameOnHover, tipAbove } from './tip';
@@ -14,11 +15,6 @@ import { indexOf, middle, nearTools, outBy, STEP, TOOLS, toolX } from './toolbox
 import { useOptions, type Option } from './useOptions';
 import { addZone, onAway, openZone, removeZone, steppedAside, type Zone } from './zones';
 
-/** Where the ink shows through the drawing of the blob and the brush: the outline of their heads, traced from the drawing. */
-const INK_SHAPE: Partial<Record<ToolType, string>> = {
-	blob: 'M42.6 0.2L46.6 0.8L51.2 2.2L54.9 4.2L58.1 6.8L61.5 10.2L64.6 14.8L67 19.8L68.6 26.2L68.9 32.2L68.4 35.2L67 39.2L65 42.8L61.6 46.2L58.1 48.8L53.5 50.8L50.2 51.8L34.5 52L30.5 51L25.6 49L22.1 46.5L19.6 44L17.2 40.5L15.9 37L15.1 33.5L14.9 28L15.4 24.5L16.2 21L17.6 17.5L20.1 13L22.4 10L26.4 6L29.9 3.5L32.8 2L38 0.5Z',
-	brush: 'M42.1 1.4L42.6 4.9L43.8 9.4L45.8 14.9L51 26.9L52.9 31.9L54.1 35.9L54.6 38.9L55.4 41.4L55.6 47.9L55.1 49.9L53.5 52.9L51.5 54.9L49 56.4L35.2 56.4L32.1 54.4L30 51.9L28.6 48.4L28.6 43.4L30.1 36.4L31.2 32.9L36.9 19.9L40 11.9L41.6 5.4L42 1.4Z',
-};
 
 /** The drawings have to be here before the tools come out: otherwise there would be five holes in the edge. */
 export async function loadTools(): Promise<void> {
@@ -29,7 +25,7 @@ export async function loadTools(): Promise<void> {
 
 /** What moves of the tools, outside React. */
 function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone | null>) {
-	const now = { chosen: 0, locked: false, pointed: -1, options: 0 };
+	const now = { chosen: 0, locked: false, pointed: -1, options: 0, first: 0 };
 	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
 	const stand = () => {
 		const pose = { open: zone.open, away: steppedAside(), locked: now.locked, pointed: now.pointed };
@@ -41,9 +37,9 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 	};
 	const ring = makeRing(() => {
 		const outer = all('.nu-option[data-beside]')[0], arc = all('.nu-option:not([data-beside])');
-		return { arc, outer: outer ? { el: outer, beside: arc.findIndex(el => el.dataset.option === outer.dataset.beside) } : null };
+		return { arc, outer: outer ? { el: outer, beside: arc.findIndex(el => el.dataset.option === outer.dataset.beside) } : null, mark: all('.nu-part')[0] ?? null };
 	});
-	const aim = () => ring.aim({ tool: now.chosen, count: now.options, open: zone.open, paletteOpen: !!paletteZone.current?.open, locked: now.locked });
+	const aim = () => ring.aim({ tool: now.chosen, count: now.options, first: now.first, open: zone.open, paletteOpen: !!paletteZone.current?.open, locked: now.locked });
 	const refresh = () => {
 		const el = root();
 		if (el) el.style.left = `${middle()}px`;
@@ -53,8 +49,10 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 	/** At rest the options are only seen: what is pressed there is the drawing. */
 	const show = (open: boolean) => { const el = root(); if (el) el.toggleAttribute('data-open', open); };
 	const zone: Zone = addZone(
+		'.nu-tools',
 		(x, y, open) => nearTools(x - middle(), window.innerHeight - y, now.chosen, open),
 		open => { if (!open) now.pointed = -1; show(open); stand(); aim(); },
+		'tools',
 	);
 	/** The one under the pointer comes forward; the others do not move. */
 	const point = (at: number) => { if (at !== now.pointed) { now.pointed = at; stand(); } };
@@ -70,12 +68,12 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	const [tools] = useState(() => makeTools(() => rootRef.current, paletteZone));
 	const options = useOptions();
 	const { tool } = state;
-	const inArc = options.filter(o => !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
+	const inArc = options.filter(o => !o.beside).length, first = options.filter(o => o.later && !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
 
 	useLayoutEffect(() => {
-		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc });
+		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc, first });
 		tools.refresh();
-	}, [tools, tool, locked, inArc, hasOuter, lit]);
+	}, [tools, tool, locked, inArc, first, hasOuter, lit]);
 
 	useEffect(() => {
 		const { aim, refresh, stand, zone } = tools;
@@ -159,6 +157,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 				</button>
 			))}
 			<div className="nu-options">
+				<i className="nu-part" aria-hidden="true" />
 				{options.map(o => {
 					const common = { className: 'nu-option', 'data-option': o.id, 'data-beside': o.beside, 'aria-label': o.name };
 					if (!o.slider) return <button key={tool + o.id} type="button" {...common} aria-pressed={o.on} disabled={o.off || locked}><i className="nu-body" />{o.icon}</button>;

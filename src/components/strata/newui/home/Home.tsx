@@ -1,6 +1,6 @@
-// The welcome of the new interface: the video whole, in its frame; what to do, with one thing first; and the last drawings under
+// The welcome of the new interface: the video, as tall as what is beside it; what to do, with one thing first; and the last drawings under
 // it. What each thing does is App.tsx's and the gallery's, the same as in modals/WelcomeModalV2.tsx.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { APP_VERSION } from '../../../../constants/version';
 import { INTERFACE_TOUR_SRC } from '../../../../constants/videos';
 import { KOFI_URL } from '../../../../constants/kofi';
@@ -16,16 +16,14 @@ import { DUMAKER_URL } from '../../modals/welcomeLinks';
 import type { WelcomeProps } from '../../modals/WelcomeModalV2';
 import { Icon } from '../glyphs';
 import { Foot } from './Foot';
-import { fit } from './frame';
 import { Framed } from './Framed';
 import { Logo } from './Logo';
 import { More } from './More';
 import { Recents } from './Recents';
 import { useAside } from './useAside';
+import { focusOf, pickVideo, widthOf } from './videos';
 
-/** The shape of each video of public/welcome-videos, known before it arrives so that nothing moves when it does. */
-export const SHAPES = [4 / 5, 4 / 3, 4 / 3, 1, 16 / 9, 4 / 3, 4 / 3, 4 / 5, 4 / 5];
-const ROOM = { w: 332, h: 403 }, RADIUS = 18;
+const RADIUS = 18;
 
 type Page = 'main' | 'about' | 'privacy';
 type Action = { name: string; act: () => void; off?: boolean };
@@ -42,14 +40,25 @@ export function Home(props: WelcomeProps) {
 function Inside({ open, dark, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession }: WelcomeProps) {
 	const { t } = useTranslation();
 	const [page, setPage] = useState<Page>('main');
-	const root = useRef<HTMLDivElement>(null);
+	const root = useRef<HTMLDivElement>(null), side = useRef<HTMLDivElement>(null);
+	// What there is to do says how tall it is; «Más» and the privacy take that same height, and scroll in it.
+	const [tall, setTall] = useState(0);
+	useLayoutEffect(() => {
+		const el = side.current;
+		if (!el || page !== 'main') return;
+		const measure = () => setTall(el.offsetHeight);
+		measure();
+		const seen = new ResizeObserver(measure);
+		seen.observe(el);
+		return () => seen.disconnect();
+	}, [page]);
 	// The keyboard is here from the start (Escape, Tab), with no button lit that nobody has gone to.
 	useEffect(() => { root.current?.focus(); }, []);
 	return (
 		<div ref={root} tabIndex={-1} className="nu-home">
 			<div className="nu-home-top">
-				<Video />
-				<div className="nu-home-side">
+				{tall > 0 && <Video h={tall} />}
+				<div ref={side} className="nu-home-side" style={page === 'main' ? undefined : { height: tall }}>
 					{page === 'main'
 						? <Main {...{ open, dark, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession, onPage: setPage }} />
 						: <More privacyOpen={page === 'privacy'} onBack={() => setPage('main')} />}
@@ -62,12 +71,12 @@ function Inside({ open, dark, onClose, onLoadExample, onRestoreAutosave, onStart
 	);
 }
 
-function Video() {
-	const [n] = useState(() => Math.floor(Math.random() * SHAPES.length));
+function Video({ h }: { h: number }) {
+	const [n] = useState(() => pickVideo(h));
 	const [failed, setFailed] = useState(false);
-	const { w, h } = fit(SHAPES[n], ROOM.w, ROOM.h);
+	const w = widthOf(n, h);
 	return (
-		<div className="nu-home-video">
+		<div className="nu-home-video" style={{ '--nu-focus': focusOf(n) } as CSSProperties}>
 			<Framed w={w} h={h} radius={RADIUS} line>
 				{failed
 					? <img src={getWelcomeIllustration(APP_VERSION)} alt="" />

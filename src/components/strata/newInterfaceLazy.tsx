@@ -13,16 +13,16 @@ const PATIENCE_MS = 2500;
 const noSubscription = () => () => {};
 const nothing = () => null;
 
-/** What is shown: today's interface, the new one (of each mode), or for a moment neither, while the new one arrives. */
-export function useNewInterface() {
+/** What is shown: today's interface, the new one (of each mode), or for a moment neither, while the new one arrives. `wanted`: false does not ask for it. */
+export function useNewInterface(wanted = true) {
 	const New = useSyncExternalStore(piece?.subscribe ?? noSubscription, piece?.now ?? nothing);
 	const [standIn, setStandIn] = useState(false);
 	useEffect(() => {
-		if (!piece || piece.now()) return;
+		if (!wanted || !piece || piece.now()) return;
 		const timer = setTimeout(() => setStandIn(true), PATIENCE_MS);
 		piece.ask().catch(() => setStandIn(true));
 		return () => clearTimeout(timer);
-	}, []);
+	}, [wanted]);
 	return { New, today: !piece || (!New && standIn) };
 }
 

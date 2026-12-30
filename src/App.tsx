@@ -7,12 +7,13 @@ import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
 import { MobileBlockScreenV2, ExportProgressV2, TourModalV2 } from './components/strata/modals';
 import { lazyPanel } from './components/strata/lazyPanel';
-import { Welcome } from './components/strata/newInterfaceLazy';
+import { useNewInterface, Welcome } from './components/strata/newInterfaceLazy';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { isConnectionTestLaunch, isViewerAddress } from './constants/viewerScenes';
 import { isSendWindowLaunch } from './utils/sendWindow';
+import { dressed } from './components/strata/viewer/look';
 import { PreviewPage } from './preview/PreviewPage';
 import { useAutoSave } from './hooks/useAutoSave';
 import { askAboutPendingWork, discardPendingWork, getPendingWork, readPendingWork, takePendingWork, usePendingQuestion, usePendingWork } from './utils/pendingWork';
@@ -43,6 +44,7 @@ import { useTranslation } from './i18n';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
 import { NEW_INTERFACE } from './utils/newInterface';
+import { closeHelp } from './utils/heldDrawing';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 // It comes with the exports, which are there before it shows.
@@ -62,6 +64,7 @@ function AppContent() {
   const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
   const showsProgress = state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding);
   const loadExampleScene = useLoadExampleScene();
+  const { New } = useNewInterface();
   const isStandalone = useIsStandalone();
   const pendingWork = usePendingWork();
   const pendingQuestion = usePendingQuestion();
@@ -148,6 +151,7 @@ function AppContent() {
     },
     // Varios a la vez: la galería los enseña en «Abiertos» y no abre ninguno.
     many: launched => {
+      closeHelp();
       dropPendingOpen();
       setTourOpen(false);
       setViewerOpen(false); // the gallery is the editor's: under the viewer nobody would see it
@@ -156,6 +160,7 @@ function AppContent() {
     // A .dior shared to the app while this window was open: the file does not arrive, the drawing here stays.
     shareLost: () => { toast(launchRef.current.t('toast.share.lost')); },
     viewer: link => {
+      closeHelp();
       dropPendingOpen();
       setTourOpen(false);
       setViewerLink(link);
@@ -226,14 +231,16 @@ function AppContent() {
   // The X, Escape or a click outside are no answer about the last session's drawing: they ask.
   const handleCloseWelcome = () => { void readPendingWork().then(() => askAboutPendingWork(closeWelcome)); };
 
-  // "Start drawing" of a first-time user: tour video. Never for restore, .dior or example (they use other exits).
+  // "Start drawing" of a first-time user: tour video, or the offer of the help in the new interface. Never for restore, .dior or example (they use other exits).
   // With a drawing left from the last session it asks first, like every other way out.
   const handleStart = () => {
     void readPendingWork().then(() => {
       const hadAutosave = getPendingWork() !== null;
       askAboutPendingWork(() => {
         closeWelcome();
-        if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
+        // The new interface has its own first time: the offer of the help (newui/help/door.tsx).
+        if (New) New.offerHelp({ dispatch, getState });
+        else if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
       });
     });
   };
@@ -300,11 +307,11 @@ function AppContentWithMobileGate() {
 // Phone viewer spike: only with ?tilt=1, in its own chunk, outside the editor and its provider.
 const TiltSpike = React.lazy(() => import('./components/strata/viewer/TiltSpike'));
 // The diorama viewer on any device: ?ver=1. Phones also reach it from the mobile gate.
-const DioramaViewer = React.lazy(() => import('./components/strata/viewer/DioramaViewer'));
+const DioramaViewer = React.lazy(() => dressed(() => import('./components/strata/viewer/DioramaViewer')));
 // «Enviar al móvil», the connection test: only with ?conexion=1, in its own chunk.
 const ConnectionTest = React.lazy(() => import('./components/strata/send/ConnectionTest'));
 // «Enviar al móvil» in a window of its own: ?enviar, opened by the viewer on a computer.
-const SendWindow = React.lazy(() => import('./components/strata/send/SendWindow'));
+const SendWindow = React.lazy(() => dressed(() => import('./components/strata/send/SendWindow')));
 
 // The viewer's own page as the installed app's window: another viewer link takes it there. Its own address also
 // arrives, when the app opens on it. A .dior opened from the OS has nobody here: this page is not the editor.

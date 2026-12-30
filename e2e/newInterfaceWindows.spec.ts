@@ -143,3 +143,11 @@ test('frames are made, put in order by hand, deleted and undone, and nothing is 
 	await expect(page.locator('.nu-layers')).not.toHaveAttribute('data-locked');
 	expect(await order(app)).toEqual(first);
 });
+
+test('saving several times in a row leaves one notice, the last', async ({ app, page }) => {
+	await app.startDrawing();
+	await app.stroke([400, 300], [700, 320]);
+	await app.save('uno');
+	for (let i = 0; i < 3; i++) await app.save();
+	await expect(page.locator('[data-sonner-toast]:not([data-removed=true])')).toHaveCount(1);
+});

@@ -39,7 +39,7 @@ export function TimelapseProgressV2({ open, dark }: TimelapseProgressV2Props) {
 		<DiModal open={open} onClose={() => {}} variant="alert" size="sm" dark={dark}>
 			<DiModal.Body>
 				<div style={Owl && { display: 'flex', alignItems: 'center', gap: 14 }}>
-					{Owl && <Owl size={56} floats />}
+					{Owl && <Owl tall={56} still />}
 					<div style={Owl && { flex: 1 }}>
 						<div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
 							{/* steps, not a fade: a continuous animation makes Chrome present every screen refresh, and each GPU read of

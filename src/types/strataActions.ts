@@ -69,6 +69,7 @@ export type Action =
 	| { type: 'APPLY_SUPER_RISO_STYLE'; payload: SuperRisoStyle | XeroxStyle | StencilStyle }
 	| { type: 'REQUEST_EXPORT'; payload: ExportType }
 	| { type: 'FINISH_EXPORT' }
+	| { type: 'HELP_RESTORE'; payload: { before: AppState; mode?: AppState['mode'] } } // the drawing as it was before the help's steps; `mode`: where to go with it
 	| { type: 'CLEAR_CANVAS' }
 	| { type: 'LOAD_PROJECT'; payload: LegacyProjectPayload; unsaved?: boolean } // unsaved: work recovered from the autosave
 	| { type: 'SET_LAYER_SELECTED'; payload: boolean }

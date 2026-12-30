@@ -4,6 +4,7 @@
 // always end in a «click»). Finger: it opens what it rests on, and chooses only when it lifts, if the contact was small, short
 // and almost still. A finger is not listened to at all while the Pencil is down or has just left.
 // Once the interface has stepped aside for a stroke none of this is reached: newui.css takes its pointers away.
+import { hasPenLeft, type PenTouch } from '../canvas/penStroke';
 import { hideTip } from './tip';
 
 /** Knobs, to be calibrated on the iPad: ?perf=1 shows what each contact measured (ContactHud.tsx). */
@@ -55,6 +56,8 @@ type Press = {
 	x: number; y: number; nowX: number; nowY: number; at: number; size: number; far: number;
 	/** The button that shows it is pressed. */
 	shown: Element | null;
+	/** It had the capture of its pointer. */
+	held: boolean;
 	dragging: boolean; frame: number; rest: number;
 };
 
@@ -65,6 +68,9 @@ export const onContact = (hear: typeof hearReport) => { hearReport = hear; };
 let live: Press | null = null;
 let penDown = false, penLeftAt = -Infinity, pressedAt = -Infinity;
 const fingers = new Set<number>();
+const penTouch: PenTouch = { isListed: false, waiting: null };
+/** The contact that has just been turned away, for when what turned it away was not there any more. */
+let turnedAway: (() => void) | null = null;
 
 const sizeOf = (e: PointerEvent) => Math.max(e.width || 0, e.height || 0);
 const report = (p: Pick<Press, 'size' | 'at' | 'far'>, chosen: boolean) => hearReport?.({ size: p.size, ms: performance.now() - p.at, slip: p.far, chosen });
@@ -84,10 +90,32 @@ function drop() {
 	if (p.finger) report(p, false);
 }
 
+/** What is thought to be down, and what was last found to have left without a word, for ?perf=1. */
+export type Pressed = { button: string; by: string; ms: number; pen: boolean; fingers: number; let: string };
+let lastLet = '';
+const kindOf = (p: Press) => (p.finger ? 'touch' : p.pen ? 'pen' : 'mouse');
+const nameOf = (p: Press) => (p.shown ?? p.el).getAttribute('aria-label') ?? p.el.className;
+export const pressedNow = (): Pressed =>
+	({ button: live ? nameOf(live) : '', by: live ? kindOf(live) : '', ms: live ? performance.now() - live.at : 0, pen: penDown, fingers: fingers.size, let: lastLet });
+
+/** Safari does not always say that a contact has ended (its side bar, its notice of a download, the page left halfway). Whatever was
+ *  down then would be for ever, and with it no button would answer again: it is let go as if it had been cancelled. */
+function letGo(why: string) {
+	if (!live && !penDown && !fingers.size) return;
+	lastLet = `${live ? nameOf(live) : penDown ? 'pen' : 'finger'} · ${why}`;
+	drop();
+	fingers.clear();
+	penDown = false;
+}
+/** The pointer of what is pressed is no longer on the screen, now that this other one starts: there is one Pencil, one mouse and one first finger. */
+const hasLeft = (p: Press, e: PointerEvent) => (e.isPrimary && e.pointerType === kindOf(p)) || (p.held && !p.el.hasPointerCapture(p.id));
+
 /** Every contact on the page, so that a finger knows of the Pencil and of the other fingers. Not one listener per move. */
 export function watchContacts(): () => void {
 	const down = (e: PointerEvent) => {
-		if (e.pointerType === 'pen') { penDown = true; if (live?.finger) drop(); }
+		turnedAway = null;
+		if (live && hasLeft(live, e)) letGo('next contact');
+		if (e.pointerType === 'pen') { penDown = true; penTouch.isListed = false; if (live?.finger) drop(); }
 		if (e.pointerType !== 'touch') return;
 		if (e.isPrimary) fingers.clear();   // the first finger of all: whoever was left here lifted without a word
 		fingers.add(e.pointerId);
@@ -97,14 +125,29 @@ export function watchContacts(): () => void {
 		if (e.pointerType === 'pen') { penDown = false; penLeftAt = performance.now(); }
 		fingers.delete(e.pointerId);
 	};
+	// Right after its pointerdown: Safari lists here every contact on the screen, the Pencil too.
+	const touched = (e: TouchEvent) => {
+		const again = turnedAway, isGone = hasPenLeft(penTouch, e.touches), penLeft = isGone && penDown, alone = e.touches.length === 1 && fingers.size > 1;
+		turnedAway = null;
+		// Let go by mistake (the window changed in the middle of a stroke), the pen is still here: this other one is the palm.
+		if (penTouch.isListed && !isGone) { penDown = true; if (live?.finger) drop(); }
+		if (!penLeft && !alone) return;
+		const here = [...fingers].slice(-e.touches.length);
+		if (penLeft) letGo('not on the screen');
+		fingers.clear();
+		here.forEach(id => fingers.add(id));
+		again?.();
+	};
+	// The blur of the window, and not the one of whatever had the focus when a button is pressed.
+	const lost = (e: Event) => { if (document.visibilityState === 'visible' && (e.type !== 'blur' || e.target === window)) letGo(e.type); };
 	const options = { capture: true, passive: true };
-	window.addEventListener('pointerdown', down, options);
-	window.addEventListener('pointerup', up, options);
-	window.addEventListener('pointercancel', up, options);
+	const heard: [EventTarget, string, (e: never) => void][] = [
+		[window, 'pointerdown', down], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'touchstart', touched],
+		[window, 'blur', lost], [window, 'resize', lost], [window, 'pageshow', lost], [document, 'visibilitychange', lost],
+	];
+	for (const [on, type, hear] of heard) on.addEventListener(type, hear as (e: Event) => void, options);
 	return () => {
-		window.removeEventListener('pointerdown', down, options);
-		window.removeEventListener('pointerup', up, options);
-		window.removeEventListener('pointercancel', up, options);
+		for (const [on, type, hear] of heard) on.removeEventListener(type, hear as (e: Event) => void, options);
 		drop();
 		fingers.clear();
 		penDown = false;
@@ -115,22 +158,22 @@ const fingerRefused = (e: PointerEvent) => penDown || performance.now() - penLef
 
 /** Listens to the presses of an element. `find`: what there is under this one, or null. */
 export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: number, y: number) => Control | null): () => void {
-	const down = (event: Event) => {
-		const e = event as PointerEvent;
+	const down = (event: Event) => { if ((event as PointerEvent).button <= 0) press(event as PointerEvent); };
+	const press = (e: PointerEvent) => {
 		pressedAt = performance.now();
-		if (live || e.button > 0) return;
+		if (live) { turnedAway = () => press(e); return; }
 		hideTip();
 		const control = find(e.target as Element, e.clientX, e.clientY);
 		if (!control) return;
 		const finger = e.pointerType === 'touch';
 		const p: Press = {
 			id: e.pointerId, el, control, finger, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY,
-			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye, .nu-item'), dragging: false, frame: 0, rest: 0,
+			at: performance.now(), size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye, .nu-item'), held: false, dragging: false, frame: 0, rest: 0,
 		};
-		if (finger && fingerRefused(e)) { report(p, false); return; }
+		if (finger && fingerRefused(e)) { report(p, false); turnedAway = () => press(e); return; }
 		live = p;
 		p.shown?.classList.add('nu-pressed');
-		try { el.setPointerCapture(e.pointerId); } catch (_) { /* it has already left */ }
+		try { el.setPointerCapture(e.pointerId); p.held = true; } catch (_) { /* it has already left */ }
 		if (!control.open) return;
 		if (finger) p.rest = window.setTimeout(control.open, FINGER.restMs);
 		else control.open();

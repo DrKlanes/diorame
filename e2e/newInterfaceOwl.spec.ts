@@ -41,6 +41,15 @@ test('it floats on both papers, over the name alone, and nothing of it is left p
 	expect(app.errors).toEqual([]);
 });
 
+test('in «Más» it floats whole, and it is the only one', async ({ app, page }) => {
+	await app.open();
+	await app.button('Más').click();
+	const small = page.locator('.nu-more .nu-owl canvas');
+	await expect(small).toHaveCSS('opacity', '1');
+	await expect(page.locator('.nu-owl')).toHaveCount(1);
+	expect(await small.evaluate(el => el.getBoundingClientRect().left - el.closest('.nu-more')!.getBoundingClientRect().left)).toBeGreaterThanOrEqual(0);
+});
+
 test('with less motion nothing is loaded, and asked for with the welcome open the whole logo is back', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (/\/owl/.test(r.url())) asked.push(r.url()); });

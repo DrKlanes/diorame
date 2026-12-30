@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { goingFor } from '../src/components/strata/newui/approach';
 import { BOX, CORE, FOLDED, makeFan, OPEN, PLACES, swatchPath, wobble } from '../src/components/strata/newui/fan';
 import { follow } from '../src/components/strata/newui/reach';
-import { arc, PITCH } from '../src/components/strata/newui/ring';
+import { arc, PITCH, SPLIT } from '../src/components/strata/newui/ring';
 
 const RIM = 56, screen = { width: 1180, height: 820 };
 const point = (deg: number, r: number) => ({ x: Math.cos(deg * Math.PI / 180) * r, y: Math.sin(deg * Math.PI / 180) * r });
@@ -53,6 +53,17 @@ describe('the options around a tool', () => {
 			expect(2 * r * Math.sin(half / (n - 1))).toBeCloseTo(PITCH, 6);
 			expect(half).toBeLessThanOrEqual(1.551);
 		}
+	});
+
+	it('go in two groups with a gap between them and none inside; without a second group, as always', () => {
+		for (let n = 3; n <= 9; n++) for (let first = 1; first < n; first++) {
+			const { r, half, at } = arc(n, first), far = at.slice(1).map((a, i) => 2 * r * Math.sin((a - at[i]) / 2));
+			far.forEach((d, i) => (i === first - 1 ? expect(d).toBeGreaterThan(PITCH + SPLIT - 1) : expect(d).toBeCloseTo(PITCH, 6)));
+			expect(at[0]).toBeCloseTo(-half, 9);
+			expect(at[n - 1]).toBeCloseTo(half, 9);
+			expect(half).toBeLessThanOrEqual(1.551);
+		}
+		expect(arc(5, 5)).toEqual(arc(5));
 	});
 });
 

@@ -34,6 +34,8 @@
     },
   };
 
+  const HELP_PICTURE = /newui\/help\/drawing\/.*\.webp$/;
+
   export default defineConfig({
     plugins: [
       react(),
@@ -50,7 +52,7 @@
           // texturas grandes (>2 MiB) las excluye el cap default, y además globIgnores
           // explícito. woff2: fuentes self-hosted (@fontsource) → precache para offline.
           globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}', 'tour/*.webp'],  // covers of the tour modal (offline)
-          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/svgRead.worker-*.js', '**/svgOpen-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', '**/NewInterface-*.{js,css}', '**/parkinsans-*.woff2', '**/new-tools-*.webp', '**/diorame-inicio-*.png', '**/owl*.{js,png}', 'share-sw.js', 'compartir/**'],  // NewInterface, its letter, its drawings, its logo and the owl of it (home/Logo.tsx): only with ?interfaz=nueva; ag-psd: only for whoever opens a PSD; svgRead and svgOpen, the SVG reader: only for whoever opens an SVG; ConnectionTest: a measuring page with its own libraries, only with ?conexion=1; arTable and three: the table on Android, only once it is asked for
+          globIgnores: ['**/welcome-videos/**', '**/texture-*.{png,webp}', '**/textures/superRiso/**', '**/psdRead.worker-*.js', '**/psdCompose-*.js', '**/svgRead.worker-*.js', '**/svgOpen-*.js', '**/ConnectionTest-*.js', '**/trystero-*.js', '**/arTable-*.js', '**/three-*.js', '**/{NewInterface,ViewerLook,Logo}-*.{js,css}', '**/parkinsans-*.woff2', '**/new-tools-*.webp', '**/diorame-inicio-*.png', '**/owl*.{js,png}', '**/assets/help/**', '**/Help-*.{js,css}', 'share-sw.js', 'compartir/**'],  // NewInterface, ViewerLook (its viewer and phone screen), what the two share (Logo), its letter, its drawings, its logo and the owl of it (home/Logo.tsx): only with ?interfaz=nueva; Help and its pictures: only for whoever opens it; ag-psd: only for whoever opens a PSD; svgRead and svgOpen, the SVG reader: only for whoever opens an SVG; ConnectionTest: a measuring page with its own libraries, only with ?conexion=1; arTable and three: the table on Android, only once it is asked for
           // «Compartir → Diorame»: the handler of the manifest's share_target, public/share-target.js.
           importScripts: ['share-target.js'],
           navigateFallback: '/index.html',   // SPA offline
@@ -115,12 +117,25 @@
             {
               // The new DRAW interface, on trial (src/utils/newInterface.ts): out of the precache, so only who turned it on
               // downloads it, and from then on it is there offline. Hashed names: a new version is a new URL.
-              urlPattern: /\/assets\/(NewInterface|parkinsans|new-tools|diorame-inicio|owlFloat|owl-body|owl-shadow)-[\w-]+\.(js|css|woff2|webp|png)$/,
+              urlPattern: /\/assets\/(NewInterface|ViewerLook|Logo|parkinsans|new-tools|diorame-inicio|owlFloat|owl-body|owl-shadow|owl-qr|owl-stamp)-[\w-]+\.(js|css|woff2|webp|png)$/,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'diorame-new-interface',
-                expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 60 },
+                expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 60 },
                 cacheableResponse: { statuses: [0, 200] },
+                matchOptions: { ignoreVary: true },  // as with the help, below
+              },
+            },
+            {
+              // The help of the new interface (newui/help/door.tsx): out of the precache too, for whoever opens it. What has been
+              // seen of it is there offline.
+              urlPattern: /\/assets\/(help\/[\w-]+\.webp|Help-[\w-]+\.(js|css))$/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'diorame-help',
+                expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 60 },
+                cacheableResponse: { statuses: [0, 200] },
+                matchOptions: { ignoreVary: true },  // a server that says `Vary: Origin` would hide from the cache its own copy
               },
             },
             {
@@ -167,8 +182,11 @@
       // React goes in its own chunk: the app's chunk had reached the 1 MB precache limit of
       // tools/build-guards/check-build.mjs. Same files precached, one more request in parallel, and a deploy that only
       // changes the app leaves React's chunk hash (and its cache) as it was.
+      // The pictures of the help are files, however small: inside its code they would be downloaded all at once.
+      assetsInlineLimit: file => (HELP_PICTURE.test(file.replace(/\\/g, '/')) ? false : undefined),
       rollupOptions: {
         output: {
+          assetFileNames: ({ originalFileNames }) => (originalFileNames.some(name => HELP_PICTURE.test(name.replace(/\\/g, '/'))) ? 'assets/help/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'),
           manualChunks(id) {
             if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
             // «Enviar al móvil»: Trystero under a name of its own, so the precache can leave it out (globIgnores).

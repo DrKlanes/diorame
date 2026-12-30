@@ -57,7 +57,7 @@ const squeeze = async (bytes: Uint8Array<ArrayBuffer>, how: CompressionStream | 
 /** `tooBig`: over the viewer's limit, or more text than the browser can hold. A browser without CompressionStream sends it as it is. */
 export async function packDior(project: unknown, look: SentLook = OWN_LOOK): Promise<Parcel | 'tooBig'> {
 	let raw: Uint8Array<ArrayBuffer>;
-	try { raw = new TextEncoder().encode(diorText(project as { shapes: Shape[] })); } catch { return 'tooBig'; }
+	try { raw = new TextEncoder().encode(diorText(project as { shapes: Shape[] }, false)); } catch { return 'tooBig'; }
 	if (raw.length > PARCEL_MAX_BYTES) return 'tooBig';
 	const packed = typeof CompressionStream === 'function' ? await squeeze(raw, new CompressionStream('gzip'), Infinity).catch(() => null) : null;
 	const bytes = packed ?? raw;

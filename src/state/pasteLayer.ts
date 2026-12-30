@@ -4,6 +4,7 @@ import { DRAW_FOCAL_LENGTH } from '../constants/renderConstants';
 import { resolveLayerBrush, withInkSeed } from '../utils/layerBrush';
 import { withBlockOnTop } from '../utils/layerDepth';
 import { onPlane } from '../utils/mergeLayers';
+import { movedHand } from '../utils/strokeHand';
 import { addLayer, withActiveShown } from './layerNav';
 import { pushHistory, createSnapshot } from './history';
 import { landing, stepSeen } from './shapeLayers';
@@ -61,6 +62,7 @@ export function pasteLayers(state: AppState, action: Extract<Action, { type: 'PA
 				id: s.id.slice(0, 2) + crypto.randomUUID().slice(2),
 				zIndex,
 				t,
+				...movedHand(s, [1, 0, 0, 1, mx, my]),
 				points: move(s.points),
 				...(s.group ? { group: s.group.map(g => g + tag) } : {}),
 				...(s.originalPoints ? { originalPoints: move(s.originalPoints) } : {}),

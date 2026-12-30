@@ -53,7 +53,7 @@ const savePrefs = (p: Prefs) => { try { window.localStorage.setItem(PREFS_KEY, J
 export function CinemaVideoSection({ dark, close, only }: {
 	dark: boolean;
 	close: () => void;
-	/** The new interface has the clip and the take as two destinations. Without it, one under the other. */
+	/** The new interface asks for one or the other, and says itself what it is. Without it, one under the other. */
 	only?: 'video' | 'take';
 }) {
 	// With the camera: its speed decides how long «Recorrido» is.
@@ -222,7 +222,6 @@ export function CinemaVideoSection({ dark, close, only }: {
 	if (only === 'take') {
 		return (
 			<>
-				<ExportHelper dark={dark}>{t('topbar.video.take.hint')}</ExportHelper>
 				{rateSegment}
 				{sizeSegment}
 				{qualitySegment}
@@ -233,7 +232,7 @@ export function CinemaVideoSection({ dark, close, only }: {
 
 	return (
 		<>
-			<ExportHelper dark={dark}>{t('topbar.video.hint')}</ExportHelper>
+			{!only && <ExportHelper dark={dark}>{t('topbar.video.hint')}</ExportHelper>}
 			{hasFrame && segment<VideoFraming>(t('topbar.snapshot.framing'), [
 				{ value: 'format', label: t('topbar.snapshot.framing.format') },
 				{ value: 'view', label: t('topbar.snapshot.framing.view') },

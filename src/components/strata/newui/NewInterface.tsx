@@ -23,19 +23,20 @@ import { TakePill } from './cinema/TakePill';
 import { setDrawnLook } from '../canvas/drawnLook';
 import { ContactHud } from './ContactHud';
 import { DRAWN } from './drawn';
+import { growColumnGrain } from './cinema/columnGrain';
 import { growGrain } from './grain';
 import { TourFrame } from './home/Framed';
-import { FirstSteps } from './home/FirstSteps';
 import { Gallery } from './home/Gallery';
 import { Home } from './home/Home';
 import { TourEnd } from './home/TourEnd';
+import { HelpHost, offerHelp, useShownInk } from './help/door';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
 import { MoveKeys } from './MoveKeys';
-import { Owl } from './Owl';
+import { LogoOwl } from './LogoOwl';
 import { Palette } from './Palette';
-import { hangNotices, NOTICES } from './notices';
+import { hangNotices, NOTICES, OneOfEach } from './notices';
 import { hangPictures } from './pictures';
 import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
@@ -48,7 +49,7 @@ const PERF = new URLSearchParams(window.location.search).get('perf') === '1';
 
 function DrawPieces({ dark }: { dark: boolean }) {
 	const { state } = useStrata();
-	const ink = useInk();
+	const ink = useShownInk(useInk());
 	const paletteZone = useRef<Zone | null>(null), refreshTools = useRef<() => void>(() => {});
 	const locked = state.isAnimationMode && state.isAnimationPlaying;
 	// While a text is being written nothing steps aside: its field would lose the keyboard.
@@ -87,6 +88,7 @@ function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 			<FileBar dark={dark} />
 			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			<div ref={setTipElement} className="nu-tip" aria-hidden="true"><i /><span /><b /></div>
+			<HelpHost dark={dark} />
 			{PERF && <ContactHud />}
 		</div>
 	);
@@ -98,6 +100,7 @@ export async function ready() {
 	hangPictures();
 	hangNotices();
 	growGrain();
+	growColumnGrain();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, firstSteps: FirstSteps, owl: Owl, take: TakePill };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, take: TakePill };
 }

@@ -1,32 +1,30 @@
-/* «Llevar a…» (TakeTo.tsx): the button of the corner, that grows into a panel. The button stays where it was and is its title. */
+/* «Llevar a…» (TakeTo.tsx): the button of the corner, with its name written, that grows into a panel. It stays where it was and is its title. */
 .nu-export[data-open] { z-index: 53; }
 .nu-export > .nu-plate { left: auto; right: 0; }
 .nu-export[data-open] > .nu-plate { width: var(--nu-w); height: calc(var(--nu-h) + 40px); }
-.nu-export > b { position: absolute; right: 42px; top: 0; line-height: 40px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .1s; }
-.nu-export[data-open] > b { opacity: 1; transition: opacity .16s .08s; }
+.nu-export .nu-key { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 8px 0 13px; font-size: 13px; white-space: nowrap; }
+.nu-export .nu-key > i { border-radius: 17px; }
 .nu-export > .nu-paper { right: 0; top: 40px; display: flex; flex-direction: column; box-sizing: border-box; width: min(384px, calc(100vw - 20px)); max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 76px); }
 /* What does not fit is scrolled, and gets lost under the button, that is always there. */
 .nu-take-room { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 12px; -webkit-mask: linear-gradient(#000 calc(100% - 12px), transparent); mask: linear-gradient(#000 calc(100% - 12px), transparent); }
 .nu .nu-take-room button { touch-action: pan-y; }
 .nu-take-room small { display: block; font-size: 12px; font-weight: 500; line-height: 1.15; color: var(--nu-grey); }
 
-.nu-places { padding: 8px 3px 0; }
-.nu-places > div { display: flex; flex-wrap: wrap; row-gap: 7px; }
-.nu-places > div + div { padding-top: 7px; }
-.nu-places section > div { display: flex; }
-.nu-places small { padding: 0 14px 5px; white-space: nowrap; }
-.nu-places button { display: flex; flex-direction: column; align-items: center; width: 72px; padding: 0 0 6px; }
+.nu-places { display: grid; row-gap: 4px; padding: 6px 5px 0; }
+.nu-places button { display: flex; flex-direction: column; align-items: center; padding: 0 0 6px; }
 .nu-places button > i { position: relative; isolation: isolate; display: grid; place-items: center; width: 44px; height: 44px; }
 .nu-places button > i::before { content: ''; position: absolute; z-index: -1; inset: 1px; border-radius: 50%; background: var(--nu-ink); opacity: 0; transform: scale(.72); transition: transform .2s var(--nu-quick), opacity .12s; }
 .nu-places [aria-checked=true] > i { color: var(--nu-body); }
 .nu-places [aria-checked=true] > i::before { opacity: 1; transform: none; }
 .nu-places button .nu-icon { transition: transform .14s var(--nu-quick); }
 .nu-places button:active .nu-icon { transform: scale(.88); }
+/* It opens another page: the arrow of the way out, beside its icon. */
+.nu-places button > i > .nu-icon + .nu-icon { position: absolute; right: -9px; top: 1px; color: var(--nu-ink); }
 .nu-places button > span { min-height: 25px; padding-top: 3px; font-size: 11px; font-weight: 500; line-height: 1.15; text-align: center; color: var(--nu-grey); }
 .nu-places [aria-checked=true] > span { font-weight: 600; color: var(--nu-ink); }
 
 .nu-sets { padding: 0 2px; }
-.nu-sets > p { margin: 0; padding: 7px 15px 2px; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--nu-grey); text-wrap: pretty; }
+.nu-sets > p { margin: 0; padding: 7px 15px 5px; font-size: 12px; font-weight: 500; line-height: 1.35; color: var(--nu-grey); text-wrap: pretty; }
 .nu-set { padding: 7px 15px 3px; }
 .nu-set > div { display: flex; flex-wrap: wrap; margin: 1px -8px 0; }
 .nu .nu-set button { display: flex; align-items: center; height: 32px; padding: 0 8px; font-size: 13px; color: var(--nu-grey); white-space: nowrap; transition: color .14s; }

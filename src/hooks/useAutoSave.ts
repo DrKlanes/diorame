@@ -5,6 +5,7 @@ import { useStrata } from '../components/strata/StrataContext';
 import type { AppState } from '../types/strataTypes';
 import { buildAutosaveData } from '../utils/diorPayload';
 import { comeBack, leaveCopy, storeAhead, writeCopy } from '../utils/autosave';
+import { drawingToKeep } from '../utils/heldDrawing';
 import { getPendingWork } from '../utils/pendingWork';
 
 const AUTOSAVE_INTERVAL_MS = 30 * 1000;
@@ -80,7 +81,8 @@ export function useAutoSave() {
 	// Escribe el estado actual si hay cambios sin guardar. Estable: solo lee refs.
 	const saveNowRef = useRef(async () => {});
 	const unsaved = (): AppState | undefined => {
-		const now = getState();
+		// With the help on, the drawing from before it.
+		const now = drawingToKeep(getState());
 		if (!now.isDirty || now === lastWrittenRef.current) return undefined;
 		// The last session's drawing is still in there, and the welcome is asking about it.
 		return getPendingWork() && now.isWelcomeModalOpen ? undefined : now;

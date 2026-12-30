@@ -29,7 +29,8 @@ export function TextBar() {
 	const text = state.textSession, size = text.fontSize ?? last, place = placeOf(size);
 	const update = (payload: Partial<TextSession>) => dispatch({ type: 'UPDATE_TEXT_SESSION', payload });
 
-	useEffect(() => { fieldRef.current?.focus(); }, [text.x, text.y]);
+	// In the help it is only shown: no keyboard comes out.
+	useEffect(() => { if (!document.documentElement.dataset.help) fieldRef.current?.focus(); }, [text.x, text.y]);
 	useLayoutEffect(() => { if (text.fontSize === undefined) dispatch({ type: 'UPDATE_TEXT_SESSION', payload: { fontSize: last } }); }, [text.fontSize, dispatch]);
 
 	useLayoutEffect(() => {

@@ -10,6 +10,7 @@ import type { TableWay } from '../../../utils/tableLaunch';
 import type { TablePick } from '../../../utils/tablePick';
 import type { DiorProject } from '../canvas/diorRender';
 import { CloseButton } from '../viewer/CloseButton';
+import { worn } from '../viewer/look';
 import { CARD, CARD_ROOM, CHOSEN, RAISED, SMALL, SOLID, UNCHOSEN } from '../viewer/viewerStyles';
 import { useShortWindow } from '../viewer/viewerFxMenu';
 import { ReloadButton } from '../send/ReloadButton';
@@ -133,9 +134,19 @@ export default function TableHost({ project, layered, pick, onPick, walks, way, 
 	const beside = short && tuning && asking && !failed;
 	const note = !failed && <span style={SMALL}>{t('viewer.table.private')}</span>;
 	const column = { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } as const;
+	const dress = worn(), again = () => { setPhase('making'); setAttempt(a => a + 1); };
 	return (
 		<>
-			{phase !== 'open' && (
+			{dress && phase !== 'open' && (
+				<dress.TableCard ref={card} title={t(failed && !elsewhere ? 'viewer.table.button' : title)} onClose={arrived ? undefined : onClose} failed={failed && !(elsewhere && phase === 'unsupported') ? t(failed) : null}
+					where={!failed && asking ? t(where) : null} main={!failed && asking ? { name: t(phase === 'ready' ? 'viewer.table.button' : 'viewer.table.making'), ready: phase === 'ready', onAct: () => void open() } : null}
+					instead={phase === 'unsupported' ? elsewhere && <TableElsewhere {...elsewhere} />
+						: phase === 'unavailable' ? <dress.Acts><ReloadButton /></dress.Acts>
+						: (phase === 'camera' || phase === 'failed') && <dress.Acts><dress.Act main onClick={phase === 'camera' ? () => void open() : again}>{t('viewer.receive.retry')}</dress.Act></dress.Acts>}
+					onJustLook={arrived ? onClose : undefined} note={failed ? null : t('viewer.table.private')} settings={!failed && asking ? { open: tuning, onToggle: () => setTuning(o => !o), layered } : null}
+					beside={beside} pick={pick} onPick={change} walks={walks} control={control} />
+			)}
+			{!dress && phase !== 'open' && (
 				<div ref={card} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('viewer.table.button')} style={{ ...CARD_ROOM, zIndex: 2, outline: 'none', background: T.viewer.backdrop }}>
 					<div style={beside ? { ...CARD, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, maxWidth: 700 } : CARD}>
 						<div style={column}>
@@ -151,7 +162,7 @@ export default function TableHost({ project, layered, pick, onPick, walks, way, 
 							)}
 							{phase === 'unsupported' && elsewhere && <TableElsewhere {...elsewhere} />}
 							{phase === 'camera' && <button type="button" onClick={() => void open()} style={SOLID}>{t('viewer.receive.retry')}</button>}
-							{phase === 'failed' && <button type="button" onClick={() => { setPhase('making'); setAttempt(a => a + 1); }} style={SOLID}>{t('viewer.receive.retry')}</button>}
+							{phase === 'failed' && <button type="button" onClick={again} style={SOLID}>{t('viewer.receive.retry')}</button>}
 							{phase === 'unavailable' && <ReloadButton />}
 							<div style={{ display: 'flex', gap: 8 }}>
 								{!failed && asking && (

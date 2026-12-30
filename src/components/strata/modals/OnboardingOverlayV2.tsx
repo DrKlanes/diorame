@@ -133,7 +133,7 @@ function CardSection({ labelKey, cards, dark, badgeKey, centered }: {
 
 export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: OnboardingOverlayV2Props) {
 	const { t } = useTranslation();
-	const { New, today } = useNewInterface();
+	const { today } = useNewInterface(); // the new one offers its help instead
 	const [isLoadingExample, setIsLoadingExample] = useState(false);
 
 	const handleLoadExample = async () => {
@@ -147,7 +147,7 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 
 	return (
 		<AnimatePresence>
-			{open && (New || today) && (
+			{open && today && (
 				<m.div
 					variants={overlayVariants}
 					initial="hidden"
@@ -163,8 +163,7 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 						pointerEvents:  'none',
 					}}
 				>
-					{New ? <New.firstSteps onClose={onClose} onLoadExample={onLoadExample} /> : (
-					/* Inner container — pointer-events: auto so CTAs are clickable */
+					{/* Inner container — pointer-events: auto so CTAs are clickable */}
 					<div style={{
 						maxWidth:      640,
 						width:         '100%',
@@ -226,7 +225,6 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 						</DiModalContext.Provider>
 
 					</div>
-					)}
 				</m.div>
 			)}
 		</AnimatePresence>

@@ -10,11 +10,13 @@ import { entryToServe, pruneSends, sendStillComing, sendWindowOf, takePick, take
 import { SendCard } from './sendLazy';
 import { CARD, CARD_ROOM } from '../viewer/viewerStyles';
 import { CloseButton } from '../viewer/CloseButton';
+import { useDress } from '../viewer/look';
 
 const EVERY_MS = 300;
 
 export default function SendWindow() {
 	const { t } = useTranslation();
+	const dress = useDress();
 	const [asked, setAsked] = useState(() => sendWindowOf(window.location.hash));
 	const [entry, setEntry] = useState<SendEntry | null>(null);
 	// The entry of a later press, and whether the one on screen is crossing to a device right now.
@@ -56,12 +58,15 @@ export default function SendWindow() {
 	const name = entry?.name, table = entry?.table === true;
 	useEffect(() => { document.title = name ? t(table ? 'viewer.table.windowTitle' : 'viewer.send.windowTitle', { name }) : t(table ? 'viewer.table.button' : 'viewer.send.button'); }, [name, table, t]);
 
+	const card = entry && <SendCard room={entry.room} parcel={entry.parcel} table={table} inWindow latest={async () => (asked ? takePick(asked.key, entry.at) : null)} onClose={close} onSending={setSending} />;
+	const said = t(gone ? 'viewer.send.gone' : 'viewer.send.preparing');
+	if (dress) return <dress.WindowPage said={said} gone={gone} onClose={close}>{card}</dress.WindowPage>;
 	return (
 		<main style={{ position: 'fixed', inset: 0, background: T.viewer.ink }}>
 			<div style={CARD_ROOM}>
-				{entry ? <SendCard room={entry.room} parcel={entry.parcel} table={table} inWindow latest={async () => (asked ? takePick(asked.key, entry.at) : null)} onClose={close} onSending={setSending} /> : (
+				{card ?? (
 					<div key={gone ? 'gone' : 'wait'} role={gone ? 'alert' : 'status'} style={{ ...CARD, flexDirection: 'row', alignItems: 'center' }}>
-						<span style={{ flex: 1 }}>{t(gone ? 'viewer.send.gone' : 'viewer.send.preparing')}</span>
+						<span style={{ flex: 1 }}>{said}</span>
 						<CloseButton onClick={close} />
 					</div>
 				)}

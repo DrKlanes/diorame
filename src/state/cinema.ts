@@ -10,15 +10,20 @@ import { leaveFlatFrame } from './drawView';
 
 export function setMode(state: AppState, action: Extract<Action, { type: 'SET_MODE' }>): AppState {
 	playSound('modeSwitch');
-	if (action.payload === state.mode) return state;
+	return turnMode(state, action.payload);
+}
+
+/** The same drawing in the other mode, with the frame and the view it has there. */
+export function turnMode(state: AppState, mode: AppState['mode']): AppState {
+	if (mode === state.mode) return state;
 	// DRAW and CINEMA have a frame each, and a view (zoom and pan) each: `format`, `drawingZoom` and `drawingPan` are always
 	// the ones of the mode on screen. Nothing moved in one mode moves the other.
-	const next = { ...leaveFlatFrame({ ...state, format: state.otherFormat, otherFormat: state.format, mode: action.payload }), gateView: null };
+	const next = { ...leaveFlatFrame({ ...state, format: state.otherFormat, otherFormat: state.format, mode }), gateView: null };
 	const left = { zoom: next.drawingZoom, pan: next.drawingPan };
 	const shown = state.otherView ?? left;
 	// CINEMA opens on DRAW's view, and goes on following it until its own is moved.
 	const same = left.zoom === shown.zoom && left.pan.x === shown.pan.x && left.pan.y === shown.pan.y;
-	return { ...next, drawingZoom: shown.zoom, drawingPan: shown.pan, otherView: action.payload === 'drawing' && same ? null : left };
+	return { ...next, drawingZoom: shown.zoom, drawingPan: shown.pan, otherView: mode === 'drawing' && same ? null : left };
 }
 
 export function updateCamera(state: AppState, action: Extract<Action, { type: 'UPDATE_CAMERA' }>): AppState {

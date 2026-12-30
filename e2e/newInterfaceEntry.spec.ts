@@ -1,4 +1,4 @@
-// The way in with the new interface: the first steps, and the owl, that is only where there is nothing to decide nor to lose.
+// The way in with the new interface: the owl, that is only where there is nothing to decide nor to lose.
 import { test, expect } from './app';
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva')));
@@ -11,7 +11,7 @@ test('the owl is in «Más» and at the end of the tour, not in an empty gallery
 
 	await app.button('Más').click();
 	await expect(owl).toHaveAttribute('aria-hidden', 'true');
-	expect((await owl.boundingBox())!.width).toBe(48);
+	expect((await owl.boundingBox())!.height).toBe(48);
 	await app.button('Volver').click();
 
 	await app.button('Cargar archivo').click();
@@ -29,23 +29,9 @@ test('the owl is in «Más» and at the end of the tour, not in an empty gallery
 	await expect(owl).toHaveCount(0);
 });
 
-test('the first steps leave the sheet to draw on, and are said once', async ({ app, page }) => {
-	await page.addInitScript(() => { if (!sessionStorage.getItem('again')) localStorage.removeItem('diorame-onboarding-seen'); sessionStorage.setItem('again', '1'); });
-	await app.open();
-	await app.button('Empezar a dibujar').click();
-	const steps = page.locator('.nu-steps');
-	await expect(steps.getByRole('heading', { level: 2 })).toHaveText('Bienvenido a Diorame');
-	await expect(steps.getByRole('listitem')).toHaveCount(7);
-	await expect(page.locator('.nu-owl')).toHaveCount(0);
-	await steps.getByRole('button', { name: 'Empezar a dibujar' }).click();
-	await expect(steps).toHaveCount(0);
-	await app.stroke([500, 350], [800, 380]);
-	expect((await app.save('primero')).shapes).toHaveLength(1);
-});
-
 for (const reducedMotion of ['no-preference', 'reduce'] as const) test.describe(reducedMotion, () => {
 	test.use({ contextOptions: { reducedMotion } });
-	test('while a video is made, the owl floats by steps, or is still', async ({ app, page }) => {
+	test('while a video is made, the owl is there and still', async ({ app, page }) => {
 		await app.startDrawing();
 		await app.stroke([500, 350], [800, 380]);
 		await page.locator('.nu-piece [data-key=cinematic]').click();
@@ -54,9 +40,12 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) test.describe(
 		await page.locator('.nu-do').click();
 		const progress = page.getByRole('alertdialog');
 		await expect(progress.locator('.nu-owl')).toHaveCount(1);
-		// Never a continuous one: each GPU read of the render would wait for the screen (docs/ux-debt.md).
-		const timing = await progress.locator('.nu-owl svg').evaluateAll(all => all.map(e => { const s = getComputedStyle(e); return s.animationName === 'none' ? 'still' : s.animationTimingFunction; }));
-		expect(timing).toEqual(Array(2).fill(reducedMotion === 'reduce' ? 'still' : expect.stringMatching(/^steps\(1/)));
+		// Nothing moves on its own: each GPU read of the render would wait for the screen (docs/ux-debt.md).
+		const canvas = progress.locator('.nu-owl canvas'), picture = () => canvas.evaluate(c => (c as HTMLCanvasElement).toDataURL());
+		await expect(canvas).toHaveCSS('opacity', '1');
+		const first = await picture();
+		await page.waitForTimeout(400);
+		expect(await picture()).toBe(first);
 		await progress.getByRole('button', { name: 'Cancelar' }).click();
 		await expect(progress).toHaveCount(0);
 	});

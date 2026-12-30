@@ -8,6 +8,11 @@
 .nu-print header { flex: none; display: flex; align-items: center; justify-content: space-between; }
 .nu-print header > b { font-size: 15px; }
 .nu-print-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 16px 24px; -webkit-mask: linear-gradient(#000 calc(100% - 24px), transparent); mask: linear-gradient(#000 calc(100% - 24px), transparent); }
+.nu-print footer { flex: none; display: flex; justify-content: flex-end; margin: 0 16px; border-top: .75px solid var(--nu-edge); }
+.nu .nu-print footer > button, .nu-print footer > button { display: flex; align-items: center; gap: 5px; height: 38px; font-size: 12px; font-weight: 600; color: var(--nu-grey); touch-action: manipulation; }
+.nu-print footer > button:active { color: var(--nu-ink); }
+.nu-print footer > button:focus-visible { box-shadow: 0 0 0 2px var(--nu-ink); border-radius: 10px; }
+@media (hover: hover) { .nu-print footer > button:hover { color: var(--nu-ink); } }
 /* All of it turned off at once: it waits (EffectRow.tsx). */
 .nu-print [data-waiting] > .nu-print-body { opacity: .34; }
 .nu-print [data-waiting] > .nu-print-body > * { pointer-events: none; }

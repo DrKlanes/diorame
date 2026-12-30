@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
+import { isDrawingHeld } from '../../../utils/heldDrawing';
 import { ClearCanvasAlertV2 } from '../modals/ClearCanvasAlertV2';
 import { useStrata } from '../StrataContext';
 
@@ -14,5 +15,5 @@ export function useNewDrawing(dark: boolean) {
 		dispatch({ type: 'UPDATE_CAMERA', payload: { x: 0, y: 0, z: 0, rotation: 0 } });
 		setOpen(false);
 	};
-	return { ask: () => setOpen(true), question: <ClearCanvasAlertV2 open={open} onClose={() => setOpen(false)} onConfirm={confirm} dark={dark} /> };
+	return { ask: () => { if (!isDrawingHeld()) setOpen(true); }, question: <ClearCanvasAlertV2 open={open} onClose={() => setOpen(false)} onConfirm={confirm} dark={dark} /> };
 }

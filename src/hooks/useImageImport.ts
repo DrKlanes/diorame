@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useStrata } from '../components/strata/StrataContext';
 import { useTranslation } from '../i18n/useTranslation';
+import { closeHelp } from '../utils/heldDrawing';
 import { pruneDecodedImages } from '../utils/imageAssets';
 import { importPieces } from '../utils/importLazy';
 import { withPiece } from '../utils/lazyPiece';
@@ -10,6 +11,7 @@ export function useImageImport(): (files: readonly File[]) => void {
 	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	return useCallback(files => {
+		closeHelp(); // they are for the drawing, not for what the help is trying
 		withPiece(importPieces, t, () => { void importPieces.now()!.importPictures({ dispatch, getState, t }, files); });
 	}, [dispatch, getState, t]);
 }

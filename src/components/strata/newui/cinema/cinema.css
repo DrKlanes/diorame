@@ -35,13 +35,13 @@
 .nu-effects [data-fx] { position: absolute; left: 0; bottom: 0; width: 100%; height: 56px; pointer-events: auto; cursor: pointer; }
 .nu-effects [data-fx] > * { position: absolute; left: 50%; bottom: 0; pointer-events: none; }
 .nu-effects [data-fx] > i { bottom: 12px; width: 32px; margin-left: -16px; border-radius: 16px; background: var(--nu-ink); overflow: hidden; }
-/* Its grain (grain.ts), still at its foot: the column uncovers it as it grows. */
-.nu-effects [data-fx] > i > em { position: absolute; left: 0; bottom: 0; width: 32px; height: 64px; background: var(--nu-column-grain) 0 0 / 100% 100% no-repeat; opacity: 0; }
+/* Its grain (columnGrain.ts), still at its foot: each picture has the dots that are added to the ones before. */
+.nu-effects [data-fx] > i > em { position: absolute; left: 0; bottom: 0; width: 32px; height: 133px; background: var(--nu-column-grain) 0 0 / auto 100% no-repeat; opacity: 0; }
 .nu-effects [data-fx] > b { margin: 0 0 -10px -9px; height: 20px; opacity: 0; transition: opacity .1s; }
 .nu-effects [data-fx] > b path { fill: none; stroke: var(--nu-body); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .nu-effects [data-fx] > span { margin: 0 0 -11px -11px; height: 22px; transition: color .12s; }
 .nu-effects [data-fx] > u { width: 3px; height: 3px; margin: 0 0 -1.5px -20.5px; border-radius: 50%; background: var(--nu-ink); box-shadow: 38px 0 0 var(--nu-ink); opacity: 0; }
-.nu-effects [aria-pressed=true] > :is(b, u) { opacity: 1; }
+.nu-effects [aria-pressed=true] > b { opacity: 1; }
 .nu-effects [aria-pressed=true] > span { color: var(--nu-body); }
 .nu-effects [data-fx] > span > svg { transition: transform .14s var(--nu-quick); }
 .nu-effects .nu-pressed > span > svg { transform: scale(.88); }

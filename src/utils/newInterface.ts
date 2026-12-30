@@ -14,3 +14,11 @@ function isOn(): boolean {
 }
 
 export const NEW_INTERFACE = isOn();
+
+/** An address of ours to hand to somebody else: the switch is of this browser and does not go in it. */
+export function withoutSwitch(address: string): string {
+	const url = new URL(address);
+	if (!url.searchParams.has('interfaz')) return address;
+	url.searchParams.delete('interfaz');
+	return url.href;
+}

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { isDrawingHeld } from '../utils/heldDrawing';
 import type { ProjectFileHandle } from '../utils/projectFile';
 
 // Whether the gallery panel (components/strata/gallery/GalleryPanel.tsx) is open. Shared like useOpenPrompt:
@@ -7,7 +8,7 @@ let open = false;
 const listeners = new Set<() => void>();
 
 export function setGalleryOpen(next: boolean): void {
-	if (open === next) return;
+	if (open === next || (next && isDrawingHeld())) return;
 	open = next;
 	listeners.forEach(l => l());
 }

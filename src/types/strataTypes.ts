@@ -1,5 +1,6 @@
 
 import type { SymmetryAxis } from '../utils/symmetryAxis';
+import type { StrokeHand } from './strokeHand';
 
 export type Point = { x: number; y: number; pressure?: number };
 
@@ -31,6 +32,7 @@ export interface Shape {
   group?: string[]; // Isolated group chain, outermost first (merged layers); absent = top level
   nodes?: ShapeNodes; // an imported vector: the path it had in its file, which copying and exporting to SVG write while the shape is still that one (utils/originalNodes.ts). Never painted from, never edited. Older apps ignore it
   image?: ShapeImage; // type 'image': which picture (AppState.images) and its colours; points = its 4 corners TL, TR, BR, BL
+  hand?: StrokeHand; // What the hand drew, for Suavizado and Orgánico to be changed later (utils/strokeHand.ts). Absent = older stroke, or one they do not change. Older apps carry it and do not read it
   t?: number; // Creation time (Date.now() ms), stamped by the reducer: WHEN the timelapse shows it, never paint order; absent = older file
 }
 

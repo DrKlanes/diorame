@@ -1,5 +1,7 @@
-// The two pictures the table brings from the network: the viewer's grunge texture and the stamp. Without them (no network)
-// the drawing goes to the table all the same, without that effect or that stamp.
+// The two pictures the table brings from the network: the viewer's grunge texture and the stamp (the owl of the logo, in the
+// new interface). Without them (no network) the drawing goes to the table all the same, without that effect or that stamp.
+import owlStamp from '../../../assets/owl-stamp.png';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import type { Weather } from './tableTextures';
 
 /** Not decode(): in a tab that is not in front it can wait for good, and the drawing with it. */
@@ -21,4 +23,4 @@ export async function grungeWeather(level: number): Promise<Weather> {
 	c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
 	return { picture: c, level };
 }
-export const stampPicture = () => picture('/viewer/table-stamp.webp');
+export const stampPicture = () => picture(NEW_INTERFACE ? owlStamp : '/viewer/table-stamp.webp');

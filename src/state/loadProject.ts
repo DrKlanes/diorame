@@ -15,6 +15,7 @@ import { sanitizeOrbitView } from '../utils/orbitView';
 import { readableShapes, isPointList } from '../utils/readableShapes';
 import { dropBadFields, gradientFrom, numberIn, numbersOr, planeOf, safeColor } from '../utils/safeFields';
 import { readLayerPositions } from '../utils/layerDepth';
+import { isStrokeHand } from '../utils/strokeHand';
 import { readImages } from './images';
 import type {
 	AppState, Shape, ToolType, CinematicType, HandheldIntensity, HistorySnapshot, LayerGradParams, PostProcessingEnabled,
@@ -89,7 +90,8 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		dropBadFields(result);
 		// Creation time: a finite number or nothing (older files fall back to the array index).
 		if ('t' in result && !(typeof result.t === 'number' && Number.isFinite(result.t))) delete result.t;
-		// The spine and the eraser polygon are optional: a damaged one goes, the shape stays (it keeps its outline).
+		// The spine, the eraser polygon and the hand are optional: a damaged one goes, the shape stays (it keeps its outline).
+		if ('hand' in result && !isStrokeHand(result.hand)) delete result.hand;
 		if (result.originalPoints != null && !isPointList(result.originalPoints)) delete result.originalPoints;
 		if (result.eraserPolygon != null && !isPointList(result.eraserPolygon)) delete result.eraserPolygon;
 		return result as Shape;

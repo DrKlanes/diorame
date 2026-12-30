@@ -35,10 +35,10 @@ function makeCorner(root: () => HTMLElement | null) {
 		el.querySelector<HTMLElement>('.nu-lens')!.style.transform = `translate(${(lens.x - LENS).toFixed(2)}px,${(lens.y - LENS).toFixed(2)}px) scale(${lens.scale.toFixed(3)})`;
 	};
 	const open = spring(0, 300, paint);
-	const zone = addZone(isOver, isOpen => {
+	const zone = addZone('.nu-corner', isOver, isOpen => {
 		root()?.querySelector('svg')?.classList.toggle('nu-open', isOpen);
 		pull(open, isOpen ? 1 : 0, isOpen ? 330 : 190);
-	});
+	}, 'corner');
 	return { open, zone, paint };
 }
 

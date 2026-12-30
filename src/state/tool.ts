@@ -5,6 +5,7 @@
 import { playSound } from '../utils/soundManager';
 import { writeQuickShapeEnabled, writeQuickShapePerfect } from '../constants/quickShape';
 import { writeBrushSmoothing } from '../constants/brushSmoothing';
+import { switchStrokes } from './strokeHands';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -75,27 +76,29 @@ export function clearDrawModes(state: AppState): AppState {
 	return { ...state, isDrawInside: false, isDrawBehind: false };
 }
 
-export function toggleOrganicMode(state: AppState): AppState {
-	return {
+export function toggleOrganicMode(before: AppState): AppState {
+	return switchStrokes(before, 'blob', state => ({
 		...state,
 		isOrganicMode: !state.isOrganicMode,
 		blobSmoothing: state.isOrganicMode ? state.blobSmoothing : false
-	};
+	}));
 }
 
-export function toggleBlobSmoothing(state: AppState): AppState {
-	return {
+export function toggleBlobSmoothing(before: AppState): AppState {
+	return switchStrokes(before, 'blob', state => ({
 		...state,
 		blobSmoothing: !state.blobSmoothing,
 		isOrganicMode: state.blobSmoothing ? state.isOrganicMode : false
-	};
+	}));
 }
 
 // «Suavizado» of the Pincel: the switch of the line mode in use, and only that one (constants/brushSmoothing.ts).
-export function toggleBrushSmoothing(state: AppState): AppState {
-	const on = !state.brushSmoothing[state.brushMode];
-	writeBrushSmoothing(state.brushMode, on);
-	return { ...state, brushSmoothing: { ...state.brushSmoothing, [state.brushMode]: on } };
+export function toggleBrushSmoothing(before: AppState): AppState {
+	return switchStrokes(before, 'brush', state => {
+		const on = !state.brushSmoothing[state.brushMode];
+		writeBrushSmoothing(state.brushMode, on);
+		return { ...state, brushSmoothing: { ...state.brushSmoothing, [state.brushMode]: on } };
+	});
 }
 
 // «Formas al mantener»: a preference of this browser, like the grid — persisted in localStorage, never in the

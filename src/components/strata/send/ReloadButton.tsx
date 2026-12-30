@@ -4,13 +4,17 @@
 import { useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import { reloadOrStay } from '../../../utils/reloadFresh';
+import { worn } from '../viewer/look';
 import { SOLID } from '../viewer/viewerStyles';
 
 export function ReloadButton() {
 	const { t } = useTranslation();
 	const [reloading, setReloading] = useState(false);
+	const reload = () => { setReloading(true); void reloadOrStay().then(() => setReloading(false)); };
+	const dress = worn();
+	if (dress) return <dress.Act main disabled={reloading} onClick={reload}>{t(reloading ? 'pwa.update.reloading' : 'pwa.update.reload')}</dress.Act>;
 	return (
-		<button type="button" disabled={reloading} onClick={() => { setReloading(true); void reloadOrStay().then(() => setReloading(false)); }} style={reloading ? { ...SOLID, opacity: 0.6, cursor: 'default' } : SOLID}>
+		<button type="button" disabled={reloading} onClick={reload} style={reloading ? { ...SOLID, opacity: 0.6, cursor: 'default' } : SOLID}>
 			{t(reloading ? 'pwa.update.reloading' : 'pwa.update.reload')}
 		</button>
 	);
