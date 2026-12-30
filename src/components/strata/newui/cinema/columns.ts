@@ -21,6 +21,8 @@ const MARK = 8, TO_ICON = 14;
 /** The widest an effect gets, and what the row leaves free: on the right, the corner of the cameras, open; on the left, the view column, that
  *  on an upright tablet (`UPRIGHT`, as in newui.css) is over the row and not beside it. */
 const PITCH = 46, LEFT = 62, EDGE = 10, UPRIGHT = 900, RIGHT = 218;
+/** How far under its nothing a column still has the dots of the middle beside it. */
+const DOTS_OUT = 3;
 /** What a column with options carries on top, to open them, and what they leave under them. */
 const MORE = 14, GAP = 7;
 const NEAR = 8;
@@ -53,9 +55,10 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 			icon.style.transform = up(mix(BAND / 2 - UNDER, tall - MARK - TO_ICON - (c.arrows ? ARROWS : 0), on));
 			let top = tall;
 			if (c.middle !== undefined) {
-				const nothing = on * heightAt(c, c.middle, open.x);
-				(cell.children[3] as HTMLElement).style.transform = up(nothing - MARK);
-				top = Math.max(top, nothing);
+				const nothing = on * heightAt(c, c.middle, open.x), dots = (cell.children[3] as HTMLElement).style;
+				dots.transform = up(nothing - MARK);
+				// Beside the column, on the body that goes around it: under its nothing there is no body there, nor dots.
+				dots.opacity = (on * clamp(1 + (tall - nothing) / DOTS_OUT, 0, 1)).toFixed(2);
 			}
 			if (c.more) {
 				const more = cell.nextElementSibling as HTMLElement;
@@ -76,7 +79,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 	let at = rowIn(innerWidth, n), covered: DOMRect | null = null, options: { el: HTMLElement; i: number; wide: number; tall: number; /** The highest they have stood since the last drag. */ stood: number } | null = null;
 	const centreOf = (i: number) => at.left + PAD + at.pitch * (i + .5);
 	/** Where the top of a column is going to be, from the bottom of the band. */
-	const goingTo = (i: number, atLeast = 0) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, Math.max(c.share.to, c.middle ?? 0, atLeast), open.to))) : BAND; };
+	const goingTo = (i: number, atLeast = 0) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, Math.max(c.share.to, atLeast), open.to))) : BAND; };
 	const zone = addZone((x, y, isOpen) => {
 		const bottom = innerHeight - OFF_EDGE, top = isOpen ? Math.max(...columns.map((_, i) => goingTo(i))) : BAND;
 		if (covered && x > covered.left - NEAR && x < covered.right + NEAR && y > covered.top - NEAR && y < bottom) return true;
