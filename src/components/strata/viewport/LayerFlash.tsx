@@ -5,6 +5,7 @@ import type { AppState } from '../../../types/strataTypes';
 import { endLayerFlash } from '../../../utils/layerFlash';
 import { scenePlaneScale } from '../../../utils/scenePlane';
 import { GIZMO_BLUE } from '../canvas/drawGizmo';
+import { drawnLook } from '../canvas/drawnLook';
 import { paintLayerInk } from '../canvas/layerInk';
 
 const OUTLINE = 2.5; // px
@@ -34,13 +35,17 @@ export function LayerFlash({ state }: { state: AppState }) {
 		const z = flash.layer * -BASE_DEPTH_STEP, k = drawingZoom * scenePlaneScale(state, z);
 		paintLayerInk(inkCtx, shapes.filter(s => s.zIndex === z), state, -(w / 2 + drawingPan.x) / k, -(h / 2 + drawingPan.y) / k, k);
 		inkCtx.globalCompositeOperation = 'source-in';
-		inkCtx.fillStyle = GIZMO_BLUE; // like the Move box: the outline and the box say the same layer
-		inkCtx.fillRect(0, 0, w, h);
-		for (let i = 0; i < 8; i++) ctx.drawImage(ink, Math.cos(i * Math.PI / 4) * OUTLINE, Math.sin(i * Math.PI / 4) * OUTLINE);
+		const allIn = (color: string) => { inkCtx.fillStyle = color; inkCtx.fillRect(0, 0, w, h); };
+		// Like the Move box: the outline and the box say the same layer.
+		const look = drawnLook()?.light();
+		for (const [px, color] of look?.lines ?? [[OUTLINE, GIZMO_BLUE] as const]) {
+			allIn(color);
+			for (let i = 0; i < 8; i++) ctx.drawImage(ink, Math.cos(i * Math.PI / 4) * px, Math.sin(i * Math.PI / 4) * px);
+		}
 		ctx.globalCompositeOperation = 'destination-out';
 		ctx.drawImage(ink, 0, 0);
 		ctx.globalCompositeOperation = 'source-over';
-		ctx.globalAlpha = FILL;
+		if (look) allIn(look.veil); else ctx.globalAlpha = FILL;
 		ctx.drawImage(ink, 0, 0);
 		// Given back at once: a few taps in a row would pile up canvases that iPadOS counts until it collects them.
 		ink.width = ink.height = 0;

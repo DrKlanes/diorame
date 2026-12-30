@@ -1,10 +1,36 @@
-import React, { useState } from 'react';
-import { DiButton } from '../../../design-system';
+import React, { createContext, useContext, useState } from 'react';
+import { DiButton, DiSegmentControl } from '../../../design-system';
+import { ExportGroupHeader } from './exportMenuParts';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { isKeyboardFocus } from '../../../utils/inputModality';
 
-// Pieces of the DRAW «Captura» configuration: inside a section with settings everything is a setting, and
+// Pieces of the configuration of an export: inside a section with settings everything is a setting, and
 // one primary button at the end starts the export, with a summary line under it.
+
+export type ExportChoice<V> = { value: V; label: string; tooltip?: string; disabled?: boolean };
+type SettingProps<V> = { label: string; options: ExportChoice<V>[]; value: V; onChange: (v: V) => void };
+
+/** How another panel paints the same pieces: the new interface's «Llevar a…» (newui/export/). Without it, the menu's look. */
+export type ExportLook = {
+	setting: (props: SettingProps<string | number>) => React.ReactNode;
+	helper: (children: React.ReactNode) => React.ReactNode;
+	primary: (props: { label: string; summary: string; disabled: boolean; onExport: () => void }) => React.ReactNode;
+};
+export const ExportLookContext = createContext<ExportLook | null>(null);
+
+/** A setting of a few options: its name and the segments. */
+export function ExportSetting<V extends string | number>({ dark, ...props }: SettingProps<V> & { dark: boolean }) {
+	const look = useContext(ExportLookContext);
+	if (look) return <>{look.setting(props as unknown as SettingProps<string | number>)}</>;
+	return (
+		<>
+			<ExportGroupHeader label={props.label} dark={dark} />
+			<div style={{ padding: '2px 10px 6px' }}>
+				<DiSegmentControl<V> options={props.options} value={props.value} onChange={props.onChange} dark={dark} small />
+			</div>
+		</>
+	);
+}
 
 const helperStyle = (dark: boolean): React.CSSProperties => ({
 	fontFamily: TYPE.numericValue.family,
@@ -16,6 +42,8 @@ const helperStyle = (dark: boolean): React.CSSProperties => ({
 
 /** A helper line (the same tokens as DiSelectorOption's description). */
 export function ExportHelper({ dark, children, center }: { dark: boolean; children: React.ReactNode; center?: boolean }) {
+	const look = useContext(ExportLookContext);
+	if (look) return <>{look.helper(children)}</>;
 	return <div style={{ ...helperStyle(dark), padding: '0 10px 6px', textAlign: center ? 'center' : undefined }}>{children}</div>;
 }
 
@@ -39,6 +67,8 @@ const SECONDARY_CLASS = "w-full bg-transparent hover:bg-[#9a0ff9]/10";
 const SECONDARY_STYLE = { borderColor: T.purple, color: T.purple };
 
 export function ExportPrimary({ label, summary, disabled = false, dark, onExport, secondary = false }: ExportPrimaryProps) {
+	const look = useContext(ExportLookContext);
+	if (look) return <>{look.primary({ label, summary, disabled, onExport })}</>;
 	return (
 		<div style={{ padding: '6px 10px 4px' }}>
 			<DiButton
@@ -66,8 +96,22 @@ export interface SizeItem {
 	disabled: boolean;
 }
 
+/** The size: segments up to three options, a list beyond. */
+export function ExportSizes({ label, items, value, onChange, dark }: { label: string; items: (SizeItem & { label: string })[]; value: string | null; onChange: (id: string) => void; dark: boolean }) {
+	const look = useContext(ExportLookContext);
+	if (items.length <= 3 || look) {
+		return <ExportSetting<string> label={label} options={items.map(o => ({ value: o.id, label: look ? o.title : o.label, disabled: o.disabled }))} value={value ?? ''} onChange={onChange} dark={dark} />;
+	}
+	return (
+		<>
+			<ExportGroupHeader label={label} dark={dark} />
+			<ExportSizeList items={items} value={value} onChange={onChange} dark={dark} />
+		</>
+	);
+}
+
 /** Selectable list (radio-like) for more than three sizes: the selected row carries the dot and the purple wash. */
-export function ExportSizeList({ items, value, onChange, dark }: { items: SizeItem[]; value: string | null; onChange: (id: string) => void; dark: boolean }) {
+function ExportSizeList({ items, value, onChange, dark }: { items: SizeItem[]; value: string | null; onChange: (id: string) => void; dark: boolean }) {
 	return (
 		<div role="radiogroup" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 			{items.map(it => <SizeRow key={it.id} item={it} selected={it.id === value} onSelect={() => onChange(it.id)} dark={dark} />)}

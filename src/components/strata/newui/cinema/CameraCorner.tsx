@@ -7,13 +7,13 @@ import { setCameraPaused, useCameraPaused } from '../../../../utils/cameraPause'
 import { useStrataCamera } from '../../StrataContext';
 import { dial as dialOf, DIAL, dragOf, useDragged } from '../gesture';
 import { basePath, BOX, corePath, corner, EDGE, FOLDED, isOver, OPEN } from '../fan';
-import { Drawing } from '../glyphs';
+import { Glyph, type GlyphName } from '../glyphs';
 import { listen, type Control } from '../press';
 import { clamp, mix, pull, spring } from '../springs';
 import { nameOnHover, tipAround } from '../tip';
 import { addZone, openZone, removeZone } from '../zones';
 import { cameraSpot, LENS, lensSpot, LEVEL, partAt, stationSpot, type Part } from './cameraFan';
-import { CAMERAS, DISTANCE, FOCAL, HANDHELD } from './cameras';
+import { CAMERAS } from './cameras';
 import { Level, Steps } from './Level';
 import { movesAlone } from './motes';
 import { useCameraDials, type Dial } from './useCameraDials';
@@ -56,10 +56,10 @@ export function CameraCorner({ dark }: { dark: boolean }) {
 	useEffect(() => () => removeZone(piece.zone), [piece]);
 
 	const say = (angle: number, text: string, ms = DIAL.sayMs) => { const c = corner(); tipAround(c.x, c.y, piece.zone.open ? OPEN : FOLDED, angle, { text }, ms); };
-	const stations = [
-		{ id: 'focal', line: FOCAL, name: focal.name, dial: focal },
-		{ id: 'distance', line: DISTANCE, name: distance.name, dial: distance },
-		{ id: 'hand', line: HANDHELD, name: t('bottombar.view.handheld.tooltip'), dial: null },
+	const stations: { id: string; icon: GlyphName; name: string; dial: Dial | null }[] = [
+		{ id: 'focal', icon: 'FOCAL', name: focal.name, dial: focal },
+		{ id: 'distance', icon: 'DISTANCE', name: distance.name, dial: distance },
+		{ id: 'hand', icon: 'HANDHELD', name: t('bottombar.view.handheld.tooltip'), dial: null },
 	];
 
 	const choose = (i: number) => {
@@ -134,14 +134,14 @@ export function CameraCorner({ dark }: { dark: boolean }) {
 					<g key={camera.type} data-place={i} role="button" tabIndex={0} aria-label={t(camera.name)} aria-pressed={camera.type === type}>
 						<circle className="nu-reach" r={19} />
 						<circle className="nu-disc" r={17} />
-						<g transform="translate(-11.5 -11.5) scale(.96)"><Drawing of={camera.line} /></g>
+						<g transform="translate(-11.5 -11.5) scale(.96)"><Glyph name={camera.type} /></g>
 					</g>
 				))}
-				{stations.map(({ id, line, name, dial }) => (
+				{stations.map(({ id, icon, name, dial }) => (
 					<g key={id} data-station={id} data-off={(dial ? dial.off : hand.off) || undefined} {...(dial ? { 'aria-hidden': true } : { role: 'button', tabIndex: 0, 'aria-label': hand.value ? hand.said : name, 'aria-pressed': hand.value !== null })}>
 						<circle className="nu-reach" r={16} />
 						{dial ? <Level r={12.5} share={dial.share} mark={2.1} /> : <Steps r={11.5} of={hand.steps} on={hand.step} />}
-						<g transform="translate(-7.8 -7.8) scale(.65)"><Drawing of={line} /></g>
+						<g className="nu-small" transform="translate(-8 -8) scale(.667)"><Glyph name={icon} /></g>
 					</g>
 				))}
 				<g data-loaded role="button" tabIndex={0} aria-label={t(isPaused ? 'cinema.play' : 'cinema.pause')} data-paused={isPaused || undefined} data-off={speed.off || undefined}>

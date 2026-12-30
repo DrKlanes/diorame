@@ -53,6 +53,7 @@ export function DiSelectorOption({
 
 	return (
 		<div
+			data-row
 			role="option"
 			aria-selected={false}
 			aria-disabled={disabled}

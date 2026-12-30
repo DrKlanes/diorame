@@ -1,4 +1,5 @@
 import React from 'react';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { useDiModalContext } from './DiModalContext';
 
 type DiModalFooterProps = {
@@ -14,7 +15,7 @@ export function DiModalFooter({ children }: DiModalFooterProps) {
 			display: 'flex',
 			alignItems: 'center',
 			gap: 8,
-			padding: isBanner ? '0 16px 14px' : '4px 20px 20px',
+			padding: isBanner ? '0 16px 14px' : NEW_INTERFACE ? '4px 16px 16px' : '4px 20px 20px',
 			justifyContent: 'flex-end',
 			flexWrap: 'wrap',
 		}}>

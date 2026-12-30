@@ -1,3 +1,5 @@
+import { drawnLook } from './drawnLook';
+
 /**
  * Draws the composition guide: a world-space dot grid (every 50 units) plus a larger
  * marker at the world origin, DRAW mode only.
@@ -57,6 +59,15 @@ export const drawCompositionGuide = (
 	const endX = Math.ceil(worldRight / GRID_SPACING_WORLD) * GRID_SPACING_WORLD;
 	const startY = Math.floor(worldTop / GRID_SPACING_WORLD) * GRID_SPACING_WORLD;
 	const endY = Math.ceil(worldBottom / GRID_SPACING_WORLD) * GRID_SPACING_WORLD;
+
+	const look = drawnLook();
+	if (look) {
+		const xs: number[] = [], ys: number[] = [];
+		for (let wx = startX; wx <= endX; wx += GRID_SPACING_WORLD) xs.push(w / 2 + wx * zoom + panX);
+		for (let wy = startY; wy <= endY; wy += GRID_SPACING_WORLD) ys.push(h / 2 + wy * zoom + panY);
+		look.guide(ctx, xs, ys, { x: w / 2 + panX, y: h / 2 + panY }, dotRadius);
+		return;
+	}
 
 	ctx.save();
 	ctx.setTransform(1, 0, 0, 1, 0, 0);

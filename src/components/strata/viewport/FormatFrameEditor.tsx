@@ -15,7 +15,13 @@ const KNOB = 12;           // visible square of a corner / side handle
 const MOVE_KNOB = 26;      // visible disc of the centre handle
 const KEY_COMMIT_MS = 600; // keyboard nudges within this pause are ONE undo step
 
+/** What the bar shows and does, for whoever draws it. */
+export type FormatBar = { lock: boolean; centre: boolean; onLock: () => void; onCentre: () => void; onDone: () => void };
+/** With the new interface, how the handles and the bar look (newui/bar/FormatHandles.tsx). */
+export type FormatSkin = { knob: (kind: 'corner' | 'side' | 'move') => React.ReactNode; Bar: React.ComponentType<FormatBar> };
+
 interface Props {
+	skin?: FormatSkin;
 	dark: boolean;
 	/** The Formato button: the bar sits just above its pill. */
 	anchorRef: React.RefObject<HTMLElement>;
@@ -32,7 +38,7 @@ interface Props {
  * reaching the canvas, which is not touched. Keyboard: Tab to a handle, arrows nudge 1 px (Shift: 10 px; Alt: from
  * the centre); Enter or Esc end the edit.
  */
-export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
+export function FormatFrameEditor({ dark, anchorRef, onDone, skin }: Props) {
 	const { state, dispatch } = useStrataLive();
 	const { t } = useTranslation();
 	const [lock, setLock] = useState(true);
@@ -68,7 +74,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 
 	// The frame on screen: the same projection as drawFormatFrame (frameInView, then zoom and pan from the canvas centre).
 	// In the 3D presets the canvas is the gate itself: the frame is placed from the stage's centre (formatGate.ts).
-	const cr = (formatGateApplies(state) ? gateStage() : null) ?? canvas.getBoundingClientRect();
+	const isGate = formatGateApplies(state), cr = (isGate ? gateStage() : null) ?? canvas.getBoundingClientRect();
 	const cameraZ = state.mode === 'cinematic' ? flatViewCamera(state).z : state.camera.z;
 	const fv = frameViewOf(state); // DRAW's view; in Plana the one it keeps
 	const scale = fv.zoom * framePlaneScale(cameraZ, state.isAnimationMode); // frame plane → screen px
@@ -118,10 +124,11 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 
 	const knobColor = T.purple;
 	const knobFill = dk(dark, T.white, T.stage) as string;
-	const anchor = anchorRef.current?.getBoundingClientRect();
+	const anchor = anchorRef.current?.getBoundingClientRect(), beyond = skin ? 2 : 5;
 
 	return createPortal(
 		<>
+			{skin && isGate && <div className="nu-frame-line" style={{ left: x0, top: y0, width: sw, height: sh, zIndex: Z_INDEX.formatHandles }} />}
 			{FRAME_HANDLES.map(h => {
 				const { fx, fy } = handleAnchor(h);
 				const move = h === 'move';
@@ -152,7 +159,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 							outlineOffset: -8,
 						}}
 					>
-						{move ? (
+						{skin ? skin.knob(move ? 'move' : h.length === 2 ? 'corner' : 'side') : move ? (
 							<span aria-hidden style={{
 								width: MOVE_KNOB, height: MOVE_KNOB, borderRadius: '50%', background: knobFill,
 								border: `1.5px solid ${knobColor}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -171,8 +178,8 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 			})}
 			{anchor && (
 				// From a button on the right half of the screen (CINE's frame button), the bar grows to the left; it left the screen on iPad.
-				<div style={{ position: 'fixed', ...(anchor.left + anchor.width / 2 > window.innerWidth / 2 ? { right: window.innerWidth - anchor.right - 5 } : { left: anchor.left - 5 }), bottom: window.innerHeight - anchor.top + 11, zIndex: Z_INDEX.formatBar }}>
-					<DiPill dark={dark} padding="5px" gap={2}>
+				<div style={{ position: 'fixed', ...(anchor.left + anchor.width / 2 > window.innerWidth / 2 ? { right: window.innerWidth - anchor.right - beyond } : { left: anchor.left - beyond }), bottom: window.innerHeight - anchor.top + 11, zIndex: Z_INDEX.formatBar }}>
+					{skin ? <skin.Bar lock={lock} centre={centre} onLock={() => setLock(v => !v)} onCentre={() => setCentre(v => !v)} onDone={onDone} /> : <DiPill dark={dark} padding="5px" gap={2}>
 						<DiActionButton
 							name={lock ? 'lock' : 'unlock'}
 							onClick={() => setLock(v => !v)}
@@ -195,7 +202,7 @@ export function FormatFrameEditor({ dark, anchorRef, onDone }: Props) {
 						/>
 						<DiVSep dark={dark} />
 						<DiActionButton name="check" label={t('viewport.format.done')} onClick={onDone} dark={dark} iconSize={16} />
-					</DiPill>
+					</DiPill>}
 				</div>
 			)}
 		</>,

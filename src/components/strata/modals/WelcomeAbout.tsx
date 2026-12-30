@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
-import { APP_VERSION } from '../../../constants/version';
 import { hasFinePointer, formatShortcut, localizeShortcut, SHORTCUTS_GROUPS } from '../../../utils/keyboardShortcuts';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
 import { PrivacyNotice } from './PrivacyNotice';
+import { GRAINTOUCH_URL, SOUND_CREDITS, writeAboutBug } from './welcomeLinks';
 
 export function ResourceLink({ href, children, mutedColor, onClick }: { href: string; children: React.ReactNode; mutedColor?: string; onClick?: React.MouseEventHandler }) {
 	const [hovered, setHovered] = useState(false);
@@ -56,13 +56,6 @@ export function WelcomeAbout({ dark, onBack, privacyOpen }: { dark: boolean; onB
 	const text: React.CSSProperties = { fontFamily: TYPE.numericValue.family, fontWeight: 400, fontSize: TYPE.numericValue.size, lineHeight: 1.5, color: muted };
 	const toggle: React.CSSProperties = { ...text, background: 'transparent', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0 };
 
-	const handleBugReport = () => {
-		const addr = ['dumaker', 'gmail.com'].join('@');
-		const subject = encodeURIComponent(t('modal.welcome.bugReport.subject', { version: APP_VERSION }));
-		const body = encodeURIComponent(t('modal.welcome.bugReport.body'));
-		window.open('mailto:' + addr + '?subject=' + subject + '&body=' + body, '_blank');
-	};
-
 	return (
 		<div style={{ position: 'absolute', inset: 0, overflowY: 'auto', padding: '20px 24px 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
 			<button
@@ -76,9 +69,9 @@ export function WelcomeAbout({ dark, onBack, privacyOpen }: { dark: boolean; onB
 
 			<div style={{ ...text, display: 'flex', flexDirection: 'column', gap: 6 }}>
 				<div>{t('modal.welcome.noAi')}</div>
-				<div><ResourceLink href="https://apps.apple.com/pa/app/graintouch/id6740813845" mutedColor={muted}>{t('modal.welcome.graintouch')}</ResourceLink></div>
+				<div><ResourceLink href={GRAINTOUCH_URL} mutedColor={muted}>{t('modal.welcome.graintouch')}</ResourceLink></div>
 				<div>
-					<button onClick={handleBugReport} style={{ ...toggle, textDecoration: 'underline' }}>{t('modal.welcome.bugReport.link')}</button>
+					<button onClick={() => writeAboutBug(t)} style={{ ...toggle, textDecoration: 'underline' }}>{t('modal.welcome.bugReport.link')}</button>
 				</div>
 
 				{hasFinePointer() && (
@@ -118,11 +111,7 @@ export function WelcomeAbout({ dark, onBack, privacyOpen }: { dark: boolean; onB
 				{creditsExpanded && (
 					<div>
 						{t('modal.welcome.sounds.creditPrefix')}{' '}
-						<ResourceLink href="https://pixabay.com/es/users/juniorsoundays-19205462/" mutedColor={muted}>Juniorsoundays</ResourceLink>
-						{', '}
-						<ResourceLink href="https://pixabay.com/es/users/freesound_community-46691455/" mutedColor={muted}>freesound_community</ResourceLink>
-						{' & '}
-						<ResourceLink href="https://pixabay.com/es/users/photoqueiros-44078343/" mutedColor={muted}>Photoqueiros</ResourceLink>
+						{SOUND_CREDITS.map(({ name, url }, n) => <React.Fragment key={name}>{n > 0 && (n < SOUND_CREDITS.length - 1 ? ', ' : ' & ')}<ResourceLink href={url} mutedColor={muted}>{name}</ResourceLink></React.Fragment>)}
 						{' '}{t('modal.welcome.sounds.creditSuffix')}
 					</div>
 				)}

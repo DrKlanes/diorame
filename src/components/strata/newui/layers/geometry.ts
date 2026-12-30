@@ -3,8 +3,14 @@
 import { EDGE, FOLDED } from '../fan';
 import { clamp, mix } from '../springs';
 
-/** Under the top bar; the band of the first button; one more row of buttons; and the foot of the larger view. */
-export const TOP = 62, HEAD = 42, KEY = 36, FOOT = 50;
+/** Under the top bar; and a row of buttons. */
+export const TOP = 60, KEY = 38;
+/** The buttons are over the sheets, and always in the same place: with one layer or ten, whatever the drawing and with the larger view open. Only
+ *  what is under them grows. How far from the corner the first row and the middle of them are, and the air down to the first sheet. */
+export const KEYS_TOP = 2, KEYS_MIDDLE = 44;
+const AIR = 14;
+/** What they take: the one of the larger view and, in DRAW, two rows of two more. */
+export const headOf = (inCinema: boolean) => KEYS_TOP + (inCinema ? 1 : 3) * KEY + AIR;
 /** The height of the options of a layer. */
 export const TAB = 40;
 /** How much larger the chosen sheet is, and every sheet once the strip is open. */
@@ -19,20 +25,23 @@ export function sheetOf(aspect: number): { w: number; h: number } {
 	return h > 50 ? { w: 50 * aspect, h: 50 } : { w, h };
 }
 
-/** What there is for the pieces of the right edge: down to the palette at rest. */
-export const reachOf = (screenHeight: number) => screenHeight - EDGE - FOLDED - 10 - TOP;
+/** What there is for the pieces of the right edge: in DRAW, down to the palette at rest; in CINEMA, down to its corner open and to
+ *  what a column of the effects grows, that the larger view passes over. `lower`: how much lower than the top bar they begin. */
+export const reachOf = (screenHeight: number, inCinema = false, lower = 0) => screenHeight - (inCinema ? CORNER : EDGE + FOLDED + 10) - TOP - lower;
+const CORNER = 226;
 
 export type Column = { y: number[]; w: number; h: number; /** Of the whole strip. */ width: number; /** From the right edge to the sheets. */ margin: number; /** Under the last sheet. */ end: number };
-/** Two buttons side by side always fit under the sheets, also when the drawing is upright and they are narrow. */
-const LEAST = 2 * KEY + 8;
+/** Two buttons side by side always fit over the sheets, also when the drawing is upright and they are narrow. */
+const LEAST = 2 * KEYS_MIDDLE;
 
-/** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take. */
-export function column(lift: readonly number[], e: number, aspect: number, reach: number): Column {
+/** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take;
+ *  `head`: what the buttons over the sheets take of it (headOf). */
+export function column(lift: readonly number[], e: number, aspect: number, reach: number, head = headOf(false)): Column {
 	const n = lift.length, base = sheetOf(aspect), k = mix(1, GROW, e), w = base.w * k, h = base.h * k;
-	const room = reach - HEAD - 2 * KEY - 6, most = n > 1 ? (room - h * (1 + LIFT * 2)) / (n - 1) : 0;
+	const room = reach - head - 8, most = n > 1 ? (room - h * (1 + LIFT * 2)) / (n - 1) : 0;
 	const pitch = mix(Math.min(base.h * .62, most), Math.min(base.h * GROW + 6, most), e);
 	const y: number[] = [];
-	let at = HEAD + h * (1 + LIFT * lift[0]) / 2;
+	let at = head + h * (1 + LIFT * lift[0]) / 2;
 	for (let i = 0; i < n; i++) {
 		if (i) at += pitch + LIFT * h / 2 * (lift[i - 1] + lift[i]) * mix(.4, 1, e);
 		y.push(at);

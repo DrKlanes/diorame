@@ -28,12 +28,13 @@ import { CanvasWaitHost } from './viewport/CanvasWaitHost';
 import { OrbitTakePill } from './viewport/OrbitTakePill';
 import { SaveDialogsV2 } from './modals/SaveDialogsV2';
 import { ComplexSceneModalV2 } from './modals/ComplexSceneModalV2';
-import { GalleryPanel } from './gallery/GalleryPanel';
+import { useGalleryOpen } from '../../hooks/useGalleryOpen';
 import { useBeforeUnload } from '../../hooks/useBeforeUnload';
 import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
 import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
 
 const POIPill = lazyPanel(() => import('./viewport/POIPill').then(m => m.POIPill));
+const GalleryPanel = lazyPanel(() => import('./gallery/GalleryPanel').then(m => m.GalleryPanel));
 const FXPanel = lazyPanel(() => import('./fx/FXPanel').then(m => m.FXPanel));
 const PerfHud = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('perf') === '1'
 	? lazyPanel(() => import('./viewport/PerfHud').then(m => m.PerfHud)) : null;
@@ -78,6 +79,7 @@ export function ControlsV2() {
 	// The new interface, on trial (utils/newInterface.ts). Off: `isToday`, and nothing below changes.
 	const { New: news, today: isToday } = useNewInterface();
 	const New = news?.[state.mode];
+	const isGalleryOpen = useGalleryOpen();
 
 	const { handleSaveProject, handleSaveProjectAs } = useSaveLoad();
 	const exportFlow = useExportFlow();
@@ -122,16 +124,16 @@ export function ControlsV2() {
 			{!state.isUIHidden && (
 				<div className={New && !isToday ? 'nu-old' : undefined} style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
 					{/* TopBar — absolute top-12, three slots; with the new interface, only the middle one */}
-					<TopBar onExportSvg={handleExportRequest} isBare={!isToday} />
+					<TopBar onExportSvg={handleExportRequest} isBare={!isToday} Modes={news?.modes} Frames={news?.frames} />
 
 					{/* BottomBar — absolute bottom-12 center. DrawingToolbar in draw, CameraBar in view */}
 					{isToday && <BottomBar />}
 
 					{/* LayersPanel — absolute top-72 right-12, drawing mode only */}
-					{(isToday || state.isAnimationMode) && <LayersPanel />}
+					{isToday && <LayersPanel />}
 
-					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill */}
-					{(isToday || state.isAnimationMode || state.mode === 'cinematic') && <EspacioPanel isNew={!isToday} />}
+					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill. The new interface has it in its layers (newui/layers/) */}
+					{isToday && <EspacioPanel />}
 
 					{/* ColorPalette — absolute bottom-12 right-12, drawing mode only */}
 					{isToday && <ColorPalette />}
@@ -165,7 +167,7 @@ export function ControlsV2() {
 					)}
 
 					{/* FXPanel — absolute top-50% right-12, cinematic mode only */}
-					<FXPanel needed={state.mode === 'cinematic'} isNew={!isToday} />
+					{isToday && <FXPanel needed={state.mode === 'cinematic'} />}
 
 					{/* ToolOptionsPanel — no built-in position; floated above DrawingToolbar (tool=line only) */}
 					<div style={{
@@ -205,7 +207,7 @@ export function ControlsV2() {
 				shapeCount={exportFlow.shapeCount}
 				dark={dark}
 			/>
-			<GalleryPanel dark={dark} />
+			{news ? <news.gallery dark={dark} /> : isToday && <GalleryPanel needed={isGalleryOpen} dark={dark} />}
 
 			{/* Canvas waits (utils/canvasWait.ts): the one veil over the canvas, under the panels. Super Riso's cold compile is its first user */}
 			<CanvasWaitHost />
@@ -213,13 +215,13 @@ export function ControlsV2() {
 			<SuperRisoHealth />
 
 			{/* «Grabar toma» of the Free camera (canvas/orbitTake.ts): stays with the UI hidden, so the take can be stopped */}
-			<OrbitTakePill />
+			{news && !isToday ? <news.take /> : <OrbitTakePill />}
 
 			{/* ?perf=1 only: frame cadence + autosave cost (tools/draw-stress). Stays visible with the UI hidden */}
 			{PerfHud && <PerfHud />}
 
 			{/* Persistent mini-button — only visible when UI is hidden, allows reactivation */}
-			{state.isUIHidden && <ShowUIButton />}
+			{state.isUIHidden && (news && !isToday ? <news.show /> : <ShowUIButton />)}
 
 			{/* Canvas input blocker during animation playback in DRAW mode.
 			    z-index 1: above canvas (auto), below all UI panels (≥50). */}

@@ -1,7 +1,7 @@
 // The pieces the FX rows share (FXRow.tsx, DofControls.tsx, LivingInkControls.tsx).
 import React, { ReactNode } from 'react';
 import { Ico, DiMiniSlider, DiSegmentControl } from '../../../design-system';
-import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
+import { T, TYPE, RADIUS, SEGMENT_BACK, dk } from '../../../design-system/tokens';
 
 // Shields a nested control from the outer row <button>'s onClick — otherwise
 // interacting with it would also toggle the row collapsed. The slider's
@@ -55,7 +55,7 @@ export function RowSlider({ centreTick, ...slider }: React.ComponentProps<typeof
 export function RowSegment<V extends string | number>({ groupLabel, ...segment }: React.ComponentProps<typeof DiSegmentControl<V>> & { groupLabel?: string }) {
 	return (
 		<div role={groupLabel ? 'radiogroup' : undefined} aria-label={groupLabel} onPointerDown={stopProp} onClick={stopProp}
-			style={{ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: dk(segment.dark, T.white, T.panelDarkOpaque) }}>
+			style={{ borderRadius: RADIUS.segmentSmall + 2, overflow: 'hidden', background: SEGMENT_BACK(segment.dark) }}>
 			<DiSegmentControl<V> small {...segment} />
 		</div>
 	);

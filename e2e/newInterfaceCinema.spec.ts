@@ -148,27 +148,18 @@ for (const [name, viewport] of Object.entries({ 'lying down': { width: 1180, hei
 	test.describe(name, () => {
 		test.use({ viewport });
 
-		test('the FX panel and the pieces do not cover each other, folded or open', async ({ app, page }) => {
+		test('the settings of Super Riso and the pieces do not cover each other', async ({ app, page }) => {
+			// Without what prints, that here takes seconds for each picture.
+			await page.route(/applySuperRiso/, () => {});
 			await openCine(app);
+			await page.locator('[data-fx=superRiso]').click();
+			await page.locator('[data-opt=settings]').click();
 			await unfold(page);
-			const boxes = async (fx: string) => page.evaluate(fx => {
-				const box = (el: Element) => { const { left, top, right, bottom } = el.getBoundingClientRect(); return { left, top, right, bottom }; };
-				const panel = [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === fx)!;
-				let el: HTMLElement = panel;
-				while (getComputedStyle(el.parentElement!).position !== 'absolute') el = el.parentElement!;
-				return { fx: box(el), corner: box(document.querySelector('.nu-corner .nu-base')!), out: box(document.querySelector('.nu-export')!), look: box(document.querySelector('.nu-look')!), last: box([...el.querySelectorAll('button')].pop()!) };
-			}, fx);
-			const apart = (b: Awaited<ReturnType<typeof boxes>>) => {
-				expect(b.fx.top).toBeGreaterThanOrEqual(b.out.bottom);
-				expect(b.fx.bottom).toBeLessThanOrEqual(b.corner.top);
-				expect(b.look.right).toBeLessThan(b.corner.left);
-			};
-			const folded = await boxes('Expandir panel de FX');
-			apart(folded);
-			expect(folded.last.bottom).toBeLessThanOrEqual(folded.fx.bottom);
-			await app.button('Expandir panel de FX').click();
-			await unfold(page);
-			apart(await boxes('Contraer'));
+			await page.waitForTimeout(400);
+			const [settings, ...pieces] = await page.evaluate(() => ['.nu-print section', '.nu-look', '.nu-corner .nu-base', '.nu-export', '.nu-file', '.nu-modes', '.nu-layers .nu-slab', '.nu-effects .nu-base'].map(of => { const { left, top, right, bottom } = document.querySelector(of)!.getBoundingClientRect(); return { of, left, top, right, bottom }; }));
+			expect(settings.bottom - settings.top).toBeGreaterThan(200);
+			expect(settings.left).toBeGreaterThanOrEqual(0);
+			for (const b of pieces) expect(settings.left < b.right && b.left < settings.right && settings.top < b.bottom && b.top < settings.bottom, b.of).toBe(false);
 		});
 	});
 }

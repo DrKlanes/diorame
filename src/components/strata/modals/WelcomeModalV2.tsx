@@ -17,6 +17,7 @@ import { WelcomeRecents } from './WelcomeRecents';
 import { recentsAvailable } from '../../../utils/galleryRecents';
 import { WelcomeAbout, ResourceLink, SoundsToggle } from './WelcomeAbout';
 import { KofiPill } from '../KofiPill';
+import { DUMAKER_URL } from './welcomeLinks';
 
 // The welcome is a short card. The video (864×1080, 4:5) keeps its whole frame on the left; the right column
 // holds identity, the actions and the three things that must stay in sight (tour, author + Ko-fi, language). The rest
@@ -26,7 +27,7 @@ const WELCOME_VIDEOS = Array.from({ length: 9 }, (_, i) => `/welcome-videos/${i 
 // The «Recientes» row only where a card reopens its file by itself (utils/galleryRecents.ts).
 const WITH_RECENTS = recentsAvailable();
 
-interface WelcomeModalV2Props {
+export interface WelcomeProps {
 	open:               boolean;
 	onClose:            () => void;
 	onLoadExample:      () => Promise<void>;
@@ -37,7 +38,7 @@ interface WelcomeModalV2Props {
 	isMidSession?:      boolean;
 }
 
-export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAutosave, onStart, isMidSession }: WelcomeModalV2Props) {
+export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAutosave, onStart, isMidSession }: WelcomeProps) {
 	const { t, language } = useTranslation();
 	const [isLoadingExample, setIsLoadingExample] = useState(false);
 	const [page, setPage] = useState<'main' | 'about' | 'privacy'>('main');
@@ -162,7 +163,7 @@ export function WelcomeModalV2({ open, onClose, onLoadExample, dark, onRestoreAu
 									<ResourceLink href={INTERFACE_TOUR_SRC[language]} onClick={e => { e.preventDefault(); setTourOpen(true); }}>{t('modal.welcome.tutorial')}</ResourceLink>
 								</div>
 								<div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 12px', marginTop: 4 }}>
-									<ResourceLink href="https://www.instagram.com/dumaker/">{t('modal.welcome.dumaker')}</ResourceLink>
+									<ResourceLink href={DUMAKER_URL}>{t('modal.welcome.dumaker')}</ResourceLink>
 									<KofiPill dark={dark} label={t('modal.welcome.kofi')} />
 								</div>
 							</div>

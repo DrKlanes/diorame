@@ -21,7 +21,7 @@ export function exportSuccessToast(t: Translate, title: string, description: str
 		href: KOFI_URL, target: '_blank', rel: 'noopener noreferrer',
 		style: {
 			display: 'inline-flex', alignItems: 'center', gap: 5, height: 26, padding: '0 10px 0 6px', flexShrink: 0,
-			borderRadius: RADIUS.pill, background: T.purple, color: T.white, textDecoration: 'none',
+			borderRadius: RADIUS.pill, background: T.purple, color: T.onPurple, textDecoration: 'none',
 			fontFamily: TYPE.controlLabel.family, fontWeight: 700, fontSize: 12, whiteSpace: 'nowrap',
 		},
 	}, createElement(Ico, { name: 'kofi', size: 16 }), t('toast.kofi.action'));

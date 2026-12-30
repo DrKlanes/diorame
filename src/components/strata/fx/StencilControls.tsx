@@ -28,7 +28,7 @@ export function StencilControls({ dark, muted, s, set }: StencilControlsProps) {
 	const [picking, setPicking] = useState<number | 'cloud' | null>(null);
 	const setS = (patch: Partial<StencilSettings>) => set({ stencil: patch });
 	const sectionTitle = (key: string, value?: string) => (
-		<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+		<div data-title style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
 			<span style={{ ...labelStyle, color: dk(dark, T.dark, T.textDark) as string }}>{t(key)}</span>
 			{value && <span style={{ ...labelStyle, color: muted ? dk(dark, T.muted, T.textDarkMuted) as string : T.purple }}>{value}</span>}
 		</div>

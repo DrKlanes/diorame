@@ -1,4 +1,4 @@
-// The layers of the new interface: duplicate, merge, order and delete, from under the strip and from the options of a layer.
+// The layers of the new interface: duplicate, merge, order and delete, from over the strip and from the options of a layer.
 import type { Page } from '@playwright/test';
 import { BASE_DEPTH_STEP } from '../src/constants/layers';
 import { test, expect } from './app';
@@ -57,7 +57,7 @@ test('no layer looks empty, not even one frame: duplicate, merge, order and dele
 	}
 });
 
-test('the options of a layer: opened by pressing the chosen one, they go with it, and drawing closes them without losing the stroke', async ({ app, page }) => {
+test('the options of a layer: opened by pressing the chosen one, they stay under the hand while it goes up, and drawing closes them without losing the stroke', async ({ app, page }) => {
 	const tab = page.locator('.nu-tab'), sheet = (n: number) => page.getByRole('button', { name: `Ir a capa ${n}`, exact: true });
 	const isOpen = (is: boolean) => is ? expect(tab).toHaveAttribute('data-open', 'true') : expect(tab).not.toHaveAttribute('data-open');
 	const middle = async (n: number) => { const b = (await sheet(n).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
@@ -68,12 +68,13 @@ test('the options of a layer: opened by pressing the chosen one, they go with it
 	await isOpen(false);
 	await sheet(2).click();
 	await isOpen(true);
+	await page.waitForTimeout(400);
+	const at = (await tab.boundingBox())!;
 	await tab.getByRole('button', { name: 'Subir capa' }).click();
 	await page.waitForTimeout(500);
 	await isOpen(true);
 	await expect(sheet(3)).toHaveAttribute('aria-pressed', 'true');
-	const at = (await tab.boundingBox())!;
-	expect(Math.abs(at.y + at.height / 2 - (await middle(3))[1])).toBeLessThan(2);
+	expect((await tab.boundingBox())!).toEqual(at);
 	await expect(tab.getByRole('button', { name: 'Subir capa' })).toBeDisabled();
 	// The eye hides that layer, which stays in the strip, and says what it would do now.
 	await tab.getByRole('button', { name: 'Ocultar capa' }).click();

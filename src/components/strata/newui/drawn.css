@@ -1,0 +1,42 @@
+/* What goes over the picture and is not of the canvas (drawn.ts): the buttons of the Move box, the handles of the format with their
+   bar, the light of a layer, and the one that changes an ink in every layer (recolor/). */
+
+/* The render loop places it (canvas/drawGizmo.ts). */
+.nu-piece.nu-mover { position: absolute; left: 0; top: 0; z-index: 10; height: 40px; }
+.nu-piece.nu-handles { position: relative; width: max-content; height: 42px; }
+.nu-handles .nu-key { width: 38px; height: 40px; }
+.nu-handles .nu-key[aria-pressed=true] > i { inset: 4px 3px; }
+.nu .nu-handles .nu-choice { margin: 0 2px 0 6px; padding: 0 14px; background: var(--nu-ink); color: var(--nu-body); }
+.nu-handles .nu-choice::before { content: ''; position: absolute; inset: -5px 0; }
+.nu-handles .nu-choice:focus-visible { box-shadow: 0 0 0 1.5px var(--nu-body), 0 0 0 3.5px var(--nu-ink); border-radius: 17px; }
+
+.nu-knob { display: block; overflow: visible; pointer-events: none; }
+.nu-knob circle { fill: var(--nu-ink); stroke: var(--nu-body); stroke-width: 4.4; paint-order: stroke; }
+/* What is out of the frame, in CINEMA: in the colour of the paper. */
+[data-nu] [data-gate-veil] { background: var(--nu-body) !important; }
+
+/* A layer just chosen, in its strip: the lines of its light on the canvas. */
+[data-nu] .di-layer-flash:not(canvas) { box-shadow: 0 0 0 2px var(--nu-ink), 0 0 0 3.5px var(--nu-body) !important; }
+.nu-sheet > .di-layer-flash { position: absolute; inset: 0; border-radius: 9px; pointer-events: none; }
+
+/* The veil of a wait (viewport/CanvasWaitHost.tsx): what it says in a box as the panels'. */
+[data-nu] [data-wait-box] {
+	display: flex !important; flex-direction: column; align-items: center; gap: 16px; min-width: 260px; max-width: 420px; padding: 24px 16px 16px; border-radius: 16px;
+	background-color: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); color: var(--nu-ink); font-family: 'Parkinsans Variable', sans-serif;
+}
+[data-nu] [data-wait-box] p { font-family: 'Parkinsans Variable', sans-serif; }
+[data-nu] [data-wait-box] > [aria-hidden] { box-shadow: none !important; }
+[data-nu] [data-wait-box] p + p { opacity: 1 !important; color: var(--nu-grey); }
+[data-nu] [data-wait-box] button { position: relative; height: 34px !important; border: 0 !important; border-radius: 17px !important; background: none !important; box-shadow: inset 0 0 0 1px var(--nu-soft); color: var(--nu-ink) !important; font: 600 13px 'Parkinsans Variable', sans-serif !important; }
+[data-nu] [data-wait-box] button::before { content: ''; position: absolute; inset: -5px 0; }
+
+/* The frame of CINEMA has no line of its own: the canvas ends there. Half of it on each side, as the canvas draws it in DRAW. */
+.nu-frame-line { position: fixed; pointer-events: none; box-shadow: 0 0 0 .75px var(--nu-ink), inset 0 0 0 .75px var(--nu-ink), 0 0 0 1.8px var(--nu-veil), inset 0 0 0 1.8px var(--nu-veil); }
+
+/* The button of a colour just dropped (recolor/EveryLayer.tsx): seen of 34, taken from 44. And what it would change. */
+.nu-piece.nu-every { z-index: 61; width: 44px; height: 44px; margin: -22px; animation: nu-born .2s var(--nu-quick); }
+.nu-every .nu-key { width: 44px; height: 44px; }
+.nu-piece.nu-every .nu-key::before { box-shadow: 0 0 0 .75px var(--nu-edge); }
+.nu-every { isolation: isolate; }
+.nu-every-light { position: fixed; z-index: 48; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.nu-every-light.nu-lit { opacity: 1; }

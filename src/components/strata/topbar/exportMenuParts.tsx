@@ -37,6 +37,7 @@ export function ExportGroupRow({ title, dark, expanded, onToggle }: ExportGroupR
 
 	return (
 		<div
+			data-row
 			role="button"
 			tabIndex={0}
 			onClick={onToggle}
@@ -85,7 +86,7 @@ export function ExportGroupRow({ title, dark, expanded, onToggle }: ExportGroupR
 
 export function ExportSeparator({ dark }: { dark: boolean }) {
 	return (
-		<div style={{
+		<div data-sep style={{
 			height: 1,
 			margin: '4px 10px',
 			backgroundColor: dk(dark, T.border, T.borderDark) as string,

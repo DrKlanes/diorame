@@ -17,7 +17,7 @@ export function ClearCanvasAlertV2({ open, onClose, onConfirm, dark }: ClearCanv
 				{t('modal.clearCanvas.body')}
 			</DiModal.Body>
 			<DiModal.Footer>
-				<DiModal.SecondaryAction onClick={onClose}>{t('modal.clearCanvas.cancel')}</DiModal.SecondaryAction>
+				<DiModal.SecondaryAction keeps onClick={onClose}>{t('modal.clearCanvas.cancel')}</DiModal.SecondaryAction>
 				<DiModal.DestructiveAction onClick={onConfirm}>{t('modal.clearCanvas.confirm')}</DiModal.DestructiveAction>
 			</DiModal.Footer>
 		</DiModal>

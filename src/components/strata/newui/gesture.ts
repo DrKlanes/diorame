@@ -2,6 +2,7 @@
 // the separation between layers and the effects all take it from here: to feel it differently on the iPad, this is the place.
 import { useState } from 'react';
 import type { Control } from './press';
+import { clamp } from './springs';
 
 export const DIAL = {
 	/** Pencil and mouse, in px: a tap up to `tap`, a drag from `drag`, and in between, nothing. */
@@ -22,12 +23,13 @@ export const DIAL = {
 export const dial = (tap: (() => void) | undefined, drag?: Pick<NonNullable<Control['drag']>, 'begin' | 'move' | 'end' | 'noFinger'>): Control =>
 	({ tap, still: DIAL.tap, finger: DIAL.finger, drag: drag && { ...drag, from: DIAL.drag } });
 
-/** A drag, as what it sets: it starts where it becomes a drag, not where it was pressed, and up or to the right is more. */
+/** A drag, as what it sets: it starts where it becomes a drag, not where it was pressed, and up or to the right is more. One so quick, or a
+ *  screen so slow, that it is over in one picture counts for all it went. */
 export function dragOf(start: () => (d: number) => void, moved: () => void, ended: () => void) {
-	let set: ((d: number) => void) | null = null, from: number | null = null;
+	let set: ((d: number) => void) | null = null, from: number | null = null, slack = 0;
 	return {
-		begin: () => { set = start(); from = null; },
-		move: (dx: number, dy: number) => { const d = dx - dy; from ??= d; set?.(d - from); moved(); },
+		begin: (by: 'mouse' | 'pen' | 'touch') => { set = start(); from = null; slack = by === 'touch' ? DIAL.finger.drag : DIAL.drag; },
+		move: (dx: number, dy: number) => { const d = dx - dy; from ??= clamp(d, -slack, slack); set?.(d - from); moved(); },
 		end: ended,
 	};
 }

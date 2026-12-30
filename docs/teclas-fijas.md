@@ -1,0 +1,34 @@
+# Los botones que se pulsan varias veces no se mueven
+
+Norma de la interfaz nueva (v3.71.0): **un botón que se pulsa varias veces seguidas no se mueve por lo que él mismo provoca. Lo que crece, crece
+hacia el lado contrario.**
+
+Quien crea cinco capas o acopla cuatro no mira el botón: deja la mano quieta y pulsa. Si el botón se corre, el toque siguiente cae en otra cosa, y a
+veces esa otra cosa borra.
+
+## Qué pide
+
+1. **Mismo sitio.** El botón está donde estaba antes de pulsarlo, con cualquier contenido: una capa o diez, dibujo apaisado o vertical, vista ampliada abierta o no.
+2. **Cada toque cuenta**, también a mitad de una animación. Los botones no esperan a que lo de debajo se quede quieto.
+3. **Cuando ya no se puede, se apaga en su sitio.** No desaparece ni deja pasar el toque a lo que hay debajo, sea una hoja o el lienzo.
+4. **Lo que borra va aparte**, lejos de lo que se pulsa varias veces.
+5. **Los nombres no tapan otro botón**: salen hacia un hueco libre.
+
+## Cómo está resuelto
+
+| Pieza | Qué la movía | Ahora |
+|---|---|---|
+| Capas (`newui/layers/`) | los botones iban al pie de la tira y bajaban con cada capa | cabecera fija arriba, `headOf` en `geometry.ts`; las hojas crecen hacia abajo |
+| Opciones de una capa | seguían a su hoja al subirla o bajarla | se quedan donde salieron, aunque la hoja se vaya |
+| Vista ampliada | sus acciones estaban abajo | la misma cabecera; lo que falta, hacia la izquierda |
+| Técnica y estilo de Super Riso (`cinema/columns.ts`) | subían y bajaban con la columna de cada estilo | se ponen a la altura del estilo más alto (`mostOf`, `cinema/print.ts`) |
+| Los demás efectos con opciones | nada: una opción no cambia la fuerza | igual |
+| Ajustes de Super Riso (`cinema/PrintSettings.tsx`) | nada por encima de lo que se pulsa cambia de alto | la lista de colores se cierra al elegir uno |
+| Barra del texto (`newui/text/TextBar.tsx`) | nada: alto fijo y sitio de la ventana | igual |
+| Fotogramas (`newui/bar/FramesBar.tsx`, `newui/layers/`) | nuevo, duplicar y pasar de uno a otro se pulsan muchas veces | cinta de anchos fijos, también la cuenta; la lista crece hacia abajo, con su cabecera quieta |
+| «Llevar a…» (`newui/export/`) | cada destino tiene sus ajustes y su alto | los destinos van arriba y no se mueven; lo que cambia de alto va debajo |
+
+## Cómo se comprueba
+
+`e2e/newInterfaceLayerKeys.spec.ts`: crear hasta diez y acoplar hasta una pulsando siempre en el mismo punto, ampliando a mitad sin mover la mano, y deshacer
+una a una. `e2e/newInterfacePrint.spec.ts`: técnica y estilo, varias veces seguidas. Una pieza nueva con un botón de repetir lleva una prueba igual.

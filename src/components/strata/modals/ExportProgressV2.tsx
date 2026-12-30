@@ -3,6 +3,7 @@ import { DiModal } from './DiModal';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import type { ExportType } from '../../../types/strataTypes';
 import { subscribeGrunge, isExportWaitingForGrunge, cancelGrungeWait } from '../canvas/grungeTexture';
 import { subscribeSuperRisoExportWait, isSuperRisoExportWaiting, cancelSuperRisoExportWait } from '../canvas/superRiso/exportWait';
@@ -11,8 +12,8 @@ import { subscribeSuperRisoExportWait, isSuperRisoExportWaiting, cancelSuperRiso
 const EXPORT_CONFIG: Record<ExportType, { icon: string; labelKey: string }> = {
 	png:          { icon: 'camera',  labelKey: 'modal.export.snapshot'     },
 	mp4:          { icon: 'record',  labelKey: 'modal.export.animation'    },
-	svg:          { icon: 'export',  labelKey: 'modal.export.vector'       },
-	svgz:         { icon: 'export',  labelKey: 'modal.export.vector'       },
+	svg:          { icon: NEW_INTERFACE ? 'svg' : 'export',  labelKey: 'modal.export.vector'       },
+	svgz:         { icon: NEW_INTERFACE ? 'svg' : 'export',  labelKey: 'modal.export.vector'       },
 	'png-sequence': { icon: 'film',  labelKey: 'modal.export.pngSequence'  },
 	'gif':          { icon: 'bounce', labelKey: 'modal.export.gif'         },
 	// Never shown: the timelapse has its own modal with real progress and Cancel (TimelapseProgressV2, App.tsx).

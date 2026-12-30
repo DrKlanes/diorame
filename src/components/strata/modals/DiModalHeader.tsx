@@ -12,7 +12,7 @@ export function DiModalHeader({ title, showClose = true }: DiModalHeaderProps) {
 	const isBanner = variant === 'banner';
 
 	return (
-		<div style={{
+		<div data-head style={{
 			display: 'flex',
 			alignItems: 'center',
 			padding: isBanner ? '14px 16px 0' : '20px 20px 0',

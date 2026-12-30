@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { T, TYPE, RADIUS, dk } from './tokens';
+import { NEW_INTERFACE } from '../utils/newInterface';
 import { EnhancedTooltip } from '../components/ui/enhanced-tooltip';
 
 interface DiChipProps {
@@ -25,6 +26,7 @@ export function DiChip({ onClick, dark, active = false, label, swatch, tooltip, 
 			onPointerLeave={() => setHov(false)}
 			aria-pressed={active}
 			aria-label={ariaLabel ?? label}
+			data-chip={swatch ? (label ? 'both' : 'swatch') : 'word'}
 			style={{
 				flex: 1,
 				minWidth: 0,
@@ -39,11 +41,11 @@ export function DiChip({ onClick, dark, active = false, label, swatch, tooltip, 
 				justifyContent: 'center',
 				gap: 5,
 				backgroundColor: active
-					? dk(dark, 'rgba(154,15,249,0.12)', 'rgba(154,15,249,0.25)')
+					? NEW_INTERFACE ? T.purple : dk(dark, 'rgba(154,15,249,0.12)', 'rgba(154,15,249,0.25)')
 					: hov
 						? dk(dark, 'rgba(0,0,0,0.06)', 'rgba(255,255,255,0.08)')
 						: dk(dark, T.light, T.tabBgDark),
-				boxShadow: active ? 'inset 0 0 0 1px rgba(154, 15, 249, 0.45)' : 'none',
+				boxShadow: active && !NEW_INTERFACE ? 'inset 0 0 0 1px rgba(154, 15, 249, 0.45)' : 'none',
 				transition: 'background 0.1s',
 			}}
 		>
@@ -62,7 +64,7 @@ export function DiChip({ onClick, dark, active = false, label, swatch, tooltip, 
 					fontFamily: TYPE.controlLabel.family,
 					fontWeight: active ? 700 : 500,
 					fontSize: TYPE.badge.size + 1,
-					color: active ? T.purple : dk(dark, T.muted, T.textDarkMuted),
+					color: active ? NEW_INTERFACE ? T.onPurple : T.purple : dk(dark, T.muted, T.textDarkMuted),
 					whiteSpace: 'nowrap',
 					overflow: 'hidden',
 					textOverflow: 'ellipsis',

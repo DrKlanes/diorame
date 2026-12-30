@@ -1,4 +1,5 @@
 import type { Rect } from '../../../utils/formatFrame';
+import { drawnLook } from './drawnLook';
 
 /**
  * DRAW format guide: dims what falls outside the frame and outlines it. Live overlay only —
@@ -30,6 +31,9 @@ export const drawFormatFrame = (
 	const y0 = h / 2 + rect.y * z + pan.y;
 	const x1 = x0 + rect.w * z;
 	const y1 = y0 + rect.h * z;
+
+	const look = drawnLook();
+	if (look) { look.frame(ctx, w, h, x0, y0, x1 - x0, y1 - y0); return; }
 
 	ctx.save();
 	ctx.setTransform(1, 0, 0, 1, 0, 0);

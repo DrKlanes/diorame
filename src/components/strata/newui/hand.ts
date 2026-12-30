@@ -6,7 +6,9 @@ import { within, type Point } from './reach';
 import { clamp, mix } from './springs';
 
 /** From the edges of the screen: clear of the open palette, and with room all around for the Pencil. `keys`: its two switches, above. */
-export const DIAL = { size: 152, right: 140, bottom: 140, keys: 46 };
+export const DIAL = { size: 152, right: 140, bottom: 140, keys: 50 };
+/** How far its two switches go to each side. */
+const KEYS_WIDE = 85;
 /** Of what is painted, of the marks around it, and how far the ball is with no intensity. */
 export const RIM = 56, MARKS = 65.5;
 const NEAR = 12;
@@ -18,7 +20,7 @@ export const degOf = ({ x, y }: Point) => Math.atan2(y, x) * 180 / Math.PI;
 
 export const centre = (): Point => ({ x: window.innerWidth - DIAL.right - DIAL.size / 2, y: window.innerHeight - DIAL.bottom - DIAL.size / 2 });
 /** The dial and its switches, for what is said over them. */
-export const dialBox = () => { const { x, y } = centre(), r = DIAL.size / 2; return { left: x - r, right: x + r, top: y - r - DIAL.keys, bottom: y + r }; };
+export const dialBox = () => { const { x, y } = centre(), r = DIAL.size / 2; return { left: x - KEYS_WIDE, right: x + KEYS_WIDE, top: y - r - DIAL.keys, bottom: y + r }; };
 export function isByDial(x: number, y: number): boolean {
 	const { left, right, top } = dialBox(), c = centre();
 	return Math.hypot(x - c.x, y - c.y) < DIAL.size / 2 + 14 || (x > left - 14 && x < right + 14 && y > top - 14 && y < c.y);

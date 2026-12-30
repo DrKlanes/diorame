@@ -6,36 +6,39 @@ import type { AppState } from '../../../../types/strataTypes';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
 import { addZone, openZone, type Zone } from '../zones';
 import { EDGE } from '../fan';
-import { column, FOOT, KEY, LIFT, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
+import { column, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
 import { push } from './push';
 import { layerAt, paintTower, type Sheet } from './tower';
 
-type State = Pick<AppState, 'totalLayers' | 'currentLayerIndex' | 'hiddenLayers' | 'locked3DLayers' | 'layerPositions'>;
+type State = Pick<AppState, 'totalLayers' | 'currentLayerIndex' | 'hiddenLayers' | 'locked3DLayers' | 'layerPositions' | 'isAnimationMode' | 'isAnimationPlaying'>;
 /** A layer in hand: on the strip it follows the pointer; in the larger view it moves along the rail, from where all of them stood. */
 type Hand = { layer: number; y?: number; sites?: number[] };
 
+/** What the row over the larger view takes, at the height of the first button of the strip. */
+const CROWN = 44;
+
 export function makeLayers(root: () => HTMLElement | null) {
-	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false };
+	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false, inCinema: false, crosses: true, lower: 0 };
 	const paint = () => draw();
-	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), slip: spring(0, 300, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
+	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
 	/** What is on the screen now: to know where a press falls. */
-	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer are, and of which one. */ tabY: 0, tabOf: -1 };
+	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer came out. */ tabY: null as number | null };
 	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
 	const one = (selector: string) => root()?.querySelector<HTMLElement>(selector);
 
 	/** The strip as it would be with this order, from top to bottom, and how open. */
 	const measure = (open = s.open.x) => {
 		const fromTop = [...now.order].reverse();
-		return { fromTop, column: column(fromTop.map(l => s.lift[l]?.x ?? 0), open, now.aspect, reachOf(window.innerHeight)) };
+		return { fromTop, column: column(fromTop.map(l => s.lift[l]?.x ?? 0), open, now.aspect, reach(), headOf(now.inCinema)) };
 	};
-	const heightAt = (end: number) => end + 10 + 2 * KEY;
+	const reach = () => reachOf(window.innerHeight, now.inCinema, now.lower);
 
 	function draw() {
 		const sheets = all('.nu-sheet');
 		// React has written a layer more or less, and take() is about to say which.
 		if (sheets.length !== s.lift.length || s.lift.length !== now.order.length) return;
 		const wide = clamp(s.wide.x, 0, 1), { fromTop, column: c } = measure();
-		const least = heightAt(c.end), tall = Math.max(least, Math.min(540, reachOf(window.innerHeight)));
+		const least = c.end + 8, tall = Math.max(least, Math.min(540, reach()));
 		const A = towerWidth(window.innerWidth, c.width), height = mix(least, tall, wide), width = c.width + A * wide;
 		Object.assign(seen, { width, height, column: c });
 		const slab = one('.nu-slab')!;
@@ -50,43 +53,43 @@ export function makeLayers(root: () => HTMLElement | null) {
 			sheet.style.transform = `translate(${(-c.margin - w).toFixed(1)}px,${(y[l] - h / 2).toFixed(1)}px)`;
 			sheet.style.zIndex = held ? '60' : l === now.chosen ? '50' : String(10 + now.order.indexOf(l));
 		});
-		const put = (selector: string, across: number, top: number) => { one(selector)!.style.transform = `translate(${(-(c.width + across) / 2).toFixed(1)}px,${top.toFixed(1)}px)`; };
-		put('[data-key=wide]', KEY, 4);
-		put('.nu-four', 2 * KEY, c.end + 6);
+		// The buttons over the sheets do not go with the width of the strip, and in CINEMA the four are not there.
+		const put = (selector: string, across: number, top: number) => { const el = one(selector); if (el) el.style.transform = `translate(${-KEYS_MIDDLE - across / 2}px,${top}px)`; };
+		put('[data-key=wide]', KEY, KEYS_TOP);
+		put('.nu-four', 2 * KEY, KEYS_TOP + KEY);
 		drawTab(c.width, y[now.chosen]);
 
 		const shown = clamp((wide - .5) / .4, 0, 1), left = -c.width - A;
-		all('.nu-eye').forEach((eye, l) => { eye.style.transform = `translate(${-c.width - 40}px,${(y[l] - 18).toFixed(1)}px)`; });
-		for (const part of all('.nu-eye, .nu-foot, .nu-mark')) { part.style.opacity = shown.toFixed(3); part.style.visibility = shown > 0 ? 'visible' : 'hidden'; }
+		all('.nu-eye').forEach((eye, l) => { eye.style.transform = `translate(${-c.width - KEY - 3}px,${(y[l] - KEY / 2).toFixed(1)}px)`; });
+		for (const part of all('.nu-eye, .nu-crown, .nu-mark')) { part.style.opacity = shown.toFixed(3); part.style.visibility = shown > 0 ? 'visible' : 'hidden'; }
 		const canvas = one('.nu-tower') as HTMLCanvasElement | null | undefined;
 		if (!canvas) return;
 		canvas.style.opacity = shown.toFixed(3);
 		canvas.style.visibility = shown > 0 ? 'visible' : 'hidden';
 		if (!shown) { seen.tower = null; return; }
-		const G = towerOf(A, tall - FOOT, now.aspect);
+		const G = towerOf(A, tall - CROWN, now.aspect);
 		seen.tower = G;
 		seen.sheets = now.order.map(l => ({
 			layer: l, position: s.at[l].x, picture: now.pictures[l] ?? null, chosen: l === now.chosen, hidden: now.hidden.includes(l), pinned: now.pinned.includes(l),
-			caught: now.caught !== null && (l === now.caught || l === now.hand?.layer), eyeY: y[l],
+			caught: now.caught !== null && (l === now.caught || l === now.hand?.layer), eyeY: y[l] - CROWN,
 		}));
-		canvas.style.transform = `translate(${left.toFixed(1)}px,0)`;
-		one('.nu-foot')!.style.transform = `translate(${(left + 12).toFixed(1)}px,${(height - FOOT + 4).toFixed(1)}px)`;
-		all('.nu-mark').forEach((mark, l) => { mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
+		canvas.style.transform = `translate(${left.toFixed(1)}px,${CROWN}px)`;
+		const crown = one('.nu-crown')!;
+		// Up to the buttons of the strip, that stay where they are.
+		crown.style.width = `${(A + c.width - KEYS_MIDDLE - (now.inCinema ? KEY / 2 : KEY) - 10).toFixed(1)}px`;
+		crown.style.transform = `translate(${left.toFixed(1)}px,${KEYS_TOP}px)`;
+		all('.nu-mark').forEach((mark, l) => { mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(CROWN + G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
 		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
 	}
 
-	/** The options of the chosen layer: they come out of the strip beside it, and go with it when it changes places. */
+	/** The options of the chosen layer: they come out of the strip beside it, and stay there when it changes places, so that it can be taken up or
+	 *  down again and again without going after the button. */
 	function drawTab(strip: number, y: number) {
 		const tab = one('.nu-tab')!, x = clamp(s.tab.x, 0, 1);
-		if (now.tab && seen.tabOf !== now.chosen) {
-			place(s.slip, seen.tabOf < 0 ? 0 : seen.tabY - y);
-			seen.tabOf = now.chosen;
-			pull(s.slip, 0);
-		}
+		if (now.tab && seen.tabY === null) seen.tabY = y;
 		tab.style.visibility = now.tab || x > .02 ? 'visible' : 'hidden';
 		if (!now.tab && !x) return;
-		seen.tabY = y + s.slip.x;
-		tab.style.transform = `translate(${(1 - strip).toFixed(1)}px,${(seen.tabY - TAB / 2).toFixed(1)}px)`;
+		tab.style.transform = `translate(${(1 - strip).toFixed(1)}px,${(seen.tabY! - TAB / 2).toFixed(1)}px)`;
 		const { body, edge } = tabOutline(tab.offsetWidth), paths = tab.querySelectorAll('svg:first-child path');
 		paths[0].setAttribute('d', body);
 		paths[1].setAttribute('d', edge);
@@ -94,24 +97,31 @@ export function makeLayers(root: () => HTMLElement | null) {
 	}
 
 	const zone: Zone = addZone(
-		(x, y, open) => x > window.innerWidth - EDGE - seen.width - (open ? 24 : 6) && y > TOP - (open ? 16 : 4) && y < TOP + seen.height + (open ? 20 : 4),
+		(x, y, open) => x > window.innerWidth - EDGE - seen.width - (open ? 24 : 6) && y > TOP + now.lower - (open ? 16 : 4) && y < TOP + now.lower + seen.height + (open ? 20 : 4),
 		open => { pull(s.open, open ? 1 : 0, open ? 260 : 200); },
 	);
 
+	/** What was drawn the last time React wrote: most of what changes in CINEMA is not of the layers, and costs nothing here. */
+	let taken: unknown[] = [];
 	/** Takes the state as it is, after React has written the elements. What changes goes there by itself; what is new is born in place. */
 	const take = (state: State) => {
+		const all = [state.totalLayers, state.currentLayerIndex, state.hiddenLayers, state.locked3DLayers, state.layerPositions, state.isAnimationMode, state.isAnimationPlaying, now.dark, now.aspect, now.inCinema, now.lower, ...now.pictures];
+		if (!now.tab && !now.hand && all.length === taken.length && all.every((v, i) => v === taken[i])) return;
+		taken = all;
+		const isPlaying = state.isAnimationMode && state.isAnimationPlaying;
 		const n = state.totalLayers, positions = positionList(state.layerPositions, n), fresh = s.lift.length !== n;
-		Object.assign(now, { chosen: state.currentLayerIndex, hidden: state.hiddenLayers, pinned: state.locked3DLayers });
-		if (now.hand && !fresh) { lift(); draw(); return; }
+		Object.assign(now, { chosen: state.currentLayerIndex, hidden: state.hiddenLayers, pinned: state.locked3DLayers, crosses: !state.isAnimationMode });
+		if (now.hand && !fresh) { lift(isPlaying); draw(); return; }
 		now.hand = null;
 		Object.assign(now, { order: positions.map((_, i) => i), positions, caught: null });
 		if (fresh) {
 			for (const list of [s.lift, s.off, s.at]) list.splice(0, list.length, ...positions.map((p, i) => spring(list === s.at ? p : list === s.lift && i === now.chosen ? 1 : 0, 300, paint)));
 		} else positions.forEach((p, i) => { if (s.at[i].to !== p) pull(s.at[i], p, 300); });
-		lift();
+		lift(isPlaying);
 		draw();
 	};
-	const lift = () => s.lift.forEach((k, i) => { const to = i === now.chosen ? 1 : 0; if (k.to !== to) pull(k, to, 420); });
+	/** While an animation plays the chosen one is another at every frame: none is larger, or the strip would never be still. */
+	const lift = (isPlaying = false) => s.lift.forEach((k, i) => { const to = i === now.chosen && !isPlaying ? 1 : 0; if (k.to !== to) pull(k, to, 420); });
 
 	/** The order changes under the hand: the others go to their new places from where they were. */
 	const reorder = (order: number[]) => {
@@ -147,11 +157,12 @@ export function makeLayers(root: () => HTMLElement | null) {
 	};
 	const depth = {
 		begin: (layer: number) => { now.hand = { layer, sites: [...now.positions] }; now.chosen = layer; lift(); },
-		/** `up`: px the hand has gone up from where it took it. Returns where the layer stands. */
-		move: (up: number): number => {
+		/** `up`: px the hand has gone up from where it took it. Returns where the layer stands and, while it has not gone past
+		 *  another, where all of them do. */
+		move: (up: number): { at: number; positions: readonly number[] | null } => {
 			const { hand } = now, G = seen.tower;
-			if (!hand?.sites || !G) return 0;
-			const { layer, sites } = hand, p = push(sites, now.order, layer, sites[layer] + up / G.u, G.u), jumped = p.order.some((l, i) => l !== now.order[i]);
+			if (!hand?.sites || !G) return { at: 0, positions: null };
+			const { layer, sites } = hand, p = push(sites, now.order, layer, sites[layer] + up / G.u, G.u, now.crosses), jumped = p.order.some((l, i) => l !== now.order[i]);
 			if (jumped) reorder(p.order);
 			now.positions = p.order.map((_, i) => p.positions[i]);
 			now.caught = p.caught;
@@ -162,13 +173,14 @@ export function makeLayers(root: () => HTMLElement | null) {
 				else place(s.at[l], to);
 			});
 			draw();
-			return p.positions[p.order.indexOf(layer)];
+			return { at: p.positions[p.order.indexOf(layer)], positions: p.order.some((l, i) => l !== i) ? null : p.positions };
 		},
 	};
 	/** Lets go. Where the layer was and where it ends, for the state; or nothing, if it is to stay as it was. */
 	const drop = (): { from: number; to: number; positions?: number[] } | null => {
 		const { hand } = now;
 		if (!hand) return null;
+		taken = [];
 		const from = hand.layer, to = now.order.indexOf(from), positions = hand.sites ? [...now.positions] : undefined;
 		if (hand.y !== undefined) { const c = measure().column; place(s.off[from], hand.y - c.y[c.y.length - 1 - to]); pull(s.off[from], 0, 420); }
 		now.hand = null;
@@ -183,28 +195,34 @@ export function makeLayers(root: () => HTMLElement | null) {
 		const { hand } = now;
 		if (!hand) return;
 		const { sites } = hand;
+		taken = [];
 		now.hand = null;
 		now.caught = null;
 		reorder([...now.order].sort((a, b) => a - b));
 		if (sites) { now.positions = sites; sites.forEach((p, l) => pull(s.at[l], p, 520)); }
 		draw();
 	};
+	/** So many layers in so little room that a finger could take one for another. */
+	const isTight = () => { const { y } = measure(1).column; return y.length > 1 && Math.min(...y.slice(1).map((at, j) => at - y[j])) < 32; };
 	const yOf = (layer: number) => { const { fromTop, column: c } = measure(), j = fromTop.indexOf(layer); return c.y[j] + s.off[layer].x; };
 
 	return {
-		now, zone, take, draw, strip, depth, drop, cancel,
+		now, zone, take, draw, strip, depth, drop, cancel, isTight,
 		show: (thumbs: LayerThumbs, large: LayerThumbs | null, dark: boolean) => { now.aspect = thumbs.aspect; now.dark = dark; now.pictures = large?.thumbs ?? thumbs.thumbs.map(() => null); },
 		/** Opens or puts away the options of the chosen layer. Meanwhile the strip stays open. */
 		tab: (open: boolean, wide: boolean) => {
 			zone.kept = open || wide;
 			if (now.tab === open) return;
 			now.tab = open;
-			if (open) { seen.tabOf = -1; openZone(zone); }
+			if (open) { seen.tabY = null; openZone(zone); }
 			pull(s.tab, open ? 1 : 0, open ? 380 : 460);
 			draw();
 		},
-		widen: (wide: boolean) => { pull(s.wide, wide ? 1 : 0, wide ? 170 : 260); draw(); },
+		/** Where it is: in CINEMA there is less room and only one button over the sheets. `lower`: under the row of the animation. */
+		stand: (inCinema: boolean, lower: number) => { Object.assign(now, { inCinema, lower }); },
+		/** `first`: it was already so when this came to be. */
+		widen: (wide: boolean, first: boolean) => { if (first) place(s.wide, wide ? 1 : 0); else pull(s.wide, wide ? 1 : 0, wide ? 170 : 260); draw(); },
 		/** The layer under a point of the screen, in the larger view. */
-		layerAt: (x: number, y: number) => (seen.tower ? layerAt(seen.tower, seen.sheets, x - (window.innerWidth - EDGE - seen.width), y - TOP) : null),
+		layerAt: (x: number, y: number) => (seen.tower ? layerAt(seen.tower, seen.sheets, x - (window.innerWidth - EDGE - seen.width), y - TOP - now.lower - CROWN) : null),
 	};
 }

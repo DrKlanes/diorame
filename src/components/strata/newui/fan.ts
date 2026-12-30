@@ -77,6 +77,25 @@ export function makeFan(paint: () => void) {
 
 const f = (n: number) => n.toFixed(2);
 
+/** The outline of a swatch, cut by hand: hardly off a circle (3 %), another in each place and always the same there, all of them with the same
+ *  area. `t`: the angle. `i`: its place plus one. As a share of its radius. */
+export function wobble(t: number, i: number): number {
+	const a = i * 2.39996, b = i * 1.7 + .6, m = .75 + .5 * ((i * 7) % 5) / 4, A = .03 * m, B = .0105;
+	return (1 + A * Math.cos(2 * (t - a)) + B * Math.cos(3 * (t - b))) / Math.sqrt(1 + (A * A + B * B) / 2);
+}
+const TURNS = 24;
+/** That outline as a closed curve (Catmull-Rom), its points in numbers around 0 with a radius of 1. Worked out once. */
+const OUTLINES = Array.from({ length: 24 }, (_, place) => {
+	const at = (k: number) => { const t = k / TURNS * 2 * Math.PI, r = wobble(t, place + 1); return [Math.cos(t) * r, Math.sin(t) * r]; };
+	return Array.from({ length: TURNS }, (_, k) => {
+		const [p, q, r, s] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
+		return [q, [q[0] + (r[0] - p[0]) / 6, q[1] + (r[1] - p[1]) / 6], [r[0] - (s[0] - q[0]) / 6, r[1] - (s[1] - q[1]) / 6], r];
+	});
+});
+/** The swatch of a place, `r` px of radius: the path is always the same one, and what changes is where it goes. */
+export const swatchPath = (place: number): string =>
+	OUTLINES[place].map(([q, c, d, r], k) => `${k ? '' : `M${q[0].toFixed(5)} ${q[1].toFixed(5)}`}C${[...c, ...d, ...r].map(n => n.toFixed(5)).join(' ')}`).join('') + 'Z';
+
 /** The outline of the piece, with its three corners rounded. */
 export function basePath(S: number): string {
 	const r = 14, q = r / S, c = BOX;

@@ -6,7 +6,7 @@ import { FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../constants/palette';
 import { restoreLayerBrushSettings } from '../utils/layerBrush';
 import { remapLayerIndices, remapFocusLayer } from '../utils/remapViewLayers';
 import { samePositions } from '../utils/layerDepth';
-import type { AppState, HistorySnapshot } from '../types/strataTypes';
+import type { AppState, HistorySnapshot, Shape } from '../types/strataTypes';
 
 // A Formato handles step puts its frame back in the mode it was made in: the one on screen, or the
 // other one kept in `otherFormat`. Steps without a mode (made before) are the mode on screen's.
@@ -128,15 +128,30 @@ function travelTo(state: AppState, newIndex: number, crossed: HistorySnapshot, s
 	};
 }
 
-// In CINEMA the arrows and the keyboard cross only what is seen and made there: a layer placed in depth («Espacio»)
-// and CINEMA's own Formato frame. Any other step (a stroke, a deleted layer, DRAW's frame) stops them. `i` is the step
+/** The same drawing with its layers in another order, and nothing else. Asked at every render: answered once per step. */
+const reordered = new WeakMap<Shape[], { of: Shape[]; is: boolean }>();
+const sameButLayer = (a: Shape, b: Shape): boolean => {
+	if (a === b) return true;
+	const keys = Object.keys(a) as (keyof Shape)[];
+	return keys.length === Object.keys(b).length && keys.every(k => k === 'zIndex' || a[k] === b[k]);
+};
+function isReordered(a: Shape[], b: Shape[]): boolean {
+	const kept = reordered.get(a);
+	if (kept?.of === b) return kept.is;
+	const is = a.length === b.length && a.every((s, i) => sameButLayer(s, b[i]));
+	reordered.set(a, { of: b, is });
+	return is;
+}
+
+// In CINEMA the arrows and the keyboard cross only what is seen and made there: a layer placed in depth («Espacio») or in
+// another order, and CINEMA's own Formato frame. Any other step (a stroke, a deleted layer, DRAW's frame) stops them. `i` is the step
 // crossed: the one undone, or the one redone. It is the callers' rule (canUndo / canRedo), not the reducer's: Plana's
 // two-finger tap undoes whatever comes, as it always has (tests/handlers.characterization, flat/touch2/tap/undo).
 function crossedInCinema(history: HistorySnapshot[], i: number): boolean {
 	const step = history[i], before = history[i - 1];
 	if (step.formatChange) return (step.formatChange.mode ?? 'cinematic') === 'cinematic';
-	return step.shapes === before.shapes && step.totalLayers === before.totalLayers
-		&& !samePositions(step.layerPositions ?? null, before.layerPositions ?? null);
+	if (step.totalLayers !== before.totalLayers) return false;
+	return step.shapes === before.shapes ? !samePositions(step.layerPositions ?? null, before.layerPositions ?? null) : isReordered(step.shapes, before.shapes);
 }
 
 export function canUndo(state: Pick<AppState, 'history' | 'historyIndex' | 'mode'>): boolean {

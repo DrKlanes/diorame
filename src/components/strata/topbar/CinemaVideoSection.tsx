@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DiSegmentControl } from '../../../design-system';
 import { useStrataCamera } from '../StrataContext';
-import { ExportHelper, ExportPrimary } from './exportConfigParts';
+import { ExportHelper, ExportPrimary, ExportSetting } from './exportConfigParts';
 import { ExportGroupHeader, ExportSeparator } from './exportMenuParts';
 import { useTranslation } from '../../../i18n';
 import { setNextCinemaVideo, type VideoFraming } from '../canvas/cinemaVideoExport';
@@ -51,7 +50,12 @@ const savePrefs = (p: Prefs) => { try { window.localStorage.setItem(PREFS_KEY, J
  * button with the real size under it. Sizes are probed with VideoEncoder.isConfigSupported (H.264). Where none can be
  * encoded, the section falls back to recording the live canvas (MediaRecorder) for the chosen length.
  */
-export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () => void }) {
+export function CinemaVideoSection({ dark, close, only }: {
+	dark: boolean;
+	close: () => void;
+	/** The new interface has the clip and the take as two destinations. Without it, one under the other. */
+	only?: 'video' | 'take';
+}) {
 	// With the camera: its speed decides how long «Recorrido» is.
 	const { state, dispatch, getState } = useStrataCamera();
 	const { t, language } = useTranslation();
@@ -121,12 +125,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 	const unsupported = typeof VideoEncoder === 'undefined' || (probed && sizes.every(s => !support[key(s, prefs.fps)]));
 
 	const segment = <V extends string | number,>(label: string, options: { value: V; label: string; tooltip?: string; disabled?: boolean }[], value: V, onChange: (v: V) => void) => (
-		<>
-			<ExportGroupHeader label={label} dark={dark} />
-			<div style={{ padding: '2px 10px 6px' }}>
-				<DiSegmentControl<V> options={options} value={value} onChange={onChange} dark={dark} small />
-			</div>
-		</>
+		<ExportSetting<V> label={label} options={options} value={value} onChange={onChange} dark={dark} />
 	);
 	// «Recorrido» (canvas/cinemaTour.ts): Narrativa's whole tour as a loop; the live recording cannot make one. Its own
 	// choice, so that the seconds the other cameras remember stay as they are.
@@ -144,6 +143,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 
 	// No H.264 encoder here: the live recording of before, with the chosen length.
 	if (unsupported) {
+		if (only === 'take') return <ExportPrimary label={t('topbar.video.take.record')} summary={t('topbar.timelapse.sizeUnsupported')} disabled dark={dark} onExport={() => {}} />;
 		const record = () => {
 			if (isAnim) dispatch({ type: 'SET_ANIMATION_EXPORT_LOOPS', payload: prefs.loops });
 			else setNextRecordingSeconds(prefs.duration);
@@ -193,11 +193,8 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		});
 		close();
 	};
-	const takeBlock = isTake && (
-		<>
-			<ExportSeparator dark={dark} />
-			<ExportGroupHeader label={t('topbar.video.take.group')} dark={dark} />
-			<ExportHelper dark={dark}>{t('topbar.video.take.hint')}</ExportHelper>
+	const rateSegment = segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }));
+	const takeButton = (
 			<ExportPrimary
 				secondary
 				label={t('topbar.video.take.record')}
@@ -206,6 +203,13 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 				dark={dark}
 				onExport={recordTake}
 			/>
+	);
+	const takeBlock = isTake && only !== 'video' && (
+		<>
+			<ExportSeparator dark={dark} />
+			<ExportGroupHeader label={t('topbar.video.take.group')} dark={dark} />
+			<ExportHelper dark={dark}>{t('topbar.video.take.hint')}</ExportHelper>
+			{takeButton}
 		</>
 	);
 	const start = () => {
@@ -214,6 +218,18 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 		dispatch({ type: 'REQUEST_EXPORT', payload: 'video' });
 		close();
 	};
+
+	if (only === 'take') {
+		return (
+			<>
+				<ExportHelper dark={dark}>{t('topbar.video.take.hint')}</ExportHelper>
+				{rateSegment}
+				{sizeSegment}
+				{qualitySegment}
+				{takeButton}
+			</>
+		);
+	}
 
 	return (
 		<>
@@ -227,7 +243,7 @@ export function CinemaVideoSection({ dark, close }: { dark: boolean; close: () =
 				{ value: 'start', label: t('topbar.video.fromStart') },
 				{ value: 'now', label: t('topbar.video.fromNow') },
 			], prefs.start, s => update({ start: s }))}
-			{segment(t('topbar.timelapse.rate'), VIDEO_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
+			{rateSegment}
 			{sizeSegment}
 			{qualitySegment}
 			{isSocial && chosen && !(grid ? fitsInstagram(seenFrame.w, seenFrame.h, 'video') : fitsInstagram(chosen.width, chosen.height, 'video')) && <ExportHelper dark={dark}>{t('topbar.video.socialAspect')}</ExportHelper>}

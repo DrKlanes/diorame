@@ -16,7 +16,7 @@ import {
 	DestructiveAction,
 	TertiaryAction,
 } from './DiModalActions';
-import { T, RADIUS, SHADOW, Z_INDEX, dk } from '../../../design-system/tokens';
+import { T, RADIUS, SHADOW, Z_INDEX, boxLine, dk } from '../../../design-system/tokens';
 
 type DiModalSize = 'sm' | 'md' | 'lg';
 
@@ -64,7 +64,7 @@ function DiModalRoot({ open, onClose, variant = 'dialog', size = 'md', width: wi
 	const width = widthOverride ?? SIZE_MAP[size];
 	const bg = dk(dark, T.white, T.panelDarkOpaque) as string;
 	const shadow = dk(dark, SHADOW.modal, SHADOW.modalDark) as string;
-	const border = dark ? `1px solid ${T.borderDark}` : 'none';
+	const border = dark ? boxLine(dark) : 'none';
 
 	const panelStyle: React.CSSProperties = isBanner
 		? {
@@ -111,6 +111,7 @@ function DiModalRoot({ open, onClose, variant = 'dialog', size = 'md', width: wi
 						exit="hidden"
 						role={variant === 'alert' ? 'alertdialog' : 'dialog'}
 						aria-modal="true"
+						data-box
 						style={panelStyle}
 					>
 						{/* Focus-trap container. The ref lives here, NOT on the motion.div:

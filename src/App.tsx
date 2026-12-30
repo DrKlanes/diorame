@@ -5,8 +5,9 @@ import { StrataCanvas } from './components/strata/StrataCanvas';
 import { ControlsV2 } from './components/strata/ControlsV2';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
-import { MobileBlockScreenV2, ExportProgressV2, WelcomeModalV2, TourModalV2 } from './components/strata/modals';
+import { MobileBlockScreenV2, ExportProgressV2, TourModalV2 } from './components/strata/modals';
 import { lazyPanel } from './components/strata/lazyPanel';
+import { Welcome } from './components/strata/newInterfaceLazy';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
 import { ToastProvider } from './components/ui/toast-provider';
 import { PwaQuietRegister, PwaUpdatePrompt } from './components/PwaUpdatePrompt';
@@ -41,6 +42,7 @@ import { toast } from 'sonner';
 import { useTranslation } from './i18n';
 import { useGalleryOpen, isGalleryOpen, openFromOutside, showLaunchedFiles } from './hooks/useGalleryOpen';
 import { dropAllowed } from './utils/fileDropGate';
+import { NEW_INTERFACE } from './utils/newInterface';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 // It comes with the exports, which are there before it shows.
@@ -89,6 +91,7 @@ function AppContent() {
     const bg = state.isDarkMode ? '#050505' : '#f8fafc';
     document.documentElement.style.backgroundColor = bg;
     document.body.style.backgroundColor = bg;
+    if (NEW_INTERFACE) document.documentElement.dataset.nu = state.isDarkMode ? 'dark' : 'light';
   }, [state.isDarkMode]);
 
   // Mantiene al día el nº de capas que viaja como parámetro en artwork_exported
@@ -250,7 +253,7 @@ function AppContent() {
       <HearsCamera><AutoSave /></HearsCamera>
       <LiveView><StrataCanvas /></LiveView>
       <ControlsV2 />
-      <WelcomeModalV2
+      <Welcome
         // Hidden under the tour, the gallery and the question about the last session's drawing, never
         // stacked: Escape would close both. A load from the gallery closes it (GalleryPanel, toggled like a drop).
         open={state.isWelcomeModalOpen && !tourOpen && !viewerOpen && !galleryOpen && !openingSlow && !pendingQuestion}

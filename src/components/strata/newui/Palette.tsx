@@ -1,7 +1,8 @@
 // The palette in the corner: the twenty-four colours always in sight and in their place, the loaded one in the core, and
 // around it, once open, the finish, «all the layers» and the other palette. It uses the actions of today's palette
 // (colorpalette/): finish, angle and intensity belong to the layer.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { COLOR_NAME_KEYS } from '../../../constants/palette';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
@@ -13,6 +14,8 @@ import { dialBox, isByDial } from './hand';
 import { FINGERTIP, listen, type Control } from './press';
 import { Carried } from './recolor/Carried';
 import { makeCarry } from './recolor/carry';
+import { EveryLayer } from './recolor/EveryLayer';
+import { layersWith, type Offer } from './recolor/offer';
 import { clamp, mix, place, pull, spring } from './springs';
 import { Swatches } from './Swatches';
 import { hideTip, nameOnHover, tipAbove, tipAround } from './tip';
@@ -32,12 +35,14 @@ function makePalette(svg: () => SVGSVGElement | null, dial: () => HTMLElement | 
 		root.querySelector('.nu-core')!.setAttribute('d', corePath(e));
 		const swatches = root.querySelector('.nu-swatches')!.children;
 		for (const d of fan.dots) {
-			const [reach, ring, dot] = swatches[d.place].children as unknown as SVGCircleElement[], near = d.near.x * (1 - d.chosen.x) * e;
-			for (const circle of [reach, ring, dot]) { circle.setAttribute('cx', d.x.toFixed(2)); circle.setAttribute('cy', d.y.toFixed(2)); }
+			const [reach, ring, dot] = swatches[d.place].children as unknown as SVGElement[], near = d.near.x * (1 - d.chosen.x) * e;
+			const cut = (r: number) => `translate(${d.x.toFixed(2)} ${d.y.toFixed(2)}) scale(${r.toFixed(3)})`;
+			reach.setAttribute('cx', d.x.toFixed(2));
+			reach.setAttribute('cy', d.y.toFixed(2));
 			reach.setAttribute('r', (d.half + .5).toFixed(2));
 			// The light ones have an edge, half of it outside: it is not to make them larger.
-			dot.setAttribute('r', (d.r - (dot.classList.contains('nu-faint') ? .5 : 0)).toFixed(2));
-			ring.setAttribute('r', (d.r + mix(2.3, 3.2, e) * d.chosen.x + 2 * near).toFixed(2));
+			dot.setAttribute('transform', cut(d.r - (dot.classList.contains('nu-faint') ? .5 : 0)));
+			ring.setAttribute('transform', cut(d.r + mix(2.3, 3.2, e) * d.chosen.x + 2 * near));
 			ring.setAttribute('stroke-width', (mix(1.4, 1.9, e) * d.chosen.x + 1.3 * near).toFixed(2));
 			ring.style.opacity = d.chosen.x > .01 ? '1' : near > .01 ? '.7' : '0';
 		}
@@ -73,7 +78,8 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 	const [palette] = useState(() => makePalette(() => svgRef.current, () => dialRef.current, onZone));
 	const carriedRef = useRef<HTMLDivElement>(null);
 	const [carry] = useState(() => makeCarry(() => { const root = carriedRef.current; return root && { root, light: root.querySelector('canvas')!, drop: root.querySelector('svg')! }; }));
-	const [pulling, setPulling] = useState(false);
+	const [pulling, setPulling] = useState(false), [offer, setOffer] = useState<Offer | null>(null);
+	const endOffer = useCallback(() => setOffer(null), []);
 	const gradientPull = useGradientPull(ink, setPulling);
 	const { activePaletteId, currentColorIndex } = state;
 	const places = PLACES[activePaletteId];
@@ -153,8 +159,11 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 				},
 				end: () => {
 					if (carry.isOn()) {
-						const from = carry.drop(), s = getState();
-						if (from) dispatch({ type: 'CHANGE_INK', payload: { from, to: s.palette[PLACES[s.activePaletteId][at]] } });
+						const s = getState(), { from, isElsewhere, x: px, y: py } = carry.drop(s), to = s.palette[PLACES[s.activePaletteId][at]];
+						if (isElsewhere) toast(t('toast.ink.elsewhere'), { id: 'ink-elsewhere', duration: 2500 });
+						if (!from) return;
+						dispatch({ type: 'CHANGE_INK', payload: { from, to } });
+						if (from !== to.toLowerCase() && layersWith(s, from).length) setOffer({ from, to, x: px, y: py, at: performance.now() });
 					} else if (last === at && hand !== 'touch') chooseAt(at);
 				},
 				cancel: () => carry.leave(),
@@ -194,7 +203,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 							{s.id === 'all' || s.id === 'other' ? (
 								<>
 									<circle className="nu-back" r={11.5} />
-									<g className="nu-sign" transform="translate(-8.5 -8.5) scale(.71)"><Glyph name={s.id === 'all' ? 'allLayers' : 'otherPalette'} /></g>
+									<g className="nu-sign" transform="translate(-10 -10) scale(.83)"><Glyph name={s.id === 'all' ? 'allLayers' : 'otherPalette'} /></g>
 								</>
 							) : (
 								<>
@@ -217,6 +226,7 @@ export function Palette({ ink, dark, locked, onZone, paletteZone }: Props) {
 			</div>
 			<Dial ink={ink} locked={locked} open={() => openZone(palette.zone)} rootRef={dialRef} />
 			<Carried ref={carriedRef} />
+			{offer && <EveryLayer key={offer.at} offer={offer} onEnd={endOffer} />}
 		</>
 	);
 }

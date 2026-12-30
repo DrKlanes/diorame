@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { T, TYPE, RADIUS, dk } from './tokens';
+import { T, TYPE, RADIUS, SIZE, dk } from './tokens';
+import { NEW_INTERFACE } from '../utils/newInterface';
 import { isKeyboardFocus } from '../utils/inputModality';
 import { EnhancedTooltip } from '../components/ui/enhanced-tooltip';
 
@@ -46,7 +47,8 @@ export function DiSegmentControl<T extends string | number = string>({
 	return (
 		<div style={{
 			display: 'flex',
-			backgroundColor: dk(dark, T.light, T.tabBgDark),
+			backgroundColor: NEW_INTERFACE ? undefined : dk(dark, T.light, T.tabBgDark),
+			flexWrap: NEW_INTERFACE ? 'wrap' : undefined,
 			borderRadius: (small ? RADIUS.segmentSmall : RADIUS.segment) + 2,
 			padding: 2,
 			gap: 1,
@@ -100,19 +102,20 @@ function SegmentItem({ label, tooltip, active, disabled, small, dark, onClick }:
 			onPointerEnter={e => { if (e.pointerType === 'mouse') setHov(true); }}
 			onPointerLeave={() => setHov(false)}
 			style={{
-				flex: 1,
-				height: small ? 18 : 22,
+				flex: NEW_INTERFACE ? 'none' : 1,
+				minWidth: NEW_INTERFACE ? SIZE.segment : undefined,
+				height: small ? SIZE.segmentSmall : SIZE.segment,
 				borderRadius: small ? RADIUS.segmentItemSmall : RADIUS.segmentItem,
 				display: 'flex',
 				alignItems: 'center',
 				justifyContent: 'center',
 				cursor: disabled ? 'not-allowed' : 'pointer',
-				opacity: disabled ? 0.4 : 1,
+				opacity: disabled ? (NEW_INTERFACE ? 0.34 : 0.4) : 1,
 				outline: kbFocus ? `2px solid ${T.purple}` : 'none',
 				outlineOffset: -2,
 				userSelect: 'none',
 				backgroundColor: active
-					? dk(dark, 'rgba(154,15,249,0.12)', 'rgba(154,15,249,0.25)')
+					? NEW_INTERFACE ? T.purple : dk(dark, 'rgba(154,15,249,0.12)', 'rgba(154,15,249,0.25)')
 					: hov && !disabled
 						? dk(dark, 'rgba(0,0,0,0.04)', 'rgba(255,255,255,0.04)')
 						: 'transparent',
@@ -121,11 +124,11 @@ function SegmentItem({ label, tooltip, active, disabled, small, dark, onClick }:
 		>
 			<span style={{
 				fontFamily: TYPE.controlLabel.family,
-				fontWeight: active ? 700 : 500,
-				fontSize: small ? TYPE.badge.size : TYPE.controlLabel.size,
-				color: active ? T.purple : dk(dark, T.muted, T.textDarkMuted),
+				fontWeight: active ? (NEW_INTERFACE ? 600 : 700) : 500,
+				fontSize: small && !NEW_INTERFACE ? TYPE.badge.size : TYPE.controlLabel.size,
+				color: active ? NEW_INTERFACE ? T.onPurple : T.purple : dk(dark, T.muted, T.textDarkMuted),
 				whiteSpace: 'nowrap',
-				padding: '0 5px',
+				padding: NEW_INTERFACE ? '0 10px' : '0 5px',
 			}}>
 				{label}
 			</span>

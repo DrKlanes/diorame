@@ -28,6 +28,7 @@ import { isFlatView } from '../../utils/flatView';
 import { takesDistanceGesture } from './canvas/cinemaDistance';
 import type { Framing } from './canvas/cinemaPan';
 import { OnboardingOverlayConnected as OnboardingOverlay } from './OnboardingOverlayConnected';
+import { useNewInterface } from './newInterfaceLazy';
 import { GizmoButtons } from './viewport/GizmoButtons';
 import { LayerFlash } from './viewport/LayerFlash';
 import { PARTICLE_COUNT } from '../../constants/renderConstants';
@@ -193,6 +194,7 @@ export const StrataCanvas = () => {
 
 	useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButtonsRef, stateRef, scene, textures, particlesRef, poiMarkerSetAtRef, frame, gestures, getActiveZ });
 
+	const MoveButtons = useNewInterface().New?.moveKeys ?? GizmoButtons;
 	const cursor = state.mode === 'drawing'
 		? cursorOverride || (state.tool === 'move' ? gizmoCursor || 'cursor-move' : 'cursor-crosshair')
 		: isFlatView(state) || takesDistanceGesture(state) ? cursorOverride || 'cursor-grab' : 'cursor-default';
@@ -201,11 +203,11 @@ export const StrataCanvas = () => {
 		<>
 		{formatGateStyle && <>
 			<canvas ref={backdropRef} aria-hidden className="absolute inset-0 z-0 w-full h-full pointer-events-none" />
-			<div className="absolute inset-0 z-0 pointer-events-none" style={{ background: T.stage, opacity: GATE_VEIL }} />
+			<div data-gate-veil className="absolute inset-0 z-0 pointer-events-none" style={{ background: T.stage, opacity: GATE_VEIL }} />
 		</>}
 		<div ref={containerRef} className={cn("absolute inset-0 z-0 overflow-hidden touch-none", cursor)} style={formatGateStyle ? { touchAction: 'none', ...formatGateStyle } : { touchAction: 'none' }}>
 			<canvas ref={canvasRef} data-drawing-canvas tabIndex={0} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerLeave={handlePointerUp} onPointerCancel={resetGestureState} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd} onTouchCancel={handleTouchCancel} className="block w-full h-full" style={{ touchAction: 'none', outline: 'none' }} />
-			<GizmoButtons overlayRef={gizmoButtonsRef} stateRef={stateRef} transformRef={transformRef} dispatch={dispatch} allLayers={state.moveAllLayers} />
+			<MoveButtons overlayRef={gizmoButtonsRef} stateRef={stateRef} transformRef={transformRef} dispatch={dispatch} allLayers={state.moveAllLayers} />
 			<LayerFlash state={state} />
 			<OnboardingOverlay />
 		</div>

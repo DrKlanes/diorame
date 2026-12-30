@@ -1,4 +1,5 @@
 import { Toaster } from 'sonner';
+import { useNewInterface } from '../strata/newInterfaceLazy';
 import { useStrata } from '../strata/StrataContext';
 import { T, dk, SPACE } from '../../design-system/tokens';
 import { useIsStandalone } from '../../hooks/useIsStandalone';
@@ -13,6 +14,8 @@ export function ToastProvider() {
 	const { state } = useStrata();
 	const dark = state.isDarkMode;
 	const isStandalone = useIsStandalone();
+	/** With the new interface, its pictograms, and its box (newui/boxes.css). */
+	const notices = useNewInterface().New?.notices;
 	// Below the TopBar pills (export, theme), same band as the right-hand panels: a toast never covers them
 	const secondRow = useIsAnimationBarStacked() && state.isAnimationMode;
 	const top = rightPanelInsets(0, isStandalone, secondRow).top;
@@ -22,6 +25,7 @@ export function ToastProvider() {
 			position="top-right"
 			theme={dark ? 'dark' : 'light'}
 			closeButton
+			icons={notices}
 			offset={{ top, right: NEW_INTERFACE && state.mode === 'drawing' ? BESIDE_LAYERS : SPACE.edge }}
 			style={{
 				// Prevent the toaster's container <section> from blocking pointer events
@@ -30,7 +34,7 @@ export function ToastProvider() {
 				pointerEvents: 'none',
 			}}
 			toastOptions={{
-				style: {
+				style: notices ? undefined : {
 					background:   dk(dark, T.white, T.panelDarkOpaque) as string,
 					color:        dk(dark, T.dark, T.textDark) as string,
 					border:       `1px solid ${dk(dark, T.border, T.borderDark)}`,

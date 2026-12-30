@@ -1,15 +1,24 @@
 // Design System Tokens — Diorame v2
 // Single source of truth for all UI visual values.
+// With the new interface on (utils/newInterface.ts), the colours, the type and the boxes are its ink and paper (docs/pictogramas.md);
+// with it off, `inNew` changes nothing.
+import { NEW_INTERFACE } from '../utils/newInterface';
+
+type Loose<O> = { readonly [K in keyof O]: O[K] extends string ? string : O[K] extends number ? number : O[K] };
+const inNew = <O extends object>(today: O, news: Partial<Loose<O>>): Loose<O> => (NEW_INTERFACE ? { ...today, ...news } : today) as Loose<O>;
+const INK = 'var(--nu-ink)', GREY = 'var(--nu-grey)', SOFT = 'var(--nu-soft)', WASH = 'var(--nu-wash)', BODY = 'var(--nu-body)';
 
 // ──────────────────────────────────────────────────────────────────
 // Layer 1: Raw values (no contextual)
 // ──────────────────────────────────────────────────────────────────
-export const T = {
+export const T = inNew({
 	// Brand
 	purple:      'rgb(154, 15, 249)',
 	purple10:    'rgba(154, 15, 249, 0.10)',
 	purple20:    'rgba(154, 15, 249, 0.22)',
 	purpleLight: 'rgb(196, 130, 255)',
+	/** What is written on it. */
+	onPurple:    'rgb(255, 255, 255)',
 
 	// Light mode base
 	dark:   'rgb(26, 26, 26)',
@@ -56,6 +65,8 @@ export const T = {
 		track:    'rgba(255, 255, 255, 0.20)',  // a progress bar's empty part
 		backdrop: 'rgba(0, 0, 0, 0.50)',        // behind a panel
 		ink:      '#111',                       // the text of the white button
+		trace:    'rgb(154, 15, 249)',          // «here I am» (viewer/MotionTrace.tsx), and its gleam
+		gleam:    'rgb(196, 130, 255)',
 	},
 
 	// Danger / Destructive
@@ -67,47 +78,78 @@ export const T = {
 	// Warning / Amber
 	warning:         '#F59E0B',
 	warningDark:     '#FBBF24',
-} as const;
+} as const, {
+	purple: INK, purple10: WASH, purple20: WASH, purpleLight: INK, onPurple: BODY,
+	dark: INK, border: SOFT, muted: GREY, light: WASH, white: '#f7f5f0',
+	panelDark: BODY, panelDarkOpaque: BODY, borderDark: SOFT, textDark: INK, textDarkMuted: GREY, textDarkSubtle: GREY,
+	hoverDark: WASH, hoverDarkStrong: WASH, tabBgDark: WASH, tabActiveDark: WASH, trackDark: SOFT,
+	danger: INK, dangerDark: INK, dangerHover: INK, dangerHoverDark: INK,
+});
 
 // ──────────────────────────────────────────────────────────────────
 // Backdrop blur values (separate from color tokens)
 // ──────────────────────────────────────────────────────────────────
-export const BLUR = {
+/** Behind a choice inside a box: in the new interface, the box itself, that nothing covers. */
+export const SEGMENT_BACK = (dark: boolean) => (NEW_INTERFACE ? 'none' : dk(dark, T.white, T.panelDarkOpaque));
+
+export const BLUR = inNew({
 	default: 'blur(12px)',
 	viewer:  'blur(8px)',   // the diorama viewer's glass: over a picture that moves
-} as const;
+	veil:    'blur(8px)',   // behind a question
+}, { default: 'none', veil: 'none' });
+
+/** Behind a question. */
+export const veil = (dark: boolean) => (NEW_INTERFACE ? 'var(--nu-veil)' : dark ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.32)');
+/** The line of a box; in the new interface its edge is outside (SHADOW). */
+export const boxLine = (dark: boolean) => (NEW_INTERFACE ? 'none' : `1px solid ${dark ? T.borderDark : T.border}`);
 
 // ──────────────────────────────────────────────────────────────────
 // Layer 2: Typography
 // ──────────────────────────────────────────────────────────────────
-export const TYPE = {
+const PARKINSANS = "'Parkinsans Variable', sans-serif";
+export const TYPE = inNew({
 	manrope: "'Manrope', sans-serif",
 	sora:    "'Sora', sans-serif",
 
 	panelHeader:   { family: "'Manrope', sans-serif", weight: 700, size: 10, letterSpacing: '0.1em', textTransform: 'uppercase' as const },
+	/** Of a panel or a window. */
+	title:         { family: "'Manrope', sans-serif", weight: 700, size: 10, letterSpacing: '0.1em', textTransform: 'uppercase' as const },
 	controlLabel:  { family: "'Manrope', sans-serif", weight: 600, size: 11 },
 	toolName:      { family: "'Manrope', sans-serif", weight: 600, size: 11 },
 	numericValue:  { family: "'Sora', sans-serif",    weight: 600, size: 10 },
 	badge:         { family: "'Sora', sans-serif",    weight: 700, size: 9  },
 	fileName:      { family: "'Manrope', sans-serif", weight: 600, size: 13 },
-} as const;
+}, {
+	panelHeader:   { family: PARKINSANS, weight: 500, size: 12, letterSpacing: '0', textTransform: 'none' as never },
+	title:         { family: PARKINSANS, weight: 600, size: 15, letterSpacing: '0', textTransform: 'none' as never },
+	controlLabel:  { family: PARKINSANS, weight: 600, size: 13 },
+	toolName:      { family: PARKINSANS, weight: 600, size: 13 },
+	numericValue:  { family: PARKINSANS, weight: 500, size: 12 },
+	badge:         { family: PARKINSANS, weight: 600, size: 11 },
+	fileName:      { family: PARKINSANS, weight: 600, size: 14 },
+});
 
 // ──────────────────────────────────────────────────────────────────
 // Layer 3: Spacing & Layout
 // ──────────────────────────────────────────────────────────────────
-export const SPACE = {
+export const SPACE = inNew({
 	edge:       12,  // Screen edge margin
 	iconGap:     2,  // Between icon buttons
 	vsepMargin:  6,  // VSep horizontal margin
 	fxRowGap:    3,
 	swatchGap:   3,
-} as const;
+}, { edge: 10 });
+
+/** An icon button; the choices written side by side, and small; the action of a question; the row with the title of a window. */
+export const SIZE = inNew({ key: 30, segment: 22, segmentSmall: 18, action: 36, actionLarge: 44, row: 30 }, { key: 32, segment: 34, segmentSmall: 34, action: 34, actionLarge: 34, row: 38 });
 
 // ──────────────────────────────────────────────────────────────────
 // Layer 4: Border radius
 // ──────────────────────────────────────────────────────────────────
-export const RADIUS = {
+export const RADIUS = inNew({
 	pill:                24,
+	/** The bars, 40 px high. */
+	bar:                 24,
 	panel:               20,
 	panelFx:             18,
 	panelFxCollapsed:    22,
@@ -120,17 +162,17 @@ export const RADIUS = {
 	layerThumb:           7,
 	fxRow:               10,
 	modal:               24,
-} as const;
+}, { pill: 17, bar: 16, panel: 16, panelFx: 16, panelFxCollapsed: 16, iconBtn: 15, modal: 16, segment: 17, segmentSmall: 17, segmentItem: 17, segmentItemSmall: 17 });
 
 // ──────────────────────────────────────────────────────────────────
 // Layer 5: Box shadows
 // ──────────────────────────────────────────────────────────────────
-export const SHADOW = {
+export const SHADOW = inNew({
 	surface:   '0 2px 16px rgba(0,0,0,0.09), 0 1px 3px rgba(0,0,0,0.06)',
 	modal:     '0 24px 64px -16px rgba(0,0,0,0.24), 0 8px 24px -8px rgba(0,0,0,0.16)',
 	modalDark: '0 24px 64px -16px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04)',
 	knob:      '0 1px 3px rgba(0,0,0,0.25)',   // the Formato handles' knobs
-} as const;
+}, { surface: '0 0 0 .75px var(--nu-edge)', modal: '0 0 0 .75px var(--nu-edge)', modalDark: '0 0 0 .75px var(--nu-edge)', knob: 'none' });
 
 // ──────────────────────────────────────────────────────────────────
 // Layer 6: Z-index scale

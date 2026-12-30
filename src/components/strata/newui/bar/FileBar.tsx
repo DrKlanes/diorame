@@ -11,13 +11,14 @@ import { canOverwriteFiles } from '../../../../utils/projectFile';
 import { useStrata } from '../../StrataContext';
 import { useNewDrawing } from '../../topbar/useNewDrawing';
 import { Icon, type GlyphName } from '../glyphs';
+import { usePaper } from './usePaper';
 import { usePiece, useSheet, type Key } from './usePiece';
 
 export function FileBar({ dark }: { dark: boolean }) {
 	const { state, dispatch } = useStrata();
 	const { t } = useTranslation();
 	const { handleSaveProject, handleSaveProjectAs, handleDuplicateProject } = useSaveLoad();
-	const newDrawing = useNewDrawing(dark), name = useProjectNameField();
+	const newDrawing = useNewDrawing(dark), name = useProjectNameField(), paper = usePaper();
 	const root = useRef<HTMLDivElement>(null), menu = useSheet(root, 'file');
 	const { isDirty, isAnimationMode } = state;
 	/** Nothing to say of a sheet still blank. */
@@ -37,7 +38,7 @@ export function FileBar({ dark }: { dark: boolean }) {
 		duplicate: row(t('topbar.file.duplicate'), handleDuplicateProject),
 		animation: row(t('topbar.anim.toggle'), () => dispatch({ type: 'TOGGLE_ANIMATION_MODE' })),
 		// It stays open: the other one is where it was.
-		theme: key(t(dark ? 'topbar.theme.light' : 'topbar.theme.dark'), () => dispatch({ type: 'TOGGLE_DARK_MODE' }), 'Shift+D'),
+		paper: paper.key,
 		info: row(t('topbar.info.about'), () => dispatch({ type: 'TOGGLE_WELCOME_MODAL' }), 'Shift+?'),
 	};
 	usePiece(root, 'below', keys);
@@ -54,14 +55,14 @@ export function FileBar({ dark }: { dark: boolean }) {
 			<div ref={root} className="nu-piece nu-file" data-open={menu.isOpen || undefined}>
 				<div className="nu-plate" />
 				<div className="nu-keys-row" data-part>
-					<button type="button" className="nu-key" data-key="file" aria-label={keys.file.tip.text} aria-expanded={menu.isOpen} aria-pressed={menu.isOpen}><i /><Icon name="file" /></button>
+					<button type="button" className="nu-key" data-key="file" aria-label={keys.file.tip.text} aria-expanded={menu.isOpen}><i /><Icon name="file" /></button>
 					<button type="button" className="nu-key" data-key="save" aria-label={keys.save.tip.text} aria-description={saved ? t(`topbar.file.${saved}`) : undefined} data-saved={saved ?? undefined}>
 						<Icon name={saved === 'saved' ? 'saved' : 'save'} /><b />
 					</button>
 					{button('undo', 'undo')}
 					{button('redo', 'redo')}
 				</div>
-				<div ref={menu.sheet} className="nu-paper">
+				<div ref={menu.sheet} className="nu-paper" data-box data-joined="top">
 					<div className="nu-name" data-own>
 						<input ref={name.inputRef} aria-label={t('modal.saveName.title')} value={name.editing ? name.draft : name.displayedName} spellCheck={false} autoComplete="off"
 							onFocus={e => { name.start(); e.target.select(); }} onChange={e => name.setDraft(e.target.value)} onBlur={name.commit}
@@ -78,7 +79,7 @@ export function FileBar({ dark }: { dark: boolean }) {
 						{item('duplicate')}
 						<hr />
 						{item('animation', isAnimationMode)}
-						{item('theme')}
+						<button type="button" className="nu-item" data-key="paper" aria-pressed={paper.isDark}><span>{keys.paper.tip.text}</span><small>{keys.paper.tip.shortcut}</small><em><Icon name="darkPaper" /></em></button>
 						{item('info')}
 					</div>
 				</div>

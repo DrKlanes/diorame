@@ -57,29 +57,32 @@ export function CanvasWaitHost() {
 	}, [since]);
 
 	if (!shown) return null;
+	// The new interface gives what it says a box, that is not there without it (newui/drawn.css).
 	return (
-		<div style={{
+		<div data-wait style={{
 			position: 'fixed', inset: 0, zIndex: Z_INDEX.canvasWait, touchAction: 'none',
 			display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24, textAlign: 'center',
 			background: dk(dark, T.stageLight, T.stage), color: dk(dark, T.dark, T.textDark),
 			font: "600 13px/1.45 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif",
 			opacity: leaving ? 0 : 1, transition: reduced ? 'none' : `opacity ${FADE_MS / 1000}s ease`, pointerEvents: leaving ? 'none' : 'auto',
 		}}>
-			<DiInkLoader dark={dark} failed={shown.failed} />
-			<div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-				<p style={{ margin: 0, fontSize: 13, fontWeight: 600, minHeight: '1.45em' }}>{t(shown.title)}</p>
-				{hint && shown.hint && <p style={{ margin: 0, fontSize: 11, fontWeight: 500, opacity: .55, maxWidth: 420 }}>{t(shown.hint)}</p>}
-			</div>
-			{!!shown.actions?.length && (
-				<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-					{shown.actions.map(a => (
-						<button key={a.label} onClick={a.onSelect} style={{
-							height: 36, padding: '0 16px', borderRadius: 24, cursor: 'pointer', font: "600 13px 'Manrope', system-ui, sans-serif",
-							background: dk(dark, T.white, T.panelDarkOpaque), color: dk(dark, T.dark, T.textDark), border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
-						}}>{t(a.label)}</button>
-					))}
+			<div data-box data-wait-box style={{ display: 'contents' }}>
+				<DiInkLoader dark={dark} failed={shown.failed} />
+				<div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+					<p style={{ margin: 0, fontSize: 13, fontWeight: 600, minHeight: '1.45em' }}>{t(shown.title)}</p>
+					{hint && shown.hint && <p style={{ margin: 0, fontSize: 11, fontWeight: 500, opacity: .55, maxWidth: 420 }}>{t(shown.hint)}</p>}
 				</div>
-			)}
+				{!!shown.actions?.length && (
+					<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+						{shown.actions.map(a => (
+							<button key={a.label} onClick={a.onSelect} style={{
+								height: 36, padding: '0 16px', borderRadius: 24, cursor: 'pointer', font: "600 13px 'Manrope', system-ui, sans-serif",
+								background: dk(dark, T.white, T.panelDarkOpaque), color: dk(dark, T.dark, T.textDark), border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
+							}}>{t(a.label)}</button>
+						))}
+					</div>
+				)}
+			</div>
 		</div>
 	);
 }

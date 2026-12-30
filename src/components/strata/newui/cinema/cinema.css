@@ -1,4 +1,4 @@
-/* CINEMA (CinemaInterface.tsx): what it has besides newui.css. The corner is the palette's piece. */
+/* CINEMA (CinemaPieces.tsx): what it has besides newui.css. The corner is the palette's piece. */
 .nu-corner [data-place] { color: var(--nu-ink); }
 .nu-corner .nu-disc { fill: var(--nu-ink); opacity: 0; transform: scale(.72); transition: transform .2s var(--nu-quick), opacity .12s; }
 .nu-corner [data-place] > g { fill: currentColor; transition: color .14s; }
@@ -8,7 +8,7 @@
 .nu-corner :is([data-station], [data-loaded]) { color: var(--nu-body); fill: currentColor; }
 .nu-corner [data-loaded] .nu-disc { fill: var(--nu-body); opacity: 1; transform: none; transition: none; }
 .nu-corner [data-loaded][data-paused] .nu-disc { opacity: 0; }
-.nu-corner [data-off] :is(.nu-level, .nu-line, .nu-line ~ circle) { opacity: .4; }
+.nu-corner [data-off] :is(.nu-level, .nu-line, .nu-solid) { opacity: .34; }
 .nu-corner [data-loaded]:focus-visible .nu-reach, .nu-corner:has([data-dial=speed]:focus-visible) [data-loaded] .nu-reach { stroke: var(--nu-body); stroke-width: 1.5; }
 .nu-corner:has([data-dial=focal]:focus-visible) [data-station=focal] .nu-reach, .nu-corner:has([data-dial=distance]:focus-visible) [data-station=distance] .nu-reach { stroke: var(--nu-body); stroke-width: 1.5; }
 .nu-lens { position: absolute; left: 0; top: 0; width: 40px; height: 40px; pointer-events: none; }
@@ -18,11 +18,10 @@
 .nu-level-mark { fill: currentColor; }
 .nu-level-arrows { fill: none; stroke: var(--nu-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.nu-look.nu-cinema-look > .nu-paper { min-height: 194px; }
+.nu-look.nu-cinema-look > .nu-paper { min-height: 232px; }
 /* On an upright tablet the row of the effects takes the whole width: the column goes over it, and over what its columns grow. */
-.nu-look.nu-cinema-look { height: 194px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+.nu-look.nu-cinema-look { height: 232px; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
 @media (max-width: 900px) { .nu-look.nu-cinema-look { bottom: calc(env(safe-area-inset-bottom, 0px) + 236px); } }
-.nu-key[data-key=effects] .nu-line { stroke-width: 3.2; }
 .nu-key[aria-disabled=true] > .nu-icon, .nu-key[data-off] > .nu-icon { opacity: .34; }
 .nu-key[data-key=spacing] { touch-action: none; cursor: pointer; }
 .nu-keys:focus-visible + .nu-key { box-shadow: 0 0 0 2px var(--nu-ink); border-radius: 12px; }
@@ -31,14 +30,16 @@
 .nu-effects { position: fixed; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); height: 0; z-index: 50; pointer-events: none; }
 .nu-effects > svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .nu-effects .nu-base { pointer-events: auto; touch-action: none; }
-.nu-effects-cells { position: absolute; left: 18px; bottom: 0; display: flex; }
+.nu-effects-cells { position: absolute; left: 0; bottom: 0; display: flex; height: 56px; padding: 0 18px; border-radius: 16px; }
 .nu-effects-cells > div { position: relative; }
 .nu-effects [data-fx] { position: absolute; left: 0; bottom: 0; width: 100%; height: 56px; pointer-events: auto; cursor: pointer; }
 .nu-effects [data-fx] > * { position: absolute; left: 50%; bottom: 0; pointer-events: none; }
-.nu-effects [data-fx] > i { bottom: 12px; width: 31px; margin-left: -15.5px; border-radius: 15.5px; background: var(--nu-ink); }
+.nu-effects [data-fx] > i { bottom: 12px; width: 32px; margin-left: -16px; border-radius: 16px; background: var(--nu-ink); overflow: hidden; }
+/* Its grain (grain.ts), still at its foot: the column uncovers it as it grows. */
+.nu-effects [data-fx] > i > em { position: absolute; left: 0; bottom: 0; width: 32px; height: 64px; background: var(--nu-column-grain) 0 0 / 100% 100% no-repeat; opacity: 0; }
 .nu-effects [data-fx] > b { margin: 0 0 -10px -9px; height: 20px; opacity: 0; transition: opacity .1s; }
 .nu-effects [data-fx] > b path { fill: none; stroke: var(--nu-body); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.nu-effects [data-fx] > span { margin: 0 0 -10px -10px; height: 20px; transition: color .12s; }
+.nu-effects [data-fx] > span { margin: 0 0 -11px -11px; height: 22px; transition: color .12s; }
 .nu-effects [data-fx] > u { width: 3px; height: 3px; margin: 0 0 -1.5px -20.5px; border-radius: 50%; background: var(--nu-ink); box-shadow: 38px 0 0 var(--nu-ink); opacity: 0; }
 .nu-effects [aria-pressed=true] > :is(b, u) { opacity: 1; }
 .nu-effects [aria-pressed=true] > span { color: var(--nu-body); }
@@ -57,9 +58,13 @@
 @keyframes nu-fx-options { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .nu-fx-options { animation: none; } }
 .nu-fx-options > div { position: relative; }
-.nu-fx-options > p { margin: 0; padding: 8px 12px; border-radius: 14px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); font-weight: 500; line-height: 1.35; text-align: center; }
+.nu-fx-options > p { margin: 0; padding: 8px 12px; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); font-weight: 500; line-height: 1.35; text-align: center; }
 .nu-fx-options [data-opt] { display: block; width: 40px; height: 40px; border-radius: 50%; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); touch-action: none; cursor: pointer; }
 .nu-fx-options [data-opt] > svg { display: block; overflow: visible; fill: currentColor; pointer-events: none; transition: transform .14s var(--nu-quick); }
+.nu-fx-options button[data-opt] { position: relative; display: grid; place-items: center; }
+.nu-fx-options button > i { pointer-events: none; position: absolute; inset: 3px; border-radius: 50%; background: var(--nu-ink); opacity: 0; }
+.nu-fx-options button[aria-expanded=true] > i { opacity: .1; }
+.nu-fx-options button:focus-visible { box-shadow: 0 0 0 2.5px var(--nu-ink); }
 .nu-fx-options .nu-pressed > svg { transform: scale(.94); }
 .nu-fx-options [data-opt] .nu-level-arrows { stroke: var(--nu-body); }
 .nu-fx-options .nu-keys:focus-visible + [data-opt] { box-shadow: 0 0 0 2.5px var(--nu-ink); }

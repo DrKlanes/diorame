@@ -22,7 +22,7 @@ const NAMESPACES: ReadonlySet<string> = new Set(Object.keys(en).map(k => k.split
 const SAME_IN_BOTH: readonly { reason: string; keys: readonly string[] }[] = [
 	{ reason: 'the same word in both languages', keys: ['topbar.mode.diorama'] },
 	{ reason: 'only parameters, units and format names', keys: [
-		'topbar.timelapse.seconds', 'topbar.timelapse.rowDesc', 'topbar.timelapse.fps', 'topbar.snapshot.summaryPng', 'topbar.snapshot.summaryJpg',
+		'topbar.timelapse.seconds', 'topbar.timelapse.rowDesc', 'topbar.timelapse.fps', 'topbar.anim.fps', 'topbar.snapshot.summaryPng', 'topbar.snapshot.summaryJpg',
 		'topbar.file.svg', 'topbar.snapshot.output.png',
 		'toast.save.successDesc', 'fx.depth.1bit', 'fx.depth.cga', 'fx.depth.8color',
 		'fx.superRiso.inks.cmyk', 'fx.panel.header', 'fx.superRiso.xerox.lpi', 'fx.superRiso.xerox.angleDeg',
@@ -66,12 +66,15 @@ const SKIPPED_FILES: readonly { path: RegExp; reason: string }[] = [
 const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: string }[] = [
 	{ file: 'design-system/LanguageToggle.tsx', texts: ['English', 'Español'], reason: 'each language is named in itself' },
 	{ file: 'design-system/Wordmark.tsx', texts: ['diorame'], reason: 'brand wordmark' },
-	{ file: 'components/strata/modals/WelcomeAbout.tsx', texts: ['Juniorsoundays', 'freesound_community', 'Photoqueiros'], reason: 'Pixabay user names of the sound credits' },
+	{ file: 'components/strata/newui/home/Foot.tsx', texts: ['English', 'Español', 'EN', 'ES'], reason: 'each language is named in itself' },
+	{ file: 'components/strata/newui/home/Home.tsx', texts: ['@dumaker', 'Ko-fi'], reason: 'proper names' },
+	{ file: 'components/strata/newui/home/More.tsx', texts: ['@dumaker'], reason: 'proper name' },
+	{ file: 'components/AppErrorBoundary.tsx', texts: ["'Parkinsans Variable',"], reason: 'CSS font stack' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/newui/text/TextBar.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ["'Courier Prime', monospace", "'Cinzel', serif", "'Inter', sans-serif", "'Bangers', cursive", "'Inknut Antiqua', serif"], reason: 'CSS font stacks' },
 	{ file: 'components/strata/canvas/diorRender.ts', texts: ['Courier Prime', 'Inknut Antiqua'], reason: 'font family names to load' },
-	{ file: 'design-system/tokens.ts', texts: ["'Manrope', sans-serif", "'Sora', sans-serif"], reason: 'CSS font stacks' },
+	{ file: 'design-system/tokens.ts', texts: ["'Manrope', sans-serif", "'Sora', sans-serif", "'Parkinsans Variable', sans-serif"], reason: 'CSS font stacks' },
 	{ file: 'utils/formatExport.ts', texts: ['Full HD'], reason: 'video format name' },
 	{ file: 'constants/superRiso.ts', texts: ['Taller limpio', 'Fanzine', 'Lo-fi', 'Cuatricromía'], reason: "the Lab's style labels, never rendered: the panel shows t('fx.superRiso.style.<id>')" },
 	{ file: 'components/strata/canvas/superRiso/panel.ts', texts: ['Taller limpio', 'Fanzine', 'Lo-fi', 'Cuatricromía'], reason: 'engine ported from the Lab: labels never rendered' },

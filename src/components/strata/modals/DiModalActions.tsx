@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
+import { T, TYPE, RADIUS, SIZE, dk } from '../../../design-system/tokens';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { useDiModalContext } from './DiModalContext';
 
 const ACTION_BASE: React.CSSProperties = {
@@ -7,7 +8,7 @@ const ACTION_BASE: React.CSSProperties = {
 	alignItems: 'center',
 	justifyContent: 'center',
 	gap: 6,
-	height: 36,
+	height: SIZE.action,
 	paddingLeft: 16,
 	paddingRight: 16,
 	borderRadius: RADIUS.pill,
@@ -26,7 +27,7 @@ const ACTION_BASE: React.CSSProperties = {
 // with non-Lg siblings when mixed in the same row (e.g. WelcomeModal CTAs).
 const ACTION_BASE_LG: React.CSSProperties = {
 	...ACTION_BASE,
-	height: 44,
+	height: SIZE.actionLarge,
 	paddingLeft: 18,
 	paddingRight: 18,
 	borderRadius: RADIUS.pill,
@@ -38,10 +39,15 @@ type ActionProps = {
 	disabled?: boolean;
 };
 
+/** The new interface: one button of ink in a window, the last one, that is the one that keeps the drawing. What throws it away is a line, like the rest. */
+const OF_INK: React.CSSProperties = { background: T.purple, color: T.onPurple, border: 'none', order: 1 };
+const OF_LINE: React.CSSProperties = { background: 'transparent', color: T.dark, border: `1px solid ${T.border}` };
+
 export function PrimaryAction({ children, onClick, disabled }: ActionProps) {
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
+			data-act
 			onClick={onClick}
 			disabled={disabled}
 			onMouseEnter={() => setHovered(true)}
@@ -49,7 +55,7 @@ export function PrimaryAction({ children, onClick, disabled }: ActionProps) {
 			style={{
 				...ACTION_BASE,
 				background: T.purple,
-				color: '#fff',
+				color: T.onPurple,
 				opacity: disabled ? 0.45 : hovered ? 0.87 : 1,
 			}}
 		>
@@ -58,11 +64,13 @@ export function PrimaryAction({ children, onClick, disabled }: ActionProps) {
 	);
 }
 
-export function SecondaryAction({ children, onClick, disabled }: ActionProps) {
+/** `keeps`: it is the one that keeps the drawing, where the other one throws it away. */
+export function SecondaryAction({ children, onClick, disabled, keeps }: ActionProps & { keeps?: boolean }) {
 	const { dark } = useDiModalContext();
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
+			data-act
 			onClick={onClick}
 			disabled={disabled}
 			data-di-cancel="true"
@@ -74,6 +82,7 @@ export function SecondaryAction({ children, onClick, disabled }: ActionProps) {
 				color: dk(dark, T.dark, T.textDark),
 				border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
 				opacity: disabled ? 0.45 : 1,
+				...(NEW_INTERFACE && keeps ? OF_INK : null),
 			}}
 		>
 			{children}
@@ -86,6 +95,7 @@ export function DestructiveAction({ children, onClick, disabled }: ActionProps) 
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
+			data-act
 			onClick={onClick}
 			disabled={disabled}
 			onMouseEnter={() => setHovered(true)}
@@ -95,8 +105,9 @@ export function DestructiveAction({ children, onClick, disabled }: ActionProps) 
 				background: hovered
 					? dk(dark, T.dangerHover, T.dangerHoverDark)
 					: dk(dark, T.danger, T.dangerDark),
-				color: '#fff',
+				color: T.onPurple,
 				opacity: disabled ? 0.45 : 1,
+				...(NEW_INTERFACE ? OF_LINE : null),
 			}}
 		>
 			{children}
@@ -110,6 +121,7 @@ export function TertiaryAction({ children, onClick, disabled, cancel }: ActionPr
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
+			data-act
 			onClick={onClick}
 			disabled={disabled}
 			data-di-cancel={cancel ? 'true' : undefined}
@@ -120,7 +132,8 @@ export function TertiaryAction({ children, onClick, disabled, cancel }: ActionPr
 				background: hovered ? dk(dark, T.light, T.hoverDark) : 'transparent',
 				color: hovered
 					? dk(dark, T.dark, T.textDark)
-					: dk(dark, T.muted, T.textDarkMuted),
+					: NEW_INTERFACE ? T.dark : dk(dark, T.muted, T.textDarkMuted),
+				border: NEW_INTERFACE ? `1px solid ${T.border}` : 'none',
 				opacity: disabled ? 0.45 : 1,
 			}}
 		>
@@ -133,6 +146,7 @@ export function PrimaryActionLg({ children, onClick, disabled }: ActionProps) {
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
+			data-act
 			onClick={onClick}
 			disabled={disabled}
 			onMouseEnter={() => setHovered(true)}
@@ -140,7 +154,7 @@ export function PrimaryActionLg({ children, onClick, disabled }: ActionProps) {
 			style={{
 				...ACTION_BASE_LG,
 				background: T.purple,
-				color: '#fff',
+				color: T.onPurple,
 				opacity: disabled ? 0.45 : hovered ? 0.87 : 1,
 			}}
 		>
@@ -154,6 +168,7 @@ export function SecondaryActionLg({ children, onClick, disabled }: ActionProps) 
 	const [hovered, setHovered] = useState(false);
 	return (
 		<button
+			data-act
 			onClick={onClick}
 			disabled={disabled}
 			onMouseEnter={() => setHovered(true)}

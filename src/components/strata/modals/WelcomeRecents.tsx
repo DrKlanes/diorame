@@ -1,76 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
-import { useStrata } from '../StrataContext';
-import { useSaveLoad } from '../../../hooks/useSaveLoad';
 import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
-import { diorAccept } from '../../../utils/appleTouch';
-import { listRecents, subscribeRecents, renderPendingRecentThumbs, type RecentEntry } from '../../../utils/galleryRecents';
 import { thumbFromBlob, type ThumbResult } from '../../../utils/galleryThumbs';
 import { Ico } from '../../../design-system/Ico';
-import { useGalleryActions } from '../gallery/useGalleryActions';
-import { useRecentPicker } from '../gallery/useRecentPicker';
 import { opensFromFiles } from '../gallery/recentPick';
-import { fromRecent, displayName, relativeDate, type GalleryItem } from '../gallery/galleryItems';
+import { displayName, relativeDate, type GalleryItem } from '../gallery/galleryItems';
+import { useWelcomeRecents } from './useWelcomeRecents';
 
-// «Recientes» row of the welcome: the last WELCOME_RECENTS files, from the same store and the same thumbnail
-// cache as the gallery's Recientes tab. Opening goes through the gallery's own action (useGalleryActions.openItem) and the
-// single loader (useSaveLoad.handleLoadProject): same validation, same «unsaved changes» question, same toasts.
+// «Recientes» row of the welcome. What it shows and does: useWelcomeRecents.ts.
 
-const WELCOME_RECENTS = 6;
-/** Narrowest a card may get: with less room fewer are shown (4, 3…), never shrunk. */
-const MIN_CARD = 110;
 const GAP = 8;
-const NOOP = () => {};
 
 export function WelcomeRecents({ open, dark }: { open: boolean; dark: boolean }) {
 	const { t } = useTranslation();
-	const { state, dispatch } = useStrata();
-	const { handleLoadProject, triggerFileSelect, fileInputRef } = useSaveLoad();
-	const [recents, setRecents] = useState<RecentEntry[]>([]);
-	const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
-	const [fit, setFit] = useState(WELCOME_RECENTS);
+	const { shown, fit, setGridEl, inputs, openItem } = useWelcomeRecents(open, GAP);
 
-	useEffect(() => {
-		if (!gridEl) return;
-		const measure = () => setFit(Math.max(1, Math.min(WELCOME_RECENTS, Math.floor((gridEl.clientWidth + GAP) / (MIN_CARD + GAP)))));
-		measure();
-		if (typeof ResizeObserver === 'undefined') return;
-		const ro = new ResizeObserver(measure);
-		ro.observe(gridEl);
-		return () => ro.disconnect();
-	}, [gridEl]);
-
-	useEffect(() => {
-		if (!open) return;
-		renderPendingRecentThumbs();
-		let live = true;
-		const pull = () => { listRecents().then(r => { if (live) setRecents(r.slice(0, WELCOME_RECENTS)); }); };
-		pull();
-		const off = subscribeRecents(pull);
-		return () => { live = false; off(); };
-	}, [open]);
-
-	// A load that lands closes the welcome (toggled, so the pending autosave is not deleted), as a drop or the gallery do.
-	const welcomeRef = useRef(state.isWelcomeModalOpen);
-	welcomeRef.current = state.isWelcomeModalOpen;
-	const closeWelcome = useCallback(() => { if (welcomeRef.current) dispatch({ type: 'TOGGLE_WELCOME_MODAL' }); }, [dispatch]);
-
-	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null, closeWelcome), [handleLoadProject, closeWelcome]);
-	const pickFile = useCallback(() => triggerFileSelect(NOOP, closeWelcome), [triggerFileSelect, closeWelcome]);
-	const { pickRecent, inputProps } = useRecentPicker({ load, onPicked: NOOP, pickSingle: pickFile });
-	const { openItem } = useGalleryActions({ close: NOOP, load, pickAgain: pickRecent, refreshFolder: NOOP });
-
-	if (recents.length === 0) return null;
+	if (shown.length === 0) return null;
 
 	const muted = dk(dark, T.muted, T.textDarkMuted) as string;
-	const shown = recents.slice(0, fit).map(fromRecent);
 	const filesHint = shown.some(opensFromFiles);
 	return (
 		<div style={{ padding: '14px 24px 18px', borderTop: `1px solid ${dk(dark, T.border, T.borderDark)}` }}>
-			<input ref={fileInputRef} type="file" accept={diorAccept()} style={{ display: 'none' }}
-				onChange={e => { const f = e.target.files?.[0]; if (f) load(f); }} />
-			<input {...inputProps} />
+			<input {...inputs.file} />
+			<input {...inputs.picker} />
 			<div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
 				<span style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
 					<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 700, fontSize: 12, color: dk(dark, T.dark, T.textDark) as string }}>

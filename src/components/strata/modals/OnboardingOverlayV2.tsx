@@ -5,6 +5,7 @@ import { Ico } from '../../../design-system';
 import { DiModalContext } from './DiModalContext';
 import { PrimaryActionLg, SecondaryActionLg } from './DiModalActions';
 import { useTranslation } from '../../../i18n';
+import { useNewInterface } from '../newInterfaceLazy';
 
 interface OnboardingOverlayV2Props {
 	open:          boolean;
@@ -132,6 +133,7 @@ function CardSection({ labelKey, cards, dark, badgeKey, centered }: {
 
 export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: OnboardingOverlayV2Props) {
 	const { t } = useTranslation();
+	const { New, today } = useNewInterface();
 	const [isLoadingExample, setIsLoadingExample] = useState(false);
 
 	const handleLoadExample = async () => {
@@ -145,7 +147,7 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 
 	return (
 		<AnimatePresence>
-			{open && (
+			{open && (New || today) && (
 				<m.div
 					variants={overlayVariants}
 					initial="hidden"
@@ -161,7 +163,8 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 						pointerEvents:  'none',
 					}}
 				>
-					{/* Inner container — pointer-events: auto so CTAs are clickable */}
+					{New ? <New.firstSteps onClose={onClose} onLoadExample={onLoadExample} /> : (
+					/* Inner container — pointer-events: auto so CTAs are clickable */
 					<div style={{
 						maxWidth:      640,
 						width:         '100%',
@@ -223,6 +226,7 @@ export function OnboardingOverlayV2({ open, onClose, onLoadExample, dark }: Onbo
 						</DiModalContext.Provider>
 
 					</div>
+					)}
 				</m.div>
 			)}
 		</AnimatePresence>

@@ -2,19 +2,41 @@
 // tools with their options, instead of today's panels. In a file of its own, downloaded only with the switch on (newInterfaceLazy.tsx).
 import '@fontsource-variable/parkinsans';
 import './newui.css';
+import './boxes.css';
+import './drawn.css';
+import './home/home.css';
+import './export/export.css';
+import './bar/frames.css';
+import './owl.css';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
 import { Axis } from './axis/Axis';
 import { ExportKey } from './bar/ExportKey';
 import { FileBar } from './bar/FileBar';
+import { FramesBar } from './bar/FramesBar';
+import { ModeBar } from './bar/ModeBar';
+import { ShowKey } from './bar/ShowKey';
 import { ViewBar } from './bar/ViewBar';
-import { CinemaInterface } from './cinema/CinemaInterface';
+import { CinemaPieces } from './cinema/CinemaPieces';
+import { TakePill } from './cinema/TakePill';
+import { setDrawnLook } from '../canvas/drawnLook';
 import { ContactHud } from './ContactHud';
+import { DRAWN } from './drawn';
+import { growGrain } from './grain';
+import { TourFrame } from './home/Framed';
+import { FirstSteps } from './home/FirstSteps';
+import { Gallery } from './home/Gallery';
+import { Home } from './home/Home';
+import { TourEnd } from './home/TourEnd';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
+import { MoveKeys } from './MoveKeys';
+import { Owl } from './Owl';
 import { Palette } from './Palette';
+import { hangNotices, NOTICES } from './notices';
+import { hangPictures } from './pictures';
 import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
 import { setTipElement } from './tip';
@@ -24,8 +46,7 @@ import { comeBack, stepAside, watchZones, type Zone } from './zones';
 
 const PERF = new URLSearchParams(window.location.search).get('perf') === '1';
 
-function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
-	const { dark } = useTheme();
+function DrawPieces({ dark }: { dark: boolean }) {
 	const { state } = useStrata();
 	const ink = useInk();
 	const paletteZone = useRef<Zone | null>(null), refreshTools = useRef<() => void>(() => {});
@@ -34,31 +55,49 @@ function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	const drawing = state.isDrawing && !state.textSession.isActive;
 
 	useEffect(() => { if (drawing) stepAside(); else comeBack(); }, [drawing]);
-	useEffect(() => {
-		const off = [watchContacts(), watchZones()];
-		return () => { off.forEach(stop => stop()); comeBack(true); };
-	}, []);
+	useEffect(() => () => comeBack(true), []);
 
 	return (
-		<div className="nu" data-dark={dark || undefined}>
+		<>
 			<InkDefs ink={ink} />
 			<Axis />
 			<ViewBar dark={dark} />
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />
 			<Palette ink={ink} dark={dark} locked={locked} paletteZone={paletteZone} onZone={() => refreshTools.current()} />
-			{!state.isAnimationMode && <Layers dark={dark} />}
-			<FileBar dark={dark} />
-			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			{state.textSession.isActive && <TextBar />}
 			<div ref={setTraceElement} className="nu-trace" aria-hidden="true" />
+		</>
+	);
+}
+
+/** One for both modes: what they share (the file, the export and the layers, with their larger view open or not) stays as it was from one to the other. */
+function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
+	const { dark } = useTheme();
+	const { state } = useStrata();
+	const inCinema = state.mode === 'cinematic';
+	useEffect(() => {
+		const off = [watchContacts(), watchZones()];
+		return () => off.forEach(stop => stop());
+	}, []);
+
+	return (
+		<div className="nu" data-dark={dark || undefined}>
+			{inCinema ? <CinemaPieces dark={dark} /> : <DrawPieces dark={dark} />}
+			<Layers dark={dark} />
+			<FileBar dark={dark} />
+			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			<div ref={setTipElement} className="nu-tip" aria-hidden="true"><i /><span /><b /></div>
 			{PERF && <ContactHud />}
 		</div>
 	);
 }
 
-/** The interface of each mode, with the drawings of DRAW's already here. */
+/** The interface of both modes, the switch between them and the way back from hiding it all, with the drawings of DRAW's already here. */
 export async function ready() {
 	await loadTools();
-	return { drawing: NewInterface, cinematic: CinemaInterface };
+	hangPictures();
+	hangNotices();
+	growGrain();
+	setDrawnLook(DRAWN);
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, firstSteps: FirstSteps, owl: Owl, take: TakePill };
 }

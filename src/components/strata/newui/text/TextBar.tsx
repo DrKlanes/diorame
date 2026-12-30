@@ -76,13 +76,13 @@ export function TextBar() {
 	return (
 		<>
 			<TextGhost />
-			<div ref={barRef} className="nu-text">
+			<div ref={barRef} className="nu-text" data-box>
 				<div className="nu-row">
 					{FONTS.map(([font, name]) => (
 						<button key={font} type="button" className="nu-key" data-font={font} aria-label={t(name)} aria-pressed={text.font === font}><i /><span style={{ font: `${TEXT_FONTS[font].weight} 15px ${TEXT_FONTS[font].family}` }}>Aa</span></button>
 					))}
 					<u />
-					{SIDES.map(side => <button key={side} type="button" className="nu-key" data-side={side} aria-label={t(`text.align.${side}`)} aria-pressed={text.align === side}><i /><Icon name={side} size={20} /></button>)}
+					{SIDES.map(side => <button key={side} type="button" className="nu-key" data-side={side} aria-label={t(`text.align.${side}`)} aria-pressed={text.align === side}><i /><Icon name={side} /></button>)}
 				</div>
 				<textarea ref={fieldRef} rows={2} value={text.content} placeholder={t('text.placeholder')} style={{ fontFamily: TEXT_FONTS[text.font].family }}
 					onChange={e => { if (e.target.value.length <= MOST) update({ content: e.target.value }); }}

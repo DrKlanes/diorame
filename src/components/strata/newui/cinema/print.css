@@ -1,0 +1,74 @@
+/* The settings of Super Riso (PrintSettings.tsx): the controls of today's panel (fx/SuperRisoBlock.tsx) with the look of the column. Each
+   choice is its name with a dot, large when it is the one; each amount, a row: its name, a ruler of dots and its value.
+   `!important`: their styles are inline. */
+.nu-print { position: fixed; left: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 338px); z-index: 51; width: 290px; pointer-events: none; }
+/* There the view column is higher (cinema.css). */
+@media (max-width: 900px) { .nu-print { bottom: calc(env(safe-area-inset-bottom, 0px) + 478px); } }
+.nu-print > section { display: flex; flex-direction: column; box-sizing: border-box; max-height: 100%; border-radius: 16px; background-color: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); pointer-events: auto; animation: nu-born .2s var(--nu-quick); }
+.nu-print header { flex: none; display: flex; align-items: center; justify-content: space-between; }
+.nu-print header > b { font-size: 15px; }
+.nu-print-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 4px 16px 24px; -webkit-mask: linear-gradient(#000 calc(100% - 24px), transparent); mask: linear-gradient(#000 calc(100% - 24px), transparent); }
+/* All of it turned off at once: it waits (EffectRow.tsx). */
+.nu-print [data-waiting] > .nu-print-body { opacity: .34; }
+.nu-print [data-waiting] > .nu-print-body > * { pointer-events: none; }
+
+.nu-print-techniques { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
+.nu-print-techniques > button { display: grid; justify-items: center; gap: 6px; height: 66px; color: var(--nu-grey); font-size: 12px; }
+.nu-print-techniques > button > i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--nu-ink); }
+.nu-print-techniques > [aria-checked=true] { color: var(--nu-ink); }
+.nu-print-techniques > [aria-checked=true] > i { background: var(--nu-ink); color: var(--nu-body); }
+
+.nu-print [data-title] { display: flex; align-items: center; height: 38px; font-size: 14px; }
+.nu-print [data-title] > span:first-child { font-size: 14px !important; }
+.nu-print [data-title] > span + span { font-size: 12px !important; font-weight: 500 !important; }
+.nu-print [data-sep] { height: 1px; margin: 10px 0 4px; background: var(--nu-soft) !important; }
+
+/* The name of a control and what it says of itself. */
+.nu-print [data-field] { gap: 0 !important; }
+.nu-print [data-field] > div:first-child { min-height: 30px; align-items: center !important; line-height: 1.15; }
+.nu-print [data-field] > div:first-child > span { letter-spacing: 0 !important; }
+/* An amount. The ruler is what DiMiniSlider draws, in dots: of all there is, and larger up to where it is. */
+.nu-print [data-field]:has(> [data-slider]) { display: grid !important; grid-template-columns: 92px 1fr 44px; align-items: center; min-height: 38px; }
+.nu-print [data-field]:has(> [data-slider]) > div:first-child { display: contents !important; }
+.nu-print [data-field]:has(> [data-slider]) > div:first-child > span { grid-row: 1; }
+.nu-print [data-field]:has(> [data-slider]) > div:first-child > span + span { grid-column: 3; text-align: right; font-weight: 600 !important; font-size: 13px !important; white-space: nowrap; }
+.nu-print [data-slider] { grid-row: 1; grid-column: 2; box-sizing: border-box; padding: 0 8px; }
+.nu-print [data-slider] > div > div { --half: calc(50% / (var(--di-n) - 1)); }
+.nu-print [data-slider] > div > div:nth-child(-n + 2) { top: 0 !important; left: calc(-1 * var(--half)) !important; right: calc(-1 * var(--half)) !important; width: auto !important; height: 14px !important; border-radius: 0 !important; background: radial-gradient(circle, var(--nu-soft) 1.2px, transparent 1.8px) 0 50% / calc(100% / var(--di-n)) 14px !important; }
+.nu-print [data-slider] > div > div:nth-child(2) { background-image: radial-gradient(circle, var(--nu-ink) 1.5px, transparent 2.1px) !important; clip-path: inset(0 calc(100% - ((var(--di-at) * (var(--di-n) - 1) + .5) / var(--di-n) * 100%)) 0 0); }
+.nu-print [data-slider] > div > div:nth-last-child(2) { box-shadow: none !important; transform: scale(.86); }
+.nu-print [data-slider] > div:focus-within:has(:focus-visible) > div:nth-last-child(2) { box-shadow: 0 0 0 2.5px var(--nu-body), 0 0 0 4.5px var(--nu-ink) !important; }
+
+/* One of a few: its name after its dot. */
+.nu-print [data-field] > div:has(> div > [role=radio]) { overflow: visible !important; }
+.nu-print :is([role=radio]:not(button), [data-styles] > button) { position: relative; display: flex !important; flex: none !important; justify-content: flex-start !important; gap: 0 !important; min-width: 0 !important; height: 34px !important; padding: 0 !important; background: none !important; border-radius: 10px !important; }
+.nu-print :is([role=radio]:not(button), [data-styles] > button)::before { content: ''; flex: none; width: 4px; height: 4px; margin: 0 10px 0 4px; border-radius: 50%; background: var(--nu-grey); transition: transform .16s var(--nu-quick); }
+.nu-print :is([role=radio][aria-checked=true], [data-styles] > [aria-pressed=true])::before { background: var(--nu-ink); transform: scale(2.2); }
+.nu-print :is([role=radio]:not(button), [data-styles] > button) > span { padding: 0 !important; overflow: visible !important; font-size: 13px !important; font-weight: 600 !important; color: var(--nu-grey) !important; }
+.nu-print :is([role=radio][aria-checked=true], [data-styles] > [aria-pressed=true]) > span { color: var(--nu-ink) !important; }
+.nu-print div:has(> [role=radio]:not(button)) { flex-wrap: wrap !important; gap: 0 16px !important; padding: 0 !important; }
+.nu-print [data-styles] { display: flex !important; flex-wrap: wrap; gap: 0 12px !important; }
+.nu-print [data-styles] > button { min-width: 104px !important; }
+
+/* A paper, a spray or a pen: its colour. With its name, a row; with neither, something to do. */
+.nu-print [data-chip=swatch] { height: 34px !important; padding: 0 !important; background: none !important; }
+.nu-print [data-chip=swatch] > span { width: 22px !important; height: 22px !important; }
+.nu-print [data-chip=swatch][aria-pressed=true] > span { box-shadow: 0 0 0 2px var(--nu-body), 0 0 0 4px var(--nu-ink) !important; }
+.nu-print [data-chip=both] { justify-content: flex-start !important; height: 34px !important; padding: 0 !important; gap: 8px !important; background: none !important; }
+.nu-print [data-chip=both] > span:first-child { width: 18px !important; height: 18px !important; margin: 0 4px; }
+.nu-print [data-chip=both] > span + span { font-size: 13px !important; font-weight: 600 !important; color: var(--nu-ink) !important; }
+.nu-print [data-chip=both][aria-pressed=true] > span:first-child { box-shadow: 0 0 0 2px var(--nu-body), 0 0 0 4px var(--nu-ink) !important; }
+.nu-print :not([data-styles]) > [data-chip=word] { flex: none !important; height: 34px !important; margin: 2px 0; padding: 0 12px !important; border-radius: 17px !important; background: none !important; box-shadow: inset 0 0 0 1px var(--nu-soft) !important; }
+.nu-print :not([data-styles]) > [data-chip=word] > span { font-size: 12px !important; font-weight: 600 !important; color: var(--nu-ink) !important; }
+.nu-print :is([data-chip], [role=radio], header button):focus-visible { box-shadow: 0 0 0 2px var(--nu-ink) !important; border-radius: 10px !important; outline: none !important; }
+
+/* The take of the Free camera (TakePill.tsx): of ink, over whatever there is. */
+.nu-take { position: fixed; left: 50%; z-index: 60; display: flex; align-items: center; height: 40px; padding: 0 1px 0 12px; border-radius: 20px; background: var(--nu-ink); color: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-body); font-size: 13px; transform: translateX(-50%); white-space: nowrap; }
+.nu-take > svg { animation: nu-take 1.5s ease-in-out infinite; }
+.nu-take > span { min-width: 86px; text-align: center; }
+.nu-take > button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; min-width: 38px; border-radius: 17px; }
+.nu-take > button::before { content: ''; position: absolute; inset: -5px 0; }
+.nu.nu-take > button:nth-of-type(1) { padding: 0 14px 0 10px; margin-left: 4px; background: var(--nu-body); color: var(--nu-ink); }
+.nu-take > button:focus-visible { box-shadow: 0 0 0 2px var(--nu-ink), 0 0 0 4px var(--nu-body); }
+@keyframes nu-take { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .nu-take > svg { animation: none; } }

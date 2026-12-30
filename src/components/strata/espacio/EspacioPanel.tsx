@@ -40,10 +40,9 @@ export function EspacioButton({ dark }: { dark: boolean }) {
 	);
 }
 
-/** `isNew`: with the new interface, in CINEMA it goes beside its view column. */
-export function EspacioPanel({ isNew = false }: { isNew?: boolean }) {
+export function EspacioPanel() {
 	const { state } = useStrata();
 	const open = useEspacioOpen();
 	if (!open || (state.mode === 'drawing' ? state.isAnimationMode : isAnimationFlat(state))) return null;
-	return <EspacioWindow isNew={isNew} />;
+	return <EspacioWindow />;
 }

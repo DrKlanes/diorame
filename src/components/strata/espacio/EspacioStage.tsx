@@ -4,6 +4,7 @@ import { Ico } from '../../../design-system';
 import { T, dk } from '../../../design-system/tokens';
 import { useTranslation } from '../../../i18n';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { DRAG_SLOP } from '../../../constants/renderConstants';
 import { MAX_LAYER_POSITION, layerIndexOf, positionList, positionRange } from '../../../utils/layerDepth';
 import {
@@ -225,7 +226,7 @@ export function EspacioStage({ dark, scale, pictures, held, onHeld, formatPositi
 								backgroundColor: dk(dark, empty ? 'rgba(120,120,120,0.04)' : 'rgba(120,120,120,0.08)', empty ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.07)'),
 								outline: active ? `1.5px solid ${T.purple}` : `1px ${empty ? 'dashed' : 'solid'} ${line}`,
 								outlineOffset: -1,
-								boxShadow: active ? '0 6px 18px rgba(154, 15, 249, 0.30)' : 'none',
+								boxShadow: active ? NEW_INTERFACE ? 'none' : '0 6px 18px rgba(154, 15, 249, 0.30)' : 'none',
 								opacity: (hidden ? 0.4 : 1) * (aside ? 0.22 : 1),
 								transition: dragging === i ? 'opacity 0.15s' : glide,
 								cursor: dragging === i ? 'grabbing' : 'grab',

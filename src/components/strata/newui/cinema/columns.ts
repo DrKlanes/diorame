@@ -3,23 +3,26 @@
 import { DIAL } from '../gesture';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
 import { addZone } from '../zones';
+import { bandBody } from './bandBody';
 
 /** The band, what it leaves at its two ends, and off the bottom edge of the screen, that on an iPad is the system's. */
 export const BAND = 56, OFF_EDGE = 20;
 const PAD = 18, CORNER = 16;
 /** The column: its width, from the bottom of the band to it, how tall it is with nothing (its foot, that carries the icon and the mark), and what the arrows add. */
-const WIDE = 31, UNDER = 12, FOOT = 40, ARROWS = 11;
+const WIDE = 32, UNDER = 12, FOOT = 40, ARROWS = 11;
 /** How much of its height it keeps at rest: the foot does not shrink. */
 const AT_REST = .5;
 /** The body around a column, and how it joins the band. */
 const AROUND = 7, JOIN = 9;
+/** The height from which the grain of its foot starts to be seen, and what it takes to be there whole: the icon, when it is low, is on clean ink. */
+const GRAIN_FROM = 40, GRAIN_IN = 50;
 /** From the top of a column to its mark, and from there to the icon. */
 const MARK = 8, TO_ICON = 14;
 /** The widest an effect gets, and what the row leaves free: on the right, the corner of the cameras, open; on the left, the view column, that
  *  on an upright tablet (`UPRIGHT`, as in newui.css) is over the row and not beside it. */
-const PITCH = 46, LEFT = 62, EDGE = 10, UPRIGHT = 900, RIGHT = 225;
-/** What a column with options carries on top, to open them, and what they leave: under them, and the FX panel, open. */
-const MORE = 14, GAP = 7, PANEL = 268;
+const PITCH = 46, LEFT = 62, EDGE = 10, UPRIGHT = 900, RIGHT = 218;
+/** What a column with options carries on top, to open them, and what they leave under them. */
+const MORE = 14, GAP = 7;
 const NEAR = 8;
 
 /** The row in a window of this width: its left edge and what each effect takes. Always the same place, whatever is on or open. */
@@ -28,23 +31,12 @@ export function rowIn(width: number, n: number): { left: number; pitch: number; 
 	return { left: clamp((width - wide) / 2, from, width - RIGHT - wide), pitch, wide };
 }
 
-/** `middle`: the height of its nothing (0 to 1), when it is not the foot. `more`: it has options. */
-type Look = { arrows: boolean; middle?: number; more?: boolean };
+/** `middle`: the height of its nothing (0 to 1), when it is not the foot. `more`: it has options. `most`: as high as pressing them can
+ *  take it (0 to 1). */
+type Look = { arrows: boolean; middle?: number; more?: boolean; most?: number };
 type Column = Look & { on: Spring; share: Spring };
 
 const heightAt = (c: Column, share: number, open: number) => FOOT + (c.arrows ? ARROWS : 0) + share * DIAL.range.effect * mix(AT_REST, 1, open);
-
-function bodyPath(wide: number, bumps: { x: number; top: number }[]): string {
-	const r = WIDE / 2 + AROUND, n = (v: number) => v.toFixed(2);
-	let d = `M${CORNER} ${-BAND}H${wide - CORNER}A${CORNER} ${CORNER} 0 0 1 ${wide} ${CORNER - BAND}V${-CORNER}A${CORNER} ${CORNER} 0 0 1 ${wide - CORNER} 0H${CORNER}A${CORNER} ${CORNER} 0 0 1 0 ${-CORNER}V${CORNER - BAND}A${CORNER} ${CORNER} 0 0 1 ${CORNER} ${-BAND}Z`;
-	for (const { x, top } of bumps) {
-		const rise = top - BAND;
-		if (rise <= .5) continue;
-		const join = Math.min(JOIN, rise * .3), cap = Math.min(r, rise - join), side = Math.min(join, Math.max(0, Math.min(x, wide - x) - r - 8));
-		d += `M${n(x - r - side)} ${-BAND}A${n(side)} ${n(join)} 0 0 0 ${n(x - r)} ${n(-BAND - join)}V${n(cap - top)}A${r} ${n(cap)} 0 0 1 ${n(x + r)} ${n(cap - top)}V${n(-BAND - join)}A${n(side)} ${n(join)} 0 0 0 ${n(x + r + side)} ${-BAND}V${10 - BAND}H${n(x - r - side)}Z`;
-	}
-	return d;
-}
 
 /** `closed`: nobody is here any more. */
 export function makeRow(root: () => HTMLElement | null, n: number, closed: () => void) {
@@ -56,6 +48,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 			const on = clamp(c.on.x, 0, 1), tall = on * heightAt(c, c.share.x, open.x), cell = cells[i];
 			const [column, mark, icon] = cell.children as unknown as HTMLElement[], up = (y: number) => `translateY(${(-UNDER - y).toFixed(2)}px)`;
 			column.style.height = `${tall.toFixed(2)}px`;
+			(column.firstElementChild as HTMLElement).style.opacity = clamp((tall - (c.arrows ? ARROWS : 0) - GRAIN_FROM) / GRAIN_IN, 0, 1).toFixed(2);
 			mark.style.transform = up(tall - MARK - (c.arrows ? ARROWS / 2 : 0));
 			icon.style.transform = up(mix(BAND / 2 - UNDER, tall - MARK - TO_ICON - (c.arrows ? ARROWS : 0), on));
 			let top = tall;
@@ -68,20 +61,22 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 				const more = cell.nextElementSibling as HTMLElement;
 				more.style.transform = up(tall + 1);
 				more.style.opacity = on.toFixed(2);
+				// On its way up it goes over what has just been pressed: the next press is still for the effect.
+				more.style.pointerEvents = on < .9 ? 'none' : '';
 				top += on * MORE;
 			}
 			top += UNDER + (on ? AROUND : 0);
 			cell.style.height = `${Math.max(BAND, top - (c.more ? on * MORE : 0)).toFixed(2)}px`;
 			return { x: PAD + at.pitch * (i + .5), top };
 		});
-		el.querySelector('.nu-base')!.setAttribute('d', bodyPath(at.wide, bumps));
+		el.querySelector('.nu-base')!.setAttribute('d', bandBody({ wide: at.wide, tall: BAND, corner: CORNER }, bumps, WIDE / 2 + AROUND, JOIN));
 	};
 	const open = spring(0, 260, paint);
 	const columns: Column[] = Array.from({ length: n }, () => ({ on: spring(0, 170, paint), share: spring(0, 400, paint), arrows: false }));
-	let at = rowIn(innerWidth, n), covered: DOMRect | null = null, options: { el: HTMLElement; i: number; wide: number; tall: number } | null = null;
+	let at = rowIn(innerWidth, n), covered: DOMRect | null = null, options: { el: HTMLElement; i: number; wide: number; tall: number; /** The highest they have stood since the last drag. */ stood: number } | null = null;
 	const centreOf = (i: number) => at.left + PAD + at.pitch * (i + .5);
 	/** Where the top of a column is going to be, from the bottom of the band. */
-	const goingTo = (i: number) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, Math.max(c.share.to, c.middle ?? 0), open.to))) : BAND; };
+	const goingTo = (i: number, atLeast = 0) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, Math.max(c.share.to, c.middle ?? 0, atLeast), open.to))) : BAND; };
 	const zone = addZone((x, y, isOpen) => {
 		const bottom = innerHeight - OFF_EDGE, top = isOpen ? Math.max(...columns.map((_, i) => goingTo(i))) : BAND;
 		if (covered && x > covered.left - NEAR && x < covered.right + NEAR && y > covered.top - NEAR && y < bottom) return true;
@@ -96,6 +91,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 		/** `held`: it goes with the hand, and does not follow it. One that comes on rises from nothing to where it is. */
 		set(i: number, isOn: boolean, share: number, held: boolean, look: Look) {
 			const c = Object.assign(columns[i], look);
+			if (held && options) options.stood = 0;
 			if (held || !c.on.to) place(c.share, share); else pull(c.share, share);
 			if (isOn !== !!c.on.to) pull(c.on, isOn ? 1 : 0, held ? 900 : isOn ? 170 : 420);
 		},
@@ -106,15 +102,15 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 			return { left: x, right: x, top, bottom: top };
 		},
 		/** The options that are there, and whose. Measured only now: they go up and down with their column at every step of a drag. */
-		hold(el: HTMLElement | null, i: number) { options = el && { el, i, wide: el.offsetWidth, tall: el.offsetHeight }; covered = null; },
+		hold(el: HTMLElement | null, i: number) { options = el && { el, i, wide: el.offsetWidth, tall: el.offsetHeight, stood: 0 }; covered = null; },
 		/** Once every column has been set: all of them are painted, and the options go over theirs, over the ones beside it that
-		 *  they would cover, and clear of the FX panel. They are part of the zone: going up to them is not leaving it. */
+		 *  they would cover, and clear of the corner of the cameras. What pressing them changes moves the column, and never them. They are part of the zone: going up to them is not leaving it. */
 		settle() {
 			paint();
 			if (!options) return;
 			const { el, i, wide, tall } = options, reach = WIDE / 2 + AROUND;
-			const left = Math.min(centreOf(i) - wide / 2, innerWidth - PANEL - wide);
-			const under = Math.max(...columns.map((_, k) => centreOf(k) > left - reach && centreOf(k) < left + wide + reach ? goingTo(k) : BAND));
+			const left = Math.min(centreOf(i) - wide / 2, innerWidth - RIGHT - wide);
+			const under = options.stood = Math.max(options.stood, ...columns.map((_, k) => centreOf(k) > left - reach && centreOf(k) < left + wide + reach ? goingTo(k, k === i ? columns[k].most : 0) : BAND));
 			el.style.translate = `${left.toFixed(1)}px ${(-under).toFixed(1)}px`;
 			covered = new DOMRect(left, innerHeight - OFF_EDGE - GAP - under - tall, wide, tall);
 		},

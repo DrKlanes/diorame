@@ -75,7 +75,8 @@ export function reorderLayers(state: AppState, action: Extract<Action, { type: '
 		...state,
 		shapes: newShapes,
 		currentLayerIndex: newCurrent,
-		camera: { ...state.camera, z: newCurrent * -BASE_DEPTH_STEP, rotation: 0 },
+		// CINEMA's camera is the preset's: the order of the layers never moves it, as choosing one does not (layerNav.ts).
+		camera: state.mode === 'cinematic' ? state.camera : { ...state.camera, z: newCurrent * -BASE_DEPTH_STEP, rotation: 0 },
 		hiddenLayers: newHidden,
 		locked3DLayers: newLocked,
 		layerRenderModes: newRenderModes,
@@ -158,11 +159,7 @@ export function moveLayerTo(state: AppState, action: Extract<Action, { type: 'MO
 		layerGradParams: newGradParams,
 		layerBrushSettings: newBrushSettings,
 		currentLayerIndex: newCurrent,
-		camera: {
-			...state.camera,
-			z: newCurrent * -BASE_DEPTH_STEP,
-			rotation: 0
-		},
+		camera: state.mode === 'cinematic' ? state.camera : { ...state.camera, z: newCurrent * -BASE_DEPTH_STEP, rotation: 0 },
 		postProcessing: {
 			...state.postProcessing,
 			focusTargetLayer: newFocusTarget

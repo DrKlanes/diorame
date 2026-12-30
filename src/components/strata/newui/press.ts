@@ -70,6 +70,8 @@ const sizeOf = (e: PointerEvent) => Math.max(e.width || 0, e.height || 0);
 const report = (p: Pick<Press, 'size' | 'at' | 'far'>, chosen: boolean) => hearReport?.({ size: p.size, ms: performance.now() - p.at, slip: p.far, chosen });
 
 export const isPressing = () => live !== null;
+/** The press that is being answered is a finger's. */
+export const isFinger = () => fingers.size > 0;
 
 function drop() {
 	if (!live) return;

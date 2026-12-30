@@ -9,7 +9,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Interfaz nueva, a prueba (v3.56.0 a v3.66.0, 29 dic 2026): lo que queda
+## Interfaz nueva, a prueba (v3.56.0 a v3.67.0, 29 dic 2026): lo que queda
 
 - **Visto en el iPad (v3.56.0):** la palma no interfiere y las esquinas van bien.
 - **Resuelto en el iPad con la v3.56.1:** el primer trazo después de un botón y los rastros del disco.
@@ -23,10 +23,20 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **De la v3.63.0, sin ver en el iPad** [POR CONFIRMAR]: el teclado de pantalla al escribir el nombre, guardar desde el botón nuevo en Safari, si la columna de abajo queda a mano y si algo choca con la barra de estado en la app instalada.
 - **De la v3.64.0, sin ver en el iPad** [POR CONFIRMAR]: si tocar y arrastrar el visor se distinguen con el dedo y con el Pencil, si la pausa se ve clara, si las cámaras se aciertan con la esquina plegada, y el panel de efectos en horizontal.
 - **De la v3.65.0, sin ver en el iPad** [POR CONFIRMAR]: si tocar y arrastrar un efecto se distinguen con el dedo y con el Pencil, si la columna sigue bien a la mano, y si encendido a cero se distingue de apagado. Las distancias y los tiempos se ajustan en `newui/gesture.ts`.
-- **De la v3.66.0, sin ver en el iPad** [POR CONFIRMAR]: si los tres puntos de una columna se aciertan con el dedo sin apagar el efecto, si las opciones se entienden solo con su icono, y si estorban sobre el dibujo mientras se ajusta. Super Riso sigue en su panel.
-- **Con una hoja abierta, el nombre de su botón sigue saliendo** con el ratón o con el lápiz encima, y en Formato tapa la primera opción. Desde la v3.63.0, en Dibujar y en Cine (`newui/bar/usePiece.ts`).
+- **De la v3.74.0, sin ver en el iPad** [POR CONFIRMAR]: si la lechucita flota sin tirones mientras se crea un vídeo, y si éste tarda lo mismo; los primeros pasos en vertical.
+- **El cartel y el vídeo del tour** llevan aún el logo de colores, también con la interfaz nueva: hay que volver a grabarlos.
+- **De la v3.73.0, sin ver en el iPad** [POR CONFIRMAR]: si los destinos de «Llevar a…» se aciertan con el dedo, si la cinta de la animación estorba al dibujar en vertical, ordenar fotogramas arrastrando con el Pencil, y compartir o guardar cada archivo en Safari.
+- **Las capas se ordenan igual en animación, pero en Cine no:** allí arrastrar cambia el fondo, como siempre.
+- **De la v3.72.0, sin ver en el iPad** [POR CONFIRMAR]: si la lechuza flota fluida con el vídeo de al lado en marcha, y si el paso de la quieta a la que flota se nota.
+- **De la v3.71.0, sin ver en el iPad** [POR CONFIRMAR]: si la columna de Super Riso responde con un dibujo pesado mientras imprime, si Ajustes tapa demasiado en vertical. Los tres botones se quedan a la altura del estilo más alto, también con la fuerza baja: si siguieran a la columna se moverían al ajustarla (decidido, `docs/teclas-fijas.md`).
+- **De la v3.66.0, sin ver en el iPad** [POR CONFIRMAR]: si los tres puntos de una columna se aciertan con el dedo sin apagar el efecto, si las opciones se entienden solo con su icono, y si estorban sobre el dibujo mientras se ajusta.
+- **De la v3.67.0, sin ver en el iPad** [POR CONFIRMAR]: si el grano de las cajas se nota lo justo en pantalla retina, si las palabras de arriba se aciertan con el dedo, y si el ojo que devuelve la interfaz queda a mano.
+- **De la v3.68.0, sin ver en el iPad** [POR CONFIRMAR]: la caja de Mover y los tiradores del formato con el dedo y con el Pencil, si el botón «En todas las capas» queda libre de la mano al soltar un color, si sus cinco segundos bastan, y el grano en diagonal en pantalla retina.
+- **De la v3.69.0, sin ver en el iPad** [POR CONFIRMAR]: el inicio en vertical, si los enlaces y los puntos de cada dibujo se aciertan con el dedo, y si el vídeo enmarcado va fluido al arrancar.
+- **«En todas las capas» no sale en animación:** cada capa es un fotograma, y solo se ve uno.
+- **El aviso de descubrir las capas** (`layers/LayersDiscoveryTooltip.tsx`), solo en la interfaz de siempre desde la v3.74.1. Su código y sus textos se van con ella; antes hay que sacar de `constants/layersDiscoveryTooltip.ts` la marca de visita, que usa el tour (`useVisitMark.ts`).
+- **Iconos sin pictograma en la familia:** los de «Repartir» y mover, en Espacio, y los de ajustar imagen. Conservan el suyo (`newui/pictures.tsx`).
 - **La pausa de Cine es de la cámara:** grano, tinta viva y partículas siguen. Al parar, Adelante, Espiral, Pulso y Giro se corren entre 2 y 6 unidades de fondo, y la cámara en mano vuelve a su sitio.
-- **Las ventanas que abre la barra nueva** (galería, exportar, guardar, acerca de) y la de los tiradores del formato conservan el aspecto de siempre. Van en otra fase.
 - **Toda la capa mide lo dibujado, no lo que se ve:** una pieza borrada con el borrador sigue contando para los extremos, porque sigue en el dibujo.
 - **Al encender «Aplicar a todas»** se copia el acabado de la capa a las demás sin un paso propio de deshacer. Deshacer el primer cambio de después se lleva las dos cosas. Ya pasaba con el ángulo y la intensidad.
 - **SVG sin degradado:** exportar o copiar a SVG saca color plano, como siempre, también con luz radial o de toda la capa.
@@ -162,6 +172,8 @@ Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md �
 - **En «Plana» las posiciones no mueven el dibujo, pero sí su niebla y su DoF por capa** (leen la profundidad de Cine). Coherente con el contrato; a mirar si confunde.
 - **La ventana tapa parte del lienzo mientras está abierta** (298 px de ancho; a 820 × 1180, más de un tercio): en Dibujar junto a la píldora de capas, en Cine encima de la píldora de vista (decisión final de Moisés, 23 dic 2026). Se cierra con la flecha, con su botón o con la ×. No se puede mover ni encoger.
 - **Sin la lista desplegada fuera del modo animación se pierde:** reordenar arrastrando a cualquier puesto de un gesto (quedan las flechas, de uno en uno), la chincheta de una capa sin elegirla y el paso de capa en capa con las flechas del teclado. Lista completa: `docs/espacio.md`, «Qué ofrecía la lista desplegada». A decidir por Moisés si algo vuelve. (El ojo por capa y la marca de Degradado y Fade ya volvieron, 23 dic 2026.)
+- **Con la interfaz nueva (v3.70.0), «Espacio» es la vista ampliada de las capas.** Sin ver en iPad: acertar con el dedo en una marca, y si la tira apretada (muchas capas a poca altura) se entiende: ahí un toque abre la vista ampliada.
+- **Sin punto de interés, llevar muy al frente la capa más cercana acerca la cámara de Cine:** el motor mira a la mitad de la profundidad ocupada, como siempre. Elegir una capa no mueve nada.
 - **Los fotogramas de una animación no se cruzan en «Espacio» (v3.35.0):** el orden de las capas es a la vez el orden en el tiempo y en profundidad, así que en una vuelta el dibujo solo puede acercarse (el primer fotograma es siempre el más lejano). Con «ida y vuelta», se acerca y se aleja. Permitirlo es cambiar la regla 3 del contrato y el orden de pintado: decisión de Moisés.
 - **El ojo de cada capa en la ventana tiene una zona de toque de 28 × 20 px**, por debajo de los 30 px del resto de botones: el alto lo limita el paso del carril. [POR CONFIRMAR en iPad que se acierta con el dedo.]
 - **El panel de capas ya no recuerda si estaba desplegado** entre visitas: arranca plegado, como la ventana.

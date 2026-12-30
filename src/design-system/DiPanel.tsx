@@ -1,5 +1,5 @@
 import React from 'react';
-import { T, RADIUS, SHADOW, BLUR, dk } from './tokens';
+import { T, RADIUS, SHADOW, BLUR, boxLine, dk } from './tokens';
 
 interface DiPanelProps {
 	dark: boolean;
@@ -22,12 +22,13 @@ export function DiPanel({
 }: DiPanelProps) {
 	return (
 		<div
+			data-box
 			className={className}
 			style={{
 				width: width ?? 'auto',
 				padding,
 				backgroundColor: dk(dark, T.white, T.panelDark),
-				border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
+				border: boxLine(dark),
 				borderRadius: radius,
 				boxShadow: SHADOW.surface,
 				backdropFilter: BLUR.default,

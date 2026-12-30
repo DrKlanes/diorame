@@ -1,5 +1,5 @@
 import React from 'react';
-import { T, RADIUS, SHADOW, BLUR, dk } from './tokens';
+import { T, RADIUS, SHADOW, BLUR, boxLine, dk } from './tokens';
 
 interface DiPillProps {
 	dark: boolean;
@@ -19,15 +19,15 @@ export function DiPill({
 	children,
 }: DiPillProps) {
 	return (
-		<div style={{
+		<div data-bar style={{
 			height,
 			padding,
 			gap,
 			display: 'flex',
 			alignItems: 'center',
 			backgroundColor: dk(dark, T.white, T.panelDark),
-			border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
-			borderRadius: RADIUS.pill,
+			border: boxLine(dark),
+			borderRadius: RADIUS.bar,
 			boxShadow: SHADOW.surface,
 			backdropFilter: BLUR.default,
 			WebkitBackdropFilter: BLUR.default,

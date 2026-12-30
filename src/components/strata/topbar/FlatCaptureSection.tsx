@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { setNextPNGQuality, type CaptureQuality, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import { framePresets, presetFits, viewSnapshotSize } from '../../../utils/formatExport';
@@ -9,8 +8,7 @@ import { flatViewCamera } from '../../../utils/flatView';
 import { fitsInstagram, socialImage } from '../../../utils/socialExport';
 import { pixelGridOf } from '../../../utils/pixelGrid';
 import { useTranslation } from '../../../i18n';
-import { ExportGroupHeader } from './exportMenuParts';
-import { ExportHelper, ExportPrimary, ExportSizeList, type SizeItem } from './exportConfigParts';
+import { ExportHelper, ExportPrimary, ExportSetting, ExportSizes, type SizeItem } from './exportConfigParts';
 
 type FlatFraming = 'format' | 'view';
 
@@ -96,33 +94,17 @@ export function FlatCaptureSection({ dark, onViewCapture, close }: FlatCaptureSe
 	return (
 		<>
 			<ExportHelper dark={dark}>{t('topbar.snapshot.flatPaperHint')}</ExportHelper>
-			{format && <>
-				<ExportGroupHeader label={t('topbar.snapshot.framing')} dark={dark} />
-				<div style={{ padding: '2px 10px 6px' }}>
-					<DiSegmentControl<FlatFraming>
-						options={[
-							{ value: 'format', label: t('topbar.snapshot.framing.format') },
-							{ value: 'view', label: t('topbar.snapshot.framing.view') },
-						]}
-						value={mode}
-						onChange={setFraming}
-						dark={dark}
-						small
-					/>
-				</div>
-			</>}
-			<ExportGroupHeader label={t('topbar.snapshot.size')} dark={dark} />
-			{options.length > 3
-				? <ExportSizeList items={options} value={chosen?.id ?? null} onChange={chooseSize} dark={dark} />
-				: <div style={{ padding: '2px 10px 6px' }}>
-					<DiSegmentControl<string>
-						options={options.map(o => ({ value: o.id, label: o.label, disabled: o.disabled }))}
-						value={chosen?.id ?? ''}
-						onChange={chooseSize}
-						dark={dark}
-						small
-					/>
-				</div>}
+			{format && <ExportSetting<FlatFraming>
+				label={t('topbar.snapshot.framing')}
+				options={[
+					{ value: 'format', label: t('topbar.snapshot.framing.format') },
+					{ value: 'view', label: t('topbar.snapshot.framing.view') },
+				]}
+				value={mode}
+				onChange={setFraming}
+				dark={dark}
+			/>}
+			<ExportSizes label={t('topbar.snapshot.size')} items={options} value={chosen?.id ?? null} onChange={chooseSize} dark={dark} />
 			{isSocial && !fitsInstagram(seenBox.w, seenBox.h, 'image') && <ExportHelper dark={dark}>{t('topbar.snapshot.socialAspect')}</ExportHelper>}
 			{tooBigNotes.map(n => <ExportHelper key={n} dark={dark}>{n}</ExportHelper>)}
 			<ExportPrimary

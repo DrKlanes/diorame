@@ -93,7 +93,7 @@ export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: 
 		<DiModal open onClose={busy ? () => {} : onClose} size="sm" dark={dark}>
 			<DiModal.Header title={t('image.adjust.title')} />
 			<DiModal.Body>
-				<div style={{ height: PREVIEW_H, borderRadius: 10, background: CHECKER, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 14 }}>
+				<div style={{ height: PREVIEW_H, borderRadius: 10, background: CHECKER, isolation: 'isolate', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 14 }}>
 					{src
 						? <canvas ref={canvasRef} />
 						: <span style={{ fontSize: 12, color: muted }}>{t('image.adjust.loading')}</span>}

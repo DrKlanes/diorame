@@ -1,3 +1,5 @@
+import { drawnLook } from './drawnLook';
+
 /**
  * Draws the framing point (POI) as a small target on the canvas, fading out a few
  * seconds after it is set.
@@ -80,6 +82,13 @@ export const drawPoiMarker = (
 	path.moveTo(screenX - t0, screenY); path.lineTo(screenX - t1, screenY);
 	path.moveTo(screenX, screenY + t0); path.lineTo(screenX, screenY + t1);
 	path.moveTo(screenX, screenY - t0); path.lineTo(screenX, screenY - t1);
+
+	const look = drawnLook();
+	if (look) {
+		look.mark(ctx, path, screenX, screenY);
+		ctx.restore();
+		return true;
+	}
 
 	ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
 	ctx.lineWidth = 3.5;
