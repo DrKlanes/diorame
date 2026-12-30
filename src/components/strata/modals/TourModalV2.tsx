@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { DiModal } from './DiModal';
 import { T, TYPE, RADIUS, dk } from '../../../design-system/tokens';
+import { Ico } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { INTERFACE_TOUR_SRC, INTERFACE_TOUR_CAPTIONS, INTERFACE_TOUR_COVER } from '../../../constants/videos';
 import { analytics } from '../../../analytics/analytics';
@@ -14,13 +15,14 @@ interface TourModalV2Props {
 
 export function TourModalV2({ open, onClose, dark }: TourModalV2Props) {
 	const { t, language } = useTranslation();
-	const Frame = useNewInterface().New?.tourFrame;
+	const { New } = useNewInterface(), Frame = New?.tourFrame;
 	const [playing, setPlaying] = useState(false);
 	const [failed, setFailed] = useState(false);
+	const [ended, setEnded] = useState(false);
 
 	useEffect(() => {
 		if (open) { analytics.tourVideo('shown'); return; }
-		setPlaying(false); setFailed(false);
+		setPlaying(false); setFailed(false); setEnded(false);
 	}, [open]);
 
 	const handlePlay = () => {
@@ -45,7 +47,7 @@ export function TourModalV2({ open, onClose, dark }: TourModalV2Props) {
 			}}>
 				<span>{t('modal.tour.fallback')}</span>
 			</div>
-		) : playing ? (
+		) : New && ended ? <New.tourEnd onAgain={() => setEnded(false)} /> : playing ? (
 			<video
 				src={INTERFACE_TOUR_SRC[language]}
 				poster={INTERFACE_TOUR_COVER[language]}
@@ -55,6 +57,7 @@ export function TourModalV2({ open, onClose, dark }: TourModalV2Props) {
 				playsInline
 				preload="auto"
 				onError={() => setFailed(true)}
+				onEnded={() => setEnded(true)}
 				style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
 			>
 				<track kind="captions" src={INTERFACE_TOUR_CAPTIONS[language]} srcLang={language} label={t('modal.tour.captions')} />
@@ -74,11 +77,13 @@ export function TourModalV2({ open, onClose, dark }: TourModalV2Props) {
 					position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
 					width: 64, height: 64, borderRadius: '50%', background: T.purple,
 					display: 'flex', alignItems: 'center', justifyContent: 'center',
-					boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
+					boxShadow: New ? 'none' : '0 4px 16px rgba(0,0,0,0.25)',
 				}}>
-					<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-						<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill={T.onPurple} />
-					</svg>
+					{New ? <Ico name="play" size={24} color="var(--nu-body)" /> : (
+						<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" fill={T.onPurple} />
+						</svg>
+					)}
 				</span>
 			</button>
 		);

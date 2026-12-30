@@ -8,6 +8,7 @@ import { OUT, cocer } from '../tools/pictogramas/cocer.mjs';
 const NEWUI = 'src/components/strata/newui';
 /** What is drawn in a component and is not a pictogram: marks, levels and shapes that change with a value. */
 const NOT_PICTOGRAMS: Record<string, number> = {
+	'Owl.tsx': 3,                 // the little owl, a closed drawing
 	'Tools.tsx': 2,               // the illustrated tools
 	'cinema/EffectRow.tsx': 2,    // the mark on top of a column
 	'cinema/Level.tsx': 1,        // the arrows of what is dragged

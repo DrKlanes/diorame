@@ -68,6 +68,8 @@ const EXCEPTIONS: readonly { file: string; texts: readonly string[]; reason: str
 	{ file: 'design-system/Wordmark.tsx', texts: ['diorame'], reason: 'brand wordmark' },
 	{ file: 'components/strata/newui/home/Foot.tsx', texts: ['English', 'Español', 'EN', 'ES'], reason: 'each language is named in itself' },
 	{ file: 'components/strata/newui/home/Home.tsx', texts: ['@dumaker', 'Ko-fi'], reason: 'proper names' },
+	{ file: 'components/strata/newui/home/More.tsx', texts: ['@dumaker'], reason: 'proper name' },
+	{ file: 'components/AppErrorBoundary.tsx', texts: ["'Parkinsans Variable',"], reason: 'CSS font stack' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/newui/text/TextBar.tsx', texts: ['Aa'], reason: 'type specimen of each font' },
 	{ file: 'components/strata/text/TextSessionPanel.tsx', texts: ["'Courier Prime', monospace", "'Cinzel', serif", "'Inter', sans-serif", "'Bangers', cursive", "'Inknut Antiqua', serif"], reason: 'CSS font stacks' },

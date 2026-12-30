@@ -2,8 +2,9 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from '../../../../i18n';
 import { formatShortcut, hasFinePointer, localizeShortcut, SHORTCUTS_GROUPS } from '../../../../utils/keyboardShortcuts';
-import { GRAINTOUCH_URL, SOUND_CREDITS, writeAboutBug } from '../../modals/welcomeLinks';
+import { DUMAKER_URL, GRAINTOUCH_URL, SOUND_CREDITS, writeAboutBug } from '../../modals/welcomeLinks';
 import { Icon } from '../glyphs';
+import { Owl } from '../Owl';
 
 /** What opens is read without having to look for it. */
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
@@ -26,6 +27,7 @@ export function More({ privacyOpen, onBack }: { privacyOpen: boolean; onBack: ()
 				<b>{t('modal.welcome.about.link')}</b>
 			</div>
 			<div className="nu-more">
+				<div className="nu-by"><Owl size={48} /><a className="nu-link" href={DUMAKER_URL} target="_blank" rel="noopener noreferrer">@dumaker</a></div>
 				<p>{t('modal.welcome.noAi')}</p>
 				<a className="nu-tell" href={GRAINTOUCH_URL} target="_blank" rel="noopener noreferrer">{t('modal.welcome.graintouch')}</a>
 				<button type="button" className="nu-tell" onClick={() => writeAboutBug(t)}>{t('modal.welcome.bugReport.link')}</button>

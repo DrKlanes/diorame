@@ -55,11 +55,12 @@
 .nu-lang[aria-pressed=true] { background: var(--nu-ink); color: var(--nu-body); }
 
 /* «Más» */
+.nu-by { display: flex; align-items: center; gap: 9px; margin: 0 0 9px -4px; }
 .nu-more-head { flex: none; display: flex; align-items: center; height: 38px; margin: -10px 0 0 -12px; font-size: 15px; }
 .nu-back-key { width: 38px; height: 38px; display: grid; place-items: center; }
 .nu-more { flex: 1; min-height: 0; margin: 7px -6px 0 0; padding-right: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .nu-more > p { margin-bottom: 7px; }
-.nu-more a:not(.nu-tell) { text-decoration: underline; }
+.nu-more a:not(.nu-tell, .nu-link) { text-decoration: underline; }
 .nu-tell { display: flex !important; align-items: center; width: 100%; min-height: 38px; font-weight: 600 !important; text-align: left; }
 .nu-more div > p { padding-bottom: 8px; }
 .nu-shortcuts dl { margin: 0 0 10px; }
@@ -127,3 +128,27 @@
 .nu-tick[data-shown], .nu-tick:focus-visible { opacity: 1; }
 .nu-tick:not([data-shown]) { pointer-events: none; }
 @media (hover: hover) { .nu-sheet-key:hover .nu-tick { opacity: 1; pointer-events: auto; } }
+
+/* The end of the tour, in the place of its video */
+.nu-tour-end { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; height: 100%; background: var(--nu-body); }
+.nu-tour-end button { position: relative; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--nu-ink); box-shadow: inset 0 0 0 1px var(--nu-soft); cursor: pointer; outline: none; }
+.nu-tour-end button::before { content: ''; position: absolute; inset: -4px; }
+.nu-tour-end button:focus-visible { box-shadow: inset 0 0 0 2px var(--nu-ink); }
+
+/* The first steps, over the empty sheet: around their box, the sheet can be drawn on */
+.nu-steps { box-sizing: border-box; width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 22px 24px 20px; overflow-y: auto; scrollbar-width: none; border-radius: 16px; background-color: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); color: var(--nu-ink); font: 500 13px/18px 'Parkinsans Variable', sans-serif; pointer-events: auto; }
+.nu-steps :is(h2, h3, p, ul) { margin: 0; padding: 0; list-style: none; }
+.nu-steps h2 { font-size: 20px; font-weight: 600; line-height: 26px; }
+.nu-steps > p { margin-top: 2px; color: var(--nu-grey); }
+.nu-steps section { margin-top: 20px; }
+.nu-steps h3 { margin-bottom: 9px; font-size: 12px; font-weight: 500; color: var(--nu-grey); }
+.nu-steps ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.nu-steps li { display: grid; grid-template-columns: 22px 1fr; gap: 1px 10px; align-items: center; }
+.nu-steps li:only-child { grid-column: 1 / -1; }
+.nu-steps li b { font-weight: 600; }
+.nu-steps li small { margin-left: 8px; color: var(--nu-grey); font-size: 12px; font-weight: 500; }
+.nu-steps li span { grid-column: 2; color: var(--nu-grey); font-size: 12px; line-height: 16px; text-wrap: pretty; }
+.nu-steps > div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.nu-steps .nu-act { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; outline: none; }
+.nu-steps .nu-act.nu-first { background: var(--nu-ink); color: var(--nu-body); }
+.nu-steps .nu-act:focus-visible { outline: 2px solid var(--nu-ink); outline-offset: 2px; }

@@ -1380,6 +1380,7 @@ export const en: Dictionary = {
 	'gallery.opened.pick': 'Choose several .dior',
 	'gallery.recent.filesHint': 'On iPad they open from Files',
 	'gallery.card.openFromFiles': 'Open “{name}” from Files',
+	'gallery.nobody': 'Nobody here. And I\'d know.',
 	'gallery.recent.emptyTitle': 'You have not opened or saved any drawing yet',
 	'gallery.recent.emptyHint': 'The ones you open or save will show up here.',
 	'gallery.noMatch': 'Nothing matches “{q}”',

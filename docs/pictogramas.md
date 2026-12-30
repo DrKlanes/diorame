@@ -64,3 +64,9 @@ Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles
 - **Tiradores:** puntos de tinta con 2,2 de papel alrededor. Esquinas 5,5; giro 5; lados 3,5; hasta el giro, dos puntitos de 1,1.
 - **Formato:** los mismos tiradores y la misma línea; fuera del marco, velo del color del papel. Centro: un punto con cuatro alrededor.
 - **Simetría y guía:** la misma línea; el centro, un punto.
+
+## La lechucita
+
+Un dibujo cerrado (`newui/Owl.tsx`), no un pictograma: no pasa por el generador ni se usa por debajo de 32 px. En tinta, y en papel con el tema oscuro. Solo donde no hay nada que decidir ni que perder: la galería vacía (72), «Más» (48), el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
+
+Al flotar recorre 3 px en 6 s, a saltos de medio píxel: una animación continua haría esperar al render.

@@ -8,6 +8,7 @@ import { opensFromFiles } from '../../gallery/recentPick';
 import { useGallery, type GalleryState } from '../../gallery/useGallery';
 import { DiModal } from '../../modals/DiModal';
 import { Icon } from '../glyphs';
+import { Owl } from '../Owl';
 import { Sheet } from './Sheet';
 import { useAside } from './useAside';
 
@@ -80,11 +81,11 @@ function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
 	const sheets = g.items.length && !g.shown.length ? <Empty title={t('gallery.noMatch', { q: g.query.trim() })} /> : <Sheets g={g} />;
 	if (g.tab === 'recent') {
 		if (!g.recents) return null;
-		if (!g.recents.length) return <Empty title={t('gallery.recent.emptyTitle')} hint={t('gallery.recent.emptyHint')} />;
+		if (!g.recents.length) return <Empty owl title={t('gallery.nobody')} />;
 		return <>{g.items.some(opensFromFiles) && <p className="nu-gallery-note">{t('gallery.recent.filesHint')}</p>}{sheets}</>;
 	}
 	if (g.tab === 'opened') {
-		if (!g.items.length) return <Empty title={t('gallery.opened.emptyTitle')} hint={t('gallery.opened.emptyHint')} act={{ name: t('gallery.opened.pick'), go: g.pickOpened }} />;
+		if (!g.items.length) return <Empty owl title={t('gallery.nobody')} act={{ name: t('gallery.opened.pick'), go: g.pickOpened }} />;
 		return <><p className="nu-gallery-note"><button type="button" className="nu-link" onClick={g.pickOpened}>{t('gallery.opened.pick')}</button></p>{sheets}</>;
 	}
 	if (folder.status === 'idle') return <Empty title={t('gallery.folder.emptyTitle')} hint={t('gallery.folder.emptyHint')} act={{ name: t('gallery.folder.choose'), go: g.choose }} />;
@@ -105,9 +106,11 @@ function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
 
 type Way = { name: string; go: () => void };
 
-function Empty({ title, hint, act, other }: { title: string; hint?: string; act?: Way; other?: Way }): ReactNode {
+/** The owl, only where the gallery itself is empty: not with a search that finds nothing, nor where the browser asks for a folder. */
+function Empty({ owl, title, hint, act, other }: { owl?: boolean; title: string; hint?: string; act?: Way; other?: Way }): ReactNode {
 	return (
 		<div className="nu-empty">
+			{owl && <Owl size={72} />}
 			<b>{title}</b>
 			{hint && <p>{hint}</p>}
 			{act && <div><button type="button" className="nu-act nu-first" onClick={act.go}>{act.name}</button>{other && <button type="button" className="nu-act" onClick={other.go}>{other.name}</button>}</div>}
