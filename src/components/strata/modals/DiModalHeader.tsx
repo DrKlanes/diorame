@@ -1,4 +1,5 @@
 import { T, TYPE, dk } from '../../../design-system/tokens';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { useDiModalContext } from './DiModalContext';
 import { DiModalCloseButton } from './DiModalCloseButton';
 
@@ -20,7 +21,7 @@ export function DiModalHeader({ title, showClose = true }: DiModalHeaderProps) {
 		}}>
 			<span style={{
 				fontFamily: TYPE.panelHeader.family,
-				fontWeight: 700,
+				fontWeight: NEW_INTERFACE ? 600 : 700,
 				fontSize: isBanner ? 11 : 15,
 				letterSpacing: isBanner ? '0.07em' : '0',
 				textTransform: isBanner ? 'uppercase' : 'none',

@@ -294,7 +294,7 @@ const box: Demo = {
 			<>
 				<g transform={`translate(${X} ${Y}) rotate(${turn})`}><g transform={`scale(${(flip * big).toFixed(3)} ${big.toFixed(3)})`}><Figure x={0} y={0} k={.6} palette={palette} /></g><Hold w={w} h={h} o={1} /></g>
 				<Slab x={85} y={103} w={106} h={38} />
-				{(['flipH', 'flipV', 'op_free'] as const).map((name, i) => <Orb key={name} name={name} at={keys[i]} on={i ? 0 : during(t, 4.1, 4.35)} k={.86} />)}
+				{(['flipH', 'flipV', 'toCentre'] as const).map((name, i) => <Orb key={name} name={name} at={keys[i]} on={i ? 0 : during(t, 4.1, 4.35)} k={.86} />)}
 				<Wave at={keys[0]} t={t} from={4.2} />
 				<Hand at={t < .9 ? along(t, [[0, 178, 14], [.6, ...top]]) : t < 1.8 ? top : t < 2.4 ? along(t, [[1.8, ...top], [2.3, ...corner]]) : t < 3.3 ? corner : along(t, [[3.3, ...corner], [4, ...keys[0]], [4.5, ...keys[0]], [5, 70, 96]])}
 					down={during(t, .7, 1.75) + during(t, 2.35, 3.25) + during(t, 4.05, 4.2)} o={seg(t, 0, .2) - seg(t, 4.8, 5.1)} />

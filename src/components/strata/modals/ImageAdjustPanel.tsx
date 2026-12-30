@@ -7,6 +7,7 @@ import { useStrata } from '../StrataContext';
 import { useTranslation } from '../../../i18n/useTranslation';
 import { cutSourceOf, finishCut, previewCut, previewCutFull, type CutSettings, type CutSource } from '../../../utils/imageImport';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../../../utils/imagePixels';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 
 const PREVIEW_W = 300, PREVIEW_H = 220;
 const SETTLE_MS = 250;
@@ -98,7 +99,7 @@ export default function ImageAdjustPanel({ shapeId, dark, onClose }: { shapeId: 
 						? <canvas ref={canvasRef} />
 						: <span style={{ fontSize: 12, color: muted }}>{t('image.adjust.loading')}</span>}
 				</div>
-				<div style={{ display: 'flex', flexDirection: 'column', gap: 12, opacity: src ? 1 : 0.5, pointerEvents: src && !busy ? 'auto' : 'none' }}>
+				<div style={{ display: 'flex', flexDirection: 'column', gap: 12, opacity: src ? 1 : NEW_INTERFACE ? 0.34 : 0.5, pointerEvents: src && !busy ? 'auto' : 'none' }}>
 					{src && !src.bg
 						? <span style={{ fontSize: 12 }}>{t('image.adjust.noBackground')}</span>
 						: <DiSlider label={t('image.adjust.tolerance')} formattedValue={String(Math.round((tol - TOLERANCE_MIN) / (TOLERANCE_MAX - TOLERANCE_MIN) * 100))}

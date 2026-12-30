@@ -90,7 +90,7 @@ test('with the new interface on: layers reordered on the strip and in depth, eac
 	await app.button('Deshacer').click();
 	await expect.poll(async () => (await colours()).order).toEqual(before);
 
-	await app.button('Expandir panel de capas').click();
+	await app.button('Espacio').click();
 	await page.waitForTimeout(900);
 	const mark = await middle('Capa 1', 'slider');
 	await drag(mark, [mark[0], mark[1] - 200]);

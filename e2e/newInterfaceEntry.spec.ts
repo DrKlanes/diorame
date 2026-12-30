@@ -3,7 +3,7 @@ import { test, expect } from './app';
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva')));
 
-test('the owl is in «Más» and at the end of the tour, not in an empty gallery, and says nothing to a reader', async ({ app, page }) => {
+test('the owl is in «Más» and at the end of the tour, and says nothing; in a gallery with no drawings, the small one to a reader', async ({ app, page }) => {
 	const owl = page.locator('.nu-owl');
 	await app.open();
 	await expect(app.button('Empezar a dibujar')).toBeVisible();
@@ -15,8 +15,19 @@ test('the owl is in «Más» and at the end of the tour, not in an empty gallery
 	await app.button('Volver').click();
 
 	await app.button('Cargar archivo').click();
-	await expect(page.getByText('Aún no hay dibujos')).toBeVisible();
+	await expect(page.getByText('Aquí no hay ni un alma. Y sé de lo que hablo.')).toBeVisible();
+	// There it is the small one, an icon and still, over its phrase and on its axis.
 	await expect(owl).toHaveCount(0);
+	const small = page.locator('.nu-empty > svg');
+	await expect(small).toHaveCount(1);
+	await expect(small).toHaveCSS('animation-name', 'none');
+	for (const side of ['width', 'height']) await expect(small).toHaveCSS(side, '22px');
+	const [ink, phrase, isOver] = await small.evaluate(el => {
+		const line = el.querySelector('path')!.getBoundingClientRect(), says = el.nextElementSibling!.getBoundingClientRect(), box = el.getBoundingClientRect();
+		return [line.left + line.width / 2, says.left + says.width / 2, box.bottom <= says.top] as const;
+	});
+	expect(isOver).toBe(true);
+	expect(Math.abs(ink - phrase)).toBeLessThan(.5);
 	await expect(app.button('Elegir varios .dior')).toBeVisible();
 	await page.keyboard.press('Escape');
 

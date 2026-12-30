@@ -27,7 +27,7 @@ function One({ of, y, on = 0, x = X, k = 1, o = 1, off, palette }: { of: On; y: 
 /** The drawing, at the left, with the same layers. */
 const PANE = { x: 8, y: 14, w: 146, h: 118 }, AT: Spot = [175, 73];
 /** What is over the sheets, larger and beside them: the larger view, alone, the line, and the four. `at`: where each one is. */
-const HEAD = { x: 134, y: 28, w: 58, h: 90 }, BY_HEAD = { ...PANE, w: 122 }, FOUR = { plus: [150, 77], copy: [176, 77], merge: [150, 102], trash: [176, 102] } satisfies Partial<Record<GlyphName, Spot>>;
+const HEAD = { x: 134, y: 28, w: 58, h: 90 }, BY_HEAD = { ...PANE, w: 122 }, FOUR = { plus: [150, 77], duplicate: [176, 77], merge: [150, 102], trash: [176, 102] } satisfies Partial<Record<GlyphName, Spot>>;
 type OfFour = keyof typeof FOUR;
 function Head({ press, on }: { press: OfFour; on: number }) {
 	return (
@@ -100,7 +100,7 @@ const duplicate: Demo = {
 	for: 4, still: 2.4,
 	show: ({ t, palette }) => {
 		const k = seg(t, .95, 1.35) - seg(t, 3.7, 3.95);
-		return <><Seen pane={BY_HEAD} front={0}><Layer of="figure" o={k} transform={`translate(${46 * k} ${18 * k})`} /></Seen><Strip><One of="middle" y={mix(100, 118, k)} palette={palette} /><One of="figure" y={mix(56, 78, k)} on={1 - k} palette={palette} /><One of="figure" y={mix(56, 36, k)} on={k} o={k} palette={palette} /></Strip><Four t={t} press="copy" /></>;
+		return <><Seen pane={BY_HEAD} front={0}><Layer of="figure" o={k} transform={`translate(${46 * k} ${18 * k})`} /></Seen><Strip><One of="middle" y={mix(100, 118, k)} palette={palette} /><One of="figure" y={mix(56, 78, k)} on={1 - k} palette={palette} /><One of="figure" y={mix(56, 36, k)} on={k} o={k} palette={palette} /></Strip><Four t={t} press="duplicate" /></>;
 	},
 };
 const merge: Demo = {

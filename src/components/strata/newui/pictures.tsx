@@ -5,7 +5,7 @@ import { Icon, type GlyphName } from './glyphs';
 
 const SAME: Record<string, GlyphName> = {
 	x: 'close', undo: 'undo', redo: 'redo', export: 'export', save: 'save', eye: 'eye', 'eye-off': 'eyeOff', 'hide-ui': 'eyeOff', layers: 'layers', espacio: 'layers',
-	duplicate: 'copy', copy: 'copy', paste: 'paste', 'layer-image': 'image', image: 'image', 'merge-down': 'merge', trash: 'trash', 'arrow-up': 'up', 'arrow-down': 'down',
+	duplicate: 'duplicate', copy: 'copy', paste: 'paste', 'layer-image': 'image', image: 'image', 'merge-down': 'merge', trash: 'trash', 'arrow-up': 'up', 'arrow-down': 'down',
 	plus: 'plus', 'plus-layer': 'plus', lock: 'lock', unlock: 'unlock', pin: 'pin', 'pin-off': 'pin', info: 'info', globe: 'language', kofi: 'cup',
 	guide: 'guide', 'format-frame': 'format', symmetry: 'symmetry', smooth: 'smooth', organic: 'organic', 'quick-shape': 'shapes', 'quick-shape-perfect': 'perfect',
 	'draw-behind': 'behind', 'draw-inside': 'inside', 'line-tapered': 'tapered', 'line-uniform': 'uniform', 'line-ink': 'ink', 'line-ink-clean': 'cleanInk',

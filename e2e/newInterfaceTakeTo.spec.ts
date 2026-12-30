@@ -1,7 +1,7 @@
 // «Llevar a…» in the new interface: the places of each mode, the video moved by hand, the door to the Super Riso Lab, and a panel that is open
 // covering what is under it.
 import type { Page } from '@playwright/test';
-import { test, expect } from './app';
+import { test, expect, contentOf } from './app';
 
 const key = (page: Page, id: string) => page.locator(`.nu [data-key=${id}]`).first();
 const to = (page: Page, id: string) => page.locator(`[data-to=${id}]`);
@@ -50,6 +50,95 @@ test('the video moved by hand: from another camera it goes to the Free one, and 
 	await to(page, 'video').click();
 	await expect(me).toHaveAttribute('aria-checked', 'true');
 	await expect(page.locator('.nu-do')).toHaveText('Grabar toma');
+});
+
+/** How much the rim of a picture stands out from what is just inside it (0 to 255): the sheet is plain there but for its grain, so each side is
+ *  taken as a whole. Of a video, the most of a few of its moments. */
+const rim = (page: Page, data: Buffer, type: string) => page.evaluate(async ([base64, type]) => {
+	const blob = await (await fetch(`data:${type};base64,${base64}`)).blob(), canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+	const measure = (from: CanvasImageSource, w: number, h: number) => {
+		canvas.width = w; canvas.height = h;
+		ctx.drawImage(from, 0, 0);
+		const { data } = ctx.getImageData(0, 0, w, h), light = (x: number, y: number) => { const i = (y * w + x) * 4; return (data[i] + data[i + 1] + data[i + 2]) / 3; };
+		const mean = (long: number, of: (along: number) => number) => { let sum = 0; for (let i = 20; i < long - 20; i++) sum += of(i); return sum / (long - 40); };
+		const sides = [0, 1].flatMap(at => [
+			mean(w, x => light(x, at)) - mean(w, x => light(x, 12)), mean(w, x => light(x, h - 1 - at)) - mean(w, x => light(x, h - 13)),
+			mean(h, y => light(at, y)) - mean(h, y => light(12, y)), mean(h, y => light(w - 1 - at, y)) - mean(h, y => light(w - 13, y)),
+		]);
+		return Math.max(...sides.map(Math.abs));
+	};
+	if (!type.startsWith('video')) { const image = await createImageBitmap(blob); return measure(image, image.width, image.height); }
+	const video = document.createElement('video');
+	video.muted = true;
+	video.src = URL.createObjectURL(blob);
+	await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = reject; });
+	let most = 0;
+	for (const share of [.05, .5, .9]) {
+		await new Promise(resolve => { video.onseeked = resolve; video.currentTime = video.duration * share; });
+		most = Math.max(most, measure(video, video.videoWidth, video.videoHeight));
+	}
+	return most;
+}, [data.toString('base64'), type] as const);
+
+test('the edge of the format is seen in Cine, on the edge of what goes out, and is in no picture nor video', async ({ app, page }) => {
+	const line = page.locator('.nu-frame-line'), box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+	// Each mode has a format of its own.
+	await app.button('Cine').click();
+	await expect(line).toHaveCount(0);
+	await key(page, 'format').click();
+	await page.locator('.nu-look [data-key="1:1"]').click();
+	await page.keyboard.press('Escape');
+	await expect(line).toHaveCount(1);
+	await expect(line).toHaveCSS('pointer-events', 'none');
+	const onEdge = async () => expect(await box('.nu-frame-line')).toEqual(await box('canvas[data-drawing-canvas]'));
+	const seen = async () => rim(page, await page.screenshot({ clip: await box('canvas[data-drawing-canvas]') }), 'image/png');
+	const lens = page.locator('.nu-corner [data-loaded]');
+	for (const paused of [false, true]) {
+		if (paused) { await lens.click(); await expect(lens).toHaveAttribute('data-paused', 'true'); }
+		await onEdge();
+		// It is there to be seen, and this measure sees it.
+		expect(await seen()).toBeGreaterThan(60);
+	}
+	await page.keyboard.press('Shift+D');
+	await expect(page.locator('html')).toHaveAttribute('data-nu', 'dark');
+	await expect.poll(seen).toBeGreaterThan(60);
+	await page.keyboard.press('Shift+D');
+
+	// With the interface hidden there is none, as in DRAW; and in DRAW the canvas has its own.
+	await key(page, 'hide').click();
+	await expect(line).toHaveCount(0);
+	await key(page, 'show').click();
+	await expect(line).toHaveCount(1);
+	await app.button('Dibujar').click();
+	await expect(line).toHaveCount(0);
+	await app.button('Cine').click();
+
+	const out = async (place: string) => {
+		const download = page.waitForEvent('download', { timeout: 120_000 });
+		await key(page, 'export').click();
+		await to(page, place).click();
+		await page.locator('.nu-do').click();
+		return contentOf(await download);
+	};
+	expect(await rim(page, await out('capture'), 'image/png')).toBeLessThan(3);
+	expect(await rim(page, await out('video'), 'video/mp4')).toBeLessThan(3);
+	await expect(line).toHaveCount(1);
+
+	// A take: on the screen while it is recorded, and not in it.
+	await expect(page.getByRole('alertdialog')).toHaveCount(0);
+	await key(page, 'export').click();
+	await to(page, 'video').click();
+	await page.getByRole('radio', { name: 'La muevo yo' }).click();
+	await page.locator('.nu-do').click();
+	await expect(page.locator('.nu-do')).toHaveText('Grabar toma');
+	const take = page.waitForEvent('download', { timeout: 120_000 });
+	await page.locator('.nu-do').click();
+	await expect(page.locator('.nu-take')).toBeVisible();
+	await onEdge();
+	await page.waitForTimeout(1500);
+	await expect(line).toBeVisible();
+	await page.locator('.nu-take button').first().click();
+	expect(await rim(page, await contentOf(await take), 'video/mp4')).toBeLessThan(3);
 });
 
 /** A Lab that answers as the real one and keeps what it is sent. */

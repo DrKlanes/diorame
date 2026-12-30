@@ -194,7 +194,8 @@ export const StrataCanvas = () => {
 
 	useRenderLoop({ canvasRef, containerRef, backdropRef, gizmoButtonsRef, stateRef, scene, textures, particlesRef, poiMarkerSetAtRef, frame, gestures, getActiveZ });
 
-	const MoveButtons = useNewInterface().New?.moveKeys ?? GizmoButtons;
+	const { New, today } = useNewInterface();
+	const MoveButtons = New?.moveKeys ?? GizmoButtons;
 	const cursor = state.mode === 'drawing'
 		? cursorOverride || (state.tool === 'move' ? gizmoCursor || 'cursor-move' : 'cursor-crosshair')
 		: isFlatView(state) || takesDistanceGesture(state) ? cursorOverride || 'cursor-grab' : 'cursor-default';
@@ -211,6 +212,8 @@ export const StrataCanvas = () => {
 			<LayerFlash state={state} />
 			<OnboardingOverlay />
 		</div>
+		{/* The edge of the frame, as DRAW's: over the canvas and never in it, so no export has it. */}
+		{New && !today && formatGateStyle && !state.isUIHidden && <div className="nu-frame-line" aria-hidden style={formatGateStyle} />}
 		</>
 	);
 };

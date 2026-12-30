@@ -847,7 +847,7 @@ export const en: Dictionary = {
 
 	// Welcome modal
 	'modal.welcome.logoAlt': 'Diorame logo',
-	'modal.welcome.tagline': 'Draw in 2D. And watch it come alive in 3D.',
+	'modal.welcome.tagline': 'Draw flat. Move in depth.',
 	'home.example': 'Example scene',
 	'home.look': 'Look into a diorama',
 	'home.tour': '2 min tour',
@@ -1069,7 +1069,7 @@ export const en: Dictionary = {
 
 	// Onboarding overlay
 	'modal.onboarding.header': 'Welcome to Diorame',
-	'modal.onboarding.tagline': 'Draw in 2D. And watch it come alive in 3D.',
+	'modal.onboarding.tagline': 'Draw flat. Move in depth.',
 	'modal.onboarding.section.draw': 'DRAW',
 	'modal.onboarding.section.view': 'CINEMA',
 
@@ -1404,7 +1404,7 @@ export const en: Dictionary = {
 	'gallery.opened.pick': 'Choose several .dior',
 	'gallery.recent.filesHint': 'On iPad they open from Files',
 	'gallery.card.openFromFiles': 'Open “{name}” from Files',
-	'gallery.none': 'No drawings yet',
+	'gallery.none': 'Nobody here. And I\'d know.',
 	'gallery.recent.emptyTitle': 'You have not opened or saved any drawing yet',
 	'gallery.recent.emptyHint': 'The ones you open or save will show up here.',
 	'gallery.noMatch': 'Nothing matches “{q}”',
