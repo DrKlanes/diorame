@@ -1222,6 +1222,7 @@ Rows added in v3.26.45 (docs/audit-2026-11.md §6 listed them as missing). Line 
 | `colorpalette/{GradientControls,PaletteHeader,SwatchGrid}.tsx` | — | Gradient angle / intensity sliders (commit on release), the flat / gradient / fade segment and palette switch, and the 24 swatches (organic blob paths, contrast ring on dark colours) |
 | `viewport/{GridTogglePill,ShowUIButton}.tsx` | — | The composition-guide toggle, and the eye button that brings the UI back when `isUIHidden` (sonar pulse on mount) |
 | `pixelArtPalettes.ts` | — | Pixel-art palettes and the 4×4 Bayer matrix, extracted from `StrataCanvas.tsx` |
+| `tools/icono-lechuza/` | — | (v3.81.0) The icon of the owl: `lechuza.svg`, the owl of the logo without the name, and `hacer.mjs`, which makes `listo/` from it (loose for the landing, tabs, iPad and iPhone, installed app and `maskable`). Under 48 px it takes more of the side and fades less. Nothing uses it yet: the icon is the same for both interfaces |
 | `tools/dior-file-icon/` | — | `make_dior_file_icons.py` (generates the `.dior` file icons, 16–256 px, with Pillow) and `set-windows-file-icon.ps1` (writes the icon into HKCU for the installed PWA: Chrome ignores the manifest's `file_handlers` icons) |
 | `tools/port-lab/` | — | (v3.26.116) Lab ↔ Diorame sheets of the Lab v23.32 port: `compare.js` (`await __portLab()`, after `tools/draw-stress/harness/markeredge.js`: the Lab engine built from a tag's sources inside the dev page, the SAME source, parameters, markers, sprays, orientation map and seed for both engines), `run.mjs` (headless Chrome with a throwaway profile → one JPEG per case: Lab | Diorame | |Δ|×8 + a 1:1 crop, and `index.html` with the numbers; outputs are not committed), `README.md` (setup). v3.28.0: `__portLab({ lab: 'v23.40', set: 'grain' })` (Grain and «Escaneado» cases) and `__xgenSame()` (Line / Screen with the new and the previous `FS_XGEN` text, a new engine per render: same hashes) |
 
@@ -2252,7 +2253,14 @@ Source of truth: `utils/keyboardShortcuts.ts` (`SHORTCUTS_GROUPS`, the list the 
 
 ---
 
-## Appendix C: Changelog Highlights (1.7.3 → 3.80.1)
+## Appendix C: Changelog Highlights (1.7.3 → 3.81.0)
+
+### 3.81.0 · El icono de la lechuza, preparado (30 dic 2026)
+
+Sin conectar: el manifest, `index.html` y lo que se descarga siguen igual.
+
+- **El icono de la app, con la lechuza del logo** (`tools/icono-lechuza/`): suelta y transparente para la landing, sobre papel (#f7f5f0) en las pestañas, en iPad y iPhone y en la app instalada, y `maskable` con la lechuza dentro de la zona segura. Siempre en positivo. Suelta se pierde en una pestaña oscura: por eso el favicon va sobre papel.
+- REFERENCE.md §10 y Apéndice C sync: updated (fila de `tools/icono-lechuza/`).
 
 ### 3.80.1 · Interfaz nueva: la ayuda con su dibujo, y «Llevar a…» en orden (30 dic 2026)
 
