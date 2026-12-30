@@ -36,7 +36,13 @@ Segunda ronda, lo que decidiste:
     - Si se llena el espacio, dejan sitio las más antiguas. La más reciente no se borra nunca; si aun así no cabe, sale el aviso
       de siempre.
     - La copia que ya tenga cada persona al actualizar se recupera igual, con sus fotos.
-11. **Descarga cancelada (iPad, Safari y Firefox).** La copia de seguridad se queda aunque la app diga «Proyecto guardado», y la
+11. **Descarga cancelada (iPad, Safari y Firefox).** En iPad, Safari pregunta por la descarga cuando la app ya ha seguido: decía
+    «Proyecto guardado» aunque cancelaras. Desde la v3.83.0 se guarda con la hoja del sistema, que deja elegir carpeta y avisa si
+    se cancela: el aviso, el sonido, el tic y «Recientes» salen solo cuando la hoja dice que sí. Si cancelas, el dibujo sigue «Sin
+    guardar» y un «Guardar antes» pendiente se anula. Si el archivo tarda y el toque caduca, sale «Listo para guardar» con su
+    botón. Donde la hoja no acepta el archivo se descarga con «Descarga iniciada», y el dibujo sigue «Sin guardar». Un ordenador que
+    descarga dice «Descargado». La copia de seguridad se queda siempre, también cuando la hoja dice que sí: el sistema solo
+    garantiza que entregó el archivo, no que acabara en una carpeta. La
     bienvenida la ofrece. No pregunta por ella y el dibujo siguiente no la pisa. Si hay algo sin guardar, eso va primero. De
     estas se guardan tres.
 12. **Archivo de una versión más nueva de Diorame.** Se abre sin enlazarlo al original: «Guardar» pregunta dónde y el original
@@ -106,7 +112,7 @@ La copia de un dibujo cargado ya no es un registro único: va en bloques, y cada
 ## No he podido probar
 
 - **iPad y Safari de verdad.** Solo su motor, en Linux. Lo primero que miraría: cambiar de app justo tras un trazo, Split View
-  estrecho y cancelar la descarga.
+  estrecho, y cancelar en la hoja del sistema al guardar (v3.83.0): aquí solo se ha probado una hoja simulada.
 - **Firefox.** Su manera de guardar, descargando, sí se probó, pero en Chromium.
 - **Un disco lleno, un permiso retirado y las ventanas de abrir y guardar del sistema, de verdad.** Se probaron con archivos
   simulados dentro del navegador, no en una carpeta tuya.

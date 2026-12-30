@@ -11,6 +11,7 @@ import { DiSelectorPopover, DiSelectorOption } from '../popovers';
 import { setGalleryOpen } from '../../../hooks/useGalleryOpen';
 import { canOverwriteFiles, getProjectFileLink } from '../../../utils/projectFile';
 import { projectFileStem } from '../../../utils/projectMeta';
+import { hasSaveSheet } from '../../../utils/saveSheet';
 import { ProjectNameButton } from './ProjectNameButton';
 import { useNewDrawing } from './useNewDrawing';
 import { canUndo, canRedo } from '../../../state/history';
@@ -31,7 +32,7 @@ export function DocumentPill({ dark }: DocumentPillProps) {
 	// is never touched by a rename.
 	const link = canOverwrite ? getProjectFileLink(state.projectMeta.projectId) : null;
 	const docName = state.projectName === UNTITLED_PROJECT_SENTINEL ? t('topbar.file.untitledProject') : state.projectName;
-	const saveTooltip = !canOverwrite ? t('topbar.file.saveDownload')
+	const saveTooltip = !canOverwrite ? t(hasSaveSheet() ? 'topbar.file.save' : 'topbar.file.saveDownload')
 		: link && link.name === state.projectName ? t('topbar.file.saveTo', { file: link.handle.name })
 		: link ? t('topbar.file.saveAsNew', { file: `${projectFileStem(docName)}.dior` })
 		: t('topbar.file.save');

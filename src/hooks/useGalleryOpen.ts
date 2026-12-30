@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { isDrawingHeld } from '../utils/heldDrawing';
 import type { ProjectFileHandle } from '../utils/projectFile';
+import { withdrawSheet } from '../utils/saveSheet';
 
 // Whether the gallery panel (components/strata/gallery/GalleryPanel.tsx) is open. Shared like useOpenPrompt:
 // the Open button (DocumentPill) and Ctrl/Cmd+O (useKeyboardShortcuts) open it; the panel is mounted once (ControlsV2).
@@ -10,6 +11,7 @@ const listeners = new Set<() => void>();
 export function setGalleryOpen(next: boolean): void {
 	if (open === next || (next && isDrawingHeld())) return;
 	open = next;
+	if (next) withdrawSheet();
 	listeners.forEach(l => l());
 }
 
