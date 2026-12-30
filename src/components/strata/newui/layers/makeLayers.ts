@@ -18,7 +18,7 @@ type Hand = { layer: number; y?: number; sites?: number[] };
 const CROWN = 44;
 
 export function makeLayers(root: () => HTMLElement | null) {
-	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false, inCinema: false, crosses: true, lower: 0 };
+	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false, /** Its options stay where they are: it is going up or down. */ stays: false, moving: false, inCinema: false, crosses: true, lower: 0 };
 	const paint = () => draw();
 	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
 	/** What is on the screen now: to know where a press falls. */
@@ -93,11 +93,11 @@ export function makeLayers(root: () => HTMLElement | null) {
 		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
 	}
 
-	/** The options of the chosen layer: they come out of the edge of the strip, in the row of its sheet and of its eye, and go with it when it changes
-	 *  places. Put away, they fold where they were, whichever is chosen now. */
+	/** The options of the chosen layer: they come out of the edge of the strip, in the row of its sheet and of its eye. Going up or down they stay,
+	 *  to be pressed again (hold), and only the sheet and its eye go. Put away, they fold where they were, whichever is chosen now. */
 	function drawTab(strip: number, y: number, height: number) {
 		const tab = one('.nu-tab')!, x = clamp(s.tab.x, 0, 1);
-		if (now.tab) seen.tabY = y;
+		if (now.tab && !now.stays) seen.tabY = y;
 		tab.style.visibility = now.tab || x > .02 ? 'visible' : 'hidden';
 		if (!now.tab && !x) return;
 		tab.style.transform = `translate(${(1 - strip).toFixed(1)}px,${(seen.tabY - TAB / 2).toFixed(1)}px)`;
@@ -123,6 +123,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 		if (!now.tab && !now.hand && all.length === taken.length && all.every((v, i) => v === taken[i])) return;
 		taken = all;
 		const isPlaying = state.isAnimationMode && state.isAnimationPlaying;
+		if (state.currentLayerIndex !== now.chosen) { now.stays &&= now.moving; now.moving = false; }
 		const n = state.totalLayers, positions = positionList(state.layerPositions, n), fresh = s.lift.length !== n;
 		Object.assign(now, { chosen: state.currentLayerIndex, hidden: state.hiddenLayers, pinned: state.locked3DLayers, crosses: !state.isAnimationMode });
 		if (now.hand && !fresh) { lift(isPlaying); draw(); return; }
@@ -228,9 +229,15 @@ export function makeLayers(root: () => HTMLElement | null) {
 			zone.kept = open || wide;
 			if (now.tab === open) return;
 			now.tab = open;
-			if (open) openZone(zone);
+			if (open) { now.stays = now.moving = false; openZone(zone); }
 			pull(s.tab, open ? 1 : 0, open ? 380 : 460);
 			draw();
+		},
+		/** The chosen layer is about to go up or down from its options: they stay in the row they came out in, as it is with the strip open. */
+		hold: () => {
+			if (!now.tab) return;
+			if (!now.stays) { const { fromTop, column: c } = measure(1); seen.tabY = c.y[fromTop.indexOf(now.chosen)]; }
+			now.stays = now.moving = true;
 		},
 		/** Where it is: in CINEMA there is less room and only one button over the sheets. `lower`: under the row of the animation. */
 		stand: (inCinema: boolean, lower: number) => { Object.assign(now, { inCinema, lower }); },

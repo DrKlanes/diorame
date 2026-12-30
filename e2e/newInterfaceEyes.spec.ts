@@ -1,5 +1,5 @@
 // The eye of each layer, always in the strip of the new interface: one press hides or shows, and nothing else moves; and the options of the chosen
-// layer come out at its left, in the same row: options, eye, sheet.
+// layer come out at its left, in the same row: options, eye, sheet. Going up or down they stay, and the eye goes with its sheet.
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from './app';
 
@@ -68,7 +68,7 @@ for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.j
 	expect(app.errors).toEqual([]);
 });
 
-for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.join('×')}: options, eye and sheet in one row, as they come out and going up or down`, async ({ app, page }) => {
+for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.join('×')}: options, eye and sheet in one row; going up or down the options stay and the eye goes`, async ({ app, page }) => {
 	await begin(app, page, n, size);
 	const tab = page.locator('.nu-tab');
 	const inRow = async () => {
@@ -94,13 +94,39 @@ for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.j
 		await app.button(`Mostrar capa ${at + 1}`).click();
 		await expect(tab).toHaveAttribute('data-open', 'true');
 		if (n > 1) {
-			const there = at === n - 1 ? 'down' : 'up', back = there === 'up' ? 'down' : 'up';
-			await tab.locator(`[data-key=${there}]`).click();
-			for (let i = 0; i < 5; i++) { expect(await inRow()).toBe(at + (there === 'up' ? 1 : -1)); await page.waitForTimeout(40); }
-			await tab.locator(`[data-key=${back}]`).click();
-			await page.waitForTimeout(300);
-			expect(await inRow()).toBe(at);
+			const there = at === n - 1 ? 'down' : 'up', by = there === 'up' ? 1 : -1;
+			const spots = () => tab.locator('[data-key]').evaluateAll(all => all.map(el => { const { x, y } = el.getBoundingClientRect(); return [Math.round(x), Math.round(y)]; }));
+			const were = await spots(), key = (await tab.locator(`[data-key=${there}]`).boundingBox())!;
+			// Three in a row on the same point of the screen, the last ones before the sheets are still.
+			await page.mouse.move(key.x + key.width / 2, mid(key));
+			for (let step = 1; step <= 3; step++) {
+				await page.mouse.down();
+				await page.mouse.up();
+				await expect.poll(() => chosen(page)).toBe(at + by * step);
+				for (let i = 0; i < 3; i++) {
+					expect(await spots(), 'the options stay').toEqual(were);
+					const who = at + by * step;
+					const [e, s] = await page.evaluate(k => [document.querySelectorAll('.nu-eye > .nu-icon')[k], document.querySelectorAll('.nu-sheet')[k]].map(el => { const b = el.getBoundingClientRect(); return b.y + b.height / 2; }), who);
+					expect(Math.abs(e - s), 'the eye goes with its sheet').toBeLessThan(.7);
+					await page.waitForTimeout(30);
+				}
+			}
+			await page.waitForTimeout(500);
+			expect(await spots()).toEqual(were);
 			await expect(tab).toHaveAttribute('data-open', 'true');
+			// The eye next to them is of another layer now, and is pressed as any other.
+			const beside = (await eyes(page))[at];
+			await page.mouse.click(beside.x + 6, mid(beside));
+			expect(await hidden(page)).toEqual([at]);
+			await page.mouse.click(beside.x + 6, mid(beside));
+			await expect(tab).toHaveAttribute('data-open', 'true');
+			expect(await spots()).toEqual(were);
+			// Closed and opened again, in the row of the layer.
+			await page.keyboard.press('Escape');
+			await page.waitForTimeout(350);
+			await page.locator('.nu-sheet[aria-pressed=true]').click();
+			await page.waitForTimeout(400);
+			expect(await inRow()).toBe(at + by * 3);
 		}
 		await page.keyboard.press('Escape');
 		await expect(tab).not.toHaveAttribute('data-open');

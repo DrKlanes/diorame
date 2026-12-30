@@ -19,7 +19,7 @@ veces esa otra cosa borra.
 | Pieza | Qué la movía | Ahora |
 |---|---|---|
 | Capas (`newui/layers/`) | los botones iban al pie de la tira y bajaban con cada capa | cabecera fija arriba, `headOf` en `geometry.ts`; las hojas crecen hacia abajo |
-| Opciones de una capa | van con su hoja al subirla o bajarla | **excepción pedida (v3.84.0):** opciones, ojo y hoja van siempre en la misma fila. Entre la v3.71.0 y la v3.83.0 se quedaban donde salían; para subir varias veces seguidas hay que seguir al botón |
+| Opciones de una capa | seguían a su hoja al subirla o bajarla (también en la v3.84.0) | salen en la fila de su capa y, al pulsar Subir o Bajar, se quedan ahí: se van la hoja y su ojo (`hold`, `makeLayers.ts`). Al cerrarlas y abrirlas otra vez, salen en la fila donde esté la capa |
 | El ojo de cada capa | acercarse abría la tira y lo corría | con el dedo o el Pencil la tira no se abre por ir a un ojo (`quiet`, `newui/zones.ts`): se toca otra vez en el mismo sitio |
 | Vista ampliada | sus acciones estaban abajo | la misma cabecera; lo que falta, hacia la izquierda |
 | Técnica y estilo de Super Riso (`cinema/columns.ts`) | subían y bajaban con la columna de cada estilo | se ponen a la altura del estilo más alto (`mostOf`, `cinema/print.ts`) |

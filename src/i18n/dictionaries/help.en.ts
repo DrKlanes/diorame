@@ -134,7 +134,7 @@ export const en: Record<string, string> = {
 	'help.inner.merge.name': 'Merge down',
 	'help.inner.merge.says': 'Joins it with the one below: same drawing, one layer less.',
 	'help.inner.order.name': 'Up and down',
-	'help.inner.order.says': 'One place at a time. The buttons go with the sheet.',
+	'help.inner.order.says': 'One place at a time. The options stay put, so you can keep tapping.',
 	'help.inner.eye.name': 'Hide',
 	'help.inner.eye.says': 'Tap the eye of any layer: it is not seen, not in a capture either. It is still there.',
 	'help.inner.pin.name': 'Pin',

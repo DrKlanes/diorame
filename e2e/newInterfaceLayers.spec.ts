@@ -69,13 +69,15 @@ test('the options of a layer: opened by pressing the chosen one, they stay under
 	await sheet(2).click();
 	await isOpen(true);
 	await page.waitForTimeout(400);
+	const mid = (b: { y: number; height: number } | null) => b!.y + b!.height / 2, was = mid(await tab.boundingBox());
+	expect(Math.abs(was - mid(await sheet(2).boundingBox()))).toBeLessThan(1);
 	await tab.getByRole('button', { name: 'Subir capa' }).click();
 	await page.waitForTimeout(500);
 	await isOpen(true);
 	await expect(sheet(3)).toHaveAttribute('aria-pressed', 'true');
-	// They go with it: in the row of its sheet and of its eye.
-	const mid = (b: { y: number; height: number } | null) => b!.y + b!.height / 2;
-	expect(Math.abs(mid(await tab.boundingBox()) - mid(await sheet(3).boundingBox()))).toBeLessThan(1);
+	// They stay where they came out, with the sheet a place higher.
+	expect(Math.abs(mid(await tab.boundingBox()) - was)).toBeLessThan(.6);
+	expect(was - mid(await sheet(3).boundingBox())).toBeGreaterThan(25);
 	await expect(tab.getByRole('button', { name: 'Subir capa' })).toBeDisabled();
 	// The eye hides that layer, which stays in the strip, and says what it would do now.
 	await app.button('Ocultar capa 3').click();

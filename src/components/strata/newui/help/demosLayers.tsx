@@ -48,7 +48,7 @@ export const layers: Demo = {
 	for: 4.2, still: 2.2,
 	show: ({ t, palette }) => {
 		const out = seg(t, .95, 1.35) - seg(t, 3.75, 4), w = 112, body = tabOutline(w), left = EDGE - w * out, keys: GlyphName[] = ['up', 'down', 'pin'], tap = during(t, 1.95, 2.15), sheet: Spot = [X, 78];
-		// The one of the middle goes up once.
+		// The one of the middle goes up once, and its options stay.
 		const up = seg(t, 2.1, 2.5) - seg(t, 3.9, 4.15), at = along(t, [[0, 214, 128], [.65, X, 80], [1.3, X, 80], [1.9, EDGE - w + 24, 78], [2.2, EDGE - w + 24, 78], [2.8, EDGE - w + 50, 116]]);
 		const y = (i: number) => (i === 1 ? mix(YS[1], YS[2], up) : i === 2 ? mix(YS[2], YS[1], up) : YS[0]);
 		return (
@@ -56,7 +56,7 @@ export const layers: Demo = {
 				<Strip>
 					<clipPath id="nu-help-tab"><rect x={0} y={0} width={EDGE + 1} height={H} /></clipPath>
 					<g clipPath="url(#nu-help-tab)">
-						<g transform={`translate(${left.toFixed(1)} ${(y(1) - 20).toFixed(1)})`} visibility={out > .01 ? undefined : 'hidden'}>
+						<g transform={`translate(${left.toFixed(1)} ${YS[1] - 20})`} visibility={out > .01 ? undefined : 'hidden'}>
 							<path d={body.body} className="nu-piece-fill" /><path d={body.edge} className="nu-piece-line" />
 							{keys.map((name, i) => <g key={name}>{i === 0 && <circle cx={24} cy={20} r={14} className="nu-solid" opacity={tap * .12} />}<Pic name={name} at={[24 + i * 32, 20]} /></g>)}
 						</g>

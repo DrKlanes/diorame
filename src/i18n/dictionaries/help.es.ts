@@ -134,7 +134,7 @@ export const es: Record<string, string> = {
 	'help.inner.merge.name': 'Acoplar abajo',
 	'help.inner.merge.says': 'La junta con la de debajo: el mismo dibujo en una capa menos.',
 	'help.inner.order.name': 'Subir y bajar',
-	'help.inner.order.says': 'Un puesto cada vez. Los botones van con la hoja.',
+	'help.inner.order.says': 'Un puesto cada vez. Los botones no se mueven: toca seguido.',
 	'help.inner.eye.name': 'Ocultar',
 	'help.inner.eye.says': 'Toca el ojo de cualquier capa: deja de verse, también en la captura. Sigue ahí.',
 	'help.inner.pin.name': 'Fijar',
