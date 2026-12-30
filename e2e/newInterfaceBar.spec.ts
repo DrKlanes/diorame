@@ -187,10 +187,10 @@ for (const [width, height] of [[768, 1024], [820, 1180], [1180, 820], [1366, 900
 
 test('the animation from the sheet brings its controls, and Cine has the same bar', async ({ app, page }) => {
 	await key(page, 'file').click();
-	await key(page, 'animation').click();
+	await page.locator('.nu-file [data-key=animation]').click();
 	await expect(app.button('Fotograma siguiente')).toBeVisible();
 	await expect(key(page, 'save')).toBeVisible();
-	await expect(key(page, 'animation')).toBeHidden();
+	await expect(page.locator('.nu-file [data-key=animation]')).toBeHidden();
 	await app.button('Modo animación').click();
 	await expect(app.button('Fotograma siguiente')).toHaveCount(0);
 	await app.button('Cine').click();
@@ -201,18 +201,19 @@ test('the animation from the sheet brings its controls, and Cine has the same ba
 	await expect(app.button('Nuevo')).toHaveCount(0);
 });
 
-test('the diorama is a way out of the drawing, at the end of Exportar, in Dibujar and in Cine', async ({ app, page }) => {
-	const diorama = page.getByRole('option', { name: 'Ver como diorama' });
+test('the diorama is one of the places the drawing is taken to, in Dibujar and in Cine', async ({ app, page }) => {
+	const to = page.locator('[data-to=diorama]'), open = page.getByRole('button', { name: 'Ver como diorama' });
 	await expect(app.button('Diorama')).toHaveCount(0);
 	await key(page, 'export').click();
-	await expect(diorama).toHaveAttribute('aria-disabled', 'true');
+	await to.click();
+	await expect(open).toBeDisabled();
 	await page.keyboard.press('Escape');
 	await app.stroke([400, 250], [700, 300]);
 	for (const mode of ['Dibujar', 'Cine']) {
 		await app.button(mode).click();
 		await key(page, 'export').click();
-		await expect(page.getByRole('option').last()).toHaveText('Ver como diorama');
-		await diorama.click();
+		await to.click();
+		await open.click();
 		await page.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
 		await expect(key(page, 'export')).toBeVisible();
 	}

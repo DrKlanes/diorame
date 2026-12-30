@@ -19,6 +19,17 @@
 [data-nu] .di-brand { background: var(--nu-ink) !important; color: var(--nu-body); box-shadow: none; }
 [data-box] [data-slot=button] { height: 34px; border-radius: 17px; box-shadow: none; font: 600 13px 'Parkinsans Variable', sans-serif; }
 
+/* An amount and a yes or no, where they are the browser's own (modals/ImageAdjustPanel.tsx): a ruler of dots, and a ring with its dot. */
+[data-act], [data-box] input { outline: none; }
+[data-act]:focus-visible { box-shadow: 0 0 0 2px var(--nu-body), 0 0 0 4px var(--nu-ink); }
+[data-box] :has(> input[type=range]) > div { color: var(--nu-ink); font-size: 13px; }
+[data-box] input[type=range] { height: 26px; margin: -4px 0; border-radius: 13px; background: radial-gradient(circle, var(--nu-soft) 1.2px, transparent 1.8px) 50% 50% / calc((100% - 16px) / 24) 100%; }
+[data-box] input[type=range]::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--nu-ink); }
+[data-box] input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--nu-ink); }
+[data-box] input[type=checkbox] { appearance: none; flex: none; width: 18px; height: 18px; margin: 0 !important; border-radius: 50%; background: radial-gradient(circle, var(--nu-ink) 5px, transparent 5.6px) no-repeat 50% 50% / 0 0; box-shadow: inset 0 0 0 1.5px var(--nu-ink); }
+[data-box] input[type=checkbox]:checked { background-size: 100% 100%; }
+[data-box] input:is([type=range], [type=checkbox]):focus-visible { box-shadow: 0 0 0 2px var(--nu-body), 0 0 0 4px var(--nu-ink); }
+
 /* The notices (ui/toast-provider.tsx, notices.tsx): the slab of the bars, that grows with a second line or with a button, that goes
    under the words. The pictogram and what closes it are always beside the first line. */
 /* Beside the layers, whose buttons are pressed again and again; with the larger view, under its row and clear of the eyes. */
@@ -47,7 +58,3 @@
 .nu-waiting { display: block; width: 22px; height: 22px; animation: nu-turn 1.1s linear infinite; }
 @keyframes nu-turn { to { transform: rotate(1turn); } }
 [data-nu] .di-kofi-note { background: var(--nu-wash); }
-
-/* The menu of Exportar: it keeps its right side as it grows with what each one asks, and what does not fit on the screen is scrolled. */
-[data-nu] [role=listbox][data-box] { left: auto !important; right: 10px; box-sizing: border-box; width: max-content; max-height: calc(100dvh - 70px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-[data-nu] [role=listbox][data-box] > * { flex: none; }

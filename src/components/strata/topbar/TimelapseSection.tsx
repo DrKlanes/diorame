@@ -1,9 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { DiSegmentControl } from '../../../design-system';
-import { T, TYPE, dk } from '../../../design-system/tokens';
+import { useEffect, useMemo, useState } from 'react';
 import { useStrataLive } from '../StrataContext';
-import { ExportPrimary } from './exportConfigParts';
-import { ExportGroupHeader } from './exportMenuParts';
+import { ExportHelper, ExportPrimary, ExportSetting } from './exportConfigParts';
 import { useTranslation } from '../../../i18n';
 import { setNextTimelapse } from '../canvas/timelapseExport';
 import { timelapseRect, timelapseSize, TIMELAPSE_DURATIONS, TIMELAPSE_HOLD_S, TIMELAPSE_LONG_SIDES, TIMELAPSE_RATES, type TimelapseBackground } from '../canvas/timelapse';
@@ -76,24 +73,10 @@ export function TimelapseSection({ dark, open, framing, onFraming, close }: Time
 	const probed = sizes.length > 0 && sizes.every(s => support[key(s, prefs.fps)] !== undefined);
 	const unsupported = typeof VideoEncoder === 'undefined' || (probed && sizes.every(s => !support[key(s, prefs.fps)]));
 
-	const helper: React.CSSProperties = {
-		padding: '0 10px 6px',
-		fontFamily: TYPE.numericValue.family,
-		fontWeight: TYPE.numericValue.weight,
-		fontSize: TYPE.numericValue.size,
-		color: dk(dark, T.muted, T.textDarkMuted),
-		lineHeight: 1.4,
-	};
-
-	if (unsupported) return <div style={helper}>{t('topbar.timelapse.unsupported')}</div>;
+	if (unsupported) return <ExportHelper dark={dark}>{t('topbar.timelapse.unsupported')}</ExportHelper>;
 
 	const segment = <V extends string | number,>(label: string, options: { value: V; label: string }[], value: V, onChange: (v: V) => void) => (
-		<>
-			<ExportGroupHeader label={label} dark={dark} />
-			<div style={{ padding: '2px 10px 6px' }}>
-				<DiSegmentControl<V> options={options} value={value} onChange={onChange} dark={dark} small />
-			</div>
-		</>
+		<ExportSetting<V> label={label} options={options} value={value} onChange={onChange} dark={dark} />
 	);
 	const chosen = sizes.find(s => s.long === prefs.long);
 	const ok = chosen ? support[key(chosen, prefs.fps)] : false;
@@ -107,7 +90,7 @@ export function TimelapseSection({ dark, open, framing, onFraming, close }: Time
 
 	return (
 		<>
-			<div style={helper}>{t('topbar.timelapse.hint')}</div>
+			<ExportHelper dark={dark}>{t('topbar.timelapse.hint')}</ExportHelper>
 			{segment(t('topbar.timelapse.duration'), TIMELAPSE_DURATIONS.map(d => ({ value: d, label: t('topbar.timelapse.seconds', { n: d }) })), prefs.duration, d => update({ duration: d }))}
 			{segment(t('topbar.timelapse.rate'), TIMELAPSE_RATES.map(f => ({ value: f, label: t('topbar.timelapse.fps', { n: f }) })), prefs.fps, f => update({ fps: f }))}
 			{segment<TimelapseBackground>(t('topbar.snapshot.background'), [
@@ -120,7 +103,7 @@ export function TimelapseSection({ dark, open, framing, onFraming, close }: Time
 				{ value: 'drawing', label: t('topbar.snapshot.framing.drawing') },
 			], framing, onFraming)}
 			{segment(t('topbar.timelapse.size'), TIMELAPSE_LONG_SIDES.map(l => ({ value: l, label: `${l} px` })), prefs.long, l => update({ long: l }))}
-			{!rect && <div style={helper}>{t('topbar.snapshot.drawingEmpty')}</div>}
+			{!rect && <ExportHelper dark={dark}>{t('topbar.snapshot.drawingEmpty')}</ExportHelper>}
 			<ExportPrimary
 				label={t('topbar.export.video')}
 				summary={ok === undefined ? `${sizeText} · ${t('topbar.timelapse.checking')}`

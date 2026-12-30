@@ -1,17 +1,13 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { useStrata } from '../StrataContext';
-import { useSuperRisoExport } from '../../../hooks/useSuperRisoExport';
 import { DiSelectorPopover, DiSelectorOption } from '../popovers';
-import { setNextPNGQuality, type CaptureQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
-import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
 import { ExportGroupHeader, ExportGroupRow, ExportSeparator } from './exportMenuParts';
-import { DrawCaptureSection, readPngBackground, savePngBackground, type DrawFraming, type DrawOutput } from './DrawCaptureSection';
+import { DrawCaptureSection } from './DrawCaptureSection';
+import { useExportActions } from './useExportActions';
 import { lazyPanel } from '../lazyPanel';
-import { exportPieces } from '../canvas/exportLazy';
-import { withPiece } from '../../../utils/lazyPiece';
 import { isFlatView } from '../../../utils/flatView';
-import { fitsInstagram, socialImage } from '../../../utils/socialExport';
+import { fitsInstagram } from '../../../utils/socialExport';
 import { ExportHelper } from './exportConfigParts';
 
 const TimelapseSection = lazyPanel(() => import('../canvas/exportPieces').then(p => p.TimelapseSection));
@@ -22,77 +18,23 @@ export interface ExportPillProps {
 	dark: boolean;
 	/** Goes through useExportFlow, whose question about heavy drawings is ControlsV2's. */
 	onExportSvg: (format: 'svg' | 'svgz') => void;
-	/** After everything else, in both modes. */
-	last?: ReactNode;
 }
 
-/** «Exportar»: its menu, and what its button does, for today's bar (ExportPill.tsx) and the new one (newui/bar/ExportKey.tsx). */
-export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
-	const { state, dispatch } = useStrata();
+/** «Exportar»: its menu, and what its button does (ExportPill.tsx). The new interface has the same ways out in «Llevar a…» (newui/export/). */
+export function useExportMenu({ dark, onExportSvg }: ExportPillProps) {
+	const { state } = useStrata();
 	const { t } = useTranslation();
-	const handleSuperRiso = useSuperRisoExport();
 
 	const [open, setOpen] = useState(false);
 	const [sub, setSub] = useState<'capture' | 'timelapse' | 'video' | 'gif' | null>(null);
 	const anchorRef = useRef<HTMLDivElement>(null);
-	const [pngBackground, setPngBackground] = useState<ExportBackground>(readPngBackground);
-	// «Encuadre»: Formato by default whenever the menu opens with a frame on the canvas.
-	const [framing, setFraming] = useState<DrawFraming>('format');
-
 	const isCinematic = state.mode === 'cinematic';
 	const isAnim = state.isAnimationMode;
-	// «Redes» of the 3D presets' «Captura»: the view, which with Formato is the frame.
-	const view = state.viewportSize;
-	const social = socialImage(view.w || 1, view.h || 1, state.fxMasterEnabled && state.postProcessingEnabled.pixelArt);
 
 	const close = () => { setOpen(false); setSub(null); };
 	const toggleSub = (key: 'capture' | 'timelapse' | 'video' | 'gif') =>
 		setSub(s => s === key ? null : key);
-
-	// «Salida» (DRAW): one PNG, or «Capas (ZIP)» = one transparent PNG per layer, same framing and size.
-	const [output, setOutput] = useState<DrawOutput>('png');
-	const layers = !isCinematic && output === 'layers';
-	const drawBackground = (): ExportBackground => (layers ? 'transparent' : pngBackground);
-
-	const handleBackground = (bg: ExportBackground) => {
-		setPngBackground(bg);
-		savePngBackground(bg);
-	};
-
-	// Snapshot: dispatch quality (+ DRAW background) then REQUEST_EXPORT png
-	const handleCapture = (quality: CaptureQuality) => {
-		setNextPNGQuality(quality);
-		setNextPNGFormatSize(null);
-		setNextPNGDrawingLongSide(null);
-		setNextPNGLayersZip(layers);
-		if (!isCinematic) setNextPNGBackground(drawBackground());
-		dispatch({ type: 'REQUEST_EXPORT', payload: 'png' });
-		close();
-	};
-
-	// Video (DRAW, anim): set loops then MP4. CINEMA's video has its own section (CinemaVideoSection).
-	const handleVideoAnim = (loops: number) => {
-		dispatch({ type: 'SET_ANIMATION_EXPORT_LOOPS', payload: loops });
-		dispatch({ type: 'REQUEST_EXPORT', payload: 'mp4' });
-		close();
-	};
-
-	// GIF: set scale then gif
-	const handleGif = (scale: number) => {
-		dispatch({ type: 'SET_GIF_EXPORT_SCALE', payload: scale });
-		withPiece(exportPieces, t, () => dispatch({ type: 'REQUEST_EXPORT', payload: 'gif' }));
-		close();
-	};
-
-	const handlePngSeq = () => {
-		withPiece(exportPieces, t, () => dispatch({ type: 'REQUEST_EXPORT', payload: 'png-sequence' }));
-		close();
-	};
-
-	const handleSvg = (format: 'svg' | 'svgz') => {
-		onExportSvg(format);
-		close();
-	};
+	const { background, chooseBackground, framing, setFraming, output, setOutput, view, social, ...run } = useExportActions({ onExportSvg, close });
 
 	// z-index note: DiSelectorPopover uses Z_INDEX.popover = 950, well above
 	// LayersPanel / ColorPalette / FXPanel which use zIndex: 50. Safe. ✓
@@ -113,11 +55,11 @@ export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 				<>
 					<DiSelectorOption
 						title={t('topbar.file.svg')}
-						onSelect={() => handleSvg('svg')}
+						onSelect={() => run.svg('svg')}
 					/>
 					<DiSelectorOption
 						title={t('topbar.file.svgCompressed')}
-						onSelect={() => handleSvg('svgz')}
+						onSelect={() => run.svg('svgz')}
 					/>
 
 					<ExportSeparator dark={dark} />
@@ -136,11 +78,11 @@ export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 								open={open}
 								output={output}
 								onOutput={setOutput}
-								background={pngBackground}
-								onBackground={handleBackground}
+								background={background}
+								onBackground={chooseBackground}
 								framing={framing}
 								onFraming={setFraming}
-								onViewCapture={handleCapture}
+								onViewCapture={run.capture}
 								close={close}
 							/>
 						</>
@@ -150,7 +92,7 @@ export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 					<DiSelectorOption
 						title={t('topbar.export.superRiso')}
 						description={t('topbar.export.superRisoDesc')}
-						onSelect={handleSuperRiso}
+						onSelect={run.superRiso}
 					/>
 
 					{/* «Movimiento»: the timelapse lives here, as a video, with the row pattern of CINEMA's Vídeo and GIF.
@@ -183,9 +125,9 @@ export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 							/>
 							{sub === 'video' && (
 								<>
-									<DiSelectorOption title="×1" description={t('topbar.record.videoLoop1Desc')} onSelect={() => handleVideoAnim(1)} />
-									<DiSelectorOption title="×3" description={t('topbar.record.videoLoop2Desc')} onSelect={() => handleVideoAnim(3)} />
-									<DiSelectorOption title="×6" description={t('topbar.record.videoLoop3Desc')} onSelect={() => handleVideoAnim(6)} />
+									<DiSelectorOption title="×1" description={t('topbar.record.videoLoop1Desc')} onSelect={() => run.videoLoops(1)} />
+									<DiSelectorOption title="×3" description={t('topbar.record.videoLoop2Desc')} onSelect={() => run.videoLoops(3)} />
+									<DiSelectorOption title="×6" description={t('topbar.record.videoLoop3Desc')} onSelect={() => run.videoLoops(6)} />
 								</>
 							)}
 
@@ -197,13 +139,13 @@ export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 							/>
 							{sub === 'gif' && (
 								<>
-									<DiSelectorOption title="100%" description={t('topbar.record.gifFullDesc')}    onSelect={() => handleGif(1)}    />
-									<DiSelectorOption title="50%"  description={t('topbar.record.gifHalfDesc')}    onSelect={() => handleGif(0.5)}  />
-									<DiSelectorOption title="25%"  description={t('topbar.record.gifQuarterDesc')} onSelect={() => handleGif(0.25)} />
+									<DiSelectorOption title="100%" description={t('topbar.record.gifFullDesc')}    onSelect={() => run.gif(1)}    />
+									<DiSelectorOption title="50%"  description={t('topbar.record.gifHalfDesc')}    onSelect={() => run.gif(0.5)}  />
+									<DiSelectorOption title="25%"  description={t('topbar.record.gifQuarterDesc')} onSelect={() => run.gif(0.25)} />
 								</>
 							)}
 
-							<DiSelectorOption title={t('topbar.export.pngSeq')} onSelect={handlePngSeq} />
+							<DiSelectorOption title={t('topbar.export.pngSeq')} onSelect={run.pngSequence} />
 						</>
 					)}
 				</>
@@ -221,13 +163,13 @@ export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 						onToggle={() => toggleSub('capture')}
 					/>
 					{sub === 'capture' && isFlatView(state) && (
-						<FlatCaptureSection dark={dark} onViewCapture={handleCapture} close={close} />
+						<FlatCaptureSection dark={dark} onViewCapture={run.capture} close={close} />
 					)}
 					{sub === 'capture' && !isFlatView(state) && (
 						<>
-							<DiSelectorOption title={t('topbar.snapshot.deviceSize')} onSelect={() => handleCapture('device')} />
-							<DiSelectorOption title={t('topbar.snapshot.highQuality')} onSelect={() => handleCapture('hq')} />
-							<DiSelectorOption title={t('topbar.export.social')} description={t('topbar.snapshot.summaryJpg', { size: `${social.width} × ${social.height} px` })} onSelect={() => handleCapture('social')} />
+							<DiSelectorOption title={t('topbar.snapshot.deviceSize')} onSelect={() => run.capture('device')} />
+							<DiSelectorOption title={t('topbar.snapshot.highQuality')} onSelect={() => run.capture('hq')} />
+							<DiSelectorOption title={t('topbar.export.social')} description={t('topbar.snapshot.summaryJpg', { size: `${social.width} × ${social.height} px` })} onSelect={() => run.capture('social')} />
 							{!fitsInstagram(view.w, view.h, 'image') && <ExportHelper dark={dark}>{t('topbar.snapshot.socialAspect')}</ExportHelper>}
 						</>
 					)}
@@ -254,18 +196,17 @@ export function useExportMenu({ dark, onExportSvg, last }: ExportPillProps) {
 							/>
 							{sub === 'gif' && (
 								<>
-									<DiSelectorOption title="100%" description={t('topbar.record.gifFullDesc')}    onSelect={() => handleGif(1)}    />
-									<DiSelectorOption title="50%"  description={t('topbar.record.gifHalfDesc')}    onSelect={() => handleGif(0.5)}  />
-									<DiSelectorOption title="25%"  description={t('topbar.record.gifQuarterDesc')} onSelect={() => handleGif(0.25)} />
+									<DiSelectorOption title="100%" description={t('topbar.record.gifFullDesc')}    onSelect={() => run.gif(1)}    />
+									<DiSelectorOption title="50%"  description={t('topbar.record.gifHalfDesc')}    onSelect={() => run.gif(0.5)}  />
+									<DiSelectorOption title="25%"  description={t('topbar.record.gifQuarterDesc')} onSelect={() => run.gif(0.25)} />
 								</>
 							)}
 
-							<DiSelectorOption title={t('topbar.export.pngSeq')} onSelect={handlePngSeq} />
+							<DiSelectorOption title={t('topbar.export.pngSeq')} onSelect={run.pngSequence} />
 						</>
 					)}
 				</>
 			)}
-			{last}
 		</DiSelectorPopover>
 	);
 	return { open, toggle, anchorRef, menu };

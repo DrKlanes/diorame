@@ -1,4 +1,5 @@
-// The top bar's middle: DRAW and CINEMA, written, with the ink that travels to the one that is on; and hiding all of it.
+// The top bar's middle: DRAW and CINEMA, written, with the ink that travels to the one that is on; the way out of the animation, while it is on;
+// and hiding all of it.
 // In the place of topbar/ModeSwitchPill.tsx, that TopBar.tsx keeps for today's interface.
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from '../../../../i18n';
@@ -17,12 +18,13 @@ export function ModeBar({ dark }: { dark: boolean }) {
 		cinematic: key(t('topbar.mode.view'), () => dispatch({ type: 'SET_MODE', payload: 'cinematic' }), isLocked),
 		hide: key(t('topbar.mode.hideUi'), () => dispatch({ type: 'TOGGLE_UI' }), isLocked),
 	};
+	if (state.isAnimationMode) keys.animation = key(t('topbar.anim.toggle'), () => dispatch({ type: 'TOGGLE_ANIMATION_MODE' }), false);
 	usePiece(root, 'below', keys);
 
 	useLayoutEffect(() => {
 		const bar = root.current!, ink = inkRef.current!;
 		const put = () => {
-			const on = bar.querySelector<HTMLElement>('[aria-pressed=true]')!, isPlaced = ink.style.width !== '';
+			const on = bar.querySelector<HTMLElement>('.nu-choice[aria-pressed=true]')!, isPlaced = ink.style.width !== '';
 			ink.style.width = `${on.offsetWidth}px`;
 			ink.style.transform = `translateX(${on.offsetLeft}px)`;
 			// Where it is first is not a trip.
@@ -43,6 +45,7 @@ export function ModeBar({ dark }: { dark: boolean }) {
 					<span ref={inkRef} aria-hidden="true" />
 					{word('drawing', state.mode === 'drawing')}
 					{word('cinematic', state.mode === 'cinematic')}
+					{keys.animation && <button type="button" className="nu-key" data-key="animation" aria-label={keys.animation.tip.text} aria-pressed="true"><i /><Icon name="film" /></button>}
 					<button type="button" className="nu-key" data-key="hide" aria-label={keys.hide.tip.text} disabled={isLocked}><Icon name="eyeOff" /></button>
 				</div>
 			</div>

@@ -124,13 +124,13 @@ export function ControlsV2() {
 			{!state.isUIHidden && (
 				<div className={New && !isToday ? 'nu-old' : undefined} style={{ pointerEvents: state.isDrawing ? 'none' : undefined }}>
 					{/* TopBar — absolute top-12, three slots; with the new interface, only the middle one */}
-					<TopBar onExportSvg={handleExportRequest} isBare={!isToday} Modes={news?.modes} />
+					<TopBar onExportSvg={handleExportRequest} isBare={!isToday} Modes={news?.modes} Frames={news?.frames} />
 
 					{/* BottomBar — absolute bottom-12 center. DrawingToolbar in draw, CameraBar in view */}
 					{isToday && <BottomBar />}
 
 					{/* LayersPanel — absolute top-72 right-12, drawing mode only */}
-					{(isToday || state.isAnimationMode) && <LayersPanel />}
+					{isToday && <LayersPanel />}
 
 					{/* EspacioPanel — DRAW: beside the layer pill, it is the layer panel unfolded; CINEMA: above the view pill. The new interface has it in its layers (newui/layers/) */}
 					{isToday && <EspacioPanel />}

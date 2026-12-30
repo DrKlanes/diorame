@@ -5,12 +5,15 @@ import './newui.css';
 import './boxes.css';
 import './drawn.css';
 import './home/home.css';
+import './export/export.css';
+import './bar/frames.css';
 import { useEffect, useRef } from 'react';
 import { useTheme } from '../../../design-system/useTheme';
 import { useStrata } from '../StrataContext';
 import { Axis } from './axis/Axis';
 import { ExportKey } from './bar/ExportKey';
 import { FileBar } from './bar/FileBar';
+import { FramesBar } from './bar/FramesBar';
 import { ModeBar } from './bar/ModeBar';
 import { ShowKey } from './bar/ShowKey';
 import { ViewBar } from './bar/ViewBar';
@@ -76,7 +79,7 @@ function NewInterface({ onExportSvg }: Pick<ExportPillProps, 'onExportSvg'>) {
 	return (
 		<div className="nu" data-dark={dark || undefined}>
 			{inCinema ? <CinemaPieces dark={dark} /> : <DrawPieces dark={dark} />}
-			{(inCinema || !state.isAnimationMode) && <Layers dark={dark} />}
+			<Layers dark={dark} />
 			<FileBar dark={dark} />
 			<ExportKey dark={dark} onExportSvg={onExportSvg} />
 			<div ref={setTipElement} className="nu-tip" aria-hidden="true"><i /><span /><b /></div>
@@ -92,5 +95,5 @@ export async function ready() {
 	hangNotices();
 	growGrain();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, take: TakePill };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, take: TakePill };
 }

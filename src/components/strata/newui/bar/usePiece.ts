@@ -58,7 +58,10 @@ export function useSheet(root: RefObject<HTMLElement>, button: string) {
 		window.addEventListener('pointerdown', press, { capture: true, passive: true });
 		window.addEventListener('keydown', key, { capture: true });
 		const el = sheet.current;
+		// What it would cut in half steps aside (frames.css).
+		document.documentElement.dataset.sheet = button;
 		return () => {
+			if (document.documentElement.dataset.sheet === button) delete document.documentElement.dataset.sheet;
 			// Not every browser takes the focus from what is no longer seen, and with it stays the keyboard of an iPad.
 			if (el?.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
 			window.removeEventListener('pointerdown', press, { capture: true });

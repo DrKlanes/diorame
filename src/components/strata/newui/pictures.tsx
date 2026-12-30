@@ -12,6 +12,8 @@ const SAME: Record<string, GlyphName> = {
 	'align-left': 'left', 'align-center': 'center', 'align-right': 'right', 'ctrl-focal': 'FOCAL', 'ctrl-distance': 'DISTANCE', 'ctrl-handshake': 'HANDHELD', 'ctrl-spacing': 'SPACING',
 	'fx-grain': 'grain', 'fx-grunge': 'grunge', 'fx-riso': 'riso', 'fx-vignette': 'vignette', 'fx-chroma': 'chromaticAberration', 'fx-distortion': 'distortion',
 	'fx-glow': 'glow', 'fx-dof': 'dof', 'fx-fog': 'fog', 'fx-particles': 'particles', 'fx-wiggle': 'wiggle', 'fx-living-ink': 'livingInk', 'fx-pixel': 'pixelArt', 'fx-super-riso': 'superRiso',
+	camera: 'capture', record: 'video', timelapse: 'timelapse', film: 'sequence', bounce: 'gif', svg: 'svg', check: 'done',
+	play: 'play', pause: 'pause', 'frame-back': 'frameBack', 'frame-fwd': 'frameNext', 'anim-loop': 'loop', 'anim-pingpong': 'pingpong', onion: 'onion',
 };
 /** In every panel they are as large as in the bars, but for closing one. */
 const SMALL = new Set(['x']);

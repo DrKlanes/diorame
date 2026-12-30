@@ -20,11 +20,13 @@ import { ExportPill, type ExportPillProps } from './ExportPill';
  * Grid prevents center group from overlapping left/right cells on any screen
  * width, fixing the tablet overlap issue without conditional pill positions.
  */
-export function TopBar({ onExportSvg, isBare = false, Modes }: Pick<ExportPillProps, 'onExportSvg'> & {
+export function TopBar({ onExportSvg, isBare = false, Modes, Frames }: Pick<ExportPillProps, 'onExportSvg'> & {
 	/** Only the middle: the new interface has the rest (newui/bar/). */
 	isBare?: boolean;
 	/** Its mode switch, once it has arrived. */
 	Modes?: ComponentType<{ dark: boolean }>;
+	/** And its row of the animation. */
+	Frames?: ComponentType<{ dark: boolean }>;
 }) {
 	const { dark } = useTheme();
 	const isStandalone = useIsStandalone();
@@ -59,7 +61,7 @@ export function TopBar({ onExportSvg, isBare = false, Modes }: Pick<ExportPillPr
 			{/* Center cell — mode switch + animation player */}
 			<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, pointerEvents: 'auto', justifySelf: isBare ? 'center' : undefined }}>
 				{isBare ? Modes && <Modes dark={dark} /> : <ModeSwitchPill dark={dark} />}
-				{(!isBare || state.isAnimationMode) && <AnimationPlayerUI />}
+				{!isBare && <AnimationPlayerUI />}
 			</div>
 
 			{/* Right cell — export (contextual) + theme toggle */}
@@ -70,7 +72,7 @@ export function TopBar({ onExportSvg, isBare = false, Modes }: Pick<ExportPillPr
 				</div>
 			)}
 
-			<AnimationRow />
+			{isBare ? state.isAnimationMode && Frames && <div style={{ pointerEvents: 'auto', justifySelf: 'center' }}><Frames dark={dark} /></div> : <AnimationRow />}
 		</div>
 	);
 }

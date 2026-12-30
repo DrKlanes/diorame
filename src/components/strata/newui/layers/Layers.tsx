@@ -1,8 +1,9 @@
 // The layers of the new interface: a strip of sheets on the right edge, each one framing what is painted on it, that comes apart
 // when you come near; and beside it, unfolded, the larger view, where a layer is taken nearer or further and past the others.
 // Pressing the layer already chosen opens its options beside it (LayerTab.tsx). The same piece in DRAW and in CINEMA, where the larger view
-// is «Espacio» (hooks/useEspacioOpen.ts) and no layer is made. In DRAW's animation mode the layers are frames, and today's panel has their list;
-// in CINEMA's, frames are put in depth here, and do not go past one another.
+// is «Espacio» (hooks/useEspacioOpen.ts) and no layer is made. In animation mode the layers are frames, each one with its number on its sheet: in DRAW
+// they are put in time on the strip, the first one at the bottom (in the place of layers/FrameList.tsx); in depth, in the larger view, they do not go
+// past one another.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { analytics } from '../../../../analytics/analytics';
 import { IMAGE_ACCEPT } from '../../../../constants/imageImport';
@@ -74,6 +75,9 @@ export function Layers({ dark }: { dark: boolean }) {
 	const indexes = Array.from({ length: totalLayers }, (_, i) => i);
 	const whole = state.moveAllLayers && state.tool === 'move';
 	const tab = useLayerTab(rootRef, layers, wide);
+	/** Playing, in DRAW nothing of the layers is touched, as with the palette. */
+	const isLocked = isPlaying && !inCinema, frames = isAnimation ? getAnimationFrames(state) : null;
+	useLayoutEffect(() => { rootRef.current!.inert = isLocked; if (isLocked) tab.close(); });
 
 	const [giveLarge] = useState(() => (pictures: LayerThumbs | null) => { largeRef.current = pictures; if (pictures) { layers.now.pictures = pictures.thumbs; layers.draw(); } });
 	useLayoutEffect(() => { layers.stand(inCinema, lower); layers.show(small, largeRef.current, dark); layers.take(getState()); });
@@ -92,6 +96,8 @@ export function Layers({ dark }: { dark: boolean }) {
 		flashLayer(layer);
 	};
 	const nameOf = (layer: number) => t('layers.row.name', { n: layer + 1 });
+	/** The frame a layer is, or what it is instead. */
+	const frameOf = (layer: number) => { const n = frames?.indexOf(layer) ?? -1; return n >= 0 ? t('layers.row.frame', { n: n + 1 }) : t(!small.inked[layer] ? 'layers.row.empty' : hiddenLayers.includes(layer) ? 'layers.row.hidden' : 'layers.row.background'); };
 	const canAdd = totalLayers < MAX_LAYERS, canImport = canAddImage(state);
 	const buttons: Record<string, { tip: Tip; act?: () => void }> = {
 		wide: isDepthless
@@ -126,7 +132,7 @@ export function Layers({ dark }: { dark: boolean }) {
 			let from = 0;
 			return {
 				open, tap: () => { if (again) tab.toggle(); else { tab.close(); choose(layer); } },
-				drag: isAnimation ? undefined : { begin: () => { tab.close(); from = layers.strip.begin(layer); choose(layer); }, move: (_dx, dy) => layers.strip.move(from + dy), end: finish, cancel },
+				drag: isAnimation && inCinema ? undefined : { begin: () => { tab.close(); from = layers.strip.begin(layer); choose(layer); }, move: (_dx, dy) => layers.strip.move(from + dy), end: finish, cancel },
 			};
 		}
 		if (!target.closest('.nu-tower')) return { open };
@@ -158,7 +164,7 @@ export function Layers({ dark }: { dark: boolean }) {
 		const { key, eye, sheet } = el.dataset;
 		// Its options say it already.
 		if (tab.isOpen && Number(sheet) === currentLayerIndex) return;
-		const tip = key ? buttons[key]?.tip : { text: sheet !== undefined ? nameOf(Number(sheet)) : t(hiddenLayers.includes(Number(eye)) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: Number(eye) + 1 }) };
+		const tip = key ? buttons[key]?.tip : { text: sheet !== undefined ? (frames ? frameOf : nameOf)(Number(sheet)) : t(hiddenLayers.includes(Number(eye)) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: Number(eye) + 1 }) };
 		if (!tip) return;
 		// Of the options and of the larger view, by each button; of the strip, beside all of it, and nothing while one of its panels is open.
 		if (wide && key) {
@@ -202,7 +208,7 @@ export function Layers({ dark }: { dark: boolean }) {
 
 	return (
 		<>
-			<div ref={rootRef} className="nu-layers" data-wide={wide || undefined} data-layers-panel style={lower ? { marginTop: lower } : undefined}>
+			<div ref={rootRef} className="nu-layers" data-wide={wide || undefined} data-locked={isLocked || undefined} data-layers-panel style={lower ? { marginTop: lower } : undefined}>
 				<div ref={slabRef} className="nu-slab" />
 				<button type="button" className="nu-key" data-key="wide" aria-label={buttons.wide.tip.text} aria-expanded={wide} aria-disabled={isDepthless || undefined}><i /><Icon name="layers" /></button>
 				{!inCinema && <div className="nu-four">
@@ -211,10 +217,11 @@ export function Layers({ dark }: { dark: boolean }) {
 					{keys.filter(k => AT_HAND.includes(k.id)).map(k => <LayerKeyButton key={k.id} of={k} />)}
 				</div>}
 				{indexes.map(i => (
-					<button key={i} type="button" className="nu-sheet" data-sheet={i} aria-label={t('layers.row.goTo', { n: i + 1 })} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide && !isPlaying ? tab.isOpen : undefined}
+					<button key={i} type="button" className="nu-sheet" data-sheet={i} aria-label={`${t('layers.row.goTo', { n: i + 1 })}${frames ? `, ${frameOf(i)}` : ''}`} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide && !isPlaying ? tab.isOpen : undefined}
 						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || undefined}>
 						<Picture source={small.thumbs[i]} />
 						{locked3DLayers.includes(i) && <b />}
+						{frames?.includes(i) && <em aria-hidden>{frames.indexOf(i) + 1}</em>}
 						{light?.layer === i && <span key={light.id} aria-hidden className="di-layer-flash nu-lit" />}
 					</button>
 				))}

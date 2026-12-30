@@ -39,6 +39,10 @@ type ActionProps = {
 	disabled?: boolean;
 };
 
+/** The new interface: one button of ink in a window, the last one, that is the one that keeps the drawing. What throws it away is a line, like the rest. */
+const OF_INK: React.CSSProperties = { background: T.purple, color: T.onPurple, border: 'none', order: 1 };
+const OF_LINE: React.CSSProperties = { background: 'transparent', color: T.dark, border: `1px solid ${T.border}` };
+
 export function PrimaryAction({ children, onClick, disabled }: ActionProps) {
 	const [hovered, setHovered] = useState(false);
 	return (
@@ -60,7 +64,8 @@ export function PrimaryAction({ children, onClick, disabled }: ActionProps) {
 	);
 }
 
-export function SecondaryAction({ children, onClick, disabled }: ActionProps) {
+/** `keeps`: it is the one that keeps the drawing, where the other one throws it away. */
+export function SecondaryAction({ children, onClick, disabled, keeps }: ActionProps & { keeps?: boolean }) {
 	const { dark } = useDiModalContext();
 	const [hovered, setHovered] = useState(false);
 	return (
@@ -77,6 +82,7 @@ export function SecondaryAction({ children, onClick, disabled }: ActionProps) {
 				color: dk(dark, T.dark, T.textDark),
 				border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
 				opacity: disabled ? 0.45 : 1,
+				...(NEW_INTERFACE && keeps ? OF_INK : null),
 			}}
 		>
 			{children}
@@ -101,6 +107,7 @@ export function DestructiveAction({ children, onClick, disabled }: ActionProps) 
 					: dk(dark, T.danger, T.dangerDark),
 				color: T.onPurple,
 				opacity: disabled ? 0.45 : 1,
+				...(NEW_INTERFACE ? OF_LINE : null),
 			}}
 		>
 			{children}
@@ -125,7 +132,7 @@ export function TertiaryAction({ children, onClick, disabled, cancel }: ActionPr
 				background: hovered ? dk(dark, T.light, T.hoverDark) : 'transparent',
 				color: hovered
 					? dk(dark, T.dark, T.textDark)
-					: dk(dark, T.muted, T.textDarkMuted),
+					: NEW_INTERFACE ? T.dark : dk(dark, T.muted, T.textDarkMuted),
 				border: NEW_INTERFACE ? `1px solid ${T.border}` : 'none',
 				opacity: disabled ? 0.45 : 1,
 			}}

@@ -1,0 +1,16 @@
+/* The row of the animation (FramesBar.tsx), in the second row of today's top bar (topbar/TopBar.tsx). */
+.nu-piece.nu-frames { position: relative; height: 40px; }
+:is(.nu-frames, .nu-modes) { transition: opacity .18s, visibility 0s; }
+/* What the open sheet of a piece would leave cut in half goes while it is there. */
+@media (max-width: 1300px) { [data-sheet=export] .nu-frames { opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s; } }
+@media (max-width: 1040px) { [data-sheet=file] .nu-frames, [data-sheet=export] .nu-modes { opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s; } }
+.nu-frames > .nu-keys-row { padding: 0 3px; }
+/* Of a width of its own: with ten frames, what follows it stays where it was. */
+.nu-count { flex: none; width: 54px; font-size: 12px; text-align: center; white-space: nowrap; }
+.nu-speeds { display: flex; align-items: center; margin: 0 6px; }
+.nu .nu-speeds > button { width: auto; height: 38px; padding: 0 7px; justify-content: flex-start; font-size: 13px; color: var(--nu-grey); transition: color .14s; }
+.nu-speeds > button::before { content: ''; flex: none; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: currentColor; transform: scale(.38); transition: transform .16s var(--nu-quick); }
+.nu .nu-speeds > [aria-checked=true] { color: var(--nu-ink); }
+.nu-speeds > [aria-checked=true]::before { transform: none; }
+.nu-speeds > small { padding-left: 4px; font-size: 12px; font-weight: 500; color: var(--nu-grey); }
+.nu-frames .nu-key[aria-disabled=true] > svg { opacity: .34; }

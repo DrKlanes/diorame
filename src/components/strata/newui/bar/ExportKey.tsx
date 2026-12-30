@@ -1,38 +1,26 @@
-// «Exportar», alone in the top right corner. What it opens is today's menu (topbar/useExportMenu.tsx),
-// with one more way out of the drawing at the end: looking into it as a diorama.
+// «Exportar», alone in the top right corner, and what grows out of it: «Llevar a…» (export/TakeTo.tsx).
 import { useRef } from 'react';
+import { setEspacioOpen } from '../../../../hooks/useEspacioOpen';
 import { useTranslation } from '../../../../i18n';
 import { localizeShortcut } from '../../../../utils/keyboardShortcuts';
-import { canShowDiorama, showDrawingInViewer } from '../../../../utils/viewerOpen';
-import { DiSelectorOption } from '../../popovers';
-import { useStrata } from '../../StrataContext';
-import { ExportGroupHeader, ExportSeparator } from '../../topbar/exportMenuParts';
-import { useExportMenu, type ExportPillProps } from '../../topbar/useExportMenu';
+import type { ExportPillProps } from '../../topbar/useExportMenu';
+import { TakeTo } from '../export/TakeTo';
 import { Icon } from '../glyphs';
-import { usePiece } from './usePiece';
+import { usePiece, useSheet } from './usePiece';
 
 export function ExportKey(props: ExportPillProps) {
 	const { t } = useTranslation();
-	const { state, getState } = useStrata();
-	const { open, toggle, anchorRef, menu } = useExportMenu({
-		...props,
-		last: (
-			<>
-				<ExportSeparator dark={props.dark} />
-				<ExportGroupHeader label={t('topbar.export.group.depth')} dark={props.dark} />
-				<DiSelectorOption title={t('topbar.mode.dioramaTooltip')} disabled={!canShowDiorama(state)} onSelect={() => showDrawingInViewer(getState())} />
-			</>
-		),
-	});
-	const root = useRef<HTMLDivElement>(null), name = t('topbar.export.tooltip');
-	usePiece(root, 'below', { export: { tip: { text: name, shortcut: localizeShortcut('Ctrl+E', t) }, act: toggle } });
+	const root = useRef<HTMLDivElement>(null), name = t('topbar.export.tooltip'), { isOpen, sheet, close, toggle } = useSheet(root, 'export');
+	// The larger view of the layers comes out of the same edge: one or the other.
+	usePiece(root, 'below', { export: { tip: { text: name, shortcut: localizeShortcut('Ctrl+E', t) }, act: () => { if (!isOpen) setEspacioOpen(false); toggle(); } } });
 	return (
-		<div ref={root} className="nu-piece nu-export">
+		<div ref={root} className="nu-piece nu-export" data-open={isOpen || undefined}>
 			<div className="nu-plate" />
-			<div ref={anchorRef} className="nu-keys-row" data-part>
-				<button type="button" className="nu-key" data-key="export" aria-label={name} aria-expanded={open}><i /><Icon name="export" /></button>
+			<b aria-hidden="true">{t('topbar.export.takeTo')}</b>
+			<div className="nu-keys-row" data-part>
+				<button type="button" className="nu-key" data-key="export" aria-label={name} aria-expanded={isOpen}><i /><Icon name="export" /></button>
 			</div>
-			{menu}
+			<div ref={sheet} className="nu-paper" data-box data-joined="top" role="group" aria-label={t('topbar.export.takeTo')}><TakeTo {...props} isOpen={isOpen} close={close} /></div>
 		</div>
 	);
 }

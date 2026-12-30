@@ -2,6 +2,7 @@ import React, { useSyncExternalStore } from 'react';
 import { DiModal } from './DiModal';
 import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { useTranslation } from '../../../i18n';
 import { timelapseProgress } from '../canvas/timelapseProgress';
 
@@ -39,7 +40,7 @@ export function TimelapseProgressV2({ open, dark }: TimelapseProgressV2Props) {
 				<div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
 					{/* steps, not a fade: a continuous animation makes Chrome present every screen refresh, and each GPU read of
 					    the render then waits for one (video: 85 → 170–335 ms per frame, docs/ux-debt.md). */}
-					<Ico name="record" size={16} color={T.purple} style={{ animation: 'ico-pulse 1.5s steps(1, end) infinite' }} />
+					<Ico name={NEW_INTERFACE && progress?.kind !== 'video' ? 'timelapse' : 'record'} size={16} color={T.purple} style={{ animation: 'ico-pulse 1.5s steps(1, end) infinite' }} />
 					<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: TYPE.controlLabel.weight, fontSize: TYPE.controlLabel.size, color: labelColor }}>
 						{progress?.kind === 'video' ? t('modal.video.title') : t('modal.timelapse.title')}
 					</span>

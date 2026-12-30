@@ -9,7 +9,7 @@ const saved = async (app: App, name?: string) => (await app.save(name)) as unkno
 const order = (s: Saved) => [...s.shapes].sort((a, b) => b.zIndex - a.zIndex).map(shape => shape.id);
 
 const mark = (page: Page, n: number) => page.getByRole('slider', { name: `Capa ${n}`, exact: true });
-const sheet = (page: Page, n: number) => page.getByRole('button', { name: `Ir a capa ${n}`, exact: true });
+const sheet = (page: Page, n: number) => page.locator(`.nu-sheet[data-sheet="${n - 1}"]`);
 const at = async (page: Page, n: number) => Number(await mark(page, n).getAttribute('aria-valuenow'));
 const view = (page: Page) => page.locator('.nu-layers');
 const spaceKey = (page: Page) => page.locator('.nu-look [data-key=espacio]');

@@ -25,7 +25,8 @@ veces esa otra cosa borra.
 | Los demás efectos con opciones | nada: una opción no cambia la fuerza | igual |
 | Ajustes de Super Riso (`cinema/PrintSettings.tsx`) | nada por encima de lo que se pulsa cambia de alto | la lista de colores se cierra al elegir uno |
 | Barra del texto (`newui/text/TextBar.tsx`) | nada: alto fijo y sitio de la ventana | igual |
-| Lista de fotogramas | pendiente de pasar a la interfaz nueva | entra ya con esta norma |
+| Fotogramas (`newui/bar/FramesBar.tsx`, `newui/layers/`) | nuevo, duplicar y pasar de uno a otro se pulsan muchas veces | cinta de anchos fijos, también la cuenta; la lista crece hacia abajo, con su cabecera quieta |
+| «Llevar a…» (`newui/export/`) | cada destino tiene sus ajustes y su alto | los destinos van arriba y no se mueven; lo que cambia de alto va debajo |
 
 ## Cómo se comprueba
 

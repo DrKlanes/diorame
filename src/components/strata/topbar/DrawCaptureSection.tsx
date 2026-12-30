@@ -1,13 +1,11 @@
 import { useMemo, useState } from 'react';
-import { DiSegmentControl } from '../../../design-system';
 import { useStrata } from '../StrataContext';
 import { setNextPNGQuality, setNextPNGBackground, setNextPNGFormatSize, setNextPNGDrawingLongSide, setNextPNGLayersZip } from '../canvas/exportHandlers';
 import { drawingBounds } from '../canvas/drawingBounds';
 import { framePresets, presetFits, sizeForLongSide, viewSnapshotSize, DRAWING_LONG_SIDES, type FormatPreset } from '../../../utils/formatExport';
 import type { ExportBackground } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
-import { ExportGroupHeader } from './exportMenuParts';
-import { ExportHelper, ExportPrimary, ExportSizeList, type SizeItem } from './exportConfigParts';
+import { ExportHelper, ExportPrimary, ExportSetting, ExportSizes, type SizeItem } from './exportConfigParts';
 import { exportedLayerCount } from '../canvas/layersZip';
 
 // ── DRAW PNG background: remembered between exports (per-user convenience) ─────
@@ -103,21 +101,16 @@ export function DrawCaptureSection({
 	};
 
 	const outputControl = (
-		<>
-			<ExportGroupHeader label={t('topbar.snapshot.output')} dark={dark} />
-			<div style={{ padding: '2px 10px 6px' }}>
-				<DiSegmentControl<DrawOutput>
-					options={[
-						{ value: 'png', label: t('topbar.snapshot.output.png') },
-						{ value: 'layers', label: t('topbar.snapshot.output.layers') },
-					]}
-					value={output}
-					onChange={onOutput}
-					dark={dark}
-					small
-				/>
-			</div>
-		</>
+		<ExportSetting<DrawOutput>
+			label={t('topbar.snapshot.output')}
+			options={[
+				{ value: 'png', label: t('topbar.snapshot.output.png') },
+				{ value: 'layers', label: t('topbar.snapshot.output.layers') },
+			]}
+			value={output}
+			onChange={onOutput}
+			dark={dark}
+		/>
 	);
 
 	// ── Size: a selectable control (segments up to three options, a radio list beyond), remembered per output/format ──
@@ -172,46 +165,29 @@ export function DrawCaptureSection({
 			{outputControl}
 			{/* Helper line: the same tokens as DiSelectorOption's description (e.g. «Super Riso ↗»), not a section label. */}
 			{layers && <ExportHelper dark={dark}>{t('topbar.snapshot.layersHint')}</ExportHelper>}
-			{!layers && <ExportGroupHeader label={t('topbar.snapshot.background')} dark={dark} />}
-			{!layers && <div style={{ padding: '2px 10px 6px' }}>
-				<DiSegmentControl<ExportBackground>
-					options={[
-						{ value: 'paper', label: t('topbar.snapshot.bg.paper') },
-						{ value: 'solid', label: t('topbar.snapshot.bg.solid') },
-						{ value: 'transparent', label: t('topbar.snapshot.bg.transparent') },
-					]}
-					value={background}
-					onChange={onBackground}
-					dark={dark}
-					small
-				/>
-			</div>}
-			<ExportGroupHeader label={t('topbar.snapshot.framing')} dark={dark} />
-			<div style={{ padding: '2px 10px 6px' }}>
-				<DiSegmentControl<DrawFraming>
-					options={[
-						...(format ? [{ value: 'format' as const, label: t('topbar.snapshot.framing.format') }] : []),
-						{ value: 'view', label: t('topbar.snapshot.framing.view') },
-						{ value: 'drawing', label: t('topbar.snapshot.framing.drawing') },
-					]}
-					value={mode}
-					onChange={onFraming}
-					dark={dark}
-					small
-				/>
-			</div>
-			{options.length > 0 && <ExportGroupHeader label={t('topbar.snapshot.size')} dark={dark} />}
-			{options.length > 3
-				? <ExportSizeList items={options} value={chosen?.id ?? null} onChange={chooseSize} dark={dark} />
-				: options.length > 0 && <div style={{ padding: '2px 10px 6px' }}>
-					<DiSegmentControl<string>
-						options={options.map(o => ({ value: o.id, label: o.label, disabled: o.disabled }))}
-						value={chosen?.id ?? ''}
-						onChange={chooseSize}
-						dark={dark}
-						small
-					/>
-				</div>}
+			{!layers && <ExportSetting<ExportBackground>
+				label={t('topbar.snapshot.background')}
+				options={[
+					{ value: 'paper', label: t('topbar.snapshot.bg.paper') },
+					{ value: 'solid', label: t('topbar.snapshot.bg.solid') },
+					{ value: 'transparent', label: t('topbar.snapshot.bg.transparent') },
+				]}
+				value={background}
+				onChange={onBackground}
+				dark={dark}
+			/>}
+			<ExportSetting<DrawFraming>
+				label={t('topbar.snapshot.framing')}
+				options={[
+					...(format ? [{ value: 'format' as const, label: t('topbar.snapshot.framing.format') }] : []),
+					{ value: 'view', label: t('topbar.snapshot.framing.view') },
+					{ value: 'drawing', label: t('topbar.snapshot.framing.drawing') },
+				]}
+				value={mode}
+				onChange={onFraming}
+				dark={dark}
+			/>
+			{options.length > 0 && <ExportSizes label={t('topbar.snapshot.size')} items={options} value={chosen?.id ?? null} onChange={chooseSize} dark={dark} />}
 			{tooBigNotes.map(n => <ExportHelper key={n} dark={dark}>{n}</ExportHelper>)}
 			{mode === 'drawing' && !drawingBox && <ExportHelper dark={dark}>{t('topbar.snapshot.drawingEmpty')}</ExportHelper>}
 			<ExportPrimary
