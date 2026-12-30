@@ -80,6 +80,6 @@ Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no 
 
 ## La lechucita
 
-La silueta es un icono: solo a tamaño muy pequeño, y hoy ninguna pantalla la usa. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. Solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
+La silueta es un icono: solo a tamaño muy pequeño, y hoy ninguna pantalla la usa. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. Solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72), la ayuda cuando se ofrece y cuando termina (114) y el progreso de un vídeo o de un timelapse (56). Nunca en la galería vacía (v3.74.1), ni en guardar, borrar, recuperar, errores, permisos ni avisos, ni sobre el lienzo, ni dos a la vez.
 
 Flota como en el logo. Mientras se crea un vídeo está quieta: una animación haría esperar al render. Con «reducir movimiento», quieta siempre.
