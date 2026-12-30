@@ -176,6 +176,8 @@ test('it is offered once, after «Empezar a dibujar», and leaves the sheet to d
 	await app.button('Empezar a dibujar').click();
 	await expect(heading(page)).toHaveText('Una vuelta por Diorame');
 	await expect(page.locator('video')).toHaveCount(0);
+	// The welcome takes a moment to fade out, and until then it is what takes the pointer
+	await expect.poll(() => page.evaluate(() => document.elementFromPoint(400, 200)?.tagName)).toBe('CANVAS');
 	await app.stroke([400, 200], [440, 230]);
 	const download = page.waitForEvent('download');
 	await page.keyboard.press('Control+s');
