@@ -11,7 +11,7 @@ import { fitSceneAction } from '../canvas/sceneBox';
 import { useStrata } from '../StrataContext';
 import { Icon, type GlyphName } from './glyphs';
 import type { Drag } from './press';
-import { useSizeOption } from './useSizeOption';
+import { useEraserSize, useSizeOption } from './useSizeOption';
 
 export type Option = {
 	id: string; name: string; tip?: string; shortcut?: string; icon: ReactNode;
@@ -34,8 +34,8 @@ const MODES: BrushMode[] = ['ink', 'cleanInk', 'tapered', 'uniform'];
 export function useOptions(): Option[] {
 	const { state, dispatch, getState } = useStrata();
 	const { t } = useTranslation();
-	const layerHasInk = useLayerInk(), copy = useCopyLayer(), paste = usePasteButton(), size = useSizeOption();
-	const { tool } = state;
+	const layerHasInk = useLayerInk(), copy = useCopyLayer(), paste = usePasteButton(), size = useSizeOption(), eraserSize = useEraserSize();
+	const { tool, eraser } = state;
 	const canCopy = useMemo(
 		() => tool === 'move' && hasInkToCopy(state),
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- with an eraser on the layer it paints it: only when what would be copied changes
@@ -54,13 +54,27 @@ export function useOptions(): Option[] {
 	if (state.quickShapeEnabled) shapes.push(toggle('perfect', 'bottombar.draw.mod.quickShapePerfect', state.quickShapePerfect, 'TOGGLE_QUICKSHAPE_PERFECT'));
 
 	if (tool === 'blob') return [{ ...organic, later: true }, { ...smooth, later: true }, inside, behind, symmetry, ...shapes];
-	if (tool === 'eraser') return [organic, smooth, symmetry, ...shapes];
-	if (tool === 'brush') {
-		const mode = state.brushMode ?? 'tapered';
-		const line: Option = {
-			id: 'line', name: t('bottombar.draw.lineMode.title', { label: t(`bottombar.draw.lineMode.${mode}`) }), tip: t(`bottombar.draw.lineMode.${mode}`), icon: <Icon name={mode} />, saysName: true,
-			act: () => dispatch({ type: 'SET_BRUSH_MODE', payload: MODES[(MODES.indexOf(mode) + 1) % MODES.length] }),
+	/** The line it is drawn with: each press, the next one. */
+	const lineOf = (mode: BrushMode, change: (to: BrushMode) => void): Option => ({
+		id: 'line', name: t('bottombar.draw.lineMode.title', { label: t(`bottombar.draw.lineMode.${mode}`) }), tip: t(`bottombar.draw.lineMode.${mode}`), icon: <Icon name={mode} />, saysName: true,
+		act: () => change(MODES[(MODES.indexOf(mode) + 1) % MODES.length]),
+	});
+	if (tool === 'eraser') {
+		// How it erases, and then what that way of erasing has. None can be changed once erased: no split.
+		const { as, mode, smoothing } = eraser, label = t(`bottombar.draw.eraser.${as}`);
+		const way: Option = {
+			id: 'way', name: t('bottombar.draw.eraser.title', { label }), tip: label, icon: <Icon name={as === 'patch' ? 'erasePatch' : 'eraseStroke'} />, saysName: true,
+			act: () => dispatch({ type: 'SET_ERASER', payload: { as: as === 'patch' ? 'stroke' : 'patch' } }),
 		};
+		if (as === 'patch') return [way, organic, smooth, symmetry, ...shapes];
+		return [
+			way, lineOf(mode, to => dispatch({ type: 'SET_ERASER', payload: { mode: to } })), eraserSize,
+			{ ...smooth, on: smoothing[mode], act: () => dispatch({ type: 'SET_ERASER', payload: { smoothing: { ...smoothing, [mode]: !smoothing[mode] } } }) },
+			symmetry, ...shapes,
+		];
+	}
+	if (tool === 'brush') {
+		const mode = state.brushMode ?? 'tapered', line = lineOf(mode, to => dispatch({ type: 'SET_BRUSH_MODE', payload: to }));
 		const later = [line, ...size, toggle('smooth', 'bottombar.draw.mod.smooth', state.brushSmoothing[mode], 'TOGGLE_BRUSH_SMOOTHING')].map(o => ({ ...o, later: true }));
 		return [...later, inside, behind, symmetry, ...shapes];
 	}

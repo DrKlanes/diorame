@@ -96,8 +96,7 @@ Informe: `docs/pulido-cine.md`.
   prueba, el trazo largo que se atascaba le va fluido a Moisés (25 dic 2026). Ya decididas: la fuerza por equipo y modo
   (`SMOOTHING`, `constants/brushSmoothing.ts`) y «Tinta limpia», que se queda como cuarto modo con ese nombre.
 - **Un trazo largo con simetría en una capa con degradado se sigue pintando entero** en cada fotograma: puede atascarse como antes.
-- **El borrador con Suavizado tiene el mismo pico que tenía Blob en la costura.** La causa es la misma: `commitStroke.ts` lo suaviza como
-  línea abierta. No se ha tocado porque la lógica del borrador está protegida; `smoothOutline` serviría tal cual.
+- **El pico del borrador con Suavizado, resuelto en la interfaz nueva (v3.86.0)** con `smoothOutline`, para borrados nuevos. En la de hoy sigue como estaba.
 - **Blob con Suavizado sigue cambiando al soltar:** mientras se dibuja se ve la mano sin suavizar. Es lo de siempre.
 
 ## El núcleo del lienzo (25 dic 2026): lo que queda

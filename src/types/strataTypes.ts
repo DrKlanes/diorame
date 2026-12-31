@@ -1,4 +1,5 @@
 
+import type { EraserSettings } from '../constants/eraser';
 import type { SymmetryAxis } from '../utils/symmetryAxis';
 import type { StrokeHand } from './strokeHand';
 
@@ -418,6 +419,7 @@ export interface AppState {
   isOrganicMode: boolean; // Organic/Fluid line mode
   blobSmoothing: boolean; // «Suavizado» of Blob and the eraser
   brushSmoothing: Readonly<Record<BrushMode, boolean>>; // «Suavizado» of the Pincel, one per line mode. localStorage only, like quickShapeEnabled
+  eraser: EraserSettings; // The Eraser of the new interface: patch or stroke, and its own line, thickness and Suavizado (constants/eraser.ts). localStorage only
   quickShapeEnabled: boolean; // «Formas al mantener». UI preference persisted in localStorage. NOT in .dior or history
   quickShapePerfect: boolean; // «Forma perfecta»: every recognized shape square / circle / line at 15°. localStorage only, like quickShapeEnabled
   currentBrushThickness: number; // Brush Thickness (continuous value)

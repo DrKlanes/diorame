@@ -8,6 +8,7 @@ import { UNTITLED_PROJECT_SENTINEL } from './project';
 import { createProjectMeta } from '../utils/projectMeta';
 import { readQuickShapeEnabled, readQuickShapePerfect } from './quickShape';
 import { readBrushSmoothing } from './brushSmoothing';
+import { readEraser } from './eraser';
 
 export const initialState: AppState = {
 	shapes: [],
@@ -128,6 +129,7 @@ export const initialState: AppState = {
 	isOrganicMode: false,
 	blobSmoothing: false,
 	brushSmoothing: readBrushSmoothing(),
+	eraser: readEraser(),
 	quickShapeEnabled: readQuickShapeEnabled(),
 	quickShapePerfect: readQuickShapePerfect(),
 	currentBrushThickness: 25,

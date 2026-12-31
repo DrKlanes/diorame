@@ -7,22 +7,30 @@ import { brushOutline } from '../../../utils/smallStroke';
 import { smoothOutline } from '../../../utils/closedSmoothing';
 import { modeFields } from '../../../utils/layerBrush';
 import { brushSmoothingFor, pxPerWorldOf, smoothSpine, strokeSeed, type BrushSmoothing } from '../../../utils/strokeSmoothing';
+import { asEraser, penOf } from '../../../utils/eraserStroke';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { mirrorOf } from '../../../utils/symmetryAxis';
 import type { AppState, Point, Shape } from '../../../types/strataTypes';
 
 export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>
-	& Partial<Pick<AppState, 'brushSmoothing' | 'camera' | 'symmetryAxis'>>;
+	& Partial<Pick<AppState, 'brushSmoothing' | 'camera' | 'symmetryAxis' | 'eraser'>>;
 
 /**
  * `shapeMirrored` only with symmetry on: the caller dispatches ADD_SHAPES for the pair, ADD_SHAPE otherwise.
  * `smoothing`: how the line of the Pincel is made, as the state says unless the points are a recognized shape.
  */
 export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, newZ: number, smoothing: BrushSmoothing | null = brushSmoothingFor(state, newZ)): { shapeOriginal: Shape; shapeMirrored?: Shape } => {
-		// Ensure visibility for small shapes (dots/lines) since fill() requires area
+	const pen = penOf(state);
+	if (pen !== state) {
+		const { shapeOriginal, shapeMirrored } = buildStrokeShapes(points, pen, newZ, smoothing);
+		return { shapeOriginal: asEraser(shapeOriginal), ...(shapeMirrored && { shapeMirrored: asEraser(shapeMirrored) }) };
+	}
+	// Ensure visibility for small shapes (dots/lines) since fill() requires area
 	let finalPoints = [...points];
 	const isBrushTool = state.tool === 'brush';
 
-	if (state.tool === 'blob' && state.blobSmoothing && finalPoints.length >= 4) {
+	// The Eraser of today's interface keeps its own, that leaves a peak where the outline closes.
+	if ((state.tool === 'blob' || (NEW_INTERFACE && state.tool === 'eraser')) && state.blobSmoothing && finalPoints.length >= 4) {
 		finalPoints = smoothOutline(finalPoints, pxPerWorldOf(state, newZ));
 	} else if (state.tool === 'eraser' && state.blobSmoothing && finalPoints.length >= 4) {
 		const decimate = (pts: Point[], n: number): Point[] => {

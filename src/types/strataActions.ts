@@ -1,4 +1,5 @@
 // The reducer's action union, and the payload LOAD_PROJECT reads. Types only: nothing in this file exists at runtime.
+import type { EraserSettings } from '../constants/eraser';
 import type { SymmetryAxis } from '../utils/symmetryAxis';
 import type {
 	Shape, LayerTransform, AppState, AppMode, ToolType, CinematicType, ExportType, BrushMode,
@@ -122,6 +123,7 @@ export type Action =
 	| { type: 'TOGGLE_ORGANIC_MODE' }
 	| { type: 'TOGGLE_BLOB_SMOOTHING' }
 	| { type: 'TOGGLE_BRUSH_SMOOTHING' }
+	| { type: 'SET_ERASER'; payload: Partial<EraserSettings> }
 	| { type: 'TOGGLE_QUICKSHAPE' }
 	| { type: 'TOGGLE_QUICKSHAPE_PERFECT' }
 	| { type: 'SET_BRUSH_THICKNESS'; payload: number }

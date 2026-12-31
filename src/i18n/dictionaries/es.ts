@@ -208,6 +208,9 @@ export const es: Dictionary = {
 	'bottombar.draw.lineMode.ink': 'Tinta',
 	'bottombar.draw.lineMode.cleanInk': 'Tinta limpia',
 	'bottombar.draw.lineMode.title': 'Modo de trazo: {label}',
+	'bottombar.draw.eraser.patch': 'Mancha',
+	'bottombar.draw.eraser.stroke': 'Trazo',
+	'bottombar.draw.eraser.title': 'Cómo borra: {label}',
 
 	'bottombar.draw.toolOptions.size': 'Tamaño',
 	'bottombar.draw.toolOptions.mixed': 'Mixto',

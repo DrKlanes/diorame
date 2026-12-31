@@ -8,6 +8,7 @@ import { dragDeadZone, endLayerPress, followDrag, followLayerPress } from './lay
 import { hitTestGizmo, isSignificantTransform, isDragEngaged, transformLayerPayload, isSignificantMove } from './moveGizmoInteraction';
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
+import { penOf } from '../../../utils/eraserStroke';
 import { lostSamples } from './penSamples';
 import { isNotThePen } from './penStroke';
 import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShapePerfect } from './quickShapeGesture';
@@ -142,8 +143,9 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			// to a shape, this move adjusts the shape and adds no sample. Radius and sizes are in screen px.
 			if (trackQuickShape(env, e.clientX, e.clientY, worldX, worldY, currentZoom * FL / (FL + activeZ - camZ), e.shiftKey)) return;
 
-			// The Pincel: what the pen did while a slow frame lasted.
-			if (state.tool === 'brush' && e.nativeEvent) for (const m of lostSamples(e.nativeEvent, currentPointsRef.current)) {
+			// The Pincel, or the Eraser that works like it: what the pen did while a slow frame lasted.
+			const { tool } = penOf(state);
+			if (tool === 'brush' && e.nativeEvent) for (const m of lostSamples(e.nativeEvent, currentPointsRef.current)) {
 				const points = currentPointsRef.current, before = points[points.length - 1], p = clientToWorld(m.clientX, m.clientY, rect, currentZoom, currentPan, FL, camZ, activeZ);
 				if (before && Math.hypot(p.worldX - before.x, p.worldY - before.y) > 3) points.push({ x: p.worldX, y: p.worldY, pressure: 0.5 });
 			}
@@ -154,7 +156,7 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 			let finalX = worldX;
 			let finalY = worldY;
 
-			if (state.isOrganicMode && (state.tool === 'blob' || state.tool === 'eraser')) {
+			if (state.isOrganicMode && (tool === 'blob' || tool === 'eraser')) {
 				const wiggled = organicWiggle(organicPhaseRef.current, worldX, worldY, lastPoint);
 				organicPhaseRef.current = wiggled.phase;
 				finalX = wiggled.finalX;

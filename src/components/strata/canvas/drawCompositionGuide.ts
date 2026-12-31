@@ -55,19 +55,25 @@ export const drawCompositionGuide = (
 	const worldTop = (0 - h / 2 - panY) / zoom;
 	const worldBottom = (h - h / 2 - panY) / zoom;
 
+	const look = drawnLook();
+	if (look) {
+		// From afar, one of every two, and so on: always counted from the centre.
+		let step = GRID_SPACING_WORLD;
+		while (step * zoom < look.guide.apart) step *= 2;
+		const along = (from: number, to: number, at: number) => {
+			const places: number[] = [];
+			for (let i = Math.floor(from / step); i <= Math.ceil(to / step); i++) places.push(at + i * step * zoom);
+			return places;
+		};
+		const centre = { x: w / 2 + panX, y: h / 2 + panY };
+		look.guide.draw(ctx, along(worldLeft, worldRight, centre.x), along(worldTop, worldBottom, centre.y), centre);
+		return;
+	}
+
 	const startX = Math.floor(worldLeft / GRID_SPACING_WORLD) * GRID_SPACING_WORLD;
 	const endX = Math.ceil(worldRight / GRID_SPACING_WORLD) * GRID_SPACING_WORLD;
 	const startY = Math.floor(worldTop / GRID_SPACING_WORLD) * GRID_SPACING_WORLD;
 	const endY = Math.ceil(worldBottom / GRID_SPACING_WORLD) * GRID_SPACING_WORLD;
-
-	const look = drawnLook();
-	if (look) {
-		const xs: number[] = [], ys: number[] = [];
-		for (let wx = startX; wx <= endX; wx += GRID_SPACING_WORLD) xs.push(w / 2 + wx * zoom + panX);
-		for (let wy = startY; wy <= endY; wy += GRID_SPACING_WORLD) ys.push(h / 2 + wy * zoom + panY);
-		look.guide(ctx, xs, ys, { x: w / 2 + panX, y: h / 2 + panY }, dotRadius);
-		return;
-	}
 
 	ctx.save();
 	ctx.setTransform(1, 0, 0, 1, 0, 0);

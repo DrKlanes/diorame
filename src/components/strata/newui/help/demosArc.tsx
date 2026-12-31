@@ -13,7 +13,7 @@ import { along, during, H, Hand, Orb, seg, Tool, W, Wave, type Demo, type Look, 
 const OPTIONS = {
 	blob: { i: 0, names: ['organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes'], first: 2 },
 	brush: { i: 1, names: ['tapered', 'size', 'smooth', 'inside', 'behind', 'symmetry', 'shapes'], first: 3 },
-	eraser: { i: 2, names: ['organic', 'smooth', 'symmetry', 'shapes'], first: 0 },
+	eraser: { i: 2, names: ['eraseStroke', 'uniform', 'size', 'smooth', 'symmetry', 'shapes'], first: 0 },
 } as const;
 type Of = keyof typeof OPTIONS;
 type Name = GlyphName | 'size';
@@ -73,6 +73,24 @@ export const eraser = drawn('eraser', 1.9, (_, k) => (
 		<g mask="url(#nu-help-rub)"><g transform={`translate(${206 - HOME.x * 1.15} ${78 - HOME.y * 1.15}) scale(1.15)`}><Layer of="figure" /></g></g>
 	</>
 ), penOn(RUB));
+
+const FULL = fine([[118, 24], [180, 16], [256, 28], [262, 76], [250, 126], [182, 132], [120, 122], [110, 74]], 90), PATCH = fine([[156, 62], [182, 42], [222, 52], [226, 88], [196, 104], [160, 94]], 70), KEY: Spot = [38, 73];
+/** The same ink twice: with a patch taken out of it, and with a stroke. */
+export const cut: Demo = {
+	for: 6, still: 4.7,
+	show: ({ t, color }) => {
+		const isStroke = t > 2.9, k = isStroke ? seg(t, 3.6, 5.1) : seg(t, .4, 1.6), pen = penOn(isStroke ? RUB : PATCH), hole = isStroke ? generateStrokeForMode('uniform', spots(partly(RUB, k)), 20) : spots(partly(PATCH, k));
+		return (
+			<>
+				<mask id="nu-help-cut" maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}><rect width={W} height={H} fill="#fff" />{k > .04 && <path d={paint(hole)} fill="#000" opacity={isStroke ? 1 - seg(t, 5.7, 6) : 1 - seg(t, 2.8, 2.9)} />}</mask>
+				<g mask="url(#nu-help-cut)">{inkArea(FULL, color)}</g>
+				<Orb name={isStroke ? 'eraseStroke' : 'erasePatch'} at={KEY} k={1.2} />
+				<Wave at={KEY} t={t} from={2.9} />
+				<Hand at={(isStroke ? t > 3.6 : t < 1.6) ? pen(k) : along(t, [[1.7, ...pen(1)], [2.7, ...KEY], [3.05, ...KEY], [3.55, ...RUB[0]]])} down={during(t, .28, 1.65) + during(t, 2.8, 2.98) + during(t, 3.48, 5.15)} o={seg(t, 0, .2) - seg(t, 5.3, 5.6)} />
+			</>
+		);
+	},
+};
 
 const ZIG: { x: number; y: number }[] = Array.from({ length: 80 }, (_, i) => ({ x: 160 + i * 1.3, y: 74 + Math.sin(i * .3) * 46 }));
 /** What each side of the line is for: with it drawn already, one of the first changes it; one of the others, only what comes next. */

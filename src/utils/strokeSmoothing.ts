@@ -8,6 +8,7 @@ import type { Mirror } from './symmetryAxis';
 import type { AppState, BrushMode, Point } from '../types/strataTypes';
 import { SMOOTHING } from '../constants/brushSmoothing';
 import { DRAW_FOCAL_LENGTH } from '../constants/renderConstants';
+import { penOf } from './eraserStroke';
 import { isTablet } from './isTablet';
 import { fullReachFrom, longCurve, type Curve } from './longCurve';
 import { isSmallStroke } from './smallStroke';
@@ -23,7 +24,7 @@ export type BrushSmoothing = {
 };
 
 type ViewState = Pick<AppState, 'drawingZoom'> & { camera?: { z: number } };
-type SmoothingState = ViewState & Pick<AppState, 'tool' | 'brushMode'> & { brushSmoothing?: AppState['brushSmoothing'] };
+type SmoothingState = ViewState & Pick<AppState, 'tool' | 'brushMode'> & { brushSmoothing?: AppState['brushSmoothing']; eraser?: AppState['eraser'] };
 
 /** CSS px of the screen in one unit of a layer of Dibujar. */
 export const pxPerWorldOf = (state: ViewState, layerZ: number): number => (state.drawingZoom || 1) * DRAW_FOCAL_LENGTH / (DRAW_FOCAL_LENGTH + layerZ - (state.camera?.z ?? 0));
@@ -32,13 +33,15 @@ export const pxPerWorldOf = (state: ViewState, layerZ: number): number => (state
 export const smoothingReach = (mode: BrushMode): number => SMOOTHING[isTablet() ? 'tablet' : 'computer'][mode];
 
 /**
- * Null for every other tool. Also for a state that knows nothing of these switches, which only the frozen references of the
+ * Null for every tool but the Pincel and the Eraser that works with a stroke. Also for a state that knows nothing of these switches, which only the frozen references of the
  * tests have: the stroke is then the hand's, as it was when they were written.
  */
-export const brushSmoothingFor = (state: SmoothingState, layerZ: number, hand?: Point[] | null): BrushSmoothing | null =>
-	state.tool === 'brush' && state.brushSmoothing
-		? { pxPerWorld: pxPerWorldOf(state, layerZ), reachPx: state.brushSmoothing[state.brushMode] ? smoothingReach(state.brushMode) : 0, hand }
+export const brushSmoothingFor = (state: SmoothingState, layerZ: number, hand?: Point[] | null): BrushSmoothing | null => {
+	const { tool, brushMode, brushSmoothing } = penOf(state);
+	return tool === 'brush' && brushSmoothing
+		? { pxPerWorld: pxPerWorldOf(state, layerZ), reachPx: brushSmoothing[brushMode] ? smoothingReach(brushMode) : 0, hand }
 		: null;
+};
 
 /** Points of Fluido between two samples, at most: enough for the fastest flick to be a curve. */
 const FLUID_SPLIT = 8;

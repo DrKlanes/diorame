@@ -1,7 +1,7 @@
 // The thickness of the layer: a dot the size of what it will paint, pulled up or to the right to grow. On a layer with several
 // thicknesses («Mixto»), a lock beside it says whether pulling scales them all or makes them one. The rules, and the actions,
-// are those of drawing/ToolOptionsPanel.tsx.
-import { useMemo } from 'react';
+// are those of drawing/ToolOptionsPanel.tsx. The Eraser that works with a stroke has the same button, for a thickness of its own.
+import { useMemo, type ReactNode } from 'react';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { BRUSH_THICKNESS_MAX, BRUSH_THICKNESS_MIN } from '../../../constants/brush';
 import { useTranslation } from '../../../i18n';
@@ -16,6 +16,42 @@ import { showTrace } from './trace';
 
 /** Positions of the slider (0 to 100) per px pulled. */
 const PER_PX = .42;
+
+const Dot = ({ thickness }: { thickness: number }): ReactNode => (
+	<svg className="nu-icon" width={38} height={38} viewBox="-19 -19 38 38" aria-hidden="true">
+		<circle className="nu-line nu-soft" r={13} />
+		<circle r={mix(1.3, 11.5, Math.sqrt(clamp((thickness - BRUSH_THICKNESS_MIN) / (BRUSH_THICKNESS_MAX - BRUSH_THICKNESS_MIN), 0, 1))).toFixed(2)} />
+	</svg>
+);
+
+/** That of the Eraser: what is erased already does not change, and neither does the layer. */
+export function useEraserSize(): Option {
+	const { state, dispatch, getState } = useStrata();
+	const { t } = useTranslation();
+	const { thickness } = state.eraser, name = t('bottombar.draw.toolOptions.size'), shown = String(shownThickness(thickness));
+	const moveTo = (position: number) => {
+		const next = sliderPositionToThickness(clamp(position, 0, 100));
+		if (next !== getState().eraser.thickness) dispatch({ type: 'SET_ERASER', payload: { thickness: next } });
+	};
+	let from = 0;
+	return {
+		id: 'size', name, tip: `${name} ${shown}`, saysName: true, icon: <Dot thickness={thickness} />,
+		slider: {
+			min: BRUSH_THICKNESS_MIN, max: BRUSH_THICKNESS_MAX, now: shownThickness(thickness), text: shown,
+			drag: {
+				begin: () => { from = thicknessToSliderPosition(thickness); },
+				move: (dx, dy) => {
+					moveTo(from + (dx - dy) * PER_PX);
+					const s = getState();
+					showTrace(s.eraser.thickness * pxPerWorldOf(s, s.currentLayerIndex * -BASE_DEPTH_STEP), 'var(--nu-body)', 'eraser');
+				},
+				end: () => showTrace(0),
+			},
+			nudge: dir => moveTo(thicknessToSliderPosition(thickness) + dir * 2),
+			settle: () => {},
+		},
+	};
+}
 
 export function useSizeOption(): Option[] {
 	const { state, dispatch, getState } = useStrata();
@@ -43,12 +79,7 @@ export function useSizeOption(): Option[] {
 	let from = 0, base = thickness, scaling = proportional;
 	const size: Option = {
 		id: 'size', name: t('bottombar.draw.toolOptions.size'), tip: `${t('bottombar.draw.toolOptions.size')} ${shown}`, saysName: true,
-		icon: (
-			<svg className="nu-icon" width={38} height={38} viewBox="-19 -19 38 38" aria-hidden="true">
-				<circle className="nu-line nu-soft" r={13} />
-				<circle r={mix(1.3, 11.5, Math.sqrt(clamp((thickness - BRUSH_THICKNESS_MIN) / (BRUSH_THICKNESS_MAX - BRUSH_THICKNESS_MIN), 0, 1))).toFixed(2)} />
-			</svg>
-		),
+		icon: <Dot thickness={thickness} />,
 		slider: {
 			min: BRUSH_THICKNESS_MIN, max: BRUSH_THICKNESS_MAX, now: shownThickness(thickness), text,
 			drag: {

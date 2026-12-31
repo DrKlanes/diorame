@@ -1,6 +1,7 @@
 // QuickShape on the canvas (docs/quickshape-investigacion.md §2.2–2.3, §3.1): a stroke of Brush, Blob or
 // the eraser held still at its end becomes a straight line, a rectangle or an ellipse, and while still held it can be
-// adjusted. The eraser takes what Blob takes, closed shapes: a clean window cut in the layer.
+// adjusted. The eraser takes what Blob takes, closed shapes: a clean window cut in the layer;
+// with a stroke, what Brush takes.
 //
 // A held mouse sends no pointermove, so stillness needs a timer: every pointermove that leaves a small radius
 // around where the pointer stopped re-arms it, and when it fires the samples are recognized (utils/quickShape.ts)
@@ -26,6 +27,7 @@
 import type { CanvasHandlerEnv } from './handlerEnv';
 import type { AppState, Point } from '../../../types/strataTypes';
 import { buildStrokeShapes } from './commitStroke';
+import { penOf } from '../../../utils/eraserStroke';
 import { brushSmoothingFor } from '../../../utils/strokeSmoothing';
 import { organicWiggle } from './pointerMath';
 import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, perfectQuickShape, type QuickShape } from '../../../utils/quickShape';
@@ -89,7 +91,8 @@ const showShape = (env: CanvasHandlerEnv): void => {
 };
 
 /** The live stroke of a recognized shape: what currentPointsRef shows and what pointerup commits. */
-export const quickShapeStroke = (shape: QuickShape, hand: Point[], state: Pick<AppState, 'tool' | 'brushMode' | 'currentBrushThickness' | 'isOrganicMode'>, organicPhase: number): Point[] => {
+export const quickShapeStroke = (shape: QuickShape, hand: Point[], of: Pick<AppState, 'tool' | 'brushMode' | 'currentBrushThickness' | 'isOrganicMode'> & Partial<Pick<AppState, 'eraser'>>, organicPhase: number): Point[] => {
+	const state = penOf(of);
 	if (state.tool === 'brush') {
 		// Under Ink's and Uniform's segment length, so neither densify inserts anything: no pillow (§1.3).
 		const step = 0.95 * Math.max(state.currentBrushThickness / 5, 1.5);
@@ -126,7 +129,7 @@ const snapQuickShape = (env: CanvasHandlerEnv): void => {
 	qs.timer = null;
 	if (!isDrawingRef.current || gestureRef.current.isPinching || qs.hand || qs.cancelled || !quickShapeApplies(state)) return;
 	const hand = currentPointsRef.current;
-	const shape = recognizeQuickShape(hand, { pxPerWorld: qs.pxPerWorld, closedOnly: state.tool !== 'brush', singleLoop: state.tool === 'eraser' });
+	const { tool } = penOf(state), shape = recognizeQuickShape(hand, { pxPerWorld: qs.pxPerWorld, closedOnly: tool !== 'brush', singleLoop: tool === 'eraser' });
 	if (!shape) return;
 	qs.hand = hand;
 	qs.shape = shape;
