@@ -9,8 +9,8 @@ export type DrawnLook = {
 	/** Where the top middle of the buttons of the box goes. `under`: the middle of its lower edge. */
 	keysAt: (under: Point, w: number, h: number) => Point;
 	line: (ctx: CanvasRenderingContext2D, from: Point, to: Point, centre: Point) => void;
-	/** A dot at every `xs` of every `ys`. */
-	guide: (ctx: CanvasRenderingContext2D, xs: number[], ys: number[], centre: Point, radius: number) => void;
+	/** A dot at every `xs` of every `ys`, but for the centre, that has its own. `apart`: how near two of them can be (px). */
+	guide: { apart: number; draw: (ctx: CanvasRenderingContext2D, xs: number[], ys: number[], centre: Point) => void };
 	frame: (ctx: CanvasRenderingContext2D, w: number, h: number, x: number, y: number, wide: number, tall: number) => void;
 	/** The point of interest (drawPoiMarker.ts), from the ring and the four ticks around it. */
 	mark: (ctx: CanvasRenderingContext2D, ring: Path2D, x: number, y: number) => void;

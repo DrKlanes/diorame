@@ -118,6 +118,8 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 		return () => { shut(); if (borrows) dispatch({ type: 'HELP_RESTORE', payload: { before: is } }); };
 	}, [panel, dispatch, getState]);
 
+	useEffect(() => { if (panel && item) ROOMS[panel].needs?.(item, dispatch); }, [panel, item, dispatch]);
+
 	useLayoutEffect(() => {
 		if (panel !== 'ink' || !item) return;
 		showInk(is => inkFor(item, is));

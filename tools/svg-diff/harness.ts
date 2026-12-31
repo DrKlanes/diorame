@@ -3,7 +3,7 @@
 //   candidate = exportAsSVG output, rasterized by the browser
 // Everything is flattened to a binary ink mask so the diff measures geometry, not color/FX.
 import { renderFrame, type RenderContext } from '../../src/components/strata/canvas/renderPipeline';
-import { svgBounds } from '../../src/components/strata/canvas/svgDocument';
+import { buildSvg, svgBounds } from '../../src/components/strata/canvas/svgDocument';
 import { exportAsSVG } from '../../src/components/strata/canvas/svgExport';
 import { prepareText, textOutline } from '../../src/components/strata/canvas/svgText';
 import { TEXT_FONTS, type TextFontKey } from '../../src/utils/textLayout';
@@ -211,7 +211,12 @@ export const diffMasks = (a: Mask, b: Mask): Omit<DiffResult, 'sc'> => {
 // masks: <mask>/<clipPath> left in the SVG. Real-geometry export should emit none (Illustrator's
 // Outline view and Pathfinder ignore them); only text and failed boolean ops fall back to them.
 // texts: live <text> left in the SVG (text words that could not become outlines; counted apart).
-export type LayerRun = DiffResult & { z: number; masks: number; texts: number; reference: Mask; candidate: Mask };
+// nodes: points of its paths. fails: boolean ops the exporter counted as failed.
+export type LayerRun = DiffResult & { z: number; masks: number; texts: number; nodes: number; fails: number; reference: Mask; candidate: Mask };
+
+export const nodesOf = (svg: string): number => [...svg.matchAll(/ d="([^"]*)"/g)].reduce((n, [, d]) => n + pointsIn(d), 0);
+/** paper.js writes the points of a curve after a single letter. */
+const pointsIn = (d: string): number => [...d.matchAll(/([MmLlHhVvCcQq])([^A-Za-z]*(?:e-?\d[^A-Za-z]*)*)/g)].reduce((n, [, letter, numbers]) => n + (numbers.match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)?.length ?? 0) / ({ m: 2, l: 2, h: 1, v: 1, c: 6, q: 4 } as Record<string, number>)[letter.toLowerCase()], 0);
 
 // Each layer is exported and compared on its own: layers only stack, so the per-layer
 // alpha is where eraser / drawInside / drawBehind fidelity lives.
@@ -227,7 +232,7 @@ export const runScene = async (shapes: Shape[], size: number, renderScale = 1): 
 		const candidate = await rasterizeSVG(svg, own, cal, size);
 		const masks = (svg.match(/<mask|<clipPath/g) || []).length;
 		const texts = (svg.match(/<text/g) || []).length;
-		out.push({ z, masks, texts, reference, candidate, ...diffMasks(reference, candidate), sc: +cal.sc.toFixed(4) });
+		out.push({ z, masks, texts, nodes: nodesOf(svg), fails: (await buildSvg(own)).failures, reference, candidate, ...diffMasks(reference, candidate), sc: +cal.sc.toFixed(4) });
 	}
 	return out;
 };

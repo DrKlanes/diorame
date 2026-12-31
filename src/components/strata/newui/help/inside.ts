@@ -21,6 +21,8 @@ type Room = {
 	shut: () => void;
 	/** The panel, for the card to be beside it. */
 	panel: string;
+	/** What one of its things needs to be there, once it is open. */
+	needs?: (item: InnerId, dispatch: Do) => void;
 	/** It changes something to be seen, that afterwards has to be as it was. */
 	borrows?: boolean;
 };
@@ -50,7 +52,11 @@ export const ROOMS: Record<RoomId, Room> = {
 	depth: { items: ['closer', 'pass', 'home', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
 	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
 	brush: byTool('brush', ['split', 'kind', 'size', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
-	eraser: byTool('eraser', ['organic', 'smooth', 'symmetry', 'shapes', 'perfect']),
+	// With a patch or with a stroke, its options are others.
+	eraser: {
+		...byTool('eraser', ['cut', 'organic', 'kind', 'width', 'smooth', 'symmetry', 'shapes', 'perfect']),
+		needs: (item, dispatch) => { const as = item === 'organic' ? 'patch' : item === 'kind' || item === 'width' ? 'stroke' : null; if (as) dispatch({ type: 'SET_ERASER', payload: { as } }); },
+	},
 	move: byTool('move', ['box', 'allLayers', 'copy', 'fit']),
 	text: { items: ['fonts', 'side', 'letter'], panel: '.nu-text', borrows: true, shut: () => {}, open: (dispatch, is) => { if (is.tool !== 'text') dispatch({ type: 'SET_TOOL', payload: 'text' }); dispatch({ type: 'START_TEXT_SESSION', payload: { x: 0, y: 0 } }); } },
 	file: bySheet('file', '.nu-file .nu-paper', ['save', 'open', 'picture', 'twin', 'animation', 'paper']),
@@ -115,6 +121,8 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'split': return out(around('.nu-part'), 9);
 		case 'copy': return around('[data-option=copy]', '[data-option=paste]');
 		case 'kind': return around('[data-option=line]');
+		case 'cut': return around('[data-option=way]');
+		case 'width': return around('[data-option=size]');
 		case 'organic': case 'smooth': case 'inside': case 'behind': case 'symmetry': case 'shapes': case 'perfect': case 'size': case 'allLayers': case 'fit': return around(`[data-option=${item}]`);
 		case 'fonts': return out(around('.nu-text [data-font]'), 1);
 		case 'side': return out(around('.nu-text [data-side]'), 1);

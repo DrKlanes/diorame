@@ -303,4 +303,4 @@ const box: Demo = {
 	},
 };
 
-export const TOOL_DEMOS = { organic, smooth, inside, behind, symmetry, shapes, perfect, kind, size, allLayers, copy, fit, box, fonts: textFonts, side: textSide, letter: textSize };
+export const TOOL_DEMOS = { organic, smooth, inside, behind, symmetry, shapes, perfect, kind, size, width: size, allLayers, copy, fit, box, fonts: textFonts, side: textSide, letter: textSize };

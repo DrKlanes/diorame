@@ -11,6 +11,7 @@
 // out when it is finished: it never is more than a fraction of a pixel off.
 import type { AppState, Point } from '../../../types/strataTypes';
 import { GRADIENT_DEFAULTS } from '../../../constants/palette';
+import { penOf } from '../../../utils/eraserStroke';
 import { layerIndexOf } from '../../../utils/layerDepth';
 import { brushSmoothingFor, growLine, strokeSeed, type BrushSmoothing, type GrowingLine } from '../../../utils/strokeSmoothing';
 import { inkSegment } from '../../../utils/strokeGenerators';
@@ -223,8 +224,8 @@ function paintFluid(k: Growing, to: Ctx, tip: Box, brush: Brush): boolean {
 type LiveState = CommitStrokeState & Pick<AppState, 'tool'>;
 
 /** Paints a long stroke. False if it has to be painted whole. */
-function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, smoothing: BrushSmoothing | null, project: LayerProjector, params: PathShapeParams): boolean {
-	const layer = layerIndexOf(z), isGradient = params.layerRenderModes?.[layer] === 'grad', grad = params.layerGradParams?.[layer] ?? GRADIENT_DEFAULTS;
+function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, smoothing: BrushSmoothing | null, project: LayerProjector, params: PathShapeParams, isEraser: boolean): boolean {
+	const layer = layerIndexOf(z), isGradient = !isEraser && params.layerRenderModes?.[layer] === 'grad', grad = params.layerGradParams?.[layer] ?? GRADIENT_DEFAULTS;
 	if (points.length < (isGradient ? LONG_GRADIENT : LONG) || !smoothing || smoothing.hand || params.isPixelArt || !project.isStraight || project.opacity < 1) return false;
 	const { w, h } = params, { brushMode: mode, currentBrushThickness: thickness } = state, color = state.palette[state.currentColorIndex];
 	const origin = project.point(0, 0), key = [mode, thickness, color, isGradient, state.isSymmetryEnabled, state.symmetryAxis?.angle, state.symmetryAxis?.offset, grad.angle, grad.radial, grad.whole, smoothing.pxPerWorld, smoothing.reachPx, w, h, origin.x, origin.y, project.scale].join();
@@ -240,7 +241,7 @@ function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, sm
 	clearTimeout(idle);
 	idle = setTimeout(giveBack, IDLE);
 
-	const blend = state.isDrawBehind ? 'destination-over' : state.isDrawInside ? 'source-atop' : 'source-over';
+	const blend = isEraser ? 'destination-out' : state.isDrawBehind ? 'destination-over' : state.isDrawInside ? 'source-atop' : 'source-over';
 	const overlap = Math.min(LEAD / 2, Math.max(1, Math.ceil(2 / (inkSegment(thickness) * project.scale))));
 	for (const [i, sides] of halves.entries()) {
 		const k = kept[i];
@@ -280,15 +281,15 @@ function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, sm
 	return true;
 }
 
-/** Paints the stroke of the Pincel under the pen, and that of Blob in a layer with a gradient: whether there was anything to paint, or null
+/** Paints the stroke of the Pincel under the pen, what the Eraser that works with a stroke takes away, and Blob in a layer with a gradient: whether there was anything to paint, or null
  *  for the rest (renderLiveStroke.ts). */
 export function paintLiveBrush(
 	ctx: Ctx, points: Point[], state: LiveState, z: number, hand: Point[] | null | undefined, project: LayerProjector, params: PathShapeParams,
 	smoothing: BrushSmoothing | null = brushSmoothingFor(state, z, hand),
 ): boolean | null {
-	const isBrush = state.tool === 'brush';
+	const pen = penOf(state), isBrush = pen.tool === 'brush';
 	if (!isBrush && !(state.tool === 'blob' && params.layerRenderModes?.[layerIndexOf(z)] === 'grad')) return null;
-	if (isBrush && paintGrowing(ctx, points, state, z, smoothing, project, params)) return true;
+	if (isBrush && paintGrowing(ctx, points, pen, z, smoothing, project, params, pen !== state)) return true;
 	let hasContent = false;
 	const shapes = liveBrushShapes(points, state, z, hand, smoothing) ?? [], layer = layerIndexOf(z), { layerRenderModes: modes, layerGradParams: grads } = params;
 	// Over the whole layer, the light is the one there is: the first stroke of all brings its own.

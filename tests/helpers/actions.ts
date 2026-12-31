@@ -141,6 +141,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'TOGGLE_ORGANIC_MODE', action: { type: 'TOGGLE_ORGANIC_MODE' } },
 	{ label: 'TOGGLE_BLOB_SMOOTHING', action: { type: 'TOGGLE_BLOB_SMOOTHING' } },
 	{ label: 'TOGGLE_BRUSH_SMOOTHING', action: { type: 'TOGGLE_BRUSH_SMOOTHING' } },
+	{ label: 'SET_ERASER', action: { type: 'SET_ERASER', payload: { as: 'stroke', thickness: 40 } } },
 	{ label: 'TOGGLE_QUICKSHAPE', action: { type: 'TOGGLE_QUICKSHAPE' } },
 	{ label: 'TOGGLE_QUICKSHAPE_PERFECT', action: { type: 'TOGGLE_QUICKSHAPE_PERFECT' } },
 	{ label: 'SET_TOOL', action: { type: 'SET_TOOL', payload: 'move' } },

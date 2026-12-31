@@ -5,6 +5,7 @@
 import { playSound } from '../utils/soundManager';
 import { writeQuickShapeEnabled, writeQuickShapePerfect } from '../constants/quickShape';
 import { writeBrushSmoothing } from '../constants/brushSmoothing';
+import { writeEraser } from '../constants/eraser';
 import { switchStrokes } from './strokeHands';
 import type { AppState } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
@@ -99,6 +100,13 @@ export function toggleBrushSmoothing(before: AppState): AppState {
 		writeBrushSmoothing(state.brushMode, on);
 		return { ...state, brushSmoothing: { ...state.brushSmoothing, [state.brushMode]: on } };
 	});
+}
+
+// How the Eraser of the new interface works (constants/eraser.ts): for what is erased from now on. What is erased already never changes.
+export function setEraser(state: AppState, action: Extract<Action, { type: 'SET_ERASER' }>): AppState {
+	const eraser = { ...state.eraser, ...action.payload };
+	writeEraser(eraser);
+	return { ...state, eraser };
 }
 
 // «Formas al mantener»: a preference of this browser, like the grid — persisted in localStorage, never in the

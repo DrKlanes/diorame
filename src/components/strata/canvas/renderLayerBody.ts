@@ -16,6 +16,7 @@ import { sceneProjection } from './scenePreview';
 import { mirrorOf } from '../../../utils/symmetryAxis';
 import { renderLiveStroke } from './renderLiveStroke';
 import { paintLiveBrush } from './growingStroke';
+import { liveHole } from './liveBrushShapes';
 import { composeLayer, composeLayerStart, composeLayerEnd, composeOptions } from './composeLayer';
 import type { PixelArtBatch } from './pixelArtBatch';
 import type { LayerBase } from './drawLayerCache';
@@ -337,7 +338,7 @@ export function renderLayer(
 	} else if (!rc.skipLiveStroke && isDrawing && currentPoints.length > 0 && z === activeZ) {
 		const liveStrokeHadContent = renderLiveStroke(
 			layerCtx,
-			currentPoints,
+			liveHole(currentPoints, currentState, z),
 			project.point,
 			{
 				tool: currentState.tool,

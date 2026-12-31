@@ -16,6 +16,9 @@ const theme = () => THEMES[document.documentElement.dataset.nu === 'dark' ? 'dar
 const LINE = 1.5, HALO = 3.6, DOT = 3.4, DOT_HALO = 6.4, EVERY = 11;
 /** What is held: the ink of each kind, and the paper around it (px). */
 const CORNER = 5.5, TURN = 5, SIDE = 3.5, STEP = 1.1, RIM = 2.2;
+/** THE GUIDE, how much it is seen (0 to 1): the one number to change by eye. Its dots (px) are the same from near and from afar. */
+const GUIDE_OPACITY = .25;
+const GUIDE_DOT = 1, GUIDE_CENTRE = { dot: 2, stronger: 1.8 };
 let column: HTMLCanvasElement | null = null;
 /** What the pieces take of the canvas: the top bar; the tools, with their options; the strip of layers; the column of the view. */
 const TAKEN = { top: 60, bottom: 200, right: 146, left: 62 };
@@ -110,22 +113,36 @@ export const DRAWN: DrawnLook = {
 		ctx.restore();
 	},
 
-	guide(ctx, xs, ys, centre, radius) {
-		ctx.save();
-		plain(ctx);
-		// One column of dots, and that one again and again: a thousand circles cost more than the drawing under them.
-		column ??= document.createElement('canvas');
-		const c = column.getContext('2d'), wide = 2 * Math.ceil(radius + 2), tall = ctx.canvas.height;
-		if (column.width !== wide || column.height !== tall) { column.width = wide; column.height = tall; } else c?.clearRect(0, 0, wide, tall);
-		if (c) for (const [r, fill] of [[radius + 1, theme().halo], [radius, theme().ink]] as const) {
-			c.beginPath();
-			for (const y of ys) { c.moveTo(wide / 2 + r, y); c.arc(wide / 2, y, r, 0, Math.PI * 2); }
-			c.fillStyle = fill;
-			c.fill();
-		}
-		for (const x of xs) ctx.drawImage(column, x - wide / 2, 0);
-		knobs(ctx, [[centre, SIDE]]);
-		ctx.restore();
+	guide: {
+		apart: 40,
+		draw(ctx, xs, ys, centre) {
+			ctx.save();
+			plain(ctx);
+			// Of today's guide (canvas/drawCompositionGuide.ts), and fainter: on any colour it is that colour, a little lighter or a little darker.
+			ctx.globalCompositeOperation = 'exclusion';
+			// One column of dots, and that one again and again: a thousand circles cost more than the drawing under them.
+			column ??= document.createElement('canvas');
+			const c = column.getContext('2d'), wide = 2 * (GUIDE_DOT + 2), tall = ctx.canvas.height, isCentre = (at: number, of: number) => Math.abs(at - of) < .5;
+			if (column.width !== wide || column.height !== tall) { column.width = wide; column.height = tall; } else c?.clearRect(0, 0, wide, tall);
+			if (c) {
+				c.beginPath();
+				for (const y of ys) { c.moveTo(wide / 2 + GUIDE_DOT, y); c.arc(wide / 2, y, GUIDE_DOT, 0, Math.PI * 2); }
+				c.fillStyle = `rgb(255 255 255 / ${GUIDE_OPACITY})`;
+				c.fill();
+			}
+			for (const x of xs) if (!isCentre(x, centre.x)) ctx.drawImage(column, x - wide / 2, 0);
+			// The column of the centre, without the dot that is under it.
+			const dot = (x: number, y: number, r: number) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); };
+			ctx.fillStyle = `rgb(255 255 255 / ${GUIDE_OPACITY})`;
+			ctx.beginPath();
+			for (const y of ys) if (!isCentre(y, centre.y)) dot(centre.x, y, GUIDE_DOT);
+			ctx.fill();
+			ctx.fillStyle = `rgb(255 255 255 / ${GUIDE_OPACITY * GUIDE_CENTRE.stronger})`;
+			ctx.beginPath();
+			dot(centre.x, centre.y, GUIDE_CENTRE.dot);
+			ctx.fill();
+			ctx.restore();
+		},
 	},
 
 	frame(ctx, w, h, x, y, wide, tall) {

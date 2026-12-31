@@ -4,13 +4,16 @@ Mide cuánto se parece el SVG exportado al render de Canvas, en píxeles.
 
 1. `npm run dev`
 2. Abrir `http://localhost:3000/tools/svg-diff/`
-3. La tabla de casos sintéticos (T0–T9) se calcula sola. Para una escena real, cargar su `.dior` con el selector.
+3. La tabla de casos sintéticos se calcula sola: T0 a T28 (`cases.ts`) y E1 a E11, el Borrador con trazo en sus cuatro líneas (`eraserCases.ts`: i Tinta, l Tinta limpia, f Fluido, u Uniforme). `?only=E1,T14` mide solo los que empiezan así (y `glyphs`, `nodes`, las dos tablas de después). Para una escena real, cargar su `.dior` con el selector.
 
 La columna que importa es **px distintos (estructural)**: píxeles en los que Canvas y SVG
 discrepan sin que haya un píxel coincidente a 2 px — el antialias de los bordes no cuenta.
 La columna **máscaras** cuenta `<mask>`/`<clipPath>` en el SVG: debe ser 0 (Illustrator, con Ctrl+Y y Buscatrazos, ignora las máscaras).
 Verde (≤10 px y 0 máscaras) = fiel. Rojo en las imágenes = tinta que solo está en el SVG; azul = tinta que
 solo está en Canvas.
+
+La columna **nodos** cuenta los puntos de los trazados y **fallos**, los recortes que no salieron (debe ser 0). Debajo, la tabla de
+nodos compara el hueco que deja cada línea del Borrador con el mismo trazo hecho con el Pincel.
 
 Pasar la tabla antes y después de tocar `exportAsSVG` o `buildSvg` (`src/components/strata/canvas/svgExport.ts`, `svgDocument.ts`).
 Detalle técnico en `src/REFERENCE.md` §10 «Dev Tools».

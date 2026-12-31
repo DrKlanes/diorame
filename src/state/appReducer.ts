@@ -19,7 +19,7 @@ import { startTextSession, updateTextSession, commitTextSession, cancelTextSessi
 import { addShape, addShapes, addQuickShape, perfectQuickShapeShapes } from './shapes';
 import { setMode, updateCamera, setOrbitView, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
 import { setDrawingZoom, resetDrawingView, setFlatFrameView, setGateView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
-import { setTool, setDrawingActive, toggleSymmetry, setSymmetryAxis, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleBrushSmoothing, toggleQuickShape, toggleQuickShapePerfect } from './tool';
+import { setTool, setDrawingActive, toggleSymmetry, setSymmetryAxis, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleBrushSmoothing, setEraser, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
 import { setLayerPosition, commitLayerPositions, resetLayerPosition, resetLayerPositions } from './layerPositions';
 import { markClean, projectSaved, setProjectName, duplicateProject, clearCanvas } from './project';
@@ -49,6 +49,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'TOGGLE_ORGANIC_MODE': return toggleOrganicMode(state);
 		case 'TOGGLE_BLOB_SMOOTHING': return toggleBlobSmoothing(state);
 		case 'TOGGLE_BRUSH_SMOOTHING': return toggleBrushSmoothing(state);
+		case 'SET_ERASER': return setEraser(state, action);
 		case 'TOGGLE_QUICKSHAPE': return toggleQuickShape(state);
 		case 'TOGGLE_QUICKSHAPE_PERFECT': return toggleQuickShapePerfect(state);
 		case 'SET_PALETTE_MODE': return setPaletteMode(state, action);

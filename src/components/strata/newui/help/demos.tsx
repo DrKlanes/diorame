@@ -1,7 +1,7 @@
 // The little scene of each card: the gesture, and what it does. Three to six seconds each, in numbers of `t` (s), with nothing recorded:
 // they are the interface's own pieces and one drawing (drawing.tsx), so they change with it, with the theme and with the language.
 import { useEffect, useState } from 'react';
-import { blob, brush, eraser, options, split } from './demosArc';
+import { blob, brush, cut, eraser, options, split } from './demosArc';
 import { BAR_DEMOS, exportTo, file, hide, modes, view } from './demosBars';
 import { cameras, CINEMA_DEMOS, lens, look, take } from './demosCinema';
 import { effects, EFFECT_DEMOS, riso } from './demosEffects';
@@ -12,7 +12,7 @@ import { Night } from './drawing';
 import { H, W, type Demo, type Look } from './stage';
 import type { InnerId, PlaceId } from './ids';
 
-const inner = { ...BAR_DEMOS, ...TOOL_DEMOS, ...INK_DEMOS, ...LAYER_DEMOS, ...CINEMA_DEMOS, ...EFFECT_DEMOS, split } as Record<InnerId, Demo>;
+const inner = { ...BAR_DEMOS, ...TOOL_DEMOS, ...INK_DEMOS, ...LAYER_DEMOS, ...CINEMA_DEMOS, ...EFFECT_DEMOS, split, cut } as Record<InnerId, Demo>;
 /** `options`: the second step of the round, that is told with all of them around the tool. */
 export type SceneId = PlaceId | InnerId | 'options';
 export const DEMOS: Record<SceneId, Demo> = { ...inner, options, file, modes, hide, export: exportTo, depth, layers, ink, finish, view, blob, brush, eraser, move, text, cameras, lens, effects, riso, look, take };

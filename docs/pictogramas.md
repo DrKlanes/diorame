@@ -64,7 +64,9 @@ Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles
 - **Una capa:** línea de tinta de 1,5 sobre 3,6 de papel al 55 %. **Todas las capas:** la misma caja en puntos, 3,4 de tinta, uno cada 11, sobre 6,4 de papel al 90 %, y una cápsula de tinta en la esquina con «Todas las capas» y cuántas son.
 - **Tiradores:** puntos de tinta con 2,2 de papel alrededor. Esquinas 5,5; giro 5; lados 3,5; hasta el giro, dos puntitos de 1,1.
 - **Formato:** los mismos tiradores y la misma línea; fuera del marco, velo del color del papel. Centro: un punto con cuatro alrededor.
-- **Simetría y guía:** la misma línea; el centro, un punto.
+- **Simetría:** la misma línea; el centro, un punto.
+- **La guía de puntos no va en tinta con papel** (v3.86.0): estorbaba al dibujar. Puntos de 1 px a cualquier zoom, sin halo, blancos al 25 % en `exclusion`; el centro, uno de 2 al 45 %. Sobre tonos medios casi no se ve: es lo que hace esa composición.
+- **El Borrador** (v3.86.0): `erasePatch`, una mancha; `eraseStroke`, un trazo de lado a lado. Es la primera opción de su arco y dice cómo borra ahora.
 
 ## El visor, la mesa y enviar
 

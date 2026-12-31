@@ -6,6 +6,8 @@ import { fluidDot } from '../../../utils/brushTap';
 import { nodesPath } from '../../../utils/originalNodes';
 import type { Point, Shape } from '../../../types/strataTypes';
 import { outlinePathData } from './holePaths';
+import { eraseFrom } from './svgErase';
+import { pathD } from './svgPath';
 import { textOutline, textAsRuns, runBounds, type TextEngine, type TextRun } from './svgText';
 
 type Paper = typeof paper;
@@ -15,8 +17,6 @@ type Paper = typeof paper;
 // under Illustrator's Divide. Never from untouched pieces: a 1-unit tap (BRUSH_THICKNESS_MIN)
 // or the dot of a small 'i' is legitimate content below this area.
 const MIN_CRUMB_AREA = 4;
-// Path data at 2 decimals: sub-pixel is plenty and keeps files small.
-const pathD = (item: paper.PathItem) => item.pathData.replace(/(\.\d\d)\d+/g, '$1');
 
 export type GeometryPiece = {
 	color: string;
@@ -152,31 +152,6 @@ const shapeItem = (P: Paper, s: Shape, ox: number, oy: number): paper.PathItem |
 	return d ? resolved(P, d) : null;
 };
 
-// paper.js can return an EMPTY subtract without throwing: a glyph solid minus an eraser that only
-// crosses it lost the whole letter, uncounted (svg-diff T23; 2 in ~490 random glyph subtracts, 0 in
-// ~8 200 stroke ones — but the cause is paper.js, so every piece is checked). Empty is legitimate
-// only when the eraser covers the piece: a vertex outside it means ink is left. Then one retry with
-// both rotated a hair (a translation does not help: the failure follows the geometry, not the
-// position; rotated, T23 comes back matching the raster). Still empty → null, and the caller masks
-// the piece and counts it: a letter may fall back, never vanish silently.
-const ERASE_RETRY_DEG = 0.05;
-const isEmptyItem = (it: paper.PathItem) => it.isEmpty() || Math.abs((it as paper.Path).area) < 1e-9;
-const leavesInk = (P: Paper, piece: paper.PathItem, eraser: paper.PathItem): boolean =>
-	(piece instanceof P.CompoundPath ? piece.children as paper.Path[] : [piece as paper.Path]).some(c =>
-		c.segments.some(sg => !eraser.contains(sg.point) && eraser.getNearestPoint(sg.point).getDistance(sg.point) > 1e-6));
-const eraseFrom = (P: Paper, piece: paper.PathItem, eraser: paper.PathItem): paper.PathItem | null => {
-	const direct = piece.subtract(eraser, { insert: false }) as paper.PathItem;
-	if (!isEmptyItem(direct) || !leavesInk(P, piece, eraser)) return direct;
-	const c = piece.bounds.center;
-	const a = piece.clone({ insert: false }) as paper.PathItem, b = eraser.clone({ insert: false }) as paper.PathItem;
-	a.rotate(ERASE_RETRY_DEG, c);
-	b.rotate(ERASE_RETRY_DEG, c);
-	const retry = a.subtract(b, { insert: false }) as paper.PathItem;
-	if (isEmptyItem(retry)) return null;
-	retry.rotate(-ERASE_RETRY_DEG, c);
-	return retry;
-};
-
 const dropCrumbs = (P: Paper, item: paper.PathItem): paper.PathItem | null => {
 	if (item instanceof P.CompoundPath) {
 		(item.children.slice() as paper.Path[]).forEach(c => { if (Math.abs(c.area) < MIN_CRUMB_AREA) c.remove(); });
@@ -208,11 +183,18 @@ type Work = { item?: paper.PathItem; runs?: TextRun[]; runBox?: paper.Rectangle;
 // drawInside circle picked up the D of DENTRO — T15). So text keeps its curves until an eraser or
 // a drawInside reaches it; then it is split into one solid (flattened, resolved) piece per glyph
 // and every op works glyph by glyph.
+const APART = 0.017, APART_DEG = 0.03;
 const solidGlyph = (P: Paper, d: string): paper.PathItem => {
 	const g = P.PathItem.create(d);
 	g.remove();
 	g.fillRule = 'nonzero';
 	g.flatten(0.1);
+	// The strokes of a letter overlap along the very same lines, and there paper.js leaves them half united: it looks right, and loses
+	// pieces in the next op (19 of 29 letters of Cinzel). A few hundredths apart, each its own way, they are united as they should.
+	(g.children as paper.PathItem[] | undefined)?.forEach((stroke, i) => {
+		stroke.translate(new P.Point(APART * Math.cos(i * 2.4 + 1), APART * Math.sin(i * 2.4 + 1)));
+		stroke.rotate(APART_DEG * (i % 3 - 1), stroke.bounds.center);
+	});
 	return g.unite(new P.Path({ insert: false }), { insert: false }) as paper.PathItem;
 };
 
@@ -302,10 +284,10 @@ const resolveRun = async (
 				if (rel === 'disjoint') return true;
 				if (rel === 'aInB') return false; // piece entirely erased
 				try {
-					const erased = eraseFrom(P, p.item, shape);
+					const erased = eraseFrom(p.item, shape);
 					if (!erased) {
 						count.failures++;
-						console.warn('[svg] eraser subtract came back empty, piece masked', s.id);
+						console.warn('[svg] eraser subtract does not add up, piece masked', s.id);
 						p.maskErasers.push(eraserD);
 						return true;
 					}

@@ -1,5 +1,6 @@
 import { CINEMA_VIEW_DEFAULTS } from '../constants/cinemaView';
 import { writeBrushSmoothing } from '../constants/brushSmoothing';
+import { writeEraser } from '../constants/eraser';
 import { asChosen } from '../utils/layerSwitches';
 import { writeQuickShapeEnabled, writeQuickShapePerfect } from '../constants/quickShape';
 import type { AppState, BrushMode } from '../types/strataTypes';
@@ -14,6 +15,7 @@ export function helpRestore(state: AppState, action: Extract<Action, { type: 'HE
 	if (state.quickShapeEnabled !== before.quickShapeEnabled) writeQuickShapeEnabled(before.quickShapeEnabled);
 	if (state.quickShapePerfect !== before.quickShapePerfect) writeQuickShapePerfect(before.quickShapePerfect);
 	for (const line of Object.keys(before.brushSmoothing) as BrushMode[]) if (state.brushSmoothing[line] !== before.brushSmoothing[line]) writeBrushSmoothing(line, before.brushSmoothing[line]);
+	if (state.eraser !== before.eraser) writeEraser(before.eraser);
 
 	const back = { ...turnMode(before, mode), viewportSize: state.viewportSize, isDrawing: false };
 	if (mode !== 'cinematic') return back;
