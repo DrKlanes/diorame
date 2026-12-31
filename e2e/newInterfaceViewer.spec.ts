@@ -25,6 +25,8 @@ test('with it on, a phone downloads the look of the viewer and not the interface
 	await expect(dressed(page)).toHaveAttribute('data-nu', 'light');
 	expect(has('ViewerLook')).toBe(true);
 	expect(has('NewInterface')).toBe(false);
+	// A drawing arrives with its own theme and effects: what is pressed before it is on screen would be undone.
+	await expect(page.getByText('Preparando el diorama…')).toHaveCount(0);
 	await expect(app.button('Encuadre inicial')).toBeDisabled();
 	await app.button('Ver en oscuro').click();
 	await expect(dressed(page)).toHaveAttribute('data-nu', 'dark');
