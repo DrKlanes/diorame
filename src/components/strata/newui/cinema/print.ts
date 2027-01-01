@@ -1,6 +1,6 @@
 // Super Riso in the row of the effects: what its column is worth and which style is on, in each of its three techniques. The values,
 // their limits and what they do are today's (fx/SuperRisoBlock.tsx, constants/superRiso*.ts).
-import { applySuperRisoStyle, RISO_STYLE_ORDER, risoStyleMatches, type SuperRisoPatch } from '../../../../constants/superRiso';
+import { RISO_STYLE_ORDER, risoStyleMatches, type SuperRisoPatch } from '../../../../constants/superRiso';
 import { STENCIL_STYLE_ORDER, stencilStyleMatches } from '../../../../constants/superRisoStencil';
 import { XEROX_STYLE_ORDER, xeroxStyleMatches } from '../../../../constants/superRisoXerox';
 import type { Action } from '../../../../types/strataActions';
@@ -25,5 +25,5 @@ export const TECHNIQUES: readonly Technique[] = [
 export const techniqueOf = (sr: SuperRisoSettings) => TECHNIQUES.find(x => x.id === sr.technique) ?? TECHNIQUES[0];
 /** Which of its styles the controls still match; -1, none: it has been changed by hand. */
 export const styleOf = (sr: SuperRisoSettings) => { const { styles, matches } = techniqueOf(sr); return styles.findIndex(id => matches(sr, id as never)); };
-/** The most its column can be worth after pressing the ones that change technique or style: what each technique has now, or any of its styles brings. */
-export const mostOf = (sr: SuperRisoSettings) => Math.max(...TECHNIQUES.flatMap(x => [x.at(sr), ...x.styles.map(id => x.at(applySuperRisoStyle({ ...sr, technique: x.id }, id)))]));
+/** Whether another technique or another style has just been chosen: what changes then is not its strength by hand, even if it changes too. */
+export const isChosen = (was: SuperRisoSettings, now: SuperRisoSettings) => was.technique !== now.technique || (styleOf(now) >= 0 && styleOf(now) !== styleOf(was));

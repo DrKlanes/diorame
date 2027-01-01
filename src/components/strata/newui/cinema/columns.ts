@@ -24,8 +24,8 @@ const MARK = 8, TO_ICON = 14;
 const PITCH = 46, LEFT = 62, EDGE = 10, UPRIGHT = 900, RIGHT = 218;
 /** How far under its nothing a column still has the dots of the middle beside it. */
 const DOTS_OUT = 3;
-/** What a column with options carries on top, to open them, and what they leave under them. */
-const MORE = 14, GAP = 7;
+/** What a column with options carries on top, to open them, and what they leave under them; less than CLEAR of it, and they touch. */
+const MORE = 14, GAP = 7, CLEAR = 2;
 const NEAR = 8;
 
 /** The row in a window of this width: its left edge and what each effect takes. Always the same place, whatever is on or open. */
@@ -34,10 +34,11 @@ export function rowIn(width: number, n: number): { left: number; pitch: number; 
 	return { left: clamp((width - wide) / 2, from, width - RIGHT - wide), pitch, wide };
 }
 
-/** `middle`: the height of its nothing (0 to 1), when it is not the foot. `more`: it has options. `most`: as high as pressing them can
- *  take it (0 to 1). */
-type Look = { arrows: boolean; middle?: number; more?: boolean; most?: number };
+/** `middle`: the height of its nothing (0 to 1), when it is not the foot. `more`: it has options. */
+type Look = { arrows: boolean; middle?: number; more?: boolean };
 type Column = Look & { on: Spring; share: Spring };
+/** `own`: where their column was going the last time. `y`: how high they are; `isLoose`: higher than they have to. */
+type Options = { el: HTMLElement; i: number; wide: number; tall: number; left: number; own: number; y: Spring; isLoose: boolean };
 
 const heightAt = (c: Column, share: number, open: number) => FOOT + (c.middle === undefined ? 0 : BELOW) + (c.arrows ? ARROWS : 0) + share * DIAL.range.effect * mix(AT_REST, 1, open);
 
@@ -87,10 +88,10 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 	};
 	const open = spring(0, 260, paint);
 	const columns: Column[] = Array.from({ length: n }, () => ({ on: spring(0, 170, paint), share: spring(0, 400, paint), arrows: false }));
-	let at = rowIn(innerWidth, n), covered: DOMRect | null = null, options: { el: HTMLElement; i: number; wide: number; tall: number; /** The highest they have stood since the last drag. */ stood: number } | null = null;
+	let at = rowIn(innerWidth, n), covered: DOMRect | null = null, options: Options | null = null, inHand = false;
 	const centreOf = (i: number) => at.left + PAD + at.pitch * (i + .5);
 	/** Where the top of a column is going to be, from the bottom of the band. */
-	const goingTo = (i: number, atLeast = 0) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, Math.max(c.share.to, atLeast), open.to))) : BAND; };
+	const goingTo = (i: number) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, c.share.to, open.to))) : BAND; };
 	const zone = addZone('.nu-effects, .nu-fx-options', (x, y, isOpen) => {
 		const bottom = innerHeight - OFF_EDGE, top = isOpen ? Math.max(...columns.map((_, i) => goingTo(i))) : BAND;
 		if (covered && x > covered.left - NEAR && x < covered.right + NEAR && y > covered.top - NEAR && y < bottom) return true;
@@ -105,7 +106,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 		/** `held`: it goes with the hand, and does not follow it. One that comes on rises from nothing to where it is. */
 		set(i: number, isOn: boolean, share: number, held: boolean, look: Look) {
 			const c = Object.assign(columns[i], look);
-			if (held && options) options.stood = 0;
+			inHand ||= held;
 			if (held || !c.on.to) place(c.share, share); else pull(c.share, share);
 			if (isOn !== !!c.on.to) pull(c.on, isOn ? 1 : 0, held ? 900 : isOn ? 170 : 420);
 		},
@@ -116,17 +117,36 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 			return { left: x, right: x, top, bottom: top };
 		},
 		/** The options that are there, and whose. Measured only now: they go up and down with their column at every step of a drag. */
-		hold(el: HTMLElement | null, i: number) { options = el && { el, i, wide: el.offsetWidth, tall: el.offsetHeight, stood: 0 }; covered = null; },
+		hold(el: HTMLElement | null, i: number) {
+			if (options) place(options.y, 0);
+			const y = spring(0, 400, () => { if (options) options.el.style.translate = `${options.left.toFixed(1)}px ${(-options.y.x).toFixed(1)}px`; });
+			options = el && { el, i, wide: el.offsetWidth, tall: el.offsetHeight, left: 0, own: 0, y, isLoose: false };
+			covered = null;
+		},
 		/** Once every column has been set: all of them are painted, and the options go over theirs, over the ones beside it that
-		 *  they would cover, and clear of the corner of the cameras. What pressing them changes moves the column, and never them. They are part of the zone: going up to them is not leaving it. */
-		settle() {
+		 *  they would cover, and clear of the corner of the cameras. They go up and down with it, except when it moves because one of them
+		 *  has been pressed (`isPressed`): what is under the finger stays, and only goes up if the column would touch it. They are part of
+		 *  the zone: going up to them is not leaving it. */
+		settle(isPressed = false) {
 			paint();
+			const isHeld = inHand;
+			inHand = false;
 			if (!options) return;
-			const { el, i, wide, tall } = options, reach = WIDE / 2 + AROUND;
-			const left = Math.min(centreOf(i) - wide / 2, innerWidth - RIGHT - wide);
-			const under = options.stood = Math.max(options.stood, ...columns.map((_, k) => centreOf(k) > left - reach && centreOf(k) < left + wide + reach ? goingTo(k, k === i ? columns[k].most : 0) : BAND));
-			el.style.translate = `${left.toFixed(1)}px ${(-under).toFixed(1)}px`;
-			covered = new DOMRect(left, innerHeight - OFF_EDGE - GAP - under - tall, wide, tall);
+			const { i, wide, tall, y } = options, reach = WIDE / 2 + AROUND, own = goingTo(i), isFirst = !options.own, moves = own !== options.own;
+			const left = options.left = Math.min(centreOf(i) - wide / 2, innerWidth - RIGHT - wide);
+			const least = Math.max(...columns.map((_, k) => centreOf(k) > left - reach && centreOf(k) < left + wide + reach ? goingTo(k) : BAND));
+			options.own = own;
+			if (isFirst) place(y, least);
+			else if (isHeld) {
+				// As the hand, unless they were higher: then they come down to it first.
+				options.isLoose &&= y.x > least + 1;
+				if (options.isLoose) pull(y, least, 900); else place(y, least);
+			} else {
+				if (least > y.to + GAP - CLEAR || (moves && !isPressed)) pull(y, least, 400);
+				options.isLoose = y.to > least;
+			}
+			y.paint();
+			covered = new DOMRect(left, innerHeight - OFF_EDGE - GAP - y.to - tall, wide, tall);
 		},
 	};
 }
