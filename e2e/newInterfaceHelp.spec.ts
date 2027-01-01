@@ -179,17 +179,26 @@ test('it is offered once, after «Empezar a dibujar», and leaves the sheet to d
 	// The welcome takes a moment to fade out, and until then it is what takes the pointer
 	await expect.poll(() => page.evaluate(() => document.elementFromPoint(400, 200)?.tagName)).toBe('CANVAS');
 	await app.stroke([400, 200], [440, 230]);
+	// The first stroke answers for it
+	await expect(card(page)).toHaveCount(0);
 	const download = page.waitForEvent('download');
 	await page.keyboard.press('Control+s');
 	await page.getByRole('dialog').getByRole('textbox').fill('primero');
 	await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
 	expect(JSON.parse((await contentOf(await download)).toString('utf8')).shapes).toHaveLength(1);
-	await app.button('Ahora no').click();
-	await expect(card(page)).toHaveCount(0);
 	await page.reload();
 	await app.button('Empezar a dibujar').click();
 	await app.canvasInReach();
 	await page.waitForTimeout(800);
+	await expect(card(page)).toHaveCount(0);
+});
+
+test('it can also be said no to', async ({ app, page }) => {
+	await page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); localStorage.removeItem('diorame-help-offered'); });
+	await app.open();
+	await app.button('Empezar a dibujar').click();
+	await expect(heading(page)).toHaveText('Una vuelta por Diorame');
+	await app.button('Ahora no').click();
 	await expect(card(page)).toHaveCount(0);
 });
 

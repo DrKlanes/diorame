@@ -109,6 +109,11 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	/** In CINEMA, first the drawing on its own. */
 	const isWatching = step === 'modes' && did;
 
+	// With the first stroke the offer has been answered. Before it is seen again, now that the hand is off (and not at once: React is still at it).
+	const [blank] = useState(state.shapes);
+	const isAnswered = help.is === 'offer' && state.shapes !== blank;
+	useLayoutEffect(() => { if (isAnswered) queueMicrotask(() => leaveHelp()); }, [isAnswered]);
+
 	const panel = isIn ? room : null;
 	// A panel is open while the card is in it, and is left as it was found.
 	useEffect(() => {
