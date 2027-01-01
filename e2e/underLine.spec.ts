@@ -3,7 +3,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect, atRelease, contentOf, type App } from './app';
 
-test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva')));
+// Without «Formas al mantener»: on a slow machine, what is drawn here stops long enough to become another shape, with one more step to undo.
+test.beforeEach(({ page }) => page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); localStorage.setItem('diorame-quickshape-enabled', 'false'); }));
 
 const GREEN = '#6FD452', RED = '#e73d3d';
 type Point = [x: number, y: number];
