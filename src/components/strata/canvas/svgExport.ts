@@ -5,6 +5,7 @@ import { downloadBlob } from '../../../utils/downloadBlob';
 import { analytics } from '../../../analytics/analytics';
 import { Shape, type AppMode } from '../../../types/strataTypes';
 import { buildSvg } from './svgDocument';
+import { gradientsOf } from './svgPaint';
 import { renderInputs } from './projectThumbnail';
 import { scenePlaneScale } from '../../../utils/scenePlane';
 import { getFilenameBase, UNTITLED_PROJECT_SENTINEL } from '../../../constants/project';
@@ -35,7 +36,7 @@ export const exportAsSVG = async (
 		}
 
 		const seen = renderInputs()?.state;
-		const { svg: svgContent, failures, fallbackChars } = await buildSvg(visibleShapes, seen && (z => scenePlaneScale(seen, z)));
+		const { svg: svgContent, failures, fallbackChars } = await buildSvg(visibleShapes, seen && (z => scenePlaneScale(seen, z)), seen && gradientsOf(seen));
 
 		const displayName = projectName === UNTITLED_PROJECT_SENTINEL
 			? t('topbar.file.untitledProject')

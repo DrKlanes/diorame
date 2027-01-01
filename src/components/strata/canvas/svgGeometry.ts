@@ -7,6 +7,7 @@ import { nodesPath } from '../../../utils/originalNodes';
 import type { Point, Shape } from '../../../types/strataTypes';
 import { outlinePathData } from './holePaths';
 import { eraseFrom } from './svgErase';
+import type { Box } from './svgInside';
 import { pathD } from './svgPath';
 import { textOutline, textAsRuns, runBounds, type TextEngine, type TextRun } from './svgText';
 
@@ -24,7 +25,10 @@ export type GeometryPiece = {
 	runs?: TextRun[];       // text words that could not become outlines: emitted as live <text>
 	maskErasers: string[];  // fallback: erasers that could not be subtracted (always for live text)
 	clipD?: string;         // fallback: drawInside whose intersection failed
+	from: Shape;            // whose it is, whole: its light is measured there (svgPaint.ts)
+	under?: () => Under;    // drawInside: the ink it was drawn in
 };
+type Under = { box: Box; below: { d: string; box: Box; from: Shape; isInside: boolean }[] };
 
 let scope: Paper | null = null;
 export const loadPaper = async (): Promise<Paper> => {
@@ -175,7 +179,7 @@ const nesting = (P: Paper, a: paper.PathItem, b: paper.PathItem): 'disjoint' | '
 	return null;
 };
 
-type Work = { item?: paper.PathItem; runs?: TextRun[]; runBox?: paper.Rectangle; color: string; maskErasers: string[]; clipD?: string; inside?: boolean; cut?: boolean; glyphs?: string[]; whole?: Shape };
+type Work = { item?: paper.PathItem; runs?: TextRun[]; runBox?: paper.Rectangle; color: string; from: Shape; maskErasers: string[]; clipD?: string; inside?: { item: paper.PathItem; from: Shape; isInside: boolean }[]; cut?: boolean; glyphs?: string[]; whole?: Shape };
 
 // Glyphs are often drawn with OVERLAPPING contours (Inter's and Cinzel's B and D): fine to fill
 // as-is, but paper.js mis-resolves those curve crossings in a boolean op (counters filled, stems
@@ -200,7 +204,7 @@ const solidGlyph = (P: Paper, d: string): paper.PathItem => {
 
 const splitText = (P: Paper, pieces: Work[], area: paper.Rectangle): Work[] => pieces.flatMap(p =>
 	p.glyphs && p.item && p.item.bounds.intersects(area)
-		? p.glyphs.map(d => ({ item: solidGlyph(P, d), color: p.color, maskErasers: [...p.maskErasers] }))
+		? p.glyphs.map(d => ({ item: solidGlyph(P, d), color: p.color, from: p.from, maskErasers: [...p.maskErasers] }))
 		: [p]);
 
 type Counters = { failures: number; fallbackChars: number };
@@ -254,7 +258,7 @@ const resolveRun = async (
 						const b = runBounds(r);
 						return new P.Rectangle(b.x, b.y, b.w, b.h);
 					}).reduce((a, b) => a.unite(b));
-					pieces.push({ runs: t.runs, runBox, color: s.color, maskErasers: [] });
+					pieces.push({ runs: t.runs, runBox, color: s.color, from: s, maskErasers: [] });
 				}
 				// Glyph outlines as they are: resolving them would flatten glyphs that overlap a neighbour.
 				item = t.d ? P.PathItem.create(t.d) : null;
@@ -306,6 +310,8 @@ const resolveRun = async (
 			pieces = splitText(P, pieces, shape.bounds);
 			const parts = textGlyphs ? textGlyphs.map(d => solidGlyph(P, d)) : [shape];
 			const ink = pieces.slice();
+			// As they are now: an eraser that comes later leaves them another outline.
+			const inside = ink.flatMap(p => (p.item?.bounds.intersects(shape.bounds) ? [{ item: p.item, from: p.from, isInside: !!p.inside }] : []));
 			for (const part of parts) {
 				const hits: paper.PathItem[] = [];
 				let whole = false;
@@ -320,14 +326,14 @@ const resolveRun = async (
 					} catch (e) {
 						count.failures++;
 						console.warn('[svg] drawInside intersect failed', s.id, e);
-						pieces.push({ item: part, color: s.color, maskErasers: [], clipD: pathD(p.item), inside: true });
+						pieces.push({ item: part, color: s.color, from: s, maskErasers: [], clipD: pathD(p.item), inside });
 					}
 				}
 				const clipped = whole ? part : hits.length > 0 ? uniteAll(hits) : null;
-				if (clipped && !clipped.isEmpty()) pieces.push({ item: clipped, color: s.color, maskErasers: [], inside: true, cut: !whole });
+				if (clipped && !clipped.isEmpty()) pieces.push({ item: clipped, color: s.color, from: s, maskErasers: [], inside, cut: !whole });
 			}
 		} else {
-			const piece: Work = { item: shape, color: s.color, maskErasers: [], glyphs: textGlyphs, whole: s };
+			const piece: Work = { item: shape, color: s.color, from: s, maskErasers: [], glyphs: textGlyphs, whole: s };
 			if (s.isDrawBehind) pieces.unshift(piece);
 			else pieces.push(piece);
 		}
@@ -349,6 +355,7 @@ export const buildLayerGeometry = async (
 ): Promise<{ pieces: GeometryPiece[]; failures: number; fallbackChars: number }> => {
 	const count: Counters = { failures: 0, fallbackChars: 0 };
 	const pieces = await resolveRun(P, shapes, 0, ox / scale, oy / scale, maybeYield, text, count);
+	const boxOf = ({ bounds: b }: paper.PathItem): Box => ({ x: b.x * scale, y: b.y * scale, width: b.width * scale, height: b.height * scale });
 	// On a copy: two pieces may share their outline (a drawInside whose intersection failed twice).
 	const enlarge = (item: paper.PathItem) => {
 		if (scale === 1) return pathD(item);
@@ -367,13 +374,15 @@ export const buildLayerGeometry = async (
 	for (const p of pieces) {
 		const maskErasers = p.maskErasers.map(enlargeD);
 		if (p.runs) {
-			out.push({ runs: scale === 1 ? p.runs : p.runs.map(r => ({ ...r, x: r.x * scale, y: r.y * scale, fontSize: r.fontSize * scale })), color: p.color, maskErasers });
+			out.push({ runs: scale === 1 ? p.runs : p.runs.map(r => ({ ...r, x: r.x * scale, y: r.y * scale, fontSize: r.fontSize * scale })), color: p.color, from: p.from, maskErasers });
 			continue;
 		}
 		// Nothing has touched it since it was imported: as it was in its file, with its nodes.
 		const nodes = p.whole && !p.cut && !maskErasers.length ? nodesPath(p.whole, scale, ox, oy) : null;
-		const item = p.cut ? dropCrumbs(P, p.item!) : p.item!;
-		if (item) out.push({ d: nodes ?? enlarge(item), color: p.color, maskErasers, clipD: p.clipD && enlargeD(p.clipD) });
+		const item = p.cut ? dropCrumbs(P, p.item!) : p.item!, { inside } = p;
+		if (!item) continue;
+		const under = inside && (() => ({ box: boxOf(item), below: inside.map(({ item, ...b }) => ({ ...b, d: enlarge(item), box: boxOf(item) })) }));
+		out.push({ d: nodes ?? enlarge(item), color: p.color, from: p.from, maskErasers, clipD: p.clipD && enlargeD(p.clipD), under });
 	}
 	P.project.clear();
 	return { pieces: out, failures: count.failures, fallbackChars: count.fallbackChars };

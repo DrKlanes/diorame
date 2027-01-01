@@ -2,7 +2,8 @@
 import type { Shape } from '../../../types/strataTypes';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { loadPaper, buildLayerGeometry } from './svgGeometry';
-import { prepareText, textCorners, type TextEngine, type TextRun } from './svgText';
+import { svgPaints, type GradientOf } from './svgPaint';
+import { prepareText, runMatrix, textCorners, type TextEngine, type TextRun } from './svgText';
 import { TEXT_FONTS } from '../../../utils/textLayout';
 
 /** How large the plane at a depth is seen: DRAW shows each layer behind the active one a little smaller (utils/scenePlane.ts). */
@@ -34,15 +35,14 @@ const escapeAttr = (v: string) => escapeXml(v).replace(/"/g, '&quot;');
 
 // Live text for words that could not become outlines (svgText.ts). The app's font stack is
 // named; the viewer draws it only if installed — that is why these are counted and reported.
-const runElement = (r: TextRun, color: string) => {
+const runElement = (r: TextRun, fill: string) => {
 	const spec = TEXT_FONTS[r.fontKey];
 	const ls = spec.letterSpacingEm ? ` letter-spacing="${spec.letterSpacingEm}em"` : '';
 	const baseline = r.baseline === 'middle' ? ' dominant-baseline="central"' : '';
 	// The text's matrix around (x, y): rotation, stretch, mirror
 	const [a, b, c, d] = r.matrix;
-	const rot = a === 1 && b === 0 && c === 0 && d === 1 ? ''
-		: ` transform="matrix(${a} ${b} ${c} ${d} ${r.x - a * r.x - c * r.y} ${r.y - b * r.x - d * r.y})"`;
-	return `<text x="${r.x}" y="${r.y}" fill="${escapeAttr(color)}" font-family="${spec.family.replace(/"/g, "'")}" font-weight="${spec.weight}" font-size="${r.fontSize}"${ls} text-anchor="${r.anchor}"${baseline}${rot}>${escapeXml(r.text)}</text>`;
+	const rot = a === 1 && b === 0 && c === 0 && d === 1 ? '' : ` transform="matrix(${runMatrix(r).join(' ')})"`;
+	return `<text x="${r.x}" y="${r.y}" fill="${escapeAttr(fill)}" font-family="${spec.family.replace(/"/g, "'")}" font-weight="${spec.weight}" font-size="${r.fontSize}"${ls} text-anchor="${r.anchor}"${baseline}${rot}>${escapeXml(r.text)}</text>`;
 };
 
 export type SvgDocument = {
@@ -57,9 +57,10 @@ export type SvgDocument = {
 
 /**
  * One `<g>` per layer, back to front. `scaleOf` puts them in register as DRAW shows them; without it, each as it is on its plane.
+ * `gradientOf`: the gradient of each layer; without it, plain colours.
  * Async: loads paper.js lazily and yields every ~30 ms so large scenes do not freeze the UI.
  */
-export async function buildSvg(shapes: Shape[], scaleOf = asDrawn): Promise<SvgDocument> {
+export async function buildSvg(shapes: Shape[], scaleOf = asDrawn, gradientOf: GradientOf = () => null): Promise<SvgDocument> {
 	// Text → outlines needs fontkit + the faces in use (lazy, only if the scene has text).
 	// If that fails (e.g. a font cannot be fetched), text is exported as live text and counted.
 	let textEngine: TextEngine | null = null;
@@ -81,6 +82,8 @@ export async function buildSvg(shapes: Shape[], scaleOf = asDrawn): Promise<SvgD
 	const parts: string[] = [];
 	parts.push(`<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n`);
 	parts.push(`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg" version="1.1">\n`);
+	// The gradients, once all of them are known.
+	const defsAt = parts.push('') - 1, paints = svgPaints();
 
 	const shapesByLayer = new Map<number, Shape[]>();
 	shapes.forEach(shape => {
@@ -115,14 +118,17 @@ export async function buildSvg(shapes: Shape[], scaleOf = asDrawn): Promise<SvgD
 
 	for (const zIndex of sortedZIndices) {
 		const layerIndex = Math.round(Math.abs(zIndex / BASE_DEPTH_STEP));
-		const layer = await buildLayerGeometry(P, shapesByLayer.get(zIndex)!, offsetX, offsetY, maybeYield, textEngine, scaleOf(zIndex));
+		const own = shapesByLayer.get(zIndex)!;
+		const layer = await buildLayerGeometry(P, own, offsetX, offsetY, maybeYield, textEngine, scaleOf(zIndex));
 		failures += layer.failures;
 		fallbackChars += layer.fallbackChars;
 		if (layer.pieces.length) layers.push(layerIndex);
 
 		parts.push(`  <g id="layer-${layerIndex + 1}">\n`);
-		layer.pieces.forEach(piece => {
-			let body = piece.runs ? piece.runs.map(r => runElement(r, piece.color)).join('') : `<path d="${piece.d}" fill="${escapeAttr(piece.color)}"/>`;
+		const fillOf = paints.ofLayer(layer.pieces, own, gradientOf(layerIndex), offsetX, offsetY, scaleOf(zIndex));
+		for (const piece of layer.pieces) {
+			await maybeYield();
+			let body = piece.runs ? piece.runs.map(r => runElement(r, fillOf(piece, r))).join('') : `<path d="${piece.d}" fill="${escapeAttr(fillOf(piece))}"/>`;
 			// Fallbacks only (live text, or a failed boolean op): the old clip/mask for that one piece
 			if (piece.clipD) {
 				const id = `clip-${defsCounter++}`;
@@ -135,12 +141,13 @@ export async function buildSvg(shapes: Shape[], scaleOf = asDrawn): Promise<SvgD
 				body = `<g mask="url(#${id})">${body}</g>`;
 			}
 			parts.push(`    ${body}\n`);
-		});
+		}
 		parts.push(`  </g>\n`);
 	}
 	if (failures > 0) console.warn(`[svg] ${failures} boolean op(s) fell back to masks/clips`);
 
 	parts.push(`</svg>`);
+	parts[defsAt] = paints.defs();
 
 	return { svg: parts.join(''), layers, failures, fallbackChars };
 }

@@ -3,6 +3,7 @@ import { CASES } from './cases';
 import { ERASER_CASES, NODE_PAIRS } from './eraserCases';
 import { TEXT_FONTS } from '../../src/utils/textLayout';
 import { captureSVG, nodesOf, runScene, diffImage, auditStrokes, auditGlyphs, type LayerRun } from './harness';
+import { gradientRow, LIGHTS, SCENES } from './gradients';
 import type { Shape } from '../../src/types/strataTypes';
 
 const CASE_SIZE = 1400;
@@ -40,7 +41,7 @@ const rows: Row[] = [];
 const fontsReady = Promise.all(Object.values(TEXT_FONTS).map(f => document.fonts.load(`${f.weight} 64px ${f.family}`)));
 
 const params = new URLSearchParams(location.search);
-/** ?only=E1,T14: those whose name begins so, for several pages to share the table. Also `glyphs` and `nodes`, the two that follow it. */
+/** ?only=E1,T14: those whose name begins so, for several pages to share the table. Also `glyphs`, `nodes` and `gradients`, the three that follow it. */
 const only = params.get('only')?.split(',');
 
 const runCases = async () => {
@@ -110,8 +111,22 @@ const runNodes = async () => {
 	out.after(table);
 };
 
+// Colour, in a layer with a gradient: levels of difference over white (and, at 99 %, over black).
+const runGradients = async () => {
+	const all: (Omit<Awaited<ReturnType<typeof gradientRow>>, 'svg' | 'canvas' | 'image'>)[] = [];
+	for (const scene of Object.keys(SCENES)) for (const light of Object.keys(LIGHTS)) {
+		status.textContent = `${scene}, ${light}…`;
+		const { svg: _svg, canvas: _canvas, image: _image, ...row } = await gradientRow(scene, light);
+		all.push(row);
+	}
+	(window as unknown as { __svgGradients: typeof all }).__svgGradients = all;
+	const table = document.createElement('div');
+	table.innerHTML = `<h2>Degradados</h2><table><tr><th>escena</th><th>degradado</th><th>niveles, media</th><th>niveles, 99 %</th><th>sobre negro, 99 %</th><th>definiciones</th><th>máscaras</th></tr>${all.map(r => `<tr class="${r.masks ? 'bad' : ''}"><td>${r.scene}</td><td>${r.light}</td><td>${r.mean}</td><td>${r.p99}</td><td>${r.black}</td><td>${r.defs}</td><td>${r.masks}</td></tr>`).join('')}</table>`;
+	out.after(table);
+};
+
 // ?manual: run nothing on load (automation drives harness.ts itself; captureSVG patches
 // URL.createObjectURL globally, so two runs at once would collide).
 if (!params.has('manual')) {
-	runCases().then(() => (!only || only.includes('glyphs') ? runGlyphAudit() : undefined)).then(() => (!only || only.includes('nodes') ? runNodes() : undefined)).then(() => { status.textContent = 'listo'; publish(); });
+	runCases().then(() => (!only || only.includes('glyphs') ? runGlyphAudit() : undefined)).then(() => (!only || only.includes('nodes') ? runNodes() : undefined)).then(() => (!only || only.includes('gradients') ? runGradients() : undefined)).then(() => { status.textContent = 'listo'; publish(); });
 }

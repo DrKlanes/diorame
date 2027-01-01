@@ -44,6 +44,10 @@ export type TextRun = {
 	anchor: 'start' | 'middle' | 'end'; baseline: 'alphabetic' | 'middle';
 };
 
+export type Matrix = readonly [a: number, b: number, c: number, d: number, e: number, f: number];
+/** What a run is painted through: its text's matrix, around where it is. */
+export const runMatrix = ({ matrix: [a, b, c, d], x, y }: TextRun): Matrix => [a, b, c, d, x - a * x - c * y, y - b * x - d * y];
+
 // d = every outline glyph; glyphs = the same, one entry per glyph (resolved one by one before a
 // boolean op — resolving a whole text block at once misjudged which contours are counters).
 export type TextOutline = { d: string; glyphs: string[]; runs: TextRun[]; fallbackChars: number };

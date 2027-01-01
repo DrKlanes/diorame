@@ -48,7 +48,8 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **La pausa de Cine es de la cámara:** grano, tinta viva y partículas siguen. Al parar, Adelante, Espiral, Pulso y Giro se corren entre 2 y 6 unidades de fondo, y la cámara en mano vuelve a su sitio.
 - **Toda la capa mide lo dibujado, no lo que se ve:** una pieza borrada con el borrador sigue contando para los extremos, porque sigue en el dibujo.
 - **Al encender «Aplicar a todas»** se copia el acabado de la capa a las demás sin un paso propio de deshacer. Deshacer el primer cambio de después se lleva las dos cosas. Ya pasaba con el ángulo y la intensidad.
-- **SVG sin degradado:** exportar o copiar a SVG saca color plano, como siempre, también con luz radial o de toda la capa.
+- **SVG con degradado** (v3.89.0): ya sale, editable. Queda un caso sin salida exacta: lo pintado Dentro sobre un Fade. En pantalla se apaga con lo que tiene debajo; en un SVG sin máscaras va encima y solo puede sumar. Sobre blanco coincide (media 0,3 niveles de 255 en lineal y 3 en radial); sobre un fondo oscuro se aparta hasta unos 80. Sus paradas llevan por eso colores ajustados, no la tinta tal cual.
+- **Figma y el punto de luz** [POR CONFIRMAR]: el SVG lo dice (`fx`, `fy`), pero un degradado radial de Figma no tiene foco y puede que lo centre. Illustrator sí lo tiene.
 - **Blob con «Suavizado» encendido:** el contorno se alisa al soltar, con degradado y sin él. Alisado bajo el lápiz, la punta retrocede hasta 40 px. De fábrica está apagado.
 - **Cambiar una tinta a un color que la capa ya tenía las junta:** desde entonces cambian a la vez. Deshacer las separa. Es lo que se pidió, no un fallo.
 - **Lo que se escribe puede quedar debajo de la barra del texto,** si se empieza en la parte baja del lienzo.
@@ -132,7 +133,7 @@ Informe: `docs/copiar-pegar.md`.
 - **Sin probar** [POR CONFIRMAR]: Affinity, Mac, Safari, Firefox y el iPad con teclado; Photoshop con una capa transparente, que en la medida no dejó nada.
 - ~~**Tableta sin teclado:** no hay cómo copiar ni pegar.~~ Cerrada en la v3.44.0: Copiar y Pegar en la barra de Mover. Falta verlos en el iPad.
 - **Illustrator pone fondo a una imagen pegada:** una capa con imágenes pierde ahí la transparencia. Lo hace Illustrator; el rodeo es exportar el PNG y colocarlo.
-- **El degradado de la capa no va en lo que se copia para otras apps,** igual que al exportar el SVG.
+- ~~**El degradado de la capa no va en lo que se copia para otras apps.**~~ Cerrada en la v3.89.0: va, y se puede editar.
 - **Las imágenes no van dentro del vector:** copiar varias capas con alguna imagen saca una sola imagen de todo. Falta saber si Illustrator y Figma aceptan un SVG con imágenes dentro: `tools/clipboard-check`, «Copia 5» [POR CONFIRMAR con Moisés].
 - **Sobre un dibujo que ya tiene algo, lo pegado no se mueve como un bloque:** «Todas las capas» arrastraría también lo de antes. Haría falta elegir varias capas, que no existe.
 - **Exportar a SVG saca también las capas ocultas**, solo con la interfaz de hoy: en la nueva van las que se ven, como en la imagen (v3.82.0). Copiar todas las capas deja fuera las ocultas en las dos.
