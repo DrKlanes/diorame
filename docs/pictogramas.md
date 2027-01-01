@@ -69,7 +69,7 @@ Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles
 - **Tiradores:** puntos de tinta con 2,2 de papel alrededor. Esquinas 5,5; giro 5; lados 3,5; hasta el giro, dos puntitos de 1,1.
 - **Formato:** los mismos tiradores y la misma línea; fuera del marco, velo del color del papel. Centro: un punto con cuatro alrededor.
 - **Simetría:** la misma línea; el centro, un punto.
-- **La guía de puntos no va en tinta con papel** (v3.86.0): estorbaba al dibujar. Puntos de 1 px a cualquier zoom, sin halo, blancos al 25 % en `exclusion`; el centro, uno de 2 al 45 %. Sobre tonos medios casi no se ve: es lo que hace esa composición.
+- **La guía de puntos no va en tinta con papel** (v3.86.0): estorbaba al dibujar. Puntos de 1 px a cualquier zoom, sin halo, blancos al 25 % en `exclusion`; el centro, uno de 2 al 45 %. Sobre tonos medios casi no se ve: es lo que hace esa composición. En papel claro (v3.87.0), una segunda pasada en `lighten` y `#737373`, para la tinta oscura.
 - **El Borrador** (v3.86.0): `erasePatch`, una mancha; `eraseStroke`, un trazo de lado a lado. Es la primera opción de su arco y dice cómo borra ahora.
 
 ## El visor, la mesa y enviar
