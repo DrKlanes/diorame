@@ -48,6 +48,7 @@ import { hangNotices, NOTICES, OneOfEach } from './notices';
 import { hangPictures } from './pictures';
 import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
+import { watchSizeKey } from './sizeKey';
 import { setTipElement } from './tip';
 import { loadTools, Tools } from './Tools';
 import { loadWaiting, Waiting } from './waiting/Waiting';
@@ -57,7 +58,7 @@ import { comeBack, stepAside, watchZones, type Zone } from './zones';
 const PERF = new URLSearchParams(window.location.search).get('perf') === '1';
 
 function DrawPieces({ dark }: { dark: boolean }) {
-	const { state } = useStrata();
+	const { state, dispatch, getState } = useStrata();
 	const ink = useShownInk(useInk());
 	const paletteZone = useRef<Zone | null>(null), refreshTools = useRef<() => void>(() => {});
 	const locked = state.isAnimationMode && state.isAnimationPlaying;
@@ -66,6 +67,7 @@ function DrawPieces({ dark }: { dark: boolean }) {
 
 	useEffect(() => { if (drawing) stepAside(); else comeBack(); }, [drawing]);
 	useEffect(() => () => comeBack(true), []);
+	useEffect(() => watchSizeKey({ getState, dispatch }), [getState, dispatch]);
 
 	return (
 		<>
