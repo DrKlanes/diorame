@@ -50,7 +50,7 @@ const byTool = (tool: 'blob' | 'brush' | 'eraser' | 'move', items: InnerId[]): R
 
 export const ROOMS: Record<RoomId, Room> = {
 	ink: {
-		items: ['carry', 'other', 'all', 'flat', 'gradient', 'fade', ...OF_DIAL], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false),
+		items: ['carry', 'pick', 'other', 'all', 'flat', 'gradient', 'fade', ...OF_DIAL], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false),
 		needs: item => showDial(OF_DIAL.includes(item)),
 	},
 	layers: { items: ['add', 'duplicate', 'merge', 'trash', 'order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
@@ -103,6 +103,8 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'air': return key('.nu-look', 'spacing');
 		case 'shot': return around('[data-to=capture]');
 		case 'carry': return around(`[data-place="${SWATCHES[document.querySelector('.nu-palette')?.getAttribute('data-palette') === 'alternative' ? 'alternative' : 'primary'].indexOf(SWAP)}"]`);
+		// It has no button: where what it takes ends up.
+		case 'pick': return out(around('.nu-palette [data-loaded] .nu-edge'), 2);
 		case 'all': case 'flat': case 'gradient': case 'fade': case 'other': return out(around(`[data-station=${item}]`), 1);
 		case 'light': return out(around('.nu-dial canvas'), 3);
 		case 'strength': return out(around('.nu-dial-face'), 3);
@@ -173,7 +175,7 @@ export function cardIn(room: RoomId, item: InnerId, h: number): Spot | null {
 
 /** The gradient's own dial is only there with a gradient: while it is told, the palette is shown as if the layer had one (door.tsx). */
 export function inkFor(item: InnerId, ink: Ink): Ink {
-	if (item === 'carry' || item === 'other' || item === 'all') return ink;
+	if (item === 'carry' || item === 'pick' || item === 'other' || item === 'all') return ink;
 	const finish = item === 'fade' ? 'fade' : item === 'flat' ? 'flat' : 'gradient';
 	return { ...ink, finish, gradType: finish === 'fade' ? 'fade' : 'solid', intensity: Math.max(ink.intensity, .7), whole: item === 'spread' ? ink.whole : false, radial: item === 'strength', lightX: -.35, lightY: -.4 };
 }

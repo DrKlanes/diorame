@@ -6,7 +6,7 @@ import { FinishSign } from '../finishSign';
 import type { GlyphName } from '../glyphs';
 import { clamp, mix } from '../springs';
 import { Country, Figure, figureInks, Layer, Lights, SHARED, Shared, SWAP, useInks, type Light } from './drawing';
-import { along, during, H, Hand, Orb, Press, seg, W, Wave, type Demo, type Look, type Spot } from './stage';
+import { along, during, H, Hand, Orb, Pic, Press, seg, W, Wave, type Demo, type Look, type Spot } from './stage';
 
 const DROP = 'M1.8 -41.6C3.1 -35.6 7.7 -30.6 11.7 -25.3C15.2 -20.7 17.2 -16.5 16.3 -11.4C15 -4 8.1 0.2 0.2 0C-8.6 -0.2 -15.6 -5.3 -16.3 -13C-16.7 -18.7 -13.6 -22.9 -9.9 -27.3C-6.2 -31.7 -3.7 -35.6 -2.9 -41.1C-2.4 -43.8 1.1 -44.2 1.8 -41.6Z';
 const FAN_K = .74, CORNER: Spot = [W - 6, H - 6];
@@ -66,6 +66,33 @@ const carry: Demo = {
 		);
 	},
 };
+/** The ring of the eyedropper: above, what it has found. */
+const Found = ({ at, k, color, now }: { at: Spot; k: number; color: string; now: string }) => (
+	<g transform={`translate(${at[0]} ${at[1]}) scale(${(.72 * mix(.8, 1, k)).toFixed(3)})`} opacity={k}>
+		<circle className="nu-base" r={38.5} />
+		{[now, color].map((ink, i) => <circle key={i} r={27.5} fill="none" stroke={ink} strokeWidth={17} pathLength={200} strokeDasharray="100 100" strokeDashoffset={-100 * i} />)}
+		<rect className="nu-thread" x={-37} y={-1} width={74} height={2} /><circle className="nu-rim" data-hub r={19} />
+		<Pic name="dropper" at={[0, 0]} />
+	</g>
+);
+/** The blue of the lake, and the drawing in the inks of the palette in hand. */
+const LAKE = 12, INKS_OF = { primary: undefined, alternative: { back: 'other', middle: 'other', figure: 'other', near: 'other', front: 'other' } } as const;
+/** Held still on an ink, and it is the one in hand. */
+const pick: Demo = {
+	for: 4.6, still: 2.1,
+	show: ({ t, palette, paletteId, color }) => {
+		const to: Spot = [62, 96], k = during(t, 1.5, 2.75), has = t > 2.9 && t < 4.35, now = has ? palette[LAKE] : color;
+		return (
+			<>
+				<Country kinds={INKS_OF[paletteId]} />
+				<Fan palette={palette} paletteId={paletteId} chosen={palette.indexOf(now)} color={now} />
+				<Wave at={[CORNER[0] - 29 * FAN_K, CORNER[1] - 29 * FAN_K]} t={t} from={2.9} />
+				<Hand at={along(t, [[0, 92, 138], [.8, ...to], [2.9, ...to], [3.5, 92, 138]])} down={during(t, .75, 2.75)} o={seg(t, 0, .25) - seg(t, 3.2, 3.5)} />
+				<Found at={[to[0], to[1] - 56]} k={k} color={palette[LAKE]} now={color} />
+			</>
+		);
+	},
+};
 const other: Demo = {
 	for: 4.4, still: 2.4,
 	show: ({ t, palette, paletteId, color }) => {
@@ -73,7 +100,7 @@ const other: Demo = {
 		const shown = now && paletteId === 'primary' ? ALTERNATIVE_PALETTE : palette, chosen = Math.max(0, palette.indexOf(color)), key: Spot = [160, 34];
 		return (
 			<>
-				<Country /><g opacity={on}><Country kinds={{ back: 'other', middle: 'other', figure: 'other', near: 'other', front: 'other' }} /></g>
+				<Country /><g opacity={on}><Country kinds={INKS_OF.alternative} /></g>
 				<Fan palette={shown} paletteId={now && paletteId === 'primary' ? 'alternative' : paletteId} chosen={chosen} color={shown[chosen]} born={now ? clamp((t - 1.15) / .7, 0, 1) : undefined} />
 				<Orb name="otherPalette" at={key} k={1.05} on={during(t, .9, 1.15)} />
 				<Press t={t} at={.9} on={key} from={[120, 100]} to={[112, 74]} />
@@ -196,4 +223,4 @@ const either = (names: [GlyphName, GlyphName], lights: [Light, Light]): Demo => 
 const spread = either(['perShape', 'wholeLayer'], [{ finish: 'gradient', angle: 15, intensity: 1 }, { finish: 'gradient', angle: 15, intensity: 1, whole: ALL }]);
 const way = either(['linear', 'radial'], [{ finish: 'gradient', angle: 15, intensity: 1, whole: ALL }, { finish: 'gradient', radial: true, intensity: 1, at: [-.1, -.3], whole: ALL }]);
 
-export const INK_DEMOS = { carry, flat, gradient, fade, all, other, light, spread, way, strength };
+export const INK_DEMOS = { carry, pick, flat, gradient, fade, all, other, light, spread, way, strength };

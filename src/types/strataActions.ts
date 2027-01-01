@@ -53,6 +53,7 @@ export type Action =
 	| { type: 'SET_TOOL'; payload: ToolType }
 	| { type: 'SET_CINEMATIC_TYPE'; payload: CinematicType }
 	| { type: 'SET_COLOR_INDEX'; payload: number }
+	| { type: 'LOAD_COLOR'; payload: { paletteId: 'primary' | 'alternative'; index: number } }
 	| { type: 'UPDATE_CAMERA'; payload: { x?: number; y?: number; z?: number; rotation?: number } }
 	| { type: 'NEXT_LAYER' }
 	| { type: 'PREV_LAYER' }

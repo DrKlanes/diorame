@@ -8,15 +8,15 @@ import { inkOf, withInk } from '../../../../utils/sameInk';
 import { scenePlaneScale } from '../../../../utils/scenePlane';
 import { paintLayerInk, type InkLook } from '../../canvas/layerInk';
 
-const FLAT: InkLook = { layerRenderModes: {}, layerGradParams: {} };
+export const FLAT: InkLook = { layerRenderModes: {}, layerGradParams: {} };
 /** Alpha (of 255) from which a pixel is something one can point at, as in layerInk.ts, and how far a tint may come out of itself. */
-const SEEN = 32, SAME = 3;
+export const SEEN = 32, SAME = 3;
 /** The line around what would change, in the two inks of the interface, so that one of them is seen on anything (px), and the paper. */
 const INK = '#1b1b1a', BODY = '#f7f5f0', LINES: [px: number, color: string][] = [[3.5, BODY], [2, INK]], PAPER = { light: '#f0f0f0', dark: '#1e1e1e' };
 
-const hex = (rgb: number[]) => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`;
+export const hex = (rgb: number[]) => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`;
 /** A colour for each ink that is like no other: what is read back says which ink it was, whatever they look like. `turn`: another set. */
-const tint = (i: number, turn: number) => { const n = i + turn * 777; return [n * 97 + 31 + (n >> 8) * 13, n * 57 + 101 + (n >> 8) * 71, n * 173 + 67 + (n >> 8) * 139].map(v => v & 255); };
+export const tint = (i: number, turn: number) => { const n = i + turn * 777; return [n * 97 + 31 + (n >> 8) * 13, n * 57 + 101 + (n >> 8) * 71, n * 173 + 67 + (n >> 8) * 139].map(v => v & 255); };
 const layerShapes = (state: AppState, layer: number) => state.shapes.filter(s => s.zIndex === layer * -BASE_DEPTH_STEP);
 const isPicture = (s: Shape) => s.type === 'image';
 

@@ -7,7 +7,7 @@ export type PlaceId = 'file' | 'modes' | 'hide' | 'export' | 'depth' | 'layers' 
 	| 'cameras' | 'lens' | 'effects' | 'riso' | 'look' | 'take';
 /** What there is inside a panel (inside.ts). */
 export type InnerId =
-	| 'carry' | 'all' | 'flat' | 'gradient' | 'fade' | 'other' | 'light' | 'spread' | 'way' | 'strength'
+	| 'carry' | 'pick' | 'all' | 'flat' | 'gradient' | 'fade' | 'other' | 'light' | 'spread' | 'way' | 'strength'
 	| 'add' | 'duplicate' | 'merge' | 'trash' | 'order' | 'eye' | 'pin' | 'closer' | 'pass' | 'home' | 'crown'
 	| 'split' | 'organic' | 'smooth' | 'inside' | 'behind' | 'symmetry' | 'shapes' | 'perfect' | 'cut' | 'kind' | 'size' | 'width' | 'box' | 'allLayers' | 'copy' | 'fit' | 'fonts' | 'side' | 'letter'
 	| 'save' | 'open' | 'picture' | 'twin' | 'animation' | 'paper' | 'capture' | 'svg' | 'timelapse' | 'diorama' | 'print' | 'centre' | 'format' | 'guide'

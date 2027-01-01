@@ -12,7 +12,7 @@ import { moveLayer, transformLayer, flipLayer } from './layerTransform';
 import { transformAllLayers, flipAllLayers, setMoveAllLayers, leaveMoveAllLayers } from './sceneTransform';
 import { nextLayer, prevLayer, addLayer, setLayerSelected, setCurrentLayer, deleteCurrentLayer, toggleLayerVisibility, toggle3dLock } from './layerNav';
 import { reorderLayers, moveLayerTo, duplicateLayer } from './layerReorder';
-import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, setPaletteGradientLight, setPaletteGradientSpread, commitPaletteGradient, setActivePalette, changeInk, togglePaletteApplyToAll, setColorIndex } from './palette';
+import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, setPaletteGradientLight, setPaletteGradientSpread, commitPaletteGradient, setActivePalette, changeInk, togglePaletteApplyToAll, setColorIndex, loadColor } from './palette';
 import { setFxIntensity, setParticleType, toggleFx, setSuperRiso, setSuperRisoStyle, toggleFxMaster } from './fx';
 import { toggleAnimationMode, setAnimationPlaying, setAnimationFramerate, setAnimationExportLoops, setGifExportScale, toggleOnionSkin, toggleAnimationFlatZ, advanceAnimationFrame, stepAnimationFrame, toggleAnimationPlaybackMode } from './animation';
 import { startTextSession, updateTextSession, commitTextSession, cancelTextSession } from './textSession';
@@ -75,6 +75,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'SET_TOOL': return setTool(state, action);
 		case 'SET_CINEMATIC_TYPE': return setCinematicType(state, action);
 		case 'SET_COLOR_INDEX': return setColorIndex(state, action);
+		case 'LOAD_COLOR': return loadColor(state, action);
 		case 'UPDATE_CAMERA': return updateCamera(state, action);
 		case 'NEXT_LAYER': return nextLayer(state);
 		case 'PREV_LAYER': return prevLayer(state);

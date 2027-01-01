@@ -20,13 +20,17 @@ export function layersWith(state: AppState, ink: string): number[] {
 		.filter(i => i !== state.currentLayerIndex && isSeen(state, i) && shapesOf(state, i).some(s => inkOf(s) === ink));
 }
 
+/** A point of the screen in the plane of a layer, and how many px one of its units takes. */
+export function pointOnLayer(state: AppState, rect: DOMRect, layer: number, x: number, y: number): { at: { x: number; y: number }; k: number } {
+	const { drawingZoom, drawingPan: pan } = state, k = drawingZoom * scenePlaneScale(state, layer * -BASE_DEPTH_STEP);
+	return { at: { x: (x - rect.left - rect.width / 2 - pan.x) / k, y: (y - rect.top - rect.height / 2 - pan.y) / k }, k };
+}
+
 /** Whether what is on top there is ink of another layer. A picture is not: its colours are its own. `reach` in px. */
 export function isInkElsewhere(state: AppState, rect: DOMRect, x: number, y: number, reach: number): boolean {
 	if (state.isAnimationMode) return false;
-	const { drawingZoom: zoom, drawingPan: pan } = state;
 	const distanceTo = (layer: number, withPictures: boolean) => {
-		const r = scenePlaneScale(state, layer * -BASE_DEPTH_STEP), k = zoom * r;
-		const at = { x: (x - rect.left - rect.width / 2 - pan.x) / k, y: (y - rect.top - rect.height / 2 - pan.y) / k };
+		const { at, k } = pointOnLayer(state, rect, layer, x, y);
 		return inkDistance(shapesOf(state, layer).filter(s => withPictures || s.type !== 'image'), state, at, k, reach);
 	};
 	const frontToBack = Array.from({ length: state.totalLayers }, (_, i) => state.totalLayers - 1 - i).filter(i => isSeen(state, i));

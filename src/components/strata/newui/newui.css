@@ -216,6 +216,16 @@
 .nu-carry path:nth-child(2) { fill: currentColor; stroke: #0b0c0e; stroke-width: 2.5; }
 .nu-carry path:nth-child(3) { stroke-width: 3; }
 .nu-carry [data-pale] path:nth-child(3) { stroke: rgb(11 12 14 / .2); }
+/* The ring of the eyedropper, over everything: the pieces come back while it is out. */
+.nu-pick { position: fixed; left: 0; top: 0; z-index: 61; pointer-events: none; opacity: 0; }
+.nu-pick svg { display: block; transform: scale(.8); transition: transform .16s cubic-bezier(.2, .8, .3, 1); }
+.nu-pick.nu-picking { opacity: 1; transition: opacity .1s; }
+.nu-pick.nu-picking svg { transform: none; }
+.nu-half { fill: none; stroke: var(--nu-now); stroke-width: 17; transition: stroke .08s; }
+.nu-half[data-half=new] { stroke: var(--nu-new); }
+.nu-rim { fill: none; stroke: var(--nu-soft); stroke-width: .75; }
+.nu-thread, .nu-rim[data-hub] { fill: var(--nu-body); }
+.nu-pick[data-none] g { opacity: .34; }
 .nu-text { position: fixed; left: 50%; width: min(404px, calc(100vw - 20px)); transform: translateX(-50%); z-index: 60; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
 .nu-row { display: flex; align-items: center; gap: 2px; padding: 6px 8px; touch-action: none; }
 .nu-text .nu-key { position: relative; flex: none; }

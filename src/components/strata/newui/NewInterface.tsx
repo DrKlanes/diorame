@@ -29,6 +29,7 @@ import { TourFrame } from './home/Framed';
 import { Gallery } from './home/Gallery';
 import { Home } from './home/Home';
 import { TourEnd } from './home/TourEnd';
+import { Eyedropper } from './eyedropper/Eyedropper';
 import { HelpHost, offerHelp, useShownInk } from './help/door';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
@@ -67,6 +68,7 @@ function DrawPieces({ dark }: { dark: boolean }) {
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />
 			<Palette ink={ink} dark={dark} locked={locked} paletteZone={paletteZone} onZone={() => refreshTools.current()} />
 			{state.textSession.isActive && <TextBar />}
+			<Eyedropper />
 			<div ref={setTraceElement} className="nu-trace" aria-hidden="true" />
 		</>
 	);

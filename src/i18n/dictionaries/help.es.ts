@@ -107,6 +107,8 @@ export const es: Record<string, string> = {
 	// What there is inside each panel
 	'help.inner.carry.name': 'Cambiar una tinta',
 	'help.inner.carry.says': 'Suéltalo en el dibujo: cambia esa tinta. Y luego, en las demás capas.',
+	'help.inner.pick.name': 'Coger un color',
+	'help.inner.pick.says': 'Deja el lápiz quieto sobre una tinta y levántalo. En el ordenador, Alt y clic.',
 	'help.inner.all.name': 'Aplicar a todas',
 	'help.inner.all.says': 'Encendido, el acabado va a todas las capas, no solo a esta.',
 	'help.inner.flat.name': 'Plano',

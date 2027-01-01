@@ -9,6 +9,8 @@ export interface ShortcutItem {
 	 * than being baked into the literal.
 	 */
 	qualifierKey?: string;
+	/** Only with the new interface. */
+	isNew?: true;
 }
 export interface ShortcutGroup { categoryKey: string; items: ShortcutItem[]; }
 
@@ -125,6 +127,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.eraser', shortcut: 'E' },
 		{ labelKey: 'shortcuts.label.text',   shortcut: 'T' },
 		{ labelKey: 'shortcuts.label.move',   shortcut: 'M' },
+		{ labelKey: 'shortcuts.label.pickColor', shortcut: 'Alt+Click', isNew: true },
 	] },
 	{ categoryKey: 'shortcuts.category.layersDraw', items: [
 		{ labelKey: 'shortcuts.label.previousLayer', shortcut: '[' },

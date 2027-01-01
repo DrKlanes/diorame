@@ -1,0 +1,182 @@
+// The eyedropper has no tool and no button: with Alt, a click takes the ink one points at; with the Pencil or a finger, holding it still
+// where a stroke would begin. Outside React and outside the canvas' own handlers: it only watches from the window, and when it is its turn
+// it cancels the stroke that had started, as the system itself would, and keeps that contact away from the drawing until it lifts.
+import type { Dispatch } from 'react';
+import type { Action } from '../../../../types/strataActions';
+import type { AppState } from '../../../../types/strataTypes';
+import { shouldIgnoreGlobalKey } from '../../../../utils/keyboardShortcuts';
+import { isPalm } from '../press';
+import { paperRect, REACH, type Hand } from '../recolor/carry';
+import { inkUnder, swatchOf, type Swatch } from './inkUnder';
+
+/** Knobs, to be calibrated on the iPad. */
+export const HOLD = {
+	ms: 450,
+	/** How far (px) it may be from where it landed and still be holding. Once farther, it is a stroke for good. */
+	near: { pen: 3, touch: 8 },
+	/** And it has to be still, not just near: a stroke that starts very slowly goes on. No more than this (px) in the last ms. */
+	rest: .8, restMs: 150,
+	/** With the Pencil seen this lately (ms), a finger takes no colours: it may be the palm. */
+	penMs: 300_000,
+};
+
+export type Ring = {
+	show: (x: number, y: number, by: Hand, now: string) => void;
+	move: (x: number, y: number) => void;
+	/** null: there, letting go loads nothing. */
+	ink: (color: string | null) => void;
+	hide: () => void;
+};
+type Env = { getState: () => AppState; dispatch: Dispatch<Action>; ring: Ring; cursor: string; /** There is ink, and it is in neither palette. */ onUnknown: () => void };
+type Contact = { id: number; by: Hand; x: number; y: number };
+
+const paper = () => document.querySelector<HTMLCanvasElement>('[data-drawing-canvas]');
+const isStroke = (tool: AppState['tool']) => tool === 'brush' || tool === 'blob' || tool === 'eraser';
+const canPick = (s: AppState) => s.mode === 'drawing' && !s.isDrawing && !s.textSession.isActive && !(s.isAnimationMode && s.isAnimationPlaying);
+
+export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }: Env): () => void {
+	let waiting: (Contact & { fromX: number; fromY: number; timer: number; trail: { t: number; x: number; y: number }[] }) | null = null;
+	let picking: (Contact & { ink: string | null; frame: number }) | null = null;
+	/** What is down and is not for the drawing, until it lifts. */
+	const held = new Map<number, string>();
+	let isArmed = false, penAt = -Infinity, endedAt = -Infinity, isMine = false;
+
+	const inkAt = (x: number, y: number, by: Hand) => {
+		const rect = paperRect();
+		return rect && document.elementFromPoint(x, y) === paper() ? inkUnder(getState(), rect, x, y, REACH[by]) : null;
+	};
+	const swatch = (ink: string | null): Swatch | null => (ink ? swatchOf(ink, getState().activePaletteId) : null);
+	const load = (ink: string | null) => {
+		const to = swatch(ink), s = getState();
+		if (!to) { if (ink) onUnknown(); return; }
+		if (to.paletteId !== s.activePaletteId || to.index !== s.currentColorIndex) dispatch({ type: 'LOAD_COLOR', payload: to });
+	};
+
+	const forget = () => { if (waiting) clearTimeout(waiting.timer); waiting = null; };
+	const look = () => {
+		if (!picking) return;
+		picking.frame = 0;
+		picking.ink = inkAt(picking.x, picking.y, picking.by);
+		ring.ink(swatch(picking.ink) ? picking.ink : null);
+	};
+	const end = () => {
+		if (!picking) return;
+		cancelAnimationFrame(picking.frame);
+		picking = null;
+		endedAt = performance.now();
+		ring.hide();
+	};
+
+	const rest = () => {
+		const w = waiting, canvas = paper();
+		if (!w) return;
+		const s = getState(), now = performance.now(), was = w.trail.filter(q => q.t <= now - HOLD.restMs).pop();
+		if (was && Math.hypot(w.x - was.x, w.y - was.y) > HOLD.rest) { w.timer = window.setTimeout(rest, 50); return; }
+		forget();
+		// On paper there is nothing to take, and whoever stops to think before a stroke keeps it.
+		const ink = s.isDrawing && s.mode === 'drawing' ? inkAt(w.x, w.y, w.by) : null;
+		if (!canvas || !ink) return;
+		hold({ pointerId: w.id, pointerType: w.by });
+		isMine = true;
+		canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: w.id, pointerType: w.by, bubbles: true }));
+		isMine = false;
+		// The pieces come back now: this contact is not for them either.
+		try { canvas.setPointerCapture(w.id); } catch { /* It has just lifted. */ }
+		picking = { id: w.id, by: w.by, x: w.x, y: w.y, ink, frame: 0 };
+		ring.show(w.x, w.y, w.by, s.palette[s.currentColorIndex]);
+		ring.ink(swatch(ink) ? ink : null);
+	};
+
+	const keep = (e: Event) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+	// Two fingers are an undo and three a redo (canvas/touchHandlers.ts): not these. On the canvas and only meanwhile: one of these on the
+	// window would hold back the scrolling of every panel.
+	const hold = (e: { pointerId: number; pointerType: string }) => {
+		held.set(e.pointerId, e.pointerType);
+		for (const type of ['touchstart', 'touchmove']) paper()?.addEventListener(type, keep, { capture: true, passive: false });
+	};
+	const letGo = (id?: number) => {
+		if (id === undefined) held.clear(); else held.delete(id);
+		if (!held.size) for (const type of ['touchstart', 'touchmove']) paper()?.removeEventListener(type, keep, { capture: true });
+	};
+	const down = (e: PointerEvent) => {
+		const by = e.pointerType as Hand, now = performance.now();
+		if (by === 'pen') penAt = now;
+		// The first one of its kind: whoever was left here lifted without a word.
+		if (e.isPrimary) for (const [id, type] of held) if (type === by) { letGo(id); if (picking?.id === id) end(); }
+		if (picking) {
+			if (picking.by === 'touch' && by === 'pen') { end(); return; }
+			hold(e);
+			keep(e);
+			if (!(picking.by === 'pen' && isPalm(e))) end();
+			return;
+		}
+		if (waiting && !(waiting.by === 'pen' && isPalm(e))) forget();
+		if (waiting || e.button > 0 || e.target !== paper()) return;
+		const s = getState();
+		if (e.altKey && !e.ctrlKey && !e.metaKey && canPick(s)) {
+			hold(e);
+			keep(e);
+			load(inkAt(e.clientX, e.clientY, by));
+			return;
+		}
+		if (by === 'mouse' || !e.isPrimary || e.ctrlKey || e.metaKey || !isStroke(s.tool)) return;
+		if (by === 'touch' && (isPalm(e) || now - penAt < HOLD.penMs)) return;
+		const at = { x: e.clientX, y: e.clientY };
+		waiting = { id: e.pointerId, by, ...at, fromX: at.x, fromY: at.y, trail: [{ t: now, ...at }], timer: window.setTimeout(rest, HOLD.ms) };
+	};
+	const move = (e: PointerEvent) => {
+		if (e.pointerType === 'pen') penAt = performance.now();
+		if (waiting?.id === e.pointerId) {
+			const near = HOLD.near[waiting.by === 'pen' ? 'pen' : 'touch'];
+			Object.assign(waiting, { x: e.clientX, y: e.clientY });
+			waiting.trail.push({ t: performance.now(), x: e.clientX, y: e.clientY });
+			if (Math.hypot(e.clientX - waiting.fromX, e.clientY - waiting.fromY) > near || (waiting.by === 'touch' && isPalm(e))) forget();
+			return;
+		}
+		if (!held.size) { arm(e.altKey && !e.ctrlKey && !e.metaKey && (isArmed || (e.target === paper() && canPick(getState())))); return; }
+		if (!held.has(e.pointerId)) return;
+		keep(e);
+		if (picking?.id !== e.pointerId) return;
+		if (picking.by === 'touch' && isPalm(e)) { end(); return; }
+		Object.assign(picking, { x: e.clientX, y: e.clientY });
+		ring.move(e.clientX, e.clientY);
+		picking.frame ||= requestAnimationFrame(look);
+	};
+	const up = (e: PointerEvent) => {
+		if (isMine) return;
+		if (waiting?.id === e.pointerId) forget();
+		letGo(e.pointerId);
+		if (picking?.id !== e.pointerId) return;
+		if (picking.frame) { cancelAnimationFrame(picking.frame); look(); }
+		const { ink } = picking;
+		end();
+		if (e.type === 'pointerup') load(ink);
+	};
+	const arm = (on: boolean) => {
+		if (on === isArmed) return;
+		isArmed = on;
+		const canvas = paper();
+		if (canvas) canvas.style.cursor = on ? cursor : '';
+	};
+	const key = (e: KeyboardEvent) => {
+		if (e.type === 'keydown' && e.key === 'Escape' && picking) { keep(e); end(); return; }
+		if (e.key !== 'Alt') return;
+		const s = getState();
+		if (s.mode !== 'drawing' || e.ctrlKey || e.metaKey || shouldIgnoreGlobalKey(e, { textSessionActive: s.textSession.isActive, animationBlocking: false })) { arm(false); return; }
+		// On Windows, Alt alone takes the keyboard to the menu of the browser.
+		e.preventDefault();
+		arm(e.type === 'keydown' && canPick(s));
+	};
+	const menu = (e: Event) => { if (held.size || performance.now() - endedAt < 400) keep(e); };
+	const leave = (e: Event) => { if (e.type === 'blur' && e.target !== window) return; forget(); end(); letGo(); arm(false); };
+
+	const heard: [EventTarget, string, (e: never) => void][] = [
+		[window, 'pointerdown', down], [window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up],
+		[window, 'keydown', key], [window, 'keyup', key], [window, 'contextmenu', menu], [window, 'blur', leave], [document, 'visibilitychange', leave],
+	];
+	for (const [on, type, hear] of heard) on.addEventListener(type, hear as (e: Event) => void, true);
+	return () => {
+		for (const [on, type, hear] of heard) on.removeEventListener(type, hear as (e: Event) => void, true);
+		forget(); end(); letGo(); arm(false);
+	};
+}
