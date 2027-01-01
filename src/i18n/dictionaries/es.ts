@@ -662,6 +662,7 @@ export const es: Dictionary = {
 	'espacio.hint.reset': 'Doble toque: a su sitio',
 	'espacio.readout': 'Capa {n} · {p}',
 	'espacio.several': 'Varias',
+	'espacio.grip': 'Mover juntas las {n} capas',
 	'espacio.end.front': 'Extremo de delante',
 	'espacio.end.back': 'Extremo de atrás',
 	'espacio.layer.chosen': 'elegida',

@@ -124,7 +124,8 @@ export function Layers({ dark }: { dark: boolean }) {
 	const deleteOnce = (at: number) => { if (at - deletedAt.current < BOUNCE_MS) return; deletedAt.current = at; buttons.delete.act?.(); };
 
 	const find = (target: Element, x: number, y: number): Control | null => {
-		const open = () => openZone(layers.zone);
+		const open = () => openZone(layers.zone), root = rootRef.current!;
+		root.removeAttribute('data-carries');
 		const key = target.closest('[data-key]')?.getAttribute('data-key');
 		if (key) return { open, tap: key === 'delete' && target.closest('.nu-tab') ? deleteOnce : buttons[key]?.act };
 		const eye = target.closest('[data-eye]');
@@ -141,13 +142,16 @@ export function Layers({ dark }: { dark: boolean }) {
 			};
 		}
 		const end = target.closest('[data-end]')?.getAttribute('data-end') as End | undefined;
-		if (!end && !target.closest('.nu-tower')) return { open, tap: several.clear };
-		const layer = end ? chosen[end === 'front' ? chosen.length - 1 : 0] : layers.layerAt(x, y);
+		// By the handle of the bracket, as by any of their sheets: the one in front answers for them all.
+		const grip = !!target.closest('.nu-grip');
+		if (!end && !grip && !target.closest('.nu-tower')) return { open, tap: several.clear };
+		const layer = end || grip ? chosen[end === 'back' ? 0 : chosen.length - 1] : layers.layerAt(x, y);
 		if (layer === null) return { tap: several.clear };
 		const group = several.groupOf(layer);
+		root.toggleAttribute('data-carries', !!group && !end);
 		let sites: readonly number[] = [];
 		return {
-			tap: end ? undefined : several.isOn || withShift.current ? () => several.toggle(layer) : () => {
+			tap: end || grip ? undefined : several.isOn || withShift.current ? () => several.toggle(layer) : () => {
 				several.clear();
 				const now = performance.now(), again = lastTap.current.layer === layer && now - lastTap.current.at < TWICE_MS;
 				lastTap.current = { layer: again ? -1 : layer, at: now };
@@ -161,7 +165,7 @@ export function Layers({ dark }: { dark: boolean }) {
 				},
 				move: (_dx, dy, nowX, nowY) => {
 					const { at, positions } = layers.depth.move(-dy), p = at.toLocaleString(language, { maximumFractionDigits: 1 });
-					tipAbove({ left: nowX, right: nowX, top: nowY - 14, bottom: nowY }, { text: t('espacio.readout', { n: layer + 1, p }) }, 0);
+					if (!grip) tipAbove({ left: nowX, right: nowX, top: nowY - 14, bottom: nowY }, { text: t('espacio.readout', { n: layer + 1, p }) }, 0);
 					// In CINEMA it is seen as it goes; past another layer, when it is let go, which is when they change places.
 					if (inCinema) placeLayers(dispatch, getState(), positions ?? sites);
 				},
@@ -205,12 +209,13 @@ export function Layers({ dark }: { dark: boolean }) {
 	// Hidden or in another mode with a key still down: what it moved is its step too.
 	useEffect(() => () => { if (moving.current) dispatch({ type: 'COMMIT_LAYER_POSITIONS' }); }, [dispatch]);
 	const places = positionList(layerPositions, totalLayers), put = (to: readonly number[]) => { moving.current = true; placeLayers(dispatch, getState(), to); };
-	const keyDown = (layer: number) => (e: React.KeyboardEvent) => {
+	/** `grip`: on the handle of the bracket, that only moves them. */
+	const keyDown = (layer: number, grip = false) => (e: React.KeyboardEvent) => {
 		const group = several.groupOf(layer), here = places[layer], range = group ? { min: 0, max: MAX_LAYER_POSITION } : positionRange(layerPositions, totalLayers, layer);
 		// With Shift, to the next whole mark.
 		const by = STEPS[e.key], next = () => (!e.shiftKey && Math.abs(by) < 1 ? Math.round((here + by) * 10) / 10 : by > 0 ? Math.floor(here + 1) : Math.ceil(here - 1));
 		const to = e.key === 'Home' ? range.min : e.key === 'End' ? range.max : e.key in STEPS ? next() : null, isBack = e.key === 'Delete' || e.key === 'Backspace';
-		if (to === null && e.key !== 'Enter' && e.key !== ' ' && !isBack) return;
+		if (to === null && (grip || e.key !== 'Enter' && e.key !== ' ' && !isBack)) return;
 		e.preventDefault();
 		e.stopPropagation();
 		if (to !== null && group) put(pushSeveral(places, indexes, group, layer, to - here, 1, false, false).positions);
@@ -255,7 +260,7 @@ export function Layers({ dark }: { dark: boolean }) {
 								aria-valuetext={notes(i)} onKeyDown={keyDown(i)} onKeyUp={settle} onBlur={settle} />
 						);
 					})}
-					{chosen.length > 1 && <Clasp chosen={chosen} positions={places} onEnd={settle}
+					{chosen.length > 1 && <Clasp chosen={chosen} positions={places} onEnd={settle} onKey={keyDown(chosen[chosen.length - 1], true)}
 						onStep={(end, by) => put(spreadOf(places, chosen, end, places[chosen[end === 'front' ? chosen.length - 1 : 0]] + by * KEY_STEP))} />}
 				</div>
 			</div>

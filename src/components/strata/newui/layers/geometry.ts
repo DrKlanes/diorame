@@ -1,6 +1,6 @@
 // Where the layers stand on the screen: the strip of sheets on the right edge, and the larger view that unfolds beside it.
 // Pure numbers. The strip is measured from its top right corner, x to the left being negative.
-import { EDGE, FOLDED } from '../fan';
+import { EDGE, FOLDED, wobble } from '../fan';
 import { clamp, mix } from '../springs';
 
 /** Under the top bar; and a row of buttons. */
@@ -90,6 +90,33 @@ export function sheetMatrix(G: Tower, position: number, lifted = 1): [number, nu
 export const sheetCorner = (G: Tower, position: number, lifted = 1): [number, number] =>
 	[G.xc + (G.a * G.w + G.c * G.h) / 2 - 3, G.y0 - position * G.u * lifted + (G.b * G.w + G.d * G.h) / 2];
 export const railY = (G: Tower, position: number, lifted = 1) => sheetCorner(G, position, lifted)[1];
+
+/** The bracket of the layers chosen together: how far from the rail it is, and how far past the first and the last of them it goes. */
+export const CLASP = { x: 27, over: 14 };
+/** Its handle: as wide as twice `r`, as tall as there is room for between the two, and from the middle of the dot at each end to it. */
+export const GRIP = { r: 10, least: 24, most: 44, clear: 10.5 };
+/** Under this there is room for two of its six dots. */
+export const GRIP_SIX = 30;
+/** The six dots of the handle, each one a hair off its place. The row in the middle is the one that is left when there is no room. */
+export const GRIP_DOTS = [[[-3.3, -6.5], [3.1, -6.3]], [[-3.1, .1], [3.3, -.1]], [[-3.2, 6.3], [3.2, 6.6]]] as const;
+/** For layers that are `span` px apart, how tall the bracket is, how far past them it goes and how tall its handle is. The dots at its ends give way
+ *  to the handle only when not even the smallest one fits. */
+export function claspOf(span: number): { tall: number; over: number; grip: number } {
+	const tall = Math.max(span + 2 * CLASP.over, GRIP.least + 2 * GRIP.clear);
+	return { tall, over: (tall - span) / 2, grip: Math.min(GRIP.most, tall - 2 * GRIP.clear) };
+}
+/** Each end of the handle with the cut of a swatch: always the same two, and only what is between them is longer or shorter. */
+const ENDS = [5, 11].map((cut, half) => Array.from({ length: 15 }, (_, k) => { const t = Math.PI * ((k - 1) / 12 + 1 - half), r = GRIP.r * wobble(t, cut); return [Math.cos(t) * r, Math.sin(t) * r]; }));
+/** The outline of the handle, `h` px tall, around its middle. */
+export function gripPath(h: number): string {
+	return ENDS.map((at, half) => {
+		const dy = (half ? 1 : -1) * (h / 2 - GRIP.r), p = (x: number, y: number) => `${x.toFixed(2)} ${(y + dy).toFixed(2)}`;
+		return at.slice(1, -2).map(([x, y], i) => {
+			const [[a, b], , [c, d], [e, g]] = at.slice(i, i + 4);
+			return `${i ? '' : `${half ? 'L' : 'M'}${p(x, y)}`}C${p(x + (c - a) / 6, y + (d - b) / 6)} ${p(c - (e - x) / 6, d - (g - y) / 6)} ${p(c, d)}`;
+		}).join('');
+	}).join('') + 'Z';
+}
 
 /** The part of a layer its sheet shows: what is painted, with air around, in the proportion of the drawing. Something tiny is not
  *  blown up until it cannot be recognised, and what takes up nearly all of it is shown in its place. */

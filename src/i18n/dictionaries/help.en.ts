@@ -148,7 +148,7 @@ export const en: Record<string, string> = {
 	'help.inner.pass.name': 'Past another',
 	'help.inner.pass.says': 'It catches at the next one. Push a little more and it goes past.',
 	'help.inner.several.name': 'Several at once',
-	'help.inner.several.says': 'With Shift, or Several on touch. They move together; the bracket spreads them.',
+	'help.inner.several.says': 'With Shift, or Several on touch. The handle moves them together; the ends spread them.',
 	'help.inner.home.name': 'Back in place',
 	'help.inner.home.says': 'Double tap a sheet and it goes back to its usual distance.',
 	'help.inner.crown.name': 'The chosen layer',
