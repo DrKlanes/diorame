@@ -1,5 +1,6 @@
 // What the canvas draws over the picture, in ink and paper (canvas/drawnLook.ts): seen on any colour, because one of the two always
 // is. One layer goes in a line; all of them, in dots. It runs at every frame of a drag: a path for each ink, and no filter.
+import { isGalleryOpen } from '../../../hooks/useGalleryOpen';
 import type { DrawnLook } from '../canvas/drawnLook';
 import { clamp } from './springs';
 
@@ -153,6 +154,8 @@ export const DRAWN: DrawnLook = {
 	},
 
 	frame(ctx, w, h, x, y, wide, tall) {
+		// It would stick out from behind, above and below.
+		if (isGalleryOpen()) return;
 		ctx.save();
 		plain(ctx);
 		ctx.fillStyle = theme().veil;

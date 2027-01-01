@@ -97,6 +97,27 @@ for (const [name, viewport] of Object.entries({ 'lying down': { width: 1180, hei
 	});
 });
 
+test('the frame of the format is not seen behind the gallery, and comes back', async ({ app, page }) => {
+	await app.startDrawing();
+	await page.locator('.nu [data-key=format]').first().click();
+	await app.button('1:1').click();
+	await page.keyboard.press('Escape');
+	/** The ink there is across the middle of an empty sheet: only the two sides of the frame. */
+	const sides = () => app.canvas.evaluate(c => {
+		const { width, height } = c as HTMLCanvasElement, copy = document.createElement('canvas'), ctx = copy.getContext('2d')!;
+		copy.width = width; copy.height = height; ctx.drawImage(c as HTMLCanvasElement, 0, 0);
+		const { data } = ctx.getImageData(0, Math.round(height / 3), width, 1);
+		let n = 0;
+		for (let i = 0; i < data.length; i += 4) if (data[i] < 90) n++;
+		return n;
+	});
+	await expect.poll(sides).toBeGreaterThan(0);
+	await page.keyboard.press('Control+o');
+	await expect.poll(sides).toBe(0);
+	await page.keyboard.press('Escape');
+	await expect.poll(sides).toBeGreaterThan(0);
+});
+
 test('Escape closes the gallery and leaves the welcome; Más goes and comes back', async ({ app, page }) => {
 	await app.open();
 	await app.button('Más').click();
