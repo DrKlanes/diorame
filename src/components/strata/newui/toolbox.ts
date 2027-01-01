@@ -13,9 +13,11 @@ export const TOOLS: ToolDef[] = [
 	{ tool: 'text', nameKey: 'bottombar.draw.tool.text', shortcut: 'T', head: 66 },
 ];
 
-/** From one tool to the next, how much the chosen one rises once open and at rest, and the scale of the drawing. */
+/** From one tool to the next, how much the chosen one rises once open, and the scale of the drawing. */
 export const STEP = 66, RISE = 52, SCALE = 1.08;
-const REST = 18;
+/** What of a drawing stays under the edge at rest, and how tall the chosen one stands then, whichever it is: this much over the
+ *  tallest of the others. Rising over its own height, the Eraser in hand was hardly taller than the Blob put away. */
+const SUNK = 3, CHOSEN = Math.max(...TOOLS.map(d => d.head)) * SCALE - SUNK + 24;
 /** What the tip of a tool still shows during a stroke. */
 const ASIDE = 22;
 /** How much the one under the pointer comes forward. */
@@ -35,7 +37,7 @@ export function outBy(i: number, chosen: boolean, { open, away, locked, pointed 
 	const head = TOOLS[i].head * SCALE;
 	if (away) return ASIDE;
 	if (locked) return head - 20;
-	if (!open) return head + (chosen ? REST : 0) - 3;
+	if (!open) return chosen ? CHOSEN : head - SUNK;
 	return head + (chosen ? RISE : pointed === i ? FORWARD : 0);
 }
 

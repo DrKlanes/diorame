@@ -4,6 +4,7 @@ import { goingFor } from '../src/components/strata/newui/approach';
 import { BOX, CORE, FOLDED, makeFan, OPEN, PLACES, swatchPath, wobble } from '../src/components/strata/newui/fan';
 import { follow } from '../src/components/strata/newui/reach';
 import { arc, PITCH, SPLIT } from '../src/components/strata/newui/ring';
+import { nearTools, outBy, TOOLS, toolX } from '../src/components/strata/newui/toolbox';
 
 const RIM = 56, screen = { width: 1180, height: 820 };
 const point = (deg: number, r: number) => ({ x: Math.cos(deg * Math.PI / 180) * r, y: Math.sin(deg * Math.PI / 180) * r });
@@ -94,6 +95,29 @@ describe('the twenty-four colours', () => {
 	});
 	it('are all there, once, in both palettes', () => {
 		for (const places of Object.values(PLACES)) expect([...places].sort((a, b) => a - b)).toEqual(Array.from({ length: 24 }, (_, i) => i));
+	});
+});
+
+describe('the tool in hand, at rest', () => {
+	const rest = { open: false, away: false, locked: false, pointed: -1 }, tall = (chosen: number) => TOOLS.map((_, i) => outBy(i, i === chosen, rest));
+
+	it('stands as tall whichever it is, clear of the tallest of the others, which do not move', () => {
+		const put = TOOLS.map((_, i) => outBy(i, false, rest));
+		TOOLS.forEach((_, chosen) => {
+			const now = tall(chosen);
+			expect(now[chosen]).toBe(tall(0)[0]);
+			expect(now[chosen] - Math.max(...put)).toBeCloseTo(24, 6);
+			expect(now.filter((_, i) => i !== chosen)).toEqual(put.filter((_, i) => i !== chosen));
+		});
+	});
+	it('wakes the row when it is reached, and not from the dots over it; and it still rises when the row opens', () => {
+		TOOLS.forEach((_, i) => {
+			const out = outBy(i, true, rest);
+			expect(nearTools(toolX(i), out, i, false)).toBe(true);
+			// The dots stand 9 px over it (ring.ts).
+			expect(nearTools(toolX(i), out + 9, i, false)).toBe(false);
+			expect(outBy(i, true, { ...rest, open: true })).toBeGreaterThan(out + 15);
+		});
 	});
 });
 
