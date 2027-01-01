@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStrata } from '../components/strata/StrataContext';
 import { BASE_DEPTH_STEP } from '../constants/layers';
-import { getLayerBoundingBox } from '../components/strata/canvas/transformUtils';
+import { boxOf, getLayerBoundingBox } from '../components/strata/canvas/transformUtils';
 import { layerCanvas } from '../components/strata/viewer/layerCanvas';
 import { IMAGE_DECODED_EVENT } from '../utils/imageAssets';
 import { sheetRegion, sheetSize } from '../utils/espacioGeometry';
@@ -26,6 +26,21 @@ const DEFAULT_ASPECT = 4 / 3;
 const sameShapes = (a: Shape[], b: Shape[]): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
 // The same drawing, whatever layer it is on now.
 const sameLayer = (a: Shape[], b: Shape[]): boolean => a.length > 0 && a.length === b.length && a.every((s, i) => s.id === b[i].id);
+
+type InkBox = ReturnType<typeof getLayerBoundingBox>;
+type Measured = { shapes: Shape[]; box: InkBox };
+/** The box of a layer's ink. Measuring it paints the layer and reads back every pixel, and a stroke just drawn can only add to
+ *  what there was: then only the stroke is measured. An eraser, or anything else that changes, measures it all. */
+export function inkBox(was: Measured | undefined, shapes: Shape[]): InkBox {
+	if (was?.shapes === shapes) return was.box;
+	const from = was?.shapes.length ?? 0, added = shapes.slice(from);
+	if (!was || !from || !added.length || added.some(s => s.isEraser) || was.shapes.some((s, i) => s !== shapes[i])) return getLayerBoundingBox(shapes);
+	return added.reduce((box: InkBox, s) => {
+		const own = s.isDrawInside ? null : getLayerBoundingBox([s]);   // inside what there is, it adds nothing around it
+		if (!box || !own) return box ?? own;
+		return boxOf(Math.min(box.minX, own.minX), Math.min(box.minY, own.minY), Math.max(box.maxX, own.maxX), Math.max(box.maxY, own.maxY));
+	}, was.box);
+}
 
 const release = (kept: Kept | undefined): void => {
 	if (kept?.canvas) kept.canvas.width = kept.canvas.height = 0;
@@ -56,29 +71,30 @@ const CALM_MS = 700, CALM_PER_COST = 25, CALM_MOST_MS = 4000;
 export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 	const { state, getState } = useStrata();
 	const { totalLayers } = state;
+	// While the thickness is pulled, the layers of before: measuring their ink reads back every pixel of it, on every step.
+	const shapesShown = state.brushThicknessBeforePreview ?? state.shapes;
 
 	// The shapes of each layer, each list the same array while its layer does not change.
 	const layersRef = useRef<Shape[][]>([]);
 	const layers = useMemo(() => {
 		const next: Shape[][] = Array.from({ length: totalLayers }, () => []);
-		for (const s of state.shapes) {
+		for (const s of shapesShown) {
 			const i = layerIndexOf(s.zIndex);
 			if (i < totalLayers) next[i].push(s);
 		}
 		const kept = next.map((l, i) => (layersRef.current[i] && sameShapes(layersRef.current[i], l) ? layersRef.current[i] : l));
 		layersRef.current = kept;
 		return kept;
-	}, [state.shapes, totalLayers]);
+	}, [shapesShown, totalLayers]);
 
 	// What the sheets show: DRAW's Formato frame when there is one, else all the ink with a margin.
 	const drawFormat = state.mode === 'drawing' ? state.format : state.otherFormat;
-	const boxesRef = useRef<{ shapes: Shape[]; box: ReturnType<typeof getLayerBoundingBox> }[]>([]);
+	const boxesRef = useRef<Measured[]>([]);
 	const region = useMemo((): Box | null => {
 		if (drawFormat) return sheetRegion(drawFormat.rect);
 		let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
 		layers.forEach((shapes, i) => {
-			const hit = boxesRef.current[i];
-			const box = hit && hit.shapes === shapes ? hit.box : getLayerBoundingBox(shapes);
+			const box = inkBox(boxesRef.current[i], shapes);
 			boxesRef.current[i] = { shapes, box };
 			if (!box) return;
 			minX = Math.min(minX, box.minX); minY = Math.min(minY, box.minY);
@@ -94,7 +110,7 @@ export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 	const frame = options?.frame, width = options?.width, carry = options?.carry;
 	const frames = useMemo(() => layers.map((shapes, i): Box | null => {
 		if (!frame || !region || shapes.length === 0) return region;
-		const hit = boxesRef.current[i], box = hit && hit.shapes === shapes ? hit.box : getLayerBoundingBox(shapes);
+		const box = inkBox(boxesRef.current[i], shapes);
 		boxesRef.current[i] = { shapes, box };
 		return box ? frame(region, { x: box.minX, y: box.minY, w: box.maxX - box.minX, h: box.maxY - box.minY }) : region;
 	}), [frame, layers, region]);

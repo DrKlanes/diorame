@@ -103,7 +103,7 @@ const BOUNDS_MAX_SIDE = 32767;
 // A quick measure (the box of the whole scene) reads at most this many pixels per layer: ~1 px in 1000 of its side.
 const QUICK_MAX_AREA = 1024 * 1024;
 
-const boxOf = (minX: number, minY: number, maxX: number, maxY: number) => ({
+export const boxOf = (minX: number, minY: number, maxX: number, maxY: number) => ({
 	minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
 });
 
