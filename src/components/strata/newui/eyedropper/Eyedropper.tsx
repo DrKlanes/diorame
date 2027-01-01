@@ -45,8 +45,8 @@ export function Eyedropper() {
 	const { dispatch, getState } = useStrata();
 	const { t } = useTranslation();
 	const ref = useRef<HTMLDivElement>(null), say = useRef(() => {});
-	say.current = () => { toast(t('toast.ink.unknown'), { id: 'ink-unknown', duration: 2500 }); };
-	useEffect(() => watchEyedropper({ getState, dispatch, ring: makeRing(() => ref.current), cursor: CURSOR, onUnknown: () => say.current() }), [dispatch, getState]);
+	say.current = () => { toast(t('toast.ink.closest'), { id: 'ink-closest', duration: 2500 }); };
+	useEffect(() => watchEyedropper({ getState, dispatch, ring: makeRing(() => ref.current), cursor: CURSOR, onClosest: () => say.current() }), [dispatch, getState]);
 
 	return (
 		<div ref={ref} className="nu-pick" aria-hidden="true">

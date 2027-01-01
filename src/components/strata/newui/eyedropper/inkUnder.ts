@@ -6,18 +6,22 @@ import type { AppState, Shape } from '../../../../types/strataTypes';
 import { inkOf } from '../../../../utils/sameInk';
 import { inkDistance, paintLayerInk, type InkLook } from '../../canvas/layerInk';
 import { pickLayersAtPoint } from '../../canvas/pickLayerAtPoint';
+import { dP, hex2rgb, oklab } from '../../canvas/superRiso/inks';
 import { FLAT, hex, SAME, SEEN, tint } from '../recolor/inkMap';
 import { pointOnLayer } from '../recolor/offer';
 
-export type Swatch = { paletteId: 'primary' | 'alternative'; index: number };
+export type Swatch = { paletteId: 'primary' | 'alternative'; index: number; color: string; /** It is that very colour, and not the one most like it. */ isExact: boolean };
 
-/** Where a colour is, in the palette in hand before the other, or null: a drawing may bring inks that are in neither of them. */
+/** Where a colour is, in the palette in hand before the other. A drawing may bring inks that are in neither of them: then, the one the eye
+ *  takes for the same, or the nearest to it. null: it is not written as a colour of ours. */
 export function swatchOf(color: string, inHand: Swatch['paletteId']): Swatch | null {
-	const find = (paletteId: Swatch['paletteId']) => {
-		const index = (paletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE).findIndex(c => c.toLowerCase() === color.toLowerCase());
-		return index < 0 ? null : { paletteId, index };
-	};
-	return find(inHand) ?? find(inHand === 'primary' ? 'alternative' : 'primary');
+	const ids = inHand === 'primary' ? ['primary', 'alternative'] as const : ['alternative', 'primary'] as const, seen = oklab(hex2rgb(color));
+	let found: Swatch | null = null, nearest = Infinity;
+	for (const paletteId of ids) for (const [index, c] of (paletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE).entries()) {
+		const isExact = c.toLowerCase() === color.toLowerCase(), far = isExact ? 0 : dP(oklab(hex2rgb(c)), seen);
+		if (far < nearest) { nearest = far; found = { paletteId, index, color: c, isExact }; }
+	}
+	return found;
 }
 
 /** The layers one sees, front to back. In animation, the frame on screen and, behind it, what is pinned. */

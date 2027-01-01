@@ -1174,7 +1174,7 @@ export const es: Dictionary = {
 	'toast.copy.imageManyTitle': '{count} capas copiadas en una imagen',
 	'toast.copy.hiddenLeftOut': 'Las capas ocultas no se copian.',
 	'toast.ink.elsewhere': 'Esa tinta está en otra capa',
-	'toast.ink.unknown': 'Ese color no está en la paleta',
+	'toast.ink.closest': 'No está en la paleta: va el más parecido',
 	'toast.copy.emptyTitle': 'No hay nada que copiar',
 	'toast.copy.emptyDesc': 'La capa activa está vacía.',
 	'toast.copy.emptyAllDesc': 'Ninguna capa visible tiene nada dibujado.',

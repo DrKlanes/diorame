@@ -8,13 +8,20 @@ import { base, blob } from './helpers/fixtures';
 
 describe('the swatch of an ink', () => {
 	it('is found whatever its case, in the palette in hand before the other', () => {
-		expect(swatchOf('#6fd452', 'primary')).toEqual({ paletteId: 'primary', index: FIXED_PALETTE.indexOf('#6FD452') });
+		expect(swatchOf('#6fd452', 'primary')).toEqual({ paletteId: 'primary', index: FIXED_PALETTE.indexOf('#6FD452'), color: '#6FD452', isExact: true });
 		const only = ALTERNATIVE_PALETTE.findIndex(c => !FIXED_PALETTE.some(f => f.toLowerCase() === c.toLowerCase()));
-		expect(swatchOf(ALTERNATIVE_PALETTE[only], 'primary')).toEqual({ paletteId: 'alternative', index: only });
+		expect(swatchOf(ALTERNATIVE_PALETTE[only], 'primary')).toEqual({ paletteId: 'alternative', index: only, color: ALTERNATIVE_PALETTE[only], isExact: true });
 		const both = FIXED_PALETTE.find(c => ALTERNATIVE_PALETTE.some(a => a.toLowerCase() === c.toLowerCase()));
 		if (both) for (const id of ['primary', 'alternative'] as const) expect(swatchOf(both, id)?.paletteId).toBe(id);
 	});
-	it('is none for an ink that is in neither', () => expect(swatchOf('#123456', 'primary')).toBeNull());
+	it('is, for an ink that is in neither, the one that looks most like it, in whichever palette it is', () => {
+		const near = (c: string) => `#${[1, 3, 5].map(i => Math.min(255, Math.max(0, parseInt(c.slice(i, i + 2), 16) + (i === 3 ? -2 : 2))).toString(16).padStart(2, '0')).join('')}`;
+		for (const [id, palette] of [['primary', FIXED_PALETTE], ['alternative', ALTERNATIVE_PALETTE]] as const) for (const c of palette) {
+			const found = swatchOf(near(c), id)!;
+			expect(found.isExact).toBe([...FIXED_PALETTE, ...ALTERNATIVE_PALETTE].some(x => x.toLowerCase() === near(c)));
+			expect(found.color.toLowerCase()).toBe(c.toLowerCase());
+		}
+	});
 });
 
 describe('loading it', () => {

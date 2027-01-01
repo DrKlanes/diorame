@@ -108,7 +108,7 @@ export const en: Record<string, string> = {
 	'help.inner.carry.name': 'Swap an ink',
 	'help.inner.carry.says': 'Drop it on the drawing to swap that ink. Then, in the other layers too.',
 	'help.inner.pick.name': 'Pick a color',
-	'help.inner.pick.says': 'Hold the pencil still on an ink, then lift it. On a computer, Alt and click.',
+	'help.inner.pick.says': 'With Blob or Brush, rest the pencil on another ink, then lift. Or Alt and click.',
 	'help.inner.all.name': 'Apply to all',
 	'help.inner.all.says': 'When on, the finish goes to every layer, not just this one.',
 	'help.inner.flat.name': 'Flat',

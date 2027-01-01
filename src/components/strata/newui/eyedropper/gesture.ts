@@ -5,6 +5,7 @@ import type { Dispatch } from 'react';
 import type { Action } from '../../../../types/strataActions';
 import type { AppState } from '../../../../types/strataTypes';
 import { shouldIgnoreGlobalKey } from '../../../../utils/keyboardShortcuts';
+import { hasPenLeft, type PenTouch } from '../../canvas/penStroke';
 import { isPalm } from '../press';
 import { paperRect, REACH, type Hand } from '../recolor/carry';
 import { inkUnder, swatchOf, type Swatch } from './inkUnder';
@@ -17,6 +18,9 @@ export const HOLD = {
 	/** And it has to be still, not just near: a stroke that starts very slowly goes on. No more than this (px) in the last ms. Looked at for
 	 * long enough: a hand that trembles gets nowhere, a stroke does, and over a shorter time the two measure the same. */
 	rest: 1.2, restMs: 300,
+	/** With the page busy, the time may be up before the moves that are waiting have been heard, and a stroke looks still. Late by more than
+	 *  this (ms), or the first time by more than a frame, it does not decide: it gives them `again` and looks once more. */
+	late: 60, frame: 16, again: 50,
 	/** With the Pencil seen this lately (ms), a finger takes no colours: it may be the palm. */
 	penMs: 300_000,
 };
@@ -28,18 +32,22 @@ export type Ring = {
 	ink: (color: string | null) => void;
 	hide: () => void;
 };
-type Env = { getState: () => AppState; dispatch: Dispatch<Action>; ring: Ring; cursor: string; /** There is ink, and it is in neither palette. */ onUnknown: () => void };
+type Env = { getState: () => AppState; dispatch: Dispatch<Action>; ring: Ring; cursor: string; /** The ink was in neither palette: the one most like it is loaded. */ onClosest: () => void };
 type Contact = { id: number; by: Hand; x: number; y: number };
 
 const paper = () => document.querySelector<HTMLCanvasElement>('[data-drawing-canvas]');
-const isStroke = (tool: AppState['tool']) => tool === 'brush' || tool === 'blob' || tool === 'eraser';
+/** The tools with a colour. The eraser always lands on ink: stopping to aim would change the colour instead of erasing. */
+const hasInk = (tool: AppState['tool']) => tool === 'brush' || tool === 'blob';
 const canPick = (s: AppState) => s.mode === 'drawing' && !s.isDrawing && !s.textSession.isActive && !(s.isAnimationMode && s.isAnimationPlaying);
 
-export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }: Env): () => void {
-	let waiting: (Contact & { fromX: number; fromY: number; timer: number; trail: { t: number; x: number; y: number }[] }) | null = null;
+export function watchEyedropper({ getState, dispatch, ring, cursor, onClosest }: Env): () => void {
+	let waiting: (Contact & { fromX: number; fromY: number; timer: number; due: number; isAgain: boolean; trail: { t: number; x: number; y: number }[] }) | null = null;
 	let picking: (Contact & { ink: string | null; frame: number }) | null = null;
 	/** What is down and is not for the drawing, until it lifts. */
 	const held = new Map<number, string>();
+	/** What the touches say of the Pencil, and the finger that came while it was thought to be here. */
+	const penTouch: PenTouch = { isListed: false, waiting: null };
+	let turnedAway: PointerEvent | null = null;
 	let isArmed = false, penAt = -Infinity, endedAt = -Infinity, isMine = false;
 
 	const inkAt = (x: number, y: number, by: Hand) => {
@@ -49,8 +57,10 @@ export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }:
 	const swatch = (ink: string | null): Swatch | null => (ink ? swatchOf(ink, getState().activePaletteId) : null);
 	const load = (ink: string | null) => {
 		const to = swatch(ink), s = getState();
-		if (!to) { if (ink) onUnknown(); return; }
-		if (to.paletteId !== s.activePaletteId || to.index !== s.currentColorIndex) dispatch({ type: 'LOAD_COLOR', payload: to });
+		if (!to) return;
+		const { paletteId, index } = to;
+		if (paletteId !== s.activePaletteId || index !== s.currentColorIndex) dispatch({ type: 'LOAD_COLOR', payload: { paletteId, index } });
+		if (!to.isExact) onClosest();
 	};
 
 	const forget = () => { if (waiting) clearTimeout(waiting.timer); waiting = null; };
@@ -58,7 +68,7 @@ export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }:
 		if (!picking) return;
 		picking.frame = 0;
 		picking.ink = inkAt(picking.x, picking.y, picking.by);
-		ring.ink(swatch(picking.ink) ? picking.ink : null);
+		ring.ink(swatch(picking.ink)?.color ?? null);
 	};
 	const end = () => {
 		if (!picking) return;
@@ -72,11 +82,12 @@ export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }:
 		const w = waiting, canvas = paper();
 		if (!w) return;
 		const s = getState(), now = performance.now(), was = w.trail.filter(q => q.t <= now - HOLD.restMs).pop();
-		if (was && Math.hypot(w.x - was.x, w.y - was.y) > HOLD.rest) { w.timer = window.setTimeout(rest, 50); return; }
+		const isLate = now - w.due > (w.isAgain ? HOLD.late : HOLD.frame);
+		if (isLate || (was && Math.hypot(w.x - was.x, w.y - was.y) > HOLD.rest)) { Object.assign(w, { isAgain: true, due: now + HOLD.again, timer: window.setTimeout(rest, HOLD.again) }); return; }
 		forget();
-		// On paper there is nothing to take, and whoever stops to think before a stroke keeps it.
-		const ink = s.isDrawing && s.mode === 'drawing' ? inkAt(w.x, w.y, w.by) : null;
-		if (!canvas || !ink) return;
+		// On paper, or on the ink that is already in hand, there is nothing to take: whoever stops to think before a stroke keeps it.
+		const ink = s.isDrawing && s.mode === 'drawing' ? inkAt(w.x, w.y, w.by) : null, to = swatch(ink);
+		if (!canvas || !to || to.color.toLowerCase() === s.palette[s.currentColorIndex].toLowerCase()) return;
 		hold({ pointerId: w.id, pointerType: w.by });
 		isMine = true;
 		canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: w.id, pointerType: w.by, bubbles: true }));
@@ -85,7 +96,7 @@ export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }:
 		try { canvas.setPointerCapture(w.id); } catch { /* It has just lifted. */ }
 		picking = { id: w.id, by: w.by, x: w.x, y: w.y, ink, frame: 0 };
 		ring.show(w.x, w.y, w.by, s.palette[s.currentColorIndex]);
-		ring.ink(swatch(ink) ? ink : null);
+		ring.ink(to.color);
 	};
 
 	const keep = (e: Event) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
@@ -100,14 +111,17 @@ export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }:
 		if (!held.size) for (const type of ['touchstart', 'touchmove']) paper()?.removeEventListener(type, keep, { capture: true });
 	};
 	const down = (e: PointerEvent) => {
+		if (isMine) return;
 		const by = e.pointerType as Hand, now = performance.now();
-		if (by === 'pen') penAt = now;
+		turnedAway = null;
+		if (by === 'pen') { penAt = now; penTouch.isListed = false; }
 		// The first one of its kind: whoever was left here lifted without a word.
 		if (e.isPrimary) for (const [id, type] of held) if (type === by) { letGo(id); if (picking?.id === id) end(); }
 		if (picking) {
 			if (picking.by === 'touch' && by === 'pen') { end(); return; }
 			hold(e);
 			keep(e);
+			if (picking.by === 'pen' && by === 'touch') turnedAway = e;
 			if (!(picking.by === 'pen' && isPalm(e))) end();
 			return;
 		}
@@ -120,10 +134,23 @@ export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }:
 			load(inkAt(e.clientX, e.clientY, by));
 			return;
 		}
-		if (by === 'mouse' || !e.isPrimary || e.ctrlKey || e.metaKey || !isStroke(s.tool)) return;
+		if (by === 'mouse' || !e.isPrimary || e.ctrlKey || e.metaKey || !hasInk(s.tool)) return;
 		if (by === 'touch' && (isPalm(e) || now - penAt < HOLD.penMs)) return;
 		const at = { x: e.clientX, y: e.clientY };
-		waiting = { id: e.pointerId, by, ...at, fromX: at.x, fromY: at.y, trail: [{ t: now, ...at }], timer: window.setTimeout(rest, HOLD.ms) };
+		waiting = { id: e.pointerId, by, ...at, fromX: at.x, fromY: at.y, trail: [{ t: now, ...at }], due: now + HOLD.ms, isAgain: false, timer: window.setTimeout(rest, HOLD.ms) };
+	};
+	// Safari does not always say that the Pencil has lifted, and lists in every touch all that is on the screen: if it is not there, what was
+	// kept from the drawing because of it is let go, and this touch goes on as if nothing had happened.
+	const touched = (e: TouchEvent) => {
+		const again = turnedAway;
+		turnedAway = null;
+		if (!hasPenLeft(penTouch, e.touches) || ![...held.values()].includes('pen')) return;
+		end();
+		letGo();
+		if (!again) return;
+		isMine = true;
+		paper()?.dispatchEvent(new PointerEvent('pointerdown', again));
+		isMine = false;
 	};
 	const move = (e: PointerEvent) => {
 		if (e.pointerType === 'pen') penAt = performance.now();
@@ -172,7 +199,7 @@ export function watchEyedropper({ getState, dispatch, ring, cursor, onUnknown }:
 	const leave = (e: Event) => { if (e.type === 'blur' && e.target !== window) return; forget(); end(); letGo(); arm(false); };
 
 	const heard: [EventTarget, string, (e: never) => void][] = [
-		[window, 'pointerdown', down], [window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up],
+		[window, 'pointerdown', down], [window, 'pointermove', move], [window, 'pointerup', up], [window, 'pointercancel', up], [window, 'touchstart', touched],
 		[window, 'keydown', key], [window, 'keyup', key], [window, 'contextmenu', menu], [window, 'blur', leave], [document, 'visibilitychange', leave],
 	];
 	for (const [on, type, hear] of heard) on.addEventListener(type, hear as (e: Event) => void, true);
