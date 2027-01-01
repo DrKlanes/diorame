@@ -294,6 +294,16 @@ test('it can also be said no to', async ({ app, page }) => {
 	await expect(card(page)).toHaveCount(0);
 });
 
+test('the round begins from the offer, on an empty sheet', async ({ app, page }) => {
+	await page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); localStorage.removeItem('diorame-help-offered'); });
+	await app.open();
+	await app.button('Empezar a dibujar').click();
+	await expect(heading(page)).toHaveText('Una vuelta por Diorame');
+	await card(page).getByRole('button', { name: 'Empezar', exact: true }).click();
+	// The scene it brings is not the first stroke, that would put the offer away and the round with it
+	await expect(heading(page)).toHaveText('Blob');
+});
+
 test('who does not open it downloads nothing of it, and the effects wait for CINEMA', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (isHelp(r.url())) asked.push(r.url()); });

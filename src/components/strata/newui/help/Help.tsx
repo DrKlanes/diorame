@@ -110,8 +110,9 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	const isWatching = step === 'modes' && did;
 
 	// With the first stroke the offer has been answered. Before it is seen again, now that the hand is off (and not at once: React is still at it).
+	// The scene that the round brings to an empty sheet is not a stroke.
 	const [blank] = useState(state.shapes);
-	const isAnswered = help.is === 'offer' && state.shapes !== blank;
+	const isAnswered = help.is === 'offer' && !isComing && state.shapes !== blank;
 	useLayoutEffect(() => { if (isAnswered) queueMicrotask(() => leaveHelp()); }, [isAnswered]);
 
 	const panel = isIn ? room : null;
