@@ -174,12 +174,13 @@ describe('historial · caracterización', () => {
 	});
 
 	describe('I13: ocultar y fijar capas es estado de vista, nunca entra en el historial', () => {
-		it('ningún snapshot guarda otra cosa que las seis claves del contrato; el que borra una capa, además, cómo estaba esa', () => {
+		it('ningún snapshot guarda otra cosa que las seis claves del contrato; el que borra una capa, además, cómo estaba esa; y el que las ordena, su orden', () => {
 			let s = base();
 			for (const gesture of SESSION) s = run(s, ...gesture, { type: 'TOGGLE_LAYER_VISIBILITY', payload: 0 }, { type: 'TOGGLE_3D_LOCK', payload: 0 });
 			const keys = ['activePaletteId', 'layerBrushSettings', 'layerGradParams', 'layerRenderModes', 'shapes', 'totalLayers'];
-			const last = s.history.length - 1;
-			s.history.forEach((snapshot, i) => expect(Object.keys(snapshot).sort()).toEqual(i === last ? [...keys, 'deletedLayer'].sort() : keys));
+			const last = s.history.length - 1, more = (snapshot: object, i: number) => (i === last ? ['deletedLayer'] : 'order' in snapshot ? ['order'] : []);
+			s.history.forEach((snapshot, i) => expect(Object.keys(snapshot).sort()).toEqual([...keys, ...more(snapshot, i)].sort()));
+			expect(s.history.filter(snapshot => snapshot.order).map(snapshot => snapshot.order)).toEqual([[1, 0], [2, 0, 1]]);
 		});
 
 		it('ocultar o fijar una capa no crea paso, y deshacer otra cosa no lo revierte', () => {

@@ -84,7 +84,8 @@ export function reorderLayers(state: AppState, action: Extract<Action, { type: '
 		layerBrushSettings: newBrushSettings
 	};
 
-	const { history, index } = pushHistory(state.history, state.historyIndex, createSnapshot(newState));
+	const order = Array.from({ length: state.totalLayers }, (_, i) => (i === fromIndex ? toIndex : i === toIndex ? fromIndex : i));
+	const { history, index } = pushHistory(state.history, state.historyIndex, { ...createSnapshot(newState), order });
 
 	return {
 		...newState,
@@ -166,7 +167,7 @@ export function arrangeLayers(state: AppState, order: readonly number[]): AppSta
 	const { history, index } = pushHistory(
 		state.history,
 		state.historyIndex,
-		createSnapshot(newState)
+		{ ...createSnapshot(newState), order }
 	);
 
 	return {
