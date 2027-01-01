@@ -73,7 +73,8 @@ describe('the outline of a line with round tips', () => {
 			worst = Math.max(worst, wrongBy(points, thickness, thickness / 9) / thickness);
 		}
 		expect(worst).toBeLessThan(0.02);
-	});
+	// Nothing but sums: 2.5 s in the CI, and over the 5 s of any test on a day its machine is slow.
+	}, 30_000);
 
 	it('a tap is a disc, and one point more in the line is not a hundred more in the outline', () => {
 		for (const tap of [[{ x: 5, y: 5 }], [{ x: 5, y: 5 }, { x: 5.1, y: 5.1 }]]) expect(wrongBy(tap, 40)).toBeLessThan(0.3);

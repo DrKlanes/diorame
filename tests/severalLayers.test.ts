@@ -2,6 +2,7 @@
 // another; and what the gesture leaves in the drawing, in one step (settle.ts, ARRANGE_LAYERS).
 import { describe, it, expect } from 'vitest';
 import { pushSeveral, spreadOf } from '../src/components/strata/newui/layers/group';
+import { CLASP, claspOf, gripPath } from '../src/components/strata/newui/layers/geometry';
 import { settleSeveral } from '../src/components/strata/newui/layers/settle';
 import { BASE_DEPTH_STEP } from '../src/constants/layers';
 import { initialState } from '../src/constants/initialState';
@@ -113,8 +114,11 @@ describe('what it leaves in the drawing', () => {
 		const undone = appReducer(after, { type: 'UNDO' });
 		expect(undone.shapes).toEqual(before.shapes);
 		expect(undone.layerPositions).toBeNull();
+		// The one that is painted on goes back with its drawing, and comes with it again.
+		expect(undone.currentLayerIndex).toBe(before.currentLayerIndex);
 		const again = appReducer(undone, { type: 'REDO' });
 		expect(again.shapes).toEqual(after.shapes);
+		expect(again.currentLayerIndex).toBe(after.currentLayerIndex);
 		expect(again.layerPositions).toEqual(after.layerPositions);
 	});
 	it('without passing anyone it is a step too; and none if they end where they were', () => {
@@ -122,5 +126,31 @@ describe('what it leaves in the drawing', () => {
 		expect(moved.historyIndex).toBe(before.historyIndex + 1);
 		expect(moved.shapes).toBe(before.shapes);
 		expect(run(before, SIX, SIX).historyIndex).toBe(before.historyIndex);
+	});
+});
+
+describe('the handle of the bracket', () => {
+	it('is as tall as there is room for, and never reaches the dots: where not even the smallest one fits, they part just enough', () => {
+		for (let span = 0; span <= 300; span += .5) {
+			const { tall, over, grip } = claspOf(span);
+			expect(tall).toBeCloseTo(span + 2 * over, 9);
+			expect(over).toBeGreaterThanOrEqual(CLASP.over);
+			expect(grip).toBeGreaterThanOrEqual(24);
+			expect(grip).toBeLessThanOrEqual(44);
+			// From the ink of a dot (5.5) to that of the handle, 5 px at least: both have a rim of paper of 2.
+			expect((tall - grip) / 2 - 5.5).toBeGreaterThanOrEqual(5 - 1e-9);
+			if (over > CLASP.over) expect(grip).toBe(24);
+		}
+		expect(claspOf(0)).toEqual({ tall: 45, over: 22.5, grip: 24 });
+		expect(claspOf(200)).toEqual({ tall: 228, over: 14, grip: 44 });
+	});
+	it('has always the same outline: only what is between its two ends is longer', () => {
+		const ys = (h: number) => gripPath(h).match(/-?\d+\.\d+ -?\d+\.\d+/g)!.map(p => p.split(' ').map(Number));
+		const small = ys(24), large = ys(44);
+		expect(large.length).toBe(small.length);
+		large.forEach(([x, y], i) => { expect(x).toBe(small[i][0]); expect(Math.abs(y - small[i][1])).toBeCloseTo(10, 1); });
+		const reach = (k: number) => [Math.min(...large.map(p => p[k])), Math.max(...large.map(p => p[k]))];
+		expect(Math.abs(reach(0)[1] - reach(0)[0] - 20)).toBeLessThan(1);
+		expect(Math.abs(reach(1)[1] - reach(1)[0] - 44)).toBeLessThan(1);
 	});
 });

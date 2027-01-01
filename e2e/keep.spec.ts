@@ -66,10 +66,12 @@ for (const way of ['the example scene', 'a picture dropped on the window']) {
 
 const texts = (dior: { shapes: { type: string }[] }) => dior.shapes.flatMap(s => (s.type === 'text' ? [(s as unknown as { text: string }).text] : []));
 
-/** The Text tool, a click on the canvas, and the words, without «Listo». */
+/** The Text tool, a click on the canvas, and the words, without «Listo». The field is waited for, as a person does: the first
+ *  time it comes in a file of its own, and words typed a few milliseconds after the click go nowhere. */
 async function type(app: App, at: [number, number], words: string) {
 	await app.page.keyboard.press('t');
 	await app.page.mouse.click(...at);
+	await expect(app.page.locator('textarea')).toBeFocused();
 	await app.page.keyboard.type(words);
 }
 

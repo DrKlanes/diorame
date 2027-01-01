@@ -314,6 +314,9 @@ export type HistorySnapshot = {
     // Only on a step that deleted a layer: which one, and what it had of the view (hidden, pinned, in focus), that is in
     // no snapshot. Undo brings it back as it was; redo takes it away again.
     deletedLayer?: { index: number; hidden: boolean; pinned: boolean; inFocus: boolean };
+    // Only on a step that changed the order of the layers: the ones there were, in the order it left them, from the back.
+    // Undo and redo go on with the same layer chosen, wherever it is then.
+    order?: readonly number[];
     // «Espacio»: the depth position of each layer, only while some layer is moved (absent = none is). Document
     // content: it travels with undo/redo like the shapes.
     layerPositions?: readonly number[];

@@ -682,6 +682,7 @@ export const en: Dictionary = {
 	'espacio.hint.drag.anim': 'Drag a frame',
 	'espacio.hint.reset': 'Double tap: back in place',
 	'espacio.several': 'Several',
+	'espacio.grip': 'Move the {n} layers together',
 	'espacio.end.front': 'Front end',
 	'espacio.end.back': 'Back end',
 	'espacio.layer.chosen': 'chosen',

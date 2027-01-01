@@ -6,7 +6,7 @@ import type { AppState } from '../../../../types/strataTypes';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
 import { addZone, openZone, type Zone } from '../zones';
 import { EDGE } from '../fan';
-import { column, CURVE, EYE, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, LINE, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
+import { CLASP, claspOf, column, CURVE, EYE, GRIP, GRIP_SIX, gripPath, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, LINE, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
 import { push } from './push';
 import { holdAt, pushSeveral, spreadOf } from './group';
 import { layerAt, paintTower, type Sheet } from './tower';
@@ -19,8 +19,6 @@ type Hand = { layer: number; y?: number; sites?: number[]; group?: readonly numb
 
 /** What the row over the larger view takes, at the height of the first button of the strip. */
 const CROWN = 44;
-/** The bracket of the layers chosen together: how far from the rail it is, and how far past the first and the last of them it goes. */
-const CLASP = { x: 27, over: 14 };
 
 export function makeLayers(root: () => HTMLElement | null) {
 	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], /** Chosen together, to be taken nearer or further. */ several: [] as readonly number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false, /** Its options stay where they are: it is going up or down. */ stays: false, moving: false, inCinema: false, crosses: true, lower: 0 };
@@ -100,10 +98,14 @@ export function makeLayers(root: () => HTMLElement | null) {
 		all('.nu-mark').forEach((mark, l) => { mark.dataset.tip = tip; mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(CROWN + G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
 		const clasp = one('.nu-clasp');
 		if (clasp && now.several.length > 1) {
-			const at = now.several.map(l => s.at[l].x), up = (p: number) => CROWN + G.y0 - p * G.u + (G.b * G.w + G.d * G.h) / 2, top = up(Math.max(...at)) - CLASP.over;
-			clasp.style.transform = `translate(${(left + G.rail).toFixed(1)}px,${top.toFixed(1)}px)`;
-			clasp.style.height = `${(up(Math.min(...at)) + CLASP.over - top).toFixed(1)}px`;
+			const at = now.several.map(l => s.at[l].x), up = (p: number) => CROWN + G.y0 - p * G.u + (G.b * G.w + G.d * G.h) / 2, top = up(Math.max(...at)), { tall, over, grip } = claspOf(up(Math.min(...at)) - top);
+			clasp.style.transform = `translate(${(left + G.rail).toFixed(1)}px,${(top - over).toFixed(1)}px)`;
+			clasp.style.height = `${tall.toFixed(1)}px`;
 			clasp.style.opacity = shown.toFixed(3);
+			clasp.toggleAttribute('data-tight', grip < GRIP.most);
+			const handle = clasp.querySelector<HTMLElement>('.nu-grip')!, outline = gripPath(grip);
+			handle.toggleAttribute('data-small', grip < GRIP_SIX);
+			for (const path of handle.querySelectorAll('path')) path.setAttribute('d', outline);
 		}
 		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
 	}

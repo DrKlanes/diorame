@@ -1,7 +1,7 @@
 // The scenes of the layers: the strip and its options, with the drawing beside it answering; and the larger view.
 import type { ReactNode } from 'react';
 import type { GlyphName } from '../glyphs';
-import { tabOutline } from '../layers/geometry';
+import { claspOf, GRIP_DOTS, GRIP_SIX, gripPath, tabOutline } from '../layers/geometry';
 import { mix } from '../springs';
 import { Figure, HOME, Layer, Pane, type LayerId } from './drawing';
 import { along, during, H, Hand, Orb, Pic, Press, seg, Sheet, Slab, W, Wave, type Demo, type Spot } from './stage';
@@ -225,18 +225,23 @@ const pass: Demo = {
 		return <><Tower at={[0, p, other]} lit={[1]} only={['middle', 'figure', 'front']} palette={palette} /><circle cx={226} cy={railY(1.95)} r={10 + 3 * Math.sin(t * 9)} className="nu-hold" opacity={caught * .8} /><Hand at={t < .9 ? along(t, [[0, 250, 128], [.7, 226, railY(1)]]) : along(t, [[2.9, 226, railY(hand)], [3.5, 254, 60]])} down={during(t, .7, 3)} o={seg(t, 0, .2) - seg(t, 3.3, 3.6)} /></>;
 	},
 };
-/** Two are chosen, they go up together, and the end of the bracket takes one further from the other. */
+/** One is chosen already and the hand takes another: by the handle of the bracket they go up together, and the dot at its end takes one further from the other. */
 const several: Demo = {
-	for: 6, still: 3,
+	for: 6, still: 2.6,
 	show: ({ t, palette }) => {
-		const back = seg(t, 5.5, 5.9), go = (seg(t, 1.9, 2.7) - back) * .9, open = (seg(t, 3.9, 4.6) - back) * .9, one = 1 + go, two = 2 + go + open, is = [t > .65 && t < 5.7, t > 1.25 && t < 5.7], out = seg(t, 1.25, 1.45) - seg(t, 5.3, 5.5);
-		const top = railY(two) - 13, end: Spot = [243, top], up = (p: number): Spot => [226, railY(p)];
+		const back = seg(t, 5.5, 5.9), go = (seg(t, 1.9, 2.7) - back) * .9, open = (seg(t, 3.9, 4.6) - back) * .9, one = 1 + go, two = 2 + go + open, both = t > .85 && t < 5.7, out = seg(t, .85, 1.05) - seg(t, 5.3, 5.5);
+		// A little smaller than the real one, as everything here.
+		const k = .85, x = 245, { over, grip } = claspOf((two - one) * 24 / k), top = railY(two) - over * k, low = railY(one) + over * k, middle: Spot = [x, (top + low) / 2], end: Spot = [x, top], up: Spot = [226, railY(2)];
+		const held = (p: number): [number, number] => [x, railY(p)];
 		return (
 			<>
-				<Tower at={[0, one, two]} lit={[...(is[0] ? [1] : []), ...(is[1] ? [2] : [])]} only={THREE} palette={palette} />
-				<g opacity={out}><path d={`M232 ${railY(one)}H243M232 ${railY(two)}H243M243 ${top}V${railY(one) + 13}`} fill="none" stroke="var(--nu-ink)" strokeWidth={1.7} />{[top, railY(one) + 13].map((y, i) => <circle key={i} cx={243} cy={y} r={4.6} className="nu-knob" />)}</g>
-				<Wave at={up(1)} t={t} from={.6} /><Wave at={up(2)} t={t} from={1.2} />
-				<Hand at={t < 1.9 ? along(t, [[0, 250, 134], [.5, ...up(1)], [.8, ...up(1)], [1.1, ...up(2)]]) : t < 2.8 ? up(two) : t < 3.9 ? along(t, [[2.9, 226, railY(2.9)], [3.5, ...end]]) : t < 4.7 ? end : along(t, [[4.7, ...end], [5.2, 258, 62]])} down={during(t, .55, .7, .1) + during(t, 1.15, 1.3, .1) + during(t, 1.7, 2.8) + during(t, 3.7, 4.7)} o={seg(t, 0, .2) - seg(t, 4.9, 5.2)} />
+				<Tower at={[0, one, two]} lit={both ? [1, 2] : [1]} only={THREE} palette={palette} />
+				<g opacity={out}>
+					<path d={`M232 ${railY(one)}H${x}M232 ${railY(two)}H${x}M${x} ${top}V${low}`} fill="none" stroke="var(--nu-ink)" strokeWidth={1.7} />{[top, low].map((y, i) => <circle key={i} cx={x} cy={y} r={4.6} className="nu-knob" />)}
+					<g transform={`translate(${middle[0]} ${middle[1].toFixed(1)}) scale(${k})`}><path d={gripPath(grip)} className="nu-knob" />{GRIP_DOTS.filter((_, i) => i === 1 || grip >= GRIP_SIX).flat().map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r={1.65} fill="var(--nu-body)" />)}</g>
+				</g>
+				<Wave at={up} t={t} from={.8} />
+				<Hand at={t < 1.9 ? along(t, [[0, 250, 134], [.7, ...up], [1.25, ...up], [1.68, ...held(1.5)]]) : t < 2.8 ? middle : t < 3.9 ? along(t, [[2.9, ...held(2.4)], [3.5, ...end]]) : t < 4.7 ? end : along(t, [[4.7, ...end], [5.2, 260, 62]])} down={during(t, .75, .9, .1) + during(t, 1.7, 2.8) + during(t, 3.7, 4.7)} o={seg(t, 0, .2) - seg(t, 4.9, 5.2)} />
 			</>
 		);
 	},

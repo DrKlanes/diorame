@@ -118,16 +118,27 @@
 /* With a keyboard it is Shift and a click. */
 .nu-layers .nu-crown > [data-key=several] { margin-left: -6px; }
 @media not all and (any-pointer: coarse) { .nu-crown > [data-key=several] { display: none; } }
-/* The bracket of the layers chosen together, to the right of the rail (makeLayers.ts, CLASP): a grip at each end, seen small and taken from around. */
+/* The bracket of the layers chosen together, to the right of the rail (geometry.ts, CLASP): a dot at each end, seen small and taken from around, and in the
+   middle the handle of them all. All three reach the same to the sides: as far as the marks of the rail and the eyes of the strip let them. */
 .nu-clasp { position: absolute; left: 27px; top: 0; width: 0; pointer-events: none; }
 .nu-clasp::before { content: ''; position: absolute; top: 0; bottom: 0; left: -.85px; width: 1.7px; background: var(--nu-ink); }
+/* With nothing but specks of it left between the handle and the dots. */
+.nu-clasp[data-tight]::before { display: none; }
 .nu-clasp > span { position: absolute; left: -16px; width: 33px; height: 36px; pointer-events: auto; cursor: ns-resize; }
+.nu-clasp > [data-end] { z-index: 1; }
+.nu-clasp > .nu-grip { top: 50%; height: 60px; margin-top: -30px; cursor: grab; }
+.nu-grip > svg { position: absolute; left: 16px; top: 30px; width: 1px; height: 1px; overflow: visible; transform-origin: 0 0; transition: transform .14s var(--nu-quick); fill: var(--nu-body); }
+.nu-grip path { fill: var(--nu-ink); stroke: var(--nu-body); stroke-width: 4; paint-order: stroke; }
+.nu-grip path:first-child { visibility: hidden; stroke: var(--nu-ink); stroke-width: 8; }
+.nu-grip:focus-visible path:first-child { visibility: visible; }
+.nu-grip[data-small] g:not(:nth-of-type(2)) { display: none; }
+.nu-layers[data-carries]:active, .nu-layers[data-carries]:active * { cursor: grabbing; }
 .nu-clasp > [data-end=front] { top: -24px; }
 .nu-clasp > [data-end=back] { bottom: -24px; }
 .nu-clasp i { position: absolute; left: 10.5px; width: 11px; height: 11px; border-radius: 50%; background: var(--nu-ink); box-shadow: 0 0 0 2px var(--nu-body); transition: transform .14s var(--nu-quick); }
 .nu-clasp > [data-end=front] > i { top: 18.5px; }
 .nu-clasp > [data-end=back] > i { bottom: 18.5px; }
-@media (hover: hover) { .nu-clasp > span:hover > i { transform: scale(1.25); } }
+@media (hover: hover) { .nu-clasp > span:hover > i { transform: scale(1.25); } .nu-grip:hover > svg { transform: scale(1.1); } }
 .nu-clasp > span:focus-visible > i { box-shadow: 0 0 0 2px var(--nu-body), 0 0 0 4px var(--nu-ink); }
 :is(.nu-key, .nu-eye, .nu-sheet, .nu-mark):focus-visible { box-shadow: 0 0 0 2px var(--nu-ink); border-radius: 12px; }
 

@@ -110,9 +110,11 @@ function travelTo(state: AppState, newIndex: number, crossed: HistorySnapshot, s
 
 	// Preserve current layer UNLESS totalLayers changed (layer creation/deletion)
 	// If totalLayers changed, clamp currentLayerIndex to valid range
+	// If the step changed their order, the current layer goes with it: it is the same one, in the place it has on that side
+	const { currentLayerIndex } = state, { order } = crossed;
 	const layerIndexToUse = snapshot.totalLayers !== state.totalLayers
-		? Math.min(state.currentLayerIndex, snapshot.totalLayers - 1)
-		: state.currentLayerIndex;
+		? Math.min(currentLayerIndex, snapshot.totalLayers - 1)
+		: order ? (side === 'before' ? order[currentLayerIndex] : order.indexOf(currentLayerIndex)) : currentLayerIndex;
 
 	const currentLayerZ = layerIndexToUse * -BASE_DEPTH_STEP;
 	const hasShapesInCurrentLayer = snapshot.shapes.some(s => s.zIndex === currentLayerZ);
