@@ -51,7 +51,7 @@ export function Eyedropper() {
 	return (
 		<div ref={ref} className="nu-pick" aria-hidden="true">
 			<svg width={2 * HALF} height={2 * HALF} viewBox={`${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`}>
-				<circle className="nu-base" r={38.5} />
+				<circle className="nu-found" r={38.5} />
 				{/* Half a turn each, clockwise from the right, and a thread of paper between them. */}
 				<circle className="nu-half" data-half="now" r={27.5} pathLength={200} strokeDasharray="100 100" />
 				<circle className="nu-half" data-half="new" r={27.5} pathLength={200} strokeDasharray="100 100" strokeDashoffset={-100} />

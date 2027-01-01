@@ -14,8 +14,9 @@ export const HOLD = {
 	ms: 450,
 	/** How far (px) it may be from where it landed and still be holding. Once farther, it is a stroke for good. */
 	near: { pen: 3, touch: 8 },
-	/** And it has to be still, not just near: a stroke that starts very slowly goes on. No more than this (px) in the last ms. */
-	rest: .8, restMs: 150,
+	/** And it has to be still, not just near: a stroke that starts very slowly goes on. No more than this (px) in the last ms. Looked at for
+	 * long enough: a hand that trembles gets nowhere, a stroke does, and over a shorter time the two measure the same. */
+	rest: 1.2, restMs: 300,
 	/** With the Pencil seen this lately (ms), a finger takes no colours: it may be the palm. */
 	penMs: 300_000,
 };

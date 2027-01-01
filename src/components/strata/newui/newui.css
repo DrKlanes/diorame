@@ -50,7 +50,7 @@
 .nu-palette[data-locked] { opacity: .34; }
 .nu-palette svg { display: block; overflow: visible; touch-action: none; }
 .nu-palette:not([data-locked]) :is(.nu-base, .nu-core, [data-place], [data-loaded]), .nu-palette:not([data-locked]) .nu-open [data-station] { pointer-events: auto; }
-.nu-base { fill: var(--nu-body); stroke: var(--nu-edge); stroke-width: 1.5; paint-order: stroke; }
+.nu-base, .nu-found { fill: var(--nu-body); stroke: var(--nu-edge); stroke-width: 1.5; paint-order: stroke; }
 .nu-core { fill: var(--nu-ink); }
 .nu-reach { fill: transparent; }
 .nu-palette [role=button] { cursor: pointer; }
