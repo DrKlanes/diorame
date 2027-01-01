@@ -23,6 +23,8 @@ en `newui/grain.ts`. Aquí, la regla y su porqué.
 `tests/pictograms.test.ts` falla si un pictograma no ha salido de ahí. Un panel de los de hoy pide sus iconos por nombre (`Ico`): los que tienen
 pictograma están en `newui/pictures.tsx`, y los que no están conservan el suyo.
 
+**Nuevos en la v3.89.0:** uno, `several`, «Varias»: tres capas de canto y el corchete que coge la primera y la tercera, seguidas o no.
+
 **Nuevos en la v3.87.0:** uno, `dropper`, el cuentagotas: la pera y el tubo en línea, y la gota es el punto. Va en el centro de su aro, en el cursor con Alt (el mismo trazado, sin la gota, que taparía lo que se señala) y en la ayuda. Todo lo demás de esta versión usa los que ya había. Los signos de Plano, Degradado y Fade no son pictogramas: más abajo.
 
 ## Piezas flotantes

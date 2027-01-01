@@ -326,3 +326,14 @@ Petición de Moisés, tras descubrir que en Cine la animación apagaba Espacio y
 - **Deshacer en Cine** cruza lo que solo coloca u ordena capas: la forma es la misma salvo su capa (`sameButLayer`, `state/history.ts`). Cualquier paso que cambie el dibujo sigue siendo de Dibujar.
 - **Animación:** los fotogramas no se cruzan, elegir uno en pausa va a él y con «Animación plana» no hay nada que colocar: el botón lo dice.
 - **Teclado:** cada marca es un `slider`; las flechas mueven una décima, con Mayús una marca entera, y Retroceso devuelve la capa a su sitio.
+
+### Varias capas a la vez (v3.89.0, 1 ene 2027)
+
+- **Elegir:** Mayús y clic en el ordenador; «Varias» donde hay pantalla táctil (`any-pointer: coarse`), a la izquierda del nombre, donde nada la mueve. En la vista ampliada, tocando la hoja, su marca o su miniatura de la tira. Solo entran las que se tocan: la capa en la que se dibuja no se suma sola, y no cambia.
+- **Soltar:** tocar fuera, Escape o un toque normal en una capa. Los botones de deshacer no cuentan como fuera: al deshacer vuelven a estar elegidas las de ese paso. También las sueltan crear, duplicar, acoplar, eliminar, subir y bajar, y cerrar «Espacio» o cambiar de modo.
+- **Mover:** `pushSeveral` (`newui/layers/group.ts`). Mismo enganche y mismo salto que con una. Lo que para a una para a todas; cada una adelanta a la que tiene delante cuando le toca, así que en un grupo la de delante puede haber pasado y la de detrás no. Solo se adelanta a la que se puede alcanzar antes del tope. Entre dos elegidas muy juntas puede no caber la que se adelanta: entonces la cruzan las dos a la vez.
+- **Volver:** a menos de un pelo de donde empezó el gesto, orden y sitios son los de antes, también con capas a una décima. Con una sola capa se mantiene lo de siempre: volver pide el mismo tirón que ir.
+- **Corchete:** `spreadOf`. Un tirador en cada extremo, con el otro quieto. No cruza a nadie ni aparta a nadie: se para.
+- **Deshacer** devuelve dibujo, orden, sitios, degradados y grosores, no qué capas estaban ocultas o fijadas, igual que al mover una (estado de vista, CLAUDE.md, «Undo híbrido»).
+- **Fotogramas:** se mueven juntos y no se cruzan.
+- **Teclado:** Mayús e Intro en una marca la elige; las flechas en una elegida mueven el grupo sin cruzar a nadie, y en un tirador abren o cierran.

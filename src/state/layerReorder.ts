@@ -1,5 +1,5 @@
 // Changing the order of the layers: swapping two (REORDER_LAYERS), moving one to a position with the ones in between
-// shifting (MOVE_LAYER_TO), and duplicating one into a new layer right above it (DUPLICATE_LAYER). The shapes and
+// shifting (MOVE_LAYER_TO) or several at once (ARRANGE_LAYERS), and duplicating one into a new layer right above it (DUPLICATE_LAYER). The shapes and
 // every per-layer record (hidden, locked, render mode, gradient, brush pair, focus layer) are remapped together, one
 // undo step each.
 import { BASE_DEPTH_STEP, MAX_LAYERS } from '../constants/layers';
@@ -101,18 +101,15 @@ export function moveLayerTo(state: AppState, action: Extract<Action, { type: 'MO
 	if (fromIndex < 0 || fromIndex >= state.totalLayers) return state;
 	if (toIndex < 0 || toIndex >= state.totalLayers) return state;
 
-	// Helper: given an old layer index, return its new index after the move.
-	// Case A (from < to): items in (from, to] shift down by 1; fromIndex jumps to toIndex.
-	// Case B (from > to): items in [to, from) shift up by 1; fromIndex jumps to toIndex.
-	const remap = (oldIdx: number): number => {
-		if (oldIdx === fromIndex) return toIndex;
-		if (fromIndex < toIndex) {
-			if (oldIdx > fromIndex && oldIdx <= toIndex) return oldIdx - 1;
-		} else {
-			if (oldIdx >= toIndex && oldIdx < fromIndex) return oldIdx + 1;
-		}
-		return oldIdx;
-	};
+	const order = Array.from({ length: state.totalLayers }, (_, i) => i);
+	order.splice(toIndex, 0, ...order.splice(fromIndex, 1));
+	return arrangeLayers(state, order);
+}
+
+/** `order`: the layers there are, in the order they are to be, from the back. */
+export function arrangeLayers(state: AppState, order: readonly number[]): AppState {
+	const remap = (oldIdx: number): number => { const i = order.indexOf(oldIdx); return i < 0 ? oldIdx : i; };
+	if (order.every((l, i) => l === i)) return state;
 
 	// 1. Reindex shapes via zIndex
 	const newShapes = state.shapes.map(shape => {

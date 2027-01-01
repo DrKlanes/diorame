@@ -12,7 +12,7 @@ import { useVisitMark } from '../../../../hooks/useVisitMark';
 import { useLayerThumbs, type LayerThumbs } from '../../../../hooks/useLayerThumbs';
 import { useTranslation } from '../../../../i18n';
 import { KEY_STEP } from '../../../../utils/espacioGeometry';
-import { isAnimationFlat, positionList, positionRange } from '../../../../utils/layerDepth';
+import { isAnimationFlat, MAX_LAYER_POSITION, positionList, positionRange } from '../../../../utils/layerDepth';
 import { flashLayer } from '../../../../utils/layerFlash';
 import { getAnimationFrames } from '../../../../utils/animationFrames';
 import { isFlatView } from '../../../../utils/flatView';
@@ -26,8 +26,10 @@ import { openZone, removeZone } from '../zones';
 import { carryPictures } from './carry';
 import { EYE, framed } from './geometry';
 import { LayerActions, LayerKeyButton, LayerTab } from './LayerTab';
-import { makeLayers } from './makeLayers';
-import { placeLayers, settleLayers } from './settle';
+import { makeLayers, type End } from './makeLayers';
+import { placeLayers, settleLayers, settleSeveral } from './settle';
+import { Clasp, useSeveral } from './Several';
+import { pushSeveral, spreadOf } from './group';
 import { useLayerKeys } from './useLayerKeys';
 import { useLayerTab } from './useLayerTab';
 import { useStripLight } from './useStripLight';
@@ -69,6 +71,7 @@ export function Layers({ dark }: { dark: boolean }) {
 	const inCinema = state.mode === 'cinematic', isAnimation = state.isAnimationMode, isPlaying = isAnimation && state.isAnimationPlaying, isDepthless = isAnimationFlat(state);
 	const lower = useIsAnimationBarStacked() && isAnimation ? ROW : 0;
 	const wide = useEspacioOpen() && !isDepthless, small = useLayerThumbs(SMALL), tab = useLayerTab(rootRef, layers, wide), keys = useLayerKeys(tab.isOpen);
+	const several = useSeveral(rootRef, wide, state), { chosen } = several;
 	const light = useStripLight();
 	useVisitMark();
 	const { totalLayers, currentLayerIndex, hiddenLayers, locked3DLayers, layerPositions } = state;
@@ -81,7 +84,7 @@ export function Layers({ dark }: { dark: boolean }) {
 	const [giveLarge] = useState(() => (pictures: LayerThumbs | null) => { largeRef.current = pictures; if (pictures) { layers.now.pictures = pictures.thumbs; layers.draw(); } });
 	// Before the state: put away, they stay by the layer they were of.
 	useLayoutEffect(() => { layers.tab(tab.isOpen, wide); }, [layers, tab.isOpen, wide]);
-	useLayoutEffect(() => { layers.stand(inCinema, lower); layers.show(small, largeRef.current, dark); layers.take(getState()); });
+	useLayoutEffect(() => { layers.now.several = chosen; layers.stand(inCinema, lower); layers.show(small, largeRef.current, dark); layers.take(getState()); });
 	const isPlaced = useRef(false);
 	useLayoutEffect(() => { layers.widen(wide, !isPlaced.current); isPlaced.current = true; }, [layers, wide]);
 	// The notices come out beside the strip and never over its buttons (boxes.css).
@@ -103,17 +106,21 @@ export function Layers({ dark }: { dark: boolean }) {
 		wide: { tip: { text: t('espacio.open') }, act: isDepthless
 			? () => tipBeside('left', slabRef.current!.getBoundingClientRect(), { text: t(isFlatView(state) ? 'topbar.anim.flatView' : 'espacio.off.flatAnim') }, DIAL.noticeMs)
 			: () => { tab.close(); setEspacioOpen(!wide); } },
+		several: { tip: { text: t('espacio.several') }, act: several.turn },
 		add: { tip: { text: t('layers.action.add') }, act: canAdd ? () => { dispatch({ type: 'ADD_LAYER' }); analytics.layerAdded(totalLayers + 1); } : undefined },
-		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : () => { if (k.leaves) tab.leave(); if (k.shifts) layers.hold(); k.act(); } }])),
+		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : () => { if (k.leaves) tab.leave(); if (k.shifts) { layers.hold(); several.set([]); } k.act(); } }])),
 	};
 	const finish = () => {
 		const done = layers.drop();
 		hideTip();
-		if (done) settleLayers(dispatch, getState(), done.from, done.to, done.positions);
+		if (done?.order) { settleSeveral(dispatch, getState(), done.order, done.positions!); several.set(layers.now.several); }
+		else if (done) settleLayers(dispatch, getState(), done.from, done.to, done.positions);
 	};
 	/** In a paused animation only one frame is on the canvas: moving another one goes to it. While it plays they all go by. */
 	const goTo = (layer: number) => { if (!isAnimation) choose(layer); else if (!isPlaying && getAnimationFrames(getState()).includes(layer)) choose(layer); };
 	const lastTap = useRef({ layer: -1, at: 0 }), deletedAt = useRef(-Infinity);
+	/** With Shift down, a press chooses one more. */
+	const withShift = useRef(false);
 	const deleteOnce = (at: number) => { if (at - deletedAt.current < BOUNCE_MS) return; deletedAt.current = at; buttons.delete.act?.(); };
 
 	const find = (target: Element, x: number, y: number): Control | null => {
@@ -124,27 +131,34 @@ export function Layers({ dark }: { dark: boolean }) {
 		if (eye) return { tap: () => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: Number(eye.getAttribute('data-eye')) }) };
 		const sheet = target.closest('[data-sheet]');
 		if (sheet) {
-			const layer = Number(sheet.getAttribute('data-sheet')), again = layer === currentLayerIndex && !wide && !isPlaying;
+			const layer = Number(sheet.getAttribute('data-sheet')), again = layer === currentLayerIndex && !wide && !isPlaying, adds = wide && (several.isOn || withShift.current);
 			const cancel = () => { layers.cancel(); hideTip(); };
 			if (inCinema && isFinger() && !wide && !isDepthless && layers.isTight()) return { open, tap: () => { tab.close(); setEspacioOpen(true); choose(layer); } };
 			let from = 0;
 			return {
-				open, tap: () => { if (again) tab.toggle(); else { tab.close(); choose(layer); } },
-				drag: isAnimation && inCinema ? undefined : { begin: () => { tab.close(); from = layers.strip.begin(layer); choose(layer); }, move: (_dx, dy) => layers.strip.move(from + dy), end: finish, cancel },
+				open, tap: () => { if (adds) several.toggle(layer); else if (again) tab.toggle(); else { tab.close(); several.clear(); choose(layer); } },
+				drag: isAnimation && inCinema ? undefined : { begin: () => { tab.close(); several.set([]); from = layers.strip.begin(layer); choose(layer); }, move: (_dx, dy) => layers.strip.move(from + dy), end: finish, cancel },
 			};
 		}
-		if (!target.closest('.nu-tower')) return { open };
-		const layer = layers.layerAt(x, y);
-		if (layer === null) return null;
+		const end = target.closest('[data-end]')?.getAttribute('data-end') as End | undefined;
+		if (!end && !target.closest('.nu-tower')) return { open, tap: several.clear };
+		const layer = end ? chosen[end === 'front' ? chosen.length - 1 : 0] : layers.layerAt(x, y);
+		if (layer === null) return { tap: several.clear };
+		const group = several.groupOf(layer);
 		let sites: readonly number[] = [];
 		return {
-			tap: () => {
+			tap: end ? undefined : several.isOn || withShift.current ? () => several.toggle(layer) : () => {
+				several.clear();
 				const now = performance.now(), again = lastTap.current.layer === layer && now - lastTap.current.at < TWICE_MS;
 				lastTap.current = { layer: again ? -1 : layer, at: now };
 				if (again) dispatch({ type: 'RESET_LAYER_POSITION', payload: layer }); else choose(layer);
 			},
 			drag: {
-				begin: () => { layers.depth.begin(layer); sites = positionList(getState().layerPositions, totalLayers); goTo(layer); },
+				begin: () => {
+					layers.depth.begin(layer, group, end);
+					sites = positionList(getState().layerPositions, totalLayers);
+					if (!group) { several.set([]); goTo(layer); }
+				},
 				move: (_dx, dy, nowX, nowY) => {
 					const { at, positions } = layers.depth.move(-dy), p = at.toLocaleString(language, { maximumFractionDigits: 1 });
 					tipAbove({ left: nowX, right: nowX, top: nowY - 14, bottom: nowY }, { text: t('espacio.readout', { n: layer + 1, p }) }, 0);
@@ -179,8 +193,10 @@ export function Layers({ dark }: { dark: boolean }) {
 		const root = rootRef.current!;
 		const focus = (e: FocusEvent) => { if ((e.target as Element).matches(':focus-visible')) openZone(layers.zone); };
 		root.addEventListener('focusin', focus);
+		const shift = (e: MouseEvent) => { withShift.current = e.shiftKey; };
+		for (const type of ['pointerdown', 'click'] as const) root.addEventListener(type, shift, true);
 		const off = [listen(root, (...at) => latest.current.find(...at)), nameOnHover(root, target => latest.current.say(target))];
-		return () => { root.removeEventListener('focusin', focus); off.forEach(stop => stop()); };
+		return () => { root.removeEventListener('focusin', focus); for (const type of ['pointerdown', 'click'] as const) root.removeEventListener(type, shift, true); off.forEach(stop => stop()); };
 	}, [layers]);
 
 	/** The marks of the rail, with the keyboard: the step of undo is one, when the key is let go. */
@@ -188,20 +204,23 @@ export function Layers({ dark }: { dark: boolean }) {
 	const settle = () => { if (moving.current) { moving.current = false; dispatch({ type: 'COMMIT_LAYER_POSITIONS' }); } };
 	// Hidden or in another mode with a key still down: what it moved is its step too.
 	useEffect(() => () => { if (moving.current) dispatch({ type: 'COMMIT_LAYER_POSITIONS' }); }, [dispatch]);
+	const places = positionList(layerPositions, totalLayers), put = (to: readonly number[]) => { moving.current = true; placeLayers(dispatch, getState(), to); };
 	const keyDown = (layer: number) => (e: React.KeyboardEvent) => {
-		const here = positionList(layerPositions, totalLayers)[layer], range = positionRange(layerPositions, totalLayers, layer);
+		const group = several.groupOf(layer), here = places[layer], range = group ? { min: 0, max: MAX_LAYER_POSITION } : positionRange(layerPositions, totalLayers, layer);
 		// With Shift, to the next whole mark.
 		const by = STEPS[e.key], next = () => (!e.shiftKey && Math.abs(by) < 1 ? Math.round((here + by) * 10) / 10 : by > 0 ? Math.floor(here + 1) : Math.ceil(here - 1));
 		const to = e.key === 'Home' ? range.min : e.key === 'End' ? range.max : e.key in STEPS ? next() : null, isBack = e.key === 'Delete' || e.key === 'Backspace';
 		if (to === null && e.key !== 'Enter' && e.key !== ' ' && !isBack) return;
 		e.preventDefault();
 		e.stopPropagation();
-		if (to !== null) { moving.current = true; if (isAnimation) goTo(layer); dispatch({ type: 'SET_LAYER_POSITION', payload: { layerIndex: layer, position: to } }); }
+		if (to !== null && group) put(pushSeveral(places, indexes, group, layer, to - here, 1, false, false).positions);
+		else if (to !== null) { moving.current = true; if (isAnimation) goTo(layer); dispatch({ type: 'SET_LAYER_POSITION', payload: { layerIndex: layer, position: to } }); }
 		else if (isBack) { settle(); dispatch({ type: 'RESET_LAYER_POSITION', payload: layer }); }
+		else if (e.shiftKey) several.toggle(layer);
 		else choose(layer);
 	};
 
-	const notes = (i: number) => [t('espacio.layer.position', { p: positionList(layerPositions, totalLayers)[i].toLocaleString(language, { maximumFractionDigits: 2 }) }),
+	const notes = (i: number) => [t('espacio.layer.position', { p: places[i].toLocaleString(language, { maximumFractionDigits: 2 }) }), chosen.includes(i) && t('espacio.layer.chosen'),
 		hiddenLayers.includes(i) && t('espacio.layer.hidden'), locked3DLayers.includes(i) && t('espacio.layer.pinned'), !small.inked[i] && t('espacio.layer.empty')].filter(Boolean).join(', ');
 
 	return (
@@ -216,7 +235,7 @@ export function Layers({ dark }: { dark: boolean }) {
 				</div>}
 				{indexes.map(i => <Fragment key={i}>
 					<button type="button" className="nu-sheet" data-sheet={i} aria-label={`${t('layers.row.goTo', { n: i + 1 })}${frames ? `, ${frameOf(i)}` : ''}`} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide && !isPlaying ? tab.isOpen : undefined}
-						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || undefined}>
+						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || chosen.includes(i) || undefined}>
 						<Picture source={small.thumbs[i]} />
 						{locked3DLayers.includes(i) && <b />}
 						{frames?.includes(i) && <em aria-hidden>{frames.indexOf(i) + 1}</em>}
@@ -227,15 +246,17 @@ export function Layers({ dark }: { dark: boolean }) {
 				<LayerTab name={nameOf(currentLayerIndex)} keys={keys} isOpen={tab.isOpen} />
 				{wide && <Large give={giveLarge} />}
 				<div className="nu-view" role="group" aria-label={t('espacio.title')}>
-					<div className="nu-crown"><LayerActions name={nameOf(currentLayerIndex)} keys={keys} /></div>
+					<div className="nu-crown"><button type="button" className="nu-key" data-key="several" aria-label={t('espacio.several')} aria-pressed={several.isOn}><i /><Icon name="several" /></button><LayerActions name={nameOf(currentLayerIndex)} keys={keys} /></div>
 					<canvas className="nu-tower" />
 					{indexes.map(i => {
-						const p = positionList(layerPositions, totalLayers)[i], { min, max } = positionRange(layerPositions, totalLayers, i);
+						const p = places[i], { min, max } = positionRange(layerPositions, totalLayers, i);
 						return (
 							<span key={i} className="nu-mark" role="slider" tabIndex={0} aria-label={nameOf(i)} aria-orientation="vertical" aria-valuemin={min} aria-valuemax={max} aria-valuenow={p}
 								aria-valuetext={notes(i)} onKeyDown={keyDown(i)} onKeyUp={settle} onBlur={settle} />
 						);
 					})}
+					{chosen.length > 1 && <Clasp chosen={chosen} positions={places} onEnd={settle}
+						onStep={(end, by) => put(spreadOf(places, chosen, end, places[chosen[end === 'front' ? chosen.length - 1 : 0]] + by * KEY_STEP))} />}
 				</div>
 			</div>
 		</>

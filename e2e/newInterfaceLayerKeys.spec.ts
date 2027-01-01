@@ -80,7 +80,7 @@ test('in the same point with a flat and an upright drawing, and the one of the l
 });
 
 test('over the sheets, in the options of a layer and in the larger view, each action where it goes; deleting is in the corner opposite to adding, and the line under the first button takes no room', async ({ page }) => {
-	const shown = () => page.locator('.nu-layers [data-key]').evaluateAll(all => all.filter(el => !el.closest('.nu-tab:not([data-open])') && getComputedStyle(el).visibility !== 'hidden').map(el => (el as HTMLElement).dataset.key!));
+	const shown = () => page.locator('.nu-layers [data-key]').evaluateAll(all => all.filter(el => !el.closest('.nu-tab:not([data-open])') && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none').map(el => (el as HTMLElement).dataset.key!));
 	await key(page, 'add').click();
 	await page.waitForTimeout(500);
 	await page.locator('.nu-sheet[aria-pressed=true]').click();

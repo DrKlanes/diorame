@@ -13,6 +13,12 @@ export function placeLayers(dispatch: (action: Action) => void, state: Pick<AppS
 	for (let i = 0; i < now.length; i++) if (positions[i] < now[i]) set(i);
 }
 
+/** Several at once: `order`, all of them from the back as they are to be. */
+export function settleSeveral(dispatch: (action: Action) => void, state: Pick<AppState, 'layerPositions' | 'totalLayers'>, order: readonly number[], positions: readonly number[]): void {
+	placeLayers(dispatch, state, positions);
+	dispatch(order.some((l, i) => l !== i) ? { type: 'ARRANGE_LAYERS', payload: order } : { type: 'COMMIT_LAYER_POSITIONS' });
+}
+
 /** The layer `from` ends up in the place `to`. `positions`: where each place stands, or nothing if the depth has not been touched. */
 export function settleLayers(dispatch: (action: Action) => void, state: Pick<AppState, 'layerPositions' | 'totalLayers'>, from: number, to: number, positions?: readonly number[]): void {
 	if (positions) placeLayers(dispatch, state, positions);

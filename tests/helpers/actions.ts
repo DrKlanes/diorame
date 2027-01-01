@@ -58,6 +58,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'MERGE_LAYER_DOWN', action: { type: 'MERGE_LAYER_DOWN' } },
 	{ label: 'REORDER_LAYERS', action: { type: 'REORDER_LAYERS', payload: { fromIndex: 0, toIndex: 2 } } },
 	{ label: 'MOVE_LAYER_TO', action: { type: 'MOVE_LAYER_TO', payload: { fromIndex: 2, toIndex: 0 } } },
+	{ label: 'ARRANGE_LAYERS', action: { type: 'ARRANGE_LAYERS', payload: [1, 2, 0] } },
 	{ label: 'DUPLICATE_LAYER', action: { type: 'DUPLICATE_LAYER', payload: 1 } },
 	{ label: 'TOGGLE_LAYER_VISIBILITY', action: { type: 'TOGGLE_LAYER_VISIBILITY', payload: 0 } },
 	{ label: 'TOGGLE_3D_LOCK', action: { type: 'TOGGLE_3D_LOCK', payload: 2 } },
