@@ -6,7 +6,7 @@ import { fluidDot } from '../../../utils/brushTap';
 import { measureTextBlock } from '../../../utils/textMetrics';
 import { textMatrix } from '../../../utils/textTransform';
 import { projectorOf } from './layerProjector';
-import { layerLight, lightWithin, overBox, stopsOf, type Light, type Stop } from './light';
+import { layerLight, lightWithin, overBox, seenLight, stopsOf, type Light, type Stop } from './light';
 import { outlineOf } from './outline';
 import { ScreenRun } from './screenRun';
 import { insideStops, rgbOf } from './svgInside';
@@ -97,9 +97,9 @@ export function svgPaints(): SvgPaints {
 					laid = lay(overBox(x0, x1, y0, y1, params), [a * scale, b * scale, c * scale, d * scale, o.x, o.y]);
 				} else if (fluidDot(s)) laid = null;
 				else {
-					const line = outlineOf(s.brushMode === 'uniform' && s.originalPoints?.length ? s.originalPoints : s.points);
-					project.run(line.xy, line.n, 0, 0, run.resize(line.n));
-					laid = { light: run.light(params) };
+					const seen = s.seenLight && seenLight.of?.(shapes, s, params, project, 0, 0), line = outlineOf(s.brushMode === 'uniform' && s.originalPoints?.length ? s.originalPoints : s.points);
+					if (!seen) project.run(line.xy, line.n, 0, 0, run.resize(line.n));
+					laid = { light: seen || run.light(params) };
 				}
 				if (laid && !Object.values(laid.light).concat(laid.by ?? []).every(v => v === undefined || Number.isFinite(v))) laid = null;
 				lit.set(s, laid);

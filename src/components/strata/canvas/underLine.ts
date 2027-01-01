@@ -7,8 +7,11 @@ type Ctx = CanvasRenderingContext2D;
 export type LiveLayer = {
 	shapes: Shape[]; state: AppState; z: number; points: Point[]; project: LayerProjector;
 	paint: (ctx: Ctx, shape: Shape) => void;
-	stroke: (ctx: Ctx, state: AppState) => void;
+	/** `layer`: the one that is drawn, with each half of the stroke in its place (PEN). */
+	stroke: (ctx: Ctx, state: AppState, layer?: Shape[]) => void;
 };
+/** How the name of each half of the stroke under the pen begins, among the shapes of its layer. */
+export const PEN = 'pen-';
 /** «Bajo la línea» (canvas/underPaint.ts). */
 export type UnderLine = {
 	/** Paints the layer with the stroke in its place. False while it touches nothing it could be seen on: the layer is as it was. */

@@ -17,6 +17,7 @@ export interface Shape {
   isEraser?: boolean;
   isDrawInside?: boolean;
   isDrawBehind?: boolean;
+  seenLight?: true; // With isDrawInside and a gradient over each shape: its light is measured on what is seen of it (canvas/seenLight.ts). Absent = older shape, lit as a whole. Older apps carry it and do not read it
   text?: string;
   font?: 'noir' | 'mansion' | 'pharma' | 'comic' | 'dungeons';
   align?: 'left' | 'center' | 'right';

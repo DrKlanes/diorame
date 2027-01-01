@@ -7,7 +7,7 @@
 import type { AppState, Shape } from '../../../types/strataTypes';
 import { mirrorOf } from '../../../utils/symmetryAxis';
 import { paintShapeRun } from './renderShapeRun';
-import type { LiveLayer, UnderLine } from './underLine';
+import { PEN, type LiveLayer, type UnderLine } from './underLine';
 import { putUnder, type Touch } from './underOrder';
 import { colours, touchesOf } from './underTouch';
 
@@ -31,7 +31,7 @@ const sheets: Ctx[] = [], groups: Ctx[] = [];
 let used = 0, idle: ReturnType<typeof setTimeout> | undefined;
 /** The whole stroke of this frame, painted apart for its halves to be taken from it. */
 let whole: Ctx | null = null;
-let kept: { from: Shape[]; key: string; grads: unknown[]; steps: Step[] } | null = null;
+let kept: { from: Shape[]; key: string; grads: unknown[]; steps: Step[]; layer: Shape[] } | null = null;
 
 function giveBack(): void {
 	kept = null;
@@ -45,7 +45,6 @@ function clean(pool: Ctx[], i: number, w: number, h: number): Ctx {
 	return ctx;
 }
 
-const PEN = 'pen-';
 const halfOf = (s: Shape): number => (s.id.startsWith(PEN) ? Number(s.id.slice(PEN.length)) : -1);
 const kindOf = (s: Shape, depth: number): Kind => (s.group?.[depth] !== undefined ? 'over' : s.isEraser ? 'eraser' : s.isDrawBehind ? 'behind' : s.isDrawInside ? 'inside' : 'over');
 
@@ -96,7 +95,7 @@ function apart(state: AppState): AppState {
 /** One half of a symmetric stroke whose other half is somewhere else, or nowhere: what of the stroke is on its side of the axis. */
 function paintHalf(ctx: Ctx, half: number, { state, points, project, stroke }: LiveLayer): void {
 	const { width: w, height: h } = ctx.canvas, { point } = mirrorOf(state)!;
-	if (!whole) stroke(whole = clean(groups, 0, w, h), apart(state));
+	if (!whole) stroke(whole = clean(groups, 0, w, h), apart(state), kept?.layer);
 	const x = points.reduce((n, p) => n + p.x, 0) / points.length, y = points.reduce((n, p) => n + p.y, 0) / points.length, q = point({ x, y });
 	const mine = half ? q : { x, y }, other = half ? { x, y } : q, a = project.point(mine.x, mine.y), b = project.point(other.x, other.y);
 	const d = Math.hypot(a.x - b.x, a.y - b.y), nx = (a.x - b.x) / d, ny = (a.y - b.y) / d, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2, far = 2 * (w + h);
@@ -122,7 +121,7 @@ function lay(ctx: Ctx, steps: Step[], layer: LiveLayer, depth = 0): void {
 			const g = clean(groups, depth + 1, ctx.canvas.width, ctx.canvas.height);
 			lay(g, step.group, layer, depth + 1);
 			ctx.drawImage(g.canvas, 0, 0);
-		} else if (step.halves.length === (layer.state.isSymmetryEnabled ? 2 : 1)) layer.stroke(ctx, layer.state);
+		} else if (step.halves.length === (layer.state.isSymmetryEnabled ? 2 : 1)) layer.stroke(ctx, layer.state, kept?.layer);
 		else paintHalf(ctx, step.halves[0], layer);
 		// A painter may leave its blend or alpha behind.
 		ctx.globalCompositeOperation = 'source-over';
@@ -145,7 +144,8 @@ export const UNDER_LINE: UnderLine = {
 		const at = project.point(0, 0), key = [JSON.stringify(touches), w, h, at.x, at.y, project.scale, project.opacity].join(), grads = [state.layerRenderModes, state.layerGradParams];
 		if (kept?.from !== state.shapes || kept.key !== key || kept.grads.some((g, i) => g !== grads[i])) {
 			used = 0;
-			kept = { from: state.shapes, key, grads, steps: stepsOf(withPen(shapes, touches, z), 0, w, h, paint) };
+			const layer = withPen(shapes, touches, z);
+			kept = { from: state.shapes, key, grads, layer, steps: stepsOf(layer, 0, w, h, paint) };
 		}
 		whole = null;
 		lay(ctx, kept.steps, layer);

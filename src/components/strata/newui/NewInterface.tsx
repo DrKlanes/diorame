@@ -23,6 +23,8 @@ import { TakePill } from './cinema/TakePill';
 import { setDrawnLook } from '../canvas/drawnLook';
 import { elementSweep } from '../canvas/elementSweep';
 import { setSweep } from '../canvas/sweep';
+import { seenLight } from '../canvas/light';
+import { SEEN_LIGHT } from '../canvas/seenLight';
 import { setUnderLine } from '../canvas/underLine';
 import { UNDER_LINE } from '../canvas/underPaint';
 import { ContactHud } from './ContactHud';
@@ -114,5 +116,6 @@ export async function ready() {
 	setDrawnLook(DRAWN);
 	setSweep(elementSweep);
 	setUnderLine(UNDER_LINE);
+	seenLight.of = SEEN_LIGHT;
 	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, waiting: Waiting, take: TakePill };
 }

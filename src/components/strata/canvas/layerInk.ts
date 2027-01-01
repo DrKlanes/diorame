@@ -21,7 +21,7 @@ export function paintLayerInk(ctx: CanvasRenderingContext2D, shapes: Shape[], lo
 		isStraight: true,
 	};
 	const layer = layerIndexOf(shapes[0]?.zIndex ?? 0), light = look.layerRenderModes[layer] === 'grad' ? layerLight(shapes, look.layerGradParams[layer], project) : null;
-	const params = { ...look, light, isPixelArt: false, pSize: 1, pixelArtSize: 1, w: ctx.canvas.width, h: ctx.canvas.height };
+	const params = { ...look, light, layer: shapes, isPixelArt: false, pSize: 1, pixelArtSize: 1, w: ctx.canvas.width, h: ctx.canvas.height };
 	paintShapeRun(ctx, shapes, (c, s) => {
 		if (s.points.length === 0) return;
 		if (s.type === 'text') { if (s.text) renderTextShape(c, s, s.points[0], project.point, 0, 0, params); }

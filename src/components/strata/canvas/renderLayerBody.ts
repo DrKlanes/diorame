@@ -249,11 +249,13 @@ export function renderLayer(
 		pixelArtSize: currentState.postProcessing.pixelArtSize,
 		layerRenderModes: currentState.layerRenderModes,
 		layerGradParams: currentState.layerGradParams,
+		layer: rc.drawnByZ?.get(z) ?? shapes,
 		w,
 		h,
 	};
 	const wiggleOn = fxEnabled && currentState.postProcessingEnabled.wiggle;
 	const isMovePreview = isMoving && !currentState.moveAllLayers;
+	if (isMovePreview && z === activeZ) pathParams.moved = s => moveTransformPreview(s, rc.transformState);
 	// A gradient over the whole layer: its light, and while the layer is moved, with the shapes where they will stay.
 	let previews: Map<Shape, Shape> | null = null;
 	if (currentState.layerRenderModes?.[layerIndex] === 'grad' && currentState.layerGradParams?.[layerIndex]?.whole) {
@@ -325,8 +327,8 @@ export function renderLayer(
 		if (renderPathShape(layerCtx, previewShape, currentPoints, project, wiggleX, wiggleY, pathParams, previewShape !== shape)) hasContent = true;
 	};
 	/** The stroke under the pen; true if it painted. */
-	const paintLive = (layerCtx: CanvasRenderingContext2D, currentState: RenderContext['state']): boolean => {
-		const live = paintLiveBrush(layerCtx, currentPoints, currentState, z, rc.quickShapeHand, project, pathParams);
+	const paintLive = (layerCtx: CanvasRenderingContext2D, currentState: RenderContext['state'], layer = pathParams.layer): boolean => {
+		const live = paintLiveBrush(layerCtx, currentPoints, currentState, z, rc.quickShapeHand, project, { ...pathParams, layer });
 		if (live !== null || currentPoints.length === 0) return !!live;
 		return renderLiveStroke(
 			layerCtx,

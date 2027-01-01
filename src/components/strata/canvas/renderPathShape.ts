@@ -1,7 +1,7 @@
 import type { Point, Shape, LayerGradParams } from '../../../types/strataTypes';
 import { fluidDot, isTap } from '../../../utils/brushTap';
 import { layerIndexOf } from '../../../utils/layerDepth';
-import { paintOf, type Light } from './light';
+import { paintOf, seenLight, type Light } from './light';
 import { outlineOf, passingOutline, type Outline } from './outline';
 import { ScreenRun } from './screenRun';
 import type { LayerProjector } from './layerProjector';
@@ -16,6 +16,9 @@ export type PathShapeParams = {
 	layerGradParams: Record<number, LayerGradParams>;
 	/** The light of the layer, when its gradient goes over all of it (light.ts): then no shape measures its own. */
 	light?: Light | null;
+	/** All that is drawn in the layer, and what is being done to it: for the light of what is drawn with Dentro (seenLight.ts). */
+	layer?: readonly Shape[];
+	moved?: (s: Shape) => Shape;
 	/** The canvas: a shape that falls whole outside it is not painted. */
 	w: number;
 	h: number;
@@ -101,7 +104,9 @@ export function renderPathShape(
 
 	const layer = layerIndexOf(shape.zIndex);
 	const isGradient = params.layerRenderModes?.[layer] === 'grad';
-	const grad = params.layerGradParams?.[layer], lit = isGradient && params.light ? paintOf(ctx, params.light, shape.color, grad) : null;
+	const grad = params.layerGradParams?.[layer];
+	const light = isGradient ? params.light ?? (shape.seenLight && params.layer && seenLight.of?.(params.layer, shape, grad, project, wiggleX, wiggleY, params.moved)) : null;
+	const lit = light ? paintOf(ctx, light, shape.color, grad) : null;
 	const gradient = (over: ScreenRun) => lit ?? over.gradient(ctx, shape.color, grad);
 
 	ctx.globalAlpha = alpha;

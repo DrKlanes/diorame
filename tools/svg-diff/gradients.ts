@@ -3,13 +3,16 @@
 import { buildSvg, svgBounds } from '../../src/components/strata/canvas/svgDocument';
 
 import { projectorOf } from '../../src/components/strata/canvas/layerProjector';
-import { layerLight } from '../../src/components/strata/canvas/light';
+import { layerLight, seenLight } from '../../src/components/strata/canvas/light';
+import { SEEN_LIGHT } from '../../src/components/strata/canvas/seenLight';
 import { renderPathShape, type PathShapeParams } from '../../src/components/strata/canvas/renderPathShape';
 import { renderTextShape } from '../../src/components/strata/canvas/renderTextShape';
 import { paintShapeRun } from '../../src/components/strata/canvas/renderShapeRun';
 import { generateStrokeForMode } from '../../src/utils/strokeGenerators';
 import { bakeTextTransform } from '../../src/utils/textTransform';
 import type { LayerGradParams, Point, Shape } from '../../src/types/strataTypes';
+
+seenLight.of = SEEN_LIGHT;
 
 let seq = 0;
 const shape = (points: Point[], color: string, extra: Partial<Shape> = {}): Shape => ({ id: `g${seq++}`, zIndex: 0, color, points, ...extra });
@@ -34,6 +37,8 @@ export const SCENES: Readonly<Record<string, () => Shape[]>> = {
 	],
 	borrado: () => [shape(round(0, 0, 260), RED), erased(round(-200, -190, 130)), erased(round(90, 60, 70)), line('uniform', wavy(-200, 290, 420), 60, BLUE), erased(round(0, 300, 50))],
 	dentro: () => [shape(round(0, 0, 240), RED), shape(round(180, -90, 170), BLUE, { isDrawInside: true }), line('tapered', wavy(-300, 90, 560), 50, YELLOW, { isDrawInside: true }), erased(round(-150, 150, 80))],
+	'dentro, a la vista': () => [shape(round(0, 0, 240), RED), ...[shape(round(330, -190, 330), BLUE), line('tapered', wavy(-700, 90, 1160), 90, YELLOW), line('uniform', wavy(-60, 170, 900), 50, GREEN)].map(s => ({ ...s, isDrawInside: true, seenLight: true as const })), erased(round(-150, 150, 80))],
+	'dentro, a la vista, acoplada': () => [shape(round(-120, 0, 180), RED), ...[shape(round(140, 20, 190), BLUE), shape(round(260, 290, 250), YELLOW, { isDrawInside: true, seenLight: true }), erased(round(200, -80, 60))].map(s => ({ ...s, group: ['g'] }))],
 	grupo: () => [shape(round(-120, 0, 180), RED), ...[shape(round(140, 20, 190), BLUE), shape(round(60, 90, 120), YELLOW, { isDrawInside: true }), erased(round(200, -80, 60))].map(s => ({ ...s, group: ['g'] }))],
 	texto: () => [words('DIBUJO', 0, -150, RED), words('girado', 0, 40, BLUE, { rotation: 0.5, font: 'pharma' }), erased(round(60, -150, 40))],
 	estirado: () => [wide(words('ANCHO', 0, -60, GREEN), 1.9, 1), words('fino', 0, 140, RED, { font: 'comic' })],
@@ -62,7 +67,7 @@ function painted(shapes: Shape[], grad: LayerGradParams | null, ox: number, oy: 
 	canvas.height = h * PX;
 	const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
 	const project = projectorOf((x, y, out) => { out.x = (x + ox) * PX; out.y = (y + oy) * PX; out.scale = PX; out.opacity = 1; });
-	const how: PathShapeParams = { isPixelArt: false, pSize: 1, pixelArtSize: 4, layerRenderModes: { 0: grad ? 'grad' : 'flat' }, layerGradParams: grad ? { 0: grad } : {}, light: layerLight(shapes, grad ?? undefined, project), w: canvas.width, h: canvas.height };
+	const how: PathShapeParams = { isPixelArt: false, pSize: 1, pixelArtSize: 4, layerRenderModes: { 0: grad ? 'grad' : 'flat' }, layerGradParams: grad ? { 0: grad } : {}, light: layerLight(shapes, grad ?? undefined, project), layer: shapes, w: canvas.width, h: canvas.height };
 	paintShapeRun(ctx, shapes, (to, s) => { if (s.type === 'text') renderTextShape(to, s, s.points[0], project.point, 0, 0, how); else renderPathShape(to, s, s.points, project, 0, 0, how); });
 	return canvas;
 }

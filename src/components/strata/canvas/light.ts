@@ -143,6 +143,14 @@ export function lightWithin({ ax, ay, bx, by, r }: Light, [a, b, c, d]: Turn, ox
 	return { ax: px, ay: py, bx: qx, by: qy, r: r / wide };
 }
 
+/**
+ * The light of a shape of Dentro, over what is seen of it: canvas/seenLight.ts, in a file of its own. `layer`: all that is drawn in the
+ * layer, where the shape is known by its name; the stroke under the pen, by PEN. `moved`: what is being done to the layer. Null where
+ * nothing of it is seen, or before that file arrives: then, the light of always.
+ */
+export type SeenLight = (layer: readonly Shape[], shape: Shape, grad: LayerGradParams | undefined, project: LayerProjector, dx: number, dy: number, moved?: (s: Shape) => Shape) => Light | null;
+export const seenLight: { of: SeenLight | null } = { of: null };
+
 /** Directions in which a stroke that grows is measured, for its light not to need its points again: the first, the gradient's own. */
 const WAYS = 32;
 export const waysOf = (angle: number): Float64Array => Float64Array.from({ length: 2 * WAYS }, (_, i) => {

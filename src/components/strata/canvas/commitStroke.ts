@@ -15,6 +15,9 @@ import type { AppState, Point, Shape } from '../../../types/strataTypes';
 export type CommitStrokeState = Pick<AppState, 'tool' | 'blobSmoothing' | 'currentBrushThickness' | 'brushMode' | 'drawingZoom' | 'palette' | 'currentColorIndex' | 'isDrawInside' | 'isDrawBehind' | 'isSymmetryEnabled'>
 	& Partial<Pick<AppState, 'brushSmoothing' | 'camera' | 'symmetryAxis' | 'eraser'>>;
 
+/** Whether the stroke will take its light from what is seen of it (seenLight.ts). Today's interface lights it as a whole. */
+export const isSeenLit = ({ isDrawInside, isDrawBehind }: Pick<AppState, 'isDrawInside' | 'isDrawBehind'>): boolean => NEW_INTERFACE && isDrawInside && !isDrawBehind;
+
 /**
  * `shapeMirrored` only with symmetry on: the caller dispatches ADD_SHAPES for the pair, ADD_SHAPE otherwise.
  * `smoothing`: how the line of the Pincel is made, as the state says unless the points are a recognized shape.
@@ -97,6 +100,7 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 		isEraser: isEraserTool,
 		isDrawInside: state.isDrawInside,
 		isDrawBehind: state.isDrawBehind,
+		...(!isEraserTool && isSeenLit(state) && { seenLight: true as const }),
 		originalPoints: isBrushTool ? originalPoints : undefined,
 		brushThickness: (isBrushTool || isEraserTool) ? state.currentBrushThickness : undefined,
 		...(isBrushTool ? modeFields(state.brushMode) : { brushMode: undefined }),

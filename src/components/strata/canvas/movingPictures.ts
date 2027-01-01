@@ -87,7 +87,7 @@ const onPicture = ({ x0, y0 }: Box, res: number): LayerProjector => createLayerP
 function paintStrokes(ctx: CanvasRenderingContext2D, shapes: Shape[], project: LayerProjector, state: AppState, w: number, h: number): boolean {
 	const { layerRenderModes, layerGradParams } = state, layer = layerIndexOf(shapes[0]?.zIndex ?? 0);
 	const light = layerRenderModes?.[layer] === 'grad' ? layerLight(shapes, layerGradParams?.[layer], project) : null;
-	const params = { light, isPixelArt: false, pSize: 1, pixelArtSize: 1, layerRenderModes, layerGradParams, w, h };
+	const params = { light, layer: shapes, isPixelArt: false, pSize: 1, pixelArtSize: 1, layerRenderModes, layerGradParams, w, h };
 	let inked = false;
 	paintShapeRun(ctx, shapes, (ctx, shape) => {
 		if (shape.points.length === 0) return;

@@ -16,14 +16,15 @@ import { layerIndexOf } from '../../../utils/layerDepth';
 import { brushSmoothingFor, growLine, strokeSeed, type BrushSmoothing, type GrowingLine } from '../../../utils/strokeSmoothing';
 import { inkSegment } from '../../../utils/strokeGenerators';
 import { mirrorOf, type Mirror } from '../../../utils/symmetryAxis';
-import type { CommitStrokeState } from './commitStroke';
+import { isSeenLit, type CommitStrokeState } from './commitStroke';
 import { acrossOf, GrowingOutline, LEAD, traceLine, traceStretch } from './growingOutline';
 import type { LayerProjector } from './layerProjector';
-import { layerLight, lightOfGrowing, paintOf, waysOf } from './light';
+import { layerLight, lightOfGrowing, paintOf, seenLight, waysOf } from './light';
 import { liveBrushShapes } from './liveBrushShapes';
 import { passingOutline } from './outline';
 import { renderPathShape, type PathShapeParams } from './renderPathShape';
 import { ScreenRun } from './screenRun';
+import { PEN } from './underLine';
 
 type P = { x: number; y: number };
 type Ctx = CanvasRenderingContext2D;
@@ -261,7 +262,10 @@ function paintGrowing(ctx: Ctx, points: Point[], state: LiveState, z: number, sm
 		if (isGradient) {
 			const whole = k.box.map((v, i) => (i < 2 ? Math.min(v, tip[i]) : Math.max(v, tip[i])));
 			to.globalCompositeOperation = 'source-in';
-			to.fillStyle = paintOf(to, params.light ?? lightOfGrowing(whole, ways ?? NO_WAYS, grad, mode === 'uniform' ? thickness * project.scale / 2 : 0), color, grad);
+			// With Dentro, the light of the very line that will stay.
+			const seen = !params.light && params.layer && seenLight.of && isSeenLit(state)
+				? seenLight.of(params.layer, { id: PEN + i, points: [], color, zIndex: z, originalPoints: acrossOf(k.line, sides[0]), brushThickness: thickness, brushMode: mode === 'cleanInk' ? 'ink' : mode }, grad, project, 0, 0) : null;
+			to.fillStyle = paintOf(to, params.light ?? seen ?? lightOfGrowing(whole, ways ?? NO_WAYS, grad, mode === 'uniform' ? thickness * project.scale / 2 : 0), color, grad);
 			// Only where the stroke is: the view can be many times larger.
 			const reach = thickness * project.scale / 2 + 2, x = Math.max(0, Math.floor(whole[0] - reach)), y = Math.max(0, Math.floor(whole[1] - reach));
 			const across = Math.min(w, Math.ceil(whole[2] + reach)) - x, down = Math.min(h, Math.ceil(whole[3] + reach)) - y;
@@ -294,6 +298,6 @@ export function paintLiveBrush(
 	const shapes = liveBrushShapes(points, state, z, hand, smoothing) ?? [], layer = layerIndexOf(z), { layerRenderModes: modes, layerGradParams: grads } = params;
 	// Over the whole layer, the light is the one there is: the first stroke of all brings its own.
 	const look = modes?.[layer] === 'grad' && !params.light ? { ...params, light: layerLight(shapes, grads?.[layer], project) } : params;
-	for (const shape of shapes) if (renderPathShape(ctx, shape, shape.points, project, 0, 0, look, true)) hasContent = true;
+	shapes.forEach((shape, i) => { if (renderPathShape(ctx, { ...shape, id: PEN + i }, shape.points, project, 0, 0, look, true)) hasContent = true; });
 	return hasContent;
 }
