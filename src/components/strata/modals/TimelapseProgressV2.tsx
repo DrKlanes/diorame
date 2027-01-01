@@ -38,7 +38,7 @@ export function TimelapseProgressV2({ open, dark }: TimelapseProgressV2Props) {
 	return (
 		<DiModal open={open} onClose={() => {}} variant="alert" size="sm" dark={dark}>
 			<DiModal.Body>
-				<div style={Owl && { display: 'flex', alignItems: 'center', gap: 14 }}>
+				<div style={Owl && { display: 'flex', alignItems: 'center', gap: 4, marginLeft: -8 }}>
 					{Owl && <Owl tall={56} still />}
 					<div style={Owl && { flex: 1 }}>
 						<div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>

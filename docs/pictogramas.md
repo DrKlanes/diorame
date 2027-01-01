@@ -87,20 +87,21 @@ Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no 
 - **Un código QR:** negro sobre placa clara, siempre.
 - **Lo impreso en la mesa** (marcas y puntos): tinta con un filete de papel alrededor, porque la mesa puede ser clara u oscura. El sello es la pieza de marca, con su mancha de papel en todas las mesas.
 
-## La lechuza: norma de marca (v3.87.0)
+## La lechuza: norma de marca (v3.87.1)
 
 - **Siempre el logo de grano original,** sin tocar su forma ni redibujarlo.
 - **Nunca en negativo, ni con una versión propia para fondo oscuro.** Ni contorno claro, ni silueta rellena de papel, ni recorte. La cara queda abierta por la derecha a propósito: cerrarla con una silueta deja una muesca y rompe la cabeza.
 - **Sobre fondo oscuro,** la misma lechuza en positivo, con su sombra, dentro de una mancha de papel (#f7f5f0): casi un círculo, con la irregularidad suave de las muestras de la paleta (`swatchPath` de `newui/fan.ts`), y con aire alrededor. Sin borde ni sombra de caja. La frase, debajo y fuera, en color papel.
 - **Sobre papel claro,** suelta, sin mancha.
 - **Siempre entera.** Flota y nada más: no se llena, no se dibuja por partes y no aparece a medias.
-- **Una sola pieza de marca:** la mancha, la lechuza y la sombra, y dónde va cada una, están en `newui/waiting/brandPiece.ts`. De ahí salen la espera en oscuro y el sello de la mesa. En la mesa va siempre con la mancha, también si es clara: no se sabe qué hay debajo.
+- **Una sola pieza de marca:** la mancha, la lechuza y la sombra, y dónde va cada una, están en `newui/waiting/brandPiece.ts`. De ahí salen la espera en oscuro, el sello de la mesa y, desde la v3.87.1, la mancha de la que va sola (`newui/LogoOwl.tsx`): «Más», la ayuda cuando se ofrece y cuando termina, el final del tour y el progreso de un vídeo. Su sitio está reservado también en claro: al cambiar de tema nada se mueve. En la mesa va siempre con la mancha, también si es clara: no se sabe qué hay debajo.
 - **Dos imágenes y nada más,** cortadas del logo grande ya en su verde (#233b3d): `assets/owl-wait.webp` y `owl-wait-shadow.webp`. No se amplían: si hace falta más grande, se cortan otra vez del original.
+- **Dos excepciones, que se quedan como están:** los iconos de la app (el de la pestaña, los de la app instalada y el de los `.dior`) y el logo de la bienvenida.
 - **La lechucita de la galería vacía no es el logo:** es un pictograma de línea y se porta como los demás, también en oscuro.
 
 ## La lechucita
 
-La silueta es un icono, `owl`: solo a tamaño muy pequeño. Va en la galería vacía (v3.85.0), a 22 px, quieta, encima de su frase y en el mismo eje. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. La grande, solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72), la ayuda cuando se ofrece y cuando termina (114) y el progreso de un vídeo o de un timelapse (56). Ninguna de las dos en guardar, borrar, recuperar, errores, permisos ni avisos, ni dos a la vez.
+La silueta es un icono, `owl`: solo a tamaño muy pequeño. Va en la galería vacía (v3.85.0), a 22 px, quieta, encima de su frase y en el mismo eje. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, en la mancha de papel de la pieza de marca. La grande, solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72), la ayuda cuando se ofrece y cuando termina (114) y el progreso de un vídeo o de un timelapse (56). Ninguna de las dos en guardar, borrar, recuperar, errores, permisos ni avisos, ni dos a la vez.
 
 Flota como en el logo. Mientras se crea un vídeo está quieta: una animación haría esperar al render. Con «reducir movimiento», quieta siempre.
 

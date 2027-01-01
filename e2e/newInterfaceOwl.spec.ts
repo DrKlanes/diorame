@@ -50,6 +50,27 @@ test('in «Más» it floats whole, and it is the only one', async ({ app, page }
 	expect(await small.evaluate(el => el.getBoundingClientRect().left - el.closest('.nu-more')!.getBoundingClientRect().left)).toBeGreaterThanOrEqual(0);
 });
 
+test('on its own it has a blot of paper in the dark, and its room in both: what is around it does not move', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.removeItem('diorame-help-offered'));
+	const size = async (what: string) => { const b = (await page.locator(what).boundingBox())!; return [b.width, b.height].map(Math.round); };
+	const seen: { row: number; card: number[] }[] = [];
+	for (const paper of ['light', 'dark']) {
+		await app.open();
+		if (paper === 'dark') await page.keyboard.press('Shift+D');
+		const blot = page.locator('.nu-owl svg'), shown = paper === 'dark' ? '1' : '0';
+		await app.button('Más').click();
+		await expect(blot).toHaveCSS('opacity', shown);
+		// How wide it is depends on the video beside it, and that is a different one each time.
+		const [, row] = await size('.nu-by');
+		await app.button('Volver').click();
+		await app.button('Empezar a dibujar').click();
+		await expect(blot).toHaveCSS('opacity', shown);
+		await expect(page.locator('.nu-help-card .nu-owl canvas')).toHaveCSS('opacity', '1');
+		seen.push({ row, card: await size('.nu-help-card') });
+	}
+	expect(seen[1]).toEqual(seen[0]);
+});
+
 test('with less motion nothing is loaded, and asked for with the welcome open the whole logo is back', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (/\/owl(?!-wait)/.test(r.url())) asked.push(r.url()); });

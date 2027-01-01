@@ -1,5 +1,6 @@
 /* The owl of the logo on its own (LogoOwl.tsx). */
-.nu-owl { position: relative; display: block; flex: none; }
+.nu-owl { position: relative; display: grid; place-items: center; flex: none; }
+.nu-owl > span { position: relative; display: block; }
 .nu-owl canvas { position: absolute; opacity: 0; transition: opacity .3s; pointer-events: none; }
-/* In the dark, on its own paper, as in the welcome: turned round, the face would be a hole. */
-[data-nu=dark] .nu-owl { margin: var(--nu-owl-air); border-radius: 4px; background: #f7f5f0; box-shadow: 0 0 0 var(--nu-owl-air) #f7f5f0; }
+/* In the dark, its blot of paper: never its negative, nor cut out (docs/pictogramas.md). Its room is always there, and nothing moves. */
+.nu-owl svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: #f7f5f0; opacity: var(--nu-night, 0); }
