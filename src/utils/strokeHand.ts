@@ -7,12 +7,12 @@
 // if what it says the shape is wearing gives the line there is (`handThatHolds`); if not, that stroke stays as it is.
 import type { BrushMode, Point, Shape } from '../types/strataTypes';
 import type { Affine, StrokeHand } from '../types/strokeHand';
-import { smoothOutline } from './closedSmoothing';
+import { onceEach, smoothOutline } from './closedSmoothing';
 import { modeOf } from './layerBrush';
 import { nextPhase, tremorAt } from './organicTremor';
 import { pack, unpack } from './packedNumbers';
 import { brushOutline } from './smallStroke';
-import { smoothSpine } from './strokeSmoothing';
+import { roundShape, smoothSpine } from './strokeSmoothing';
 
 type P = { x: number; y: number };
 
@@ -108,11 +108,12 @@ function trembling(samples: readonly Point[], start: number): number[] {
 	});
 }
 
-function phasesOf(hand: StrokeHand, samples: readonly Point[]): readonly number[] | null {
-	const { phase } = hand;
-	if (phase === undefined) return null;
-	const all = typeof phase === 'number' ? trembling(samples, phase) : typeof phase === 'string' ? unpack(phase, 1, PHASE_UNIT) : phase;
-	return all?.length === samples.length ? all : null;
+/** The samples of a Blob to smooth or to make tremble: of a recognized shape, each corner once. A hand that stood still while it trembled also has
+ *  a point twice: that one has a phase for each. */
+function handOf(hand: StrokeHand, samples: Point[]): { samples: Point[]; phases: readonly number[] | null } {
+	const { phase } = hand, once = onceEach(samples);
+	const phases = typeof phase === 'number' ? trembling(once, phase) : typeof phase === 'string' ? unpack(phase, 1, PHASE_UNIT) : phase;
+	return phases?.length === samples.length ? { samples, phases } : { samples: once, phases: phases?.length === once.length ? phases : null };
 }
 
 /** Where the hand drew it. Null: the hand does not say enough. */
@@ -120,16 +121,17 @@ function lineFrom(samples: Point[], hand: StrokeHand, on: StrokeHand['on'], isSt
 	if (samples.length < 4) return null;
 	if (isStroke) {
 		const { mode, thick, reach, px } = hand;
-		if (!mode || !thick || !reach || on === 'organic') return null;
+		if (!thick || !reach || on === 'organic') return null;
+		if (!mode) return on ? roundShape(samples, reach / px, thick) : samples;
 		return smoothSpine(samples, mode, thick, { pxPerWorld: px, reachPx: on ? reach : 0 });
 	}
 	if (!on) return samples;
-	if (on === 'smooth') return smoothOutline(samples, hand.px);
-	const phases = phasesOf(hand, samples);
-	return phases && samples.map((p, i) => {
+	const { samples: each, phases } = handOf(hand, samples);
+	if (on === 'smooth') return each.length < 4 ? null : smoothOutline(each, hand.px);
+	return phases && each.flatMap((p, i) => {
 		if (!i) return p;
 		const by = tremorAt(phases[i]);
-		return { ...p, x: p.x + by.x, y: p.y + by.y };
+		return phases[i] === -1 ? [] : { ...p, x: p.x + by.x, y: p.y + by.y };
 	});
 }
 
@@ -183,7 +185,7 @@ export function withHandWearing(shape: Shape, on: StrokeHand['on']): Shape {
 	if (!hand || hand.on === on) return shape;
 	const samples = samplesOf(shape, hand), isStroke = isBrush(shape);
 	if (!samples) return shape;
-	const phase = on === 'organic' ? phasesOf(hand, samples) : hand.phase;
+	const phase = on === 'organic' ? handOf(hand, samples).phases : hand.phase;
 	const { on: _on, ...rest } = hand;
 	const next: StrokeHand = {
 		...(on ? { on } : {}), ...rest, xy: typeof hand.xy === 'object' ? hand.xy : samples.flatMap(p => [p.x, p.y]), ...(phase != null ? { phase } : {}),
@@ -201,7 +203,7 @@ export const drawnHand = (hand: StrokeHand): StrokeHand => { sure.add(hand); ret
 // ── In a file ───────────────────────────────────────────────────────────────────────────────────
 /** When the shape's own line is the hand, it is not written twice. */
 export const isItsOwnLine = (shape: Shape): boolean =>
-	!!shape.hand && !shape.hand.on && (!isBrush(shape) || shape.hand.mode === 'ink' || shape.hand.mode === 'cleanInk');
+	!!shape.hand && !shape.hand.on && (!isBrush(shape) || !shape.hand.mode || shape.hand.mode === 'ink' || shape.hand.mode === 'cleanInk');
 
 const shortAffine = (m: Affine): Affine => [m[0], m[1], m[2], m[3], Math.round(m[4] * 1e6) / 1e6, Math.round(m[5] * 1e6) / 1e6];
 

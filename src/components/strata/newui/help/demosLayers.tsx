@@ -28,17 +28,36 @@ function One({ of, y, on = 0, x = X, k = 1, o = 1, off, palette }: { of: On; y: 
 const PANE = { x: 8, y: 14, w: 146, h: 118 }, AT: Spot = [175, 73];
 /** What is over the sheets, larger and beside them: the larger view, alone, the line, and the four. `at`: where each one is. */
 const HEAD = { x: 134, y: 28, w: 58, h: 90 }, BY_HEAD = { ...PANE, w: 122 }, FOUR = { plus: [150, 77], duplicate: [176, 77], merge: [150, 102], trash: [176, 102] } satisfies Partial<Record<GlyphName, Spot>>;
-type OfFour = keyof typeof FOUR;
-function Head({ press, on }: { press: OfFour; on: number }) {
+function Head({ on }: { on: number }) {
 	return (
 		<>
 			<Slab {...HEAD} /><Pic name="layers" at={[163, 45]} size={20} /><rect x={156} y={59.6} width={14} height={1.4} rx={.7} fill="var(--nu-grey)" />
-			{(Object.keys(FOUR) as OfFour[]).map(name => { const [x, y] = FOUR[name], k = name === press ? on : 0; return <g key={name}><circle cx={x} cy={y} r={12 * mix(.72, 1, k)} className="nu-solid" opacity={k} /><g className={k > .5 ? 'nu-on-ink' : undefined}><Pic name={name} at={[x, y]} size={20} /></g></g>; })}
+			{(Object.keys(FOUR) as (keyof typeof FOUR)[]).map(name => { const [x, y] = FOUR[name], k = name === 'plus' ? on : 0; return <g key={name}><circle cx={x} cy={y} r={12 * mix(.72, 1, k)} className="nu-solid" opacity={k} /><g className={k > .5 ? 'nu-on-ink' : undefined}><Pic name={name} at={[x, y]} size={20} /></g></g>; })}
 		</>
 	);
 }
-/** One of the four, pressed. */
-const Four = ({ t, press }: { t: number; press: OfFour }) => <><Head press={press} on={during(t, .85, 1.1)} /><Press t={t} at={.85} on={FOUR[press]} from={[172, 138]} to={[176, 128]} /></>;
+/** What comes out of the chosen sheet, `w` px of it at the height of that one: its options, from `from` on and `by` px apart. */
+function Tab({ y, w, keys, from = 20, by, out = 1, press, on = 0, line }: { y: number; w: number; keys: GlyphName[]; from?: number; by: number; out?: number; press: GlyphName; on?: number; /** After how many of them there is a line. */ line?: number }) {
+	const { body, edge } = tabOutline(w), x = (i: number) => from + i * by + (line && i >= line ? 8 : 0);
+	return (
+		<>
+			<clipPath id="nu-help-tab"><rect x={0} y={0} width={EDGE + 1} height={H} /></clipPath>
+			<g clipPath="url(#nu-help-tab)">
+				<g transform={`translate(${(EDGE - w * out).toFixed(1)} ${y - 20})`} visibility={out > .01 ? undefined : 'hidden'}>
+					<path d={body} className="nu-piece-fill" /><path d={edge} className="nu-piece-line" />
+					{line && <path d={`M${x(line) - by / 2 - 4} 13V27`} className="nu-thread" />}
+					{keys.map((name, i) => <g key={name}>{name === press && <circle cx={x(i)} cy={20} r={13} className="nu-solid" opacity={on * .14} />}<Pic name={name} at={[x(i), 20]} size={20} /></g>)}
+				</g>
+			</g>
+		</>
+	);
+}
+/** The three that have to do with a whole layer, as they are in its options; one of them, pressed. */
+const MAKING: GlyphName[] = ['trash', 'merge', 'duplicate'], BY_TAB = { ...PANE, w: 98 }, OUT = 84;
+function Made({ t, y, press }: { t: number; y: number; press: GlyphName }) {
+	const at: Spot = [EDGE - OUT + 20 + MAKING.indexOf(press) * 24, y];
+	return <><Tab y={y} w={OUT} by={24} keys={MAKING} press={press} on={during(t, .85, 1.1)} /><Press t={t} at={.85} on={at} from={[150, 132]} to={[154, 122]} /></>;
+}
 function Seen({ pane = PANE, figure = 1, front = 1, sway = 0, still = 1, children }: { pane?: typeof PANE;  figure?: number; front?: number; sway?: number; still?: number; /** Right over the figure. */ children?: ReactNode }) {
 	const go = (deep: number) => `translate(${(sway * deep).toFixed(2)} 0)`;
 	return <Pane {...pane}><Layer of="back" transform={go(5 * still)} /><Layer of="middle" transform={go(9)} /><Layer of="figure" o={figure} transform={go(16)} />{children}<Layer of="front" o={front} transform={go(26)} /></Pane>;
@@ -46,24 +65,20 @@ function Seen({ pane = PANE, figure = 1, front = 1, sway = 0, still = 1, childre
 
 export const layers: Demo = {
 	for: 4.2, still: 2.2,
-	show: ({ t, palette }) => {
-		const out = seg(t, .95, 1.35) - seg(t, 3.75, 4), w = 112, body = tabOutline(w), left = EDGE - w * out, keys: GlyphName[] = ['up', 'down', 'pin'], tap = during(t, 1.95, 2.15), sheet: Spot = [X, 78];
+	show: ({ t, palette, inCinema }) => {
+		// In CINEMA no layer is made or taken away.
+		const out = seg(t, .95, 1.35) - seg(t, 3.75, 4), is = inCinema ? { w: 112, by: 32, from: 24, keys: ['up', 'down', 'pin'] as GlyphName[] } : { w: 178, by: 26, from: 20, keys: [...MAKING, 'up', 'down', 'pin'] as GlyphName[], line: 3 }, sheet: Spot = [X, 78];
+		const key: Spot = [EDGE - is.w + is.from + (inCinema ? 0 : 3 * 26 + 8), 78];
 		// The one of the middle goes up once, and its options stay.
-		const up = seg(t, 2.1, 2.5) - seg(t, 3.9, 4.15), at = along(t, [[0, 214, 128], [.65, X, 80], [1.3, X, 80], [1.9, EDGE - w + 24, 78], [2.2, EDGE - w + 24, 78], [2.8, EDGE - w + 50, 116]]);
+		const up = seg(t, 2.1, 2.5) - seg(t, 3.9, 4.15), at = along(t, [[0, 214, 128], [.65, X, 80], [1.3, X, 80], [1.9, ...key], [2.2, ...key], [2.8, key[0] + 26, 116]]);
 		const y = (i: number) => (i === 1 ? mix(YS[1], YS[2], up) : i === 2 ? mix(YS[2], YS[1], up) : YS[0]);
 		return (
 			<>
 				<Strip>
-					<clipPath id="nu-help-tab"><rect x={0} y={0} width={EDGE + 1} height={H} /></clipPath>
-					<g clipPath="url(#nu-help-tab)">
-						<g transform={`translate(${left.toFixed(1)} ${YS[1] - 20})`} visibility={out > .01 ? undefined : 'hidden'}>
-							<path d={body.body} className="nu-piece-fill" /><path d={body.edge} className="nu-piece-line" />
-							{keys.map((name, i) => <g key={name}>{i === 0 && <circle cx={24} cy={20} r={14} className="nu-solid" opacity={tap * .12} />}<Pic name={name} at={[24 + i * 32, 20]} /></g>)}
-						</g>
-					</g>
+					<Tab y={YS[1]} {...is} out={out} press="up" on={during(t, 1.95, 2.15)} />
 					{[0, 2, 1].map(i => <One key={i} of={BASE[i]} y={y(i)} on={i === 1 ? 1 : 0} palette={palette} />)}
 				</Strip>
-				<Wave at={sheet} t={t} from={.85} /><Wave at={[EDGE - w + 24, 78]} t={t} from={2.12} />
+				<Wave at={sheet} t={t} from={.85} /><Wave at={key} t={t} from={2.12} />
 				<Hand at={at} down={during(t, .65, .82) + during(t, 1.92, 2.08)} o={seg(t, 0, .25) - seg(t, 2.8, 3.1)} />
 			</>
 		);
@@ -74,7 +89,7 @@ const add: Demo = {
 	for: 4, still: 2.4,
 	show: ({ t, palette }) => {
 		const k = seg(t, .95, 1.3) - seg(t, 3.7, 3.95);
-		return <><Seen pane={BY_HEAD} /><Strip>{[0, 1, 2].map(i => <One key={i} of={BASE[i]} y={YS[i] + 38 * k} on={i === 2 ? 1 - k : 0} palette={palette} />)}<One of="none" y={38} x={X} on={k} k={mix(.5, 1, k)} o={k} palette={palette} /></Strip><Four t={t} press="plus" /></>;
+		return <><Seen pane={BY_HEAD} /><Strip>{[0, 1, 2].map(i => <One key={i} of={BASE[i]} y={YS[i] + 38 * k} on={i === 2 ? 1 - k : 0} palette={palette} />)}<One of="none" y={38} x={X} on={k} k={mix(.5, 1, k)} o={k} palette={palette} /></Strip><Head on={during(t, .85, 1.1)} /><Press t={t} at={.85} on={FOUR.plus} from={[172, 138]} to={[176, 128]} /></>;
 	},
 };
 /** From the menu of the file: the row after the one that opens. */
@@ -100,14 +115,14 @@ const duplicate: Demo = {
 	for: 4, still: 2.4,
 	show: ({ t, palette }) => {
 		const k = seg(t, .95, 1.35) - seg(t, 3.7, 3.95);
-		return <><Seen pane={BY_HEAD} front={0}><Layer of="figure" o={k} transform={`translate(${46 * k} ${18 * k})`} /></Seen><Strip><One of="middle" y={mix(100, 118, k)} palette={palette} /><One of="figure" y={mix(56, 78, k)} on={1 - k} palette={palette} /><One of="figure" y={mix(56, 36, k)} on={k} o={k} palette={palette} /></Strip><Four t={t} press="duplicate" /></>;
+		return <><Seen pane={BY_TAB} front={0}><Layer of="figure" o={k} transform={`translate(${30 * k} ${14 * k})`} /></Seen><Strip><One of="middle" y={mix(96, 124, k)} palette={palette} /><One of="figure" y={mix(46, 86, k)} on={1 - k} palette={palette} /><One of="figure" y={46} on={1} o={k} palette={palette} /></Strip><Made t={t} y={46} press="duplicate" /></>;
 	},
 };
 const merge: Demo = {
 	for: 4, still: 2.6,
 	show: ({ t, palette }) => {
 		const k = seg(t, .95, 1.45), back = 1 - seg(t, 3.7, 3.95);
-		return <><Seen pane={BY_HEAD} /><g opacity={k > .98 ? back : 1}><Strip><One of="middle" y={mix(116, 100, k)} palette={palette} />{k < .98 ? <><One of="figure" y={mix(78, 56, k)} palette={palette} /><One of="front" y={mix(38, 56, k)} on={1} palette={palette} /></> : <One of="both" y={56} on={1} palette={palette} />}</Strip></g><Four t={t} press="merge" /></>;
+		return <><Seen pane={BY_TAB} /><g opacity={k > .98 ? back : 1}><Strip><One of="middle" y={mix(120, 84, k)} palette={palette} />{k < .98 ? <><One of="figure" y={mix(82, 42, k)} palette={palette} /><One of="front" y={42} on={1} palette={palette} /></> : <One of="both" y={42} on={1} palette={palette} />}</Strip></g><Made t={t} y={42} press="merge" /></>;
 	},
 };
 const order: Demo = {
@@ -146,7 +161,7 @@ const trash: Demo = {
 	for: 4, still: 2.2,
 	show: ({ t, palette }) => {
 		const k = seg(t, .95, 1.25) - seg(t, 3.6, 3.9);
-		return <><Seen pane={BY_HEAD} front={1 - k} /><Strip><One of="middle" y={mix(116, 96, k)} palette={palette} /><One of="figure" y={mix(78, 54, k)} on={k} palette={palette} /><One of="front" y={38} on={1 - k} k={mix(1, .6, k)} o={1 - k} palette={palette} /></Strip><Four t={t} press="trash" /></>;
+		return <><Seen pane={BY_TAB} front={1 - k} /><Strip><One of="middle" y={mix(120, 84, k)} palette={palette} /><One of="figure" y={mix(82, 42, k)} on={k} palette={palette} /><One of="front" y={42} on={1 - k} k={mix(1, .6, k)} o={1 - k} palette={palette} /></Strip><Made t={t} y={42} press="trash" /></>;
 	},
 };
 

@@ -4,7 +4,7 @@
 // Pinned by tests/commitStroke.test.ts.
 import { generateStrokeForMode } from '../../../utils/strokeGenerators';
 import { brushOutline } from '../../../utils/smallStroke';
-import { smoothOutline } from '../../../utils/closedSmoothing';
+import { onceEach, smoothOutline } from '../../../utils/closedSmoothing';
 import { modeFields } from '../../../utils/layerBrush';
 import { brushSmoothingFor, pxPerWorldOf, smoothSpine, strokeSeed, type BrushSmoothing } from '../../../utils/strokeSmoothing';
 import { asEraser, penOf } from '../../../utils/eraserStroke';
@@ -31,7 +31,7 @@ export const buildStrokeShapes = (points: Point[], state: CommitStrokeState, new
 
 	// The Eraser of today's interface keeps its own, that leaves a peak where the outline closes.
 	if ((state.tool === 'blob' || (NEW_INTERFACE && state.tool === 'eraser')) && state.blobSmoothing && finalPoints.length >= 4) {
-		finalPoints = smoothOutline(finalPoints, pxPerWorldOf(state, newZ));
+		finalPoints = smoothOutline(onceEach(finalPoints), pxPerWorldOf(state, newZ));
 	} else if (state.tool === 'eraser' && state.blobSmoothing && finalPoints.length >= 4) {
 		const decimate = (pts: Point[], n: number): Point[] => {
 			if (pts.length <= 4) return pts;

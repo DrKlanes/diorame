@@ -14,13 +14,13 @@ const sameShapes = (a: Shape[], b: Shape[]): boolean => a.length === b.length &&
 
 /**
  * The scan, with a memory of the last layer that showed ink: only an eraser can take ink away, so a layer that is that one
- * and some more strokes shows it too, and is not painted again (one stroke after another on a layer that holds an eraser).
+ * and some more strokes, wherever they go, shows it too, and is not painted again (one stroke after another on a layer that holds an eraser).
  */
 export function createInkScan(paint: Scan = layerHasVisibleInk): Scan {
 	let inked: Shape[] = [];
 	return shapes => {
-		const isAdded = inked.length > 0 && inked.length < shapes.length && inked.every((s, i) => s === shapes[i])
-			&& shapes.every((s, i) => i < inked.length || !s.isEraser);
+		let i = 0;
+		const isAdded = inked.length > 0 && inked.length < shapes.length && shapes.every(s => (s === inked[i] ? ++i : !s.isEraser)) && i === inked.length;
 		if (!isAdded && !paint(shapes)) return false;
 		inked = shapes;
 		return true;

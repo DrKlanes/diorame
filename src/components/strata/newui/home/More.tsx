@@ -6,8 +6,8 @@ import { DUMAKER_URL, GRAINTOUCH_URL, SOUND_CREDITS, writeAboutBug } from '../..
 import { Icon } from '../glyphs';
 import { LogoOwl } from '../LogoOwl';
 
-/** The export of today's interface is «Llevar a…» here, also in the list. */
-const CALLED: Record<string, string> = { 'shortcuts.label.exportSvg': 'take.svg.shortcut', 'shortcuts.label.exportSvgz': 'take.svgz.shortcut' };
+/** What today's interface calls by another name: here, as in its button, also in the list. */
+const CALLED: Record<string, string> = { 'shortcuts.label.darkMode': 'topbar.darkPaper', 'shortcuts.label.openShortcuts': 'topbar.info.about', 'shortcuts.label.exportSvg': 'take.svg.shortcut', 'shortcuts.label.exportSvgz': 'take.svgz.shortcut' };
 /** What opens is read without having to look for it. */
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
 

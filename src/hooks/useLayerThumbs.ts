@@ -30,11 +30,13 @@ const sameLayer = (a: Shape[], b: Shape[]): boolean => a.length > 0 && a.length 
 type InkBox = ReturnType<typeof getLayerBoundingBox>;
 type Measured = { shapes: Shape[]; box: InkBox };
 /** The box of a layer's ink. Measuring it paints the layer and reads back every pixel, and a stroke just drawn can only add to
- *  what there was: then only the stroke is measured. An eraser, or anything else that changes, measures it all. */
+ *  what there was: then only the stroke is measured. «Bajo la línea» puts it among the rest, and may move a fill under them: with no eraser in
+ *  the layer the order makes no difference, and with one, what is painted inside adds nothing wherever it is. Anything else measures it all. */
 export function inkBox(was: Measured | undefined, shapes: Shape[]): InkBox {
 	if (was?.shapes === shapes) return was.box;
-	const from = was?.shapes.length ?? 0, added = shapes.slice(from);
-	if (!was || !from || !added.length || added.some(s => s.isEraser) || was.shapes.some((s, i) => s !== shapes[i])) return getLayerBoundingBox(shapes);
+	const before = was?.shapes ?? [], old = new Set(before), added = shapes.filter(s => !old.has(s)), kept = shapes.filter(s => old.has(s));
+	const isInPlace = () => kept.every((s, i) => s === before[i]) && (added.every(s => s.isDrawInside) || before.every((s, i) => s === shapes[i]));
+	if (!was || !before.length || !added.length || kept.length < before.length || added.some(s => s.isEraser) || (shapes.some(s => s.isEraser) && !isInPlace())) return getLayerBoundingBox(shapes);
 	return added.reduce((box: InkBox, s) => {
 		const own = s.isDrawInside ? null : getLayerBoundingBox([s]);   // inside what there is, it adds nothing around it
 		if (!box || !own) return box ?? own;
@@ -71,8 +73,11 @@ const CALM_MS = 700, CALM_PER_COST = 25, CALM_MOST_MS = 4000;
 export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 	const { state, getState } = useStrata();
 	const { totalLayers } = state;
-	// While the thickness is pulled, the layers of before: measuring their ink reads back every pixel of it, on every step.
-	const shapesShown = state.brushThicknessBeforePreview ?? state.shapes;
+	// While the thickness is pulled, or elements are being taken whole, the layers of before: measuring their ink reads back every pixel
+	// of it, on every step.
+	const restRef = useRef(state.shapes);
+	if (!state.isDrawing) restRef.current = state.shapes;
+	const shapesShown = state.brushThicknessBeforePreview ?? restRef.current;
 
 	// The shapes of each layer, each list the same array while its layer does not change.
 	const layersRef = useRef<Shape[][]>([]);

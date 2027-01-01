@@ -1,5 +1,5 @@
 import { buildStrokeShapes } from './commitStroke';
-import { smoothOutline } from '../../../utils/closedSmoothing';
+import { onceEach, smoothOutline } from '../../../utils/closedSmoothing';
 import { penOf } from '../../../utils/eraserStroke';
 import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { brushSmoothingFor, pxPerWorldOf, type BrushSmoothing } from '../../../utils/strokeSmoothing';
@@ -31,10 +31,11 @@ export function liveBrushShapes(points: Point[], state: CommitStrokeState, z: nu
 
 let hole: { points: Point[]; count: number; px: number; outline: Point[] } | null = null;
 
-/** The outline the Eraser that works with a patch shows under the pen. With the Suavizado of the new interface, the hole that will stay. */
-export function liveHole(points: Point[], state: CommitStrokeState, z: number): Point[] {
-	if (!NEW_INTERFACE || state.tool !== 'eraser' || !state.blobSmoothing || points.length < 4) return points;
+/** The outline the Eraser that works with a patch shows under the pen, and Blob in a flat layer. With the Suavizado of the new interface, the hole that
+ *  will stay; and of Blob, the shape that will, once it is held into one (`hand`). */
+export function liveHole(points: Point[], state: CommitStrokeState, z: number, hand?: Point[] | null): Point[] {
+	if (!NEW_INTERFACE || !(state.tool === 'eraser' || (state.tool === 'blob' && hand)) || !state.blobSmoothing || points.length < 4) return points;
 	const px = pxPerWorldOf(state, z);
-	if (hole?.points !== points || hole.count !== points.length || hole.px !== px) hole = { points, count: points.length, px, outline: smoothOutline(points, px) };
+	if (hole?.points !== points || hole.count !== points.length || hole.px !== px) hole = { points, count: points.length, px, outline: smoothOutline(onceEach(points), px) };
 	return hole.outline;
 }

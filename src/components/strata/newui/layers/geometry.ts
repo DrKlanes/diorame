@@ -16,7 +16,7 @@ export const headOf = (inCinema: boolean) => KEYS_TOP + (inCinema ? 1 : 3) * KEY
 /** The height of the options of a layer. */
 export const TAB = 40;
 /** The corners of the strip (newui.css). */
-const CURVE = 16;
+export const CURVE = 16;
 /** How much larger the chosen sheet is, and every sheet once the strip is open. */
 export const LIFT = .24, GROW = 1.2;
 const MARGIN = 8;
@@ -42,9 +42,11 @@ export type Column = { y: number[]; w: number; h: number; /** Of the whole strip
 const LEAST = 2 * KEYS_MIDDLE;
 
 /** The sheets from the top one down. `lift`: how chosen each one is, 0 to 1; `e`: how open the strip is; `reach`: the most it may take;
- *  `head`: what the buttons over the sheets take of it (headOf). */
-export function column(lift: readonly number[], e: number, aspect: number, reach: number, head = headOf(false)): Column {
-	const n = lift.length, base = sheetOf(aspect), k = mix(1, GROW, e), w = base.w * k, h = base.h * k;
+ *  `head`: what the buttons over the sheets take of it (headOf); `held`: as wide as it was, whatever the proportion is now, with the sheets smaller if
+ *  they do not fit, and how much so, 0 to 1. */
+export function column(lift: readonly number[], e: number, aspect: number, reach: number, head = headOf(false), held = { width: 0, k: 0 }): Column {
+	const sheet = sheetOf(aspect), fit = mix(1, Math.min(1, (held.width - MARGIN - BESIDE) / (sheet.w * GROW * (1 + LIFT))), held.k), base = { w: sheet.w * fit, h: sheet.h * fit };
+	const n = lift.length, k = mix(1, GROW, e), w = base.w * k, h = base.h * k;
 	const room = reach - head - 8, most = n > 1 ? (room - h * (1 + LIFT * 2)) / (n - 1) : 0;
 	const pitch = mix(Math.min(base.h * .62, most), Math.min(base.h * GROW + 6, most), e);
 	const y: number[] = [];
@@ -53,7 +55,7 @@ export function column(lift: readonly number[], e: number, aspect: number, reach
 		if (i) at += pitch + LIFT * h / 2 * (lift[i - 1] + lift[i]) * mix(.4, 1, e);
 		y.push(at);
 	}
-	const largest = w * (1 + LIFT), width = Math.max(LEAST, MARGIN + largest + BESIDE), free = width - MARGIN - largest - EYE;
+	const largest = w * (1 + LIFT), width = mix(Math.max(LEAST, MARGIN + largest + BESIDE), held.width, held.k), free = width - MARGIN - largest - EYE;
 	return { y, w, h, width, margin: MARGIN, eye: free - Math.min((free + 1) / 2, 8), end: at + h * (1 + LIFT * lift[n - 1]) / 2 };
 }
 

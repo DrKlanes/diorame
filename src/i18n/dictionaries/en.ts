@@ -199,6 +199,7 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.symmetry': 'Symmetry',
 	'bottombar.draw.mod.drawInside': 'Draw Inside',
 	'bottombar.draw.mod.drawBehind': 'Draw Behind',
+	'bottombar.draw.mod.drawUnder': 'Under the line',
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
 	'bottombar.draw.mod.quickShape': 'Hold to shape',
@@ -218,6 +219,7 @@ export const en: Dictionary = {
 	'bottombar.draw.lineMode.title': 'Line mode: {label}',
 	'bottombar.draw.eraser.patch': 'Patch',
 	'bottombar.draw.eraser.stroke': 'Stroke',
+	'bottombar.draw.eraser.element': 'Element',
 	'bottombar.draw.eraser.title': 'How it erases: {label}',
 
 	// Tool options
@@ -1326,6 +1328,8 @@ export const en: Dictionary = {
 	'shortcuts.label.nextLayer': 'Next layer',
 	'shortcuts.label.pickLayer': 'Choose the layer you point at',
 	'shortcuts.label.pickColor': 'Pick the color you point at',
+	'shortcuts.label.endText': 'Finish the text',
+	'shortcuts.label.turnCamera': 'Turn the Free camera',
 	'shortcuts.label.mergeDown': 'Merge down',
 	'shortcuts.category.shapesDraw': 'Shapes and format (Draw)',
 	'shortcuts.category.animation': 'Animation',
@@ -1343,6 +1347,7 @@ export const en: Dictionary = {
 	'shortcuts.key.shift': 'Shift',
 	'shortcuts.key.space': 'Space',
 	'shortcuts.key.click': 'Click',
+	'shortcuts.key.enter': 'Enter',
 	'shortcuts.qualifier.hold': 'hold',
 	'shortcuts.qualifier.tap': 'tap',
 

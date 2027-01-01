@@ -126,6 +126,7 @@ export const initialState: AppState = {
 	cinematicSpeed: 1.0,
 	isDrawBehind: false,
 	isDrawInside: false,
+	isDrawUnder: false,
 	isOrganicMode: false,
 	blobSmoothing: false,
 	brushSmoothing: readBrushSmoothing(),

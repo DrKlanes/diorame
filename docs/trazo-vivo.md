@@ -50,7 +50,21 @@ El estado guarda lo que se eligió; lo que se ve sale del último trazo de la ca
 se dibuja el siguiente. En una capa sin ninguno, manda lo elegido. El contrato es el de Línea y Grosor (CLAUDE.md, «Undo híbrido»): si
 cambia algún trazo, un paso; si no, solo una elección.
 
-El Borrador, las formas reconocidas, los vectores, los textos, las imágenes y lo dibujado antes no llevan mano y no cambian.
+El Borrador, los vectores, los textos, las imágenes y lo dibujado antes no llevan mano y no cambian. Tampoco las formas reconocidas de antes de la
+v3.88.0.
+
+## Las formas reconocidas (v3.88.0)
+
+La mano de un rectángulo, una elipse o una recta de «Formas al mantener» es su contorno limpio (`canvas/drawnHand.ts`, `noteForm`), no el gesto
+que la dibujó: ese vuelve al deshacer.
+
+- **Pincel:** la línea no depende del tipo de trazo, y la mano no lleva `mode`. Eso la distingue. Suavizado hace un arco en cada esquina
+  (`utils/roundCorners.ts`): el alcance de siempre más medio grosor, para que el borde de dentro se redondee igual con cualquier grosor; como mucho,
+  el 40 % del lado corto. Una elipse y una recta no tienen esquinas y salen iguales. La misma regla al dibujar, también en Borrador con Trazo.
+- **Blob:** el contorno va con cada esquina dos veces, que es lo que la deja viva al pintar. Para suavizar o temblar cuenta una. Dibujada con
+  Orgánico, `phase` lleva un -1 donde el temblor no dejó punto.
+- **En una versión anterior** el dibujo se ve igual. Las del Pincel no se pueden cambiar allí. Las de Blob sí, pero Suavizado redondea unas
+  esquinas más que otras.
 
 Con la interfaz nueva apagada no se guarda ninguna mano y los botones no cambian lo dibujado. Una que venga en el archivo se mueve con su trazo
 y se vuelve a guardar.

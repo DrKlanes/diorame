@@ -22,6 +22,7 @@ import type { PixelArtBatch } from './pixelArtBatch';
 import type { LayerBase } from './drawLayerCache';
 import { movingBlurs } from './softLayer';
 import { paintShapeRun } from './renderShapeRun';
+import { underLineOf } from './underLine';
 import type { RenderContext, PerFrameComputed } from './renderContext';
 import { isFlatView, flatDistortionApplies, flatDistortFrame } from '../../../utils/flatView';
 import { formatGateApplies } from '../../../utils/formatGate';
@@ -277,12 +278,7 @@ export function renderLayer(
 	if (blurred === 'whole') return true;
 	if (blurred === 'glow') opts.postProcessingEnabled.glow = false;
 	const moved = isPicture ? rc.movingPictures!.draw(layerCtx, pictureKey, currentState, shapes, project, w, h, blurred === null) : null;
-	if (base?.ready) {
-		base.drawTo(layerCtx);
-		hasContent = base.inked;
-	} else if (moved !== null) {
-		if (moved) hasContent = true;
-	} else paintShapeRun(layerCtx, shapes, (layerCtx, shape) => {
+	const paintShape = (layerCtx: CanvasRenderingContext2D, shape: Shape) => {
 		if (shape.points.length === 0) return;
 		let wiggleX = 0, wiggleY = 0;
 		if (wiggleOn) {
@@ -327,18 +323,14 @@ export function renderLayer(
 		}
 
 		if (renderPathShape(layerCtx, previewShape, currentPoints, project, wiggleX, wiggleY, pathParams, previewShape !== shape)) hasContent = true;
-	});
-	base?.keep(layerCtx.canvas, hasContent);
-
-	// Draw Current Stroke
-	// Override: skipLiveStroke=true (animation playback) skips this entirely
-	const live = !rc.skipLiveStroke && isDrawing && z === activeZ ? paintLiveBrush(layerCtx, currentPoints, currentState, z, rc.quickShapeHand, project, pathParams) : null;
-	if (live !== null) {
-		if (live) hasContent = true;
-	} else if (!rc.skipLiveStroke && isDrawing && currentPoints.length > 0 && z === activeZ) {
-		const liveStrokeHadContent = renderLiveStroke(
+	};
+	/** The stroke under the pen; true if it painted. */
+	const paintLive = (layerCtx: CanvasRenderingContext2D, currentState: RenderContext['state']): boolean => {
+		const live = paintLiveBrush(layerCtx, currentPoints, currentState, z, rc.quickShapeHand, project, pathParams);
+		if (live !== null || currentPoints.length === 0) return !!live;
+		return renderLiveStroke(
 			layerCtx,
-			liveHole(currentPoints, currentState, z),
+			liveHole(currentPoints, currentState, z, rc.quickShapeHand),
 			project.point,
 			{
 				tool: currentState.tool,
@@ -350,8 +342,21 @@ export function renderLayer(
 				viewZoom,
 			},
 		);
-		if (liveStrokeHadContent) hasContent = true;
-	}
+	};
+	// Override: skipLiveStroke=true (animation playback) skips it entirely
+	const isLive = !rc.skipLiveStroke && isDrawing && z === activeZ;
+	// «Bajo la línea»: the stroke goes in among the shapes, not over them. Where it would not be seen, the layer is as it was.
+	const under = isLive ? underLineOf(currentState) : null;
+	const isIn = !!under?.paint(layerCtx, { shapes, state: currentState, z, points: currentPoints, project, paint: paintShape, stroke: paintLive });
+	if (isIn) hasContent = true;
+	else if (base?.ready) {
+		base.drawTo(layerCtx);
+		hasContent = base.inked;
+	} else if (moved !== null) {
+		if (moved) hasContent = true;
+	} else paintShapeRun(layerCtx, shapes, paintShape);
+	if (!isIn) base?.keep(layerCtx.canvas, hasContent);
+	if (isLive && !under && paintLive(layerCtx, currentState)) hasContent = true;
 
 	if (hasContent) {
 		// Per-layer composition

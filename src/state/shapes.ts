@@ -5,13 +5,15 @@ import { withInkSeed } from '../utils/layerBrush';
 import { playSound } from '../utils/soundManager';
 import { pushHistory, createSnapshot } from './history';
 import type { AppState } from '../types/strataTypes';
-import type { Action } from '../types/strataActions';
+import type { Action, Place } from '../types/strataActions';
+
+const atTheEnd: Place = (shapes, added) => [...shapes, ...added];
 
 export function addShape(state: AppState, action: Extract<Action, { type: 'ADD_SHAPE' }>): AppState {
 	if (state.tool === 'blob' || state.tool === 'brush') playSound('brushStroke');
 	// Creation time stamped here, not in the pointer handler: the timelapse's clock.
 	// An Ink stroke gets the seed of its noise here too: the one its outline was just drawn with.
-	const newShapes = [...state.shapes, withInkSeed({ ...action.payload, t: Date.now() })];
+	const newShapes = (action.place ?? atTheEnd)(state.shapes, [withInkSeed({ ...action.payload, t: Date.now() })]);
 	const snapshot = createSnapshot({ ...state, shapes: newShapes });
 	const { history, index } = pushHistory(state.history, state.historyIndex, snapshot);
 
@@ -30,7 +32,7 @@ export function addShape(state: AppState, action: Extract<Action, { type: 'ADD_S
 export function addShapes(state: AppState, action: Extract<Action, { type: 'ADD_SHAPES' }>): AppState {
 	if (state.tool === 'blob' || state.tool === 'brush') playSound('brushStroke');
 	const t = Date.now();
-	const newShapes = [...state.shapes, ...action.payload.map(s => withInkSeed({ ...s, t }))];
+	const newShapes = (action.place ?? atTheEnd)(state.shapes, action.payload.map(s => withInkSeed({ ...s, t })));
 	const snapshot = createSnapshot({ ...state, shapes: newShapes });
 	const { history, index } = pushHistory(state.history, state.historyIndex, snapshot);
 
@@ -50,9 +52,9 @@ export function addShapes(state: AppState, action: Extract<Action, { type: 'ADD_
 export function addQuickShape(state: AppState, action: Extract<Action, { type: 'ADD_QUICKSHAPE' }>): AppState {
 	if (state.tool === 'blob' || state.tool === 'brush') playSound('brushStroke');
 	const t = Date.now();
-	const handShapes = [...state.shapes, ...action.payload.hand.map(s => withInkSeed({ ...s, t }))];
+	const handShapes = (action.place?.hand ?? atTheEnd)(state.shapes, action.payload.hand.map(s => withInkSeed({ ...s, t })));
 	const handStep = pushHistory(state.history, state.historyIndex, createSnapshot({ ...state, shapes: handShapes }));
-	const newShapes = [...state.shapes, ...action.payload.shape.map(s => withInkSeed({ ...s, t }))];
+	const newShapes = (action.place?.shape ?? atTheEnd)(state.shapes, action.payload.shape.map(s => withInkSeed({ ...s, t })));
 	const snapshot = createSnapshot({ ...state, shapes: newShapes });
 	const { history, index } = pushHistory(handStep.history, handStep.index, snapshot);
 
@@ -76,7 +78,7 @@ export function perfectQuickShapeShapes(state: AppState, action: Extract<Action,
 	if (!state.shapes.some(s => byId.has(s.id))) return state;
 	const newShapes = state.shapes.map(s => {
 		const p = byId.get(s.id);
-		return p ? { ...s, points: p.points, originalPoints: p.originalPoints, eraserPolygon: p.eraserPolygon } : s;
+		return p ? { ...s, points: p.points, originalPoints: p.originalPoints, eraserPolygon: p.eraserPolygon, ...((s.hand || p.hand) && { hand: p.hand }) } : s;
 	});
 	const snapshot = createSnapshot({ ...state, shapes: newShapes });
 	const { history, index } = pushHistory(state.history, state.historyIndex, snapshot);

@@ -6,7 +6,7 @@ import type { AppState } from '../../../../types/strataTypes';
 import { clamp, mix, place, pull, spring, type Spring } from '../springs';
 import { addZone, openZone, type Zone } from '../zones';
 import { EDGE } from '../fan';
-import { column, EYE, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, LINE, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
+import { column, CURVE, EYE, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, LINE, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
 import { push } from './push';
 import { layerAt, paintTower, type Sheet } from './tower';
 
@@ -22,15 +22,17 @@ export function makeLayers(root: () => HTMLElement | null) {
 	const paint = () => draw();
 	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
 	/** What is on the screen now: to know where a press falls. */
-	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer are, or were. */ tabY: 0 };
+	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer are, or were. */ tabY: 0, /** What they hold of the strip while they stay: how wide it was, and what there is of it from the middle of them down. */ held: { width: 0, under: 0 } };
 	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
 	const one = (selector: string) => root()?.querySelector<HTMLElement>(selector);
 
 	/** The strip as it would be with this order, from top to bottom, and how open. */
 	const measure = (open = s.open.x) => {
 		const fromTop = [...now.order].reverse();
-		return { fromTop, column: column(fromTop.map(l => s.lift[l]?.x ?? 0), open, now.aspect, reach(), headOf(now.inCinema)) };
+		return { fromTop, column: column(fromTop.map(l => s.lift[l]?.x ?? 0), open, now.aspect, reach(), headOf(now.inCinema), { width: seen.held.width, k: held() }) };
 	};
+	/** The strip is let go as the options fold. */
+	const held = () => (now.stays ? clamp(s.tab.x, 0, 1) : 0);
 	const reach = () => reachOf(window.innerHeight, now.inCinema, now.lower);
 
 	function draw() {
@@ -38,7 +40,8 @@ export function makeLayers(root: () => HTMLElement | null) {
 		// React has written a layer more or less, and take() is about to say which.
 		if (sheets.length !== s.lift.length || s.lift.length !== now.order.length) return;
 		const wide = clamp(s.wide.x, 0, 1), { fromTop, column: c } = measure();
-		const least = c.end + 8, tall = Math.max(least, Math.min(540, reach()));
+		// With fewer layers it is still there beside its options.
+		const least = mix(c.end + 8, Math.max(c.end + 8, seen.tabY + seen.held.under), held()), tall = Math.max(least, Math.min(540, reach()));
 		const A = towerWidth(window.innerWidth, c.width), height = mix(least, tall, wide), width = c.width + A * wide;
 		Object.assign(seen, { width, height, column: c });
 		const slab = one('.nu-slab')!;
@@ -233,10 +236,14 @@ export function makeLayers(root: () => HTMLElement | null) {
 			pull(s.tab, open ? 1 : 0, open ? 380 : 460);
 			draw();
 		},
-		/** The chosen layer is about to change places from its options, or to be another one: they stay in the row they came out in, as it is with the strip open. */
+		/** The chosen layer is about to change places from its options, or to be another one: they stay in the row they came out in, as it is with the strip open, and the strip with them. */
 		hold: () => {
 			if (!now.tab) return;
-			if (!now.stays) { const { fromTop, column: c } = measure(1); seen.tabY = c.y[fromTop.indexOf(now.chosen)]; }
+			if (!now.stays) {
+				const { fromTop, column: c } = measure(1);
+				seen.tabY = c.y[fromTop.indexOf(now.chosen)];
+				seen.held = { width: c.width, under: Math.min(TAB / 2 + CURVE, c.end + 8 - seen.tabY) };
+			}
 			now.stays = now.moving = true;
 		},
 		/** Where it is: in CINEMA there is less room and only one button over the sheets. `lower`: under the row of the animation. */

@@ -90,7 +90,7 @@ describe('drawing', () => {
 		}
 	});
 
-	it('a shape that was recognized gets none: its points are not of a hand', () => {
+	it('points nobody told of get none: they are not of a hand', () => {
 		const state = brush('uniform', true), points = drawn(state).map(p => ({ ...p }));
 		expect(withHand(buildStrokeShapes(points, state, 0), points, state, 0).shapeOriginal).not.toHaveProperty('hand');
 	});

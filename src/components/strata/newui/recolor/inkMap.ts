@@ -12,7 +12,8 @@ export const FLAT: InkLook = { layerRenderModes: {}, layerGradParams: {} };
 /** Alpha (of 255) from which a pixel is something one can point at, as in layerInk.ts, and how far a tint may come out of itself. */
 export const SEEN = 32, SAME = 3;
 /** The line around what would change, in the two inks of the interface, so that one of them is seen on anything (px), and the paper. */
-const INK = '#1b1b1a', BODY = '#f7f5f0', LINES: [px: number, color: string][] = [[3.5, BODY], [2, INK]], PAPER = { light: '#f0f0f0', dark: '#1e1e1e' };
+const INK = '#1b1b1a', BODY = '#f7f5f0', LINES: [px: number, color: string][] = [[3.5, BODY], [2, INK]];
+export const PAPER = { light: '#f0f0f0', dark: '#1e1e1e' };
 
 export const hex = (rgb: number[]) => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`;
 /** A colour for each ink that is like no other: what is read back says which ink it was, whatever they look like. `turn`: another set. */

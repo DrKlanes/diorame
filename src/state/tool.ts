@@ -62,12 +62,20 @@ export function toggleDrawBehind(state: AppState): AppState {
 
 export function toggleDrawInside(state: AppState): AppState {
 	if (state.tool === 'eraser') return state;
-	const willBeInside = !state.isDrawInside;
+	const willBeInside = !state.isDrawInside || state.isDrawUnder;
 	return {
 		...state,
 		isDrawInside: willBeInside,
+		isDrawUnder: false,
 		isDrawBehind: willBeInside ? false : state.isDrawBehind
 	};
+}
+
+/** «Bajo la línea» is Dentro with a place of its own in the order: what puts Dentro out puts it out too. */
+export function toggleDrawUnder(state: AppState): AppState {
+	if (state.tool === 'eraser') return state;
+	const willBeUnder = !(state.isDrawInside && state.isDrawUnder);
+	return { ...state, isDrawInside: willBeUnder, isDrawUnder: willBeUnder, isDrawBehind: willBeUnder ? false : state.isDrawBehind };
 }
 
 // The active layer lost its visible ink (useLayerInk): Draw Inside / Behind go back to the normal mode. Same state back

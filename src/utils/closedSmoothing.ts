@@ -97,6 +97,9 @@ function evenly(line: readonly P[], stride: number): P[] {
 	return out;
 }
 
+/** A recognized shape has its corners twice (utils/quickShape.ts), for who paints it: each point once, for who smooths it or makes it tremble. */
+export const onceEach = <T extends P>(points: readonly T[]): T[] => points.filter((p, i) => !i || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
+
 /** `pxPerWorld`: CSS px of the screen in one unit of the layer. From four points on. */
 export function smoothOutline(hand: readonly Point[], pxPerWorld: number): P[] {
 	const along = [0];

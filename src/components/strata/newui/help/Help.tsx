@@ -312,7 +312,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 			)}
 			{!isWatching && (
 				<div ref={card} className="nu-help-card" data-greets={help.is === 'offer' || help.is === 'end' || undefined} data-box role="dialog" aria-labelledby="nu-help-name" aria-describedby="nu-help-says" tabIndex={-1}>
-					{scene && <Framed w={W} h={H} radius={10} line><div key={scene} className="nu-help-in"><Scene of={scene} dark={dark} palette={state.palette} paletteId={state.activePaletteId} color={ink.color} tool={tool} words={{ draw: t('topbar.mode.draw'), cinema: t('topbar.mode.view'), text: t('help.scene.text'), take: t('topbar.export.takeTo') }} /></div></Framed>}
+					{scene && <Framed w={W} h={H} radius={10} line><div key={scene} className="nu-help-in"><Scene of={scene} dark={dark} palette={state.palette} paletteId={state.activePaletteId} color={ink.color} tool={tool} inCinema={inCinema} words={{ draw: t('topbar.mode.draw'), cinema: t('topbar.mode.view'), text: t('help.scene.text'), take: t('topbar.export.takeTo'), free: t('viewport.format.free') }} /></div></Framed>}
 					{(help.is === 'end' || help.is === 'offer') && <div className="nu-help-end"><LogoOwl tall={114} /></div>}
 					<div key={item ?? id ?? help.is} className="nu-help-in">
 						<header><h2 id="nu-help-name">{said('name')}</h2>{help.is !== 'end' && <button type="button" className="nu-key" aria-label={help.is === 'offer' ? t('help.offer.no') : t('help.close')} onClick={() => leaveHelp()}><Icon name="close" size={18} /></button>}</header>

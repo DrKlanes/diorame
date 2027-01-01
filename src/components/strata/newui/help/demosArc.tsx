@@ -5,15 +5,15 @@ import { generateStrokeForMode } from '../../../../utils/strokeGenerators';
 import type { GlyphName } from '../glyphs';
 import { arc } from '../ring';
 import { clamp, mix } from '../springs';
-import { fine, inkArea, paint, partly, penOn, spots } from './demosTools';
+import { bow, fine, inkArea, paint, partly, penOn, spots } from './demosTools';
 import { HOME, Layer, SWAP } from './drawing';
 import { along, during, H, Hand, Orb, seg, Tool, W, Wave, type Demo, type Look, type Spot } from './stage';
 
 /** The options of each one, in order, and how many of them go before the line (useOptions.tsx). */
 const OPTIONS = {
-	blob: { i: 0, names: ['organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes'], first: 2 },
-	brush: { i: 1, names: ['tapered', 'size', 'smooth', 'inside', 'behind', 'symmetry', 'shapes'], first: 3 },
-	eraser: { i: 2, names: ['eraseStroke', 'uniform', 'size', 'smooth', 'symmetry', 'shapes'], first: 0 },
+	blob: { i: 0, names: ['organic', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes'], first: 2 },
+	brush: { i: 1, names: ['tapered', 'size', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes'], first: 3 },
+	eraser: { i: 2, names: ['eraseStroke', 'symmetry', 'uniform', 'size', 'smooth', 'shapes'], first: 0 },
 } as const;
 type Of = keyof typeof OPTIONS;
 type Name = GlyphName | 'size';
@@ -75,18 +75,22 @@ export const eraser = drawn('eraser', 1.9, (_, k) => (
 ), penOn(RUB));
 
 const FULL = fine([[118, 24], [180, 16], [256, 28], [262, 76], [250, 126], [182, 132], [120, 122], [110, 74]], 90), PATCH = fine([[156, 62], [182, 42], [222, 52], [226, 88], [196, 104], [160, 94]], 70), KEY: Spot = [38, 73];
-/** The same ink twice: with a patch taken out of it, and with a stroke. */
+/** Three lines that cross, and the one that is touched. */
+const CROSSED = [bow([104, 106], [170, 6], [262, 92]), bow([112, 34], [190, 150], [264, 40]), bow([176, 14], [214, 74], [168, 132])], TOUCHED: Spot = [189, 93.5];
+const WAYS = ['erasePatch', 'eraseStroke', 'eraseElement'] as const;
+/** The three ways, one after another: a patch taken out of the ink, a stroke, and a whole element. */
 export const cut: Demo = {
-	for: 6, still: 4.7,
+	for: 8.4, still: 6.95,
 	show: ({ t, color }) => {
-		const isStroke = t > 2.9, k = isStroke ? seg(t, 3.6, 5.1) : seg(t, .4, 1.6), pen = penOn(isStroke ? RUB : PATCH), hole = isStroke ? generateStrokeForMode('uniform', spots(partly(RUB, k)), 20) : spots(partly(PATCH, k));
+		const way = t > 5.7 ? 2 : t > 2.9 ? 1 : 0, isStroke = way === 1, k = isStroke ? seg(t, 3.6, 5.1) : seg(t, .4, 1.6), pen = penOn(isStroke ? RUB : PATCH), hole = isStroke ? generateStrokeForMode('uniform', spots(partly(RUB, k)), 20) : spots(partly(PATCH, k));
 		return (
 			<>
-				<mask id="nu-help-cut" maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}><rect width={W} height={H} fill="#fff" />{k > .04 && <path d={paint(hole)} fill="#000" opacity={isStroke ? 1 - seg(t, 5.7, 6) : 1 - seg(t, 2.8, 2.9)} />}</mask>
-				<g mask="url(#nu-help-cut)">{inkArea(FULL, color)}</g>
-				<Orb name={isStroke ? 'eraseStroke' : 'erasePatch'} at={KEY} k={1.2} />
-				<Wave at={KEY} t={t} from={2.9} />
-				<Hand at={(isStroke ? t > 3.6 : t < 1.6) ? pen(k) : along(t, [[1.7, ...pen(1)], [2.7, ...KEY], [3.05, ...KEY], [3.55, ...RUB[0]]])} down={during(t, .28, 1.65) + during(t, 2.8, 2.98) + during(t, 3.48, 5.15)} o={seg(t, 0, .2) - seg(t, 5.3, 5.6)} />
+				<mask id="nu-help-cut" maskUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}><rect width={W} height={H} fill="#fff" />{k > .04 && <path d={paint(hole)} fill="#000" opacity={isStroke ? 1 : 1 - seg(t, 2.8, 2.9)} />}</mask>
+				{way < 2 ? <g mask="url(#nu-help-cut)">{inkArea(FULL, color)}</g> : <g opacity={seg(t, 5.7, 5.9) - seg(t, 8.15, 8.4)}>{CROSSED.map((at, i) => <g key={i} opacity={i === 1 ? 1 - seg(t, 6.85, 7.05) : 1}>{stroke(at, 15, color)}</g>)}</g>}
+				<Orb name={WAYS[way]} at={KEY} k={1.2} />
+				<Wave at={KEY} t={t} from={2.9} /><Wave at={KEY} t={t} from={5.7} /><Wave at={TOUCHED} t={t} from={6.85} />
+				<Hand at={(isStroke ? t > 3.6 && t < 5.1 : t < 1.6) ? pen(k) : along(t, [[1.7, ...pen(1)], [2.7, ...KEY], [3.05, ...KEY], [3.55, ...RUB[0]], [5.1, ...RUB[RUB.length - 1]], [5.55, ...KEY], [5.85, ...KEY], [6.55, ...TOUCHED], [7.1, ...TOUCHED], [7.7, TOUCHED[0] + 22, TOUCHED[1] + 30]])}
+					down={during(t, .28, 1.65) + during(t, 2.8, 2.98) + during(t, 3.48, 5.1) + during(t, 5.6, 5.78) + during(t, 6.7, 6.9)} o={seg(t, 0, .2) - seg(t, 7.4, 7.7)} />
 			</>
 		);
 	},

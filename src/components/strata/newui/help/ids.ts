@@ -9,6 +9,6 @@ export type PlaceId = 'file' | 'modes' | 'hide' | 'export' | 'depth' | 'layers' 
 export type InnerId =
 	| 'carry' | 'pick' | 'all' | 'flat' | 'gradient' | 'fade' | 'other' | 'light' | 'spread' | 'way' | 'strength'
 	| 'add' | 'duplicate' | 'merge' | 'trash' | 'order' | 'eye' | 'pin' | 'closer' | 'pass' | 'home' | 'crown'
-	| 'split' | 'organic' | 'smooth' | 'inside' | 'behind' | 'symmetry' | 'shapes' | 'perfect' | 'cut' | 'kind' | 'size' | 'width' | 'box' | 'allLayers' | 'copy' | 'fit' | 'fonts' | 'side' | 'letter'
+	| 'split' | 'organic' | 'smooth' | 'inside' | 'behind' | 'under' | 'symmetry' | 'shapes' | 'perfect' | 'cut' | 'kind' | 'size' | 'width' | 'box' | 'allLayers' | 'copy' | 'fit' | 'fonts' | 'side' | 'letter'
 	| 'save' | 'open' | 'picture' | 'twin' | 'animation' | 'paper' | 'capture' | 'svg' | 'timelapse' | 'diorama' | 'print' | 'centre' | 'format' | 'guide'
 	| `cam_${CinematicType}` | 'speed' | 'focal' | 'distance' | 'hand' | `fx_${keyof PostProcessingEnabled}` | 'form' | 'xerox' | 'stencil' | 'settings' | 'aim' | 'every' | 'air' | 'shot' | 'video';

@@ -9,6 +9,7 @@ import { hitTestGizmo, isSignificantTransform, isDragEngaged, transformLayerPayl
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
 import { penOf } from '../../../utils/eraserStroke';
+import { underLineOf } from './underLine';
 import { lostSamples } from './penSamples';
 import { isNotThePen } from './penStroke';
 import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShapePerfect } from './quickShapeGesture';
@@ -19,7 +20,8 @@ import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShap
  * organic wiggle) and the mouse controls of CINEMA orbit. Up (also bound to pointerleave): release
  * the capture, choose the layer of a tap (canvas/layerTap.ts), confirm a pending deselect, end a pan,
  * commit TRANSFORM_LAYER / MOVE_LAYER, and
- * turn the samples into a shape after the finger micro-stroke filter.
+ * turn the samples into a shape after the finger micro-stroke filter. The Eraser that takes elements whole has no samples: both pass it on
+ * to canvas/sweep.ts.
  *
  * What they read from the component arrives in `env` (canvas/handlerEnv.ts): the state of the render that
  * created them and the component's refs, read at event time. StrataCanvas calls this once per render and
@@ -31,7 +33,7 @@ import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShap
  * canvas/commitStroke.ts.
  */
 export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
-	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, orbitRef, moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef, quickShapeRef, setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN } = env;
+	const { state, dispatch, canvasRef, canvasRectRef, currentPointsRef, isDrawingRef, drawingPointerTypeRef, drawingPressureRef, organicPhaseRef, activePointerIdRef, gestureRef, isPanningRef, isSpaceDownRef, spacePanEngagedRef, orbitRef, moveRef, transformRef, transformHandlesRef, hoverGizmoModeRef, pendingDeselectRef, layerTapRef, quickShapeRef, sweepRef, setIsDrawing, setCursorOverride, setGizmoCursor, getActiveZ, MAX_PAN } = env;
 
 	const handlePointerMove = (e: React.PointerEvent) => {
 		if (isNotThePen(env, e.pointerId)) return;
@@ -121,6 +123,11 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 		}
 
 		if (!isDrawingRef.current || gestureRef.current.isPinching) return;
+
+		if (sweepRef.current) {
+			sweepRef.current.follow(env, e);
+			return;
+		}
 
 		if (state.mode === 'drawing') {
 			const rect = canvasRectRef.current || canvasRef.current!.getBoundingClientRect();
@@ -217,6 +224,15 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 		}
 		if (!isDrawingRef.current) return;
 
+		if (sweepRef.current) {
+			const hasTaken = sweepRef.current.end(env);
+			sweepRef.current = null;
+			if (hasTaken) analytics.strokeEnded(state.tool);
+			setIsDrawing(false);
+			drawingPointerTypeRef.current = null;
+			return;
+		}
+
 		if (state.mode === 'drawing') {
 			if (state.tool === 'move') {
 				setIsDrawing(false);
@@ -257,22 +273,23 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 					}
 				const strokeZ = getActiveZ(state.currentLayerIndex);
 				const { shapeOriginal, shapeMirrored } = withHand(buildStrokeShapes(currentPointsRef.current, state, strokeZ, brushSmoothingFor(state, strokeZ, quickShapeHand)), currentPointsRef.current, state, strokeZ);
+				const under = underLineOf(state), placed = under && !quickShapeHand ? { place: under.place(state, strokeZ, currentPointsRef.current) } : {};
 				if (quickShapeHand) {
 					// The shape, and one undo step behind it the stroke as drawn (pairs with symmetry).
 					const hand = withHand(buildStrokeShapes(quickShapeHand, state, strokeZ), quickShapeHand, state, strokeZ);
 					dispatch({ type: 'ADD_QUICKSHAPE', payload: {
 						hand: hand.shapeMirrored ? [hand.shapeOriginal, hand.shapeMirrored] : [hand.shapeOriginal],
 						shape: shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal],
-					} });
+					}, ...(under && { place: { hand: under.place(state, strokeZ, quickShapeHand), shape: under.place(state, strokeZ, currentPointsRef.current) } }) });
 					// Its perfect form, for a one-finger tap right after (built then, with these ids).
 					quickShapeRef.current.perfectAfter = quickShapePerfect ? {
 						at: Date.now(), points: quickShapePerfect, hand: quickShapeHand, state, z: strokeZ,
 						ids: shapeMirrored ? [shapeOriginal.id, shapeMirrored.id] : [shapeOriginal.id],
 					} : null;
 				} else if (shapeMirrored) {
-					dispatch({ type: 'ADD_SHAPES', payload: [shapeOriginal, shapeMirrored] });
+					dispatch({ type: 'ADD_SHAPES', payload: [shapeOriginal, shapeMirrored], ...placed });
 				} else {
-					dispatch({ type: 'ADD_SHAPE', payload: shapeOriginal });
+					dispatch({ type: 'ADD_SHAPE', payload: shapeOriginal, ...placed });
 				}
 				if (!quickShapeHand) quickShapeRef.current.perfectAfter = null;
 				analytics.strokeEnded(state.tool);

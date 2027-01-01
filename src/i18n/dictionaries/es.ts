@@ -192,6 +192,7 @@ export const es: Dictionary = {
 	'bottombar.draw.mod.symmetry': 'Simetría',
 	'bottombar.draw.mod.drawInside': 'Pintar dentro',
 	'bottombar.draw.mod.drawBehind': 'Pintar detrás',
+	'bottombar.draw.mod.drawUnder': 'Bajo la línea',
 	'bottombar.draw.mod.organic': 'Orgánico',
 	'bottombar.draw.mod.smooth': 'Suavizado',
 	'bottombar.draw.mod.quickShape': 'Formas al mantener',
@@ -210,6 +211,7 @@ export const es: Dictionary = {
 	'bottombar.draw.lineMode.title': 'Modo de trazo: {label}',
 	'bottombar.draw.eraser.patch': 'Mancha',
 	'bottombar.draw.eraser.stroke': 'Trazo',
+	'bottombar.draw.eraser.element': 'Elemento',
 	'bottombar.draw.eraser.title': 'Cómo borra: {label}',
 
 	'bottombar.draw.toolOptions.size': 'Tamaño',
@@ -1288,6 +1290,8 @@ export const es: Dictionary = {
 	'shortcuts.label.nextLayer': 'Capa siguiente',
 	'shortcuts.label.pickLayer': 'Elegir la capa que señalas',
 	'shortcuts.label.pickColor': 'Coger el color que señalas',
+	'shortcuts.label.endText': 'Terminar el texto',
+	'shortcuts.label.turnCamera': 'Girar la cámara Libre',
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
 	'shortcuts.category.shapesDraw': 'Formas y formato (Dibujo)',
 	'shortcuts.category.animation': 'Animación',
@@ -1305,6 +1309,7 @@ export const es: Dictionary = {
 	'shortcuts.key.shift': 'Mayús',
 	'shortcuts.key.space': 'Espacio',
 	'shortcuts.key.click': 'Clic',
+	'shortcuts.key.enter': 'Intro',
 	'shortcuts.qualifier.hold': 'mantener',
 	'shortcuts.qualifier.tap': 'toque',
 

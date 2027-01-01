@@ -73,7 +73,8 @@ Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles
 - **Simetría:** la misma línea; el centro, un punto.
 - **La guía de puntos no va en tinta con papel** (v3.86.0): estorbaba al dibujar. Puntos de 1 px a cualquier zoom, sin halo, blancos al 25 % en `exclusion`; el centro, uno de 2 al 45 %. Sobre tonos medios casi no se ve: es lo que hace esa composición. En papel claro (v3.87.0), una segunda pasada en `lighten` y `#737373`, para la tinta oscura.
 - **El aro del cuentagotas** (v3.87.0): 77 de ancho, a 82 por encima de la punta (108 con el dedo), al lado si arriba no cabe. Media corona con la tinta nueva y media con la de ahora, un filo de papel entre las dos, y el pictograma en el centro; sin nada que coger, media vacía y el pictograma al 34 %.
-- **El Borrador** (v3.86.0): `erasePatch`, una mancha; `eraseStroke`, un trazo de lado a lado. Es la primera opción de su arco y dice cómo borra ahora.
+- **El Borrador** (v3.86.0): `erasePatch`, una mancha; `eraseStroke`, un trazo de lado a lado; `eraseElement` (v3.88.0), una línea que se queda y otra, de puntos, que se va. Es la primera opción de su arco y dice cómo borra ahora.
+- **Bajo la línea** (v3.88.0): `under`, una línea horizontal y, debajo, un punto. Va después de `inside` y `behind`, con el mismo punto.
 
 ## El visor, la mesa y enviar
 

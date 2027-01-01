@@ -92,5 +92,10 @@ export function makeRing(buttons: () => { arc: HTMLElement[]; outer: { el: HTMLE
 		pull(s.shown, n ? 1 : 0);
 		paint();
 	};
-	return { aim };
+	/** Where each one will be when the arc is open and still, on the screen: asked while it opens, they are not there yet. */
+	const still = () => spots.map(spot => {
+		const a = -Math.PI / 2 + s.turn.to + spot * s.half.to, x = middle() + s.x.to + Math.cos(a) * s.r.to, y = window.innerHeight + s.y.to + Math.sin(a) * s.r.to;
+		return { left: x - SEEN, right: x + SEEN, top: y - SEEN, bottom: y + SEEN };
+	});
+	return { aim, still };
 }

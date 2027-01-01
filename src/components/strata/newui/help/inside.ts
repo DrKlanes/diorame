@@ -53,14 +53,14 @@ export const ROOMS: Record<RoomId, Room> = {
 		items: ['carry', 'pick', 'other', 'all', 'flat', 'gradient', 'fade', ...OF_DIAL], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false),
 		needs: item => showDial(OF_DIAL.includes(item)),
 	},
-	layers: { items: ['add', 'duplicate', 'merge', 'trash', 'order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
+	layers: { items: ['add', 'trash', 'merge', 'duplicate', 'order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
 	depth: { items: ['closer', 'pass', 'home', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
-	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
-	brush: byTool('brush', ['split', 'kind', 'size', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
-	// With a patch or with a stroke, its options are others.
+	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes', 'perfect']),
+	brush: byTool('brush', ['split', 'kind', 'size', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes', 'perfect']),
+	// Each way of erasing has its own, and Elemento none; the way and the symmetry are of all three.
 	eraser: {
-		...byTool('eraser', ['cut', 'organic', 'kind', 'width', 'smooth', 'symmetry', 'shapes', 'perfect']),
-		needs: (item, dispatch) => { const as = item === 'organic' ? 'patch' : item === 'kind' || item === 'width' ? 'stroke' : null; if (as) dispatch({ type: 'SET_ERASER', payload: { as } }); },
+		...byTool('eraser', ['cut', 'symmetry', 'organic', 'kind', 'width', 'smooth', 'shapes', 'perfect']),
+		needs: (item, dispatch) => { if (item !== 'cut' && item !== 'symmetry') dispatch({ type: 'SET_ERASER', payload: { as: item === 'organic' ? 'patch' : 'stroke' } }); },
 	},
 	move: byTool('move', ['box', 'allLayers', 'copy', 'fit']),
 	text: { items: ['fonts', 'side', 'letter'], panel: '.nu-text', borrows: true, shut: () => {}, open: (dispatch, is) => { if (is.tool !== 'text') dispatch({ type: 'SET_TOOL', payload: 'text' }); dispatch({ type: 'START_TEXT_SESSION', payload: { x: 0, y: 0 } }); } },
@@ -110,10 +110,12 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'strength': return out(around('.nu-dial-face'), 3);
 		case 'spread': return out(around('[data-spread=shape]', '[data-spread=layer]'), 2);
 		case 'way': return out(around('[data-spread=linear]', '[data-spread=radial]'), 2);
-		case 'add': case 'duplicate': case 'merge': return key('.nu-four', item);
+		case 'add': return key('.nu-four', item);
+		// Over the sheets too, but told where the layer has the rest.
+		case 'duplicate': case 'merge': return key('.nu-tab', item);
 		case 'order': return key('.nu-tab', 'up', 'down');
 		case 'pin': return key(room === 'depth' ? '.nu-crown' : '.nu-tab', item);
-		case 'trash': return key('.nu-four', 'delete');
+		case 'trash': return key('.nu-tab', 'delete');
 		case 'crown': return around('.nu-crown');
 		case 'eye': return around('.nu-eye');
 		// The end of a sheet, that is not a box: only its dot.
@@ -130,7 +132,7 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'kind': return around('[data-option=line]');
 		case 'cut': return around('[data-option=way]');
 		case 'width': return around('[data-option=size]');
-		case 'organic': case 'smooth': case 'inside': case 'behind': case 'symmetry': case 'shapes': case 'perfect': case 'size': case 'allLayers': case 'fit': return around(`[data-option=${item}]`);
+		case 'organic': case 'smooth': case 'inside': case 'behind': case 'under': case 'symmetry': case 'shapes': case 'perfect': case 'size': case 'allLayers': case 'fit': return around(`[data-option=${item}]`);
 		case 'fonts': return out(around('.nu-text [data-font]'), 1);
 		case 'side': return out(around('.nu-text [data-side]'), 1);
 		case 'letter': return around('.nu-size');
@@ -145,7 +147,7 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 /** With others of its panel between it and the card: its ring is enough, a thread would cross them. */
 export const BARE: readonly InnerId[] = ['eye', 'svg', 'timelapse', 'print', 'video', 'speed', 'focal', 'distance', 'hand', ...CAMERAS.map(c => `cam_${c.type}` as const)];
 
-const OF_TAB: InnerId[] = ['order', 'pin'];
+const OF_TAB: InnerId[] = ['trash', 'merge', 'duplicate', 'order', 'pin'];
 /** The top left corner of the card, once in the panel: the same for everything in it, but for the options of a layer, that are told from under them. */
 export function cardIn(room: RoomId, item: InnerId, h: number): Spot | null {
 	const W = innerWidth, H = innerHeight, p = boxOf(ROOMS[room].panel);

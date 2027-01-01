@@ -11,13 +11,15 @@ export type Affine = readonly [a: number, b: number, c: number, d: number, e: nu
 export type StrokeHand = {
 	/** What it wears now. Absent: the hand as it was. */
 	on?: 'smooth' | 'organic';
-	/** The samples, x and y in turns; in a file, packed (utils/packedNumbers.ts). Absent: the line of the shape is the hand. */
+	/** The samples, x and y in turns; in a file, packed (utils/packedNumbers.ts). Of a recognized shape, its clean outline. Absent: the line of the shape is the hand. */
 	xy?: readonly number[] | string;
 	/** CSS px of the screen in one unit of the layer, as it was drawn. */
 	px: number;
-	/** Blob: the phase of the tremor of Orgánico at each sample; or only at the first, when it has never trembled. */
+	/** Blob: the phase of the tremor of Orgánico at each sample; or only at the first, when it has never trembled. Of a recognized shape, a corner,
+	 *  that comes twice, counts once, and -1 is a point of its outline where the tremor left none. */
 	phase?: number | readonly number[] | string;
-	/** Pincel: how far Suavizado reaches in it, in those px, and the mode and the thickness its line was made for. */
+	/** Pincel: how far Suavizado reaches in it, in those px, and the mode and the thickness its line was made for. A recognized shape has the same
+	 *  line in every mode, and says none. */
 	reach?: number;
 	mode?: BrushMode;
 	thick?: number;

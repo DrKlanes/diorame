@@ -118,11 +118,13 @@ for (const [width, height] of [[1180, 820], [820, 1180]]) test(`the options of a
 	expect(moved(await spots())).toEqual(still.map(() => [0, 0]));
 	await option('delete').click();
 	await expect(sheets(page)).toHaveCount(1);
-	await expect(page.locator('.nu-tab')).not.toHaveAttribute('data-open');
+	await expect(page.locator('.nu-tab')).toHaveAttribute('data-open');
+	await expect(option('delete')).toBeDisabled();
+	expect(moved(await spots())).toEqual(still.map(() => [0, 0]));
 	await page.keyboard.press('Control+z');
 	await expect(sheets(page)).toHaveCount(2);
 
-	// With the keyboard: never first on the one that deletes, and after it, in the strip.
+	// With the keyboard: never first on the one that deletes, and after it, on it while there is another to delete.
 	await sheets(page).first().click();
 	await page.keyboard.press('Escape');
 	await chosen.focus();
@@ -140,9 +142,74 @@ for (const [width, height] of [[1180, 820], [820, 1180]]) test(`the options of a
 	await expect(sheets(page)).toHaveCount(2);
 	// The one at the bottom is not joined any more.
 	expect(await at()).toBe('up');
+	await option('duplicate').focus();
+	await page.keyboard.press('Enter');
+	await expect(sheets(page)).toHaveCount(3);
 	await option('delete').focus();
+	// Held down, it deletes one.
+	for (let i = 0; i < 12; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(50); }
+	await page.keyboard.up('Enter');
+	await expect(sheets(page)).toHaveCount(2);
+	expect(await at()).toBe('delete');
 	await page.keyboard.press('Enter');
 	await expect(sheets(page)).toHaveCount(1);
+	expect(await at()).toBe('pin');
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.nu-tab')).not.toHaveAttribute('data-open');
 	expect(await at()).toBe('sheet');
+	expect(app.errors).toEqual([]);
+});
+
+// Ten layers, so that the name gets shorter; of every proportion, so that the strip would be another width; and a picture, that has one more button.
+for (const [from, at, names] of [['the one on top', 9, ['Capa 9', 'Capa 8', 'Capa 7']], ['one in the middle', 4, ['Capa 5', 'Capa 5', 'Capa 5']], ['one near the bottom', 1, ['Capa 2', 'Capa 2', 'Capa 2']]] as const) test(`three layers deleted in a row without moving the pointer, from ${from}: nothing of the options moves, and each one is undone by itself`, async ({ app, page }) => {
+	const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+	for (let i = 1; i < 10; i++) {
+		if (i === 3) {
+			await page.locator('.nu-file [data-key=file]').click();
+			const chooser = page.waitForEvent('filechooser');
+			await app.button('Importar imagen o SVG').click();
+			await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+			await expect(sheets(page)).toHaveCount(4);
+			await app.button('Pincel').click();
+			continue;
+		}
+		await key(page, 'add').click();
+		await app.canvasInReach();
+		await app.stroke([400, 250 + i * 20], i % 2 ? [410, 620] : [950, 300 + i * 20]);
+	}
+	const tab = page.locator('.nu-tab'), bin = tab.locator('[data-key=delete]'), name = tab.locator('> span');
+	const shapes = async () => (await app.save()).shapes.map(s => JSON.stringify(s)).sort();
+	const spots = () => tab.evaluate(el => [el, ...el.querySelectorAll('.nu-key')].map(k => { const { x, y, width } = k.getBoundingClientRect(); return [(k as HTMLElement).dataset.key, x, y, width].join(' '); }));
+	await app.save('diez');
+	const chosen = sheets(page).nth(at);
+	if (at < 9) await chosen.click();
+	await page.waitForTimeout(400);
+	await chosen.click();
+	await expect(tab).toHaveAttribute('data-open');
+	const [x, y] = await middle(page, '.nu-tab [data-key=delete]'), hand = await page.context().newCDPSession(page);
+	await page.mouse.move(x, y);
+	await page.waitForTimeout(500);
+	const still = await spots(), states = [await shapes()];
+	for (const [i, next] of names.entries()) {
+		// Twice, as a hand that shakes, and with the page busy: one layer.
+		await page.evaluate(() => window.addEventListener('pointerup', () => { const until = performance.now() + 500; while (performance.now() < until); }, { once: true }));
+		const now = Date.now() / 1000;
+		await Promise.all([0, 0.05, 0.12, 0.17].map((after, n) => hand.send('Input.dispatchMouseEvent', { type: n % 2 ? 'mouseReleased' : 'mousePressed', x, y, button: 'left', clickCount: 1, timestamp: now + after })));
+		expect(await spots()).toEqual(still);
+		await expect(name).toHaveText(next);
+		await expect(page.locator('.nu-sheet[aria-pressed=true]')).toHaveAttribute('data-sheet', String(Number(next.slice(5)) - 1));
+		await page.waitForTimeout(400);
+		expect(await spots()).toEqual(still);
+		await expect(sheets(page)).toHaveCount(9 - i);
+		states.push(await shapes());
+	}
+	await expect(bin).toBeEnabled();
+	states.pop();
+	for (const was of states.reverse()) { await page.keyboard.press('Control+z'); expect(await shapes()).toEqual(was); }
+	await expect(sheets(page)).toHaveCount(10);
+	await expect(tab).toHaveAttribute('data-open');
+	// Only outside, or with Escape.
+	await page.mouse.click(300, 620);
+	await expect(tab).not.toHaveAttribute('data-open');
 	expect(app.errors).toEqual([]);
 });

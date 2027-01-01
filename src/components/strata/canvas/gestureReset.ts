@@ -1,11 +1,12 @@
 import type { CanvasHandlerEnv } from './handlerEnv';
+import { dropSweep } from './sweep';
 import { dropLayerPress } from './layerTap';
 import { isNotThePen } from './penStroke';
 import { clearQuickShape } from './quickShapeGesture';
 
 type Env = Pick<CanvasHandlerEnv,
 	| 'dispatch' | 'canvasRef' | 'activePointerIdRef' | 'gestureRef' | 'pinchEndTimestampRef' | 'isPanningRef' | 'setCursorOverride'
-	| 'currentPointsRef' | 'quickShapeRef' | 'drawingPointerTypeRef' | 'transformRef' | 'pendingDeselectRef' | 'layerTapRef' | 'isDrawingRef'>;
+	| 'currentPointsRef' | 'quickShapeRef' | 'drawingPointerTypeRef' | 'transformRef' | 'pendingDeselectRef' | 'layerTapRef' | 'isDrawingRef' | 'sweepRef'>;
 
 /**
  * Clears every gesture flag that can be left orphaned when the app is backgrounded mid-gesture (iOS may not deliver
@@ -14,7 +15,7 @@ type Env = Pick<CanvasHandlerEnv,
  */
 export const createGestureReset = ({
 	dispatch, canvasRef, activePointerIdRef, gestureRef, pinchEndTimestampRef, isPanningRef, setCursorOverride,
-	currentPointsRef, quickShapeRef, drawingPointerTypeRef, transformRef, pendingDeselectRef, layerTapRef, isDrawingRef,
+	currentPointsRef, quickShapeRef, drawingPointerTypeRef, transformRef, pendingDeselectRef, layerTapRef, isDrawingRef, sweepRef,
 }: Env) => (e?: { pointerId: number }): void => {
 	if (e && isNotThePen({ isDrawingRef, drawingPointerTypeRef, activePointerIdRef, layerTapRef }, e.pointerId)) return;
 	// Same try/catch shape as handlePointerUp.
@@ -45,6 +46,7 @@ export const createGestureReset = ({
 	transformRef.current.engaged = false;
 	pendingDeselectRef.current = false;
 	dropLayerPress({ dispatch, layerTapRef });
+	dropSweep({ dispatch, sweepRef });
 
 	if (isDrawingRef.current) {
 		isDrawingRef.current = false;

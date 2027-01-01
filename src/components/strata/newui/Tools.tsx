@@ -13,7 +13,7 @@ import { listen, type Control } from './press';
 import { makeRing } from './ring';
 import { hideTip, nameOnHover, tipAbove } from './tip';
 import { indexOf, middle, nearTools, outBy, STEP, TOOLS, toolX } from './toolbox';
-import { useOptions, type Option } from './useOptions';
+import { ERASER_PLACES, useOptions, type Option } from './useOptions';
 import { addZone, onAway, openZone, removeZone, steppedAside, type Zone } from './zones';
 
 
@@ -57,7 +57,7 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 	);
 	/** The one under the pointer comes forward; the others do not move. */
 	const point = (at: number) => { if (at !== now.pointed) { now.pointed = at; stand(); } };
-	return { now, zone, refresh, aim, stand, point };
+	return { now, zone, refresh, aim, stand, point, still: ring.still };
 }
 
 type Props = { ink: Ink; locked: boolean; paletteZone: RefObject<Zone | null>; refreshRef: MutableRefObject<() => void> };
@@ -70,12 +70,12 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	const [heads] = useState(() => makeHeads(() => rootRef.current)), wereShown = useRef(false);
 	const options = useOptions();
 	const { tool } = state;
-	const inArc = options.filter(o => !o.beside).length, first = options.filter(o => o.later && !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
+	const inArc = options.filter(o => !o.beside).length, places = tool === 'eraser' ? ERASER_PLACES : inArc, first = options.filter(o => o.later && !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
 
 	useLayoutEffect(() => {
-		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc, first });
+		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: places, first });
 		tools.refresh();
-	}, [tools, tool, locked, inArc, first, hasOuter, lit]);
+	}, [tools, tool, locked, inArc, places, first, hasOuter, lit]);
 
 	const { color, angle, intensity, finish, whole, radial, lightX, lightY } = ink;
 	useLayoutEffect(() => { heads.show(ink, !wereShown.current); wereShown.current = true; }, [heads, color, angle, intensity, finish, whole, radial, lightX, lightY]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -121,7 +121,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 			const top = window.innerHeight - outBy(indexOf(def.tool), def.tool === tool, { open: true, away: false, locked: false, pointed: indexOf(def.tool) });
 			const { left, right, bottom } = el.getBoundingClientRect();
 			// Over the one in hand are its options, and that is where the pointer goes next.
-			const buttons = def.tool === tool ? [...rootRef.current!.querySelectorAll('.nu-option > .nu-body')].map(b => b.getBoundingClientRect()) : [];
+			const buttons = def.tool === tool ? tools.still() : [];
 			tipAbove({ left, right, top, bottom }, { text: t(def.nameKey), shortcut: def.shortcut }, 0, buttons);
 		} else if (option) tipAbove(el.getBoundingClientRect(), nameOf(option), 0);
 	};

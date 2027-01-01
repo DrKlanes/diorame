@@ -44,7 +44,7 @@ export type Drag = {
 };
 /** What is under a press. `open`: as soon as it is pressed. `tap`: once it has been chosen. */
 export type Control = {
-	open?: () => void; tap?: () => void; drag?: Drag;
+	open?: () => void; /** `at`: when it was let go (ms), and not when the page, busy with something else, gets to hear of it. */ tap?: (at: number) => void; drag?: Drag;
 	/** Pencil and mouse: it is a tap only if it never went farther than this (px). With a longer `drag.from`, what falls between does nothing. */
 	still?: number;
 	/** The same for a finger, instead of FINGER's: up to where it is a tap, from where a drag (px), and how long a tap may last (ms). */
@@ -222,7 +222,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 			if (!chosen) return;
 			p.control.open?.();
 		} else if (p.control.still ? p.far > p.control.still : Math.hypot(p.nowX - p.x, p.nowY - p.y) > PEN_SLIP) return;
-		p.control.tap?.();
+		p.control.tap?.(e.timeStamp);
 	};
 	const gone = (event: Event) => { if (live?.el === el && live.id === (event as PointerEvent).pointerId) drop(); };
 
@@ -232,13 +232,13 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		if (e.detail > 0 && performance.now() - pressedAt < 700) return;
 		const control = find(e.target as Element, e.clientX, e.clientY);
 		control?.open?.();
-		control?.tap?.();
+		control?.tap?.(e.timeStamp);
 	};
 	const key = (event: Event) => {
 		const e = event as KeyboardEvent, target = e.target as Element;
 		if ((e.key !== 'Enter' && e.key !== ' ') || target.tagName === 'BUTTON' || target.getAttribute('role') !== 'button') return;
 		e.preventDefault();
-		if (!e.repeat) find(target, 0, 0)?.tap?.();
+		if (!e.repeat) find(target, 0, 0)?.tap?.(e.timeStamp);
 	};
 	// An immediate action must not keep the focus, or Space and Enter stop being shortcuts (DiActionButton).
 	const keepFocus = (e: Event) => e.preventDefault();

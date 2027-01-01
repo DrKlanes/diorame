@@ -272,13 +272,16 @@ export type OutlineOptions = {
 	seam: 'start' | 'flat';
 	/** How far a closed outline runs on past its seam, over its own start (world units; 0 = none). */
 	overlap: number;
+	/** Every corner twice: what is painted goes from midpoint to midpoint (drawSmoothLine), and a corner that comes once is cut. */
+	twice?: boolean;
 };
 
-const densify = (path: XY[], step: number): Point[] => {
+const densify = (path: XY[], step: number, twice = false): Point[] => {
 	const out: Point[] = [{ x: path[0].x, y: path[0].y, pressure: 0.5 }];
 	for (let i = 1; i < path.length; i++) {
 		const a = path[i - 1], b = path[i], n = Math.max(1, Math.ceil(dist(a, b) / step));
 		for (let j = 1; j <= n; j++) out.push({ x: a.x + (b.x - a.x) * j / n, y: a.y + (b.y - a.y) * j / n, pressure: 0.5 });
+		if (twice && i < path.length - 1) out.push({ ...out[out.length - 1] });
 	}
 	return out;
 };
@@ -302,7 +305,7 @@ export const quickShapeOutline = (shape: QuickShape, opts: OutlineOptions): Poin
 		const seam = { x: a.x + dx * t, y: a.y + dy * t };
 		// A seam on a corner (Tapered, a hand that started there) would repeat that point: no zero-length segment.
 		const loop = [seam, ...[1, 2, 3, 4].map(i => corners[(k + i) % 4]), seam].filter((p, i, a) => i === 0 || dist(p, a[i - 1]) > 1e-9);
-		const out = densify(loop, step);
+		const out = densify(loop, step, opts.twice);
 		// The overlap follows the outline from the seam, round a corner if the seam sits next to one.
 		let left = opts.overlap;
 		for (let i = 1; left > 0 && i < loop.length; i++) {

@@ -15,9 +15,12 @@ import { isTouchDevice } from '../../../utils/formatExport';
 import { RADIUS } from '../../../design-system/tokens';
 import { WelcomeRecents } from './WelcomeRecents';
 import { recentsAvailable } from '../../../utils/galleryRecents';
-import { WelcomeAbout, ResourceLink, SoundsToggle } from './WelcomeAbout';
+import { lazyPanel } from '../lazyPanel';
+import { ResourceLink, SoundsToggle } from './WelcomeParts';
 import { KofiPill } from '../KofiPill';
 import { DUMAKER_URL } from './welcomeLinks';
+
+const WelcomeAbout = lazyPanel(() => import('./WelcomeAbout').then(m => m.WelcomeAbout));
 
 // The welcome is a short card. The video (864×1080, 4:5) keeps its whole frame on the left; the right column
 // holds identity, the actions and the three things that must stay in sight (tour, author + Ko-fi, language). The rest

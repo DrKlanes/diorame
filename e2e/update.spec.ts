@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
 import { test as base, expect } from './app';
 
 const BUILD = fileURLToPath(new URL('../build', import.meta.url));
@@ -56,3 +57,36 @@ for (const visit of ['first', 'second']) {
 		expect((await app.save('Tras recargar')).shapes).toHaveLength(2);
 	});
 }
+
+/** The height of the box of the notice, and how far its button is from getting out of it. */
+const boxed = (page: Page) => page.locator('[data-sonner-toast]').evaluate(el => {
+	const box = el.getBoundingClientRect(), all = [...el.querySelectorAll('[data-content], [data-button]')].map(part => part.getBoundingClientRect().bottom), button = el.querySelector('[data-button]')!.getBoundingClientRect();
+	return { top: box.top, height: box.height, room: box.bottom - Math.max(...all), button: [button.left, button.top, button.width, button.height] };
+});
+
+test('the notice of a new version, out as soon as the app starts, always holds its button, under the mouse and once pressed', async ({ page, site }) => {
+	// The new version is never let in: «Recargando…» stays for it to be looked at.
+	await page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); ServiceWorker.prototype.postMessage = () => {}; });
+	await page.goto(site.url);
+	await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+	site.publish();
+	await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; await r.update(); while (!r.waiting) await new Promise(done => setTimeout(done, 50)); });
+	await page.reload();
+	const notice = page.locator('[data-sonner-toast]');
+	await expect(notice).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('data-nu', 'light');
+	await page.evaluate(() => document.fonts.ready);
+	await page.waitForTimeout(600);
+	const still = await boxed(page);
+	expect(still.room).toBeGreaterThan(5);
+	await notice.hover();
+	await page.waitForTimeout(600);
+	if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: page.viewportSize()!.width - 560, y: 40, width: 560, height: 180 } });
+	expect(await boxed(page)).toEqual(still);
+	await notice.getByRole('button', { name: 'Recargar' }).click();
+	await expect(notice.getByRole('button', { name: 'Recargando…' })).toBeVisible();
+	expect(await boxed(page)).toEqual(still);
+	await page.waitForTimeout(600);
+	expect(await boxed(page)).toEqual(still);
+	await expect(notice).toContainText('Nueva versión disponible');
+});

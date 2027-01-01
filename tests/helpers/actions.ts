@@ -9,6 +9,7 @@ export type CatalogueEntry = { label: string; setup?: Action[]; action: Action }
 const grad: Action = { type: 'SET_PALETTE_MODE', payload: 'grad' };
 const animation: Action = { type: 'TOGGLE_ANIMATION_MODE' };
 const textOpen: Action[] = [{ type: 'START_TEXT_SESSION', payload: { x: 1, y: 2 } }, { type: 'UPDATE_TEXT_SESSION', payload: { content: 'hola' } }];
+const taken = stroke('taken', 'ink', straight(300), 30, 1), two: Action = { type: 'GIVE_BACK_ELEMENTS', payload: [taken, stroke('stays', 'ink', straight(320), 30, 1)] };
 
 export const CATALOGUE: readonly CatalogueEntry[] = [
 	// Strokes and history
@@ -16,6 +17,10 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'ADD_SHAPES', action: { type: 'ADD_SHAPES', payload: [stroke('new-b', 'ink', straight(320), 30, 1), blob('new-c', 1, 40)] } },
 	{ label: 'ADD_QUICKSHAPE', action: { type: 'ADD_QUICKSHAPE', payload: { hand: [stroke('qs-hand', 'ink', straight(340), 30, 1)], shape: [stroke('qs-shape', 'ink', straight(345), 30, 1)] } } },
 	{ label: 'PERFECT_QUICKSHAPE', setup: [{ type: 'ADD_QUICKSHAPE', payload: { hand: [stroke('qs-hand-2', 'ink', straight(340), 30, 1)], shape: [stroke('qs-shape-2', 'ink', straight(345), 30, 1)] } }], action: { type: 'PERFECT_QUICKSHAPE', payload: [stroke('qs-shape-2', 'ink', straight(350), 30, 1)] } },
+	// The Eraser that takes elements whole (v3.88.0): by the very shape, so the drawing has to be made of these two
+	{ label: 'TAKE_ELEMENTS', setup: [two], action: { type: 'TAKE_ELEMENTS', payload: [taken] } },
+	{ label: 'COMMIT_TAKEN_ELEMENTS', setup: [two, { type: 'TAKE_ELEMENTS', payload: [taken] }], action: { type: 'COMMIT_TAKEN_ELEMENTS' } },
+	{ label: 'GIVE_BACK_ELEMENTS', action: two },
 	{ label: 'UNDO', action: { type: 'UNDO' } },
 	{ label: 'REDO', setup: [{ type: 'UNDO' }], action: { type: 'REDO' } },
 	// Imported pictures (v3.30.0)
@@ -138,6 +143,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'SET_SYMMETRY_AXIS', action: { type: 'SET_SYMMETRY_AXIS', payload: { angle: 0.4, offset: 60 } } },
 	{ label: 'TOGGLE_DRAW_BEHIND', action: { type: 'TOGGLE_DRAW_BEHIND' } },
 	{ label: 'TOGGLE_DRAW_INSIDE', action: { type: 'TOGGLE_DRAW_INSIDE' } },
+	{ label: 'TOGGLE_DRAW_UNDER', action: { type: 'TOGGLE_DRAW_UNDER' } },
 	{ label: 'CLEAR_DRAW_MODES', setup: [{ type: 'TOGGLE_DRAW_INSIDE' }], action: { type: 'CLEAR_DRAW_MODES' } },
 	{ label: 'TOGGLE_ORGANIC_MODE', action: { type: 'TOGGLE_ORGANIC_MODE' } },
 	{ label: 'TOGGLE_BLOB_SMOOTHING', action: { type: 'TOGGLE_BLOB_SMOOTHING' } },

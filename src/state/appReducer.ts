@@ -2,6 +2,7 @@
 // in src/state/. No React: canvas/diorRender.ts (the Lab contract), tools/ and tests/ run it outside the app.
 import { helpRestore } from './helpRestore';
 import { mergeLayerDown } from '../utils/mergeLayers';
+import { takeElements, commitTakenElements, giveBackElements } from './elements';
 import { pushHistory, createSnapshot, undo, redo } from './history';
 import { loadProject } from './loadProject';
 import { addImage, addImages, replaceImage } from './images';
@@ -19,7 +20,7 @@ import { startTextSession, updateTextSession, commitTextSession, cancelTextSessi
 import { addShape, addShapes, addQuickShape, perfectQuickShapeShapes } from './shapes';
 import { setMode, updateCamera, setOrbitView, setCinematicType, setCinematicSpeed, setFocalLength, setViewZoomOffset, initCinemaView, setLayerSpacingFactor, toggleHandheld, setHandheldIntensity, setPointOfInterest, clearPointOfInterest } from './cinema';
 import { setDrawingZoom, resetDrawingView, setFlatFrameView, setGateView, setFormat, commitFormatEdit, setViewportSize, completeFitToView, toggleGrid } from './drawView';
-import { setTool, setDrawingActive, toggleSymmetry, setSymmetryAxis, toggleDrawBehind, toggleDrawInside, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleBrushSmoothing, setEraser, toggleQuickShape, toggleQuickShapePerfect } from './tool';
+import { setTool, setDrawingActive, toggleSymmetry, setSymmetryAxis, toggleDrawBehind, toggleDrawInside, toggleDrawUnder, clearDrawModes, toggleOrganicMode, toggleBlobSmoothing, toggleBrushSmoothing, setEraser, toggleQuickShape, toggleQuickShapePerfect } from './tool';
 import { toggleWelcomeModal, dismissOnboarding, setSoundsEnabled, toggleUi, toggleDarkMode, requestExport, finishExport } from './ui';
 import { setLayerPosition, commitLayerPositions, resetLayerPosition, resetLayerPositions } from './layerPositions';
 import { markClean, projectSaved, setProjectName, duplicateProject, clearCanvas } from './project';
@@ -45,6 +46,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'TOGGLE_GRID': return toggleGrid(state);
 		case 'TOGGLE_DRAW_BEHIND': return toggleDrawBehind(state);
 		case 'TOGGLE_DRAW_INSIDE': return toggleDrawInside(state);
+		case 'TOGGLE_DRAW_UNDER': return toggleDrawUnder(state);
 		case 'CLEAR_DRAW_MODES': return clearDrawModes(state);
 		case 'TOGGLE_ORGANIC_MODE': return toggleOrganicMode(state);
 		case 'TOGGLE_BLOB_SMOOTHING': return toggleBlobSmoothing(state);
@@ -69,6 +71,9 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'ADD_SHAPES': return addShapes(state, action);
 		case 'ADD_QUICKSHAPE': return addQuickShape(state, action);
 		case 'PERFECT_QUICKSHAPE': return perfectQuickShapeShapes(state, action);
+		case 'TAKE_ELEMENTS': return takeElements(state, action);
+		case 'COMMIT_TAKEN_ELEMENTS': return commitTakenElements(state);
+		case 'GIVE_BACK_ELEMENTS': return giveBackElements(state, action);
 		case 'UNDO': return undo(state);
 		case 'REDO': return redo(state);
 		case 'SET_MODE': return setMode(state, action);
