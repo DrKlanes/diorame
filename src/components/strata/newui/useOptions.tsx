@@ -63,8 +63,12 @@ export function useOptions(): Option[] {
 	const behind = toggle('behind', 'bottombar.draw.mod.drawBehind', state.isDrawBehind, 'TOGGLE_DRAW_BEHIND', !layerHasInk);
 	const under = toggle('under', 'bottombar.draw.mod.drawUnder', isUnder, 'TOGGLE_DRAW_UNDER', !layerHasInk || !layerHasLines);
 	const symmetry = toggle('symmetry', 'bottombar.draw.mod.symmetry', state.isSymmetryEnabled, 'TOGGLE_SYMMETRY');
-	const shapes = [toggle('shapes', 'bottombar.draw.mod.quickShape', state.quickShapeEnabled, 'TOGGLE_QUICKSHAPE')];
-	if (state.quickShapeEnabled) shapes.push(toggle('perfect', 'bottombar.draw.mod.quickShapePerfect', state.quickShapePerfect, 'TOGGLE_QUICKSHAPE_PERFECT'));
+	const held = state.quickShapeEnabled;
+	const shapes = [
+		toggle('shapes', 'bottombar.draw.mod.quickShape', held, 'TOGGLE_QUICKSHAPE'),
+		// Its place is always there: turning the other on moves nothing. Off with it, and it comes back as it was.
+		toggle('perfect', 'bottombar.draw.mod.quickShapePerfect', held && state.quickShapePerfect, 'TOGGLE_QUICKSHAPE_PERFECT', !held),
+	];
 
 	if (tool === 'blob') return [{ ...organic, later: true }, { ...smooth, later: true }, inside, behind, under, symmetry, ...shapes];
 	/** The line it is drawn with: each press, the next one. */

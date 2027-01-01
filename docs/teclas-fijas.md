@@ -25,6 +25,7 @@ veces esa otra cosa borra.
 | Técnica y estilo de Super Riso (`cinema/columns.ts`) | subían y bajaban con la columna de cada estilo | al pulsarlos se quedan donde están, y solo suben, lo justo, si la columna nueva los tocaría (v3.87.1; antes, siempre a la altura del estilo más alto). Al tirar de la fuerza van con ella, como los de los demás efectos |
 | Los demás efectos con opciones | nada: una opción no cambia la fuerza | igual |
 | El modo del Borrador (`newui/useOptions.tsx`) | cada modo tiene sus opciones, y el arco se abría o se cerraba con ellas | el arco reserva siete sitios (`ERASER_PLACES`) y los dos primeros son siempre el modo y Simetría; lo demás llega detrás (v3.88.0) |
+| «Forma perfecta» (`newui/useOptions.tsx`) | salía al encender Formas y el arco se recolocaba | está siempre en su sitio, apagado sin Formas, en Blob, Pincel y los dos modos del Borrador que lo tienen (v3.89.0) |
 | Ajustes de Super Riso (`cinema/PrintSettings.tsx`) | nada por encima de lo que se pulsa cambia de alto | la lista de colores se cierra al elegir uno |
 | Barra del texto (`newui/text/TextBar.tsx`) | nada: alto fijo y sitio de la ventana | igual |
 | Fotogramas (`newui/bar/FramesBar.tsx`, `newui/layers/`) | nuevo, duplicar y pasar de uno a otro se pulsan muchas veces | cinta de anchos fijos, también la cuenta; la lista crece hacia abajo, con su cabecera quieta |

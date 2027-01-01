@@ -41,7 +41,7 @@ const byTool = (tool: 'blob' | 'brush' | 'eraser' | 'move', items: InnerId[]): R
 	items, panel: '.nu-tools', borrows: true, shut: () => holdZone('tools', false),
 	open: (dispatch, is) => {
 		if (is.tool !== tool) dispatch({ type: 'SET_TOOL', payload: tool });
-		// What only comes out with another one on.
+		// What only comes out, or can only be used, with another one on.
 		if (items.includes('perfect') && !is.quickShapeEnabled) dispatch({ type: 'TOGGLE_QUICKSHAPE' });
 		if (items.includes('fit') && !is.moveAllLayers) dispatch({ type: 'SET_MOVE_ALL_LAYERS', payload: true });
 		holdZone('tools', true);
