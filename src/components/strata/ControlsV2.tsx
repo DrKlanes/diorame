@@ -188,7 +188,8 @@ export function ControlsV2() {
 						transform: 'translateX(-50%)',
 						zIndex: 60,
 					}}>
-						{isToday && <TextSessionPanel needed={state.textSession.isActive} dark={dark} />}
+						{/* Asked for with the tool, before the tap that opens it: iPadOS only brings its keyboard up for a focus given during the tap. */}
+						{isToday && <TextSessionPanel needed={state.tool === 'text' || state.textSession.isActive} dark={dark} />}
 					</div>
 				</div>
 			)}
