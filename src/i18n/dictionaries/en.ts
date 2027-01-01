@@ -1212,6 +1212,7 @@ export const en: Dictionary = {
 	'toast.copy.imageManyTitle': '{count} layers copied in one image',
 	'toast.copy.hiddenLeftOut': 'Hidden layers are not copied.',
 	'toast.ink.elsewhere': 'That ink is on another layer',
+	'toast.close': 'Close this notice',
 	'toast.ink.closest': 'Not in the palette: here is the closest',
 	'toast.copy.emptyTitle': 'Nothing to copy',
 	'toast.copy.emptyDesc': 'The active layer is empty.',

@@ -187,7 +187,6 @@ Contrato, decisiones y tareas: `docs/espacio.md`. Cómo funciona: REFERENCE.md �
 - **El panel de capas ya no recuerda si estaba desplegado** entre visitas: arranca plegado, como la ventana.
 - **Deshacer en Cine se para en el primer paso que no es suyo.** Si después de colocar capas se dibuja un trazo, desde Cine ya no se llega a los pasos de colocar anteriores hasta deshacer el trazo en Dibujar. Es la regla pedida; a mirar si confunde.
 - **Los toques de dos y tres dedos en «Plana» deshacen y rehacen cualquier paso**, no solo los de Cine: es lo que hacían y lo fija una prueba anterior. Las flechas y el teclado sí siguen la regla de Cine también en «Plana».
-- **El aviso de sonner lleva «Close toast» en inglés** como nombre de su botón de cerrar (ya pasaba con todos los avisos; se ve ahora en los de Cine).
 - **Las miniaturas enseñan toda la tinta** (o el marco de Formato): en un dibujo muy extendido cada capa se ve pequeña en su hoja, y un trazo suelto muy lejos encoge todas. No marcan qué parte se está viendo en pantalla.
 - **Diez capas juntas en un extremo:** los números caben y se leen, las hojas se confunden (se distinguen al coger una, que aclara las de delante). A mirar con un dibujo real.
 - **La rueda de Cine, sin confirmar con un trackpad de verdad** (añadido de cierre, 23 dic 2026): comprobada con pasos de rueda enviados por el navegador de pruebas. El pellizco lo probó Moisés ese mismo día y pasa.

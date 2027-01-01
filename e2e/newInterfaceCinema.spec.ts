@@ -144,11 +144,12 @@ test.describe('with fingers', () => {
 	});
 });
 
-test('how the picture is moved is told for the mouse, and opening a sheet takes it away', async ({ app, page }) => {
+test('how the picture is moved is told for the mouse, its X speaks the language of the app, and opening a sheet takes it away', async ({ app, page }) => {
 	await page.addInitScript(() => localStorage.removeItem('diorame-cinema-hints'));
 	await openCine(app);
 	const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'Arrastra · rueda para zoom' });
 	await expect(notice).toBeVisible();
+	await expect(notice.locator('[data-close-button]')).toHaveAttribute('aria-label', 'Cerrar el aviso');
 	await page.locator('.nu [data-key=export]').first().click();
 	await expect(page.locator('[data-to=image], [data-to]').first()).toBeVisible();
 	await expect(notice).toHaveCount(0, { timeout: 1500 });

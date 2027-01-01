@@ -79,7 +79,7 @@
 /* A box in the middle: sending, receiving, the table, an error */
 .nv-room { position: absolute; inset: 0; box-sizing: border-box; display: flex; padding: 16px; overflow: auto; overscroll-behavior: contain; outline: none; }
 .nv-room[data-veil] { z-index: 2; background: var(--nu-veil); }
-.nv-card { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; margin: auto; padding: 0 16px 16px; }
+.nv-card { box-sizing: border-box; outline: none; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; margin: auto; padding: 0 16px 16px; }
 .nv-card[data-bare] { padding-top: 16px; }
 .nv-card[data-wide] { max-width: 700px; }
 .nv-card > header { display: flex; align-items: center; min-height: 42px; margin: 4px -10px -8px 0; }

@@ -53,8 +53,9 @@ export default function SendCard({ room, parcel, latest, table = false, inWindow
 		const awake = window.setInterval(wake.poke, 20_000);
 		return () => { window.clearInterval(awake); wake.release(); };
 	}, [ready, wake, inWindow]);
-	const closeRef = useRef<HTMLButtonElement>(null);
-	useEffect(() => { closeRef.current?.focus(); }, []);
+	const closeRef = useRef<HTMLButtonElement>(null), cardRef = useRef<HTMLDivElement>(null);
+	// In the new interface a press leaves the focus nowhere, and then the browser draws its ring on the X as if one had come with the keyboard.
+	useEffect(() => { (cardRef.current && !document.activeElement?.matches(':focus-visible') ? cardRef : closeRef).current?.focus(); }, []);
 
 	const link = receiveLinkUrl(window.location.origin, window.location.pathname, room, table);
 	// A phone or a tablet, whatever points at it (an iPad with a trackpad was told «until you close this panel»):
@@ -86,7 +87,7 @@ export default function SendCard({ room, parcel, latest, table = false, inWindow
 	const code = ready && <QrCode text={link} label={t('viewer.send.qrAlt')} />, bar = sending !== null && <TransferBar progress={sending} label={line} />;
 	const dress = worn();
 	if (dress) return (
-		<dress.SendBox title={title} closeRef={closeRef} onClose={onClose} code={code} line={line} progress={bar} hand={ready && hand} onHand={() => void handOver()}
+		<dress.SendBox title={title} cardRef={cardRef} closeRef={closeRef} onClose={onClose} code={code} line={line} progress={bar} hand={ready && hand} onHand={() => void handOver()}
 			failed={handed === 'failed' ? t('viewer.send.copyFailed') : null} notes={[...(size ? [stays, size] : []), t('viewer.send.private'), planB]} />
 	);
 	return (

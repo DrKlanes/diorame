@@ -65,6 +65,8 @@ test('over the editor it leaves everything as it was, and what it sends does not
 
 	const [card] = await Promise.all([context.waitForEvent('page'), app.button('Enviar al móvil').click()]);
 	await expect(card.locator('.nv-code')).toBeVisible();
+	// Opened with a press, the focus is the card's, and the X has no ring.
+	expect(await card.evaluate(() => [document.activeElement!.classList.contains('nv-card'), getComputedStyle(document.querySelector('.nv-card .nv-key')!).boxShadow])).toEqual([true, 'none']);
 	await card.getByRole('button', { name: 'Copiar enlace' }).click();
 	const link = new URL(await card.evaluate(() => navigator.clipboard.readText()));
 	expect([...link.searchParams.keys()].sort()).toEqual(['conexion', 'ver']);

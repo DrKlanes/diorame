@@ -13,12 +13,12 @@ export const QR_LOGO = { image: owl, hole: { w: 9, h: 11 }, w: 7.2, h: 9.71 } as
 export const Code = ({ size, label, children }: { size: number; label: string; children: ReactNode }) => <svg role="img" aria-label={label} viewBox={`0 0 ${size} ${size}`} className="nv-code">{children}</svg>;
 
 type SendBoxProps = {
-	title: string; closeRef: Ref<HTMLButtonElement>; onClose: () => void; code: ReactNode; line: string; progress: ReactNode;
+	title: string; cardRef: Ref<HTMLDivElement>; closeRef: Ref<HTMLButtonElement>; onClose: () => void; code: ReactNode; line: string; progress: ReactNode;
 	/** What the button says; null while there is nothing to hand over. */
 	hand: string | null; onHand: () => void; failed: string | null; notes: string[];
 };
-export const SendBox = ({ title, closeRef, onClose, code, line, progress, hand, onHand, failed, notes }: SendBoxProps) => (
-	<Card>
+export const SendBox = ({ title, cardRef, closeRef, onClose, code, line, progress, hand, onHand, failed, notes }: SendBoxProps) => (
+	<Card ref={cardRef} tabIndex={-1}>
 		<Head ref={closeRef} title={title} onClose={onClose} />
 		{code}
 		<b role="status">{line}</b>

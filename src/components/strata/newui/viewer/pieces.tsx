@@ -88,7 +88,9 @@ export const Room = forwardRef<HTMLDivElement, { veil?: boolean } & HTMLAttribut
 	return <div ref={ref} className="nv-room" data-veil={veil || undefined} {...rest} />;
 });
 /** `bare`: with no title. */
-export const Card = ({ bare, wide, ...rest }: { bare?: boolean; wide?: boolean } & HTMLAttributes<HTMLDivElement>) => <div className="nv-box nv-card" data-bare={bare || undefined} data-wide={wide || undefined} {...rest} />;
+export const Card = forwardRef<HTMLDivElement, { bare?: boolean; wide?: boolean } & HTMLAttributes<HTMLDivElement>>(function Card({ bare, wide, ...rest }, ref) {
+	return <div ref={ref} className="nv-box nv-card" data-bare={bare || undefined} data-wide={wide || undefined} {...rest} />;
+});
 export const Head = forwardRef<HTMLButtonElement, { title: ReactNode; onClose?: () => void }>(function Head({ title, onClose }, ref) {
 	const { t } = useTranslation();
 	return <header><strong>{title}</strong>{onClose && <Key ref={ref} picture="close" label={t('viewer.close')} onClick={onClose} />}</header>;
