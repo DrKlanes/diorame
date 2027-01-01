@@ -44,7 +44,7 @@ export const en: Record<string, string> = {
 	'help.step.shine.name': 'Light',
 	'help.step.shine.says': 'Tap Gradient. Then drag the ball to say where the light goes.',
 	'help.step.layers.name': 'Layers',
-	'help.step.layers.says': 'Tap the chosen layer and its options come out: up, down, pin. The eye hides it.',
+	'help.step.layers.says': 'Tap the chosen layer and its options come out. The eye hides it.',
 	'help.step.space.name': 'Space',
 	'help.step.space.says': 'Drag a sheet up. In Cinema it will be closer.',
 	'help.step.modes.name': 'And now, Cinema',

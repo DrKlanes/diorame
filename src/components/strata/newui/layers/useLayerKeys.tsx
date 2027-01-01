@@ -10,7 +10,7 @@ import type { GlyphName } from '../glyphs';
 
 const OF_DRAW = ['duplicate', 'merge', 'delete', 'adjust'];
 
-export type LayerKey = { id: string; name: string; shortcut?: string; icon: GlyphName; on?: boolean; off?: boolean; /** After it there is nothing more to do with this layer: its options close. */ leaves?: boolean; act: () => void };
+export type LayerKey = { id: string; name: string; shortcut?: string; icon: GlyphName; on?: boolean; off?: boolean; /** The sheet may end in another row, and the options stay under the hand. */ shifts?: boolean; /** After it there is nothing more to do with this layer: its options close. */ leaves?: boolean; act: () => void };
 
 /** In CINEMA the layers are put in order and in depth and pinned: making, joining and deleting them is DRAW's. The frames of an
  *  animation do not change places there. */
@@ -29,11 +29,11 @@ export function useLayerKeys(): LayerKey[] {
 	const swap = (to: number) => dispatch({ type: inCinema ? 'MOVE_LAYER_TO' : 'REORDER_LAYERS', payload: { fromIndex: at, toIndex: to } });
 
 	const keys: LayerKey[] = [
-		{ id: 'up', name: t('layers.action.moveUp'), icon: 'up', off: at >= totalLayers - 1, act: () => swap(at + 1) },
-		{ id: 'down', name: t('layers.action.moveDown'), icon: 'down', off: at <= 0, act: () => swap(at - 1) },
+		{ id: 'up', name: t('layers.action.moveUp'), icon: 'up', shifts: true, off: at >= totalLayers - 1, act: () => swap(at + 1) },
+		{ id: 'down', name: t('layers.action.moveDown'), icon: 'down', shifts: true, off: at <= 0, act: () => swap(at - 1) },
 		{ id: 'pin', name: isAnimation ? t(pinned ? 'layers.action.unpin.anim' : 'layers.action.pin.anim') : t(pinned ? 'layers.action.unpin' : 'layers.action.pin'), icon: 'pin', on: pinned, off: isAnimation && state.isAnimationPlaying, act: () => dispatch({ type: 'TOGGLE_3D_LOCK', payload: at }) },
-		{ id: 'duplicate', name: t('layers.action.duplicate'), icon: 'duplicate', off: empty || totalLayers >= MAX_LAYERS, act: () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) },
-		{ id: 'merge', name: t('layers.action.mergeDown'), shortcut: 'Shift+M', icon: 'merge', off: !canMerge, act: mergeDown },
+		{ id: 'duplicate', name: t('layers.action.duplicate'), icon: 'duplicate', shifts: true, off: empty || totalLayers >= MAX_LAYERS, act: () => dispatch({ type: 'DUPLICATE_LAYER', payload: at }) },
+		{ id: 'merge', name: t('layers.action.mergeDown'), shortcut: 'Shift+M', icon: 'merge', shifts: true, off: !canMerge, act: mergeDown },
 		{ id: 'delete', name: t('layers.action.delete'), icon: 'trash', leaves: true, off: totalLayers <= 1, act: () => dispatch({ type: 'DELETE_CURRENT_LAYER' }) },
 	];
 	if (image) keys.push({ id: 'adjust', name: t('layers.action.adjustImage'), icon: 'adjust', leaves: true, act: () => openImageAdjust(image) });

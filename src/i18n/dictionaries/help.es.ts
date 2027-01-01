@@ -44,7 +44,7 @@ export const es: Record<string, string> = {
 	'help.step.shine.name': 'La luz',
 	'help.step.shine.says': 'Toca Degradado. Luego arrastra la bola y dices hacia dónde va la luz.',
 	'help.step.layers.name': 'Capas',
-	'help.step.layers.says': 'Toca la capa elegida y salen sus opciones: subir, bajar, fijar. El ojo la oculta.',
+	'help.step.layers.says': 'Toca la capa elegida y salen sus opciones. El ojo la oculta.',
 	'help.step.space.name': 'Espacio',
 	'help.step.space.says': 'Arrastra una hoja hacia arriba. En Cine estará más cerca.',
 	'help.step.modes.name': 'Y ahora, Cine',

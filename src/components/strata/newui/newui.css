@@ -109,7 +109,9 @@
 .nu-tab > svg > :last-child { fill: none; stroke: var(--nu-edge); stroke-width: .75; }
 .nu-tab > :is(span, .nu-key) { position: relative; }
 .nu-tab:not([data-open]) { pointer-events: none; }
-@media (max-width: 480px) { .nu-tab > span { display: none; } }
+/* What makes and deletes, apart from what puts in order. */
+.nu-tab > .nu-key + u { position: relative; width: 1.7px; height: 14px; margin: 0 6px; border-radius: 1px; background: var(--nu-grey); }
+@media (max-width: 480px) { .nu-tab > :not(svg, u ~ *) { display: none; } }
 .nu-mark { width: 24px; height: 24px; border-radius: 50%; pointer-events: none; outline: none; }
 :is(.nu-key, .nu-eye, .nu-sheet, .nu-mark):focus-visible { box-shadow: 0 0 0 2px var(--nu-ink); border-radius: 12px; }
 

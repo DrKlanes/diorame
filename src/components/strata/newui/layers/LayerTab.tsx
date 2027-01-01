@@ -7,18 +7,19 @@ export function LayerKeyButton({ of: k }: { of: LayerKey }) {
 	return <button type="button" className="nu-key" data-key={k.id} aria-label={k.name} aria-pressed={k.on} disabled={k.off}><i /><Icon name={k.icon} /></button>;
 }
 
-/** The ones of a layer that are not already in the strip (Layers.tsx), in the same order beside it and in the larger view: first what is only there
- *  at times; and next to the strip, where nothing moves them, the rest. */
-export function LayerActions({ name, keys, without }: { name: string; keys: LayerKey[]; without?: string }) {
-	const of = (...ids: string[]) => ids.filter(id => id !== without).flatMap(id => keys.filter(k => k.id === id)).map(k => <LayerKeyButton key={k.id} of={k} />);
-	return <><span>{name}</span><u />{of('spread', 'adjust', 'up', 'down', 'pin')}</>;
+/** In the same order beside the strip and in the larger view: first what is only there at times; and next to the strip, where nothing moves them,
+ *  the rest. `making`: also the ones over the sheets (Layers.tsx), farthest from the eye, the one that deletes at the very end. The larger view
+ *  has those in sight. */
+export function LayerActions({ name, keys, making }: { name: string; keys: LayerKey[]; making?: boolean }) {
+	const of = (...ids: string[]) => ids.flatMap(id => keys.filter(k => k.id === id)).map(k => <LayerKeyButton key={k.id} of={k} />);
+	return <><span>{name}</span>{making ? of('delete', 'merge', 'duplicate') : null}<u />{of(...making ? [] : ['spread'], 'adjust', 'up', 'down', 'pin')}</>;
 }
 
 export function LayerTab({ name, keys, isOpen }: { name: string; keys: LayerKey[]; isOpen: boolean }) {
 	return (
 		<div className="nu-tab" role="group" aria-label={name} data-open={isOpen || undefined}>
 			<svg aria-hidden="true"><path /><path /></svg>
-			<LayerActions name={name} keys={keys} without="spread" />
+			<LayerActions name={name} keys={keys} making />
 		</div>
 	);
 }
