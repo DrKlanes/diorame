@@ -5,7 +5,7 @@ import { StrataCanvas } from './components/strata/StrataCanvas';
 import { ControlsV2 } from './components/strata/ControlsV2';
 import { useIsMobile } from './hooks/useIsMobile';
 import { useLoadExampleScene } from './hooks/useLoadExampleScene';
-import { MobileBlockScreenV2, ExportProgressV2, TourModalV2 } from './components/strata/modals';
+import { MobileBlockScreenV2, ExportProgressV2 } from './components/strata/modals';
 import { lazyPanel } from './components/strata/lazyPanel';
 import { useNewInterface, Welcome } from './components/strata/newInterfaceLazy';
 import { timelapseProgress } from './components/strata/canvas/timelapseProgress';
@@ -48,6 +48,7 @@ import { closeHelp } from './utils/heldDrawing';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from './utils/diorLoader';
 
 // It comes with the exports, which are there before it shows.
+const TourModalV2 = lazyPanel(() => import('./components/strata/modals/TourModalV2').then(m => m.TourModalV2));
 const TimelapseProgressV2 = lazyPanel(() => import('./components/strata/canvas/exportPieces').then(p => p.TimelapseProgressV2));
 
 // El autosave escribe cuando se deja de tocar, también la cámara de CINEMA: oye cada paso. Va en su propio componente
@@ -271,7 +272,7 @@ function AppContent() {
         isMidSession={state.shapes.length > 0}
         dark={state.isDarkMode}
       />
-      <TourModalV2 open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
+      <TourModalV2 needed={tourOpen} open={tourOpen} onClose={handleCloseTour} dark={state.isDarkMode} />
       {/* The diorama viewer over the editor (from the welcome): it reads no state; closing it brings the welcome back. */}
       {viewerOpen && <ViewerBoundary onFail={() => { setViewerOpen(false); toast.error(t('viewer.error.failed')); }}><React.Suspense fallback={null}><DioramaViewer key={viewerTimes} project={viewerProject} focalLength={viewerFocalLength} address={viewerAddress} overEditor busy={openingSlow} onClose={() => setViewerOpen(false)} /></React.Suspense></ViewerBoundary>}
       <PendingWorkDialog dark={state.isDarkMode} onRestore={handleRestoreAutosave} />

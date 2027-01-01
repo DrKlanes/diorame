@@ -1,4 +1,5 @@
 import { inkGap, inkSamples } from './inkSamples';
+import { keptFor } from './keptLines';
 import type { Shape } from '../types/strataTypes';
 
 export const generateTaperedStroke = (points: {x:number, y:number}[], maxThickness: number = 20) => {
@@ -159,13 +160,15 @@ const _hashU32 = (n: number): number => {
 const _noise2 = (seed: number, i: number): number => {
 	return (_hashU32(seed ^ (i * 2654435761)) / 0xffffffff) * 2 - 1;
 };
-const _smoothNoise = (seed: number, x: number): number => {
-	const ix = Math.floor(x);
-	const fx = x - ix;
-	const a = _noise2(seed, ix);
-	const b = _noise2(seed, ix + 1);
-	const t = fx * fx * (3 - 2 * fx); // smoothstep
-	return a + (b - a) * t;
+/** Smooth noise (smoothstep) along a line: its points fall many together between the same two values, which are worked out once. */
+const _noiseAlong = (seed: number): ((x: number) => number) => {
+	let at = NaN, a = 0, b = 0;
+	return x => {
+		const ix = Math.floor(x);
+		if (ix !== at) { a = _noise2(seed, ix); b = _noise2(seed, ix + 1); at = ix; }
+		const fx = x - ix, t = fx * fx * (3 - 2 * fx);
+		return a + (b - a) * t;
+	};
 };
 const _spineSeed = (pts: {x:number,y:number}[]): number => {
     if (pts.length === 0) return 0;
@@ -254,17 +257,20 @@ export type InkStretch = {
 	arcs: number[];
 };
 
-export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean, stretch?: InkStretch): {x:number,y:number}[] => {
+/** `isPulled`: one step of a pull of the thickness, over points that nobody changes in place (utils/keptLines.ts). */
+export const generateInkStroke = (points: {x:number,y:number}[], thickness: number = 20, inkSeed?: number, mirrored?: boolean, stretch?: InkStretch, isPulled?: boolean): {x:number,y:number}[] => {
 	if (points.length < 2) return points;
 	// A stroke flipped after it was drawn (Shape.inkMirrored). The noise is laid along the line's
 	// normal, and a mirror turns the normal over: the same seed on the flipped spine would put the wobble and
 	// the edge bumps on the other side. So it is drawn as the mirror image of its own mirror.
 	if (mirrored) {
 		const flipX = (p: {x:number,y:number}) => ({ x: -p.x, y: p.y });
-		return generateInkStroke(points.map(flipX), thickness, inkSeed ?? _spineSeed(points)).map(flipX);
+		const flipped = isPulled ? keptFor(points, 'flip', () => points.map(flipX)) : points.map(flipX);
+		return generateInkStroke(flipped, thickness, inkSeed ?? _spineSeed(points), false, undefined, isPulled).map(flipX);
 	}
-	const seed = inkSeed ?? _spineSeed(points);
-	const spine = inkCentreLine(inkSamples(points, inkGap(inkSegment(thickness)), stretch), thickness);
+	const seed = inkSeed ?? _spineSeed(points), step = inkSegment(thickness);
+	const centre = () => inkCentreLine(inkSamples(points, inkGap(step), stretch), thickness);
+	const spine = isPulled ? keptFor(points, `ink ${step}`, centre).slice() : centre();
 	// Path wobble — organic sway
 	const wobbleAmp = thickness * 0.10;
 	const wobbleFreq = 0.05, first = stretch?.first ?? 0;
@@ -295,6 +301,8 @@ export const inkOutline = (spine: {x:number,y:number}[], thickness: number, seed
 		for (let i = 0; i < arcLen.length; i++) arcLen[i] += from;
 	}
 	const halfBase = thickness / 2;
+	const wide = _noiseAlong(seed+4441), wider = _noiseAlong(seed+5557);
+	const left = _noiseAlong(seed+7727), left2 = _noiseAlong(seed+1123), right = _noiseAlong(seed+8839), right2 = _noiseAlong(seed+2237);
 	const leftSide: {x:number,y:number}[] = [];
 	const rightSide: {x:number,y:number}[] = [];
 	for (let i = 0; i < spine.length; i++) {
@@ -308,13 +316,13 @@ export const inkOutline = (spine: {x:number,y:number}[], thickness: number, seed
 		const nx = -ody/len, ny = odx/len;
 		// Width variation — organic thick/thin, smooth along arc
 		const wPos = arcLen[i] / (thickness * 4);
-		const widthNoise = 1 + 0.22*_smoothNoise(seed+4441, wPos) + 0.10*_smoothNoise(seed+5557, wPos*2.2);
+		const widthNoise = 1 + 0.22*wide(wPos) + 0.10*wider(wPos*2.2);
 		const halfW = halfBase * widthNoise;
 		// Rough edge bumps — ink bleed feel, arc-length spaced
 		const bumpWaveLen = Math.max(thickness * 5.0, 35);
 		const bumpPos = arcLen[i] / bumpWaveLen;
-		const bumpL = 1 + 0.15*_smoothNoise(seed+7727, bumpPos) + 0.08*_smoothNoise(seed+1123, bumpPos*2.5);
-		const bumpR = 1 + 0.15*_smoothNoise(seed+8839, bumpPos+0.5) + 0.08*_smoothNoise(seed+2237, bumpPos*2.5+0.5);
+		const bumpL = 1 + 0.15*left(bumpPos) + 0.08*left2(bumpPos*2.5);
+		const bumpR = 1 + 0.15*right(bumpPos+0.5) + 0.08*right2(bumpPos*2.5+0.5);
 		const turn = turns?.[i];
 		if (stretch) { stretch.nodes.push(nodeOf!(i)); stretch.arcs.push(arcLen[i]); }
 		leftSide.push(turn?.side === 1 ? turn.pivot : { x: curr.x + nx*halfW*bumpL, y: curr.y + ny*halfW*bumpL });

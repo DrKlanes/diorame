@@ -1,6 +1,7 @@
 // «Tinta limpia» (docs/suavizado-pincel.md): the thick and thin of Ink with a clean edge, without its wobble. A line mode of its
 // own, so it is the same with «Suavizado» on or off, and on a layer that was drawn in another mode.
 import { evenLine } from './evenLine';
+import { keptFor } from './keptLines';
 import { inkCentreLine, inkOutline, inkSeedFor, inkSegment, type InkStretch } from './strokeGenerators';
 
 type P = { x: number; y: number };
@@ -62,14 +63,16 @@ function cleanSpine(points: readonly P[], thickness: number, start?: number) {
 	return { spine, turns: from.map(i => rounded[i]?.at), nodes: from.map(i => rounded[i]?.node ?? -1), lengths: arc };
 }
 
-/** `inkSeed` and `mirrored`: as in generateInkStroke. */
-export function cleanInkStroke(points: P[], thickness: number, inkSeed: number = inkSeedFor(points), mirrored?: boolean, stretch?: CleanStretch): P[] {
+/** `inkSeed`, `mirrored` and `isPulled`: as in generateInkStroke. */
+export function cleanInkStroke(points: P[], thickness: number, inkSeed: number = inkSeedFor(points), mirrored?: boolean, stretch?: CleanStretch, isPulled?: boolean): P[] {
 	if (points.length < 2) return points;
 	if (mirrored) {
 		const flipX = (p: P) => ({ x: -p.x, y: p.y });
-		return cleanInkStroke(points.map(flipX), thickness, inkSeed).map(flipX);
+		const flipped = isPulled ? keptFor(points, 'flip', () => points.map(flipX)) : points.map(flipX);
+		return cleanInkStroke(flipped, thickness, inkSeed, false, undefined, isPulled).map(flipX);
 	}
-	const { spine, turns, nodes, lengths } = cleanSpine(points, thickness, stretch?.from);
+	const made = () => cleanSpine(points, thickness, stretch?.from);
+	const { spine, turns, nodes, lengths } = isPulled ? keptFor(points, `clean ${inkSegment(thickness)}`, made) : made();
 	if (stretch) stretch.lengths = lengths;
 	return inkOutline(spine, thickness, inkSeed, turns, stretch, i => nodes[i]);
 }

@@ -1,5 +1,6 @@
-import type { AppState, Shape } from '../../../types/strataTypes';
+import type { AppState, LayerGradParams, Shape } from '../../../types/strataTypes';
 import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
+import { layerIndexOf } from '../../../utils/layerDepth';
 import type { PerFrameComputed, RenderContext } from './renderContext';
 
 /**
@@ -12,14 +13,20 @@ import type { PerFrameComputed, RenderContext } from './renderContext';
  * layercache.js). Only the live canvas: exports, CINEMA, the animation and the viewer never get here.
  *
  * Anything that changes in the state drops everything, except STROKE_FIELDS: a field added tomorrow invalidates by
- * default. Shapes are compared layer by layer, by reference (they are immutable). Nothing is copied until the scene
- * has held still for STILL_FRAMES, so a pan or a zoom, which changes it every frame, pays nothing.
+ * default. Shapes and gradients are compared layer by layer, by reference (they are immutable): pulling the thickness or the
+ * gradient repaints the active layer and no other. Nothing is copied until the scene has held still for STILL_FRAMES, so a pan or
+ * a zoom, which changes it every frame, pays nothing; but a change of the active layer alone is kept as soon as it is painted,
+ * because a pull goes by steps and most of its frames bring none.
  *
  * ?drawcache=0 turns it off for that visit.
  */
 
-/** What drawing a stroke changes in the state and the render reads from elsewhere (rc.shapesByZ) or not at all. */
-const STROKE_FIELDS = new Set<string>(['shapes', 'history', 'historyIndex', 'layerBrushSettings', 'isDirty', 'isDrawing'] satisfies (keyof AppState)[]);
+/** What drawing a stroke, or pulling the thickness or the gradient, changes in the state, and the render reads from elsewhere
+ *  (rc.shapesByZ), layer by layer (layerGradParams), only for the stroke being drawn (currentBrushThickness) or not at all. */
+const STROKE_FIELDS = new Set<string>([
+	'shapes', 'history', 'historyIndex', 'layerBrushSettings', 'isDirty', 'isDrawing',
+	'currentBrushThickness', 'brushThicknessBeforePreview', 'brushScaleGesture', 'layerGradParams', 'gradParamsPendingCommit',
+] satisfies (keyof AppState)[]);
 const STILL_FRAMES = 2;
 
 export const drawLayerCacheFlag = {
@@ -42,15 +49,17 @@ export function sameShapes(a: Shape[][], b: Shape[][]): boolean {
 class Picture {
 	private canvas: HTMLCanvasElement | null = null;
 	private shapes: Shape[][] = [];
+	private grads: (LayerGradParams | undefined)[] = [];
 	private still = 0;
 	ready = false;
 	inked = false;
 
-	/** Call once per frame with what the picture is made of. */
-	watch(shapes: Shape[][]): void {
-		if (sameShapes(this.shapes, shapes)) this.still++;
-		else { this.still = 0; this.ready = false; }
+	/** Call once per frame with what the picture is made of. `atOnce`: if that is all that changes, it is kept without waiting. */
+	watch(shapes: Shape[][], grads: (LayerGradParams | undefined)[], atOnce = false): void {
+		if (sameShapes(this.shapes, shapes) && grads.every((g, i) => g === this.grads[i])) this.still++;
+		else { this.still = atOnce && this.still >= 0 ? STILL_FRAMES : 0; this.ready = false; }
 		this.shapes = shapes;
+		this.grads = grads;
 	}
 	reset(): void { this.still = -1; this.ready = false; } // watch() counts this very frame
 	drawTo(ctx: CanvasRenderingContext2D): void {
@@ -137,10 +146,10 @@ export function paintLayersCached(
 		|| !sameSceneButStrokes(p.state, s)) pictures().forEach(q => q.reset());
 	scene = { state: s, canvas: ctx.canvas, camera: { ...cam }, w: pfc.w, h: pfc.h, pattern: pfc.shapePattern };
 
-	const shapesOf = (z: number) => rc.shapesByZ.get(z) ?? [];
+	const shapesOf = (z: number) => rc.shapesByZ.get(z) ?? [], gradOf = (z: number) => s.layerGradParams?.[layerIndexOf(z)];
 	const under = renderZs.filter(z => z > pfc.activeZ), over = renderZs.filter(z => z < pfc.activeZ);
 
-	below.watch(under.map(shapesOf));
+	below.watch(under.map(shapesOf), under.map(gradOf));
 	if (below.ready) below.drawTo(offCtx);
 	else {
 		let inked = false;
@@ -149,7 +158,7 @@ export function paintLayersCached(
 	}
 
 	if (renderZs.includes(pfc.activeZ)) {
-		base.watch([shapesOf(pfc.activeZ)]);
+		base.watch([shapesOf(pfc.activeZ)], [gradOf(pfc.activeZ)], true);
 		// The Move preview redraws the active layer transformed: nothing kept of it applies.
 		paint(pfc.activeZ, s.tool === 'move' && rc.transformState.isActive ? null : base);
 	}
@@ -157,7 +166,7 @@ export function paintLayersCached(
 	while (above.length > over.length) above.pop()!.release();
 	over.forEach((z, i) => {
 		const pic = above[i] ??= new Picture();
-		pic.watch([shapesOf(z)]);
+		pic.watch([shapesOf(z)], [gradOf(z)]);
 		if (pic.ready) pic.drawTo(offCtx);
 		else pic.keep(rc.helperCanvasRef.current!, paint(z, null));
 	});

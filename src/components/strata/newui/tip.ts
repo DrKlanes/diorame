@@ -20,20 +20,28 @@ export function hideTip() {
 	label?.classList.remove('nu-on');
 }
 
+// A drag says something else on every step. Putting a new text in, or a class that was already there, makes the browser look again at
+// the styles of the whole page (the rules with :has(), globals.css): what is there is changed, and only what is not the same.
+function say(el: HTMLElement, text: string) {
+	const now = el.firstChild as Text | null;
+	if (!now) el.textContent = text;
+	else if (now.data !== text) now.data = text;
+}
+
 function write({ text, shortcut, color }: Tip): { el: HTMLElement; w: number; h: number } | null {
 	if (!label) return null;
 	const [dot, name, key] = label.children as unknown as HTMLElement[];
 	dot.style.display = color ? '' : 'none';
 	dot.style.background = color ?? '';
-	name.textContent = text;
-	key.textContent = shortcut ?? '';
+	say(name, text);
+	say(key, shortcut ?? '');
 	key.style.display = shortcut ? '' : 'none';
 	return { el: label, w: label.offsetWidth, h: label.offsetHeight };
 }
 
 function put({ el, w, h }: { el: HTMLElement; w: number; h: number }, x: number, y: number, ms: number) {
 	el.style.transform = `translate(${Math.round(clamp(x, MARGIN, innerWidth - w - MARGIN))}px,${Math.round(clamp(y, MARGIN, innerHeight - h - MARGIN))}px)`;
-	el.classList.add('nu-on');
+	if (!el.classList.contains('nu-on')) el.classList.add('nu-on');
 	clearTimeout(waiting);
 	clearTimeout(hiding);
 	notice = ms && performance.now() + ms;

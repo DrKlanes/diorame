@@ -80,3 +80,33 @@ test('a line parts what can be changed later from what is decided when drawing, 
 	await app.stroke([400, 250], [700, 300]);
 	await expect(line).toHaveCSS('opacity', '0');
 });
+
+test('while the thickness is pulled no layer is read back, and the whole pull is one undo step', async ({ app, page }) => {
+	await page.addInitScript(() => {
+		const read = CanvasRenderingContext2D.prototype.getImageData;
+		CanvasRenderingContext2D.prototype.getImageData = function (...a) { (window as never as { reads: number }).reads = ((window as never as { reads?: number }).reads ?? 0) + 1; return read.apply(this, a as never); };
+	});
+	await app.startDrawing();
+	await app.button('Pincel').click();
+	await shaky(app, 300);
+	await app.button('Borrador').click();
+	await shaky(app, 320);
+	await app.button('Pincel').click();
+	const before = await strokes(app, 'grosor');
+	await page.locator('.nu-tool[aria-pressed=true]').hover();
+	await expect(page.locator('.nu-tools')).toHaveAttribute('data-open', /.*/);
+	await option(app, 'size').hover();
+	const size = (await option(app, 'size').boundingBox())!, x = size.x + size.width / 2, y = size.y + size.height / 2;
+	const reads = () => page.evaluate(() => (window as never as { reads?: number }).reads ?? 0);
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 20, y, { steps: 4 });
+	await page.waitForTimeout(1200);
+	const was = await reads();
+	for (let i = 1; i <= 12; i++) { await page.mouse.move(x + 20 + i * 4, y); await page.waitForTimeout(30); }
+	expect(await reads()).toBe(was);
+	await page.mouse.up();
+	expect(apart(before[0], (await strokes(app))[0])).toBeGreaterThan(1);
+	await page.keyboard.press('Control+z');
+	expect(apart(before[0], (await strokes(app))[0])).toBe(0);
+});

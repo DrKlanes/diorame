@@ -1,7 +1,7 @@
 import type { BrushMode, Point, Shape } from '../types/strataTypes';
 import { isTap } from './brushTap';
 import { cleanInkStroke } from './cleanInk';
-import { generateStrokeForMode } from './strokeGenerators';
+import { generateInkStroke, generateStrokeForMode } from './strokeGenerators';
 
 type P = { x: number; y: number };
 
@@ -65,9 +65,11 @@ export function smallStroke(spine: readonly P[], thickness: number): P[] {
 	return [...left, ...right.reverse(), left[0]];
 }
 
-/** The outline of a brush stroke, drawn now or made again. `was`: the stroke as it is, when its layer takes another thickness or mode. */
-export function brushOutline(mode: BrushMode, spine: Point[], thickness: number, was?: Shape, inkSeed?: number): P[] {
-	if (mode === 'cleanInk') return cleanInkStroke(spine, thickness, inkSeed, was?.inkMirrored);
+/** The outline of a brush stroke, drawn now or made again. `was`: the stroke as it is, when its layer takes another thickness or mode.
+ *  `isPulled`: its thickness is being pulled, and the next step comes right after (utils/keptLines.ts). */
+export function brushOutline(mode: BrushMode, spine: Point[], thickness: number, was?: Shape, inkSeed?: number, isPulled?: boolean): P[] {
+	if (mode === 'cleanInk') return cleanInkStroke(spine, thickness, inkSeed, was?.inkMirrored, undefined, isPulled);
+	if (mode === 'ink') return generateInkStroke(spine, thickness, inkSeed, was?.inkMirrored, undefined, isPulled);
 	const isOld = was?.brushMode === 'tapered' && was.points.length % 2 === 0 && isSmallStroke(spine, was.brushThickness ?? thickness);
 	return mode === 'tapered' && !isOld && isSmallStroke(spine, thickness)
 		? smallStroke(spine, thickness)

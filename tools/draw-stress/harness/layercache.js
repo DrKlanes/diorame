@@ -47,6 +47,16 @@ window.__layerCacheCheck = async ({ w = 900, h = 680, only = null, gpu = false }
 		push('move dropped', 4);
 		set('hide a layer', { hiddenLayers: [Math.max(0, last - 1)] }); set('show it', { hiddenLayers: [] });
 		set('gradient', { layerRenderModes: { ...s.layerRenderModes, 0: 'gradient', [last]: 'gradient' } });
+		// Pulling the gradient and the thickness of a layer with others over and under it: steps that come on every frame, and with some between.
+		set('grad', { currentLayerIndex: Math.floor(last / 2), tool: 'brush', layerRenderModes: Object.fromEntries(Array.from({ length: s.totalLayers }, (_, i) => [i, 'grad'])) });
+		for (const all of [false, true]) {
+			set('grad, all ' + all, { paletteApplyToAllActive: all }, 1);
+			[20, 50, 80, 110, 140].forEach((a, i) => act('pull the gradient', { type: 'SET_PALETTE_GRADIENT_ANGLE', payload: a }, 1 + i % 3));
+			act('let it go', { type: 'COMMIT_PALETTE_GRADIENT' });
+		}
+		set('this layer', { paletteApplyToAllActive: false }, 1);
+		[4, 9, 15, 11, 6].forEach((t, i) => act('pull the thickness', { type: 'SET_BRUSH_THICKNESS_PREVIEW', payload: t }, 1 + i % 3));
+		act('let it go', { type: 'COMMIT_BRUSH_THICKNESS' }); act('undo the pull', { type: 'UNDO' }); act('another mode', { type: 'SET_BRUSH_MODE', payload: 'ink' });
 		for (let i = 0; i < 6; i++) set('pan', { drawingPan: { x: 12 * i, y: -7 * i } }, 1);
 		for (let i = 0; i < 6; i++) set('zoom', { drawingZoom: 1 + i * .13 }, 1);
 		push('at rest', 4); set('dark', { isDarkMode: true }); set('spacing', { layerSpacingFactor: 1.6 });

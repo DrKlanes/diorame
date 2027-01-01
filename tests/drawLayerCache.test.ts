@@ -18,8 +18,19 @@ describe('draw layer cache', () => {
 		}
 	});
 
+	it('pulling the thickness or the gradient keeps it: what changes is looked at layer by layer', () => {
+		let s: AppState = appReducer({ ...initialState, layerRenderModes: { 0: 'grad' } }, { type: 'ADD_SHAPE', payload: { ...shape('a'), brushMode: 'ink', brushThickness: 7, originalPoints: shape('a').points } });
+		for (const action of [{ type: 'SET_BRUSH_THICKNESS_PREVIEW', payload: 12 }, { type: 'COMMIT_BRUSH_THICKNESS' }, { type: 'SET_PALETTE_GRADIENT_ANGLE', payload: 45 }, { type: 'COMMIT_PALETTE_GRADIENT' }] as const) {
+			const next = appReducer(s, action);
+			expect(next).not.toBe(s);
+			expect(sameSceneButStrokes(s, next)).toBe(true);
+			s = next;
+		}
+	});
+
 	it('any other field drops it, and so does a field nobody knows yet', () => {
-		const strokeFields = ['shapes', 'history', 'historyIndex', 'layerBrushSettings', 'isDirty', 'isDrawing'];
+		const strokeFields = ['shapes', 'history', 'historyIndex', 'layerBrushSettings', 'isDirty', 'isDrawing',
+			'currentBrushThickness', 'brushThicknessBeforePreview', 'brushScaleGesture', 'layerGradParams', 'gradParamsPendingCommit'];
 		const keeping = Object.keys(initialState).filter(k => sameSceneButStrokes(initialState, { ...initialState, [k]: Symbol() } as unknown as AppState));
 		expect(keeping.sort()).toEqual([...strokeFields].sort());
 		expect(sameSceneButStrokes(initialState, { ...initialState, brandNew: 1 } as AppState)).toBe(false);
