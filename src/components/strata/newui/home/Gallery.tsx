@@ -8,6 +8,7 @@ import { opensFromFiles } from '../../gallery/recentPick';
 import { useGallery, type GalleryState } from '../../gallery/useGallery';
 import { DiModal } from '../../modals/DiModal';
 import { Icon } from '../glyphs';
+import { WaitingOwl } from '../waiting/Waiting';
 import { Sheet } from './Sheet';
 import { useAside } from './useAside';
 
@@ -112,7 +113,7 @@ function Body({ g }: { g: GalleryState }) {
 function Reading() {
 	const { t } = useTranslation(), [shown, setShown] = useState(false);
 	useEffect(() => { const wait = setTimeout(() => setShown(true), 300); return () => clearTimeout(wait); }, []);
-	return <div className="nu-empty" role="status" aria-label={t('gallery.folder.loading')}>{shown && <><span className="nu-afloat"><Icon name="owl" /></span><b>{t('gallery.folder.loading')}</b></>}</div>;
+	return <div className="nu-empty" role="status" aria-label={t('gallery.folder.loading')}>{shown && <><WaitingOwl side={72} /><b>{t('gallery.folder.loading')}</b></>}</div>;
 }
 
 type Way = { name: string; go: () => void };

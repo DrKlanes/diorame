@@ -84,10 +84,19 @@ Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no 
 - **Un código QR:** negro sobre placa clara, siempre.
 - **Lo impreso en la mesa** (marcas, puntos y sello): tinta con un filete de papel alrededor, porque la mesa puede ser clara u oscura. El sello es la lechuza del logo recortada en su papel (`assets/owl-stamp.png`).
 
+## La lechuza: norma de marca (v3.87.0)
+
+- **Siempre el logo de grano original,** sin tocar su forma ni redibujarlo.
+- **Nunca en negativo, ni con una versión propia para fondo oscuro.** Ni contorno claro, ni silueta rellena de papel, ni recorte. La cara queda abierta por la derecha a propósito: cerrarla con una silueta deja una muesca y rompe la cabeza.
+- **Sobre fondo oscuro,** la misma lechuza en positivo, con su sombra, dentro de una mancha de papel (#f7f5f0): casi un círculo, con la irregularidad suave de las muestras de la paleta (`swatchPath` de `newui/fan.ts`), y con aire alrededor. Sin borde ni sombra de caja. La frase, debajo y fuera, en color papel.
+- **Sobre papel claro,** suelta, sin mancha.
+- **Siempre entera.** Flota y nada más: no se llena, no se dibuja por partes y no aparece a medias.
+- **Pendiente de decidir:** el sello de la mesa (`assets/owl-stamp.png`, v3.77.0) va recortado en su papel, y la lechucita de la galería vacía sale en claro sobre oscuro. Son anteriores a esta norma: no se copian.
+
 ## La lechucita
 
 La silueta es un icono, `owl`: solo a tamaño muy pequeño. Va en la galería vacía (v3.85.0), a 22 px, quieta, encima de su frase y en el mismo eje. A partir de ahí va la lechuza del logo con su sombra (`newui/LogoOwl.tsx`), que no es un pictograma y no pasa por el generador. En oscuro, sobre su propio papel, como en el inicio. La grande, solo donde no hay nada que decidir ni que perder: «Más» (48), la pantalla de móvil, el final del tour (72), la ayuda cuando se ofrece y cuando termina (114) y el progreso de un vídeo o de un timelapse (56). Ninguna de las dos en guardar, borrar, recuperar, errores, permisos ni avisos, ni dos a la vez.
 
 Flota como en el logo. Mientras se crea un vídeo está quieta: una animación haría esperar al render. Con «reducir movimiento», quieta siempre.
 
-**La espera** (v3.87.0, `newui/waiting/`): mientras no hay nada que mirar (se abre un dibujo, se preparan las tintas, llega el diorama al visor), la lechuza grande en el centro, sobre el papel, sin caja, y una frase debajo. Sube y baja, y la tela se va llenando de grano de los hombros al bajo. Tiene que moverse con el navegador ocupado, así que no es la de `LogoOwl`: son imágenes ya pintadas (`tools/icono-lechuza/espera.mjs`) que solo mueve el CSS, con `transform` y `opacity`. Si falla lo que se esperaba, quieta. En un sitio pequeño, o con un dibujo ya a la vista, el pictograma `owl` flotando junto a la frase: la carpeta de la galería, la mesa, la ventana que prepara el dibujo y el cambio de tema en el visor.
+**La espera** (v3.87.0, `newui/waiting/`): mientras no hay nada que mirar (se abre un dibujo, se preparan las tintas, llega el diorama al visor), la lechuza grande en el centro, sobre el papel, sin caja, y una frase debajo. Está siempre entera y solo flota. Tiene que moverse con el navegador ocupado, así que no es la de `LogoOwl`: son dos recortes del logo oficial, la lechuza y su sombra, que solo mueve el CSS, con `transform` y `opacity`. Si falla lo que se esperaba, quieta. En un sitio pequeño, o con un dibujo ya a la vista, la misma en pequeño junto a la frase: la carpeta de la galería, la mesa, la ventana que prepara el dibujo y el cambio de tema en el visor.

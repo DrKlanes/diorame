@@ -39,7 +39,7 @@ test('in the new interface a wait is the owl of the logo on the paper, moved onl
 	await app.button('Abrir archivo…').click();
 	await (await chooser).setFiles({ name: 'largo.dior', mimeType: 'application/octet-stream', buffer: Buffer.from(JSON.stringify(example)) });
 	await expect(wait.getByRole('status')).toHaveText('Abriendo el dibujo…');
-	await expect(wait.locator('img')).toHaveCount(8);
+	await expect(wait.locator('img')).toHaveCount(2);
 	await expect(wait.locator('canvas, [data-box]')).toHaveCount(0);
 	expect(await wait.locator('p').evaluate(el => getComputedStyle(el).fontFamily)).toContain('Parkinsans');
 	const moved = () => page.evaluate(() => document.getAnimations().filter(a => (a as CSSAnimation).animationName?.startsWith('nu-wait-'))
@@ -47,7 +47,14 @@ test('in the new interface a wait is the owl of the logo on the paper, moved onl
 	expect([...new Set(await moved())].sort()).toEqual(['opacity', 'transform']);
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await expect.poll(async () => (await moved()).length).toBe(0);
-	for (const grain of await wait.locator('.nu-wait-grain').all()) await expect(grain).toHaveCSS('opacity', '1');
+	// The same owl in the dark, on its blot of paper, and nothing moves
+	const pieces = () => wait.locator('img, p').evaluateAll(all => all.map(el => { const { x, y } = el.getBoundingClientRect(); return [(el as HTMLImageElement).src, x, y]; }));
+	const light = await pieces(), blot = wait.locator('.nu-wait-owl svg');
+	await expect(blot).toHaveCSS('opacity', '0');
+	await page.keyboard.press('Shift+D');
+	await expect(blot).toHaveCSS('opacity', '1');
+	expect(await pieces()).toEqual(light);
+	for (const picture of await wait.locator('img').all()) await expect(picture).toHaveCSS('filter', 'none');
 	await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
 	await expect(wait).toHaveCount(0);
 	expect(app.errors).toEqual([]);
