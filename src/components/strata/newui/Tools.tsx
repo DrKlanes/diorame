@@ -12,7 +12,7 @@ import { INK_SHAPE } from './inkShape';
 import { listen, type Control } from './press';
 import { makeRing } from './ring';
 import { hideTip, nameOnHover, tipAbove } from './tip';
-import { indexOf, middle, nearTools, outBy, STEP, TOOLS, toolX } from './toolbox';
+import { indexOf, inkAt, middle, nearTools, outBy, STEP, TOOLS, toolX } from './toolbox';
 import { ERASER_PLACES, useOptions, type Option } from './useOptions';
 import { addZone, onAway, openZone, removeZone, steppedAside, type Zone } from './zones';
 
@@ -32,7 +32,7 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 		const pose = { open: zone.open, away: steppedAside(), locked: now.locked, pointed: now.pointed };
 		all('.nu-tool').forEach((el, i) => {
 			const chosen = i === now.chosen, out = outBy(i, chosen, pose);
-			el.style.height = `${chosen ? out : 82}px`;
+			el.style.height = `${chosen ? inkAt(i, out) : 82}px`;
 			(el.firstElementChild as HTMLElement).style.transform = `translateY(${(-out).toFixed(1)}px) scale(1.08)`;
 		});
 	};
