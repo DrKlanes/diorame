@@ -12,7 +12,7 @@ import { INK_SHAPE } from './inkShape';
 import { listen, type Control } from './press';
 import { makeRing } from './ring';
 import { hideTip, nameOnHover, tipAbove } from './tip';
-import { indexOf, inkAt, middle, nearTools, outBy, STEP, TOOLS, toolX } from './toolbox';
+import { indexOf, inkAt, middle, nearTools, outBy, sides, TOOLS, toolX } from './toolbox';
 import { ERASER_PLACES, useOptions, type Option } from './useOptions';
 import { addZone, onAway, openZone, removeZone, steppedAside, type Zone } from './zones';
 
@@ -118,11 +118,10 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 		const def = TOOLS.find(d => d.tool === el.dataset.tool), option = optionOf(el);
 		if (def) {
 			// Above its head, wherever that is now.
-			const top = window.innerHeight - outBy(indexOf(def.tool), def.tool === tool, { open: true, away: false, locked: false, pointed: indexOf(def.tool) });
-			const { left, right, bottom } = el.getBoundingClientRect();
+			const i = indexOf(def.tool), x = middle() + toolX(i), top = window.innerHeight - outBy(i, def.tool === tool, { open: true, away: false, locked: false, pointed: i });
 			// Over the one in hand are its options, and that is where the pointer goes next.
 			const buttons = def.tool === tool ? tools.still() : [];
-			tipAbove({ left, right, top, bottom }, { text: t(def.nameKey), shortcut: def.shortcut }, 0, buttons);
+			tipAbove({ left: x, right: x, top, bottom: window.innerHeight }, { text: t(def.nameKey), shortcut: def.shortcut }, 0, buttons);
 		} else if (option) tipAbove(el.getBoundingClientRect(), nameOf(option), 0);
 	};
 	const latest = useRef({ find, say, nameOf, optionOf });
@@ -150,15 +149,15 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 
 	return (
 		<div ref={rootRef} className="nu-tools" data-locked={locked || undefined} data-lit={lit ? '' : undefined}>
-			{TOOLS.map((def, i) => (
+			{TOOLS.map((def, i) => { const { left, right } = sides(i); return (
 				<button key={def.tool} type="button" className="nu-tool" data-tool={def.tool} aria-label={t(def.nameKey)} aria-pressed={def.tool === tool} disabled={locked}
-					style={{ left: toolX(i) - STEP / 2, width: STEP, zIndex: def.tool === tool ? 2 : 1 }}>
-					<span className="nu-drawing">
+					style={{ left, width: right - left, zIndex: def.tool === tool ? 2 : 1 }}>
+					<span className="nu-drawing" style={{ left: toolX(i) - left }}>
 						{INK_SHAPE[def.tool] && <canvas data-head={def.tool} width={HEAD.width * HEAD.sharp} height={HEAD.height * HEAD.sharp} style={{ width: HEAD.width, height: HEAD.height }} />}
 						<span style={{ backgroundImage: `url(${toolsUrl})`, backgroundPositionX: i * -84 }} />
 					</span>
 				</button>
-			))}
+			); })}
 			<div className="nu-options">
 				<i className="nu-part" aria-hidden="true" />
 				{options.map(o => {
