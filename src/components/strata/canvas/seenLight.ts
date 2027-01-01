@@ -10,7 +10,7 @@ import { IMAGE_DECODED_EVENT } from '../../../utils/imageAssets';
 import type { Point, Shape } from '../../../types/strataTypes';
 import { FLAT } from './elementsUnder';
 import { paintLayerInk } from './layerInk';
-import type { SeenLight } from './light';
+import { seenLight, type SeenLight } from './light';
 import { outlineOf } from './outline';
 import { ScreenRun } from './screenRun';
 import { PEN } from './underLine';
@@ -354,3 +354,10 @@ export const SEEN_LIGHT: SeenLight = (shapes, shape, grad, project, dx, dy, move
 	project.run(seen, seen.length / 2, dx, dy, run.resize(seen.length / 2));
 	return run.light(grad);
 };
+
+/** From here on those shapes are lit so; what is painted already is painted again. */
+export function bringSeenLight(): void {
+	if (seenLight.of) return;
+	seenLight.of = SEEN_LIGHT;
+	window.dispatchEvent(new Event(IMAGE_DECODED_EVENT));
+}

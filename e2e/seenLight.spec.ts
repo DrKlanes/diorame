@@ -187,3 +187,31 @@ test('it comes through: pasted, undone, merged onto another layer, and in todayâ
 	await expect.poll(async () => await apart(page, await copyOf(app), here, 4), { timeout: 15000 }).toBe(0);
 	expect(app.errors).toEqual([]);
 });
+
+test('the viewer on a phone, where there is no editor to bring the piece, lights it the same', async ({ app, page }) => {
+	await scene(app, { ...LINE, angle: 0 });
+	await app.button('Rojo').click();
+	await turnOn(app, 'Blob', 'inside');
+	await pull(page, [[600, 200], [1300, 200], [1300, 800], [600, 800], [600, 203]]);
+	await page.mouse.up();
+	const file = await saved(app), canvas = page.locator('canvas').first();
+	await page.setViewportSize({ width: 390, height: 844 });
+	/** From the lightest to the darkest red there is. */
+	const reach = async (shapes: Saved['shapes']) => {
+		await page.goto('/?ver');
+		await page.locator('input[type=file]').setInputFiles({ name: 'luz.dior', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, shapes })) });
+		await expect(page.getByText('Preparando el dioramaâ€¦')).toHaveCount(0);
+		await page.waitForTimeout(1500);
+		return canvas.evaluate((c: HTMLCanvasElement) => {
+			const g = new OffscreenCanvas(c.width, c.height).getContext('2d')!, reds: number[] = [];
+			g.drawImage(c, 0, 0);
+			const { data } = g.getImageData(0, 0, c.width, c.height);
+			for (let i = 0; i < data.length; i += 4) if (data[i] > data[i + 1] + 40) reds.push(data[i] + data[i + 1] + data[i + 2]);
+			reds.sort((a, b) => a - b);
+			return reds.length < 500 ? 0 : reds[Math.floor(reds.length * .97)] - reds[Math.floor(reds.length * .03)];
+		});
+	};
+	const marked = await reach(file.shapes), plain = await reach(file.shapes.map(({ seenLight: _, ...s }) => s));
+	expect(plain).toBeGreaterThan(0);
+	expect(marked).toBeGreaterThan(plain * 1.5);
+});
