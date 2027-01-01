@@ -3,9 +3,10 @@ import { toast } from 'sonner';
 import { useTranslation } from '../../../i18n';
 import { isAbortError } from '../../../utils/projectFile';
 import {
-	canPickFolder, pickFolder, savedFolder, folderPermission, walkFolder, entriesFromFiles, readLevel, levelOf,
-	type DirHandle, type FolderEntry, type FolderLevel, type SubFolder,
+	canPickFolder, pickFolder, savedFolder, folderPermission, walkFolder, entriesFromFiles,
+	type DirHandle, type FolderEntry,
 } from '../../../utils/galleryFolder';
+import { levelOf, readLevel, type FolderLevel, type SubFolder } from '../../../utils/galleryLevel';
 
 // The «Carpeta» tab's state (gallery). Kept between openings of the panel for the session: the cards are there
 // at once and the walk refreshes them behind. `byFolder` (the new interface): one folder at a time, its own drawings and the folders in it,

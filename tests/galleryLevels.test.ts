@@ -1,7 +1,8 @@
 // One folder at a time (v3.87.0, the gallery of the new interface): its own drawings, and the folders in it that have some. Nothing of what
 // is further in is read until it is entered, and what was discarded is nowhere.
 import { describe, it, expect } from 'vitest';
-import { entriesFromFiles, levelOf, readLevel, type DirHandle } from '../src/utils/galleryFolder';
+import { entriesFromFiles, type DirHandle } from '../src/utils/galleryFolder';
+import { levelOf, readLevel } from '../src/utils/galleryLevel';
 
 type Tree = { [name: string]: Tree | string };
 const TREE: Tree = {

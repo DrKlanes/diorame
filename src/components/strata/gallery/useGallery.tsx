@@ -6,7 +6,8 @@ import { setGalleryOpen, useGalleryOpen, useOpenedFiles, addOpenedFiles } from '
 import { diorAccept } from '../../../utils/appleTouch';
 import { getProjectFileLink } from '../../../utils/projectFile';
 import { toast } from 'sonner';
-import { canPickFolder, entryInFolder, type FolderEntry, type SubFolder } from '../../../utils/galleryFolder';
+import { canPickFolder, entryInFolder, type FolderEntry } from '../../../utils/galleryFolder';
+import type { SubFolder } from '../../../utils/galleryLevel';
 import { listRecents, subscribeRecents, renderPendingRecentThumbs, sameFile, recentsAvailable, dropRecents, type RecentEntry } from '../../../utils/galleryRecents';
 import { pruneThumbCacheWhenIdle } from '../../../utils/galleryThumbs';
 import { fromRecent, fromEntry, fromFile, filterAndSort, isNamed, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
