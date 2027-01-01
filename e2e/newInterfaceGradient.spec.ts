@@ -166,3 +166,25 @@ test('the switches and the dial: only with a gradient, one undo step each, for e
 	await page.keyboard.press('Control+z');
 	expect(await both()).toEqual({ ...light, whole: undefined });
 });
+
+test('the heads of the blob and the brush have the ink that is loaded: its colour, its finish and its light', async ({ app, page }) => {
+	await begin(app, page);
+	const seen = new Set<string>();
+	/** What the two are painted with, unlike everything before. */
+	const changes = async (what: string) => {
+		const heads = () => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>('[data-head]')].map(c => c.toDataURL()));
+		await expect.poll(async () => { const now = await heads(); return now.length === 2 && now.every(url => !seen.has(url)); }, { message: what }).toBe(true);
+		for (const url of await heads()) seen.add(url);
+	};
+	await changes('flat');
+	await finish(page, 'gradient');
+	await changes('gradient');
+	await app.button('Azul').click();
+	await changes('another colour');
+	await page.getByRole('slider', { name: 'Ángulo' }).press('ArrowRight');
+	await changes('its direction');
+	await page.getByRole('slider', { name: 'Intensidad' }).press('ArrowRight');
+	await changes('its intensity');
+	await finish(page, 'fade');
+	await changes('fade');
+});
