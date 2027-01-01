@@ -330,7 +330,7 @@ export function renderLayer(
 		if (live !== null || currentPoints.length === 0) return !!live;
 		return renderLiveStroke(
 			layerCtx,
-			liveHole(currentPoints, currentState, z),
+			liveHole(currentPoints, currentState, z, rc.quickShapeHand),
 			project.point,
 			{
 				tool: currentState.tool,

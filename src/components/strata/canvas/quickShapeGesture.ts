@@ -28,6 +28,8 @@ import type { CanvasHandlerEnv } from './handlerEnv';
 import type { AppState, Point } from '../../../types/strataTypes';
 import { buildStrokeShapes } from './commitStroke';
 import { penOf } from '../../../utils/eraserStroke';
+import { onceEach } from '../../../utils/closedSmoothing';
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { brushSmoothingFor } from '../../../utils/strokeSmoothing';
 import { organicWiggle } from './pointerMath';
 import { recognizeQuickShape, quickShapeOutline, adjustQuickShape, perfectQuickShape, type QuickShape } from '../../../utils/quickShape';
@@ -107,11 +109,11 @@ export const quickShapeStroke = (shape: QuickShape, hand: Point[], of: Pick<AppS
 	let len = 0;
 	for (let i = 1; i < hand.length; i++) len += Math.hypot(hand[i].x - hand[i - 1].x, hand[i].y - hand[i - 1].y);
 	const spacing = Math.min(12, Math.max(3, len / Math.max(1, hand.length - 1)));
-	const outline = quickShapeOutline(shape, { step: spacing, seam: 'flat', overlap: 0 });
-	if (!state.isOrganicMode) return outline;
+	const clean = quickShapeOutline(shape, { step: spacing, seam: 'flat', overlap: 0, twice: NEW_INTERFACE });
+	if (!state.isOrganicMode) return clean;
 	// Organic / fluid: the outline is fed through the hand's own tremor, sample by sample (handlePointerMove),
 	// from the phase of the snap — the same tremor on every adjusted frame, so it does not boil while dragging.
-	const out: Point[] = [outline[0]];
+	const outline = onceEach(clean), out: Point[] = [outline[0]];
 	let phase = organicPhase;
 	for (let i = 1; i < outline.length; i++) {
 		const last = out[out.length - 1];
