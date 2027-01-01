@@ -10,6 +10,8 @@ import { SMOOTHING } from '../constants/brushSmoothing';
 import { DRAW_FOCAL_LENGTH } from '../constants/renderConstants';
 import { penOf } from './eraserStroke';
 import { isTablet } from './isTablet';
+import { NEW_INTERFACE } from './newInterface';
+import { roundCorners } from './roundCorners';
 import { fullReachFrom, longCurve, type Curve } from './longCurve';
 import { isSmallStroke } from './smallStroke';
 import { inkCentreLine, inkSeedFor, inkSegment } from './strokeGenerators';
@@ -19,7 +21,7 @@ export type BrushSmoothing = {
 	pxPerWorld: number;
 	/** How far «Suavizado» reaches, in those px (constants/brushSmoothing.ts). 0: the switch is off. */
 	reachPx: number;
-	/** The points are a recognized shape (QuickShape), already clean, and this is what the hand drew before it: the shape stays as it is. */
+	/** The points are a recognized shape (QuickShape), already clean, and this is what the hand drew before it: of it, only the corners are smoothed. */
 	hand?: Point[] | null;
 };
 
@@ -84,6 +86,9 @@ function along(points: Point[], { line, at }: Curve, wanted: number[]): Point[] 
  */
 const PIECE = 12, AROUND = 18, PIECE_SAMPLES = 8, AROUND_SAMPLES = 6;
 
+/** A recognized shape with Suavizado: the inner edge of the stroke is what gets the reach, however thick it is. */
+export const roundShape = (points: Point[], reach: number, thickness: number): Point[] => roundCorners(points, reach + thickness / 2);
+
 export type GrowingLine = {
 	line: Point[];
 	/** Of its points, the first ones that will not change however the stroke goes on. */
@@ -98,8 +103,9 @@ export type GrowingLine = {
 export function growLine(points: Point[], mode: BrushMode, thickness: number, how: BrushSmoothing | null, was?: GrowingLine | null): GrowingLine {
 	const asDrawn = (settled: number): GrowingLine => ({ line: points, settled, arc: [], widest: 0, next: 0 });
 	// A tap, a flick and a stroke shorter than it is wide are left as the hand made them.
-	if (!how || how.hand || points.length < 4 || isSmallStroke(points, thickness)) return asDrawn(0);
+	if (!how || (how.hand && !NEW_INTERFACE) || points.length < 4 || isSmallStroke(points, thickness)) return asDrawn(0);
 	const isOn = how.reachPx > 0, reach = how.reachPx / how.pxPerWorld, last = points.length - 1;
+	if (how.hand) return { ...asDrawn(0), line: isOn ? roundShape(points, reach, thickness) : points };
 	if (!isOn && (mode === 'ink' || mode === 'cleanInk')) return asDrawn(points.length);
 
 	const arc = was?.arc.length ? was.arc : [0];

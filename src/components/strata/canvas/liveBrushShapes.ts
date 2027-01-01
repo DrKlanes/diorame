@@ -1,5 +1,5 @@
 import { buildStrokeShapes } from './commitStroke';
-import { smoothOutline } from '../../../utils/closedSmoothing';
+import { onceEach, smoothOutline } from '../../../utils/closedSmoothing';
 import { penOf } from '../../../utils/eraserStroke';
 import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { brushSmoothingFor, pxPerWorldOf, type BrushSmoothing } from '../../../utils/strokeSmoothing';
@@ -36,6 +36,6 @@ let hole: { points: Point[]; count: number; px: number; outline: Point[] } | nul
 export function liveHole(points: Point[], state: CommitStrokeState, z: number, hand?: Point[] | null): Point[] {
 	if (!NEW_INTERFACE || !(state.tool === 'eraser' || (state.tool === 'blob' && hand)) || !state.blobSmoothing || points.length < 4) return points;
 	const px = pxPerWorldOf(state, z);
-	if (hole?.points !== points || hole.count !== points.length || hole.px !== px) hole = { points, count: points.length, px, outline: smoothOutline(points, px) };
+	if (hole?.points !== points || hole.count !== points.length || hole.px !== px) hole = { points, count: points.length, px, outline: smoothOutline(onceEach(points), px) };
 	return hole.outline;
 }

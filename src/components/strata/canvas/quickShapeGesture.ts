@@ -27,6 +27,7 @@
 import type { CanvasHandlerEnv } from './handlerEnv';
 import type { AppState, Point } from '../../../types/strataTypes';
 import { buildStrokeShapes } from './commitStroke';
+import { noteForm, withHand } from './drawnHand';
 import { penOf } from '../../../utils/eraserStroke';
 import { onceEach } from '../../../utils/closedSmoothing';
 import { NEW_INTERFACE } from '../../../utils/newInterface';
@@ -102,7 +103,8 @@ export const quickShapeStroke = (shape: QuickShape, hand: Point[], of: Pick<AppS
 		// Tapered keeps its calligraphic loop with the seam where the hand started; Ink and Uniform close on the
 		// middle of a side (§1.4). All run one segment on past their own start, to cover the seam. Tapered did it because a spine
 		// whose ends meet was painted as a tap; that is no longer so (`isTap`, utils/brushTap.ts), but its loops keep their shape.
-		return quickShapeOutline(shape, { step, seam: tapered ? 'start' : 'flat', overlap: step });
+		const outline = quickShapeOutline(shape, { step, seam: tapered ? 'start' : 'flat', overlap: step });
+		return noteForm(outline, outline, organicPhase);
 	}
 	// Blob and the eraser: spaced like the hand's samples, so that smoothing (Chaikin, in commitStroke) rounds the corners as
 	// it rounds a drawn blob's, and the organic tremor runs at the same rate.
@@ -110,18 +112,20 @@ export const quickShapeStroke = (shape: QuickShape, hand: Point[], of: Pick<AppS
 	for (let i = 1; i < hand.length; i++) len += Math.hypot(hand[i].x - hand[i - 1].x, hand[i].y - hand[i - 1].y);
 	const spacing = Math.min(12, Math.max(3, len / Math.max(1, hand.length - 1)));
 	const clean = quickShapeOutline(shape, { step: spacing, seam: 'flat', overlap: 0, twice: NEW_INTERFACE });
-	if (!state.isOrganicMode) return clean;
+	if (!state.isOrganicMode) return noteForm(clean, clean, organicPhase);
 	// Organic / fluid: the outline is fed through the hand's own tremor, sample by sample (handlePointerMove),
 	// from the phase of the snap — the same tremor on every adjusted frame, so it does not boil while dragging.
-	const outline = onceEach(clean), out: Point[] = [outline[0]];
+	const outline = onceEach(clean), out: Point[] = [outline[0]], phases = [organicPhase];
 	let phase = organicPhase;
 	for (let i = 1; i < outline.length; i++) {
 		const last = out[out.length - 1];
 		const w = organicWiggle(phase, outline[i].x, outline[i].y, last);
 		phase = w.phase;
-		if (Math.hypot(w.finalX - last.x, w.finalY - last.y) > 3) out.push({ x: w.finalX, y: w.finalY, pressure: 0.5 });
+		const isOne = Math.hypot(w.finalX - last.x, w.finalY - last.y) > 3;
+		phases.push(isOne ? phase : -1);
+		if (isOne) out.push({ x: w.finalX, y: w.finalY, pressure: 0.5 });
 	}
-	return out;
+	return noteForm(out, clean, phases);
 };
 
 /** The timer fired: the pointer has been still for QUICKSHAPE_PAUSE_MS. Recognize, and show the shape. */
@@ -202,7 +206,7 @@ export const tapQuickShapePerfect = (env: CanvasHandlerEnv): void => {
 	const pending = qs.perfectAfter;
 	qs.perfectAfter = null;
 	if (!pending || Date.now() - pending.at > QUICKSHAPE_TAP_PERFECT_MS) return;
-	const { shapeOriginal, shapeMirrored } = buildStrokeShapes(pending.points, pending.state, pending.z, brushSmoothingFor(pending.state, pending.z, pending.hand));
+	const { points, state, z } = pending, { shapeOriginal, shapeMirrored } = withHand(buildStrokeShapes(points, state, z, brushSmoothingFor(state, z, pending.hand)), points, state, z);
 	const built = shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal];
 	env.dispatch({ type: 'PERFECT_QUICKSHAPE', payload: pending.ids.map((id, i) => ({ ...built[i], id })).filter(s => s.points) });
 };

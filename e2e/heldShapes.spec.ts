@@ -86,3 +86,61 @@ test('a window of the Eraser, with a patch: its corners are alive, held and let 
 	await page.waitForTimeout(300);
 	expect(await corners(page, 'light', [420, 210, 360, 260])).toBeGreaterThan(ALIVE);
 });
+
+type Drawn = { points: { x: number; y: number }[]; originalPoints?: { x: number; y: number }[] };
+const shapes = async (app: App, name?: string) => (await app.save(name)).shapes as unknown as Drawn[];
+const apart = (a: Drawn[], b: Drawn[]) => Math.max(...a.map((s, k) => (s.points.length !== b[k].points.length ? Infinity : Math.max(...s.points.map((p, i) => Math.hypot(p.x - b[k].points[i].x, p.y - b[k].points[i].y))))));
+
+for (const [tool, ids] of [['Blob', ['smooth', 'organic']], ['Pincel', ['smooth']]] as const) test(`${tool}: Suavizado${tool === 'Blob' ? ' and Orgánico' : ''} change a rectangle that is already drawn, on both sides of the symmetry, and give it back, also after opening the drawing again`, async ({ app, page }) => {
+	await app.startDrawing();
+	await app.button(tool).click();
+	await turnOn(app, 'shapes');
+	await turnOn(app, 'symmetry');
+	await hold(app, 260, 200, 260, 200);
+	await page.mouse.up();
+	const first = await shapes(app, 'formas');
+	expect(first).toHaveLength(2);
+	for (const id of ids) {
+		await turnOn(app, id);
+		const on = await shapes(app);
+		expect(apart(on, first), id).toBeGreaterThan(2);
+		await page.keyboard.press('Control+z');
+		expect(apart(await shapes(app), first), id).toBe(0);
+		await page.keyboard.press('Control+y');
+		expect(apart(await shapes(app), on), id).toBe(0);
+		await option(app, id).click();
+		expect(apart(await shapes(app), first), id).toBeLessThan(0.002);
+	}
+	await turnOn(app, 'smooth');
+	const on = await app.save();
+	const other = await app.tab();
+	await other.open();
+	await other.openFile('formas.dior', on);
+	await other.button(tool).click();
+	await other.page.locator('.nu-tool[aria-pressed=true]').hover();
+	await expect(option(other, 'smooth')).toHaveAttribute('aria-pressed', 'true');
+	await option(other, 'smooth').click();
+	expect(apart(await shapes(other), first)).toBeLessThan(0.002);
+	expect([...app.errors, ...other.errors]).toEqual([]);
+});
+
+test('Suavizado on from the start: what is held is what stays, with Blob, with the Pincel and with the Eraser', async ({ app, page }) => {
+	await app.startDrawing();
+	for (const [i, tool] of ['Blob', 'Pincel', 'Borrador'].entries()) {
+		await app.button(tool).click();
+		await turnOn(app, 'shapes');
+		await turnOn(app, 'smooth');
+		await hold(app, i === 1 ? 760 : 250, 180, 380, 260);
+		const live = await app.canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+		await page.mouse.up();
+		await page.waitForTimeout(300);
+		const far = await page.evaluate(async live => {
+			const image = new Image();
+			image.src = live;
+			await image.decode();
+			const data = [image, document.querySelector('canvas')!].map(from => { const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })!; c.width = image.width; c.height = image.height; x.drawImage(from, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; });
+			return data[0].reduce((n, v, k) => n + (Math.abs(v - data[1][k]) > 128 ? 1 : 0), 0);
+		}, live);
+		expect(far, tool).toBe(0);
+	}
+});

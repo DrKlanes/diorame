@@ -65,7 +65,8 @@ Todas son reversibles.
    sin que baile. El mismo gesto, por tanto, sale con otro reparto que en la v3.44.0; el estilo es el mismo.
 4. **Los últimos píxeles tras el lápiz se asientan.** Con Suavizado la línea necesita ver un poco de lo que viene: la cola se mueve hasta
    unos 2 px mientras sigues. La punta va siempre con el lápiz.
-5. **QuickShape manda.** Una forma reconocida ya es limpia y no se suaviza. El trazo a mano que vuelve al deshacerla, sí.
+5. **QuickShape manda.** De una forma reconocida, que ya es limpia, Suavizado solo redondea las esquinas (v3.88.0, interfaz nueva; en la de hoy, se
+   queda como está: `docs/trazo-vivo.md`). El trazo a mano que vuelve al deshacerla se suaviza como cualquiera.
 6. **Qué cuenta como tableta:** iPad, Android y cualquier aparato que solo se maneje con el dedo. Un ordenador con pantalla táctil o con
    tableta gráfica es un ordenador. Es la misma regla que ya usaba la app para el tamaño máximo de archivo (`utils/isTablet.ts`).
 7. **La barra mide lo mismo que hoy.** El botón nuevo la ensanchaba 15 px y en un iPad en vertical quedaba bajo la paleta: el modo de

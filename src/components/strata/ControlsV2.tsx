@@ -20,7 +20,6 @@ import { DRAW_BAR_LEFT, VIEW_PILL } from '../../utils/panelLayout';
 import { lazyPanel } from './lazyPanel';
 import { useNewInterface } from './newInterfaceLazy';
 import { ToolOptionsPanel } from './drawing/ToolOptionsPanel';
-import { TextSessionPanel } from './text/TextSessionPanel';
 import { ShowUIButton } from './viewport/ShowUIButton';
 import { SuperRisoPreparing } from './fx/SuperRisoPreparing';
 import { SuperRisoHealth } from './fx/SuperRisoHealth';
@@ -34,6 +33,7 @@ import { useAnimationPlayback } from '../../hooks/useAnimationPlayback';
 import { CINEMA_VIEW_DEFAULTS } from '../../constants/cinemaView';
 
 const POIPill = lazyPanel(() => import('./viewport/POIPill').then(m => m.POIPill));
+const TextSessionPanel = lazyPanel(() => import('./text/TextSessionPanel').then(m => m.TextSessionPanel));
 const GalleryPanel = lazyPanel(() => import('./gallery/GalleryPanel').then(m => m.GalleryPanel));
 const FXPanel = lazyPanel(() => import('./fx/FXPanel').then(m => m.FXPanel));
 const PerfHud = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('perf') === '1'
@@ -188,7 +188,7 @@ export function ControlsV2() {
 						transform: 'translateX(-50%)',
 						zIndex: 60,
 					}}>
-						{isToday && <TextSessionPanel dark={dark} />}
+						{isToday && <TextSessionPanel needed={state.textSession.isActive} dark={dark} />}
 					</div>
 				</div>
 			)}
