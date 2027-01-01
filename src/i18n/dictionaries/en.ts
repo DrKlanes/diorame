@@ -1328,6 +1328,8 @@ export const en: Dictionary = {
 	'shortcuts.label.nextLayer': 'Next layer',
 	'shortcuts.label.pickLayer': 'Choose the layer you point at',
 	'shortcuts.label.pickColor': 'Pick the color you point at',
+	'shortcuts.label.endText': 'Finish the text',
+	'shortcuts.label.turnCamera': 'Turn the Free camera',
 	'shortcuts.label.mergeDown': 'Merge down',
 	'shortcuts.category.shapesDraw': 'Shapes and format (Draw)',
 	'shortcuts.category.animation': 'Animation',
@@ -1345,6 +1347,7 @@ export const en: Dictionary = {
 	'shortcuts.key.shift': 'Shift',
 	'shortcuts.key.space': 'Space',
 	'shortcuts.key.click': 'Click',
+	'shortcuts.key.enter': 'Enter',
 	'shortcuts.qualifier.hold': 'hold',
 	'shortcuts.qualifier.tap': 'tap',
 

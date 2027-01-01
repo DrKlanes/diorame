@@ -158,6 +158,98 @@ test('on an empty sheet the round brings a scene, and takes it away', async ({ a
 	expect([dior.shapes.length, dior.totalLayers]).toEqual([1, 1]);
 });
 
+/** The sheet that is chosen, of how many: '8/8' is the one in front. */
+const chosenOf = (page: Page) => page.evaluate(() => `${Number(document.querySelector<HTMLElement>('.nu-sheet[aria-pressed=true]')?.dataset.sheet) + 1}/${document.querySelectorAll('.nu-sheet').length}`);
+/** What the canvas shows at a point of the screen. */
+const inkAt = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => {
+	const c = document.elementsFromPoint(x, y).find(el => el.matches('[data-drawing-canvas]')) as HTMLCanvasElement, r = c.getBoundingClientRect(), dot = new OffscreenCanvas(1, 1).getContext('2d')!;
+	dot.drawImage(c, -(x - r.left) * c.width / r.width, -(y - r.top) * c.height / r.height);
+	return [...dot.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+}, [x, y]);
+async function patch(page: Page, x: number, y: number, r: number) {
+	await page.mouse.move(x + r, y);
+	await page.mouse.down();
+	for (let i = 1; i <= 24; i++) await page.mouse.move(x + r * Math.cos(i / 24 * 2 * Math.PI), y + r * Math.sin(i / 24 * 2 * Math.PI));
+	await page.mouse.up();
+}
+
+test('what is drawn in the round is seen: on a layer of its own, in front, that each step works with and that goes with it', async ({ app, page }) => {
+	await enter(app, page);
+	const picture = () => app.canvas.evaluate(c => (c as HTMLCanvasElement).toDataURL()), blank = await picture();
+	await openRound(page);
+	await expect.poll(() => chosenOf(page)).toBe('8/8');
+	// To have made it is not to have done anything.
+	await page.waitForTimeout(1500);
+	await expect(heading(page)).toHaveText('Blob');
+	await patch(page, 1000, 300, 90);
+	expect(Math.max(...await inkAt(page, 1000, 300))).toBeLessThan(40);
+	await expect(heading(page)).toHaveText('Sus opciones');
+	await page.keyboard.press('ArrowRight');
+
+	await expect(heading(page)).toHaveText('Cambiar una tinta');
+	await page.waitForTimeout(200);
+	await page.mouse.move(page.viewportSize()!.width - 40, page.viewportSize()!.height - 30);
+	await page.waitForTimeout(500);
+	const red = (await app.button('Rojo').boundingBox())!;
+	await page.mouse.move(red.x + red.width / 2, red.y + red.height / 2);
+	await page.mouse.down();
+	for (const [x, y] of [[1100, 450], [1000, 300]]) await page.mouse.move(x, y, { steps: 8 });
+	await page.waitForTimeout(100);
+	await page.mouse.up();
+	await expect(heading(page)).toHaveText('La luz');
+	const [r, g] = await inkAt(page, 1000, 300);
+	expect(r - g).toBeGreaterThan(80);
+	await page.keyboard.press('ArrowRight');
+	await expect(heading(page)).toHaveText('Capas');
+	await page.keyboard.press('ArrowRight');
+
+	await expect(heading(page)).toHaveText('Espacio');
+	await page.waitForTimeout(600);
+	const mark = (i: number) => page.locator('.nu-mark').nth(i).boundingBox().then(b => b!.y + b!.height / 2), from = (await page.locator('.nu-mark').nth(7).boundingBox())!;
+	expect(await mark(6) - await mark(7)).toBeGreaterThan(12);
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 - 30, { steps: 8 });
+	await page.mouse.up();
+	await expect(heading(page)).toHaveText('Y ahora, Cine');
+	await page.waitForTimeout(200);
+	await app.button('Ir a Cine').click();
+	for (let i = 8; i <= 12; i++) {
+		await expect(card(page).getByRole('img', { name: `${i}/13` })).toBeVisible({ timeout: 8000 });
+		await page.keyboard.press('ArrowRight');
+	}
+	// In CINEMA, next to the one behind: raised as it was, it would fill the screen.
+	await expect(heading(page)).toHaveText('Fijar una capa');
+	await page.waitForTimeout(600);
+	expect(await chosenOf(page)).toBe('8/8');
+	expect(await mark(6) - await mark(7)).toBeLessThan(5);
+	await page.locator('.nu-crown [data-key=pin]').click();
+	await expect(heading(page)).toHaveText('Hasta aquí');
+	await app.button('Volver a Dibujar').click();
+	await expect(card(page)).toHaveCount(0);
+	expect(await chosenOf(page)).toBe('1/1');
+	await expect.poll(async () => await picture() === blank).toBe(true);
+	expect(await autosaved(page)).toBe(0);
+});
+
+test('with no room for one more layer, the round is drawn on the front one, and it ends where one was', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+	await app.open();
+	const patchAt = (layer: number) => ({ id: `p${layer}`, color: '#387fba', zIndex: layer * -150, isEraser: false, isDrawInside: false, isDrawBehind: false, points: [[-300, -200], [300, -200], [300, 200], [-300, 200]].map(([x, y]) => ({ x: x + layer * 8, y: y + layer * 8, pressure: .5 })) });
+	await app.openFile('diez.dior', { version: '3.0', projectName: 'diez', totalLayers: 10, shapes: Array.from({ length: 10 }, (_, i) => patchAt(i)) });
+	await expect.poll(() => chosenOf(page)).toBe('1/10');
+	const first = await app.save();
+	await openRound(page);
+	expect(await chosenOf(page)).toBe('10/10');
+	await patch(page, 1000, 300, 90);
+	expect(Math.max(...await inkAt(page, 1000, 300))).toBeLessThan(40);
+	await expect(heading(page)).toHaveText('Sus opciones');
+	await page.keyboard.press('Escape');
+	await expect(card(page)).toHaveCount(0);
+	expect(await chosenOf(page)).toBe('1/10');
+	expect(same(await app.save())).toBe(same(first));
+});
+
 test('without the scene, it is done on what there is; and with Animation on there is only the map', async ({ app, page }) => {
 	await page.route('**/diorame_onboarding.dior', route => route.abort());
 	await enter(app, page);

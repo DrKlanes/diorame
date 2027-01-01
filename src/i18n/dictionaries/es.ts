@@ -1290,6 +1290,8 @@ export const es: Dictionary = {
 	'shortcuts.label.nextLayer': 'Capa siguiente',
 	'shortcuts.label.pickLayer': 'Elegir la capa que señalas',
 	'shortcuts.label.pickColor': 'Coger el color que señalas',
+	'shortcuts.label.endText': 'Terminar el texto',
+	'shortcuts.label.turnCamera': 'Girar la cámara Libre',
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
 	'shortcuts.category.shapesDraw': 'Formas y formato (Dibujo)',
 	'shortcuts.category.animation': 'Animación',
@@ -1307,6 +1309,7 @@ export const es: Dictionary = {
 	'shortcuts.key.shift': 'Mayús',
 	'shortcuts.key.space': 'Espacio',
 	'shortcuts.key.click': 'Clic',
+	'shortcuts.key.enter': 'Intro',
 	'shortcuts.qualifier.hold': 'mantener',
 	'shortcuts.qualifier.tap': 'toque',
 

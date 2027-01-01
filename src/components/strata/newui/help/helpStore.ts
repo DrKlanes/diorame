@@ -74,9 +74,18 @@ export async function openTour(by: Strata): Promise<void> {
 	hold(by);
 	const isBlank = () => by.getState().shapes.length === 0, { mode } = by.getState();
 	if (json && isBlank()) bringIn(by, json);
+	if (mode !== 'cinematic') inFront(by);
 	setHelp({ is: 'tour', step: mode === 'cinematic' ? CINEMA : 0 });
 	// Late, it is still in time while nothing has been done.
-	if (scene && !json) void scene.then(late => { if (late && time === left && now.is === 'tour' && now.step === 0 && isBlank() && !by.getState().isDrawing) bringIn(by, late); });
+	if (scene && !json) void scene.then(late => { if (late && time === left && now.is === 'tour' && now.step === 0 && isBlank() && !by.getState().isDrawing) { bringIn(by, late); inFront(by); } });
+}
+
+/** What is tried is seen: on a layer of its own, empty, in front of all. With no room for one more, on the front one. It goes with everything else. */
+function inFront({ dispatch, getState }: Strata) {
+	const top = getState().totalLayers - 1;
+	flushSync(() => { dispatch({ type: 'SET_CURRENT_LAYER', payload: top }); dispatch({ type: 'ADD_LAYER' }); });
+	const { currentLayerIndex, hiddenLayers } = getState();
+	if (hiddenLayers.includes(currentLayerIndex)) flushSync(() => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: currentLayerIndex }));
 }
 
 /** Out of it by any way: first its panels are put away, each one as it was found, and then the drawing comes back. */

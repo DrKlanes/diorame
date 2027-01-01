@@ -67,16 +67,18 @@ const save: Demo = {
 		return <><Country x={86} y={16} w={176} h={114} r={8} figure={<g transform={`translate(${HOME.x} ${HOME.y}) scale(${mix(.7, 1, came).toFixed(3)}) translate(${-HOME.x} ${-HOME.y})`}><Layer of="figure" o={came} /></g>} /><Orb name={isSaved ? 'saved' : 'save'} at={KEY} k={1.25} />{!isSaved && <circle cx={KEY[0] + 13} cy={KEY[1] - 13} r={4.5} className="nu-knob" />}<Press t={t} at={2.2} /></>;
 	},
 };
+/** The folders, after the drawings: how long the name of each one is. */
+const FOLDERS = [36, 26, 40];
 const open: Demo = {
 	for: 4.4, still: 1.1,
 	show: ({ t, palette }) => {
-		const go = seg(t, 1.15, 1.6) - seg(t, 4.1, 4.35), at = (i: number) => ({ x: 14 + i % 3 * 85, y: 12 + Math.floor(i / 3) * 64, w: 78, h: 56 }), box = at(1), r = { x: mix(box.x, 0, go), y: mix(box.y, 0, go), w: mix(box.w, W, go), h: mix(box.h, H, go) };
-		const cards: ReactNode[] = [<Figure key="f" x={138} y={73} k={1.5} palette={palette} />, null, <><Layer of="back" kind="other" /><Layer of="middle" kind="other" /></>, <><Layer of="back" /><Layer of="front" /></>, <><Layer of="back" /><Layer of="middle" kind="swap" /></>, <><Layer of="back" kind="other" /><Layer of="figure" kind="other" /><Layer of="near" kind="other" /></>];
+		const go = seg(t, 1.15, 1.6) - seg(t, 4.1, 4.35), at = (i: number) => ({ x: 14 + i % 3 * 85, y: 9 + Math.floor(i / 3) * 51, w: 78, h: 45 }), box = at(1), r = { x: mix(box.x, 0, go), y: mix(box.y, 0, go), w: mix(box.w, W, go), h: mix(box.h, H, go) };
+		const cards: ReactNode[] = [<Figure key="f" x={138} y={73} k={1.5} palette={palette} />, null, <><Layer of="back" kind="other" /><Layer of="middle" kind="other" /></>, <><Layer of="back" /><Layer of="front" /></>, <><Layer of="back" /><Layer of="middle" kind="swap" /></>];
 		return (
 			<>
-				<g opacity={1 - go}>{cards.map((c, i) => c && <Pane key={i} {...at(i)} over={i > 0}>{c}</Pane>)}</g>
+				<g opacity={1 - go}>{cards.map((c, i) => c && <Pane key={i} {...at(i)} over={i > 0}>{c}</Pane>)}{FOLDERS.map((long, i) => { const x = 14 + i * 85; return <g key={i}><rect x={x} y={112} width={78} height={24} rx={7} className="nu-solid" opacity={.09} /><Pic name="open" at={[x + 14, 124]} size={17} /><rect x={x + 27} y={122} width={long} height={4} rx={2} className="nu-solid" opacity={.9} /></g>; })}</g>
 				<Pane {...r} edge={go < .98}>{LAYERS.map(of => <Layer key={of} of={of} />)}</Pane>
-				<Wave at={[138, 42]} t={t} from={1} /><Hand at={along(t, [[0, 196, 126], [.75, 138, 42], [1.3, 138, 42], [1.9, 180, 60]])} down={during(t, .8, .97)} o={seg(t, 0, .2) - seg(t, 1.6, 1.9)} />
+				<Wave at={[138, 34]} t={t} from={1} /><Hand at={along(t, [[0, 196, 126], [.75, 138, 34], [1.3, 138, 34], [1.9, 180, 60]])} down={during(t, .8, .97)} o={seg(t, 0, .2) - seg(t, 1.6, 1.9)} />
 			</>
 		);
 	},
@@ -238,15 +240,20 @@ const centre: Demo = {
 	},
 };
 const format: Demo = {
-	for: 5.4, still: 3,
-	show: ({ t }) => {
-		const sizes = [[W, H], [214, 120], [100, 125], [120, 120]], i = Math.min(3, Math.floor(t / 1.35)), go = i === 0 ? 0 : seg(t - i * 1.35, 0, .35), a = sizes[Math.max(0, i - 1)], b = sizes[i], w = mix(a[0], b[0], go), h = mix(a[1], b[1], go), x = 158 - w / 2, y = (H - h) / 2, names = ['', '16:9', '4:5', '1:1'];
+	for: 6.6, still: 3,
+	show: ({ t, words }) => {
+		// The standard ones, and then one's own, from a corner.
+		const sizes = [[W, 2 * H], [158, 89], [71, 89], [89, 89], [146, 76]], i = Math.min(4, Math.floor(t / 1.2)), own = i === 4, go = i === 0 ? 0 : own ? seg(t, 5.05, 5.9) : seg(t - i * 1.2, 0, .35), a = sizes[Math.max(0, i - 1)], b = sizes[i], w = mix(a[0], b[0], go), h = mix(a[1], b[1], go), x = 138 - w / 2, y = 91 - h / 2;
+		const names = [words.free, 'A', '16:9', '4:3', '4:5', '1:1'], chosen = [0, 2, 4, 5, -1][i], corner: Spot = [x + w, y + h], knobs = own ? seg(t, 4.8, 4.95) : 0;
 		return (
 			<>
-				<Country />
+				{/* Lower than always: the sheet goes over its sky, and not over the figure. */}
+				{LAYERS.map(of => <Layer key={of} of={of} transform="translate(0 16)" />)}
 				{i > 0 && <><path d={`M-2 -2H${W + 2}V${H + 2}H-2ZM${x} ${y}V${y + h}H${x + w}V${y}Z`} fillRule="evenodd" className="nu-piece-fill" opacity={.72} /><rect x={x} y={y} width={w} height={h} className="nu-hold" /></>}
-				<Slab x={9} y={16} w={46} h={114} />
-				{names.slice(1).map((name, q) => <g key={name}><rect x={13} y={24 + q * 35} width={38} height={26} rx={13} className="nu-solid" opacity={i === q + 1 ? 1 : 0} /><text x={32} y={41 + q * 35} className="nu-word-in" style={{ fontSize: 11, fill: i === q + 1 ? 'var(--nu-body)' : 'currentColor' }}>{name}</text></g>)}
+				{[[x, y], [x + w, y], corner, [x, y + h]].map(([cx, cy], q) => <circle key={q} cx={cx} cy={cy} r={4.6} className="nu-knob" opacity={knobs} />)}
+				<Slab x={9} y={7} w={258} h={32} />
+				{names.map((name, q) => { const cx = [35, 77, 115, 157, 198, 239][q], isOn = q === chosen; return <g key={name}><rect x={cx - 21} y={11} width={42} height={24} rx={12} className="nu-solid" opacity={isOn ? 1 : 0} /><text x={cx} y={27} className="nu-word-in" style={{ fontSize: 11, fill: isOn ? 'var(--nu-body)' : 'currentColor' }}>{name}</text></g>; })}
+				{own && <Hand at={corner} down={during(t, 4.95, 6)} o={seg(t, 4.8, 4.95) - seg(t, 6.2, 6.45)} />}
 			</>
 		);
 	},

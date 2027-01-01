@@ -69,7 +69,7 @@ describe('withPiece', () => {
 	it('offers to reload when the file is no longer on the server', async () => {
 		withPiece(lazyPiece(async () => { throw new Error('404'); }), t, () => {});
 		await settle();
-		expect(toast.error.mock.calls[0][1]).toMatchObject({ description: 'toast.piece.goneDesc', action: { label: 'pwa.update.reload' } });
+		expect(toast.error.mock.calls[0][1]).toMatchObject({ description: 'toast.piece.goneDesc', action: { label: { props: { children: 'pwa.update.reload' } } } });
 	});
 
 	it('the page is not reloaded until the drawing is written, nor held by a write that fails', async () => {

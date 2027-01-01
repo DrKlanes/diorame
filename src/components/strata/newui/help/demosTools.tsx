@@ -16,6 +16,8 @@ export function fine(at: readonly (readonly [number, number])[], n = 72): Spot[]
 	const mid = (i: number): Spot => { const a = at[i % at.length], b = at[(i + 1) % at.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 	return Array.from({ length: n }, (_, q) => { const u = q / n * at.length, i = Math.floor(u), k = u - i, a = mid(i), c = at[(i + 1) % at.length], b = mid(i + 1), m = 1 - k; return [m * m * a[0] + 2 * m * k * c[0] + k * k * b[0], m * m * a[1] + 2 * m * k * c[1] + k * k * b[1]]; });
 }
+/** One line, bent by the point in the middle. */
+export const bow = (a: Spot, b: Spot, c: Spot, n = 40): P[] => Array.from({ length: n }, (_, i) => { const k = i / (n - 1), m = 1 - k; return { x: m * m * a[0] + 2 * m * k * b[0] + k * k * c[0], y: m * m * a[1] + 2 * m * k * b[1] + k * k * c[1] }; });
 
 /** The box of Move around something, with its handle above. */
 function Hold({ w, h, o }: { w: number; h: number; o: number }) {
@@ -185,6 +187,13 @@ behind.show = (show => (look: Look) => {
 	return <>{on && one}<Figure {...HERE} palette={palette} />{!on && one}{show(look)}</>;
 })(behind.show);
 
+/** A leaf: its fill and, over it, the lines of the Pincel. Its two inks are never the one in hand, that is the lines'. */
+const leafInks = (palette: readonly string[], color: string) => { const [fill, shade] = [palette[6], palette[4]]; return color === fill || color === shade ? [palette[12], palette[10]] : [fill, shade]; };
+const LEAF = fine([[100, 96], [104, 58], [142, 24], [198, 14], [250, 22], [244, 68], [212, 112], [156, 130]], 90), VEINS: P[][] = [bow([94, 128], [150, 88], [240, 30]), bow([150, 92], [142, 66], [150, 42]), bow([190, 66], [184, 44], [196, 26]), bow([150, 92], [176, 108], [204, 100]), bow([190, 66], [212, 78], [236, 66])];
+const veins = (color: string) => VEINS.map((at, i) => <path key={i} d={paint(generateStrokeForMode('tapered', at, i ? 9 : 14))} fill={color} />);
+const under = twice('under', ({ color, palette }, k, on) => <><clipPath id="nu-help-leaf"><path d={paint(spots(LEAF))} /></clipPath><g clipPath={on ? 'url(#nu-help-leaf)' : undefined}>{zig(k, leafInks(palette, color)[1])}</g>{on && veins(color)}</>, zigPen,
+	({ color, palette }) => <>{inkArea(LEAF, leafInks(palette, color)[0])}{veins(color)}</>);
+
 const SIDE = fine([[168, 116], [152, 128], [126, 114], [108, 84], [112, 48], [134, 24], [150, 38], [152, 66], [163, 88]], 80), MIRROR = 172, other = SIDE.map(([x, y]): Spot => [2 * MIRROR - x, y]);
 const symmetry = twice('symmetry', ({ color }, k, on) => <>{inkArea(partly(SIDE, k), color)}{on && inkArea(partly(other, k), color)}</>, penOn(SIDE),
 	({ t }) => <path d={`M${MIRROR} 12V134`} className="nu-hold" strokeDasharray="1 6" strokeLinecap="round" opacity={seg(t, 2.25, 2.5) - seg(t, 5.4, 5.7)} />);
@@ -303,4 +312,4 @@ const box: Demo = {
 	},
 };
 
-export const TOOL_DEMOS = { organic, smooth, inside, behind, symmetry, shapes, perfect, kind, size, width: size, allLayers, copy, fit, box, fonts: textFonts, side: textSide, letter: textSize };
+export const TOOL_DEMOS = { organic, smooth, inside, behind, under, symmetry, shapes, perfect, kind, size, width: size, allLayers, copy, fit, box, fonts: textFonts, side: textSide, letter: textSize };

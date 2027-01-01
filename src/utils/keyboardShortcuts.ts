@@ -98,14 +98,15 @@ export function formatShortcut(s: string): string {
 	return s;
 }
 
-/** Shift, Space and Click as the app's language says them. After formatShortcut(): on Mac, Shift is already ⇧. */
+/** Shift, Space, Click and Enter as the app's language says them. After formatShortcut(): on Mac, Shift is already ⇧. */
 export function localizeShortcut(s: string, t: (key: string) => string): string {
-	return s.replace(/\bShift\b/g, t('shortcuts.key.shift')).replace(/\bSpace\b/g, t('shortcuts.key.space')).replace(/\bClick\b/g, t('shortcuts.key.click'));
+	return s.replace(/\bShift\b/g, t('shortcuts.key.shift')).replace(/\bSpace\b/g, t('shortcuts.key.space')).replace(/\bClick\b/g, t('shortcuts.key.click')).replace(/\bEnter\b/g, t('shortcuts.key.enter'));
 }
 
 // Values are i18n keys (resolved via t() at the WelcomeModalV2 render site).
 export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 	{ categoryKey: 'shortcuts.category.file', items: [
+		{ labelKey: 'topbar.file.open', shortcut: 'Ctrl+O', isNew: true },
 		{ labelKey: 'shortcuts.label.saveProject', shortcut: 'Ctrl+S' },
 		{ labelKey: 'shortcuts.label.saveProjectAs', shortcut: 'Ctrl+Shift+S' },
 		{ labelKey: 'shortcuts.label.exportSvg',   shortcut: 'Ctrl+E' },
@@ -120,6 +121,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 	{ categoryKey: 'shortcuts.category.view', items: [
 		{ labelKey: 'shortcuts.label.darkMode',       shortcut: 'Shift+D' },
 		{ labelKey: 'shortcuts.label.openShortcuts',  shortcut: 'Shift+?' },
+		{ labelKey: 'shortcuts.label.turnCamera', shortcut: 'Shift', qualifierKey: 'shortcuts.qualifier.hold', isNew: true },
 	] },
 	{ categoryKey: 'shortcuts.category.toolsDraw', items: [
 		{ labelKey: 'shortcuts.label.blob',   shortcut: 'B' },
@@ -128,6 +130,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.text',   shortcut: 'T' },
 		{ labelKey: 'shortcuts.label.move',   shortcut: 'M' },
 		{ labelKey: 'shortcuts.label.pickColor', shortcut: 'Alt+Click', isNew: true },
+		{ labelKey: 'shortcuts.label.endText', shortcut: 'Ctrl+Enter', isNew: true },
 	] },
 	{ categoryKey: 'shortcuts.category.layersDraw', items: [
 		{ labelKey: 'shortcuts.label.previousLayer', shortcut: '[' },

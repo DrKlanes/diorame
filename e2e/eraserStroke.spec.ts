@@ -168,7 +168,7 @@ test('the help of the Eraser shows each of its things, and leaves it as it was',
 	await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
 	await expect(title).toHaveText('Borrador');
 	await card.getByRole('button', { name: /\(8\)/ }).click();
-	for (const [name, id] of [['Mancha o trazo', 'way'], ['Orgánico', 'organic'], ['Tipo de trazo', 'line'], ['Tamaño', 'size'], ['Suavizado', 'smooth'], ['Simetría', 'symmetry'], ['Formas al mantener', 'shapes'], ['Forma perfecta', 'perfect']]) {
+	for (const [name, id] of [['Mancha, Trazo o Elemento', 'way'], ['Simetría', 'symmetry'], ['Orgánico', 'organic'], ['Tipo de trazo', 'line'], ['Tamaño', 'size'], ['Suavizado', 'smooth'], ['Formas al mantener', 'shapes'], ['Forma perfecta', 'perfect']]) {
 		await expect(title).toHaveText(name);
 		await expect(option(app, id)).toBeVisible();
 		await expect(page.locator('.nu-help-ring')).toHaveAttribute('data-on', '');

@@ -26,6 +26,10 @@ export function OneOfEach() {
 			if (seen.has(kind)) toast.dismiss(id); else seen.add(kind);
 		}
 	}, [toasts]);
+	// One that was out before this style and its letters was measured without them, and those under it would not be left their room. Said again, it is measured again.
+	useEffect(() => {
+		void document.fonts.load("600 14px 'Parkinsans Variable'").finally(() => { for (const is of toast.getToasts()) if ('title' in is) toast(is.title, { id: is.id, cancel: is.cancel ?? null }); });
+	}, []);
 	return null;
 }
 
