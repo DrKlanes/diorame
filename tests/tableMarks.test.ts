@@ -9,7 +9,8 @@ const load = async (on: boolean) => {
 	vi.resetModules();
 	vi.doMock('../src/utils/newInterface', () => ({ NEW_INTERFACE: on }));
 	const m = await import('../src/components/strata/table/tableMarks');
-	return { INKS: m.INKS, marks: m.marksOf(layout), landing: m.landingOf(layout) };
+	const { PAINT } = await import('../src/components/strata/table/usdzParts');
+	return { INKS: m.INKS, PAINT, marks: m.marksOf(layout), landing: m.landingOf(layout) };
 };
 const box = (p: Patch) => [0, 1].flatMap(a => { const v = p.at.map(q => q[a]); return [Math.min(...v), Math.max(...v)]; });
 const dark = (patches: Patch[]) => patches.filter(p => p.ink !== 'Rosa');
@@ -38,5 +39,12 @@ describe('the marks of the table', () => {
 			const [x0, x1, z0, z1] = box(p);
 			expect(paper.some(b => b[0] < x0 && b[1] > x1 && b[2] < z0 && b[3] > z1)).toBe(true);
 		}
+	});
+
+	it('the chosen one of the control that spreads the layers: purple, or the ink', async () => {
+		const old = await load(false), now = await load(true);
+		expect([old.PAINT.Elegido, old.PAINT.Fondo, old.PAINT.Canto]).toEqual([[154, 15, 249], [241, 228, 255], [212, 212, 212]]);
+		expect(Object.keys(now.PAINT)).toEqual(Object.keys(old.PAINT));
+		for (const rgb of Object.values(now.PAINT)) expect(Math.max(...rgb) - Math.min(...rgb)).toBeLessThan(10);
 	});
 });
