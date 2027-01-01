@@ -34,11 +34,11 @@ describe('reducer · humo', () => {
 	beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-15T12:00:00.000Z')); });
 	afterEach(() => { vi.useRealTimers(); });
 
-	it('el catálogo cubre exactamente las acciones del reducer (119 con SET_ERASER, cómo borra el Borrador de la interfaz nueva; 118 con HELP_RESTORE, el dibujo de antes de la ayuda; 117 con SET_PALETTE_GRADIENT_LIGHT y SET_PALETTE_GRADIENT_SPREAD, la luz del degradado; 115 con SET_SYMMETRY_AXIS, el eje que se mueve en la interfaz nueva; 114 con CHANGE_INK, el color arrastrado de la interfaz nueva; 113 desde el Suavizado del Pincel: TOGGLE_BRUSH_SMOOTHING; 112 desde v3.39.0: PASTE_LAYER, que desde v3.40.0 es PASTE_LAYERS; 111 desde v3.38.0: ADD_SHAPE_LAYERS; 110 desde v3.33.1: SET_GATE_VIEW; 109 desde «Espacio»: las cuatro de la posición de una capa; 105 desde v3.31.72)', () => {
+	it('el catálogo cubre exactamente las acciones del reducer (120 con LOAD_COLOR, el color que coge el cuentagotas; 119 con SET_ERASER, cómo borra el Borrador de la interfaz nueva; 118 con HELP_RESTORE, el dibujo de antes de la ayuda; 117 con SET_PALETTE_GRADIENT_LIGHT y SET_PALETTE_GRADIENT_SPREAD, la luz del degradado; 115 con SET_SYMMETRY_AXIS, el eje que se mueve en la interfaz nueva; 114 con CHANGE_INK, el color arrastrado de la interfaz nueva; 113 desde el Suavizado del Pincel: TOGGLE_BRUSH_SMOOTHING; 112 desde v3.39.0: PASTE_LAYER, que desde v3.40.0 es PASTE_LAYERS; 111 desde v3.38.0: ADD_SHAPE_LAYERS; 110 desde v3.33.1: SET_GATE_VIEW; 109 desde «Espacio»: las cuatro de la posición de una capa; 105 desde v3.31.72)', () => {
 		const cases = reducerCases();
 		const covered = [...new Set(CATALOGUE.map(e => e.action.type))].sort();
 		expect(covered).toEqual(cases);
-		expect(cases).toHaveLength(119);
+		expect(cases).toHaveLength(120);
 	});
 
 	it.each(CATALOGUE.map(e => [e.label, e] as const))('%s corre sobre un estado con contenido', (_label, entry) => {

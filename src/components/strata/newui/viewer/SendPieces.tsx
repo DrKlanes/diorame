@@ -5,6 +5,7 @@ import owl from '../../../../assets/owl-qr.png';
 import { useTranslation } from '../../../../i18n';
 import { useSystemDark } from './useSystemDark';
 import { Act, Acts, Card, Head, Key, Room } from './pieces';
+import { WaitingOwl } from '../waiting/Waiting';
 
 /** The owl in the middle of the code: its hole and itself, in modules. */
 export const QR_LOGO = { image: owl, hole: { w: 9, h: 11 }, w: 7.2, h: 9.71 } as const;
@@ -12,12 +13,12 @@ export const QR_LOGO = { image: owl, hole: { w: 9, h: 11 }, w: 7.2, h: 9.71 } as
 export const Code = ({ size, label, children }: { size: number; label: string; children: ReactNode }) => <svg role="img" aria-label={label} viewBox={`0 0 ${size} ${size}`} className="nv-code">{children}</svg>;
 
 type SendBoxProps = {
-	title: string; closeRef: Ref<HTMLButtonElement>; onClose: () => void; code: ReactNode; line: string; progress: ReactNode;
+	title: string; cardRef: Ref<HTMLDivElement>; closeRef: Ref<HTMLButtonElement>; onClose: () => void; code: ReactNode; line: string; progress: ReactNode;
 	/** What the button says; null while there is nothing to hand over. */
 	hand: string | null; onHand: () => void; failed: string | null; notes: string[];
 };
-export const SendBox = ({ title, closeRef, onClose, code, line, progress, hand, onHand, failed, notes }: SendBoxProps) => (
-	<Card>
+export const SendBox = ({ title, cardRef, closeRef, onClose, code, line, progress, hand, onHand, failed, notes }: SendBoxProps) => (
+	<Card ref={cardRef} tabIndex={-1}>
 		<Head ref={closeRef} title={title} onClose={onClose} />
 		{code}
 		<b role="status">{line}</b>
@@ -40,7 +41,7 @@ export function WindowPage({ said, gone, onClose, children }: { said: string; go
 		<main className="nv nv-page" data-nu={useSystemDark() ? 'dark' : 'light'}>
 			<Room>{children ?? (
 				<Card bare key={gone ? 'gone' : 'wait'} role={gone ? 'alert' : 'status'} style={{ flexDirection: 'row', alignItems: 'center', padding: '6px 6px 6px 16px' }}>
-					<span style={{ flex: 1 }}>{said}</span><Key picture="close" label={t('viewer.close')} onClick={onClose} />
+					{!gone && <span style={{ margin: '-8px -4px -8px -8px' }}><WaitingOwl side={44} /></span>}<span style={{ flex: 1 }}>{said}</span><Key picture="close" label={t('viewer.close')} onClick={onClose} />
 				</Card>
 			)}</Room>
 		</main>

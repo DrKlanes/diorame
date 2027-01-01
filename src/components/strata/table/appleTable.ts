@@ -8,7 +8,7 @@ import { layoutOf } from './tableLayout';
 import { leanOf, outlinesOf, shadowOf } from './tableShadow';
 import { livingInkOf } from './tableInk';
 import { filesOf, pairOf, type LayerFiles } from './tableTextures';
-import { grungeWeather, stampPicture } from './tableWeather';
+import { freeStamp, grungeWeather, stampPicture } from './tableWeather';
 import { buildUsdz } from './usdz';
 import { spreadBy } from './usdzSpread';
 import { TABLE_DEPTH, TABLE_SIDE, TABLE_TURN } from './tableDefaults';
@@ -37,11 +37,13 @@ async function tableUsdz(project: DiorProject, pick: TablePick, isCurrent: () =>
 	// The spacing control goes with the marks (Moisés): without them, the drawing alone, as far apart as was chosen.
 	const buttons = pick.marks && scene.layers.length > 1;
 	const stamp = pick.marks ? await stampPicture() : null, l = layoutOf(scene, TABLE_SIDE, buttons ? TABLE_DEPTH : TABLE_DEPTH * SPREADS[pick.spread]);
+	const printed = stamp && await pairOf(stamp);
+	freeStamp(stamp);
 	return buildUsdz(pick.grunge ? files : files.map(f => ({ ...f, dirt: [] })), l, {
 		wiggle: pick.wiggle, layerIndex: i => scene.layers[i].index,
 		motes: pick.particles ? motesOf(l, motes, moteCount(motes)) : [],
 		buttons, opensAt: pick.spread,
-		marks: pick.marks, stamp: stamp ? await pairOf(stamp) : null,
+		marks: pick.marks, stamp: printed,
 		shadow: pick.shadow ? k => shadowOf(scene, spreadBy(l, k), 512, leanOf(TABLE_TURN)) : null,
 	});
 }

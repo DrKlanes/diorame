@@ -73,6 +73,7 @@ const penTouch: PenTouch = { isListed: false, waiting: null };
 let turnedAway: (() => void) | null = null;
 
 const sizeOf = (e: PointerEvent) => Math.max(e.width || 0, e.height || 0);
+export const isPalm = (e: PointerEvent) => sizeOf(e) > FINGER.widest;
 const report = (p: Pick<Press, 'size' | 'at' | 'far'>, chosen: boolean) => hearReport?.({ size: p.size, ms: performance.now() - p.at, slip: p.far, chosen });
 
 export const isPressing = () => live !== null;
@@ -154,7 +155,7 @@ export function watchContacts(): () => void {
 	};
 }
 
-const fingerRefused = (e: PointerEvent) => penDown || performance.now() - penLeftAt < FINGER.afterPenMs || fingers.size > 1 || sizeOf(e) > FINGER.widest;
+const fingerRefused = (e: PointerEvent) => penDown || performance.now() - penLeftAt < FINGER.afterPenMs || fingers.size > 1 || isPalm(e);
 
 /** Listens to the presses of an element. `find`: what there is under this one, or null. */
 export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: number, y: number) => Control | null): () => void {

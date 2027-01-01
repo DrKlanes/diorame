@@ -11,7 +11,7 @@ export type CanvasWaitSpec = {
 	/** i18n key of the secondary line, shown after HINT_MS */
 	hint?: string;
 	actions?: readonly CanvasWaitAction[];
-	/** failed: the drawing stops, misregistered (DiInkLoader `failed`) */
+	/** failed: the drawing stops (DiInkLoader and newui/waiting, `failed`) */
 	failed?: boolean;
 };
 export type CanvasWait = CanvasWaitSpec & { id: number; since: number };

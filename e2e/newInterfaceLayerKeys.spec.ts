@@ -79,23 +79,70 @@ test('in the same point with a flat and an upright drawing, and the one of the l
 	expect(await places(page, [])).toEqual({ wide: still.wide });
 });
 
-test('no action is there twice, in the strip or in the larger view; deleting is in the corner opposite to adding, and the line under the first button takes no room', async ({ page }) => {
+test('over the sheets, in the options of a layer and in the larger view, each action where it goes; deleting is in the corner opposite to adding, and the line under the first button takes no room', async ({ page }) => {
 	const shown = () => page.locator('.nu-layers [data-key]').evaluateAll(all => all.filter(el => !el.closest('.nu-tab:not([data-open])') && getComputedStyle(el).visibility !== 'hidden').map(el => (el as HTMLElement).dataset.key!));
 	await key(page, 'add').click();
 	await page.waitForTimeout(500);
 	await page.locator('.nu-sheet[aria-pressed=true]').click();
-	const strip = await shown();
-	expect(new Set(strip).size).toBe(strip.length);
-	expect(strip).toEqual(expect.arrayContaining(KEYS));
-	expect(strip).not.toContain('image');
+	// What makes and deletes is over the sheets and also in the options of the layer, and nothing else is twice.
+	expect(await shown()).toEqual(['wide', ...KEYS, 'delete', 'merge', 'duplicate', 'up', 'down', 'pin']);
 	await page.keyboard.press('Escape');
 	await widen(page);
 	await page.waitForTimeout(700);
-	const larger = await shown();
-	expect(new Set(larger).size).toBe(larger.length);
-	expect(larger).toEqual(expect.arrayContaining([...KEYS, 'up', 'down', 'pin']));
+	expect(await shown()).toEqual(['wide', ...KEYS, 'up', 'down', 'pin']);
 	const { wide, add, duplicate, merge, delete: bin } = await places(page), [x, y] = await middle(page, '.nu-divide');
 	expect([duplicate[0] - add[0], duplicate[1] - add[1], merge[0] - add[0], merge[1] - add[1], bin[0] - add[0], bin[1] - add[1]]).toEqual([38, 0, 0, 38, 38, 38]);
 	expect(add[1] - wide[1]).toBe(38);
 	expect([Math.abs(x - wide[0]) <= 1, Math.abs(y - (wide[1] + 19)) <= 1]).toEqual([true, true]);
+});
+
+for (const [width, height] of [[1180, 820], [820, 1180]]) test(`the options of a layer delete, join and duplicate, at ${width} × ${height}: farthest from the eye, without moving under the hand`, async ({ app, page }) => {
+	await page.setViewportSize({ width, height });
+	const option = (name: string) => page.locator(`.nu-tab [data-key=${name}]`), chosen = page.locator('.nu-sheet[aria-pressed=true]');
+	const spots = async () => Promise.all(['delete', 'merge', 'duplicate', 'up', 'down', 'pin'].map(async n => { const b = (await option(n).boundingBox())!; return [Math.round(b.x), Math.round(b.y)]; }));
+	// An only layer: neither joined nor deleted.
+	await chosen.click();
+	await expect(option('delete')).toBeDisabled();
+	await expect(option('merge')).toBeDisabled();
+	await page.waitForTimeout(500);
+	const still = await spots(), xs = still.map(([x]) => x);
+	expect(xs).toEqual([...xs].sort((a, b) => a - b));
+	expect(xs[0]).toBeGreaterThan(0);
+
+	for (const n of [2, 3, 4]) { await option('duplicate').click(); await expect(sheets(page)).toHaveCount(n); }
+	await page.waitForTimeout(500);
+	// As the strip is wider with a larger sheet, all of them go with its edge, and none past another.
+	const moved = (now: number[][]) => now.map(([x, y], i) => [x - now[0][0] - (still[i][0] - still[0][0]), y - still[i][1]]);
+	expect(moved(await spots())).toEqual(still.map(() => [0, 0]));
+	for (const n of [3, 2]) { await option('merge').click(); await expect(sheets(page)).toHaveCount(n); }
+	expect(moved(await spots())).toEqual(still.map(() => [0, 0]));
+	await option('delete').click();
+	await expect(sheets(page)).toHaveCount(1);
+	await expect(page.locator('.nu-tab')).not.toHaveAttribute('data-open');
+	await page.keyboard.press('Control+z');
+	await expect(sheets(page)).toHaveCount(2);
+
+	// With the keyboard: never first on the one that deletes, and after it, in the strip.
+	await sheets(page).first().click();
+	await page.keyboard.press('Escape');
+	await chosen.focus();
+	await page.keyboard.press('Shift+Tab');
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Enter');
+	await expect(page.locator('.nu-tab')).toHaveAttribute('data-open');
+	const at = () => page.evaluate(() => (document.activeElement as HTMLElement).dataset.key ?? (document.activeElement!.matches('.nu-sheet[aria-pressed=true]') ? 'sheet' : 'nowhere'));
+	expect(await at()).toBe('up');
+	await option('duplicate').focus();
+	await page.keyboard.press('Enter');
+	await expect(sheets(page)).toHaveCount(3);
+	await option('merge').focus();
+	await page.keyboard.press('Enter');
+	await expect(sheets(page)).toHaveCount(2);
+	// The one at the bottom is not joined any more.
+	expect(await at()).toBe('up');
+	await option('delete').focus();
+	await page.keyboard.press('Enter');
+	await expect(sheets(page)).toHaveCount(1);
+	expect(await at()).toBe('sheet');
+	expect(app.errors).toEqual([]);
 });

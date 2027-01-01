@@ -233,7 +233,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 			pull(s.tab, open ? 1 : 0, open ? 380 : 460);
 			draw();
 		},
-		/** The chosen layer is about to go up or down from its options: they stay in the row they came out in, as it is with the strip open. */
+		/** The chosen layer is about to change places from its options, or to be another one: they stay in the row they came out in, as it is with the strip open. */
 		hold: () => {
 			if (!now.tab) return;
 			if (!now.stays) { const { fromTop, column: c } = measure(1); seen.tabY = c.y[fromTop.indexOf(now.chosen)]; }

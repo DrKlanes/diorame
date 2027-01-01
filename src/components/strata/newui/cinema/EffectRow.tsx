@@ -14,7 +14,7 @@ import { PILING, RISING, WIDE } from './columnGrain';
 import { makeRow } from './columns';
 import { EffectOptions } from './EffectOptions';
 import { dragFrom, EFFECTS, setStrength, shareOf, strengthOf, valueAt, type Effect } from './effects';
-import { mostOf, techniqueOf } from './print';
+import { isChosen, techniqueOf } from './print';
 
 /** `print`: whether the settings of the print (PrintSettings.tsx) are open, that are opened from the options of Super Riso. */
 export function EffectRow({ print }: { print: { isOpen: boolean; toggle: () => void } }) {
@@ -83,12 +83,13 @@ export function EffectRow({ print }: { print: { isOpen: boolean; toggle: () => v
 		if (more) return { open, tap: () => setOpened(is => is === more ? null : more) };
 		return { open, ...dial(() => latest.current.tap(i), dragOf(() => latest.current.pullOn(i), () => tell(i, 0), () => { held.current = -1; tell(i, DIAL.sayMs); })) };
 	};
-	const latest = useRef({ say, said, tap, pullOn, find });
+	const latest = useRef({ say, said, tap, pullOn, find }), printed = useRef(values.superRiso);
 	latest.current = { say, said, tap, pullOn, find };
 
 	useLayoutEffect(() => {
-		EFFECTS.forEach((e, i) => row.set(i, !!on[e.key], shareOf(e, strengthOf(e, values)), held.current === i, { arrows: e === withArrows, middle: e.middle && .5, more: e.hasOptions, most: e.key === 'superRiso' ? shareOf(e, mostOf(values.superRiso)) : 0 }));
-		row.settle();
+		EFFECTS.forEach((e, i) => row.set(i, !!on[e.key], shareOf(e, strengthOf(e, values)), held.current === i, { arrows: e === withArrows, middle: e.middle && .5, more: e.hasOptions }));
+		row.settle(isChosen(printed.current, values.superRiso));
+		printed.current = values.superRiso;
 	}, [row, values, on, withArrows, shown, at]);
 	// While they are there, leaving the row does not put them away.
 	useEffect(() => { row.zone.stays = shown >= 0; }, [row, shown]);

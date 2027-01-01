@@ -35,7 +35,7 @@
 .nu-help-card :is(.nu-act, .nu-key):focus-visible { box-shadow: 0 0 0 2px var(--nu-body), 0 0 0 4px var(--nu-ink); border-radius: 17px; }
 .nu-help-card > .nu-help-in { animation: nu-help-in .28s var(--nu-quick) backwards; }
 .nu-help-card .nu-help-did { display: flex; align-items: center; gap: 6px; color: var(--nu-ink); font-weight: 600; animation: nu-help-in .2s var(--nu-quick); }
-.nu-help-end { display: flex; justify-content: center; padding: 14px 0 10px; }
+.nu-help-end { display: flex; justify-content: center; padding: 0 0 3px; }
 /* The greeting and the goodbye, on one axis: the owl, the words and the buttons, that share the width; the cross, in the corner of the card. */
 .nu-help-card[data-greets] { text-align: center; }
 .nu-help-card[data-greets] header { padding: 0; }
@@ -85,6 +85,7 @@
 .nu-scene .nu-rail { fill: none; stroke: var(--nu-soft); stroke-width: 1; }
 .nu-scene .nu-word-in { font: 600 12px 'Parkinsans Variable', sans-serif; text-anchor: middle; fill: currentColor; }
 .nu-scene .nu-hold { fill: none; stroke: var(--nu-ink); stroke-width: 1.5; }
+.nu-scene .nu-sign-hold { fill: none; stroke: var(--nu-body); stroke-width: 1.8; }
 .nu-scene .nu-hold-paper { fill: none; stroke: var(--nu-body); stroke-width: 3.6; stroke-opacity: .55; }
 .nu-scene .nu-wires path { fill: none; stroke: var(--nu-ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .nu-scene .nu-wires .nu-knob { stroke-width: 1.6; }

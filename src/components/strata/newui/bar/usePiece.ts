@@ -1,6 +1,7 @@
 // What the loose pieces of the bar have in common: the presses, the name under the pointer, coming back when the hand goes for them
 // after a stroke, and the sheet that grows out of some of them.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { hideCinemaHint } from '../../../../hooks/useCinemaHint';
 import { listen, type Control } from '../press';
 import { hideTip, nameOnHover, tipBeside, type Side, type Tip } from '../tip';
 import { addZone, removeZone } from '../zones';
@@ -44,6 +45,7 @@ export function useSheet(root: RefObject<HTMLElement>, button: string) {
 	useEffect(() => {
 		if (!isOpen) return;
 		hideTip();
+		hideCinemaHint();
 		const opener = root.current!.querySelector<HTMLElement>(`[data-key=${button}]`)!;
 		// Opened with the keyboard, it goes on in it.
 		if (opener.matches(':focus-visible')) sheet.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();

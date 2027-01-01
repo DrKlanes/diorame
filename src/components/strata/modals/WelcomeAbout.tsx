@@ -87,7 +87,7 @@ export function WelcomeAbout({ dark, onBack, privacyOpen }: { dark: boolean; onB
 										<div style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 400, fontSize: 10, textTransform: 'uppercase' as const, letterSpacing: '0.06em', color: muted, marginBottom: 6 }}>
 											{t(group.categoryKey)}
 										</div>
-										{group.items.map(item => (
+										{group.items.filter(item => !item.isNew).map(item => (
 											<div key={item.labelKey} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, fontSize: 10, lineHeight: '20px' }}>
 												<span style={{ fontFamily: TYPE.controlLabel.family, fontWeight: 400, fontSize: 10, color: ink }}>{t(item.labelKey)}</span>
 												<span style={{ fontFamily: TYPE.numericValue.family, fontWeight: 500, fontSize: 10, color: muted, letterSpacing: '0.02em' }}>

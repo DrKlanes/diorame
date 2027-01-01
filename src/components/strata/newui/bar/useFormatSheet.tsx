@@ -37,10 +37,12 @@ export function useFormatSheet(root: RefObject<HTMLDivElement>, dark: boolean) {
 		button: <button type="button" className="nu-key" data-key="format" aria-label={keys.format.tip.text} aria-expanded={sheet.isOpen} aria-pressed={!!format}><i /><Icon name="format" /></button>,
 		sheet: (
 			<div ref={sheet.sheet} className="nu-paper" data-box data-joined="left" data-part role="group" aria-label={t('viewport.format.header')}>
+				<small>{t('viewport.format.header')}</small>
 				<div className="nu-words">{TYPES.map(type => word(type, chosen === type))}</div>
-				{chosen === 'custom' && <div className="nu-words">{word('custom', true)}</div>}
-				{hasOrientation && <div className="nu-words">{WAYS.map(way => word(way, orientation === way))}</div>}
-				{format && ['fit', 'handles'].map(id => <button key={id} type="button" className="nu-item" data-key={id}><span>{keys[id].tip.text}</span></button>)}
+				{/* Beside the title: there are formats without it, and nothing makes room for it. */}
+				{(hasOrientation || chosen === 'custom') && <div className="nu-words" data-of-format>{hasOrientation ? WAYS.map(way => word(way, orientation === way)) : word('custom', true)}</div>}
+				<hr />
+				{['fit', 'handles'].map(id => <button key={id} type="button" className="nu-item" data-key={id} disabled={!format}><span>{keys[id].tip.text}</span></button>)}
 			</div>
 		),
 		editor: editing && format && <FormatFrameEditor dark={dark} anchorRef={root} onDone={() => setEditing(false)} skin={FORMAT_SKIN} />,

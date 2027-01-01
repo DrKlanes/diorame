@@ -36,8 +36,8 @@ export async function filesOf(layer: TableLayer, box: TableScene['box'], grunge:
 }
 
 /** Any small picture with transparency as the same pair of files. */
-export async function pairOf(img: HTMLImageElement): Promise<{ color: Blob; alpha: Blob }> {
-	const src = canvasOf(img.naturalWidth, img.naturalHeight); src.getContext('2d')!.drawImage(img, 0, 0);
+export async function pairOf(img: HTMLImageElement | HTMLCanvasElement): Promise<{ color: Blob; alpha: Blob }> {
+	const src = canvasOf(img.width, img.height); src.getContext('2d')!.drawImage(img, 0, 0);
 	const f = await filesOf({ index: 0, canvas: src, x: 0, y: 0, w: 1, h: 1 }, { x: 0, y: 0, w: 1, h: 1 }, null);
 	drop(src); return { color: f.color as Blob, alpha: f.alpha! };
 }

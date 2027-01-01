@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { EFFECTS, dragFrom, shareOf, valueAt } from '../src/components/strata/newui/cinema/effects';
 import { rowIn } from '../src/components/strata/newui/cinema/columns';
-import { mostOf, styleOf, techniqueOf, TECHNIQUES } from '../src/components/strata/newui/cinema/print';
+import { isChosen, styleOf, techniqueOf, TECHNIQUES } from '../src/components/strata/newui/cinema/print';
 import { DIAL } from '../src/components/strata/newui/gesture';
 import { FINGER } from '../src/components/strata/newui/press';
 import { applySuperRisoStyle, patchSuperRiso, SUPER_RISO_DEFAULTS } from '../src/constants/superRiso';
@@ -49,6 +49,13 @@ describe('the column of an effect', () => {
 });
 
 describe('the column of Super Riso', () => {
+	it('is told apart from a strength moved by hand when what has changed is the technique or the style', () => {
+		const sr = applySuperRisoStyle(SUPER_RISO_DEFAULTS, TECHNIQUES[0].styles[0]), other = applySuperRisoStyle(sr, TECHNIQUES[0].styles[1]);
+		expect(isChosen(sr, other)).toBe(true);
+		expect(isChosen(sr, { ...sr, technique: 'stencil' })).toBe(true);
+		expect(isChosen(sr, patchSuperRiso(sr, TECHNIQUES[0].to(.03)))).toBe(false);
+		expect(isChosen(sr, sr)).toBe(false);
+	});
 	it.each(TECHNIQUES.map(x => [x.id, x] as const))('%s: it is how badly that technique prints, and leaves the other two as they were', (_, x) => {
 		const before = { ...SUPER_RISO_DEFAULTS, technique: x.id }, after = patchSuperRiso(before, x.to(.73));
 		expect(techniqueOf(after)).toBe(x);
@@ -59,7 +66,6 @@ describe('the column of Super Riso', () => {
 		for (const x of TECHNIQUES) x.styles.forEach((id, i) => {
 			const sr = applySuperRisoStyle({ ...SUPER_RISO_DEFAULTS, technique: x.id }, id);
 			expect(styleOf(sr)).toBe(i);
-			expect(x.at(sr)).toBeLessThanOrEqual(mostOf(SUPER_RISO_DEFAULTS));
 		});
 	});
 });

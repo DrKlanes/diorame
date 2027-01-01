@@ -11,7 +11,8 @@ test('the owl is in «Más» and at the end of the tour, and says nothing; in a 
 
 	await app.button('Más').click();
 	await expect(owl).toHaveAttribute('aria-hidden', 'true');
-	expect((await owl.boundingBox())!.height).toBe(48);
+	// The owl itself: around it is the room of its blot of paper, that is there also in the light.
+	expect((await owl.locator('> span').boundingBox())!.height).toBe(48);
 	await app.button('Volver').click();
 
 	await app.button('Cargar archivo').click();

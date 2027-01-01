@@ -2,6 +2,7 @@ import { Toaster } from 'sonner';
 import { useNewInterface } from '../strata/newInterfaceLazy';
 import { useStrata } from '../strata/StrataContext';
 import { T, dk, SPACE } from '../../design-system/tokens';
+import { useTranslation } from '../../i18n';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useIsStandalone } from '../../hooks/useIsStandalone';
 import { useIsAnimationBarStacked } from '../../hooks/useTopBarRoom';
@@ -13,6 +14,7 @@ const BESIDE_LAYERS = 118;
 
 export function ToastProvider() {
 	const { state } = useStrata();
+	const { t } = useTranslation();
 	const dark = state.isDarkMode;
 	const isStandalone = useIsStandalone();
 	/** With the new interface, its pictograms, its box (newui/boxes.css), and one of each kind at a time. A phone does not get it: its screen has only its look (strata/viewer/look.ts). */
@@ -37,6 +39,7 @@ export function ToastProvider() {
 					pointerEvents: 'none',
 				}}
 				toastOptions={{
+					closeButtonAriaLabel: notices && t('toast.close'),
 					style: notices ? undefined : {
 						background:   dk(dark, T.white, T.panelDarkOpaque) as string,
 						color:        dk(dark, T.dark, T.textDark) as string,

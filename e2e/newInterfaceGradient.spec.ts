@@ -56,11 +56,13 @@ for (const tool of ['Pincel', 'Blob']) for (const look of ['gradient', 'fade']) 
 });
 
 const DIAL = { x: 1366 - 216, y: 900 - 216 };
-/** The palette opens under the mouse, and its dial with it. */
-const openPalette = async (page: Page) => { await page.mouse.move(1300, 840); await expect(page.locator('.nu-dial')).toHaveAttribute('data-open', ''); await page.waitForTimeout(300); };
-const press = async (page: Page, id: string) => { await openPalette(page); await page.locator(`[data-spread=${id}]`).click(); await expect(page.locator(`[data-spread=${id}]`)).toHaveAttribute('aria-pressed', 'true'); };
+const SAMPLE = [1320, 854] as const;
+const isOut = (page: Page) => page.locator('.nu-dial').evaluate(d => d.hasAttribute('data-open'));
+/** The palette opens under the mouse, and its dial when the loaded colour is pressed. */
+const openDial = async (page: Page) => { await page.mouse.move(...SAMPLE); await page.waitForTimeout(300); if (!(await isOut(page))) await page.mouse.click(...SAMPLE); await expect(page.locator('.nu-dial')).toHaveAttribute('data-open'); await page.waitForTimeout(300); };
+const press = async (page: Page, id: string) => { await openDial(page); await page.locator(`[data-spread=${id}]`).click(); await expect(page.locator(`[data-spread=${id}]`)).toHaveAttribute('aria-pressed', 'true'); };
 const dragDial = async (page: Page, from: [number, number], to: [number, number]) => {
-	await openPalette(page);
+	await openDial(page);
 	await page.mouse.move(DIAL.x + from[0], DIAL.y + from[1]);
 	await page.mouse.down();
 	await page.mouse.move(DIAL.x + to[0], DIAL.y + to[1], { steps: 8 });
@@ -111,7 +113,7 @@ test('the switches and the dial: only with a gradient, one undo step each, for e
 	await page.mouse.move(1300, 840);
 	await expect(app.button('Toda la capa')).toBeHidden();
 	await finish(page, 'gradient');
-	await openPalette(page);
+	await openDial(page);
 	for (const name of ['Por forma', 'Toda la capa', 'Lineal', 'Radial']) await expect(app.button(name)).toBeVisible();
 	await expect(app.button('Por forma')).toHaveAttribute('aria-pressed', 'true');
 	await expect(app.button('Lineal')).toHaveAttribute('aria-pressed', 'true');
@@ -155,7 +157,7 @@ test('the switches and the dial: only with a gradient, one undo step each, for e
 	// «Aplicar a todas»: the light of the layer in hand, and each change after it, in every layer.
 	await app.button('Añadir capa').first().click();
 	await app.button('Ir a capa 1').first().click();
-	await openPalette(page);
+	await openDial(page);
 	await page.locator('[data-station=all]').click();
 	const both = async () => { const all = (await app.save()).layerGradParams; expect(all[1]).toEqual(all[0]); return all[0]; };
 	expect(await both()).toEqual(light);
@@ -165,4 +167,113 @@ test('the switches and the dial: only with a gradient, one undo step each, for e
 	expect(await both()).toEqual({ ...light, whole: undefined, radial: undefined });
 	await page.keyboard.press('Control+z');
 	expect(await both()).toEqual({ ...light, whole: undefined });
+});
+
+test('the finish is chosen with its signs, and the dial comes out when it is asked for', async ({ app, page }) => {
+	await begin(app, page);
+	const sign = (id: string) => page.locator(`[data-station=${id}]`), sample = page.locator('.nu-palette [data-loaded]'), dial = page.locator('.nu-dial');
+	const chosen = async (id: string) => { for (const other of ['flat', 'gradient', 'fade']) await expect(sign(other)).toHaveAttribute('aria-pressed', String(other === id)); };
+	const pull = async (x: number, y: number) => { await page.mouse.move(...SAMPLE); await page.mouse.down(); await page.mouse.move(SAMPLE[0] + x, SAMPLE[1] + y, { steps: 6 }); };
+	const light = async () => (await app.save()).layerGradParams[0] as { angle: number };
+	await app.stroke([200, 200], [420, 330]);
+	await app.save('Luz');
+
+	// Flat: the loaded colour is only a sample.
+	await page.mouse.move(...SAMPLE);
+	await page.waitForTimeout(400);
+	await expect(sample).not.toHaveAttribute('role', 'button');
+	await page.mouse.click(...SAMPLE);
+	await chosen('flat');
+	await pull(-80, -60);
+	await page.mouse.up();
+	await chosen('flat');
+	await expect(dial).not.toHaveAttribute('data-open');
+
+	// A sign brings it out, the one that was chosen too; the sample puts it away and brings it back, and changes nothing.
+	await page.mouse.move(...SAMPLE);
+	await page.waitForTimeout(400);
+	await sign('gradient').click();
+	await chosen('gradient');
+	await expect(dial).toBeVisible();
+	const before = await light();
+	await expect(sample).toHaveAttribute('aria-expanded', 'true');
+	await page.mouse.click(...SAMPLE);
+	await expect(dial).toBeHidden();
+	await expect(sample).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.locator('.nu-keys')).toHaveCount(0);
+	await sign('gradient').click();
+	await expect(dial).toBeVisible();
+	await sign('fade').click();
+	await chosen('fade');
+	await expect(dial).toBeVisible();
+	await page.mouse.click(...SAMPLE);
+	await chosen('fade');
+	await sign('gradient').click();
+	expect(await light()).toEqual(before);
+
+	// It goes with the palette, and does not come back with it. Pulled, the sample shows it.
+	await away(app, page);
+	await expect(dial).toBeHidden();
+	await page.mouse.move(...SAMPLE);
+	await page.waitForTimeout(400);
+	await expect(dial).toBeHidden();
+	await pull(-80, 10);
+	await expect(dial).toBeVisible();
+	await page.mouse.up();
+	expect((await light()).angle).not.toBe(before.angle);
+	await sign('flat').click();
+	await expect(dial).toBeHidden();
+
+	// The same with the keyboard. What the signs are painted with is not the ink's.
+	const signs = () => page.evaluate(() => ['flat', 'gradient', 'fade'].map(id => document.querySelector(`[data-station=${id}]`)!.innerHTML).join());
+	const drawn = await signs();
+	await sign('fade').focus();
+	await page.keyboard.press('Enter');
+	await expect(dial).toBeVisible();
+	await app.button('Azul').evaluate(b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+	expect(await signs()).toBe(drawn);
+	await sample.focus();
+	await page.keyboard.press('Enter');
+	await expect(dial).toBeHidden();
+	await page.keyboard.press(' ');
+	await expect(dial).toBeVisible();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('slider', { name: 'Ángulo' })).toBeFocused();
+});
+
+test('the dots of the dial have their place: turning the light and back leaves it as it was, and no colour changes it', async ({ app, page }) => {
+	await begin(app, page);
+	await finish(page, 'gradient');
+	await openDial(page);
+	const face = () => page.locator('.nu-dial canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL()), was = await face();
+	const turn = (to: number) => page.getByRole('slider', { name: 'Ángulo' }).evaluate((i: HTMLInputElement, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(i, String(v)); i.dispatchEvent(new Event('input', { bubbles: true })); }, to);
+	const at = Number(await page.getByRole('slider', { name: 'Ángulo' }).inputValue());
+	await turn((at + 90) % 360);
+	expect(await face()).not.toBe(was);
+	await turn(at);
+	expect(await face()).toBe(was);
+	await app.button('Azul').evaluate(b => b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+	expect(await face()).toBe(was);
+});
+
+test('the heads of the blob and the brush have the ink that is loaded: its colour, its finish and its light', async ({ app, page }) => {
+	await begin(app, page);
+	const seen = new Set<string>();
+	/** What the two are painted with, unlike everything before. */
+	const changes = async (what: string) => {
+		const heads = () => page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>('[data-head]')].map(c => c.toDataURL()));
+		await expect.poll(async () => { const now = await heads(); return now.length === 2 && now.every(url => !seen.has(url)); }, { message: what }).toBe(true);
+		for (const url of await heads()) seen.add(url);
+	};
+	await changes('flat');
+	await finish(page, 'gradient');
+	await changes('gradient');
+	await app.button('Azul').click();
+	await changes('another colour');
+	await page.getByRole('slider', { name: 'Ángulo' }).press('ArrowRight');
+	await changes('its direction');
+	await page.getByRole('slider', { name: 'Intensidad' }).press('ArrowRight');
+	await changes('its intensity');
+	await finish(page, 'fade');
+	await changes('fade');
 });

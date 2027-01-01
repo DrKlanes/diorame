@@ -21,15 +21,17 @@ function sheet() {
 	};
 	return { ctx, dots, stamps, ops };
 }
-const column = sheet();
+const column = sheet(), page: { nu?: string } = {};
 
 beforeAll(() => {
-	vi.stubGlobal('document', { documentElement: { dataset: {} }, createElement: () => ({ width: 0, height: 0, getContext: () => column.ctx }) });
+	vi.stubGlobal('document', { documentElement: { dataset: page }, createElement: () => ({ width: 0, height: 0, getContext: () => column.ctx }) });
 	setDrawnLook(DRAWN);
 });
 afterAll(() => vi.unstubAllGlobals());
 
-function guideAt(zoom: number, panX = 0, panY = 0) {
+/** On dark paper there is one pass; on light paper, another one over it. */
+function guideAt(zoom: number, panX = 0, panY = 0, paper = 'dark') {
+	page.nu = paper;
 	column.dots.length = 0;
 	const on = sheet();
 	drawCompositionGuide(on.ctx as unknown as CanvasRenderingContext2D, W, H, zoom, panX, panY);
@@ -62,5 +64,20 @@ describe('the dots of the guide', () => {
 			expect(dots.filter(d => Math.hypot(d.x - centre.x, d.y - centre.y) < 5)).toHaveLength(1);
 			expect(new Set(ops)).toEqual(new Set(['exclusion']));
 		}
+	});
+
+	it('on light paper, a second pass in the same places, that only makes lighter what is darker than a grey in the middle', () => {
+		const once = guideAt(1), twice = guideAt(1, 0, 0, 'light'), n = once.dots.length, m = once.column.length;
+		expect(twice.ops).toEqual([...once.ops, ...once.ops.map(() => 'lighten')]);
+		expect(twice.dots.slice(0, n)).toEqual(once.dots);
+		expect(twice.column.slice(0, m)).toEqual(once.column);
+		const where = (dots: Dot[]) => dots.map(({ x, y, r }) => ({ x, y, r }));
+		expect(where(twice.dots.slice(n))).toEqual(where(once.dots));
+		expect(where(twice.column.slice(m))).toEqual(where(once.column));
+		// A number to be changed by eye (GUIDE_OVER_DARK): over the black, and never as light as what the guide leaves on the empty paper.
+		const [fill] = new Set([...twice.dots.slice(n), ...twice.column.slice(m)].map(d => d.fill)), grey = parseInt(fill.slice(1, 3), 16);
+		expect(fill).toMatch(/^#(..)\1\1$/);
+		expect(grey).toBeGreaterThan(64);
+		expect(grey).toBeLessThan(170);
 	});
 });

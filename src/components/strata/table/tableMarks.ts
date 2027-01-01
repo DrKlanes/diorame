@@ -21,6 +21,8 @@ const ring = (ink: Ink, x: number, z: number, r: number, t: number): Patch[] => 
 	const p = (k: number, q: number): [number, number] => [x + Math.cos(k * Math.PI / 14) * q, z - Math.sin(k * Math.PI / 14) * q];
 	return { ink, at: [p(i, r - t / 2), p(i, r + t / 2), p(i + 1, r + t / 2), p(i + 1, r - t / 2)] };
 });
+/** How tall the stamp is for its width, and where its middle goes: the new one is round, and what it has over grows towards whoever looks. */
+const STAMP = NEW_INTERFACE ? { tall: 1, z: 0.0778 } : { tall: 0.638, z: 0.055 };
 /** How far the paper shows around a line `t` wide. */
 const rimOf = (t: number) => t * 0.6;
 const onPaper = (bars: Patch[], t: number): Patch[] => [...bars.map((p): Patch => {
@@ -44,7 +46,7 @@ export function marksOf(l: Layout): Marks {
 		front: [...twice([...corner(-1, front, 1), ...corner(1, front, 1)], t), ...target(X - side * 0.045, front + side * 0.045, side * 0.014, t * 0.8)],
 		back: twice([...corner(-1, -m, -1), ...corner(1, -m, -1)], t),
 		tick: NEW_INTERFACE ? onPaper(ticks, t) : ticks,
-		stamp: { x: -X + side * 0.02 + w / 2, z: front + side * 0.055, w, h: w * 0.638, turn: 0.035 },
+		stamp: { x: -X + side * 0.02 + w / 2, z: front + side * STAMP.z, w, h: w * STAMP.tall, turn: 0.035 },
 		half: X, margin: m,
 	};
 }

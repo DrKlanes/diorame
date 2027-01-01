@@ -68,6 +68,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'CHANGE_INK', action: { type: 'CHANGE_INK', payload: { from: '#222222', to: '#6FD452' } }, setup: [{ type: 'ADD_SHAPE', payload: blob('ink-a', 1, 40) }] },
 	{ label: 'TOGGLE_PALETTE_APPLY_TO_ALL', setup: [grad], action: { type: 'TOGGLE_PALETTE_APPLY_TO_ALL' } },
 	{ label: 'SET_COLOR_INDEX', action: { type: 'SET_COLOR_INDEX', payload: 5 } },
+	{ label: 'LOAD_COLOR', action: { type: 'LOAD_COLOR', payload: { paletteId: 'alternative', index: 5 } } },
 	// Project
 	{ label: 'LOAD_PROJECT', action: { type: 'LOAD_PROJECT', payload: diorOf(base('uniform', 12)) as never } },
 	{ label: 'HELP_RESTORE', action: { type: 'HELP_RESTORE', payload: { before: base('uniform', 12) } } },

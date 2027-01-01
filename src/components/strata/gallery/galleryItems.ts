@@ -43,6 +43,9 @@ export const displayName = (name: string) => stemOf(name);
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** Whether a name is among what is searched for. */
+export const isNamed = (name: string, query: string) => fold(name).includes(fold(query.trim()));
+
 export function filterAndSort(items: readonly GalleryItem[], query: string, sort: GallerySort, language: string): GalleryItem[] {
 	const q = fold(query.trim());
 	const shown = q ? items.filter(i => fold(i.name).includes(q) || fold(i.sub).includes(q)) : [...items];

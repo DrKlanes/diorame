@@ -3,7 +3,7 @@
 import { forwardRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from '../../../../i18n';
 import type { TablePick } from '../../../../utils/tablePick';
-import { Act, Acts, Card, Choices, Head, Key, Room, Ruler, Said, Slab, Spreads, type PictureName } from './pieces';
+import { Act, Acts, Card, Choices, Coming, Head, Key, Room, Ruler, Said, Slab, Spreads, type PictureName } from './pieces';
 
 const CHOICES = [
 	{ key: 'grunge', picture: 'grunge', label: 'fx.texture.grunge.label' },
@@ -93,7 +93,7 @@ export function Elsewhere({ said, go, copy, onCopy, failed, foot }: ElsewherePro
 /** While the part of the app that makes it loads. */
 export function TableComing() {
 	const { t } = useTranslation();
-	return <Room veil><div style={{ margin: 'auto' }}><Said role="status">{t('viewer.table.making')}</Said></div></Room>;
+	return <Room veil><div style={{ margin: 'auto' }}><Coming>{t('viewer.table.making')}</Coming></div></Room>;
 }
 
 type Amount = { said: string; value: number; onChange: (value: number) => void };

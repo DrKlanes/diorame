@@ -1,4 +1,5 @@
 // The pieces of the table's USDZ (usdz.ts), each as the text of its prim.
+import { NEW_INTERFACE } from '../../../utils/newInterface';
 import type { Layout, Placed } from './tableLayout';
 import { GRUNGE_STEP, LOOP, WIGGLE_FPS, moteAt, moteTimes, wiggleAt, type Mote } from './tableFx';
 import { INKS, RISE, type Marks, type Patch } from './tableMarks';
@@ -196,7 +197,10 @@ export function mote(m: Mote, i: number): string {
 
 // ── Solid shapes: the control and what is printed on the table. No transparency, sharp from any distance, always in the right
 // order. One mesh each, coloured from a small chart of flat colours (`tintas.jpg`).
-export const PAINT = { Papel: [255, 255, 255], Canto: [212, 212, 212], Tinta: [26, 26, 26], Gris: [140, 140, 140], Claro: [205, 205, 205], Morado: [154, 15, 249], Lavanda: [241, 228, 255], ...INKS } as const;   // design-system/tokens.ts
+// The chosen one of the control: today's purple; in the new interface its ink, and the grey of what is pressed. The card, with an edge that
+// is seen on a light table too.
+const CHOSEN = NEW_INTERFACE ? { Papel: [253, 252, 249], Canto: [140, 139, 137], Elegido: [27, 27, 26], Fondo: [230, 228, 224] } as const : { Papel: [255, 255, 255], Canto: [212, 212, 212], Elegido: [154, 15, 249], Fondo: [241, 228, 255] } as const;
+export const PAINT = { Papel: CHOSEN.Papel, Canto: CHOSEN.Canto, Tinta: [26, 26, 26], Gris: [140, 140, 140], Claro: [205, 205, 205], Elegido: CHOSEN.Elegido, Fondo: CHOSEN.Fondo, ...INKS } as const;   // design-system/tokens.ts
 export type Paint = keyof typeof PAINT;
 export type Vec = [number, number, number];
 export type Flat = [number, number][];

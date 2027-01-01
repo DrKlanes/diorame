@@ -193,6 +193,22 @@ export function togglePaletteApplyToAll(state: AppState): AppState {
 	}
 }
 
+/** A colour of either palette, to paint with (the eyedropper). With one of the other, that palette is the one in hand from now on, and the
+ *  drawing stays as it is: it is not swapping palettes, which repaints it (setActivePalette). A choice: no undo step, and it is noted on
+ *  the current one for an undo not to bring the last palette back. */
+export function loadColor(state: AppState, action: Extract<Action, { type: 'LOAD_COLOR' }>): AppState {
+	const { paletteId, index } = action.payload;
+	if (paletteId === state.activePaletteId) return { ...state, currentColorIndex: index };
+	return {
+		...state,
+		activePaletteId: paletteId,
+		palette: paletteId === 'alternative' ? ALTERNATIVE_PALETTE : FIXED_PALETTE,
+		currentColorIndex: index,
+		history: patchCurrentSnapshot(state.history, state.historyIndex, { activePaletteId: paletteId }),
+		isDirty: true,
+	};
+}
+
 export function setColorIndex(state: AppState, action: Extract<Action, { type: 'SET_COLOR_INDEX' }>): AppState {
 	return { ...state, currentColorIndex: action.payload };
 }

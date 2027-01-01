@@ -33,8 +33,8 @@ import { useLayerTab } from './useLayerTab';
 import { useStripLight } from './useStripLight';
 
 const SMALL = { width: 180, frame: framed, carry: carryPictures }, LARGE = { width: 640, carry: carryPictures };
-/** What is always at hand over the sheets, after a new layer, and in this order: the one that deletes, in the corner opposite the one that adds. The rest,
- *  in the options of each layer. */
+/** What is always at hand over the sheets, after a new layer, and in this order: the one that deletes, in the corner opposite the one that adds. Also in the
+ *  options of each layer, with the rest (LayerTab.tsx). */
 const AT_HAND = ['duplicate', 'merge', 'delete'];
 const TWICE_MS = 450;
 /** The row of the animation, under the top bar. */
@@ -103,7 +103,7 @@ export function Layers({ dark }: { dark: boolean }) {
 			? () => tipBeside('left', slabRef.current!.getBoundingClientRect(), { text: t(isFlatView(state) ? 'topbar.anim.flatView' : 'espacio.off.flatAnim') }, DIAL.noticeMs)
 			: () => { tab.close(); setEspacioOpen(!wide); } },
 		add: { tip: { text: t('layers.action.add') }, act: canAdd ? () => { dispatch({ type: 'ADD_LAYER' }); analytics.layerAdded(totalLayers + 1); } : undefined },
-		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : () => { if (k.leaves) tab.close(); if (k.id === 'up' || k.id === 'down') layers.hold(); k.act(); } }])),
+		...Object.fromEntries(keys.map(k => [k.id, { tip: { text: k.name, shortcut: k.shortcut }, act: k.off ? undefined : () => { if (k.leaves) tab.leave(); if (k.shifts) layers.hold(); k.act(); } }])),
 	};
 	const finish = () => {
 		const done = layers.drop();

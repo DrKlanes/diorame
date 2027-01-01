@@ -7,7 +7,8 @@ import { isInkElsewhere } from './offer';
 
 export type Hand = 'mouse' | 'pen' | 'touch';
 /** How far from the ink each hand may point and still mean it, and how far over the point its drop hangs (px): a finger hides what is under it. */
-const REACH = { mouse: 3, pen: 5, touch: 10 }, HANG = { mouse: 5, pen: 9, touch: 38 };
+export const REACH = { mouse: 3, pen: 5, touch: 10 };
+const HANG = { mouse: 5, pen: 9, touch: 38 };
 /** A finger has to have seen what it is about to change for this long (ms): a palm that slips across does not. */
 const SEEN_MS = 150;
 

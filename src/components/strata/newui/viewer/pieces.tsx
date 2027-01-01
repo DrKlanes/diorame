@@ -5,6 +5,7 @@ import { useTranslation } from '../../../../i18n';
 import { frame } from '../home/frame';
 import PICTOGRAMS from './pictograms.json';
 import { WORDMARK } from './wordmark';
+import { WaitingOwl } from '../waiting/Waiting';
 
 export type PictureName = keyof typeof PICTOGRAMS;
 type Button = ButtonHTMLAttributes<HTMLButtonElement>;
@@ -79,13 +80,17 @@ export const Ruler = ({ picture, label, said, min, max, step, value, onChange }:
 
 /** What is said over the picture. */
 export const Said = (props: HTMLAttributes<HTMLSpanElement>) => <span className="nv-said" {...props} />;
+/** The same, of something on its way. */
+export const Coming = ({ children }: { children: ReactNode }) => <span role="status" className="nv-said nv-coming"><WaitingOwl side={38} />{children}</span>;
 
 /** Where a card goes: the middle, and in a window shorter than it all of it can be scrolled to. `veil`: with paper over what is behind. */
 export const Room = forwardRef<HTMLDivElement, { veil?: boolean } & HTMLAttributes<HTMLDivElement>>(function Room({ veil, ...rest }, ref) {
 	return <div ref={ref} className="nv-room" data-veil={veil || undefined} {...rest} />;
 });
 /** `bare`: with no title. */
-export const Card = ({ bare, wide, ...rest }: { bare?: boolean; wide?: boolean } & HTMLAttributes<HTMLDivElement>) => <div className="nv-box nv-card" data-bare={bare || undefined} data-wide={wide || undefined} {...rest} />;
+export const Card = forwardRef<HTMLDivElement, { bare?: boolean; wide?: boolean } & HTMLAttributes<HTMLDivElement>>(function Card({ bare, wide, ...rest }, ref) {
+	return <div ref={ref} className="nv-box nv-card" data-bare={bare || undefined} data-wide={wide || undefined} {...rest} />;
+});
 export const Head = forwardRef<HTMLButtonElement, { title: ReactNode; onClose?: () => void }>(function Head({ title, onClose }, ref) {
 	const { t } = useTranslation();
 	return <header><strong>{title}</strong>{onClose && <Key ref={ref} picture="close" label={t('viewer.close')} onClick={onClose} />}</header>;

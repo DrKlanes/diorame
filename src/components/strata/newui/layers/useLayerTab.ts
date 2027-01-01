@@ -1,5 +1,5 @@
 // When the options of the chosen layer are open: from pressing it again until a press anywhere else, Escape, or whatever closes them.
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Zone } from '../zones';
 
 /** Never the one that deletes. */
@@ -7,7 +7,7 @@ const focusFirst = () => document.querySelector<HTMLElement>('.nu-tab > u ~ .nu-
 
 export function useLayerTab(root: RefObject<HTMLElement>, layers: { zone: Zone }, wide: boolean) {
 	const [asked, setAsked] = useState(false);
-	const isOpen = asked && !wide;
+	const isOpen = asked && !wide, back = useRef(false);
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -33,8 +33,12 @@ export function useLayerTab(root: RefObject<HTMLElement>, layers: { zone: Zone }
 
 	// Opened with the keyboard, it goes on in them. After the one that puts them in view (Layers.tsx), hence not in the layout.
 	useEffect(() => { if (isOpen && document.activeElement?.matches('.nu-sheet:focus-visible')) focusFirst(); }, [isOpen]);
+	// Used with the keyboard, and gone with them: it goes on in the strip, and not nowhere.
+	useEffect(() => { if (isOpen || !back.current) return; back.current = false; root.current?.querySelector<HTMLElement>('.nu-sheet[aria-pressed=true]')?.focus(); }, [isOpen, root]);
 	// The one just used may have been left with nothing to do: the first layer cannot go any lower.
 	useLayoutEffect(() => { if (isOpen && document.activeElement?.matches('.nu-tab :disabled')) focusFirst(); });
 
-	return { isOpen, close: () => setAsked(false), toggle: () => setAsked(is => !is) };
+	/** From one of them that leaves nothing else to do with the layer. */
+	const leave = () => { back.current = isOpen && !!document.activeElement?.matches('.nu-tab :focus-visible'); setAsked(false); };
+	return { isOpen, close: () => setAsked(false), leave, toggle: () => setAsked(is => !is) };
 }

@@ -87,6 +87,9 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	const [fx, setFx] = useState<ViewerFxPick>(NO_FX_PICK);
 	const [fxOpen, setFxOpen] = useState(false);
 	const seenLoad = useRef(0);
+	// A drawing on its way, and what has been touched meanwhile: it arrives with a theme and effects of its own, and these stay over them.
+	const coming = useRef(true), touched = useRef<{ dark?: boolean; fx?: Partial<ViewerFxPick> }>({});
+	const bring = (engine: ViewerEngine, drawing: DiorProject, look: SentLook, opens?: Parameters<typeof openIn>[4]) => openIn(engine, canvasRef.current!, drawing, look, opens, touched.current.dark);
 	// A device to tilt, or a computer: there the mouse looks, and the drawing opens in the shape of a phone.
 	const [canTilt] = useState(isTouchDevice);
 	// The line that says what the mouse does goes once the framing has been moved: it is read, and it sits on the picture.
@@ -128,14 +131,16 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		analytics.viewerOpened(project ? 'editor' : receiving ? 'sent' : fromShare ? 'shared' : viewerSceneNameOf(search) ?? 'example');
 		const engine = createViewerEngine(canvasRef.current!, tilt, { ...VIEWER_DEFAULTS, mouseLooks: !canTilt }, {
 			onBaked: scene => {
-				setReady(true);
+				const fresh = engine.loadCount !== seenLoad.current;
+				if (fresh || !coming.current) setReady(true);
 				setLanding(false);
 				setDark(scene.dark);
 				// A new drawing starts with the FX of viewerFxToOpen; a bake at a new framing keeps what was chosen.
-				if (engine.loadCount !== seenLoad.current) {
+				if (fresh) {
 					seenLoad.current = engine.loadCount;
 					const { keep, left, wasKept } = opening.current, { asked, arrive, stranded } = tableRef.current;
-					const own = viewerFxToOpen(engine.fxPick, { guest: !project && canTilt, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches, sent: asked ? keep?.look.table : null, left });
+					const own = { ...viewerFxToOpen(engine.fxPick, { guest: !project && canTilt, calm: window.matchMedia('(prefers-reduced-motion: reduce)').matches, sent: asked ? keep?.look.table : null, left }), ...touched.current.fx };
+					coming.current = false; touched.current = {};
 					setFx(own);
 					engine.setFxPick(own);
 					// Kept as a shared file is: reloading the page, or coming back to a tab the phone had dropped, opens it again.
@@ -166,7 +171,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			onDoubleTap: () => { engine.recalibrate(); engine.resetFraming(); },
 		});
 		engineRef.current = engine;
-		if (project) openIn(engine, canvasRef.current!, project, { ...OWN_LOOK, focalMm: focalLength === null || exampleOpensOf(project) ? null : flToMm(focalLength) });
+		if (project) bring(engine, project, { ...OWN_LOOK, focalMm: focalLength === null || exampleOpensOf(project) ? null : flToMm(focalLength) });
 		// Nothing to prepare yet: <ReceiveDior> says how the wait goes.
 		else if (receiving) setReady(true);
 		else if (fromShare) readSharedDior()
@@ -178,7 +183,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 				if (disposed || loads.current !== 0) return;
 				opening.current = { wasKept: true, left: got.choice };
 				tableRef.current.take(got.choice ?? got.table);
-				openIn(engine, canvasRef.current!, drawing, got);
+				bring(engine, drawing, got);
 			})
 			// Not a drawing: it is not kept for the next visit either.
 			.catch(() => { void forgetSharedDior(); if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
@@ -187,7 +192,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 			.then(parseDior)
 			.then(project => {
 				if (disposed || loads.current !== 0) return;
-				openIn(engine, canvasRef.current!, project, shared.look ?? OWN_LOOK, shared.opens ?? null);
+				bring(engine, project, shared.look ?? OWN_LOOK, shared.opens ?? null);
 			})
 			.catch(() => { if (!disposed && loads.current === 0) { setReady(true); setError('viewer.error.open'); } });
 		// The sensor says «no data» or «denied» some time after the tap: the buttons follow it.
@@ -225,15 +230,18 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		setKeptHere(false);
 		setError(null);
 		setReady(false);
+		coming.current = true;
 		try {
 			const drawing = await parseDior(await bytes());
 			if (mine !== loads.current) return;
 			setFocalMm(null);
 			opening.current = keep ? { keep: { json: keep, look } } : {};
 			tableRef.current.take(look.table);
-			if (engineRef.current) openIn(engineRef.current, canvasRef.current!, drawing, look);
+			if (engineRef.current) bring(engineRef.current, drawing, look);
 		} catch {
 			if (mine !== loads.current) return;
+			// The one there was is still on screen, with what has been touched.
+			if (seenLoad.current) { coming.current = false; touched.current = {}; }
 			setReady(true);
 			setLanding(false);
 			setError('viewer.error.open');
@@ -257,7 +265,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 		engineRef.current?.setFocal(mmToFl(mm));
 	};
 	// With nothing loaded (the open failed) there is no bake to wait for: «preparing» would never go away.
-	const toggleDark = () => { setDark(!dark); if (focalMm !== null) setReady(false); engineRef.current?.setDark(!dark); };
+	const toggleDark = () => { if (coming.current) touched.current.dark = !dark; setDark(!dark); if (focalMm !== null) setReady(false); engineRef.current?.setDark(!dark); };
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
@@ -281,7 +289,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	}, [shape]); // eslint-disable-line react-hooks/exhaustive-deps
 	const pickShape = (key: ShapeKey) => { lastShape = key; setShape(key); };
 
-	const toggleFx = (key: keyof ViewerFxPick) => { applyFx({ ...fx, [key]: !fx[key] }); };
+	const toggleFx = (key: keyof ViewerFxPick) => { if (coming.current) touched.current.fx = { ...touched.current.fx, [key]: !fx[key] }; applyFx({ ...fx, [key]: !fx[key] }); };
 	const anyFx = fx.grunge || fx.particles || fx.wiggle || (fx.ink && table.walks) || fx.vignette;
 	const vignette = fx.vignette ? engineRef.current?.vignette ?? null : null;
 	const edge = (side: 'top' | 'bottom' | 'left' | 'right') => `max(${FRAME.width}px, env(safe-area-inset-${side}))`;
@@ -295,7 +303,7 @@ export default function DioramaViewer({ onClose, project = null, focalLength = n
 	};
 	return (
 		<div ref={rootRef} tabIndex={-1} className={dress ? 'nv' : undefined} data-nu={dress ? (dark ? 'dark' : 'light') : undefined} style={{ position: 'fixed', inset: 0, zIndex: Z_INDEX.viewer, outline: 'none', background: dress ? 'var(--nu-body)' : dark ? FRAME.dark : FRAME.light, transition: 'background 0.3s', overflow: 'hidden', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
-		<div style={{ position: 'absolute', top: edge('top'), bottom: edge('bottom'), left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
+		<div style={{ position: 'absolute', top: edge('top'), bottom: `calc(${edge('bottom')} + var(--nv-row, 0px))`, left: edge('left'), right: edge('right'), display: 'flex', alignItems: 'center', justifyContent: 'center', containerType: ratio ? 'size' : undefined }}>
 		<div ref={windowRef} className={dress ? 'nv-window' : undefined} style={{ position: 'relative', flex: 'none', width: ratio ? `min(100cqw, calc(100cqh * ${ratio}))` : '100%', height: ratio ? `min(100cqh, calc(100cqw / ${ratio}))` : '100%', borderRadius: dress ? undefined : FRAME.radius, overflow: dress ? undefined : 'hidden', background: dress ? 'var(--nu-paper)' : T.viewer.ink }}>
 			<canvas ref={canvasRef} style={{ visibility: dress && (receiving || focalMm === null) ? 'hidden' : undefined, position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', touchAction: 'none', filter: table.isOpen ? HUSH : undefined, transform: table.isOpen ? 'scale(1.08)' : undefined }} />
 			{/* Over the picture and under every control; it stays put while the picture moves */}

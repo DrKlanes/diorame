@@ -19,17 +19,6 @@
 [data-nu] .di-layer-flash:not(canvas) { box-shadow: 0 0 0 2px var(--nu-ink), 0 0 0 3.5px var(--nu-body) !important; }
 .nu-sheet > .di-layer-flash { position: absolute; inset: 0; border-radius: 9px; pointer-events: none; }
 
-/* The veil of a wait (viewport/CanvasWaitHost.tsx): what it says in a box as the panels'. */
-[data-nu] [data-wait-box] {
-	display: flex !important; flex-direction: column; align-items: center; gap: 16px; min-width: 260px; max-width: 420px; padding: 24px 16px 16px; border-radius: 16px;
-	background-color: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); color: var(--nu-ink); font-family: 'Parkinsans Variable', sans-serif;
-}
-[data-nu] [data-wait-box] p { font-family: 'Parkinsans Variable', sans-serif; }
-[data-nu] [data-wait-box] > [aria-hidden] { box-shadow: none !important; }
-[data-nu] [data-wait-box] p + p { opacity: 1 !important; color: var(--nu-grey); }
-[data-nu] [data-wait-box] button { position: relative; height: 34px !important; border: 0 !important; border-radius: 17px !important; background: none !important; box-shadow: inset 0 0 0 1px var(--nu-soft); color: var(--nu-ink) !important; font: 600 13px 'Parkinsans Variable', sans-serif !important; }
-[data-nu] [data-wait-box] button::before { content: ''; position: absolute; inset: -5px 0; }
-
 /* The frame of CINEMA has no line of its own: the canvas ends there (StrataCanvas.tsx puts it on that edge). Half of it on each side, as the canvas draws it in DRAW. */
 .nu-frame-line { position: absolute; z-index: 0; pointer-events: none; box-shadow: 0 0 0 .75px var(--nu-ink), inset 0 0 0 .75px var(--nu-ink), 0 0 0 1.8px var(--nu-veil), inset 0 0 0 1.8px var(--nu-veil); }
 

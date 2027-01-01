@@ -8,7 +8,7 @@ import type { TablePick } from '../../../utils/tablePick';
 import { fxOf } from './tableFx';
 import { livingInkOf } from './tableInk';
 import type { Lean } from './tableShadow';
-import { grungeWeather, stampPicture } from './tableWeather';
+import { freeStamp, grungeWeather, stampPicture } from './tableWeather';
 
 /** look: no table yet · help: still none · tap: there · plain: there, with nothing to hold on to · on: placed · adrift: the phone lost its place. */
 export type ArHint = 'look' | 'help' | 'tap' | 'plain' | 'on' | 'adrift';
@@ -29,7 +29,7 @@ export async function prepareArTable(project: DiorProject, ink: boolean, isCurre
 	const fx = fxOf(project);
 	// The grunge comes along even when it is off: it can be turned on over the camera.
 	const [grunge, stamp] = await Promise.all([grungeWeather(fx.grunge), stampPicture()]);
-	const free = () => { release(drawing.layers); if (grunge) drop(grunge.picture); };
+	const free = () => { release(drawing.layers); if (grunge) drop(grunge.picture); freeStamp(stamp); };
 	if (!isCurrent()) { free(); throw new Error('superseded'); }
 	/** The ink turned on over the camera: its poses are painted then, once. Not beforehand, as the grunge is made: they are several
 	 *  times the painting, and everybody would wait for them. */

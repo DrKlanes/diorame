@@ -154,6 +154,35 @@ test('the format, its handles, the guide and the centre, from the bottom left', 
 	await expect(key(page, 'guide')).toHaveAttribute('aria-pressed', 'true');
 });
 
+for (const mode of ['drawing', 'cinematic']) test(`the sheet of the format is apart from the column, and no format moves anything, in ${mode}`, async ({ app, page }) => {
+	await app.stroke([500, 250], [800, 300]);
+	if (mode === 'cinematic') { await key(page, 'cinematic').click(); await expect(key(page, 'effects')).toBeVisible(); await page.waitForTimeout(600); }
+	type Places = Record<string, number[]>;
+	const places = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('.nu-look [data-key]')].map(el => { const { x, y, width, height } = el.getBoundingClientRect(); return [el.dataset.key!, [x, y, width, height].map(Math.round)]; }))) as Promise<Places>;
+	const column = Object.keys(await places()).filter(k => ['centre', 'format', 'paper', 'guide', 'effects', 'spacing'].includes(k));
+	const closed = await places();
+	await key(page, 'format').click();
+	await page.waitForTimeout(400);
+	await expect(key(page, 'fit')).toBeDisabled();
+	await expect(key(page, 'handles')).toBeDisabled();
+	const free = await places();
+	for (const k of column) expect(free[k], k).toEqual(closed[k]);
+	const same = async (format: string) => { await page.waitForTimeout(300); const now = await places(); for (const k in free) expect(now[k], `${k}, in ${format}`).toEqual(free[k]); };
+	for (const format of ['A', '1:1']) { await key(page, format).click(); await same(format); }
+	// What adjusts the frame is beside no button of the column.
+	const middle = ([, y, , h]: number[]) => y + h / 2;
+	for (const row of ['fit', 'handles']) for (const k of column) expect(Math.abs(middle(free[row]) - middle(free[k])), `${row} / ${k}`).toBeGreaterThan(9);
+
+	await key(page, 'handles').click();
+	if (await key(page, 'ratio').getAttribute('aria-pressed') === 'true') await key(page, 'ratio').click();
+	const side = (await page.getByRole('button', { name: 'Lado superior del marco' }).boundingBox())!, at = [side.x + side.width / 2, side.y + side.height / 2] as const;
+	await page.mouse.move(...at); await page.mouse.down(); await page.mouse.move(at[0], at[1] + 60, { steps: 6 }); await page.mouse.up();
+	await key(page, 'done').click();
+	await key(page, 'format').click();
+	await expect(key(page, 'custom')).toBeVisible();
+	await same('custom');
+});
+
 test('a word has its own room at the sides: 12 in the modes, 14 in the formats', async ({ page }) => {
 	const sides = (name: string) => key(page, name).evaluate(el => { const { paddingLeft, paddingRight } = getComputedStyle(el); return [paddingLeft, paddingRight]; });
 	for (const mode of ['drawing', 'cinematic']) expect(await sides(mode), mode).toEqual(['12px', '12px']);

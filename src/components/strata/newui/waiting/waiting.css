@@ -1,0 +1,22 @@
+/* A wait (Waiting.tsx). It is over the paper, with no box. Only transform and opacity move: the browser does that by itself, with the page busy. */
+.nu-wait { display: flex; flex-direction: column; align-items: center; margin: auto; padding: 16px; box-sizing: border-box; max-width: 100%; color: var(--nu-ink); font: 600 15px/20px 'Parkinsans Variable', sans-serif; text-align: center; }
+.nu-wait p { margin: 14px 0 0; text-wrap: balance; }
+/* Its room is there from the beginning: coming later, it moves nothing */
+.nu-wait small { display: block; min-height: 18px; margin-top: 5px; color: var(--nu-grey); font-size: 13px; font-weight: 500; line-height: 18px; text-wrap: balance; }
+.nu-wait-owl { --side: clamp(104px, 60vh - 120px, 300px); position: relative; flex: none; display: block; width: var(--side); height: var(--side); }
+/* On something dark, its blot of paper. The theme is the one of the nearest data-nu; who is the other way round says it with --nu-blot. Its
+   room is always there: with the other theme, nothing moves. */
+.nu-wait-owl svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; fill: #f7f5f0; opacity: var(--nu-blot, var(--nu-night, 0)); }
+.nu-wait-owl img { position: absolute; display: block; max-width: none; pointer-events: none; animation: nu-wait-up 3.2s ease-in-out infinite alternate; }
+.nu-wait-owl .nu-wait-shadow { transform-origin: 50% 48%; animation-name: nu-wait-away; }
+/* A small one would hardly be seen to move */
+.nu-wait-owl[data-small] img { animation-name: nu-wait-up-small; animation-duration: 1.6s; }
+.nu-wait-owl[data-small] .nu-wait-shadow { animation-name: nu-wait-away; }
+/* Every one says where it starts and ends: Safari only moves those by itself. */
+@keyframes nu-wait-up { from { transform: translateY(2.2%); } to { transform: translateY(-2.6%); } }
+@keyframes nu-wait-up-small { from { transform: translateY(3%); } to { transform: translateY(-6%); } }
+@keyframes nu-wait-away { from { transform: scale(1); opacity: 1; } to { transform: scale(.9); opacity: .6; } }
+.nu-wait-owl[data-still] img { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nu-wait-owl img, .nu-wait-owl .nu-wait-shadow { animation: none !important; } }
+
+.nu-wait-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }

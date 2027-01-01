@@ -29,6 +29,7 @@ import { TourFrame } from './home/Framed';
 import { Gallery } from './home/Gallery';
 import { Home } from './home/Home';
 import { TourEnd } from './home/TourEnd';
+import { Eyedropper } from './eyedropper/Eyedropper';
 import { HelpHost, offerHelp, useShownInk } from './help/door';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
@@ -42,6 +43,7 @@ import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
 import { setTipElement } from './tip';
 import { loadTools, Tools } from './Tools';
+import { loadWaiting, Waiting } from './waiting/Waiting';
 import { setTraceElement } from './trace';
 import { comeBack, stepAside, watchZones, type Zone } from './zones';
 
@@ -60,12 +62,13 @@ function DrawPieces({ dark }: { dark: boolean }) {
 
 	return (
 		<>
-			<InkDefs ink={ink} />
+			<InkDefs />
 			<Axis />
 			<ViewBar dark={dark} />
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />
 			<Palette ink={ink} dark={dark} locked={locked} paletteZone={paletteZone} onZone={() => refreshTools.current()} />
 			{state.textSession.isActive && <TextBar />}
+			<Eyedropper />
 			<div ref={setTraceElement} className="nu-trace" aria-hidden="true" />
 		</>
 	);
@@ -101,6 +104,7 @@ export async function ready() {
 	hangNotices();
 	growGrain();
 	growColumnGrain();
+	void loadWaiting();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, take: TakePill };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, waiting: Waiting, take: TakePill };
 }

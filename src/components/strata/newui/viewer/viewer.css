@@ -51,6 +51,8 @@
 /* The foot: how it is looked at. One box, a ruler and its buttons */
 .nv-foot { position: absolute; left: 10px; right: 10px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
 .nv-said { box-sizing: border-box; max-width: 100%; padding: 6px 13px; border-radius: 14px; background: var(--nu-ink); color: var(--nu-body); box-shadow: 0 0 0 1px var(--nu-body); font-size: 12px; line-height: 16px; text-align: center; text-wrap: balance; }
+/* Its pill is of the other theme */
+.nv-coming { --nu-blot: calc(1 - var(--nu-night)); display: inline-flex; align-items: center; gap: 6px; padding: 3px 15px 3px 4px; border-radius: 22px; }
 .nv-look { box-sizing: border-box; width: 100%; max-width: 404px; padding: 1px 12px; pointer-events: auto; }
 .nv-ruler { display: flex; align-items: center; gap: 10px; height: 44px; margin: -2px 0; }
 .nv-ruler > span { min-width: 54px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
@@ -77,7 +79,7 @@
 /* A box in the middle: sending, receiving, the table, an error */
 .nv-room { position: absolute; inset: 0; box-sizing: border-box; display: flex; padding: 16px; overflow: auto; overscroll-behavior: contain; outline: none; }
 .nv-room[data-veil] { z-index: 2; background: var(--nu-veil); }
-.nv-card { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; margin: auto; padding: 0 16px 16px; }
+.nv-card { box-sizing: border-box; outline: none; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 340px; margin: auto; padding: 0 16px 16px; }
 .nv-card[data-bare] { padding-top: 16px; }
 .nv-card[data-wide] { max-width: 700px; }
 .nv-card > header { display: flex; align-items: center; min-height: 42px; margin: 4px -10px -8px 0; }
@@ -114,6 +116,9 @@
 .nv-shapes { position: absolute; }
 .nv-sends { position: absolute; display: flex; gap: 8px; padding: 3px; border-radius: 20px; }
 @media (max-width: 1060px) { .nv-sends { flex-direction: column; gap: 10px; } }
+/* No room beside the window (ViewerPieces.tsx): under it, in a row */
+.nv[data-row] { --nv-row: 62px; }
+.nv[data-row] .nv-sends { flex-direction: row; gap: 8px; }
 
 /* The screen of a phone (modals/MobileBlockScreenV2.tsx) */
 .nv-page { position: fixed; inset: 0; background: var(--nu-body); }

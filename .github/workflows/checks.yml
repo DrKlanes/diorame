@@ -39,7 +39,8 @@ jobs:
       - name: Build
         run: npm run build
 
-  # In eight parts at once: one after the other they take more than half an hour, and not every machine is as fast.
+  # In eight parts at once: one after the other they take more than half an hour, and not every machine is as fast. Which files go in
+  # each, by what they take (tools/e2e-parts/): with the same number of tests in each, one took five times as long as another.
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -66,7 +67,9 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end
-        run: npm run e2e -- --shard=${{ matrix.part }}/8
+        run: |
+          files=$(node tools/e2e-parts/parts.mjs ${{ matrix.part }} 8)
+          npm run e2e -- $files
 
       - name: Keep the report of a failed run
         if: failure()

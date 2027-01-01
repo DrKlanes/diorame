@@ -2,6 +2,7 @@
 // three techniques on top and, under them, every control of today's panel, in its order (fx/SuperRisoBlock.tsx). It stays while the
 // drawing is touched; what closes it is its cross, Escape in it, its own button, or turning Super Riso off.
 import { useEffect } from 'react';
+import { hideCinemaHint } from '../../../../hooks/useCinemaHint';
 import { useFxToggle } from '../../../../hooks/useFxToggle';
 import { setEspacioOpen, useEspacioOpen } from '../../../../hooks/useEspacioOpen';
 import { useIsCameraBarNarrow } from '../../../../hooks/useIsCameraBarCompact';
@@ -25,6 +26,7 @@ export function PrintSettings({ dark, onClose }: { dark: boolean; onClose: () =>
 	const isNarrow = useIsCameraBarNarrow(), isEspacioOpen = useEspacioOpen(), secondRow = useIsAnimationBarStacked() && isNarrow && state.isAnimationMode;
 	const { top } = rightPanelInsets(0, useIsStandalone(), secondRow);
 	useEffect(() => { if (isNarrow) setEspacioOpen(false); }, [isNarrow]);
+	useEffect(hideCinemaHint, []);
 	const isLeaving = !isOn || (isNarrow && isEspacioOpen);
 	useEffect(() => { if (!isOn) onClose(); }, [isOn, onClose]);
 	if (isLeaving) return null;

@@ -109,6 +109,12 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	/** In CINEMA, first the drawing on its own. */
 	const isWatching = step === 'modes' && did;
 
+	// With the first stroke the offer has been answered. Before it is seen again, now that the hand is off (and not at once: React is still at it).
+	// The scene that the round brings to an empty sheet is not a stroke.
+	const [blank] = useState(state.shapes);
+	const isAnswered = help.is === 'offer' && !isComing && state.shapes !== blank;
+	useLayoutEffect(() => { if (isAnswered) queueMicrotask(() => leaveHelp()); }, [isAnswered]);
+
 	const panel = isIn ? room : null;
 	// A panel is open while the card is in it, and is left as it was found.
 	useEffect(() => {
@@ -293,7 +299,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	const spots = help.is === 'map' && !panel ? places.flatMap(place => { const p = placeOf(place); return p ? [{ place, ...p.dot }] : []; }) : [];
 	return (
 		<>
-			{inCinema && <InkDefs ink={ink} />}
+			{inCinema && <InkDefs />}
 			<div className="nu-help-veil" data-on={!isWatching && help.is !== 'end' || undefined} style={{ '--veil': step ? VEIL[step] : help.is === 'offer' ? .4 : undefined } as React.CSSProperties} />
 			{help.is === 'map' && <div className="nu-help-shield" />}
 			{!isWatching && (

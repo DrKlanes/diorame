@@ -6,6 +6,7 @@ import type { ToolType } from '../../../types/strataTypes';
 import { useTranslation } from '../../../i18n';
 import { localizeShortcut } from '../../../utils/keyboardShortcuts';
 import { useStrata } from '../StrataContext';
+import { HEAD, makeHeads } from './heads';
 import type { Ink } from './ink';
 import { INK_SHAPE } from './inkShape';
 import { listen, type Control } from './press';
@@ -66,6 +67,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	const { t } = useTranslation();
 	const rootRef = useRef<HTMLDivElement>(null);
 	const [tools] = useState(() => makeTools(() => rootRef.current, paletteZone));
+	const [heads] = useState(() => makeHeads(() => rootRef.current)), wereShown = useRef(false);
 	const options = useOptions();
 	const { tool } = state;
 	const inArc = options.filter(o => !o.beside).length, first = options.filter(o => o.later && !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
@@ -74,6 +76,10 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc, first });
 		tools.refresh();
 	}, [tools, tool, locked, inArc, first, hasOuter, lit]);
+
+	const { color, angle, intensity, finish, whole, radial, lightX, lightY } = ink;
+	useLayoutEffect(() => { heads.show(ink, !wereShown.current); wereShown.current = true; }, [heads, color, angle, intensity, finish, whole, radial, lightX, lightY]); // eslint-disable-line react-hooks/exhaustive-deps
+	useEffect(() => heads.watch(), [heads]);
 
 	useEffect(() => {
 		const { aim, refresh, stand, zone } = tools;
@@ -114,7 +120,9 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 			// Above its head, wherever that is now.
 			const top = window.innerHeight - outBy(indexOf(def.tool), def.tool === tool, { open: true, away: false, locked: false, pointed: indexOf(def.tool) });
 			const { left, right, bottom } = el.getBoundingClientRect();
-			tipAbove({ left, right, top, bottom }, { text: t(def.nameKey), shortcut: def.shortcut }, 0);
+			// Over the one in hand are its options, and that is where the pointer goes next.
+			const buttons = def.tool === tool ? [...rootRef.current!.querySelectorAll('.nu-option > .nu-body')].map(b => b.getBoundingClientRect()) : [];
+			tipAbove({ left, right, top, bottom }, { text: t(def.nameKey), shortcut: def.shortcut }, 0, buttons);
 		} else if (option) tipAbove(el.getBoundingClientRect(), nameOf(option), 0);
 	};
 	const latest = useRef({ find, say, nameOf, optionOf });
@@ -146,12 +154,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 				<button key={def.tool} type="button" className="nu-tool" data-tool={def.tool} aria-label={t(def.nameKey)} aria-pressed={def.tool === tool} disabled={locked}
 					style={{ left: toolX(i) - STEP / 2, width: STEP, zIndex: def.tool === tool ? 2 : 1 }}>
 					<span className="nu-drawing">
-						{INK_SHAPE[def.tool] && (
-							<svg width={84} height={57} aria-hidden="true">
-								{ink.finish === 'fade' && <path d={INK_SHAPE[def.tool]} fill="url(#nu-chequer)" />}
-								<path d={INK_SHAPE[def.tool]} fill={ink.finish === 'flat' ? ink.color : 'url(#nu-ink)'} />
-							</svg>
-						)}
+						{INK_SHAPE[def.tool] && <canvas data-head={def.tool} width={HEAD.width * HEAD.sharp} height={HEAD.height * HEAD.sharp} style={{ width: HEAD.width, height: HEAD.height }} />}
 						<span style={{ backgroundImage: `url(${toolsUrl})`, backgroundPositionX: i * -84 }} />
 					</span>
 				</button>

@@ -50,7 +50,7 @@
 
 /* «Más» */
 /* The owl goes a little past its place as it floats, and what scrolls would cut it */
-.nu-by { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; padding: 3px 0 0 3px; }
+.nu-by { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
 .nu-more-head { flex: none; display: flex; align-items: center; height: 38px; margin: -10px 0 0 -12px; font-size: 15px; }
 .nu-back-key { width: 38px; height: 38px; display: grid; place-items: center; }
 .nu-more { flex: 1; min-height: 0; margin: 7px -6px 0 0; padding-right: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -76,7 +76,8 @@
 .nu-recents-row b { margin: 6px 0 3px; flex: none; }
 
 /* The gallery */
-.nu-gallery { display: flex; flex-direction: column; max-height: min(820px, calc(100dvh - 24px)); min-height: min(556px, calc(100dvh - 24px)); }
+/* Always as tall: going into a folder, or to another tab, moves nothing */
+.nu-gallery { display: flex; flex-direction: column; height: min(820px, calc(100dvh - 24px)); }
 .nu-gallery-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 6px 4px 16px; }
 .nu-gallery-bar > :not(.nu-search, span) { flex: none; }
 .nu-gallery-bar > b { font-size: 15px; margin-right: 7px; }
@@ -101,6 +102,15 @@
 .nu-gallery-note { display: flex; align-items: center; gap: 8px; min-height: 30px; padding-bottom: 6px; }
 .nu-gallery-note b { color: var(--nu-ink); }
 .nu-gallery-note .nu-link { color: var(--nu-ink); margin-left: 6px; }
+.nu-gallery-note :is(b, .nu-above > span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nu-gallery-note > span { flex: none; }
+.nu-gallery-note .nu-above { min-width: 0; gap: 3px; margin: 0 6px 0 -4px !important; color: var(--nu-grey); }
+.nu-above::before { inset: -13px -8px; }
+/* The folders in it, after its drawings: with no picture, not to be taken for one */
+.nu-gallery-subs { display: flex; flex-wrap: wrap; width: 100%; padding-bottom: 4px; }
+.nu-gallery-subs button { box-sizing: border-box; display: flex; align-items: center; gap: 9px; height: 50px; padding: 0 14px 0 12px; border-radius: 12px; background: var(--nu-wash); text-align: left; }
+.nu-gallery-subs .nu-icon { flex: none; }
+.nu-gallery-subs b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nu-gallery-foot { flex: none; display: flex; align-items: center; min-height: 48px; padding: 0 16px; }
 .nu-gallery-foot > a { margin-left: auto; }
 .nu-chosen { display: flex; align-items: center; gap: 8px; margin: auto; }
@@ -127,7 +137,7 @@
 @media (hover: hover) { .nu-sheet-key:hover .nu-tick { opacity: 1; pointer-events: auto; } }
 
 /* The end of the tour, in the place of its video */
-.nu-tour-end { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; height: 100%; background: var(--nu-body); }
+.nu-tour-end { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; background: var(--nu-body); }
 .nu-tour-end button { position: relative; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--nu-ink); box-shadow: inset 0 0 0 1px var(--nu-soft); cursor: pointer; outline: none; }
 .nu-tour-end button::before { content: ''; position: absolute; inset: -4px; }
 .nu-tour-end button:focus-visible { box-shadow: inset 0 0 0 2px var(--nu-ink); }

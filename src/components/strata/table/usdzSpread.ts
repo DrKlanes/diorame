@@ -12,7 +12,7 @@ export function spreadBy(l: Layout, k: number): Layout {
 }
 
 // ── The separation control: the app's segmented pill, made of card and leaning back. Each cell is one piece, its slice of
-// the pill included, so nothing stands between it and the finger; a purple ring slides to the one that was tapped.
+// the pill included, so nothing stands between it and the finger; a ring slides to the one that was tapped.
 const round = (cx: number, cy: number, w: number, h: number, r: number): Flat =>
 	[[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([sx, sy, q]) => Array.from({ length: 13 }, (_, i): [number, number] => {
 		const a = (q + i / 12) * Math.PI / 2; return [cx + sx * (w / 2 - r) + Math.cos(a) * r, cy + sy * (h / 2 - r) + Math.sin(a) * r];
@@ -47,7 +47,7 @@ export function buttons(l: Layout, root: string, marks: Marks | null, shadow: bo
 		return solid('G', [lay('Canto', rim, 0), lay('Canto', rim, 0, true), lay('Papel', between(round(x, 0, W, H, H / 2), a, b), 0.3), ...cards(i, c).map(s => lay(s.paint, s.at, s.up))]);
 	};
 	const spot = round(0, 0, c, c, c / 2), inner = round(0, 0, c * 0.88, c * 0.88, c * 0.44);
-	const ring = solid('G', [lay('Lavanda', inner, 1.5), ...spot.map((p, k) => { const j = (k + 1) % spot.length; return lay('Morado', [p, spot[j], inner[j], inner[k]], 1.8); })]);
+	const ring = solid('G', [lay('Fondo', inner, 1.5), ...spot.map((p, k) => { const j = (k + 1) % spot.length; return lay('Elegido', [p, spot[j], inner[j], inner[k]], 1.8); })]);
 	const back = (k: number) => Math.min(...spreadBy(l, k).planes.map(p => p.z));
 	const parts = [
 		...SPREADS.map((_, i) => xform(`Mando${i}`, mid(i), cell(i))),
