@@ -53,19 +53,21 @@
 .nu-base { fill: var(--nu-body); stroke: var(--nu-edge); stroke-width: 1.5; paint-order: stroke; }
 .nu-core { fill: var(--nu-ink); }
 .nu-reach { fill: transparent; }
-.nu-palette :is([role=button], [data-loaded]) { cursor: pointer; }
+.nu-palette [role=button] { cursor: pointer; }
 .nu-ring { fill: none; stroke: var(--nu-ink); }
 .nu-faint { stroke: var(--nu-soft); stroke-width: 1; }
 /* Drawn with a radius of 1 and scaled (fan.ts, swatchPath): their lines are not. */
 .nu-ring, .nu-dot { vector-effect: non-scaling-stroke; }
 .nu-edge { stroke: var(--nu-body); stroke-opacity: .3; stroke-width: .75; }
 .nu-sign { color: var(--nu-body); fill: currentColor; }
+.nu-sign-paper { fill: var(--nu-body); }
+.nu-sign-edge { fill: none; stroke: var(--nu-body); stroke-width: .9; }
 .nu-back { fill: var(--nu-body); opacity: 0; transition: opacity .12s; }
 .nu-frame { fill: none; stroke: var(--nu-body); stroke-width: 1.8; opacity: 0; transition: opacity .14s; }
 [data-station][aria-pressed=true] :is(.nu-back, .nu-frame) { opacity: 1; }
 [data-station][aria-pressed=true] .nu-sign { color: var(--nu-ink); }
 .nu-swatches [role=button]:focus-visible .nu-reach { stroke: var(--nu-ink); stroke-width: 1.5; }
-[data-station]:focus-visible .nu-reach { stroke: var(--nu-body); stroke-width: 1.5; }
+:is([data-station], [data-loaded]):focus-visible .nu-reach { stroke: var(--nu-body); stroke-width: 1.5; }
 .nu-keys { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .nu-palette:has(.nu-keys:focus-visible) [data-loaded] > .nu-reach { stroke: var(--nu-body); stroke-width: 2; }
 
@@ -224,8 +226,8 @@
 
 /* The dial of the gradient and its switches: with the open palette */
 .nu-dial { position: fixed; z-index: 51; pointer-events: none; opacity: 0; visibility: hidden; transform: scale(.86); transform-origin: 100% 100%; transition: transform .2s var(--nu-quick), opacity .12s, visibility 0s .12s; touch-action: none; }
-.nu-dial[data-open]:not([data-flat]) { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.nu-dial[data-open]:not([data-flat]) :is(.nu-dial-face, .nu-dial-keys > div) { pointer-events: auto; }
+.nu-dial[data-open] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.nu-dial[data-open] :is(.nu-dial-face, .nu-dial-keys > div) { pointer-events: auto; }
 .nu-dial-keys { display: flex; justify-content: center; align-items: flex-start; gap: 10px; }
 .nu-dial-keys > div { flex: none; box-sizing: border-box; display: flex; width: 80px; height: 40px; padding: 1px 2px; border-radius: 16px; background: var(--nu-body); box-shadow: 0 0 0 .75px var(--nu-edge); }
 .nu-dial .nu-key { position: relative; }
@@ -240,7 +242,7 @@
 .nu-dial-face > i { position: absolute; left: 50%; top: 50%; border-radius: 50%; will-change: transform; pointer-events: none; }
 .nu-dial-mark { width: 7px; height: 7px; margin: -3.5px; background: var(--nu-body); }
 .nu-dial[data-radial] .nu-dial-mark { width: 13px; height: 13px; margin: -6.5px; box-shadow: 0 0 0 2px var(--nu-ink); }
-.nu-dial-ball { width: 13px; height: 13px; margin: -6.5px; background: #fff; box-shadow: 0 0 0 1px rgb(27 27 26 / .6); }
+.nu-dial-ball { width: 13px; height: 13px; margin: -6.5px; background: #fff; box-shadow: 0 0 0 1px rgb(27 27 26 / .8); }
 
 /* The name of things, and the size of the brush */
 .nu-tip { position: fixed; left: 0; top: 0; z-index: 1100; height: 27px; padding: 0 12px; display: flex; align-items: center; border-radius: 14px; background: var(--nu-ink); color: var(--nu-body); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; box-shadow: 0 0 0 1px var(--nu-body); }

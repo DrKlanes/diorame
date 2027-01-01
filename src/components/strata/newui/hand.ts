@@ -1,5 +1,6 @@
 // The dial of the gradient in numbers: where it is on the screen, where its ball goes for each ink, and what the ball and the rim
 // say back. Along a line, the ball is the direction and the intensity. From a point, it is that point, and the intensity is the rim's.
+import { useSyncExternalStore } from 'react';
 import { LIGHT_REACH } from '../../../constants/palette';
 import type { Ink } from './ink';
 import { within, type Point } from './reach';
@@ -45,6 +46,14 @@ export function intensityOn(deg: number, before?: number): number {
 	const along = ((deg - FROM) % 360 + 360) % 360, to = along <= TURN ? Math.round(along / TURN * 20) / 20 : along > (TURN + 360) / 2 ? 0 : 1;
 	return before !== undefined && Math.abs(to - before) > .5 ? before : to;
 }
+
+/** Whether it is out: asked for from the palette (Palette.tsx), and by the help, which tells what is in it. */
+let isOut = false;
+const hearing = new Set<() => void>();
+export const isDialOut = () => isOut;
+export function showDial(on: boolean) { if (on !== isOut) { isOut = on; hearing.forEach(hear => hear()); } }
+const onDial = (hear: () => void) => { hearing.add(hear); return () => { hearing.delete(hear); }; };
+export const useDialOut = () => useSyncExternalStore(onDial, isDialOut);
 
 let ball: HTMLElement | null = null, isHeld = false;
 export const setBall = (el: HTMLElement | null) => { ball = el; };

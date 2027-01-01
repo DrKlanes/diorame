@@ -60,7 +60,7 @@ function DrawPieces({ dark }: { dark: boolean }) {
 
 	return (
 		<>
-			<InkDefs ink={ink} />
+			<InkDefs />
 			<Axis />
 			<ViewBar dark={dark} />
 			<Tools ink={ink} locked={locked} paletteZone={paletteZone} refreshRef={refreshTools} />

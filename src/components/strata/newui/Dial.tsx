@@ -1,10 +1,10 @@
-// The gradient, large: the paint as it stays in the drawing, the ball that places its light and, above, its two switches (over each
-// shape or the whole layer; along a line or from a point). Beside the open palette while the layer has a gradient, to be touched
-// itself; and it follows what is pulled from the loaded colour (GradientPull.tsx).
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+// The gradient, large: where the light goes and how strong it is, in grey (dialFace.ts), the ball that places it and, above, its two
+// switches (over each shape or the whole layer; along a line or from a point). Beside the open palette once it is asked for, with the
+// sign of a gradient or with the loaded colour, to be touched itself; and it follows what is pulled from that one (GradientPull.tsx).
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from '../../../i18n';
-import { overBox, paintOf } from '../canvas/light';
 import { useStrata } from '../StrataContext';
+import { paintFace, SIDE } from './dialFace';
 import { Icon, type GlyphName } from './glyphs';
 import { aim } from './GradientPull';
 import { at, centre, degOf, DIAL, dialBox, handAt, MARKS, restHand, RIM, ringOf, setBall } from './hand';
@@ -13,26 +13,15 @@ import { FINGERTIP, listen, type Control } from './press';
 import { nameOnHover, tipAbove } from './tip';
 
 const { size: SIZE } = DIAL, C = SIZE / 2;
-/** Px of the paint for each one of the dial. */
-const SHARP = 2;
 
-/** What a round shape of the size of the dial has, alone in its layer. What moves are elements of their own, with their own layer:
- *  moved inside the drawing, Safari left pieces of them on the colour. */
-function paint(canvas: HTMLCanvasElement, ink: Ink) {
-	const g = canvas.getContext('2d')!, { x, y } = at(ink.angle, RIM);
-	g.setTransform(SHARP, 0, 0, SHARP, SHARP * RIM, SHARP * RIM);
-	g.clearRect(-RIM, -RIM, 2 * RIM, 2 * RIM);
-	g.fillStyle = paintOf(g, ink.whole && !ink.radial ? { ax: -x, ay: -y, bx: x, by: y } : overBox(-RIM, RIM, -RIM, RIM, ink, () => RIM), ink.color, ink);
-	g.fillRect(-RIM, -RIM, 2 * RIM, 2 * RIM);
-}
-
-/** `open`: keeps the palette open, whose piece this is; it says so to `rootRef`, with data-open. */
-export function Dial({ ink, locked, open, rootRef }: { ink: Ink; locked: boolean; open: () => void; rootRef: RefObject<HTMLDivElement> }) {
+/** `open`: keeps the palette open, whose piece this is. What moves are elements of their own, with their own layer: moved inside the
+ *  drawing, Safari left pieces of them on the paint. */
+export function Dial({ ink, isOut, open }: { ink: Ink; isOut: boolean; open: () => void }) {
 	const { dispatch } = useStrata();
 	const { t } = useTranslation();
-	const paintRef = useRef<HTMLCanvasElement>(null);
-	const { color, angle, intensity, finish, whole, radial, lightX, lightY } = ink;
-	useLayoutEffect(() => { if (finish !== 'flat') paint(paintRef.current!, ink); restHand(ink); }, [color, angle, intensity, finish, whole, radial, lightX, lightY]); // eslint-disable-line react-hooks/exhaustive-deps
+	const rootRef = useRef<HTMLDivElement>(null), paintRef = useRef<HTMLCanvasElement>(null);
+	const { angle, intensity, finish, whole, radial, lightX, lightY } = ink;
+	useLayoutEffect(() => { if (isOut) paintFace(paintRef.current!, ink); restHand(ink); }, [isOut, angle, intensity, finish, whole, radial, lightX, lightY]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	const switches: { id: string; name: string; icon: GlyphName; on: boolean; to: { whole: boolean } | { radial: boolean } }[][] = [[
 		{ id: 'shape', name: t('palette.spread.shape'), icon: 'perShape', on: !whole, to: { whole: false } },
@@ -63,11 +52,11 @@ export function Dial({ ink, locked, open, rootRef }: { ink: Ink; locked: boolean
 	useEffect(() => {
 		const off = [listen(rootRef.current!, (...args) => latest.current.find(...args)), nameOnHover(rootRef.current!, target => latest.current.say(target))];
 		return () => off.forEach(stop => stop());
-	}, [rootRef]);
+	}, []);
 
 	const mark = at(radial ? ringOf(intensity) : angle, MARKS);
 	return (
-		<div ref={rootRef} className="nu-dial" data-flat={finish === 'flat' || locked || undefined} data-radial={radial || undefined} style={{ width: SIZE, right: DIAL.right, bottom: DIAL.bottom }}>
+		<div ref={rootRef} className="nu-dial" data-open={isOut || undefined} data-radial={radial || undefined} style={{ width: SIZE, right: DIAL.right, bottom: DIAL.bottom }}>
 			<div className="nu-dial-keys" style={{ height: DIAL.keys }}>
 				{switches.map(two => (
 					<div key={two[0].id}>
@@ -86,9 +75,9 @@ export function Dial({ ink, locked, open, rootRef }: { ink: Ink; locked: boolean
 							return <circle key={i} cx={(C + x).toFixed(2)} cy={(C + y).toFixed(2)} r={axis ? 1.6 : .9} opacity={radial ? (step <= intensity * 20 + .01 ? 1 : .4) : axis ? 1 : .6} />;
 						})}
 					</g>
-					<circle cx={C} cy={C} r={RIM} fill="url(#nu-chequer)" />
+					<circle cx={C} cy={C} r={RIM} fill="url(#nu-chequer-wide)" />
 				</svg>
-				<canvas ref={paintRef} width={2 * RIM * SHARP} height={2 * RIM * SHARP} style={{ width: 2 * RIM, height: 2 * RIM, left: C - RIM, top: C - RIM }} />
+				<canvas ref={paintRef} width={SIDE} height={SIDE} style={{ width: 2 * RIM, height: 2 * RIM, left: C - RIM, top: C - RIM }} />
 				<i className="nu-dial-mark" style={{ transform: `translate(${mark.x.toFixed(2)}px,${mark.y.toFixed(2)}px)` }} />
 				<i ref={setBall} className="nu-dial-ball" />
 			</div>

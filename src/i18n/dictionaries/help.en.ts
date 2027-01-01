@@ -78,7 +78,7 @@ export const en: Record<string, string> = {
 	'help.place.ink.name': 'Colors',
 	'help.place.ink.says': 'Tap one to paint. Drag it onto the drawing to swap that ink.',
 	'help.place.finish.name': 'Finish',
-	'help.place.finish.says': 'Tap the center: flat, gradient or fade. Pull it to turn the light.',
+	'help.place.finish.says': 'Pick flat, gradient or fade. The big sample brings out the light dial.',
 	'help.place.view.name': 'View',
 	'help.place.view.says': 'Two fingers move and zoom. The first button puts it all back.',
 	'help.place.blob.name': 'Blob',

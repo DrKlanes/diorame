@@ -57,6 +57,10 @@ Panel, ventana, galería, avisos y espera son la misma losa: relleno 16, radio 1
 
 El vídeo del inicio, los recientes, la galería y el tour llevan el mismo contorno (`newui/home/frame.ts`). Las esquinas, el radio por 0,8, 1,25, 0,95 y 1,45: 18 en un vídeo, 12 en la galería, 9 en los recientes. Los lados ceden un 1,1 %. El vídeo, tan alto como la columna de al lado, recortado y nunca deformado, con línea de tinta de 1,7: se ve al menos dos tercios y no corta ningún texto (`newui/home/videos.ts`); las miniaturas, sin línea; la hoja abierta, un aro de tinta de 2 con 2 de papel.
 
+## Los signos del acabado (v3.87.0)
+
+Plano, Degradado y Fade no son iconos ni muestras: papel macizo, y los grises de la tinta con grano fino y un filo de papel de 0,9 (`newui/finishSign.tsx`). No cambian con el color ni con los ajustes. El disco va en los mismos grises (`newui/dialFace.ts`): el color, solo en la muestra grande.
+
 ## Lo que va sobre el dibujo
 
 Tinta con papel alrededor, para verse sobre cualquier color y en los dos papeles (`newui/drawn.ts`). Cambia el aspecto, no el comportamiento.

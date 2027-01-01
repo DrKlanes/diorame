@@ -7,7 +7,7 @@ import { LIGHT_REACH } from '../../../constants/palette';
 import { useTranslation } from '../../../i18n';
 import { useStrata } from '../StrataContext';
 import { EDGE } from './fan';
-import { degOf, dialBox, handOf, holdHand, intensityAt, intensityOn, lightAt, restHand, RIM, showHand } from './hand';
+import { degOf, dialBox, handOf, holdHand, intensityAt, intensityOn, lightAt, restHand, RIM, showDial, showHand } from './hand';
 import type { Ink } from './ink';
 import type { Drag } from './press';
 import { follow, within, type Point } from './reach';
@@ -49,17 +49,14 @@ export function aim(ink: Ink, dispatch: Dispatch<Action>) {
 	};
 }
 
-/** The drag over the loaded colour. A flat layer becomes a gradient as soon as it is pulled. */
+/** The drag over the loaded colour, in a layer with a gradient; the dial comes out to show it. */
 export function useGradientPull(ink: Ink, setPulling: (on: boolean) => void): Drag {
 	const { dispatch } = useStrata();
 	const held = aim(ink, dispatch);
 	let hand = handOf(ink), before: Point | null = null;
 	return {
 		begin: () => {
-			if (ink.finish === 'flat') {
-				dispatch({ type: 'SET_PALETTE_MODE', payload: 'grad' });
-				dispatch({ type: 'SET_PALETTE_GRADIENT_TYPE', payload: 'solid' });
-			}
+			showDial(true);
 			showHand(hand);
 			setPulling(true);
 		},

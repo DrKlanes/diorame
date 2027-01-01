@@ -5,6 +5,7 @@ import type { Action } from '../../../../types/strataActions';
 import type { AppState } from '../../../../types/strataTypes';
 import { setCameraPaused } from '../../../../utils/cameraPause';
 import { movesAlone } from '../cinema/motes';
+import { showDial } from '../hand';
 import { holdZone } from '../zones';
 import type { StepId } from './helpStore';
 import type { RoomId } from './inside';
@@ -43,7 +44,8 @@ export const STEP: Record<StepId, Step> = {
 	ink: { done: (was, is) => is.shapes !== was.shapes && is.shapes.length === was.shapes.length && is.shapes.some((s, i) => s.color !== was.shapes[i].color) },
 	shine: {
 		room: 'ink', item: is => (isPlain(is) ? 'gradient' : 'light'),
-		enter: () => { lit = null; holdZone('palette', true); }, leave: () => holdZone('palette', false),
+		// With a gradient already on, its sign is not what it asks for, and the dial would not be there.
+		enter: (_, is) => { lit = null; holdZone('palette', true); showDial(!isPlain(is)); }, leave: () => holdZone('palette', false),
 		done: (_, is) => { if (isPlain(is)) return false; const now = is.layerGradParams[is.currentLayerIndex]; lit ??= now; return now.angle !== lit.angle || now.intensity !== lit.intensity; },
 	},
 	layers: { done: (_, __, apart) => apart.tab },

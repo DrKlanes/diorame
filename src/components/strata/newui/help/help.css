@@ -85,6 +85,7 @@
 .nu-scene .nu-rail { fill: none; stroke: var(--nu-soft); stroke-width: 1; }
 .nu-scene .nu-word-in { font: 600 12px 'Parkinsans Variable', sans-serif; text-anchor: middle; fill: currentColor; }
 .nu-scene .nu-hold { fill: none; stroke: var(--nu-ink); stroke-width: 1.5; }
+.nu-scene .nu-sign-hold { fill: none; stroke: var(--nu-body); stroke-width: 1.8; }
 .nu-scene .nu-hold-paper { fill: none; stroke: var(--nu-body); stroke-width: 3.6; stroke-opacity: .55; }
 .nu-scene .nu-wires path { fill: none; stroke: var(--nu-ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .nu-scene .nu-wires .nu-knob { stroke-width: 1.6; }

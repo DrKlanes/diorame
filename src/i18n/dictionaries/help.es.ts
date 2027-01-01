@@ -78,7 +78,7 @@ export const es: Record<string, string> = {
 	'help.place.ink.name': 'Colores',
 	'help.place.ink.says': 'Toca uno para pintar. Arrástralo al dibujo y cambias esa tinta.',
 	'help.place.finish.name': 'Acabado',
-	'help.place.finish.says': 'Toca el centro: plano, degradado o fade. Tira de él y giras la luz.',
+	'help.place.finish.says': 'Elige plano, degradado o fade. La muestra grande saca el disco de la luz.',
 	'help.place.view.name': 'Vista',
 	'help.place.view.says': 'Dos dedos mueven y acercan. El primer botón lo recoloca todo.',
 	'help.place.blob.name': 'Blob',

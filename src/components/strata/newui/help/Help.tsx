@@ -293,7 +293,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	const spots = help.is === 'map' && !panel ? places.flatMap(place => { const p = placeOf(place); return p ? [{ place, ...p.dot }] : []; }) : [];
 	return (
 		<>
-			{inCinema && <InkDefs ink={ink} />}
+			{inCinema && <InkDefs />}
 			<div className="nu-help-veil" data-on={!isWatching && help.is !== 'end' || undefined} style={{ '--veil': step ? VEIL[step] : help.is === 'offer' ? .4 : undefined } as React.CSSProperties} />
 			{help.is === 'map' && <div className="nu-help-shield" />}
 			{!isWatching && (

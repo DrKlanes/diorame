@@ -4,7 +4,7 @@ import type { AppState } from '../../../../types/strataTypes';
 import type { Action } from '../../../../types/strataActions';
 import { setEspacioOpen } from '../../../../hooks/useEspacioOpen';
 import { PLACES as SWATCHES } from '../fan';
-import { dialBox } from '../hand';
+import { dialBox, showDial } from '../hand';
 import type { Ink } from '../ink';
 import { CAMERAS } from '../cinema/cameras';
 import { EFFECTS } from '../cinema/effects';
@@ -35,6 +35,8 @@ const sheet = (key: string, on: boolean) => { const el = button(key); if (el && 
 const bySheet = (key: string, panel: string, items: InnerId[]): Room => ({ items, panel, open: () => sheet(key, true), shut: () => sheet(key, false) });
 const chosen = () => document.querySelector<HTMLElement>('.nu-sheet[aria-pressed=true]');
 const tab = (on: boolean) => { const el = chosen(); if (el && (el.getAttribute('aria-expanded') === 'true') !== on) el.click(); };
+/** What is told over the dial, that comes out only when it is asked for. */
+const OF_DIAL: InnerId[] = ['light', 'spread', 'way', 'strength'];
 const byTool = (tool: 'blob' | 'brush' | 'eraser' | 'move', items: InnerId[]): Room => ({
 	items, panel: '.nu-tools', borrows: true, shut: () => holdZone('tools', false),
 	open: (dispatch, is) => {
@@ -47,7 +49,10 @@ const byTool = (tool: 'blob' | 'brush' | 'eraser' | 'move', items: InnerId[]): R
 });
 
 export const ROOMS: Record<RoomId, Room> = {
-	ink: { items: ['carry', 'other', 'all', 'flat', 'gradient', 'fade', 'light', 'spread', 'way', 'strength'], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false) },
+	ink: {
+		items: ['carry', 'other', 'all', 'flat', 'gradient', 'fade', ...OF_DIAL], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false),
+		needs: item => showDial(OF_DIAL.includes(item)),
+	},
 	layers: { items: ['add', 'duplicate', 'merge', 'trash', 'order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
 	depth: { items: ['closer', 'pass', 'home', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
 	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'symmetry', 'shapes', 'perfect']),
