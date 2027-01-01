@@ -1,4 +1,5 @@
 // The controls of the diorama viewer in the new interface: the same as today's (viewer/ViewerControls.tsx), in loose slabs of paper.
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from '../../../../i18n';
 import type { ViewerFxPick } from '../../../../utils/viewerFx';
 import type { ShapeKey } from '../../viewer/ShapeBar';
@@ -104,10 +105,29 @@ export function ViewerInside(v: ViewerParts) {
 	);
 }
 
+/** The least there is between the window and what is outside of it (px). */
+const AIR = 4;
+
 /** Over the whole screen, the surround included. */
 export function ViewerOutside({ shows, sends, canShape, shape, table, sendRef, edge, onClose, onShape, onSend }: ViewerParts) {
 	const { t } = useTranslation();
-	if (!shows || !sends) return null;
+	const box = useRef<HTMLDivElement>(null), isOut = shows && sends;
+	// A window as tall as the screen leaves no room at its side, and the two buttons were over its corner: then they have a row of their own under
+	// it, and it is that much shorter (viewer.css). With the whole screen as the window, all of it goes over the picture. Put away, it stays as it is.
+	useLayoutEffect(() => {
+		const root = box.current?.closest<HTMLElement>('.nv');
+		if (!root) return;
+		const look = () => {
+			delete root.dataset.row;
+			if (shape === 'full') return;
+			const a = root.querySelector('.nv-window')!.getBoundingClientRect(), b = box.current!.getBoundingClientRect();
+			if (b.left < a.right + AIR && b.top < a.bottom + AIR) root.dataset.row = '';
+		};
+		look();
+		window.addEventListener('resize', look);
+		return () => window.removeEventListener('resize', look);
+	}, [shape, isOut, table.sendsOut, t]);
+	if (!isOut) return null;
 	const bottom = `calc(${edge('bottom')} + 12px)`;
 	return (
 		<>
@@ -117,7 +137,7 @@ export function ViewerOutside({ shows, sends, canShape, shape, table, sendRef, e
 				</Slab>
 			)}
 			{onClose && (
-				<div className="nv-box nv-sends" style={{ right: `calc(${edge('right')} + 10px)`, bottom }}>
+				<div ref={box} className="nv-box nv-sends" style={{ right: `calc(${edge('right')} + 10px)`, bottom }}>
 					{table.sendsOut && <Act onClick={() => onSend('table')}>{t('viewer.table.button')}</Act>}
 					<Act main ref={sendRef} onClick={() => onSend('look')}>{t('viewer.send.button')}</Act>
 				</div>

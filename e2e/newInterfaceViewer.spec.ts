@@ -81,6 +81,30 @@ test('over the editor it leaves everything as it was, and what it sends does not
 	await expect.poll(async () => (await app.save()).shapes.length).toBe(before.shapes.length - 1);
 });
 
+for (const [name, viewport] of Object.entries({ upright: { width: 820, height: 1180 }, 'lying down': { width: 1180, height: 820 } })) test.describe(`on an iPad ${name}`, () => {
+	test.use({ viewport, hasTouch: true });
+	test('what sends it to another device is never over the edge of the window', async ({ app, page }) => {
+		await turnOn(page);
+		await app.startDrawing();
+		await app.stroke([300, 350], [600, 400]);
+		await app.button('Llevar a…').click();
+		await page.locator('[data-to=diorama]').click();
+		await app.button('Ver como diorama').click();
+		const box = async (what: string) => (await page.locator(what).boundingBox())!, sends = '.nv-sends', shapes = page.locator('.nv [role=group]').getByRole('button');
+		await expect(page.locator(sends)).toBeVisible();
+		await expect(shapes).toHaveCount(4);
+		for (let i = 0; i < 3; i++) {
+			await shapes.nth(i).click();
+			await expect(shapes.nth(i)).toHaveAttribute('aria-pressed', 'true');
+			const a = await box('.nv-window'), b = await box(sends);
+			expect(b.x >= a.x + a.width || b.y >= a.y + a.height, `shape ${i}`).toBe(true);
+		}
+		// The whole screen gives up nothing.
+		await shapes.nth(3).click();
+		await expect.poll(async () => (await box('.nv-window')).height).toBe(viewport.height - 28);
+	});
+});
+
 test.describe('the table, on a phone that can', () => {
 	test.use({ viewport: PHONE, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1' });
 	const card = (page: Page) => page.getByRole('dialog', { name: 'Ponerlo en la mesa' });

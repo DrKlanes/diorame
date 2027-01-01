@@ -116,6 +116,9 @@
 .nv-shapes { position: absolute; }
 .nv-sends { position: absolute; display: flex; gap: 8px; padding: 3px; border-radius: 20px; }
 @media (max-width: 1060px) { .nv-sends { flex-direction: column; gap: 10px; } }
+/* No room beside the window (ViewerPieces.tsx): under it, in a row */
+.nv[data-row] { --nv-row: 62px; }
+.nv[data-row] .nv-sends { flex-direction: row; gap: 8px; }
 
 /* The screen of a phone (modals/MobileBlockScreenV2.tsx) */
 .nv-page { position: fixed; inset: 0; background: var(--nu-body); }
