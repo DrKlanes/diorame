@@ -13,7 +13,7 @@ export const OUT = here('../../src/components/strata/newui/pictograms.json');
 export const OUT_VIEWER = here('../../src/components/strata/newui/viewer/pictograms.json');
 /** Los del visor, la mesa y «Enviar al móvil». */
 export const VIEWER = ['close', 'open', 'recentre', 'EFFECTS', 'darkPaper', 'FOCAL', 'DISTANCE', 'grunge', 'particles', 'wiggle', 'livingInk', 'vignette',
-	'shadow', 'marks', 'onTable0', 'onTable1', 'onTable2', 'onTable3', 'phone', 'phoneWide', 'tablet', 'monitor'];
+	'shadow', 'marks', 'onTable0', 'onTable1', 'onTable2', 'onTable3', 'phone', 'phoneWide', 'tablet', 'monitor', 'owl'];
 const short = d => d ? svgpath(d).round(2).rel().round(2).toString() : '';
 
 /** El texto del archivo cocido: una línea por pictograma. `only`: esos nada más. */

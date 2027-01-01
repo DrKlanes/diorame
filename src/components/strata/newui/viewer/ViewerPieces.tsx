@@ -3,7 +3,8 @@ import { useTranslation } from '../../../../i18n';
 import type { ViewerFxPick } from '../../../../utils/viewerFx';
 import type { ShapeKey } from '../../viewer/ShapeBar';
 import type { ViewerParts } from '../../viewer/viewerParts';
-import { Act, Acts, Card, Choices, Key, Name, Picture, Room, Ruler, Said, Slab, Spreads, Surround, type PictureName } from './pieces';
+import { Waiting } from '../waiting/Waiting';
+import { Act, Acts, Card, Choices, Coming, Key, Name, Picture, Room, Ruler, Said, Slab, Spreads, Surround, type PictureName } from './pieces';
 
 const FX: readonly { key: keyof ViewerFxPick; picture: PictureName; label: string }[] = [
 	{ key: 'grunge', picture: 'grunge', label: 'fx.texture.grunge.label' },
@@ -50,7 +51,8 @@ export function ViewerInside(v: ViewerParts) {
 	return (
 		<>
 			<Surround />
-			{(!ready || busy) && <Room style={{ pointerEvents: 'none' }}><div style={{ margin: 'auto' }}><Said>{t('viewer.loading')}</Said></div></Room>}
+			{/* With a picture already there, a word over it */}
+			{(!ready || busy) && <Room style={{ pointerEvents: 'none' }}>{focalMm === null && !receiving ? <Waiting title={t('viewer.loading')} /> : <div style={{ margin: 'auto' }}><Coming>{t('viewer.loading')}</Coming></div>}</Room>}
 			{v.receiver}
 			{error && (
 				<Room style={{ pointerEvents: 'none' }}>

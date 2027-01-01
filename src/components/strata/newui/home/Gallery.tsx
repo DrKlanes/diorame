@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { KOFI_URL } from '../../../../constants/kofi';
 import { useTranslation } from '../../../../i18n';
 import { isDiorLoadSlow, subscribeDiorLoadSlow } from '../../../../utils/diorLoader';
-import { GalleryLoading } from '../../gallery/GalleryStates';
 import type { GallerySort, GalleryTab } from '../../gallery/galleryItems';
 import { opensFromFiles } from '../../gallery/recentPick';
 import { useGallery, type GalleryState } from '../../gallery/useGallery';
@@ -23,12 +22,12 @@ export function Gallery({ dark }: { dark: boolean }) {
 	useAside(g.open);
 	return (
 		<DiModal open={g.open && !slow} onClose={g.close} dark={dark} width="min(1040px, calc(100vw - 24px))">
-			<Inside g={g} dark={dark} />
+			<Inside g={g} />
 		</DiModal>
 	);
 }
 
-function Inside({ g, dark }: { g: GalleryState; dark: boolean }) {
+function Inside({ g }: { g: GalleryState }) {
 	const { t } = useTranslation();
 	const root = useRef<HTMLDivElement>(null);
 	// The folder that was pressed is not there any more
@@ -37,7 +36,7 @@ function Inside({ g, dark }: { g: GalleryState; dark: boolean }) {
 		<div ref={root} tabIndex={-1} className="nu-gallery">
 			{g.inputs}
 			<Bar g={g} />
-			<div ref={g.setScrollRoot} className="nu-gallery-body"><Body g={g} dark={dark} /></div>
+			<div ref={g.setScrollRoot} className="nu-gallery-body"><Body g={g} /></div>
 			<div className="nu-gallery-foot">
 				{g.selecting ? (
 					<div role="toolbar" className="nu-chosen">
@@ -78,7 +77,7 @@ function Bar({ g }: { g: GalleryState }) {
 	);
 }
 
-function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
+function Body({ g }: { g: GalleryState }) {
 	const { t } = useTranslation();
 	const { folder } = g;
 	const sheets = g.items.length + g.folder.subs.length && !g.shown.length && !g.subs.length ? <Empty title={t('gallery.noMatch', { q: g.query.trim() })} /> : <Sheets g={g} />;
@@ -104,9 +103,16 @@ function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
 				{folder.status === 'ready' && <span>{t(n === 1 ? 'gallery.folder.countOne' : 'gallery.folder.count', { n })}{folder.readOnly && ` · ${t('gallery.folder.readOnly')}`}</span>}
 				{!trail.length && <button type="button" className="nu-link" onClick={g.choose}>{t('gallery.folder.change')}</button>}
 			</p>
-			{folder.status === 'loading' ? <GalleryLoading dark={dark} /> : folder.entries.length + folder.subs.length ? sheets : <Empty title={t('gallery.folder.noFiles')} />}
+			{folder.status === 'loading' ? <Reading /> : folder.entries.length + folder.subs.length ? sheets : <Empty title={t('gallery.folder.noFiles')} />}
 		</>
 	);
+}
+
+/** The folder is being read: after 300 ms, as one that is quick shows nothing. */
+function Reading() {
+	const { t } = useTranslation(), [shown, setShown] = useState(false);
+	useEffect(() => { const wait = setTimeout(() => setShown(true), 300); return () => clearTimeout(wait); }, []);
+	return <div className="nu-empty" role="status" aria-label={t('gallery.folder.loading')}>{shown && <><span className="nu-afloat"><Icon name="owl" /></span><b>{t('gallery.folder.loading')}</b></>}</div>;
 }
 
 type Way = { name: string; go: () => void };

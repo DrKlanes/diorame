@@ -5,13 +5,14 @@ import { useTranslation } from '../../../../i18n';
 import { frame } from '../home/frame';
 import PICTOGRAMS from './pictograms.json';
 import { WORDMARK } from './wordmark';
+import '../waiting/waiting.css';
 
 export type PictureName = keyof typeof PICTOGRAMS;
 type Button = ButtonHTMLAttributes<HTMLButtonElement>;
 
-export function Picture({ name, size = 22 }: { name: PictureName; size?: number }) {
+export function Picture({ name, size = 22, afloat }: { name: PictureName; size?: number; afloat?: boolean }) {
 	const { line, solid } = PICTOGRAMS[name];
-	return <svg className={size < 20 ? 'nv-picture nv-small' : 'nv-picture'} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{line && <path className="nv-line" d={line} />}{solid && <path d={solid} />}</svg>;
+	return <svg className={`nv-picture${size < 20 ? ' nv-small' : ''}${afloat ? ' nu-afloat' : ''}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{line && <path className="nv-line" d={line} />}{solid && <path d={solid} />}</svg>;
 }
 
 export const Slab = ({ column, ...rest }: { column?: boolean } & HTMLAttributes<HTMLDivElement>) => <div className={column ? 'nv-box nv-slab nv-column' : 'nv-box nv-slab'} {...rest} />;
@@ -79,6 +80,8 @@ export const Ruler = ({ picture, label, said, min, max, step, value, onChange }:
 
 /** What is said over the picture. */
 export const Said = (props: HTMLAttributes<HTMLSpanElement>) => <span className="nv-said" {...props} />;
+/** The same, of something on its way. */
+export const Coming = ({ children }: { children: ReactNode }) => <span role="status" className="nv-said nv-coming"><Picture name="owl" size={18} afloat />{children}</span>;
 
 /** Where a card goes: the middle, and in a window shorter than it all of it can be scrolled to. `veil`: with paper over what is behind. */
 export const Room = forwardRef<HTMLDivElement, { veil?: boolean } & HTMLAttributes<HTMLDivElement>>(function Room({ veil, ...rest }, ref) {

@@ -4,7 +4,7 @@ import type { ReactNode, Ref } from 'react';
 import owl from '../../../../assets/owl-qr.png';
 import { useTranslation } from '../../../../i18n';
 import { useSystemDark } from './useSystemDark';
-import { Act, Acts, Card, Head, Key, Room } from './pieces';
+import { Act, Acts, Card, Head, Key, Picture, Room } from './pieces';
 
 /** The owl in the middle of the code: its hole and itself, in modules. */
 export const QR_LOGO = { image: owl, hole: { w: 9, h: 11 }, w: 7.2, h: 9.71 } as const;
@@ -40,7 +40,7 @@ export function WindowPage({ said, gone, onClose, children }: { said: string; go
 		<main className="nv nv-page" data-nu={useSystemDark() ? 'dark' : 'light'}>
 			<Room>{children ?? (
 				<Card bare key={gone ? 'gone' : 'wait'} role={gone ? 'alert' : 'status'} style={{ flexDirection: 'row', alignItems: 'center', padding: '6px 6px 6px 16px' }}>
-					<span style={{ flex: 1 }}>{said}</span><Key picture="close" label={t('viewer.close')} onClick={onClose} />
+					{!gone && <span style={{ marginRight: -4 }}><Picture name="owl" afloat /></span>}<span style={{ flex: 1 }}>{said}</span><Key picture="close" label={t('viewer.close')} onClick={onClose} />
 				</Card>
 			)}</Room>
 		</main>

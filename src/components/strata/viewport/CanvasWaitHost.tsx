@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DiInkLoader, T, Z_INDEX, dk, useTheme } from '../../../design-system';
 import { useTranslation } from '../../../i18n';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
+import { useNewInterface } from '../newInterfaceLazy';
 import { getCanvasWait, lastEndedCanvasWait, subscribeCanvasWait, type CanvasWait } from '../../../utils/canvasWait';
 
 /** Below this a wait never shows (a start from the shader cache answers in 0.2–0.4 s): no flashes. */
@@ -20,6 +21,7 @@ export function CanvasWaitHost() {
 	const { dark } = useTheme();
 	const { t } = useTranslation();
 	const reduced = useReducedMotion();
+	const Waiting = useNewInterface().New?.waiting;
 	const [shown, setShown] = useState<CanvasWait | null>(null);
 	const [leaving, setLeaving] = useState(false);
 	const [hint, setHint] = useState(false);
@@ -57,7 +59,17 @@ export function CanvasWaitHost() {
 	}, [since]);
 
 	if (!shown) return null;
-	// The new interface gives what it says a box, that is not there without it (newui/drawn.css).
+	const actions = shown.actions;
+	if (Waiting) return (
+		<div data-wait style={{
+			position: 'fixed', inset: 0, zIndex: Z_INDEX.canvasWait, touchAction: 'none', display: 'flex', background: 'var(--nu-body)',
+			opacity: leaving ? 0 : 1, transition: reduced ? 'none' : `opacity ${FADE_MS / 1000}s ease`, pointerEvents: leaving ? 'none' : 'auto',
+		}}>
+			<Waiting title={t(shown.title)} hint={hint && shown.hint ? t(shown.hint) : null} still={shown.failed}>
+				{!!actions?.length && <div className="nu-wait-acts">{actions.map(a => <button key={a.label} type="button" className="nu-act" onClick={a.onSelect}>{t(a.label)}</button>)}</div>}
+			</Waiting>
+		</div>
+	);
 	return (
 		<div data-wait style={{
 			position: 'fixed', inset: 0, zIndex: Z_INDEX.canvasWait, touchAction: 'none',
@@ -66,23 +78,21 @@ export function CanvasWaitHost() {
 			font: "600 13px/1.45 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif",
 			opacity: leaving ? 0 : 1, transition: reduced ? 'none' : `opacity ${FADE_MS / 1000}s ease`, pointerEvents: leaving ? 'none' : 'auto',
 		}}>
-			<div data-box data-wait-box style={{ display: 'contents' }}>
-				<DiInkLoader dark={dark} failed={shown.failed} />
-				<div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-					<p style={{ margin: 0, fontSize: 13, fontWeight: 600, minHeight: '1.45em' }}>{t(shown.title)}</p>
-					{hint && shown.hint && <p style={{ margin: 0, fontSize: 11, fontWeight: 500, opacity: .55, maxWidth: 420 }}>{t(shown.hint)}</p>}
-				</div>
-				{!!shown.actions?.length && (
-					<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-						{shown.actions.map(a => (
-							<button key={a.label} onClick={a.onSelect} style={{
-								height: 36, padding: '0 16px', borderRadius: 24, cursor: 'pointer', font: "600 13px 'Manrope', system-ui, sans-serif",
-								background: dk(dark, T.white, T.panelDarkOpaque), color: dk(dark, T.dark, T.textDark), border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
-							}}>{t(a.label)}</button>
-						))}
-					</div>
-				)}
+			<DiInkLoader dark={dark} failed={shown.failed} />
+			<div role="status" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+				<p style={{ margin: 0, fontSize: 13, fontWeight: 600, minHeight: '1.45em' }}>{t(shown.title)}</p>
+				{hint && shown.hint && <p style={{ margin: 0, fontSize: 11, fontWeight: 500, opacity: .55, maxWidth: 420 }}>{t(shown.hint)}</p>}
 			</div>
+			{!!actions?.length && (
+				<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+					{actions.map(a => (
+						<button key={a.label} onClick={a.onSelect} style={{
+							height: 36, padding: '0 16px', borderRadius: 24, cursor: 'pointer', font: "600 13px 'Manrope', system-ui, sans-serif",
+							background: dk(dark, T.white, T.panelDarkOpaque), color: dk(dark, T.dark, T.textDark), border: `1px solid ${dk(dark, T.border, T.borderDark)}`,
+						}}>{t(a.label)}</button>
+					))}
+				</div>
+			)}
 		</div>
 	);
 }

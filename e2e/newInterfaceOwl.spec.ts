@@ -52,7 +52,7 @@ test('in «Más» it floats whole, and it is the only one', async ({ app, page }
 
 test('with less motion nothing is loaded, and asked for with the welcome open the whole logo is back', async ({ app, page }) => {
 	const asked: string[] = [];
-	page.on('request', r => { if (/\/owl/.test(r.url())) asked.push(r.url()); });
+	page.on('request', r => { if (/\/owl(?!-wait)/.test(r.url())) asked.push(r.url()); });
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await app.open();
 	await page.waitForTimeout(500);

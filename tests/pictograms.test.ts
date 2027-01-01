@@ -14,7 +14,7 @@ const NOT_PICTOGRAMS: Record<string, number> = {
 	'help/demosCinema.tsx': 1,    // the same corners, around the camera
 	'help/demosInk.tsx': 1,       // the drop of ink that is carried
 	'help/demosTools.tsx': 1,     // the axis that a text is lined up with
-	'ink.tsx': 2,                 // the paper under a transparent ink
+	'ink.tsx': 4,                 // the paper under a transparent ink, and the pale one of its signs
 	'inkShape.ts': 2,             // the ink of the illustrated tools
 	'recolor/Carried.tsx': 2,     // the drop of ink that is carried, and its shine
 	'viewer/wordmark.ts': 1,      // the name of Diorame, written

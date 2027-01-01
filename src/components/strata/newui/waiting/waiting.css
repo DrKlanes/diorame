@@ -1,0 +1,35 @@
+/* A wait (Waiting.tsx). It is over the paper, with no box. Only transform and opacity move: the browser does that by itself, with the page busy. */
+.nu-wait { display: flex; flex-direction: column; align-items: center; margin: auto; padding: 16px; box-sizing: border-box; max-width: 100%; color: var(--nu-ink); font: 600 15px/20px 'Parkinsans Variable', sans-serif; text-align: center; }
+.nu-wait p { margin: 18px 0 0; text-wrap: balance; }
+/* Its room is there from the beginning: coming later, it moves nothing */
+.nu-wait small { display: block; min-height: 18px; margin-top: 5px; color: var(--nu-grey); font-size: 13px; font-weight: 500; line-height: 18px; text-wrap: balance; }
+.nu-wait-owl { --tall: clamp(104px, 28vh, 208px); position: relative; flex: none; display: block; height: var(--tall); width: calc(var(--tall) * 200 / 298); }
+.nu-wait-owl > span { position: absolute; left: 0; top: 0; width: 100%; height: 89.94%; animation: nu-wait-up 3.2s ease-in-out infinite alternate; }
+.nu-wait-owl img { position: absolute; display: block; max-width: none; pointer-events: none; }
+.nu-wait-owl span > img { inset: 0; width: 100%; height: 100%; }
+.nu-wait-owl .nu-wait-shadow { left: 0; top: 86.58%; width: 80%; height: 13.42%; transform-origin: 49% 48%; filter: grayscale(var(--nu-night, 0)) invert(var(--nu-night, 0)); animation: nu-wait-away 3.2s ease-in-out infinite alternate; }
+/* On a dark page the owl is cut out of its paper: turned round, its face would be a hole */
+.nu-wait-owl .nu-wait-paper { opacity: var(--nu-night, 0); }
+.nu-wait-grain { animation: 3.2s linear infinite alternate; }
+.nu-wait-grain:nth-last-child(5) { animation-name: nu-wait-1; }
+.nu-wait-grain:nth-last-child(4) { animation-name: nu-wait-2; }
+.nu-wait-grain:nth-last-child(3) { animation-name: nu-wait-3; }
+.nu-wait-grain:nth-last-child(2) { animation-name: nu-wait-4; }
+.nu-wait-grain:nth-last-child(1) { animation-name: nu-wait-5; }
+/* The hem comes a little late. Every one says where each thing starts and ends: Safari only moves those by itself. */
+@keyframes nu-wait-up { from { transform: translateY(2.2%); } to { transform: translateY(-2.6%); } }
+@keyframes nu-wait-away { from { transform: scale(1); opacity: 1; } to { transform: scale(.9); opacity: .5; } }
+@keyframes nu-wait-1 { from { opacity: 0; transform: translateY(-.3%); } 22% { opacity: 1; } to { opacity: 1; transform: translateY(.3%); } }
+@keyframes nu-wait-2 { from { opacity: 0; transform: translateY(-.6%); } 14% { opacity: 0; } 36% { opacity: 1; } to { opacity: 1; transform: translateY(.6%); } }
+@keyframes nu-wait-3 { from { opacity: 0; transform: translateY(-.9%); } 28% { opacity: 0; } 50% { opacity: 1; } to { opacity: 1; transform: translateY(.9%); } }
+@keyframes nu-wait-4 { from { opacity: 0; transform: translateY(-1.2%); } 42% { opacity: 0; } 64% { opacity: 1; } to { opacity: 1; transform: translateY(1.2%); } }
+@keyframes nu-wait-5 { from { opacity: 0; transform: translateY(-1.5%); } 56% { opacity: 0; } 78% { opacity: 1; } to { opacity: 1; transform: translateY(1.5%); } }
+
+.nu-wait-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+
+/* In a small place, its pictogram */
+.nu-afloat { flex: none; animation: nu-afloat 1.6s ease-in-out infinite alternate; }
+@keyframes nu-afloat { from { transform: translateY(1.5px); } to { transform: translateY(-1.5px); } }
+
+.nu-wait-owl[data-still] :is(span, img) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nu-wait-owl :is(span, img, .nu-wait-shadow), .nu-afloat { animation: none; } }

@@ -51,6 +51,7 @@
 /* The foot: how it is looked at. One box, a ruler and its buttons */
 .nv-foot { position: absolute; left: 10px; right: 10px; bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
 .nv-said { box-sizing: border-box; max-width: 100%; padding: 6px 13px; border-radius: 14px; background: var(--nu-ink); color: var(--nu-body); box-shadow: 0 0 0 1px var(--nu-body); font-size: 12px; line-height: 16px; text-align: center; text-wrap: balance; }
+.nv-coming { display: inline-flex; align-items: center; gap: 7px; padding-left: 10px; }
 .nv-look { box-sizing: border-box; width: 100%; max-width: 404px; padding: 1px 12px; pointer-events: auto; }
 .nv-ruler { display: flex; align-items: center; gap: 10px; height: 44px; margin: -2px 0; }
 .nv-ruler > span { min-width: 54px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }

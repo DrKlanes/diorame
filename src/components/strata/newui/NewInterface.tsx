@@ -42,6 +42,7 @@ import { watchContacts } from './press';
 import { TextBar } from './text/TextBar';
 import { setTipElement } from './tip';
 import { loadTools, Tools } from './Tools';
+import { loadWaiting, Waiting } from './waiting/Waiting';
 import { setTraceElement } from './trace';
 import { comeBack, stepAside, watchZones, type Zone } from './zones';
 
@@ -101,6 +102,7 @@ export async function ready() {
 	hangNotices();
 	growGrain();
 	growColumnGrain();
+	void loadWaiting();
 	setDrawnLook(DRAWN);
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, take: TakePill };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, waiting: Waiting, take: TakePill };
 }
