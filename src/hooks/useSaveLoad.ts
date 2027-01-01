@@ -244,7 +244,8 @@ export function useSaveLoad() {
 	// `isCurrent` (OS launch): false once a newer launch arrived while this file was being read.
 	// Read, parsed and validated off the main thread (utils/diorLoader.ts), with the canvas wait up meanwhile.
 	// Another load started before this one lands drops it: nothing is asked, nothing is opened, no toast.
-	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean) => {
+	// `onRead` (the gallery of the new interface): the file is a drawing and is about to take the place of this one, or to ask whether it may.
+	const handleLoadProject = useCallback((file: File, handle: ProjectFileHandle | null = null, onLoaded?: () => void, isCurrent?: () => boolean, onRead?: () => void) => {
 		closeHelp(); // the drawing from before is the one there is to ask about
 		if (tooBigToOpen(file.size)) {
 			toast.error(t('toast.load.errorDescFile'), { description: t('toast.load.errorDescSize', { mb: openLimitMB() }) });
@@ -267,6 +268,7 @@ export function useSaveLoad() {
 				toast.error(t('toast.load.notProject'));
 				return;
 			}
+			onRead?.();
 			const apply = () => applyProject(res.json, res.total, res.readable, handle, onLoaded, file);
 			if (getPendingWork()) { load.done({ atOnce: true }); askAboutPendingWork(apply); return; }
 			// Asked of the drawing as it is now: the card pressed in the welcome is gone since, and it remembered the one of then.
@@ -297,10 +299,10 @@ export function useSaveLoad() {
 
 	// `onPicked` (gallery): a file was chosen in the dialog, before it loads (the panel closes then).
 	// `onLoaded`: as in handleLoadProject (the gallery closes the welcome with it). The input path (iPad) has its own onChange.
-	const triggerFileSelect = useCallback((onPicked?: () => void, onLoaded?: () => void) => {
+	const triggerFileSelect = useCallback((onPicked?: () => void, onLoaded?: () => void, onRead?: () => void) => {
 		if (!canOverwriteFiles()) { fileInputRef.current?.click(); return; }
 		pickOpenFile()
-			.then(async handle => { if (handle) { onPicked?.(); handleLoadProject(await handle.getFile(), handle, onLoaded); } })
+			.then(async handle => { if (handle) { onPicked?.(); handleLoadProject(await handle.getFile(), handle, onLoaded, undefined, onRead); } })
 			.catch(err => {
 				if (isAbortError(err)) return;
 				console.warn('[load] file dialog failed:', err);

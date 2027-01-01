@@ -6,10 +6,10 @@ import { setGalleryOpen, useGalleryOpen, useOpenedFiles, addOpenedFiles } from '
 import { diorAccept } from '../../../utils/appleTouch';
 import { getProjectFileLink } from '../../../utils/projectFile';
 import { toast } from 'sonner';
-import { canPickFolder, entryInFolder, type FolderEntry } from '../../../utils/galleryFolder';
+import { canPickFolder, entryInFolder, type FolderEntry, type SubFolder } from '../../../utils/galleryFolder';
 import { listRecents, subscribeRecents, renderPendingRecentThumbs, sameFile, recentsAvailable, dropRecents, type RecentEntry } from '../../../utils/galleryRecents';
 import { pruneThumbCacheWhenIdle } from '../../../utils/galleryThumbs';
-import { fromRecent, fromEntry, fromFile, filterAndSort, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
+import { fromRecent, fromEntry, fromFile, filterAndSort, isNamed, type GalleryItem, type GallerySort, type GalleryTab } from './galleryItems';
 import { useGalleryFolder } from './useGalleryFolder';
 import { useGalleryActions } from './useGalleryActions';
 import { useRecentPicker } from './useRecentPicker';
@@ -24,7 +24,10 @@ const WITH_RECENTS = recentsAvailable();
 export type CardMenuOption = { label: string; onSelect: () => void; disabled?: boolean };
 export type GalleryState = ReturnType<typeof useGallery>;
 
-export function useGallery() {
+const nothing = () => {};
+
+/** `isNew` (the new interface): the folder tab goes folder by folder, and the gallery stays until the drawing has been read. */
+export function useGallery(isNew = false) {
 	const open = useGalleryOpen();
 	const { t, language } = useTranslation();
 	const { state, dispatch } = useStrata();
@@ -45,7 +48,7 @@ export function useGallery() {
 	const renamingRef = useRef(renaming);
 	renamingRef.current = renaming;
 	const openedInputRef = useRef<HTMLInputElement>(null);
-	const { folder, choose, reopen, refresh, ensureFolder, inputRef: dirInputRef, onReadOnlyFiles } = useGalleryFolder(open);
+	const { folder, choose, reopen, refresh, ensureFolder, inputRef: dirInputRef, goTo, onReadOnlyFiles } = useGalleryFolder(open, isNew);
 	/** Recents being renamed: the file as an entry of the chosen folder (its parent), found when «Renombrar» was chosen. */
 	const recentEntries = useRef(new Map<string, FolderEntry>());
 
@@ -59,10 +62,11 @@ export function useGallery() {
 	const close = useCallback(() => { if (!renamingRef.current) setGalleryOpen(false); }, []);
 	const closeNow = useCallback(() => { setRenaming(null); setGalleryOpen(false); }, []);
 
-	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null, closeWelcome), [handleLoadProject, closeWelcome]);
-	const pickFile = useCallback(() => triggerFileSelect(closeNow, closeWelcome), [triggerFileSelect, closeNow, closeWelcome]);
-	const { pickRecent, inputProps: recentInputProps } = useRecentPicker({ load, onPicked: closeNow, pickSingle: pickFile });
-	const { openItem, rename, discard, forget } = useGalleryActions({ close: closeNow, load, pickAgain: pickRecent, refreshFolder: refresh });
+	const [onPicked, onRead] = isNew ? [nothing, closeNow] : [closeNow, undefined];
+	const load = useCallback((file: File, handle?: Parameters<typeof handleLoadProject>[1]) => handleLoadProject(file, handle ?? null, closeWelcome, undefined, onRead), [handleLoadProject, closeWelcome, onRead]);
+	const pickFile = useCallback(() => triggerFileSelect(onPicked, closeWelcome, onRead), [triggerFileSelect, onPicked, closeWelcome, onRead]);
+	const { pickRecent, inputProps: recentInputProps } = useRecentPicker({ load, onPicked, pickSingle: pickFile });
+	const { openItem, rename, discard, forget } = useGalleryActions({ close: onPicked, load, pickAgain: pickRecent, refreshFolder: refresh });
 
 	// Recents while open; on every opening, the first tab: Recientes if there is any, else the folder / the opened files.
 	const decided = useRef(false);
@@ -99,10 +103,12 @@ export function useGallery() {
 
 	const items = useMemo<GalleryItem[]>(() => (
 		tab === 'recent' ? (recents ?? []).map(fromRecent)
-			: tab === 'folder' ? folder.entries.map(fromEntry)
+			// Of one folder, where each one is goes without saying.
+			: tab === 'folder' ? folder.entries.map(e => (isNew ? { ...fromEntry(e), sub: '' } : fromEntry(e)))
 			: opened.map(fromFile)
-	), [tab, recents, folder.entries, opened]);
+	), [tab, recents, folder.entries, opened, isNew]);
 	const shown = useMemo(() => filterAndSort(items, query, sort, language), [items, query, sort, language]);
+	const subs = useMemo(() => (tab === 'folder' ? folder.subs.filter(s => isNamed(s.name, query)) : []), [tab, folder.subs, query]);
 
 	// «Abierto»: the file the drawing is linked to (same entry on disk); without a handle, the same drawing (projectId).
 	const projectId = state.projectMeta.projectId;
@@ -123,6 +129,7 @@ export function useGallery() {
 	}, [open, items, projectId]);
 
 	const changeTab = (next: GalleryTab) => { setTab(next); setSelected(new Set()); setSelectMode(false); setRenaming(null); };
+	const walkTo = (trail: SubFolder[]) => { goTo(trail); setSelected(new Set()); setSelectMode(false); setRenaming(null); setQuery(''); scrollRoot?.scrollTo(0, 0); };
 	const canSelect = tab === 'recent' || (tab === 'folder' && !folder.readOnly);
 	const selecting = canSelect && (selectMode || selected.size > 0);
 	const toggle = (key: string) => setSelected(prev => {
@@ -196,7 +203,7 @@ export function useGallery() {
 	const inputs = (
 		<>
 			<input ref={fileInputRef} type="file" accept={diorAccept()} style={{ display: 'none' }}
-				onChange={e => { const f = e.target.files?.[0]; if (f) { closeNow(); handleLoadProject(f, null, closeWelcome); } }} />
+				onChange={e => { const f = e.target.files?.[0]; if (f) { onPicked(); load(f); } }} />
 			<input {...recentInputProps} />
 			<input ref={openedInputRef} type="file" multiple style={{ display: 'none' }}
 				onChange={e => { onOpenedFiles(e.target.files); e.target.value = ''; }} />
@@ -210,7 +217,7 @@ export function useGallery() {
 
 	return {
 		open, close, tab, tabs, changeTab, withRecent: WITH_RECENTS, secondTab: secondTab as 'folder' | 'opened', withOpened,
-		query, setQuery, sort, setSort, recents, items, shown, folder, choose, reopen, pickFile, pickOpened,
+		query, setQuery, sort, setSort, recents, items, shown, folder, subs, walkTo, choose, reopen, pickFile, pickOpened,
 		scrollRoot, setScrollRoot, card, inputs,
 		selected, selecting, selectMode, canSelect, startSelection: () => setSelectMode(true), endSelection, bulk, canBulk: chosen.length > 0,
 	};

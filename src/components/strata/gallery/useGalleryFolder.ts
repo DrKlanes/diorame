@@ -3,18 +3,24 @@ import { toast } from 'sonner';
 import { useTranslation } from '../../../i18n';
 import { isAbortError } from '../../../utils/projectFile';
 import {
-	canPickFolder, pickFolder, savedFolder, folderPermission, walkFolder, entriesFromFiles,
-	type DirHandle, type FolderEntry,
+	canPickFolder, pickFolder, savedFolder, folderPermission, walkFolder, entriesFromFiles, readLevel, levelOf,
+	type DirHandle, type FolderEntry, type FolderLevel, type SubFolder,
 } from '../../../utils/galleryFolder';
 
 // The «Carpeta» tab's state (gallery). Kept between openings of the panel for the session: the cards are there
-// at once and the walk refreshes them behind.
+// at once and the walk refreshes them behind. `byFolder` (the new interface): one folder at a time, its own drawings and the folders in it,
+// that are not read until they are entered; without it, the drawings of all of them together.
 export type FolderStatus = 'idle' | 'prompt' | 'loading' | 'ready';
-export type FolderState = { status: FolderStatus; dir: DirHandle | null; name: string; entries: FolderEntry[]; readOnly: boolean };
+export type FolderState = { status: FolderStatus; dir: DirHandle | null; name: string; entries: FolderEntry[]; readOnly: boolean; subs: SubFolder[]; /** From the chosen folder, that is not in it, down to the one that is seen. */ trail: SubFolder[] };
 
-let kept: FolderState = { status: 'idle', dir: null, name: '', entries: [], readOnly: false };
+const NOWHERE = { entries: [], readOnly: false, subs: [], trail: [] };
+let kept: FolderState = { status: 'idle', dir: null, name: '', ...NOWHERE };
+/** The folders seen this session, by their path, and every file of a read-only one. */
+const levels = new Map<string, FolderLevel>();
+let all: FolderEntry[] = [];
+const pathOf = (trail: readonly SubFolder[]) => trail[trail.length - 1]?.path ?? '';
 
-export function useGalleryFolder(open: boolean) {
+export function useGalleryFolder(open: boolean, byFolder = false) {
 	const { t } = useTranslation();
 	const [state, setStateRaw] = useState<FolderState>(kept);
 	const setState = useCallback((next: FolderState) => { kept = next; setStateRaw(next); }, []);
@@ -22,22 +28,40 @@ export function useGalleryFolder(open: boolean) {
 	stateRef.current = state;
 	const inputRef = useRef<HTMLInputElement>(null);
 
-	const load = useCallback(async (dir: DirHandle) => {
-		const prev = stateRef.current;
-		const same = prev.dir === dir && prev.entries.length > 0;
-		setState({ status: same ? 'ready' : 'loading', dir, name: dir.name, entries: same ? prev.entries : [], readOnly: false });
+	/** The last one asked for: going in and out faster than a folder is read, only that one is shown. */
+	const asked = useRef(0);
+	const load = useCallback(async (dir: DirHandle, trail: SubFolder[] = []): Promise<void> => {
+		const prev = stateRef.current, n = ++asked.current, path = pathOf(trail);
+		if (prev.dir !== dir) levels.clear();
+		const known = byFolder ? levels.get(path) : prev.dir === dir && prev.entries.length > 0 ? prev : undefined;
+		const at = { dir, name: dir.name, readOnly: false, trail };
+		setState({ ...at, status: known ? 'ready' : 'loading', entries: known?.entries ?? [], subs: known?.subs ?? [] });
 		try {
-			const entries = await walkFolder(dir);
-			setState({ status: 'ready', dir, name: dir.name, entries, readOnly: false });
+			const level = byFolder ? await readLevel(trail[trail.length - 1]?.dir ?? dir, path) : { entries: await walkFolder(dir), subs: [] };
+			if (n !== asked.current) return;
+			levels.set(path, level);
+			setState({ ...at, status: 'ready', ...level });
 		} catch (err) {
+			if (n !== asked.current) return;
 			console.warn('[gallery] folder walk failed:', err);
 			toast.error(t('gallery.toast.folderReadError'), { description: t('common.pleaseRetry') });
-			setState({ status: 'prompt', dir, name: dir.name, entries: [], readOnly: false });
+			// Gone, or moved: the chosen one is still there.
+			if (trail.length) { levels.delete(path); return load(dir); }
+			setState({ status: 'prompt', dir, name: dir.name, ...NOWHERE });
 		}
-	}, [setState, t]);
+	}, [byFolder, setState, t]);
+
+	/** To a folder inside the chosen one, or back to it. */
+	const goTo = useCallback((trail: SubFolder[]) => {
+		const now = stateRef.current;
+		if (now.readOnly) setState({ ...now, ...levelOf(all, pathOf(trail)), trail });
+		else if (now.dir) void load(now.dir, trail);
+	}, [load, setState]);
 
 	// On every opening: the remembered folder, if its permission is still there; otherwise «Volver a abrir».
 	useEffect(() => {
+		// Once it is closed, so that the next time begins by the chosen one.
+		if (!open && stateRef.current.trail.length) { asked.current++; setState({ ...stateRef.current, status: 'ready', ...(stateRef.current.readOnly ? levelOf(all) : levels.get('') ?? NOWHERE), trail: [] }); }
 		if (!open || !canPickFolder() || stateRef.current.readOnly) return;
 		let live = true;
 		(async () => {
@@ -46,7 +70,7 @@ export function useGalleryFolder(open: boolean) {
 			const perm = await folderPermission(dir).catch((): PermissionState => 'prompt');
 			if (!live) return;
 			if (perm === 'granted') void load(dir);
-			else setState({ status: 'prompt', dir, name: dir.name, entries: [], readOnly: false });
+			else setState({ status: 'prompt', dir, name: dir.name, ...NOWHERE });
 		})();
 		return () => { live = false; };
 	}, [open, load, setState]);
@@ -79,13 +103,14 @@ export function useGalleryFolder(open: boolean) {
 		return dir;
 	}, [load]);
 
-	const refresh = useCallback(() => { const dir = stateRef.current.dir; if (dir && !stateRef.current.readOnly) void load(dir); }, [load]);
+	const refresh = useCallback(() => { const dir = stateRef.current.dir; if (dir && !stateRef.current.readOnly) void load(dir, stateRef.current.trail); }, [load]);
 
 	const onReadOnlyFiles = useCallback((files: FileList | null) => {
 		if (!files || files.length === 0) return;
 		const { folder, entries } = entriesFromFiles(Array.from(files));
-		setState({ status: 'ready', dir: null, name: folder, entries, readOnly: true });
-	}, [setState]);
+		all = entries;
+		setState({ status: 'ready', dir: null, name: folder, readOnly: true, trail: [], ...(byFolder ? levelOf(entries) : { entries, subs: [] }) });
+	}, [byFolder, setState]);
 
-	return { folder: state, choose, reopen, refresh, ensureFolder, inputRef, onReadOnlyFiles };
+	return { folder: state, choose, reopen, refresh, goTo, ensureFolder, inputRef, onReadOnlyFiles };
 }

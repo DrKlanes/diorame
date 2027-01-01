@@ -1401,6 +1401,8 @@ export const en: Dictionary = {
 	'gallery.folder.countOne': '{n} drawing',
 	'gallery.folder.readOnly': 'read-only',
 	'gallery.folder.change': 'Change',
+	'gallery.folder.enter': 'Folder {name}',
+	'gallery.folder.back': 'Back to {name}',
 	'gallery.folder.noFiles': 'There are no .dior files in this folder',
 	'gallery.opened.emptyTitle': 'Choose the drawings you want to see here',
 	'gallery.opened.emptyHint': 'They stay in this tab while Diorame is open.',

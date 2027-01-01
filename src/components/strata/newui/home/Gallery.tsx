@@ -1,7 +1,8 @@
 // «Abrir» in the new interface: one bar, the sheets, and nothing else. What it does is gallery/useGallery.ts's, as in today's panel.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { KOFI_URL } from '../../../../constants/kofi';
 import { useTranslation } from '../../../../i18n';
+import { isDiorLoadSlow, subscribeDiorLoadSlow } from '../../../../utils/diorLoader';
 import { GalleryLoading } from '../../gallery/GalleryStates';
 import type { GallerySort, GalleryTab } from '../../gallery/galleryItems';
 import { opensFromFiles } from '../../gallery/recentPick';
@@ -16,10 +17,12 @@ const COARSE = typeof matchMedia === 'function' && matchMedia('(any-pointer: coa
 const TAB: Record<GalleryTab, string> = { recent: 'gallery.tab.recent', folder: 'gallery.tab.folder', opened: 'gallery.tab.opened' };
 
 export function Gallery({ dark }: { dark: boolean }) {
-	const g = useGallery();
+	const g = useGallery(true);
+	// It stays until the drawing has been read. If that takes long, aside as the welcome, for the wait to be seen: should the file be no good, it is back.
+	const slow = useSyncExternalStore(subscribeDiorLoadSlow, isDiorLoadSlow);
 	useAside(g.open);
 	return (
-		<DiModal open={g.open} onClose={g.close} dark={dark} width="min(1040px, calc(100vw - 24px))">
+		<DiModal open={g.open && !slow} onClose={g.close} dark={dark} width="min(1040px, calc(100vw - 24px))">
 			<Inside g={g} dark={dark} />
 		</DiModal>
 	);
@@ -28,7 +31,8 @@ export function Gallery({ dark }: { dark: boolean }) {
 function Inside({ g, dark }: { g: GalleryState; dark: boolean }) {
 	const { t } = useTranslation();
 	const root = useRef<HTMLDivElement>(null);
-	useEffect(() => { root.current?.focus(); }, []);
+	// The folder that was pressed is not there any more
+	useEffect(() => { if (!root.current?.contains(document.activeElement)) root.current?.focus(); }, [g.folder.trail]);
 	return (
 		<div ref={root} tabIndex={-1} className="nu-gallery">
 			{g.inputs}
@@ -77,7 +81,7 @@ function Bar({ g }: { g: GalleryState }) {
 function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
 	const { t } = useTranslation();
 	const { folder } = g;
-	const sheets = g.items.length && !g.shown.length ? <Empty title={t('gallery.noMatch', { q: g.query.trim() })} /> : <Sheets g={g} />;
+	const sheets = g.items.length + g.folder.subs.length && !g.shown.length && !g.subs.length ? <Empty title={t('gallery.noMatch', { q: g.query.trim() })} /> : <Sheets g={g} />;
 	if (g.tab === 'recent') {
 		if (!g.recents) return null;
 		if (!g.recents.length) return <Empty owl title={t('gallery.none')} />;
@@ -88,17 +92,19 @@ function Body({ g, dark }: { g: GalleryState; dark: boolean }) {
 		return <><p className="nu-gallery-note"><button type="button" className="nu-link" onClick={g.pickOpened}>{t('gallery.opened.pick')}</button></p>{sheets}</>;
 	}
 	if (folder.status === 'idle') return <Empty title={t('gallery.folder.emptyTitle')} hint={t('gallery.folder.emptyHint')} act={{ name: t('gallery.folder.choose'), go: g.choose }} />;
-	if (folder.status === 'loading') return <GalleryLoading dark={dark} />;
 	if (folder.status === 'prompt') {
 		return <Empty title={t('gallery.folder.reopen', { name: folder.name })} hint={t('gallery.folder.reopenHint')} act={{ name: t('gallery.title'), go: g.reopen }} other={{ name: t('gallery.folder.chooseOther'), go: g.choose }} />;
 	}
+	const { trail } = folder, above = trail[trail.length - 2]?.name ?? folder.name, n = folder.entries.length;
 	return (
 		<>
 			<p className="nu-gallery-note">
-				<b>{folder.name}</b> {t(folder.entries.length === 1 ? 'gallery.folder.countOne' : 'gallery.folder.count', { n: folder.entries.length })}{folder.readOnly && ` · ${t('gallery.folder.readOnly')}`}
-				<button type="button" className="nu-link" onClick={g.choose}>{t('gallery.folder.change')}</button>
+				{trail.length > 0 && <button type="button" className="nu-link nu-above" onClick={() => g.walkTo(trail.slice(0, -1))} aria-label={t('gallery.folder.back', { name: above })}><Icon name="back" size={18} /><span>{above}</span></button>}
+				<b>{trail[trail.length - 1]?.name ?? folder.name}</b>
+				{folder.status === 'ready' && <span>{t(n === 1 ? 'gallery.folder.countOne' : 'gallery.folder.count', { n })}{folder.readOnly && ` · ${t('gallery.folder.readOnly')}`}</span>}
+				{!trail.length && <button type="button" className="nu-link" onClick={g.choose}>{t('gallery.folder.change')}</button>}
 			</p>
-			{folder.entries.length ? sheets : <Empty title={t('gallery.folder.noFiles')} />}
+			{folder.status === 'loading' ? <GalleryLoading dark={dark} /> : folder.entries.length + folder.subs.length ? sheets : <Empty title={t('gallery.folder.noFiles')} />}
 		</>
 	);
 }
@@ -118,6 +124,7 @@ function Empty({ owl, title, hint, act, other }: { owl?: boolean; title: string;
 }
 
 function Sheets({ g }: { g: GalleryState }) {
+	const { t } = useTranslation();
 	const [room, setRoom] = useState(0);
 	const [el, setEl] = useState<HTMLDivElement | null>(null);
 	useEffect(() => {
@@ -130,6 +137,11 @@ function Sheets({ g }: { g: GalleryState }) {
 	return (
 		<div ref={setEl} className="nu-gallery-sheets" style={{ gap: GAP }}>
 			{room > 0 && g.shown.map(item => <Sheet key={item.key} item={item} w={w} scrollRoot={g.scrollRoot} {...g.card(item)} />)}
+			{room > 0 && g.subs.length > 0 && (
+				<div className="nu-gallery-subs" style={{ gap: GAP }}>
+					{g.subs.map(sub => <button key={sub.path} type="button" style={{ width: w }} title={sub.name} aria-label={t('gallery.folder.enter', { name: sub.name })} onClick={() => g.walkTo([...g.folder.trail, sub])}><Icon name="open" /><b>{sub.name}</b></button>)}
+				</div>
+			)}
 		</div>
 	);
 }

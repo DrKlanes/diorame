@@ -1363,6 +1363,8 @@ export const es: Dictionary = {
 	'gallery.folder.countOne': '{n} dibujo',
 	'gallery.folder.readOnly': 'solo lectura',
 	'gallery.folder.change': 'Cambiar',
+	'gallery.folder.enter': 'Carpeta {name}',
+	'gallery.folder.back': 'Volver a {name}',
 	'gallery.folder.noFiles': 'No hay archivos .dior en esta carpeta',
 	'gallery.opened.emptyTitle': 'Elige los dibujos que quieras ver aquí',
 	'gallery.opened.emptyHint': 'Se quedan en esta pestaña mientras Diorame esté abierto.',
