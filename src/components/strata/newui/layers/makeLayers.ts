@@ -8,17 +8,22 @@ import { addZone, openZone, type Zone } from '../zones';
 import { EDGE } from '../fan';
 import { column, CURVE, EYE, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, LINE, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
 import { push } from './push';
+import { holdAt, pushSeveral, spreadOf } from './group';
 import { layerAt, paintTower, type Sheet } from './tower';
 
 type State = Pick<AppState, 'totalLayers' | 'currentLayerIndex' | 'hiddenLayers' | 'locked3DLayers' | 'layerPositions' | 'isAnimationMode' | 'isAnimationPlaying'>;
-/** A layer in hand: on the strip it follows the pointer; in the larger view it moves along the rail, from where all of them stood. */
-type Hand = { layer: number; y?: number; sites?: number[] };
+export type End = 'front' | 'back';
+/** A layer in hand: on the strip it follows the pointer; in the larger view it moves along the rail, from where all of them stood, with the rest of
+ *  its group; or it is the one at the `end` of them, that pulls them apart. */
+type Hand = { layer: number; y?: number; sites?: number[]; group?: readonly number[]; end?: End };
 
 /** What the row over the larger view takes, at the height of the first button of the strip. */
 const CROWN = 44;
+/** The bracket of the layers chosen together: how far from the rail it is, and how far past the first and the last of them it goes. */
+const CLASP = { x: 27, over: 14 };
 
 export function makeLayers(root: () => HTMLElement | null) {
-	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false, /** Its options stay where they are: it is going up or down. */ stays: false, moving: false, inCinema: false, crosses: true, lower: 0 };
+	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], /** Chosen together, to be taken nearer or further. */ several: [] as readonly number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false, /** Its options stay where they are: it is going up or down. */ stays: false, moving: false, inCinema: false, crosses: true, lower: 0 };
 	const paint = () => draw();
 	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
 	/** What is on the screen now: to know where a press falls. */
@@ -83,7 +88,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 		seen.tower = G;
 		seen.sheets = now.order.map(l => ({
 			layer: l, position: s.at[l].x, picture: now.pictures[l] ?? null, chosen: l === now.chosen, hidden: now.hidden.includes(l), pinned: now.pinned.includes(l),
-			caught: now.caught !== null && (l === now.caught || l === now.hand?.layer), eyeY: y[l] - CROWN,
+			caught: now.caught !== null && (l === now.caught || isInHand(l)), eyeY: y[l] - CROWN, reach: now.several.includes(l) ? CLASP.x : 0,
 		}));
 		canvas.style.transform = `translate(${left.toFixed(1)}px,${CROWN}px)`;
 		const crown = one('.nu-crown')!;
@@ -93,8 +98,16 @@ export function makeLayers(root: () => HTMLElement | null) {
 		// Where the left end of its sheet is, from the mark: the help points at it (help/inside.ts).
 		const tip = `${(G.xc - (G.a * G.w + G.c * G.h) / 2 - G.rail + 4).toFixed(1)},${(-(G.b * G.w + G.d * G.h)).toFixed(1)}`;
 		all('.nu-mark').forEach((mark, l) => { mark.dataset.tip = tip; mark.style.transform = `translate(${(left + G.rail - 12).toFixed(1)}px,${(CROWN + G.y0 - s.at[l].x * G.u + (G.b * G.w + G.d * G.h) / 2 - 12).toFixed(1)}px)`; });
+		const clasp = one('.nu-clasp');
+		if (clasp && now.several.length > 1) {
+			const at = now.several.map(l => s.at[l].x), up = (p: number) => CROWN + G.y0 - p * G.u + (G.b * G.w + G.d * G.h) / 2, top = up(Math.max(...at)) - CLASP.over;
+			clasp.style.transform = `translate(${(left + G.rail).toFixed(1)}px,${top.toFixed(1)}px)`;
+			clasp.style.height = `${(up(Math.min(...at)) + CLASP.over - top).toFixed(1)}px`;
+			clasp.style.opacity = shown.toFixed(3);
+		}
 		paintTower(canvas, G, seen.sheets, { dark: now.dark, lifted: mix(.4, 1, wide) });
 	}
+	const isInHand = (l: number) => now.hand !== null && (now.hand.group?.includes(l) ?? l === now.hand.layer);
 
 	/** The options of the chosen layer: they come out of the edge of the strip, in the row of its sheet and of its eye. Going up or down they stay,
 	 *  to be pressed again (hold), and only the sheet and its eye go. Put away, they fold where they were, whichever is chosen now. */
@@ -122,7 +135,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 	let taken: unknown[] = [];
 	/** Takes the state as it is, after React has written the elements. What changes goes there by itself; what is new is born in place. */
 	const take = (state: State) => {
-		const all = [state.totalLayers, state.currentLayerIndex, state.hiddenLayers, state.locked3DLayers, state.layerPositions, state.isAnimationMode, state.isAnimationPlaying, now.dark, now.aspect, now.inCinema, now.lower, ...now.pictures];
+		const all = [state.totalLayers, state.currentLayerIndex, state.hiddenLayers, state.locked3DLayers, state.layerPositions, state.isAnimationMode, state.isAnimationPlaying, now.dark, now.aspect, now.inCinema, now.lower, now.several, ...now.pictures];
 		if (!now.tab && !now.hand && all.length === taken.length && all.every((v, i) => v === taken[i])) return;
 		taken = all;
 		const isPlaying = state.isAnimationMode && state.isAnimationPlaying;
@@ -157,6 +170,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 		now.hidden = now.hidden.map(l => order.indexOf(l));
 		now.pinned = now.pinned.map(l => order.indexOf(l));
 		now.chosen = order.indexOf(now.chosen);
+		now.several = now.several.map(l => order.indexOf(l)).sort((a, b) => a - b);
 		now.order = order.map((_, i) => i);
 	};
 
@@ -174,19 +188,23 @@ export function makeLayers(root: () => HTMLElement | null) {
 		},
 	};
 	const depth = {
-		begin: (layer: number) => { now.hand = { layer, sites: [...now.positions] }; now.chosen = layer; lift(); },
+		/** With a `group`, all of it, and the chosen layer is still the one it was. */
+		begin: (layer: number, group?: readonly number[], end?: End) => { now.hand = { layer, sites: [...now.positions], group, end }; if (group) return; now.chosen = layer; lift(); },
 		/** `up`: px the hand has gone up from where it took it. Returns where the layer stands and, while it has not gone past
 		 *  another, where all of them do. */
 		move: (up: number): { at: number; positions: readonly number[] | null } => {
 			const { hand } = now, G = seen.tower;
 			if (!hand?.sites || !G) return { at: 0, positions: null };
-			const { layer, sites } = hand, p = push(sites, now.order, layer, sites[layer] + up / G.u, G.u, now.crosses), jumped = p.order.some((l, i) => l !== now.order[i]);
+			const { layer, sites, group, end } = hand, d = up / G.u;
+			const p = !group ? push(sites, now.order, layer, sites[layer] + d, G.u, now.crosses) : !end ? pushSeveral(sites, now.order, group, layer, d, G.u, now.crosses)
+				: { order: now.order, positions: spreadOf(sites, group, end, holdAt(sites[layer] + d, sites[layer])), caught: null, give: 0 };
+			const jumped = p.order.some((l, i) => l !== now.order[i]);
 			if (jumped) reorder(p.order);
 			now.positions = p.order.map((_, i) => p.positions[i]);
 			now.caught = p.caught;
 			p.order.forEach((l, i) => {
-				const to = p.positions[i] + (l === layer || l === p.caught ? p.give : 0);
-				if (l !== layer) pull(s.at[l], to, 520);
+				const to = p.positions[i] + (isInHand(l) || l === p.caught ? p.give : 0);
+				if (!isInHand(l)) pull(s.at[l], to, 520);
 				else if (jumped || s.at[l].v) pull(s.at[l], to, 1400);
 				else place(s.at[l], to);
 			});
@@ -194,19 +212,19 @@ export function makeLayers(root: () => HTMLElement | null) {
 			return { at: p.positions[p.order.indexOf(layer)], positions: p.order.some((l, i) => l !== i) ? null : p.positions };
 		},
 	};
-	/** Lets go. Where the layer was and where it ends, for the state; or nothing, if it is to stay as it was. */
-	const drop = (): { from: number; to: number; positions?: number[] } | null => {
+	/** Lets go. Where the layer was and where it ends, for the state, and with a group the order of them all; or nothing, if it is to stay as it was. */
+	const drop = (): { from: number; to: number; positions?: number[]; order?: number[] } | null => {
 		const { hand } = now;
 		if (!hand) return null;
 		taken = [];
-		const from = hand.layer, to = now.order.indexOf(from), positions = hand.sites ? [...now.positions] : undefined;
+		const from = hand.layer, to = now.order.indexOf(from), positions = hand.sites ? [...now.positions] : undefined, order = hand.group && [...now.order];
 		if (hand.y !== undefined) { const c = measure().column; place(s.off[from], hand.y - c.y[c.y.length - 1 - to]); pull(s.off[from], 0, 420); }
 		now.hand = null;
 		now.caught = null;
 		now.order.forEach((l, i) => { if (positions) pull(s.at[l], positions[i], 520); });
 		renumber();
 		draw();
-		return { from, to, positions };
+		return { from, to, positions, order };
 	};
 	/** As it was: the contact turned out not to be a drag. */
 	const cancel = () => {

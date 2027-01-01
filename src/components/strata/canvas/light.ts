@@ -15,17 +15,16 @@ import type { LayerGradParams, Shape } from '../../../types/strataTypes';
 /** On the canvas: from `a`, the light, to `b`, the dark. With `r`, `a` is a point of light in the circle of centre `b` where it ends. */
 export type Light = { ax: number; ay: number; bx: number; by: number; r?: number };
 
+/** What a gradient does to a colour from its light to its dark. `alpha`: how solid it is there, in the one that fades. */
+export type Stop = { at: number; color: string; alpha?: number };
+export const stopsOf = (color: string, { intensity, gradType }: LayerGradParams = GRADIENT_DEFAULTS): Stop[] => (gradType === 'fade'
+	? [{ at: 0, color, alpha: 1 }, { at: 1, color, alpha: Math.max(0, 1 - (0.2 + intensity * 0.8)) }]
+	: [{ at: 0, color: getVibrantVariant(color, intensity, 'light') }, { at: 0.5, color }, { at: 1, color: getVibrantVariant(color, intensity, 'dark') }]);
+
 /** The paint of a colour under a light. */
-export function paintOf(ctx: CanvasRenderingContext2D, { ax, ay, bx, by, r }: Light, color: string, { intensity, gradType }: LayerGradParams = GRADIENT_DEFAULTS): CanvasGradient {
+export function paintOf(ctx: CanvasRenderingContext2D, { ax, ay, bx, by, r }: Light, color: string, params?: LayerGradParams): CanvasGradient {
 	const grad = r === undefined ? ctx.createLinearGradient(ax, ay, bx, by) : ctx.createRadialGradient(ax, ay, 0, bx, by, r);
-	if (gradType === 'fade') {
-		grad.addColorStop(0, hexToRgba(color, 1));
-		grad.addColorStop(1, hexToRgba(color, Math.max(0, 1 - (0.2 + intensity * 0.8))));
-	} else {
-		grad.addColorStop(0, getVibrantVariant(color, intensity, 'light'));
-		grad.addColorStop(0.5, color);
-		grad.addColorStop(1, getVibrantVariant(color, intensity, 'dark'));
-	}
+	for (const { at, color: ink, alpha } of stopsOf(color, params)) grad.addColorStop(at, alpha === undefined ? ink : hexToRgba(ink, alpha));
 	return grad;
 }
 
@@ -143,6 +142,14 @@ export function lightWithin({ ax, ay, bx, by, r }: Light, [a, b, c, d]: Turn, ox
 	const [px, py] = back(ax, ay), [qx, qy] = back(bx, by);
 	return { ax: px, ay: py, bx: qx, by: qy, r: r / wide };
 }
+
+/**
+ * The light of a shape of Dentro, over what is seen of it: canvas/seenLight.ts, in a file of its own. `layer`: all that is drawn in the
+ * layer, where the shape is known by its name; the stroke under the pen, by PEN. `moved`: what is being done to the layer. Null where
+ * nothing of it is seen, or before that file arrives: then, the light of always.
+ */
+export type SeenLight = (layer: readonly Shape[], shape: Shape, grad: LayerGradParams | undefined, project: LayerProjector, dx: number, dy: number, moved?: (s: Shape) => Shape) => Light | null;
+export const seenLight: { of: SeenLight | null } = { of: null };
 
 /** Directions in which a stroke that grows is measured, for its light not to need its points again: the first, the gradient's own. */
 const WAYS = 32;

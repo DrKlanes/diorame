@@ -129,6 +129,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.eraser', shortcut: 'E' },
 		{ labelKey: 'shortcuts.label.text',   shortcut: 'T' },
 		{ labelKey: 'shortcuts.label.move',   shortcut: 'M' },
+		{ labelKey: 'shortcuts.label.dragSize', shortcut: 'G', qualifierKey: 'shortcuts.qualifier.hold', isNew: true },
 		{ labelKey: 'shortcuts.label.pickColor', shortcut: 'Alt+Click', isNew: true },
 		{ labelKey: 'shortcuts.label.endText', shortcut: 'Ctrl+Enter', isNew: true },
 	] },
@@ -136,6 +137,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.previousLayer', shortcut: '[' },
 		{ labelKey: 'shortcuts.label.nextLayer',     shortcut: ']' },
 		{ labelKey: 'shortcuts.label.pickLayer',     shortcut: 'Ctrl+Click' },
+		{ labelKey: 'shortcuts.label.severalLayers', shortcut: 'Shift+Click', isNew: true },
 		{ labelKey: 'shortcuts.label.mergeDown',     shortcut: 'Shift+M' },
 	] },
 	{ categoryKey: 'shortcuts.category.shapesDraw', items: [

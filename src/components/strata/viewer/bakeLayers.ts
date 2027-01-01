@@ -5,6 +5,7 @@ import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { decodeImages } from '../../../utils/imageAssets';
 import { byZ, stateOf, type DiorProject } from '../canvas/diorRender';
 import { backgroundBaseColor } from '../canvas/drawBackground';
+import { bringSeenLight } from '../canvas/seenLight';
 import { getLayerBoundingBox } from '../canvas/transformUtils';
 import { layerCanvas, type LayerSource } from './layerCanvas';
 import { buildParallax, frameOnProjection, layerCentreOf, restCameraZ, viewerOptics, type Parallax, type ParallaxBox, type ParallaxLayer, type ParallaxLayerIn, type ParallaxOptics } from '../../../utils/parallaxFrame';
@@ -169,6 +170,8 @@ export function refocus(scene: BakedScene, focalLength: number): BakedScene {
 
 export async function bakeScene(project: DiorProject, o: BakeOptions): Promise<BakedScene> {
 	const t0 = performance.now();
+	// On the viewer's own page there is no editor to bring it.
+	bringSeenLight();
 	const loaded = stateOf(project);
 	const dark = o.dark ?? loaded.isDarkMode;
 	const state: AppState = { ...loaded, isDarkMode: dark, isOnionSkinEnabled: false, isAnimationMode: false };

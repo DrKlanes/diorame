@@ -12,6 +12,8 @@ export type Sheet = {
 	caught: boolean;
 	/** The height of its eye, where its thread ends. */
 	eyeY: number;
+	/** Chosen with others: how far from the rail the bracket that holds them is. */
+	reach: number;
 };
 type Look = { dark: boolean; /** The view opening, 0 to 1. */ lifted: number };
 
@@ -49,7 +51,7 @@ export function paintTower(canvas: HTMLCanvasElement, G: Tower, sheets: readonly
 		path.addPath(outline, m);
 		g.save();
 		g.clip(path);
-		g.globalAlpha = s.chosen ? .8 : i ? .34 : 1;
+		g.globalAlpha = s.chosen ? .8 : i ? s.reach ? .6 : .34 : 1;
 		g.fillStyle = paper;
 		g.fillRect(0, 0, W, H);
 		g.transform(m.a, m.b, m.c, m.d, m.e, m.f);
@@ -63,8 +65,8 @@ export function paintTower(canvas: HTMLCanvasElement, G: Tower, sheets: readonly
 		}
 		g.restore();
 		g.strokeStyle = ink;
-		g.globalAlpha = s.caught ? 1 : dark ? .5 : .42;
-		g.lineWidth = s.caught ? 1.5 : .9;
+		g.globalAlpha = s.caught || s.reach ? 1 : dark ? .5 : .42;
+		g.lineWidth = s.caught || s.reach ? 1.5 : .9;
 		g.setLineDash(s.hidden ? [1.5, 4] : []);
 		g.stroke(path);
 		g.setLineDash([]);
@@ -95,12 +97,13 @@ export function paintTower(canvas: HTMLCanvasElement, G: Tower, sheets: readonly
 		g.bezierCurveTo(mix(G.rail, end, .6), y, mix(G.rail, end, .5), s.eyeY, end, s.eyeY);
 		g.stroke();
 		g.globalAlpha = 1;
+		if (s.reach) { g.lineWidth = 1.7; g.beginPath(); g.moveTo(G.rail + r, y); g.lineTo(G.rail + s.reach, y); g.stroke(); }
 		g.fillStyle = body;
 		g.beginPath(); g.arc(G.rail, y, r + 2, 0, TURN); g.fill();
 		g.fillStyle = ink;
 		g.lineWidth = 1.3;
 		g.beginPath(); g.arc(G.rail, y, r, 0, TURN);
-		if (s.chosen) g.fill(); else g.stroke();
+		if (s.chosen || s.reach) g.fill(); else g.stroke();
 		if (s.pinned && !s.chosen) { g.beginPath(); g.arc(G.rail, y, r * .42, 0, TURN); g.fill(); }
 	}
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import '../components/strata/canvas/seenLightLazy';
 import { pieces } from '../utils/lazyPiece';
 
 const whenIdle = () => new Promise<void>(resolve => {

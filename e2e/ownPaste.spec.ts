@@ -358,20 +358,45 @@ test('every layer, copied in two tabs with the same SVG: the last copy is the on
 	await page.addInitScript(() => { Reflect.deleteProperty(Window.prototype, 'showOpenFilePicker'); Reflect.deleteProperty(window, 'showOpenFilePicker'); });
 	const other = new (app.constructor as new (p: typeof page) => App)(page);
 	await other.open();
-	await other.openFile('degradado.dior', { ...flat, layerRenderModes: { ...flat.layerRenderModes, 0: 'grad' } });
+	const angled = { angle: 40, intensity: 0.6, gradType: 'solid' };
+	await other.openFile('otro.dior', { ...flat, layerGradParams: { ...flat.layerGradParams, 0: angled } });
 	await press(other, ']'); // the same layer in hand: DRAW shows the drawing from it
 	await layers(other, '2/2');
 	await moveAll(other);
 	await press(other, 'Control+c');
 	await toast(other, '2 capas copiadas');
-	expect(await copiedSvg(other)).toBe(svg); // the gradient does not travel in it
+	expect(await copiedSvg(other)).toBe(svg); // the gradient of a layer in plain colour is not seen in it
 	await page.close();
 
 	await app.page.bringToFront();
 	await press(app, 'Control+v');
 	await layers(app, '4/4');
 	const after = await saved(app);
-	expect([2, 3].map(i => after.layerRenderModes[i] ?? 'flat')).toEqual(['grad', 'flat']);
+	expect(after.layerGradParams[2]).toEqual(angled);
+	expect(after.layerGradParams[3]).not.toEqual(angled);
+});
+
+test('a layer with a gradient goes out with it, and comes back as it was', async ({ app }) => {
+	await app.startDrawing();
+	await app.button('Pincel').click();
+	await app.stroke([200, 200], [420, 280]);
+	const plain = await saved(app, 'con luz');
+	const light = { angle: 30, intensity: 0.7, gradType: 'fade', radial: true, lightX: -0.4, lightY: -0.3 };
+	await app.page.reload();
+	await app.openFile('con luz.dior', { ...plain, layerRenderModes: { 0: 'grad' }, layerGradParams: { 0: light } });
+	await app.canvasInReach();
+	await press(app, 'Control+c');
+	await toast(app, 'Capa copiada');
+	const svg = await copiedSvg(app);
+	expect(svg.match(/<radialGradient /g)).toHaveLength(1);
+	expect(svg).toMatch(/<path d="[^"]+" fill="url\(#gradient-1\)"\/>/);
+	expect(svg).not.toMatch(/<mask|<clipPath/);
+	await press(app, 'Control+v');
+	await layers(app, '2/2');
+	const after = await saved(app);
+	expectSame(on(after, 1), plain.shapes);
+	expect([after.layerRenderModes[1], after.layerGradParams[1]]).toEqual(['grad', light]);
+	expect(app.errors).toEqual([]);
 });
 
 test('every layer, with little room left on the disk: whole in this tab, and nothing of it stays stored', async ({ app }) => {

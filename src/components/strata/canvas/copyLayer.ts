@@ -15,6 +15,7 @@ import { scenePlaneScale } from '../../../utils/scenePlane';
 import { renderRectSnapshot } from './formatSnapshot';
 import { renderInputs } from './projectThumbnail';
 import { buildSvg, type PlaneScale, type SvgDocument } from './svgDocument';
+import { gradientsOf, type GradientOf } from './svgPaint';
 import { getLayerBoundingBox } from './transformUtils';
 import type { AppState, ImageAsset, Shape } from '../../../types/strataTypes';
 
@@ -35,8 +36,8 @@ async function write<T>(made: Promise<T>, as: Record<string, (value: T) => Blob>
 }
 
 /** As an SVG: as text, which is where Illustrator and Figma read it, and as an image where the browser takes one. */
-function copyAsVector(shapes: Shape[], scaleOf: PlaneScale): Promise<SvgDocument> {
-	const made = buildSvg(shapes, scaleOf).then(doc => {
+function copyAsVector(shapes: Shape[], scaleOf: PlaneScale, gradientOf: GradientOf): Promise<SvgDocument> {
+	const made = buildSvg(shapes, scaleOf, gradientOf).then(doc => {
 		if (!doc.layers.length) throw new NothingToCopyError();
 		return doc;
 	});
@@ -141,7 +142,7 @@ export function copyLayers({ getState, t }: Pick<Importing, 'getState' | 't'>): 
 				const { mark, layers } = await write(pictureOf(shapes), { 'image/png': made => made.blob });
 				return done({ picture: mark }, layers);
 			}
-			const doc = await copyAsVector(shapes, all ? z => scenePlaneScale(s, z) : () => 1);
+			const doc = await copyAsVector(shapes, all ? z => scenePlaneScale(s, z) : () => 1, gradientsOf(s));
 			const copied = done({ svg: doc.svg }, doc.layers);
 			if (doc.fallbackChars) toast.warning(t('toast.export.vector.textFallbackTitle'), { description: t('toast.export.vector.textFallbackDesc', { count: doc.fallbackChars }), duration: 6000 });
 			if (doc.failures) toast.warning(t('toast.export.vector.geometryFallbackTitle'), { description: t('toast.export.vector.geometryFallbackDesc', { count: doc.failures }), duration: 6000 });

@@ -147,6 +147,7 @@ export type Action =
 	| { type: 'SET_PROJECT_NAME'; payload: string }
 	| { type: 'REORDER_LAYERS'; payload: { fromIndex: number; toIndex: number } }
 	| { type: 'MOVE_LAYER_TO'; payload: { fromIndex: number; toIndex: number } }
+	| { type: 'ARRANGE_LAYERS'; payload: readonly number[] }
 	| { type: 'DUPLICATE_LAYER'; payload: number }
 	| { type: 'DISMISS_ONBOARDING' }
 	| { type: 'SET_ACTIVE_PALETTE'; payload: 'primary' | 'alternative' }

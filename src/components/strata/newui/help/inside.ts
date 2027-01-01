@@ -41,7 +41,7 @@ const byTool = (tool: 'blob' | 'brush' | 'eraser' | 'move', items: InnerId[]): R
 	items, panel: '.nu-tools', borrows: true, shut: () => holdZone('tools', false),
 	open: (dispatch, is) => {
 		if (is.tool !== tool) dispatch({ type: 'SET_TOOL', payload: tool });
-		// What only comes out with another one on.
+		// What only comes out, or can only be used, with another one on.
 		if (items.includes('perfect') && !is.quickShapeEnabled) dispatch({ type: 'TOGGLE_QUICKSHAPE' });
 		if (items.includes('fit') && !is.moveAllLayers) dispatch({ type: 'SET_MOVE_ALL_LAYERS', payload: true });
 		holdZone('tools', true);
@@ -54,7 +54,7 @@ export const ROOMS: Record<RoomId, Room> = {
 		needs: item => showDial(OF_DIAL.includes(item)),
 	},
 	layers: { items: ['add', 'trash', 'merge', 'duplicate', 'order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
-	depth: { items: ['closer', 'pass', 'home', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
+	depth: { items: ['closer', 'pass', 'several', 'home', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
 	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes', 'perfect']),
 	brush: byTool('brush', ['split', 'kind', 'size', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes', 'perfect']),
 	// Each way of erasing has its own, and Elemento none; the way and the symmetry are of all three.
@@ -117,6 +117,8 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'pin': return key(room === 'depth' ? '.nu-crown' : '.nu-tab', item);
 		case 'trash': return key('.nu-tab', 'delete');
 		case 'crown': return around('.nu-crown');
+		// Its button, where there is a screen to touch; if not, what is clicked.
+		case 'several': return key('.nu-crown', item) ?? out(around('.nu-mark'), 2);
 		case 'eye': return around('.nu-eye');
 		// The end of a sheet, that is not a box: only its dot.
 		case 'closer': case 'pass': case 'home': {

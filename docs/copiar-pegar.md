@@ -43,7 +43,7 @@ Al juntar `main` mandan sus arreglos, y con todas las capas se cumple lo mismo. 
 
 - **Pegar justo después de copiar:** entra el dibujo recién copiado, aunque aún no haya llegado al portapapeles.
 - **Dos pegados seguidos:** entran los dos, cada uno en su paso de deshacer. «En una capa» también espera su turno.
-- **Dos pestañas con el mismo SVG,** una plana y otra con degradado: vuelve la última copia, se pegue donde se pegue.
+- **Dos pestañas con el mismo SVG** (por ejemplo, otro ángulo guardado en una capa de color plano): vuelve la última copia, se pegue donde se pegue.
 - **Poco disco:** no se guarda nada si a Diorame le fueran a quedar menos de 200 MB, y en esa pestaña se pega igual. Un dibujo entero puede llevar muchas imágenes, así que ahora se cuenta también lo que pesan.
 
 ### Comprobado en la v3.40.0
@@ -203,7 +203,7 @@ Hecha en la nube, en Chromium, sobre `2c1de92c`. Arreglado:
 
 ## Límites
 
-- Lo que va a otras apps no lleva el degradado de la capa, igual que al exportar el SVG.
+- Lo que va a otras apps lleva el degradado de la capa desde la v3.89.0, como degradado editable, igual que al exportar el SVG. Lo pintado Dentro sobre un Fade sale igual sobre blanco, no sobre cualquier fondo (`docs/ux-debt.md`).
 - Una captura de pantalla pegada también dice «Si era un vector…»: el navegador no distingue una captura de un dibujo.
 - Varios archivos `.svg` copiados de una carpeta se pegan como al soltarlos: un paso de deshacer cada uno.
 - Una capa oculta también se copia, si es la activa y se copia sola.

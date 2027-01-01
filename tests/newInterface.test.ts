@@ -4,6 +4,7 @@ import { goingFor } from '../src/components/strata/newui/approach';
 import { BOX, CORE, FOLDED, makeFan, OPEN, PLACES, swatchPath, wobble } from '../src/components/strata/newui/fan';
 import { follow } from '../src/components/strata/newui/reach';
 import { arc, PITCH, SPLIT } from '../src/components/strata/newui/ring';
+import { CHOSEN, inkAt, nearTools, outBy, sides, TOOLS, toolX } from '../src/components/strata/newui/toolbox';
 
 const RIM = 56, screen = { width: 1180, height: 820 };
 const point = (deg: number, r: number) => ({ x: Math.cos(deg * Math.PI / 180) * r, y: Math.sin(deg * Math.PI / 180) * r });
@@ -94,6 +95,55 @@ describe('the twenty-four colours', () => {
 	});
 	it('are all there, once, in both palettes', () => {
 		for (const places of Object.values(PLACES)) expect([...places].sort((a, b) => a - b)).toEqual(Array.from({ length: 24 }, (_, i) => i));
+	});
+});
+
+describe('the tool in hand, at rest', () => {
+	const rest = { open: false, away: false, locked: false, pointed: -1 }, tall = (chosen: number) => TOOLS.map((_, i) => inkAt(i, outBy(i, i === chosen, rest)));
+
+	it('stands as tall whichever it is, clear of the tallest of the others, which do not move', () => {
+		const put = TOOLS.map((_, i) => inkAt(i, outBy(i, false, rest)));
+		TOOLS.forEach((_, chosen) => {
+			const now = tall(chosen);
+			expect(now[chosen]).toBeCloseTo(CHOSEN, 6);
+			expect(now[chosen] - Math.max(...put)).toBeCloseTo(24, 6);
+			expect(now.filter((_, i) => i !== chosen)).toEqual(put.filter((_, i) => i !== chosen));
+		});
+	});
+	it('wakes the row when it is reached, and not from the dots over it; and it still rises when the row opens', () => {
+		TOOLS.forEach((_, i) => {
+			const out = inkAt(i, outBy(i, true, rest));
+			expect(nearTools(toolX(i), out, i, false)).toBe(true);
+			// The dots stand 9 px over it (ring.ts).
+			expect(nearTools(toolX(i), out + 9, i, false)).toBe(false);
+			expect(inkAt(i, outBy(i, true, { ...rest, open: true }))).toBeGreaterThan(out + 10);
+		});
+	});
+	it('put away, none of them sinks: but for the Blob, they stand within 8 px', () => {
+		const put = TOOLS.filter(d => d.tool !== 'blob').map(d => inkAt(TOOLS.indexOf(d), outBy(TOOLS.indexOf(d), false, rest)));
+		expect(Math.max(...put) - Math.min(...put)).toBeLessThan(8);
+		expect(Math.min(...put)).toBeGreaterThan(64);
+	});
+});
+
+describe('the places of the row', () => {
+	// From side to side of the ink of each drawing at rest, from its middle (assets/new-tools.webp).
+	const INK = [[-29.5, 29], [-15.5, 15], [-29.5, 31], [-26, 26], [-22.5, 22.5]];
+	it('the gap that is seen is alike between all of them, and the row stands in the middle', () => {
+		const gaps = INK.slice(1).map(([left], i) => toolX(i + 1) + left - (toolX(i) + INK[i][1]));
+		gaps.forEach(gap => { expect(gap).toBeGreaterThan(16); expect(gap).toBeLessThan(22.5); });
+		expect(Math.abs(toolX(0) + INK[0][0] + toolX(4) + INK[4][1])).toBeLessThan(2);
+	});
+	it('what is touched goes on from one to the next, with its tool inside, and wakes the row from end to end', () => {
+		TOOLS.forEach((_, i) => {
+			const { left, right } = sides(i);
+			expect(left).toBeLessThanOrEqual(toolX(i) + INK[i][0]);
+			expect(right).toBeGreaterThanOrEqual(toolX(i) + INK[i][1]);
+			if (i) expect(left).toBe(sides(i - 1).right);
+			for (const x of [left + .5, right - .5]) expect(nearTools(x, 20, 0, false)).toBe(true);
+		});
+		expect(nearTools(sides(0).left - 1, 20, 0, false)).toBe(false);
+		expect(nearTools(sides(4).right + 1, 20, 0, false)).toBe(false);
 	});
 });
 

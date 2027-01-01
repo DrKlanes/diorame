@@ -1,4 +1,4 @@
-import { overBox, paintOf } from './light';
+import { overBox, paintOf, type Light } from './light';
 import type { LayerGradParams } from '../../../types/strataTypes';
 
 /**
@@ -89,10 +89,14 @@ export class ScreenRun {
 		return { minX, maxX, minY, maxY };
 	}
 
-	/** The gradient of a layer in gradient mode, laid over the box of these points. */
-	gradient(ctx: CanvasRenderingContext2D, color: string, params: LayerGradParams | undefined): CanvasGradient {
+	/** The light of a layer in gradient mode, laid over the box of these points. */
+	light(params: LayerGradParams | undefined): Light {
 		const { minX, maxX, minY, maxY } = this.box();
-		return paintOf(ctx, overBox(minX, maxX, minY, maxY, params, (cx, cy) => this.farthest(cx, cy)), color, params);
+		return overBox(minX, maxX, minY, maxY, params, (cx, cy) => this.farthest(cx, cy));
+	}
+
+	gradient(ctx: CanvasRenderingContext2D, color: string, params: LayerGradParams | undefined): CanvasGradient {
+		return paintOf(ctx, this.light(params), color, params);
 	}
 
 	private farthest(cx: number, cy: number): number {

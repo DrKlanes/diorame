@@ -144,3 +144,36 @@ test('Suavizado on from the start: what is held is what stays, with Blob, with t
 		expect(far, tool).toBe(0);
 	}
 });
+
+test('«Forma perfecta» keeps its place in the three tools that have it: turning Formas on and off moves nothing, and it comes back as it was', async ({ app, page }) => {
+	await app.startDrawing();
+	const perfect = option(app, 'perfect');
+	const spots = () => page.locator('[data-option], [data-tool]').evaluateAll(all => all.map(el => { const b = el.getBoundingClientRect(); return [(el as HTMLElement).dataset.option ?? (el as HTMLElement).dataset.tool, b.x, b.y]; }));
+	for (const tool of ['Blob', 'Pincel', 'Borrador']) {
+		await app.button(tool).click();
+		await page.waitForTimeout(700);
+		if (tool === 'Borrador') await expect(option(app, 'way')).toHaveAttribute('aria-label', 'Cómo borra: Mancha');
+		const shapes = option(app, 'shapes');
+		await shapes.hover();
+		await page.waitForTimeout(700);
+		if (await shapes.getAttribute('aria-pressed') === 'true') await shapes.click();
+		const before = await spots();
+		await expect(shapes).toHaveAttribute('aria-pressed', 'false');
+		await expect(perfect).toBeDisabled();
+		await expect(perfect).toHaveAttribute('aria-pressed', 'false');
+		await shapes.click();
+		await expect(perfect).toBeEnabled();
+		// From the second tool on, as it was left in the one before.
+		if (tool === 'Blob') await perfect.click();
+		await expect(perfect).toHaveAttribute('aria-pressed', 'true');
+		await shapes.hover();
+		await page.waitForTimeout(500);
+		expect(await spots()).toEqual(before);
+		await shapes.click();
+		await expect(perfect).toBeDisabled();
+		await expect(perfect).toHaveAttribute('aria-pressed', 'false');
+		await page.waitForTimeout(500);
+		expect(await spots()).toEqual(before);
+	}
+	expect(app.errors).toEqual([]);
+});

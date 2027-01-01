@@ -6,9 +6,12 @@ import { clamp } from '../springs';
 /** How much further it has to be pulled to jump, in px (less when the layers are drawn close together), and how much the two give
  *  way meanwhile. */
 const JUMP = { least: 14, most: 26, part: .6 }, GIVE = 7;
+export const jumpOf = (unit: number) => clamp(unit * JUMP.part, JUMP.least, JUMP.most) / unit;
+/** `far`: how much further than what stops it, in positions. */
+export const giveOf = (far: number, unit: number) => GIVE / unit * clamp(far / (jumpOf(unit) + MIN_LAYER_GAP), 0, 1) ** 2;
 /** The marks of the rail hold what comes this close. */
-const MAGNET = .13;
-const round3 = (v: number) => Math.round(v * 1000) / 1000;
+export const MAGNET = .13;
+export const round3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
 
 export type Pushed = {
 	/** The layers from back to front. */
@@ -26,7 +29,7 @@ export type Pushed = {
  * as going). `moving`: the layer in hand, `wanted`: where the hand asks for it, `unit`: px from one position to the next.
  */
 export function push(sites: readonly number[], order: readonly number[], moving: number, wanted: number, unit: number, crosses = true): Pushed {
-	const o = [...order], n = o.length, jump = clamp(unit * JUMP.part, JUMP.least, JUMP.most) / unit;
+	const o = [...order], n = o.length, jump = jumpOf(unit);
 	let i = o.indexOf(moving);
 	while (crosses && i < n - 1 && wanted >= sites[o[i + 1]] + jump) { o[i] = o[i + 1]; o[++i] = moving; }
 	while (crosses && i > 0 && wanted <= sites[o[i - 1]] - jump) { o[i] = o[i - 1]; o[--i] = moving; }
@@ -39,6 +42,6 @@ export function push(sites: readonly number[], order: readonly number[], moving:
 	for (let k = i - 1; k >= 0; k--) positions[k] = Math.min(positions[k], positions[k + 1] - MIN_LAYER_GAP);
 	for (let k = i + 1; k < n; k++) positions[k] = Math.max(positions[k], positions[k - 1] + MIN_LAYER_GAP);
 	const up = ahead !== undefined && wanted > to, down = behind !== undefined && wanted < from;
-	const far = up ? wanted - to : down ? from - wanted : 0, k = clamp(far / (jump + MIN_LAYER_GAP), 0, 1);
-	return { order: o, positions: positions.map(round3), caught: up ? ahead : down ? behind : null, give: (up ? 1 : -1) * GIVE / unit * k * k };
+	const far = up ? wanted - to : down ? from - wanted : 0;
+	return { order: o, positions: positions.map(round3), caught: up ? ahead : down ? behind : null, give: (up ? 1 : -1) * giveOf(far, unit) };
 }

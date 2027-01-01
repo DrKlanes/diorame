@@ -163,7 +163,8 @@ export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 				const kept = keptRef.current[n];
 				return !kept || kept.key !== keyOf(frames[n] ?? region) || kept.shapes !== shapes;
 			});
-			if (i < 0) return;
+			// Past the last: another layer has just come, with its picture missing, and it is for the next turn of this effect.
+			if (i < 0 || i >= layers.length) return;
 			const shapes = layers[i], shown = frames[i] ?? region, began = performance.now();
 			let canvas: HTMLCanvasElement | null = null;
 			if (shapes.length > 0) {
