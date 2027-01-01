@@ -2,7 +2,7 @@
 // At rest only the ones that are on are left, each one shrunk to a dot over the head.
 import { EDGE, FOLDED, OPEN } from './fan';
 import { mix, place, pull, spring, clamp } from './springs';
-import { outBy, RISE, SCALE, TOOLS, middle, toolX } from './toolbox';
+import { CHOSEN, RISE, SCALE, TOOLS, middle, toolX } from './toolbox';
 
 /** What a button keeps clear of everything else, from its centre. */
 const CLEAR = 27;
@@ -84,7 +84,7 @@ export function makeRing(buttons: () => { arc: HTMLElement[]; outer: { el: HTMLE
 			spots = at.map(a => a / (half || 1));
 			gap = first > 0 && first < n ? (spots[first - 1] + spots[first]) / 2 : null;
 			const { turn, up } = fit(middle() + x, window.innerHeight + y, r, at, paletteOpen);
-			const to = { x, y: y - up, top: -outBy(tool, true, { open: false, away: false, locked: false, pointed: -1 }), r, half, turn, open: open ? 1 : 0 };
+			const to = { x, y: y - up, top: -CHOSEN, r, half, turn, open: open ? 1 : 0 };
 			// Coming out of nowhere, they are born in their place.
 			const fresh = s.shown.to === 0;
 			for (const k of ['x', 'y', 'top', 'r', 'half', 'turn', 'open'] as const) if (fresh) place(s[k], to[k]); else pull(s[k], to[k], k === 'open' ? (open ? 330 : 230) : 300);

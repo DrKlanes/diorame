@@ -3,21 +3,23 @@
 // a rim of paper around them, that sets them apart from whatever is drawn behind: no filter runs in the browser.
 import type { ToolType } from '../../../types/strataTypes';
 
-export type ToolDef = { tool: ToolType; nameKey: string; shortcut: string; head: number };
-/** `head`: height of the part that is seen, in px of the drawing. */
+export type ToolDef = { tool: ToolType; nameKey: string; shortcut: string; head: number; top: number };
+/** In px of the drawing, `head`: how much of it comes out. `top`: what is empty over its ink, that is not the same in all of them. */
 export const TOOLS: ToolDef[] = [
-	{ tool: 'blob', nameKey: 'bottombar.draw.tool.blob', shortcut: 'B', head: 75 },
-	{ tool: 'brush', nameKey: 'bottombar.draw.tool.brush', shortcut: 'L', head: 72 },
-	{ tool: 'eraser', nameKey: 'bottombar.draw.tool.eraser', shortcut: 'E', head: 62 },
-	{ tool: 'move', nameKey: 'bottombar.draw.tool.move', shortcut: 'M', head: 74 },
-	{ tool: 'text', nameKey: 'bottombar.draw.tool.text', shortcut: 'T', head: 66 },
+	{ tool: 'blob', nameKey: 'bottombar.draw.tool.blob', shortcut: 'B', head: 75, top: 0 },
+	{ tool: 'brush', nameKey: 'bottombar.draw.tool.brush', shortcut: 'L', head: 72, top: 2.3 },
+	{ tool: 'eraser', nameKey: 'bottombar.draw.tool.eraser', shortcut: 'E', head: 71, top: 6.5 },
+	{ tool: 'move', nameKey: 'bottombar.draw.tool.move', shortcut: 'M', head: 74, top: 5.5 },
+	{ tool: 'text', nameKey: 'bottombar.draw.tool.text', shortcut: 'T', head: 72, top: 8.8 },
 ];
 
 /** From one tool to the next, how much the chosen one rises once open, and the scale of the drawing. */
 export const STEP = 66, RISE = 52, SCALE = 1.08;
-/** What of a drawing stays under the edge at rest, and how tall the chosen one stands then, whichever it is: this much over the
- *  tallest of the others. Rising over its own height, the Eraser in hand was hardly taller than the Blob put away. */
-const SUNK = 3, CHOSEN = Math.max(...TOOLS.map(d => d.head)) * SCALE - SUNK + 24;
+/** What of a drawing stays under the edge at rest. */
+const SUNK = 3;
+/** How tall the ink of the chosen one stands at rest, whichever it is: this much over the tallest of the others. Rising over its own
+ *  height, the Eraser in hand was hardly taller than the Blob put away. */
+export const CHOSEN = Math.max(...TOOLS.map(d => (d.head - d.top) * SCALE)) - SUNK + 24;
 /** What the tip of a tool still shows during a stroke. */
 const ASIDE = 22;
 /** How much the one under the pointer comes forward. */
@@ -37,9 +39,12 @@ export function outBy(i: number, chosen: boolean, { open, away, locked, pointed 
 	const head = TOOLS[i].head * SCALE;
 	if (away) return ASIDE;
 	if (locked) return head - 20;
-	if (!open) return chosen ? CHOSEN : head - SUNK;
+	if (!open) return chosen ? CHOSEN + TOOLS[i].top * SCALE : head - SUNK;
 	return head + (chosen ? RISE : pointed === i ? FORWARD : 0);
 }
+
+/** How tall its ink stands, when it comes out `out`. */
+export const inkAt = (i: number, out: number) => out - TOOLS[i].top * SCALE;
 
 /** Whether a point is on the tools: at rest, only what is seen of them, so that a Pencil drawing near does not wake them; open,
  *  their options too, with some room around. `x` from the middle of the row. */

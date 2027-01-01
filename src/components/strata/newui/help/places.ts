@@ -1,6 +1,6 @@
 // Where each thing the help talks about is on the screen, measured on the pieces themselves: its box, the edge its dot stands on, and
 // to which side its card goes.
-import { middle, outBy, TOOLS, toolX } from '../toolbox';
+import { inkAt, middle, outBy, TOOLS, toolX } from '../toolbox';
 import type { StepId } from './helpStore';
 import type { PlaceId } from './ids';
 
@@ -18,7 +18,7 @@ const onArc = (r: number, a: number): Spot => ({ x: innerWidth - 10 - Math.cos(a
 
 const tool = (i: number): Place => {
 	const x = middle() + toolX(i), chosen = document.querySelectorAll('.nu-tool')[i]?.getAttribute('aria-pressed') === 'true';
-	const top = innerHeight - outBy(i, chosen, { open: false, away: false, locked: false, pointed: -1 });
+	const top = innerHeight - inkAt(i, outBy(i, chosen, { open: false, away: false, locked: false, pointed: -1 }));
 	return { box: { left: x - 33, right: x + 33, top: top - 26, bottom: innerHeight }, side: 'up', dot: { x, y: top - 15 } };
 };
 
