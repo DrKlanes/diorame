@@ -1332,6 +1332,8 @@ export const en: Dictionary = {
 	'shortcuts.label.nextLayer': 'Next layer',
 	'shortcuts.label.pickLayer': 'Choose the layer you point at',
 	'shortcuts.label.pickColor': 'Pick the color you point at',
+	'shortcuts.label.dragSize': 'Drag to change the thickness',
+	'shortcuts.label.severalLayers': 'Choose several layers in Space',
 	'shortcuts.label.endText': 'Finish the text',
 	'shortcuts.label.turnCamera': 'Turn the Free camera',
 	'shortcuts.label.mergeDown': 'Merge down',

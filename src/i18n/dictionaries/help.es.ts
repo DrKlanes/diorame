@@ -147,6 +147,8 @@ export const es: Record<string, string> = {
 	'help.inner.closer.says': 'Arrastra una hoja arriba o abajo. Esa separación es la distancia en Cine.',
 	'help.inner.pass.name': 'Adelantar a otra',
 	'help.inner.pass.says': 'Al llegar a la siguiente se engancha. Empuja un poco más y la adelanta.',
+	'help.inner.several.name': 'Varias a la vez',
+	'help.inner.several.says': 'Con Mayús, o con Varias en táctil. Se mueven juntas; el corchete las separa.',
 	'help.inner.home.name': 'Volver a su sitio',
 	'help.inner.home.says': 'Dos toques en una hoja y vuelve a la distancia de siempre.',
 	'help.inner.crown.name': 'La capa elegida',

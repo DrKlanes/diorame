@@ -165,19 +165,19 @@ const trash: Demo = {
 	},
 };
 
-/** The larger view: `at`, the height of each sheet; `lit`, the one in hand. */
-function Tower({ at, lit, off, palette, x = 24, rail = 226, only }: { at: number[]; lit: number; off?: number[]; palette: readonly string[]; x?: number; rail?: number; only: On[] }) {
+/** The larger view: `at`, the height of each sheet; `lit`, the ones in hand. */
+function Tower({ at, lit, off, palette, x = 24, rail = 226, only }: { at: number[]; lit: number[]; off?: number[]; palette: readonly string[]; x?: number; rail?: number; only: On[] }) {
 	const y = (p: number) => 112 - p * 24, drawn = only.map((of, i) => ({ of, i })).sort((a, b) => at[a.i] - at[b.i]);
 	return (
 		<>
 			<line x1={rail} y1={14} x2={rail} y2={132} className="nu-rail" />
 			{drawn.map(({ of, i }) => {
-				const h = y(at[i]), hidden = off?.[i] ?? 0;
+				const h = y(at[i]), hidden = off?.[i] ?? 0, on = lit.includes(i);
 				return (
 					<g key={i}>
 						<line x1={x + 113} y1={h + 9} x2={rail} y2={h + 9} className="nu-rail" />
-						<g transform={`matrix(.886 -.23 .5 .43 ${x} ${h + 5}) scale(2)`} opacity={1 - hidden * .55}><rect width={SW} height={SH} rx={3.5} className="nu-mini" fillOpacity={i === lit ? .86 : .5} /><g opacity={1 - hidden}><Painting of={of} palette={palette} /></g><rect width={SW} height={SH} rx={3.5} className={i === lit ? 'nu-mini-on' : 'nu-mini-edge'} style={{ strokeWidth: i === lit ? 1.1 : .6 }} /></g>
-						<circle cx={rail} cy={h + 9} r={i === lit ? 6 : 4} className="nu-knob" />
+						<g transform={`matrix(.886 -.23 .5 .43 ${x} ${h + 5}) scale(2)`} opacity={1 - hidden * .55}><rect width={SW} height={SH} rx={3.5} className="nu-mini" fillOpacity={on ? .86 : .5} /><g opacity={1 - hidden}><Painting of={of} palette={palette} /></g><rect width={SW} height={SH} rx={3.5} className={on ? 'nu-mini-on' : 'nu-mini-edge'} style={{ strokeWidth: on ? 1.1 : .6 }} /></g>
+						<circle cx={rail} cy={h + 9} r={on ? 6 : 4} className="nu-knob" />
 					</g>
 				);
 			})}
@@ -191,7 +191,7 @@ export const depth: Demo = {
 	for: 4.6, still: 2.3,
 	show: ({ t, palette }) => {
 		const up = seg(t, 1, 2) - seg(t, 4.1, 4.5), p = 2 + 1.3 * up, at: Spot = [226, railY(p)];
-		return <><Tower at={[0, 1, p]} lit={2} only={THREE} palette={palette} /><Hand at={t < 1 ? along(t, [[0, 250, 116], [.7, ...at]]) : t < 2.6 ? at : along(t, [[2.6, 226, railY(3.3)], [3.1, 252, 60]])} down={during(t, .7, 2.35)} o={seg(t, 0, .25) - seg(t, 2.8, 3.1)} /></>;
+		return <><Tower at={[0, 1, p]} lit={[2]} only={THREE} palette={palette} /><Hand at={t < 1 ? along(t, [[0, 250, 116], [.7, ...at]]) : t < 2.6 ? at : along(t, [[2.6, 226, railY(3.3)], [3.1, 252, 60]])} down={during(t, .7, 2.35)} o={seg(t, 0, .25) - seg(t, 2.8, 3.1)} /></>;
 	},
 };
 /** Beside it, what the camera of CINEMA sees of the same. */
@@ -222,22 +222,38 @@ const pass: Demo = {
 	show: ({ t, palette }) => {
 		// It catches on the next one, the hand goes on, and it goes past.
 		const hand = 1 + seg(t, .9, 1.7) * .9 + seg(t, 2.1, 2.6) * .7, home = seg(t, 4.7, 5.1), past = seg(t, 2.5, 2.62), p = mix(mix(Math.min(hand, 1.86), 2.75, past), 1, home), other = mix(mix(2, 1.4, past), 2, home), caught = during(t, 1.6, 2.5);
-		return <><Tower at={[0, p, other]} lit={1} only={['middle', 'figure', 'front']} palette={palette} /><circle cx={226} cy={railY(1.95)} r={10 + 3 * Math.sin(t * 9)} className="nu-hold" opacity={caught * .8} /><Hand at={t < .9 ? along(t, [[0, 250, 128], [.7, 226, railY(1)]]) : along(t, [[2.9, 226, railY(hand)], [3.5, 254, 60]])} down={during(t, .7, 3)} o={seg(t, 0, .2) - seg(t, 3.3, 3.6)} /></>;
+		return <><Tower at={[0, p, other]} lit={[1]} only={['middle', 'figure', 'front']} palette={palette} /><circle cx={226} cy={railY(1.95)} r={10 + 3 * Math.sin(t * 9)} className="nu-hold" opacity={caught * .8} /><Hand at={t < .9 ? along(t, [[0, 250, 128], [.7, 226, railY(1)]]) : along(t, [[2.9, 226, railY(hand)], [3.5, 254, 60]])} down={during(t, .7, 3)} o={seg(t, 0, .2) - seg(t, 3.3, 3.6)} /></>;
+	},
+};
+/** Two are chosen, they go up together, and the end of the bracket takes one further from the other. */
+const several: Demo = {
+	for: 6, still: 3,
+	show: ({ t, palette }) => {
+		const back = seg(t, 5.5, 5.9), go = (seg(t, 1.9, 2.7) - back) * .9, open = (seg(t, 3.9, 4.6) - back) * .9, one = 1 + go, two = 2 + go + open, is = [t > .65 && t < 5.7, t > 1.25 && t < 5.7], out = seg(t, 1.25, 1.45) - seg(t, 5.3, 5.5);
+		const top = railY(two) - 13, end: Spot = [243, top], up = (p: number): Spot => [226, railY(p)];
+		return (
+			<>
+				<Tower at={[0, one, two]} lit={[...(is[0] ? [1] : []), ...(is[1] ? [2] : [])]} only={THREE} palette={palette} />
+				<g opacity={out}><path d={`M232 ${railY(one)}H243M232 ${railY(two)}H243M243 ${top}V${railY(one) + 13}`} fill="none" stroke="var(--nu-ink)" strokeWidth={1.7} />{[top, railY(one) + 13].map((y, i) => <circle key={i} cx={243} cy={y} r={4.6} className="nu-knob" />)}</g>
+				<Wave at={up(1)} t={t} from={.6} /><Wave at={up(2)} t={t} from={1.2} />
+				<Hand at={t < 1.9 ? along(t, [[0, 250, 134], [.5, ...up(1)], [.8, ...up(1)], [1.1, ...up(2)]]) : t < 2.8 ? up(two) : t < 3.9 ? along(t, [[2.9, 226, railY(2.9)], [3.5, ...end]]) : t < 4.7 ? end : along(t, [[4.7, ...end], [5.2, 258, 62]])} down={during(t, .55, .7, .1) + during(t, 1.15, 1.3, .1) + during(t, 1.7, 2.8) + during(t, 3.7, 4.7)} o={seg(t, 0, .2) - seg(t, 4.9, 5.2)} />
+			</>
+		);
 	},
 };
 const home: Demo = {
 	for: 4.2, still: 2.4,
 	show: ({ t, palette }) => {
 		const p = mix(3.5, 2, seg(t, 1.35, 1.8) - seg(t, 3.8, 4.15));
-		return <><Tower at={[0, 1, p]} lit={2} only={THREE} palette={palette} /><Wave at={[118, 26]} t={t} from={.95} /><Wave at={[118, 26]} t={t} from={1.25} /><Hand at={along(t, [[0, 176, 110], [.7, 118, 26], [1.5, 118, 26], [2.1, 178, 24]])} down={during(t, .75, .88, .1) + during(t, 1.08, 1.2, .1)} o={seg(t, 0, .2) - seg(t, 1.9, 2.2)} /></>;
+		return <><Tower at={[0, 1, p]} lit={[2]} only={THREE} palette={palette} /><Wave at={[118, 26]} t={t} from={.95} /><Wave at={[118, 26]} t={t} from={1.25} /><Hand at={along(t, [[0, 176, 110], [.7, 118, 26], [1.5, 118, 26], [2.1, 178, 24]])} down={during(t, .75, .88, .1) + during(t, 1.08, 1.2, .1)} o={seg(t, 0, .2) - seg(t, 1.9, 2.2)} /></>;
 	},
 };
 const crown: Demo = {
 	for: 4.6, still: 2.6,
 	show: ({ t, palette }) => {
 		const go = seg(t, .95, 1.35) - seg(t, 4.2, 4.5), keys: GlyphName[] = ['up', 'down', 'pin'], at = (i: number): Spot => [122 + i * 36, 21];
-		return <><g transform="translate(0 22) scale(1 .86)"><Tower at={[0, mix(1.2, 2.4, go), mix(2.4, 1.2, go)]} lit={1} only={['middle', 'figure', 'front']} palette={palette} /></g><Slab x={8} y={4} w={208} h={34} />{keys.map((name, i) => <g key={name}><circle cx={at(i)[0]} cy={21} r={14} className="nu-solid" opacity={i === 0 ? during(t, .85, 1.05) * .14 : 0} /><Pic name={name} at={at(i)} size={21} /></g>)}<Press t={t} at={.85} on={at(0)} from={[176, 110]} to={[150, 62]} /></>;
+		return <><g transform="translate(0 22) scale(1 .86)"><Tower at={[0, mix(1.2, 2.4, go), mix(2.4, 1.2, go)]} lit={[1]} only={['middle', 'figure', 'front']} palette={palette} /></g><Slab x={8} y={4} w={208} h={34} />{keys.map((name, i) => <g key={name}><circle cx={at(i)[0]} cy={21} r={14} className="nu-solid" opacity={i === 0 ? during(t, .85, 1.05) * .14 : 0} /><Pic name={name} at={at(i)} size={21} /></g>)}<Press t={t} at={.85} on={at(0)} from={[176, 110]} to={[150, 62]} /></>;
 	},
 };
 
-export const LAYER_DEMOS = { add, picture, duplicate, merge, order, eye, pin, trash, closer, pass, home, crown };
+export const LAYER_DEMOS = { add, picture, duplicate, merge, order, eye, pin, trash, closer, pass, several, home, crown };

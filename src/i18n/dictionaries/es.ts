@@ -1294,6 +1294,8 @@ export const es: Dictionary = {
 	'shortcuts.label.nextLayer': 'Capa siguiente',
 	'shortcuts.label.pickLayer': 'Elegir la capa que señalas',
 	'shortcuts.label.pickColor': 'Coger el color que señalas',
+	'shortcuts.label.dragSize': 'Cambiar el grosor al arrastrar',
+	'shortcuts.label.severalLayers': 'Elegir varias capas en Espacio',
 	'shortcuts.label.endText': 'Terminar el texto',
 	'shortcuts.label.turnCamera': 'Girar la cámara Libre',
 	'shortcuts.label.mergeDown': 'Acoplar con la capa de abajo',
