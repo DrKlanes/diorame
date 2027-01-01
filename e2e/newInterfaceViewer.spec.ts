@@ -83,7 +83,7 @@ test.describe('the table, on a phone that can', () => {
 	test.use({ viewport: PHONE, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1' });
 	const card = (page: Page) => page.getByRole('dialog', { name: 'Ponerlo en la mesa' });
 
-	for (const on of [true, false]) test(on ? 'dressed: its card, its settings and the owl for a stamp' : 'with the switch off, its card is the one of always, and its stamp too', async ({ app, page }) => {
+	for (const on of [true, false]) test(on ? 'dressed: its card, its settings and the piece of the brand for a stamp' : 'with the switch off, its card is the one of always, and its stamp too', async ({ app, page }) => {
 		const files: string[] = [];
 		page.on('request', r => files.push(r.url()));
 		if (on) await turnOn(page);
@@ -91,7 +91,7 @@ test.describe('the table, on a phone that can', () => {
 		await app.button('En la mesa').or(app.button('Ponerlo en la mesa')).click();
 		await expect(card(page).locator('button', { hasText: 'Ponerlo en la mesa' })).toBeEnabled({ timeout: 60_000 });
 		await expect(page.locator('.nv-card')).toHaveCount(on ? 1 : 0);
-		expect(files.some(f => f.includes('owl-stamp'))).toBe(on);
+		expect(files.some(f => f.includes('owl-wait'))).toBe(on);
 		expect(files.some(f => f.includes('table-stamp'))).toBe(!on);
 		await card(page).getByRole('button', { name: 'Ajustes' }).click();
 		const shadow = card(page).getByRole('button', { name: 'Sombra' });

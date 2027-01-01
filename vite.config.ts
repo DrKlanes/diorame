@@ -117,7 +117,7 @@
             {
               // The new DRAW interface, on trial (src/utils/newInterface.ts): out of the precache, so only who turned it on
               // downloads it, and from then on it is there offline. Hashed names: a new version is a new URL.
-              urlPattern: /\/assets\/(NewInterface|ViewerLook|Logo|parkinsans|new-tools|diorame-inicio|owlFloat|owl-body|owl-shadow|owl-qr|owl-stamp)-[\w-]+\.(js|css|woff2|webp|png)$/,
+              urlPattern: /\/assets\/(NewInterface|ViewerLook|Logo|parkinsans|new-tools|diorame-inicio|owlFloat|owl-body|owl-shadow|owl-qr|owl-wait)-[\w-]+\.(js|css|woff2|webp|png)$/,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'diorame-new-interface',

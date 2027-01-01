@@ -1,18 +1,16 @@
 // A wait: the owl of the logo, floating, and a short phrase. It goes on moving while the page is busy, because nothing of it is drawn then:
-// its two pictures are cut from the official logo, pixel by pixel, and only CSS moves them, with transform and opacity.
+// it is two pictures (brandPiece.ts) that only CSS moves, with transform and opacity.
 // It is always the logo, whole and as it is. Never its negative, nor cut out, nor with an outline: on something dark, it goes on a blot of
 // paper (docs/pictogramas.md).
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import owl from '../../../../assets/owl-wait.webp';
-import shadow from '../../../../assets/owl-wait-shadow.webp';
-import { swatchPath } from '../fan';
+import { BLOT, OWL, ROOM, SHADOW } from './brandPiece';
 import './waiting.css';
 
-const BLOT = swatchPath(4);
+const at = ({ x, y, w, h }: typeof OWL): CSSProperties => ({ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` });
 /** Kept, so that the browser does not let go of them: when a wait comes there may be no time to get them ready. */
 let pictures: HTMLImageElement[] | null = null, here = false;
 export function loadWaiting(): Promise<unknown> {
-	pictures ??= [shadow, owl].map(src => Object.assign(new Image(), { fetchPriority: 'low', src }));
+	pictures ??= [SHADOW, OWL].map(({ src }) => Object.assign(new Image(), { fetchPriority: 'low', src }));
 	return Promise.all(pictures.map(p => p.decode())).then(() => { here = true; }, () => { pictures = null; });
 }
 
@@ -24,9 +22,9 @@ export function WaitingOwl({ side, still }: { side?: number; still?: boolean }) 
 		<span className="nu-wait-owl" data-small={!!side || undefined} data-still={still || undefined} style={side ? { '--side': `${side}px` } as CSSProperties : undefined} aria-hidden="true">
 			{shown && (
 				<>
-					<svg viewBox="-1.05 -1.05 2.1 2.1"><path d={BLOT} /></svg>
-					<img className="nu-wait-shadow" src={shadow} alt="" draggable={false} />
-					<img src={owl} alt="" draggable={false} />
+					<svg viewBox={`${-ROOM / 2} ${-ROOM / 2} ${ROOM} ${ROOM}`}><path d={BLOT} /></svg>
+					<img className="nu-wait-shadow" src={SHADOW.src} style={at(SHADOW)} alt="" draggable={false} />
+					<img src={OWL.src} style={at(OWL)} alt="" draggable={false} />
 				</>
 			)}
 		</span>

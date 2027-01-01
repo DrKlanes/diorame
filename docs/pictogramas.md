@@ -85,7 +85,7 @@ Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no 
 - **Sobre el dibujo todo es macizo,** sin desenfoque. Un error, caja en el centro; si tapa algo que sigue vivo, velo de papel. La espera que tapa el lienzo no lleva caja: la lechuza, sobre el papel.
 - **Una cantidad:** regla de puntos con un disco de tinta de 18.
 - **Un código QR:** negro sobre placa clara, siempre.
-- **Lo impreso en la mesa** (marcas, puntos y sello): tinta con un filete de papel alrededor, porque la mesa puede ser clara u oscura. El sello es la lechuza del logo recortada en su papel (`assets/owl-stamp.png`).
+- **Lo impreso en la mesa** (marcas y puntos): tinta con un filete de papel alrededor, porque la mesa puede ser clara u oscura. El sello es la pieza de marca, con su mancha de papel en todas las mesas.
 
 ## La lechuza: norma de marca (v3.87.0)
 
@@ -94,7 +94,9 @@ Las mismas piezas, en `newui/viewer/` y con clases `nv-`, para que un móvil no 
 - **Sobre fondo oscuro,** la misma lechuza en positivo, con su sombra, dentro de una mancha de papel (#f7f5f0): casi un círculo, con la irregularidad suave de las muestras de la paleta (`swatchPath` de `newui/fan.ts`), y con aire alrededor. Sin borde ni sombra de caja. La frase, debajo y fuera, en color papel.
 - **Sobre papel claro,** suelta, sin mancha.
 - **Siempre entera.** Flota y nada más: no se llena, no se dibuja por partes y no aparece a medias.
-- **Pendiente de decidir:** el sello de la mesa (`assets/owl-stamp.png`, v3.77.0) va recortado en su papel, y la lechucita de la galería vacía sale en claro sobre oscuro. Son anteriores a esta norma: no se copian.
+- **Una sola pieza de marca:** la mancha, la lechuza y la sombra, y dónde va cada una, están en `newui/waiting/brandPiece.ts`. De ahí salen la espera en oscuro y el sello de la mesa. En la mesa va siempre con la mancha, también si es clara: no se sabe qué hay debajo.
+- **Dos imágenes y nada más,** cortadas del logo grande ya en su verde (#233b3d): `assets/owl-wait.webp` y `owl-wait-shadow.webp`. No se amplían: si hace falta más grande, se cortan otra vez del original.
+- **La lechucita de la galería vacía no es el logo:** es un pictograma de línea y se porta como los demás, también en oscuro.
 
 ## La lechucita
 

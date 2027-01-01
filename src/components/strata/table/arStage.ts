@@ -11,6 +11,7 @@ import { leanOf, shadowOf, type Lean } from './tableShadow';
 import { NEW_INTERFACE } from '../../../utils/newInterface';
 import { TABLE_DEPTH, TABLE_SIDE, TABLE_TURN } from './tableDefaults';
 import type { Weather } from './tableTextures';
+import type { Stamp } from './tableWeather';
 import type { PartedSheets, WholeSheets } from './inkSheets';
 import { channelOf, slotOf, STILL } from './inkSplit';
 import { inkPoseAt } from './tableInk';
@@ -60,7 +61,7 @@ const flat = (color: THREE.Color) => new THREE.MeshBasicMaterial({ color, side: 
 
 export type ArStage = ReturnType<typeof createArStage>;
 
-export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pictures: { grunge: Weather; stamp: HTMLImageElement | null }) {
+export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pictures: { grunge: Weather; stamp: Stamp }) {
 	const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 	renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
 	renderer.xr.enabled = true;
@@ -71,12 +72,13 @@ export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pict
 	let drawing = made, pick = first, depth = TABLE_DEPTH * SPREADS[first.spread], layout: Layout = layoutOf(drawing, TABLE_SIDE, depth), now = 0;
 
 	const prints: THREE.Texture[] = [], looks: Look[] = [], meshes: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>[] = [];
-	const kept = <T extends THREE.Texture>(t: T): T => {
+	const asDrawn = <T extends THREE.Texture>(t: T): T => {
 		t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8;
-		t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-		prints.push(t); return t;
+		t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 	};
-	const picture = (c: HTMLCanvasElement) => { const t = kept(new THREE.CanvasTexture(c)); t.premultiplyAlpha = true; return t; };
+	const kept = <T extends THREE.Texture>(t: T): T => { prints.push(asDrawn(t)); return t; };
+	const premultiplied = (c: HTMLCanvasElement) => { const t = asDrawn(new THREE.CanvasTexture(c)); t.premultiplyAlpha = true; return t; };
+	const picture = (c: HTMLCanvasElement) => kept(premultiplied(c));
 	const bytes = (d: Uint8ClampedArray, w: number, h: number) => { const t = kept(new THREE.DataTexture(d, w, h, THREE.RedFormat)); t.magFilter = THREE.LinearFilter; t.flipY = true; t.needsUpdate = true; return t; };
 	function undress() {
 		for (const t of prints) t.dispose();
@@ -146,8 +148,12 @@ export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pict
 	// ── What is printed on the table (tableMarks.ts) ──
 	const names = Object.keys(INKS) as Ink[];
 	const inks = Object.fromEntries(names.map(k => [k, flat(new THREE.Color().setRGB(INKS[k][0] / 255, INKS[k][1] / 255, INKS[k][2] / 255, THREE.SRGBColorSpace))])) as Record<Ink, THREE.MeshBasicMaterial>;
-	const stamp = pictures.stamp && new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.Texture(pictures.stamp), transparent: true, depthWrite: false, toneMapped: false }));
-	if (stamp) { const m = stamp.material.map!; m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8; m.needsUpdate = true; stamp.renderOrder = -999; diorama.add(stamp); }
+	// The one of the new interface is painted as the layers, or the edge of its paper would come out in another colour; and it is under the
+	// shadow, as the rest of what is printed: with the light of the room, it may fall that way.
+	const piece = pictures.stamp instanceof HTMLCanvasElement && premultiplied(pictures.stamp), map = piece || (pictures.stamp && new THREE.Texture(pictures.stamp)), stampAt = piece ? { y: 0.0008, turn: -1001 } : { y: 0.0012, turn: -999 };
+	const stamp = map && new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), piece ? inkMaterial(stillLook(piece)) : new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }));
+	if (map && !piece) { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true; }
+	if (stamp) { stamp.renderOrder = stampAt.turn; diorama.add(stamp); }
 	function lay(into: THREE.Group, patches: (Patch & { z?: number })[]) {
 		for (const o of [...into.children]) { into.remove(o); (o as THREE.Mesh).geometry.dispose(); }
 		for (const ink of names) {
@@ -161,7 +167,7 @@ export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pict
 		const k = marksOf(layout), back = Math.min(...layout.planes.map(p => p.z));
 		lay(sheet, [...k.front, ...k.back.map(p => ({ ...p, z: back })), ...layout.planes.flatMap(l => k.tick.map(p => ({ ...p, z: l.z })))]);
 		sheet.visible = pick.marks; if (stamp) stamp.visible = pick.marks;
-		stamp?.scale.set(k.stamp.w, 1, k.stamp.h); stamp?.position.set(k.stamp.x, 0.0012, k.stamp.z); if (stamp) stamp.rotation.y = k.stamp.turn;
+		stamp?.scale.set(k.stamp.w, 1, k.stamp.h); stamp?.position.set(k.stamp.x, stampAt.y, k.stamp.z); if (stamp) stamp.rotation.y = k.stamp.turn;
 	}
 	/** The pink pass, still looking for its place: it jumps about while one aims and falls into register on landing. The paper of the
 	 *  new interface does not move from under its ink. */
@@ -216,7 +222,7 @@ export function createArStage(made: TableScene, fx: FxOf, first: TablePick, pict
 			for (const g of [sheet, landing]) for (const o of g.children) (o as THREE.Mesh).geometry.dispose();
 			for (const k of names) inks[k].dispose();
 			clearShade(); contact.geometry.dispose(); contact.material.dispose(); weather?.dispose();
-			if (stamp) { stamp.material.map?.dispose(); stamp.material.dispose(); stamp.geometry.dispose(); }
+			if (stamp) { map.dispose(); stamp.material.dispose(); stamp.geometry.dispose(); }
 			renderer.dispose(); renderer.forceContextLoss();
 		},
 	};
