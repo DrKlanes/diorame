@@ -334,6 +334,6 @@ Petición de Moisés, tras descubrir que en Cine la animación apagaba Espacio y
 - **Mover:** `pushSeveral` (`newui/layers/group.ts`). Mismo enganche y mismo salto que con una. Lo que para a una para a todas; cada una adelanta a la que tiene delante cuando le toca, así que en un grupo la de delante puede haber pasado y la de detrás no. Solo se adelanta a la que se puede alcanzar antes del tope. Entre dos elegidas muy juntas puede no caber la que se adelanta: entonces la cruzan las dos a la vez.
 - **Volver:** a menos de un pelo de donde empezó el gesto, orden y sitios son los de antes, también con capas a una décima. Con una sola capa se mantiene lo de siempre: volver pide el mismo tirón que ir.
 - **Corchete:** `spreadOf`. Un tirador en cada extremo, con el otro quieto. No cruza a nadie ni aparta a nadie: se para.
-- **Deshacer** devuelve dibujo, orden, sitios, degradados y grosores, no qué capas estaban ocultas o fijadas, igual que al mover una (estado de vista, CLAUDE.md, «Undo híbrido»).
+- **Deshacer** devuelve dibujo, orden, sitios, degradados y grosores, y lo oculto y lo fijado siguen a su capa. La capa en la que se dibuja, no: se queda en el mismo puesto, igual que al deshacer el movimiento de una sola (`docs/ux-debt.md`).
 - **Fotogramas:** se mueven juntos y no se cruzan.
 - **Teclado:** Mayús e Intro en una marca la elige; las flechas en una elegida mueven el grupo sin cruzar a nadie, y en un tirador abren o cierran.
