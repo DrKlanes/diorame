@@ -66,9 +66,12 @@ test('with the new interface on: the name of the tool in hand covers none of its
 		await page.mouse.click(x + width / 2, foot);
 		await page.waitForTimeout(700);
 		await page.mouse.move(x + width / 2 + 2, foot, { steps: 2 });
+		// Away until the arc folds: it is still opening when the name comes up, and what counts is where its buttons end.
 		await page.mouse.move(x - 300, 300);
+		await page.waitForTimeout(900);
 		await page.mouse.move(x + width / 2, foot, { steps: 3 });
 		await expect(page.locator('.nu-tip.nu-on')).toContainText(name);
+		await page.waitForTimeout(900);
 		expect(await page.evaluate(() => {
 			const a = document.querySelector('.nu-tip')!.getBoundingClientRect();
 			return [...document.querySelectorAll('.nu-option')].filter(o => { const b = o.querySelector('.nu-body')!.getBoundingClientRect(); return b.width > 20 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; }).map(o => o.ariaLabel);

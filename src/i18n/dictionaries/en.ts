@@ -199,6 +199,7 @@ export const en: Dictionary = {
 	'bottombar.draw.mod.symmetry': 'Symmetry',
 	'bottombar.draw.mod.drawInside': 'Draw Inside',
 	'bottombar.draw.mod.drawBehind': 'Draw Behind',
+	'bottombar.draw.mod.drawUnder': 'Under the line',
 	'bottombar.draw.mod.organic': 'Organic',
 	'bottombar.draw.mod.smooth': 'Smooth',
 	'bottombar.draw.mod.quickShape': 'Hold to shape',

@@ -30,3 +30,14 @@ it('an eraser, one less, or one changed: all of it', () => {
 	expect(sizes()).toEqual([3, 1, 3]);
 	expect(inkBox(was, was.shapes)).toBe(was.box);
 });
+
+it('of Dentro and in between («Bajo la línea»), nothing is measured, nor for a fill of Detrás taken to the bottom', () => {
+	const a = at(0), b = at(30), hole = at(10, { isEraser: true }), inside = at(5, { isDrawInside: true }), was = { shapes: [a, b], box: boxOf(0, 0, 40, 10) };
+	expect(inkBox(was, [a, inside, b])).toEqual(was.box);
+	expect(inkBox(was, [b, inside, a])).toEqual(was.box);
+	expect(inkBox({ ...was, shapes: [a, hole, b] }, [a, inside, hole, b])).toEqual(was.box);
+	expect(sizes()).toEqual([]);
+	// With an eraser the order counts: what it took may be there again.
+	for (const now of [[b, inside, hole, a], [a, at(60), hole, b]]) inkBox({ ...was, shapes: [a, hole, b] }, now);
+	expect(sizes()).toEqual([4, 4]);
+});

@@ -9,6 +9,7 @@ import { hitTestGizmo, isSignificantTransform, isDragEngaged, transformLayerPayl
 import { clientToWorld, organicWiggle, dragPan, orbitDragZoomOffset, orbitPointerDrag, isTouchMicroStroke } from './pointerMath';
 import { cursorClassForGizmoMode } from './gizmoCursor';
 import { penOf } from '../../../utils/eraserStroke';
+import { underLineOf } from './underLine';
 import { lostSamples } from './penSamples';
 import { isNotThePen } from './penStroke';
 import { trackQuickShape, clearQuickShape, quickShapePerfectStroke, tapQuickShapePerfect } from './quickShapeGesture';
@@ -272,22 +273,23 @@ export const createPointerMoveUpHandlers = (env: CanvasHandlerEnv) => {
 					}
 				const strokeZ = getActiveZ(state.currentLayerIndex);
 				const { shapeOriginal, shapeMirrored } = withHand(buildStrokeShapes(currentPointsRef.current, state, strokeZ, brushSmoothingFor(state, strokeZ, quickShapeHand)), currentPointsRef.current, state, strokeZ);
+				const under = underLineOf(state), placed = under && !quickShapeHand ? { place: under.place(state, strokeZ, currentPointsRef.current) } : {};
 				if (quickShapeHand) {
 					// The shape, and one undo step behind it the stroke as drawn (pairs with symmetry).
 					const hand = withHand(buildStrokeShapes(quickShapeHand, state, strokeZ), quickShapeHand, state, strokeZ);
 					dispatch({ type: 'ADD_QUICKSHAPE', payload: {
 						hand: hand.shapeMirrored ? [hand.shapeOriginal, hand.shapeMirrored] : [hand.shapeOriginal],
 						shape: shapeMirrored ? [shapeOriginal, shapeMirrored] : [shapeOriginal],
-					} });
+					}, ...(under && { place: { hand: under.place(state, strokeZ, quickShapeHand), shape: under.place(state, strokeZ, currentPointsRef.current) } }) });
 					// Its perfect form, for a one-finger tap right after (built then, with these ids).
 					quickShapeRef.current.perfectAfter = quickShapePerfect ? {
 						at: Date.now(), points: quickShapePerfect, hand: quickShapeHand, state, z: strokeZ,
 						ids: shapeMirrored ? [shapeOriginal.id, shapeMirrored.id] : [shapeOriginal.id],
 					} : null;
 				} else if (shapeMirrored) {
-					dispatch({ type: 'ADD_SHAPES', payload: [shapeOriginal, shapeMirrored] });
+					dispatch({ type: 'ADD_SHAPES', payload: [shapeOriginal, shapeMirrored], ...placed });
 				} else {
-					dispatch({ type: 'ADD_SHAPE', payload: shapeOriginal });
+					dispatch({ type: 'ADD_SHAPE', payload: shapeOriginal, ...placed });
 				}
 				if (!quickShapeHand) quickShapeRef.current.perfectAfter = null;
 				analytics.strokeEnded(state.tool);

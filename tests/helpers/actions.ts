@@ -143,6 +143,7 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
 	{ label: 'SET_SYMMETRY_AXIS', action: { type: 'SET_SYMMETRY_AXIS', payload: { angle: 0.4, offset: 60 } } },
 	{ label: 'TOGGLE_DRAW_BEHIND', action: { type: 'TOGGLE_DRAW_BEHIND' } },
 	{ label: 'TOGGLE_DRAW_INSIDE', action: { type: 'TOGGLE_DRAW_INSIDE' } },
+	{ label: 'TOGGLE_DRAW_UNDER', action: { type: 'TOGGLE_DRAW_UNDER' } },
 	{ label: 'CLEAR_DRAW_MODES', setup: [{ type: 'TOGGLE_DRAW_INSIDE' }], action: { type: 'CLEAR_DRAW_MODES' } },
 	{ label: 'TOGGLE_ORGANIC_MODE', action: { type: 'TOGGLE_ORGANIC_MODE' } },
 	{ label: 'TOGGLE_BLOB_SMOOTHING', action: { type: 'TOGGLE_BLOB_SMOOTHING' } },

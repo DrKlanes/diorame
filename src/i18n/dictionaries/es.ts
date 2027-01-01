@@ -192,6 +192,7 @@ export const es: Dictionary = {
 	'bottombar.draw.mod.symmetry': 'Simetría',
 	'bottombar.draw.mod.drawInside': 'Pintar dentro',
 	'bottombar.draw.mod.drawBehind': 'Pintar detrás',
+	'bottombar.draw.mod.drawUnder': 'Bajo la línea',
 	'bottombar.draw.mod.organic': 'Orgánico',
 	'bottombar.draw.mod.smooth': 'Suavizado',
 	'bottombar.draw.mod.quickShape': 'Formas al mantener',

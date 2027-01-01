@@ -21,14 +21,18 @@ const OVER = .5;
 /** How far the other half of an element may be from where the mirror says (units of the layer): a file rounds them. */
 const TWIN = .5;
 
-const FLAT: InkLook = { layerRenderModes: {}, layerGradParams: {} };
+/** With every shape in a colour of its own, a gradient would mix them. */
+export const FLAT: InkLook = { layerRenderModes: {}, layerGradParams: {} };
 const NOBODY = 0, OTHER = -1;
 
 const isElement = (s: Shape) => !s.isEraser && s.type !== 'image' && s.points.length > 0;
 /** A line or some letters: what one may mean and miss by a little. */
 const isThin = (s: Shape) => !!s.originalPoints || s.type === 'text';
+/** A colour of its own for each one, far from the others': the mixture of two at an edge is nobody's. */
 const tint = (i: number) => Math.imul(i + 1, 0x9E3779B1) >>> 8;
+export const tinted = (i: number): string => `#${tint(i).toString(16).padStart(6, '0')}`;
 /** As it comes back from the canvas, which has the red first. */
+export const tintRead = (i: number): number => asRead(tint(i));
 const asRead = (rgb: number) => (0xff000000 | (rgb & 255) << 16 | (rgb & 0xff00) | rgb >> 16) >>> 0;
 
 const discs = new Map<number, Int16Array>();
@@ -73,9 +77,9 @@ export function elementFinder(shapes: Shape[], look: InkLook, k: number): Elemen
 		};
 		// A group is only painted apart when something in it reaches the others: it takes a canvas of its own.
 		const isApart = near.some(s => s.group && (s.isEraser || s.isDrawInside || s.isDrawBehind));
-		const read = paint(near.map((s, i) => ({ ...s, color: `#${tint(i).toString(16).padStart(6, '0')}`, group: isApart ? s.group : undefined })), FLAT);
+		const read = paint(near.map((s, i) => ({ ...s, color: tinted(i), group: isApart ? s.group : undefined })), FLAT);
 		const real = fades ? paint(shapes, look) : null;
-		const of = new Map(near.map((s, i) => [asRead(tint(i)), isElement(s) ? i + 1 : OTHER])), owners = new Int16Array(w * h);
+		const of = new Map(near.map((s, i) => [tintRead(i), isElement(s) ? i + 1 : OTHER])), owners = new Int16Array(w * h);
 		for (let i = 0, last = 0, who = NOBODY; i < read.length; i++) {
 			const v = read[i];
 			if (v !== last) { last = v; who = v >>> 24 < MIN_ALPHA ? NOBODY : of.get(v) ?? OTHER; }

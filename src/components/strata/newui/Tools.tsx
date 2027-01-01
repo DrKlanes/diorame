@@ -57,7 +57,7 @@ function makeTools(root: () => HTMLElement | null, paletteZone: RefObject<Zone |
 	);
 	/** The one under the pointer comes forward; the others do not move. */
 	const point = (at: number) => { if (at !== now.pointed) { now.pointed = at; stand(); } };
-	return { now, zone, refresh, aim, stand, point };
+	return { now, zone, refresh, aim, stand, point, still: ring.still };
 }
 
 type Props = { ink: Ink; locked: boolean; paletteZone: RefObject<Zone | null>; refreshRef: MutableRefObject<() => void> };
@@ -121,7 +121,7 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 			const top = window.innerHeight - outBy(indexOf(def.tool), def.tool === tool, { open: true, away: false, locked: false, pointed: indexOf(def.tool) });
 			const { left, right, bottom } = el.getBoundingClientRect();
 			// Over the one in hand are its options, and that is where the pointer goes next.
-			const buttons = def.tool === tool ? [...rootRef.current!.querySelectorAll('.nu-option > .nu-body')].map(b => b.getBoundingClientRect()) : [];
+			const buttons = def.tool === tool ? tools.still() : [];
 			tipAbove({ left, right, top, bottom }, { text: t(def.nameKey), shortcut: def.shortcut }, 0, buttons);
 		} else if (option) tipAbove(el.getBoundingClientRect(), nameOf(option), 0);
 	};

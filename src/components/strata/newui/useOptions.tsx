@@ -1,14 +1,16 @@
 // What each tool offers around its head: the same switches and actions as today's toolbar (bottombar/DrawingToolbar.tsx,
 // MoveSceneButtons.tsx, drawing/ToolOptionsPanel.tsx), with the same names.
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { useCopyLayer } from '../../../hooks/useCopyLayer';
 import { useLayerInk } from '../../../hooks/useLayerInk';
 import { usePasteButton } from '../../../hooks/usePasteLayer';
 import { ERASER_WAYS } from '../../../constants/eraser';
+import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { useTranslation } from '../../../i18n';
 import type { BrushMode } from '../../../types/strataTypes';
 import { hasInkToCopy } from '../../../utils/layerInk';
 import { fitSceneAction } from '../canvas/sceneBox';
+import { isStroke } from '../canvas/underOrder';
 import { useStrata } from '../StrataContext';
 import { Icon, type GlyphName } from './glyphs';
 import type { Drag } from './press';
@@ -46,18 +48,25 @@ export function useOptions(): Option[] {
 		[tool, state.shapes, state.currentLayerIndex, state.moveAllLayers, state.moveAllLayers && state.hiddenLayers],
 	);
 
-	const toggle = (id: GlyphName, key: string, on: boolean, type: 'TOGGLE_SYMMETRY' | 'TOGGLE_DRAW_INSIDE' | 'TOGGLE_DRAW_BEHIND' | 'TOGGLE_ORGANIC_MODE' | 'TOGGLE_BLOB_SMOOTHING' | 'TOGGLE_BRUSH_SMOOTHING' | 'TOGGLE_QUICKSHAPE' | 'TOGGLE_QUICKSHAPE_PERFECT', off = false): Option =>
+	const isUnder = state.isDrawInside && state.isDrawUnder;
+	const layerHasLines = useMemo(() => state.shapes.some(s => s.zIndex === state.currentLayerIndex * -BASE_DEPTH_STEP && isStroke(s)), [state.shapes, state.currentLayerIndex]);
+	useEffect(() => {
+		if (isUnder && !layerHasLines) dispatch({ type: 'CLEAR_DRAW_MODES' });
+	}, [isUnder, layerHasLines, dispatch]);
+
+	const toggle = (id: GlyphName, key: string, on: boolean, type: 'TOGGLE_SYMMETRY' | 'TOGGLE_DRAW_INSIDE' | 'TOGGLE_DRAW_BEHIND' | 'TOGGLE_DRAW_UNDER' | 'TOGGLE_ORGANIC_MODE' | 'TOGGLE_BLOB_SMOOTHING' | 'TOGGLE_BRUSH_SMOOTHING' | 'TOGGLE_QUICKSHAPE' | 'TOGGLE_QUICKSHAPE_PERFECT', off = false): Option =>
 		({ id, name: t(key), icon: <Icon name={id} />, on, off, act: () => dispatch({ type }) });
 
 	const organic = toggle('organic', 'bottombar.draw.mod.organic', state.isOrganicMode, 'TOGGLE_ORGANIC_MODE');
 	const smooth = toggle('smooth', 'bottombar.draw.mod.smooth', state.blobSmoothing, 'TOGGLE_BLOB_SMOOTHING');
-	const inside = toggle('inside', 'bottombar.draw.mod.drawInside', state.isDrawInside, 'TOGGLE_DRAW_INSIDE', !layerHasInk);
+	const inside = toggle('inside', 'bottombar.draw.mod.drawInside', state.isDrawInside && !isUnder, 'TOGGLE_DRAW_INSIDE', !layerHasInk);
 	const behind = toggle('behind', 'bottombar.draw.mod.drawBehind', state.isDrawBehind, 'TOGGLE_DRAW_BEHIND', !layerHasInk);
+	const under = toggle('under', 'bottombar.draw.mod.drawUnder', isUnder, 'TOGGLE_DRAW_UNDER', !layerHasInk || !layerHasLines);
 	const symmetry = toggle('symmetry', 'bottombar.draw.mod.symmetry', state.isSymmetryEnabled, 'TOGGLE_SYMMETRY');
 	const shapes = [toggle('shapes', 'bottombar.draw.mod.quickShape', state.quickShapeEnabled, 'TOGGLE_QUICKSHAPE')];
 	if (state.quickShapeEnabled) shapes.push(toggle('perfect', 'bottombar.draw.mod.quickShapePerfect', state.quickShapePerfect, 'TOGGLE_QUICKSHAPE_PERFECT'));
 
-	if (tool === 'blob') return [{ ...organic, later: true }, { ...smooth, later: true }, inside, behind, symmetry, ...shapes];
+	if (tool === 'blob') return [{ ...organic, later: true }, { ...smooth, later: true }, inside, behind, under, symmetry, ...shapes];
 	/** The line it is drawn with: each press, the next one. */
 	const lineOf = (mode: BrushMode, change: (to: BrushMode) => void): Option => ({
 		id: 'line', name: t('bottombar.draw.lineMode.title', { label: t(`bottombar.draw.lineMode.${mode}`) }), tip: t(`bottombar.draw.lineMode.${mode}`), icon: <Icon name={mode} />, saysName: true,
@@ -81,7 +90,7 @@ export function useOptions(): Option[] {
 	if (tool === 'brush') {
 		const mode = state.brushMode ?? 'tapered', line = lineOf(mode, to => dispatch({ type: 'SET_BRUSH_MODE', payload: to }));
 		const later = [line, ...size, toggle('smooth', 'bottombar.draw.mod.smooth', state.brushSmoothing[mode], 'TOGGLE_BRUSH_SMOOTHING')].map(o => ({ ...o, later: true }));
-		return [...later, inside, behind, symmetry, ...shapes];
+		return [...later, inside, behind, under, symmetry, ...shapes];
 	}
 	if (tool === 'move') {
 		const fitKey = state.format ? 'bottombar.draw.move.fitToFormat' : 'bottombar.draw.move.fitToScreen';

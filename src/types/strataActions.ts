@@ -37,15 +37,18 @@ type LegacyProjectPayload = Partial<Omit<AppState, 'shapes' | 'tool'>> & {
 	cinemaFormat?: unknown;    // CINEMA's frame: otherFormat under its name in the file
 };
 
+/** Where the shapes of a stroke go among those of the drawing (canvas/underLine.ts). Without one, at the end. */
+export type Place = (shapes: Shape[], added: Shape[]) => Shape[];
+
 export type Action =
-	| { type: 'ADD_SHAPE'; payload: Shape }
-	| { type: 'ADD_SHAPES'; payload: Shape[] }
+	| { type: 'ADD_SHAPE'; payload: Shape; place?: Place }
+	| { type: 'ADD_SHAPES'; payload: Shape[]; place?: Place }
 	| { type: 'ADD_SHAPE_LAYERS'; payload: NewShape[][] }
 	| { type: 'PASTE_LAYERS'; payload: Pick<Copied, 'layers' | 'images'> & { dx: number; dy: number } }
 	| { type: 'ADD_IMAGE'; payload: { asset: ImageAsset; shape: Shape } }
 	| { type: 'ADD_IMAGES'; payload: { items: { asset: ImageAsset; shape: Shape }[] } }
 	| { type: 'REPLACE_IMAGE'; payload: { shapeId: string; id: string; asset: ImageAsset; inks: [string, number][]; points?: Point[] } }
-	| { type: 'ADD_QUICKSHAPE'; payload: { hand: Shape[]; shape: Shape[] } }
+	| { type: 'ADD_QUICKSHAPE'; payload: { hand: Shape[]; shape: Shape[] }; place?: { hand: Place; shape: Place } }
 	| { type: 'PERFECT_QUICKSHAPE'; payload: Shape[] }
 	/** The Eraser that takes elements whole (state/elements.ts): off the screen while the hand goes, one step when it lifts, or all of them back. */
 	| { type: 'TAKE_ELEMENTS'; payload: readonly Shape[] }
@@ -124,6 +127,7 @@ export type Action =
 	| { type: 'INIT_CINEMA_VIEW'; payload: { focalLength: number; viewZoomOffset: number; layerSpacingFactor: number; cinematicType: CinematicType } }
 	| { type: 'TOGGLE_DRAW_BEHIND' }
 	| { type: 'TOGGLE_DRAW_INSIDE' }
+	| { type: 'TOGGLE_DRAW_UNDER' }
 	| { type: 'CLEAR_DRAW_MODES' }
 	| { type: 'TOGGLE_ORGANIC_MODE' }
 	| { type: 'TOGGLE_BLOB_SMOOTHING' }

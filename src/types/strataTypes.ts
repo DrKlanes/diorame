@@ -416,6 +416,7 @@ export interface AppState {
   cinematicSpeed: number; // Speed multiplier for cinematic moves (0.1 to 3, utils/cameraSpeed.ts)
   isDrawBehind: boolean; // Draw Behind mode
   isDrawInside: boolean; // Draw Inside (Alpha Lock) mode
+  isDrawUnder: boolean; // With isDrawInside on, it goes under the lines of the Pincel («Bajo la línea», canvas/underLine.ts)
   isOrganicMode: boolean; // Organic/Fluid line mode
   blobSmoothing: boolean; // «Suavizado» of Blob and the eraser
   brushSmoothing: Readonly<Record<BrushMode, boolean>>; // «Suavizado» of the Pincel, one per line mode. localStorage only, like quickShapeEnabled
