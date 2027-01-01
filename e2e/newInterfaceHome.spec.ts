@@ -74,6 +74,29 @@ test('the gallery shows the drawings chosen, finds one by its name and opens it;
 	expect((await app.save()).shapes).toEqual(one.shapes);
 });
 
+for (const [name, viewport] of Object.entries({ 'lying down': { width: 1180, height: 820 }, upright: { width: 820, height: 1180 } })) test.describe(`on an iPad ${name}`, () => {
+	test.use({ viewport });
+	for (const isExample of [true, false]) test(isExample ? 'the example scene is seen whole' : 'a drawing of anybody opens as always, at its own size', async ({ app, page }) => {
+		/** How far the coat of the witch is from the right edge (px): only she wears that colour. */
+		const room = () => app.canvas.evaluate(c => {
+			const { width, height, clientWidth } = c as HTMLCanvasElement, copy = document.createElement('canvas'), ctx = copy.getContext('2d')!;
+			copy.width = width; copy.height = height; ctx.drawImage(c as HTMLCanvasElement, 0, 0);
+			const { data } = ctx.getImageData(0, 0, width, height);
+			let last = -1;
+			for (let i = 0; i < data.length; i += 4) if (data[i] > 90 && data[i] < 150 && data[i + 1] < 70 && data[i + 2] > 60 && data[i + 2] < 110 && data[i] - data[i + 2] > 15) last = Math.max(last, (i / 4) % width);
+			return last < 0 ? null : Math.round((width - last) * clientWidth / width);
+		});
+		await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+		await app.open();
+		if (isExample) await app.button('Escena de ejemplo').click();
+		else await app.openFile('mio.dior', { ...await (await page.request.get('/examples/diorame_onboarding.dior')).json(), projectName: 'mio' });
+		await app.canvasInReach();
+		if (isExample) await expect.poll(room).toBeGreaterThan(30);
+		// The same scene, cut by the edge
+		else await expect.poll(async () => await app.colours() > 3 && ((await room()) ?? 0) < 3).toBe(true);
+	});
+});
+
 test('Escape closes the gallery and leaves the welcome; Más goes and comes back', async ({ app, page }) => {
 	await app.open();
 	await app.button('Más').click();

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import type { Action } from '../../../../types/strataActions';
 import type { AppState } from '../../../../types/strataTypes';
+import { showExampleWhole } from '../../../../utils/exampleView';
 import { heldDrawing, helpOpened, holdDrawing, letGo } from '../../../../utils/heldDrawing';
 import { savesDone } from '../../../../utils/saveQueue';
 import type { Strata } from './door';
@@ -100,6 +101,6 @@ async function exampleScene(): Promise<Scene | null> {
 /** On the paper there was, and in the mode there was; no more saved than what it stands in for. */
 function bringIn({ dispatch, getState }: Strata, json: Scene) {
 	const { mode, isDarkMode, isDirty } = getState();
-	flushSync(() => dispatch({ type: 'LOAD_PROJECT', payload: { ...json, isDarkMode }, unsaved: isDirty }));
+	flushSync(() => { dispatch({ type: 'LOAD_PROJECT', payload: { ...json, isDarkMode }, unsaved: isDirty }); showExampleWhole(dispatch); });
 	if (mode === 'cinematic') flushSync(() => dispatch({ type: 'SET_MODE', payload: mode }));
 }

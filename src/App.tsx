@@ -64,8 +64,8 @@ function AppContent() {
   // shows in ExportProgressV2).
   const encoding = useSyncExternalStore(timelapseProgress.subscribe, () => timelapseProgress.get() !== null);
   const showsProgress = state.exportRequest === 'timelapse' || (state.exportRequest === 'video' && encoding);
-  const loadExampleScene = useLoadExampleScene();
   const { New } = useNewInterface();
+  const loadExampleScene = useLoadExampleScene(!!New);
   const isStandalone = useIsStandalone();
   const pendingWork = usePendingWork();
   const pendingQuestion = usePendingQuestion();
