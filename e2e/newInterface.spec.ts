@@ -57,6 +57,25 @@ test('with the new interface on: a stroke right after an option is drawn, also w
 	expect((await app.save('primer trazo')).shapes).toHaveLength(1);
 });
 
+test('with the new interface on: the name of the tool in hand covers none of its options', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+	await app.startDrawing();
+	for (const [tool, name] of Object.entries({ blob: 'Blob', brush: 'Pincel', eraser: 'Borrador', move: 'Mover' })) {
+		const el = page.locator(`[data-tool=${tool}]`), { x, width } = (await el.boundingBox())!, foot = page.viewportSize()!.height - 20;
+		await page.mouse.move(x + width / 2, foot);
+		await page.mouse.click(x + width / 2, foot);
+		await page.waitForTimeout(700);
+		await page.mouse.move(x + width / 2 + 2, foot, { steps: 2 });
+		await page.mouse.move(x - 300, 300);
+		await page.mouse.move(x + width / 2, foot, { steps: 3 });
+		await expect(page.locator('.nu-tip.nu-on')).toContainText(name);
+		expect(await page.evaluate(() => {
+			const a = document.querySelector('.nu-tip')!.getBoundingClientRect();
+			return [...document.querySelectorAll('.nu-option')].filter(o => { const b = o.querySelector('.nu-body')!.getBoundingClientRect(); return b.width > 20 && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; }).map(o => o.ariaLabel);
+		}), name).toEqual([]);
+	}
+});
+
 test('with the new interface on: layers reordered on the strip and in depth, each in one undo step, saved and opened again', async ({ app, page }) => {
 	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
 	await app.startDrawing();
