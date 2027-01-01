@@ -114,7 +114,7 @@ export function Layers({ dark }: { dark: boolean }) {
 	/** In a paused animation only one frame is on the canvas: moving another one goes to it. While it plays they all go by. */
 	const goTo = (layer: number) => { if (!isAnimation) choose(layer); else if (!isPlaying && getAnimationFrames(getState()).includes(layer)) choose(layer); };
 	const lastTap = useRef({ layer: -1, at: 0 }), deletedAt = useRef(-Infinity);
-	const deleteOnce = () => { const now = performance.now(); if (now - deletedAt.current < BOUNCE_MS) return; deletedAt.current = now; buttons.delete.act?.(); };
+	const deleteOnce = (at: number) => { if (at - deletedAt.current < BOUNCE_MS) return; deletedAt.current = at; buttons.delete.act?.(); };
 
 	const find = (target: Element, x: number, y: number): Control | null => {
 		const open = () => openZone(layers.zone);

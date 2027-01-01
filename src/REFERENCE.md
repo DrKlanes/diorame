@@ -2340,7 +2340,7 @@ Solo la interfaz nueva. El `.dior`, el guardado y los dibujos que ya existen no 
   - **Rehecha, es la dibujada,** también con Simetría, tras Mover y tras guardar y abrir. El toque que la hace perfecta se lleva la mano de la perfecta.
   - **Las formas guardadas antes se quedan como están.** El Borrador sigue sin cambios después de borrar; con Trazo, Suavizado redondea las esquinas al dibujar.
 - **feat(capas): Eliminar ya no cierra las opciones de la capa** (`newui/layers/`). El nombre y la hoja resaltada pasan a la capa que queda elegida y la papelera sigue bajo el dedo, también si la tira se acorta: todo a 0 px. Cada capa, un paso de deshacer.
-  - **Un toque, una capa:** el segundo de un doble toque (350 ms) no cuenta, ni Intro mantenido. En la papelera de encima de las hojas, cada pulsación cuenta, como hasta ahora.
+  - **Un toque, una capa:** el segundo de un doble toque (350 ms entre los dos, por la hora de la mano y no por la de la página, que puede ir con retraso: `tap(at)`, `press.ts`) no cuenta, ni Intro mantenido. En la papelera de encima de las hojas, cada pulsación cuenta, como hasta ahora.
   - **Con una sola capa se apaga en su sitio.** Con teclado, el foco sigue en ella mientras haya otra que eliminar.
   - **Ajustar imagen, con su sitio en todas las capas** si en el dibujo hay alguna imagen, y apagado en las que no la llevan. Al aparecer y desaparecer corría la papelera 38 px, y bajo el dedo quedaba Acoplar.
   - **La tira sigue junto a las opciones** aunque tenga menos capas, también con Acoplar: antes se quedaban sueltas en el aire.

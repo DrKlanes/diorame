@@ -186,12 +186,15 @@ for (const [from, at, names] of [['the one on top', 9, ['Capa 9', 'Capa 8', 'Cap
 	await page.waitForTimeout(400);
 	await chosen.click();
 	await expect(tab).toHaveAttribute('data-open');
-	await page.mouse.move(...await middle(page, '.nu-tab [data-key=delete]'));
+	const [x, y] = await middle(page, '.nu-tab [data-key=delete]'), hand = await page.context().newCDPSession(page);
+	await page.mouse.move(x, y);
 	await page.waitForTimeout(500);
 	const still = await spots(), states = [await shapes()];
 	for (const [i, next] of names.entries()) {
-		// Twice, as a hand that shakes: one layer.
-		await press(page, 2);
+		// Twice, as a hand that shakes, and with the page busy: one layer.
+		await page.evaluate(() => window.addEventListener('pointerup', () => { const until = performance.now() + 500; while (performance.now() < until); }, { once: true }));
+		const now = Date.now() / 1000;
+		await Promise.all([0, 0.05, 0.12, 0.17].map((after, n) => hand.send('Input.dispatchMouseEvent', { type: n % 2 ? 'mouseReleased' : 'mousePressed', x, y, button: 'left', clickCount: 1, timestamp: now + after })));
 		expect(await spots()).toEqual(still);
 		await expect(name).toHaveText(next);
 		await expect(page.locator('.nu-sheet[aria-pressed=true]')).toHaveAttribute('data-sheet', String(Number(next.slice(5)) - 1));
