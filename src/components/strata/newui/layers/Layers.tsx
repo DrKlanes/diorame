@@ -37,6 +37,8 @@ const SMALL = { width: 180, frame: framed, carry: carryPictures }, LARGE = { wid
  *  options of each layer, with the rest (LayerTab.tsx). */
 const AT_HAND = ['duplicate', 'merge', 'delete'];
 const TWICE_MS = 450;
+/** Knob: this soon after deleting a layer from its options, another press is the same one, that bounced or was doubled (ms). */
+const BOUNCE_MS = 350;
 /** The row of the animation, under the top bar. */
 const ROW = 48;
 const STEPS: Record<string, number> = { ArrowUp: KEY_STEP, ArrowRight: KEY_STEP, ArrowDown: -KEY_STEP, ArrowLeft: -KEY_STEP, PageUp: 1, PageDown: -1 };
@@ -66,13 +68,12 @@ export function Layers({ dark }: { dark: boolean }) {
 	const [layers] = useState(() => makeLayers(() => rootRef.current));
 	const inCinema = state.mode === 'cinematic', isAnimation = state.isAnimationMode, isPlaying = isAnimation && state.isAnimationPlaying, isDepthless = isAnimationFlat(state);
 	const lower = useIsAnimationBarStacked() && isAnimation ? ROW : 0;
-	const wide = useEspacioOpen() && !isDepthless, small = useLayerThumbs(SMALL), keys = useLayerKeys();
+	const wide = useEspacioOpen() && !isDepthless, small = useLayerThumbs(SMALL), tab = useLayerTab(rootRef, layers, wide), keys = useLayerKeys(tab.isOpen);
 	const light = useStripLight();
 	useVisitMark();
 	const { totalLayers, currentLayerIndex, hiddenLayers, locked3DLayers, layerPositions } = state;
 	const indexes = Array.from({ length: totalLayers }, (_, i) => i);
 	const whole = state.moveAllLayers && state.tool === 'move';
-	const tab = useLayerTab(rootRef, layers, wide);
 	/** Playing, in DRAW nothing of the layers is touched, as with the palette. */
 	const isLocked = isPlaying && !inCinema, frames = isAnimation ? getAnimationFrames(state) : null;
 	useLayoutEffect(() => { rootRef.current!.inert = isLocked; if (isLocked) tab.close(); });
@@ -112,12 +113,13 @@ export function Layers({ dark }: { dark: boolean }) {
 	};
 	/** In a paused animation only one frame is on the canvas: moving another one goes to it. While it plays they all go by. */
 	const goTo = (layer: number) => { if (!isAnimation) choose(layer); else if (!isPlaying && getAnimationFrames(getState()).includes(layer)) choose(layer); };
-	const lastTap = useRef({ layer: -1, at: 0 });
+	const lastTap = useRef({ layer: -1, at: 0 }), deletedAt = useRef(-Infinity);
+	const deleteOnce = () => { const now = performance.now(); if (now - deletedAt.current < BOUNCE_MS) return; deletedAt.current = now; buttons.delete.act?.(); };
 
 	const find = (target: Element, x: number, y: number): Control | null => {
 		const open = () => openZone(layers.zone);
 		const key = target.closest('[data-key]')?.getAttribute('data-key');
-		if (key) return { open, tap: buttons[key]?.act };
+		if (key) return { open, tap: key === 'delete' && target.closest('.nu-tab') ? deleteOnce : buttons[key]?.act };
 		const eye = target.closest('[data-eye]');
 		if (eye) return { tap: () => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: Number(eye.getAttribute('data-eye')) }) };
 		const sheet = target.closest('[data-sheet]');
