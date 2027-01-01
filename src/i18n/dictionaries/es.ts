@@ -811,6 +811,8 @@ export const es: Dictionary = {
 	'viewport.cinema.centre': 'Centrar vista',
 	'viewport.cinema.storytellingHint': 'Narrativa sigue su propio recorrido',
 	'viewport.cinema.flatHint': 'Arrastra · pellizca para zoom',
+	'viewport.cinema.wheelHint': 'Arrastra · rueda para zoom',
+	'viewport.cinema.doubleClickHint': 'Doble clic para encuadrar',
 	'viewport.opening.title': 'Abriendo el dibujo…',
 	'viewport.opening.hint': 'Los dibujos grandes tardan un poco más.',
 	'viewport.psd.title': 'Leyendo el PSD…',

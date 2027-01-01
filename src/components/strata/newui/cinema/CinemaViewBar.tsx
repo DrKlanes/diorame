@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useCinemaHint } from '../../../../hooks/useCinemaHint';
 import { useTranslation } from '../../../../i18n';
 import { isFlatView } from '../../../../utils/flatView';
-import { localizeShortcut } from '../../../../utils/keyboardShortcuts';
+import { hasFinePointer, localizeShortcut } from '../../../../utils/keyboardShortcuts';
 import { useStrata } from '../../StrataContext';
 import { useFormatSheet } from '../bar/useFormatSheet';
 import { usePaper } from '../bar/usePaper';
@@ -19,7 +19,7 @@ export function CinemaViewBar({ dark }: { dark: boolean }) {
 	const { t } = useTranslation();
 	const root = useRef<HTMLDivElement>(null), format = useFormatSheet(root, dark), paper = usePaper(), { spacing } = useCameraDials();
 	const isFlat = isFlatView(state);
-	const hint = useCinemaHint(state.cinematicType);
+	const hint = useCinemaHint(state.cinematicType, hasFinePointer());
 	const isTour = state.cinematicType === 'storytelling';
 
 	const say = (key: string, text: string, ms: number) => tipBeside('right', root.current!.querySelector(`[data-key=${key}]`)!.getBoundingClientRect(), { text }, ms);

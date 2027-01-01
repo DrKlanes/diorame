@@ -835,6 +835,8 @@ export const en: Dictionary = {
 	'viewport.cinema.centre': 'Center view',
 	'viewport.cinema.storytellingHint': 'Storytelling follows its own path',
 	'viewport.cinema.flatHint': 'Drag to pan · pinch to zoom',
+	'viewport.cinema.wheelHint': 'Drag to pan · scroll to zoom',
+	'viewport.cinema.doubleClickHint': 'Double-click to frame',
 	'viewport.opening.title': 'Opening the drawing…',
 	'viewport.opening.hint': 'Large drawings take a little longer.',
 	'viewport.psd.title': 'Reading the PSD…',

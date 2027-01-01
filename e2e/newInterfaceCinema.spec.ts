@@ -144,6 +144,16 @@ test.describe('with fingers', () => {
 	});
 });
 
+test('how the picture is moved is told for the mouse, and opening a sheet takes it away', async ({ app, page }) => {
+	await page.addInitScript(() => localStorage.removeItem('diorame-cinema-hints'));
+	await openCine(app);
+	const notice = page.locator('[data-sonner-toast]').filter({ hasText: 'Arrastra · rueda para zoom' });
+	await expect(notice).toBeVisible();
+	await page.locator('.nu [data-key=export]').first().click();
+	await expect(page.locator('[data-to=image], [data-to]').first()).toBeVisible();
+	await expect(notice).toHaveCount(0, { timeout: 1500 });
+});
+
 for (const [name, viewport] of Object.entries({ 'lying down': { width: 1180, height: 820 }, 'lying down in Safari': { width: 1180, height: 746 }, upright: { width: 820, height: 1180 } })) {
 	test.describe(name, () => {
 		test.use({ viewport });
