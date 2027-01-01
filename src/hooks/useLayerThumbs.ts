@@ -71,8 +71,11 @@ const CALM_MS = 700, CALM_PER_COST = 25, CALM_MOST_MS = 4000;
 export function useLayerThumbs(options?: ThumbOptions): LayerThumbs {
 	const { state, getState } = useStrata();
 	const { totalLayers } = state;
-	// While the thickness is pulled, the layers of before: measuring their ink reads back every pixel of it, on every step.
-	const shapesShown = state.brushThicknessBeforePreview ?? state.shapes;
+	// While the thickness is pulled, or elements are being taken whole, the layers of before: measuring their ink reads back every pixel
+	// of it, on every step.
+	const restRef = useRef(state.shapes);
+	if (!state.isDrawing) restRef.current = state.shapes;
+	const shapesShown = state.brushThicknessBeforePreview ?? restRef.current;
 
 	// The shapes of each layer, each list the same array while its layer does not change.
 	const layersRef = useRef<Shape[][]>([]);

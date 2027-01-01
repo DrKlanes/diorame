@@ -267,6 +267,8 @@
 .nu-tip b { margin-left: 8px; font-weight: 500; opacity: .6; }
 .nu-trace { position: fixed; left: 0; top: 0; z-index: 49; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .12s; box-shadow: 0 0 0 1.5px #f7f5f0, 0 0 0 2.5px #1b1b1a; }
 .nu-tip.nu-on, .nu-trace.nu-on { opacity: 1; }
+/* What would fall with the Eraser that takes elements whole (ElementMark.tsx). On the drawing: under all the pieces. */
+.nu-going { position: fixed; z-index: 1; pointer-events: none; opacity: .35; }
 .nu-hud { position: fixed; left: 8px; top: 250px; z-index: 900; padding: 6px 8px; border-radius: 8px; background: #1b1b1a; color: #f7f5f0; font: 500 11px/1.5 ui-monospace, monospace; pointer-events: none; }
 
 /* A stroke is on (zones.ts): everything steps aside, today's panels too, and nothing of it takes a pointer until a little after it is back. */

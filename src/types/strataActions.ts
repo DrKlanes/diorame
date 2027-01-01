@@ -47,6 +47,10 @@ export type Action =
 	| { type: 'REPLACE_IMAGE'; payload: { shapeId: string; id: string; asset: ImageAsset; inks: [string, number][]; points?: Point[] } }
 	| { type: 'ADD_QUICKSHAPE'; payload: { hand: Shape[]; shape: Shape[] } }
 	| { type: 'PERFECT_QUICKSHAPE'; payload: Shape[] }
+	/** The Eraser that takes elements whole (state/elements.ts): off the screen while the hand goes, one step when it lifts, or all of them back. */
+	| { type: 'TAKE_ELEMENTS'; payload: readonly Shape[] }
+	| { type: 'COMMIT_TAKEN_ELEMENTS' }
+	| { type: 'GIVE_BACK_ELEMENTS'; payload: Shape[] } // the drawing as it was when the hand came down
 	| { type: 'UNDO' }
 	| { type: 'REDO' }
 	| { type: 'SET_MODE'; payload: AppMode }

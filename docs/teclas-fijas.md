@@ -24,6 +24,7 @@ veces esa otra cosa borra.
 | Vista ampliada | sus acciones estaban abajo | la misma cabecera; lo que falta, hacia la izquierda |
 | Técnica y estilo de Super Riso (`cinema/columns.ts`) | subían y bajaban con la columna de cada estilo | al pulsarlos se quedan donde están, y solo suben, lo justo, si la columna nueva los tocaría (v3.87.1; antes, siempre a la altura del estilo más alto). Al tirar de la fuerza van con ella, como los de los demás efectos |
 | Los demás efectos con opciones | nada: una opción no cambia la fuerza | igual |
+| El modo del Borrador (`newui/useOptions.tsx`) | cada modo tiene sus opciones, y el arco se abría o se cerraba con ellas | el arco reserva siete sitios (`ERASER_PLACES`) y los dos primeros son siempre el modo y Simetría; lo demás llega detrás (v3.88.0) |
 | Ajustes de Super Riso (`cinema/PrintSettings.tsx`) | nada por encima de lo que se pulsa cambia de alto | la lista de colores se cierra al elegir uno |
 | Barra del texto (`newui/text/TextBar.tsx`) | nada: alto fijo y sitio de la ventana | igual |
 | Fotogramas (`newui/bar/FramesBar.tsx`, `newui/layers/`) | nuevo, duplicar y pasar de uno a otro se pulsan muchas veces | cinta de anchos fijos, también la cuenta; la lista crece hacia abajo, con su cabecera quieta |
@@ -32,4 +33,4 @@ veces esa otra cosa borra.
 ## Cómo se comprueba
 
 `e2e/newInterfaceLayerKeys.spec.ts`: crear hasta diez y acoplar hasta una pulsando siempre en el mismo punto, ampliando a mitad sin mover la mano, y deshacer
-una a una. `e2e/newInterfacePrint.spec.ts`: técnica y estilo, varias veces seguidas. Una pieza nueva con un botón de repetir lleva una prueba igual.
+una a una. `e2e/newInterfacePrint.spec.ts`: técnica y estilo, varias veces seguidas. `e2e/eraserElement.spec.ts`: los tres modos del Borrador, pulsando en el mismo punto. Una pieza nueva con un botón de repetir lleva una prueba igual.

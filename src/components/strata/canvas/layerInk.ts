@@ -31,7 +31,7 @@ export function paintLayerInk(ctx: CanvasRenderingContext2D, shapes: Shape[], lo
 }
 
 /** Alpha (of 255) from which a pixel is something one can point at: not the soft fringe of a picture or of an eraser. */
-const MIN_ALPHA = 32;
+export const MIN_ALPHA = 32;
 let patch: CanvasRenderingContext2D | null = null;
 
 /**

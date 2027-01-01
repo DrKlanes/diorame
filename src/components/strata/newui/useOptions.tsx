@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { useCopyLayer } from '../../../hooks/useCopyLayer';
 import { useLayerInk } from '../../../hooks/useLayerInk';
 import { usePasteButton } from '../../../hooks/usePasteLayer';
+import { ERASER_WAYS } from '../../../constants/eraser';
 import { useTranslation } from '../../../i18n';
 import type { BrushMode } from '../../../types/strataTypes';
 import { hasInkToCopy } from '../../../utils/layerInk';
@@ -30,6 +31,9 @@ export type Option = {
 };
 
 const MODES: BrushMode[] = ['ink', 'cleanInk', 'tapered', 'uniform'];
+const WAYS = { patch: 'erasePatch', stroke: 'eraseStroke', element: 'eraseElement' } as const;
+/** The places the Eraser keeps in its arc, whatever it has now: its first button and the one beside it stay where they are in its three ways. */
+export const ERASER_PLACES = 7;
 
 export function useOptions(): Option[] {
 	const { state, dispatch, getState } = useStrata();
@@ -63,14 +67,15 @@ export function useOptions(): Option[] {
 		// How it erases, and then what that way of erasing has. None can be changed once erased: no split.
 		const { as, mode, smoothing } = eraser, label = t(`bottombar.draw.eraser.${as}`);
 		const way: Option = {
-			id: 'way', name: t('bottombar.draw.eraser.title', { label }), tip: label, icon: <Icon name={as === 'patch' ? 'erasePatch' : 'eraseStroke'} />, saysName: true,
-			act: () => dispatch({ type: 'SET_ERASER', payload: { as: as === 'patch' ? 'stroke' : 'patch' } }),
+			id: 'way', name: t('bottombar.draw.eraser.title', { label }), tip: label, icon: <Icon name={WAYS[as]} />, saysName: true,
+			act: () => dispatch({ type: 'SET_ERASER', payload: { as: ERASER_WAYS[(ERASER_WAYS.indexOf(as) + 1) % ERASER_WAYS.length] } }),
 		};
-		if (as === 'patch') return [way, organic, smooth, symmetry, ...shapes];
+		if (as === 'element') return [way, symmetry];
+		if (as === 'patch') return [way, symmetry, organic, smooth, ...shapes];
 		return [
-			way, lineOf(mode, to => dispatch({ type: 'SET_ERASER', payload: { mode: to } })), eraserSize,
+			way, symmetry, lineOf(mode, to => dispatch({ type: 'SET_ERASER', payload: { mode: to } })), eraserSize,
 			{ ...smooth, on: smoothing[mode], act: () => dispatch({ type: 'SET_ERASER', payload: { smoothing: { ...smoothing, [mode]: !smoothing[mode] } } }) },
-			symmetry, ...shapes,
+			...shapes,
 		];
 	}
 	if (tool === 'brush') {

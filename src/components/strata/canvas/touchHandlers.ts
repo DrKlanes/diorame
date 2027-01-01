@@ -1,5 +1,6 @@
 import type React from 'react';
 import { dropLayerPress } from './layerTap';
+import { dropSweep } from './sweep';
 import { clearQuickShape } from './quickShapeGesture';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { hasPenLeft, isPenAtWork } from './penStroke';
@@ -57,6 +58,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 				// was never the tap the table thought it was.
 				pendingDeselectRef.current = false;
 				dropLayerPress(env);
+				dropSweep(env);
 				const { dist, cx, cy } = twoTouchMetrics(e.touches[0], e.touches[1]);
 				drawingPointerTypeRef.current = null; // Clear to prevent orphan touch strokes
 				gestureRef.current = {
@@ -81,6 +83,7 @@ export const createTouchHandlers = (env: CanvasHandlerEnv) => {
 				transformRef.current.engaged = false;
 				pendingDeselectRef.current = false;
 				dropLayerPress(env);
+				dropSweep(env);
 				const { cx, cy } = threeTouchCenter(e.touches[0], e.touches[1], e.touches[2]);
 				gestureRef.current = {
 					...gestureRef.current,

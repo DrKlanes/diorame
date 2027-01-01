@@ -218,6 +218,7 @@ export const en: Dictionary = {
 	'bottombar.draw.lineMode.title': 'Line mode: {label}',
 	'bottombar.draw.eraser.patch': 'Patch',
 	'bottombar.draw.eraser.stroke': 'Stroke',
+	'bottombar.draw.eraser.element': 'Element',
 	'bottombar.draw.eraser.title': 'How it erases: {label}',
 
 	// Tool options

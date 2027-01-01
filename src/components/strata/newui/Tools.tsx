@@ -13,7 +13,7 @@ import { listen, type Control } from './press';
 import { makeRing } from './ring';
 import { hideTip, nameOnHover, tipAbove } from './tip';
 import { indexOf, middle, nearTools, outBy, STEP, TOOLS, toolX } from './toolbox';
-import { useOptions, type Option } from './useOptions';
+import { ERASER_PLACES, useOptions, type Option } from './useOptions';
 import { addZone, onAway, openZone, removeZone, steppedAside, type Zone } from './zones';
 
 
@@ -70,12 +70,12 @@ export function Tools({ ink, locked, paletteZone, refreshRef }: Props) {
 	const [heads] = useState(() => makeHeads(() => rootRef.current)), wereShown = useRef(false);
 	const options = useOptions();
 	const { tool } = state;
-	const inArc = options.filter(o => !o.beside).length, first = options.filter(o => o.later && !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
+	const inArc = options.filter(o => !o.beside).length, places = tool === 'eraser' ? ERASER_PLACES : inArc, first = options.filter(o => o.later && !o.beside).length, hasOuter = inArc < options.length, lit = options.filter(o => o.on).map(o => o.id).join();
 
 	useLayoutEffect(() => {
-		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: inArc, first });
+		Object.assign(tools.now, { chosen: indexOf(tool), locked, options: places, first });
 		tools.refresh();
-	}, [tools, tool, locked, inArc, first, hasOuter, lit]);
+	}, [tools, tool, locked, inArc, places, first, hasOuter, lit]);
 
 	const { color, angle, intensity, finish, whole, radial, lightX, lightY } = ink;
 	useLayoutEffect(() => { heads.show(ink, !wereShown.current); wereShown.current = true; }, [heads, color, angle, intensity, finish, whole, radial, lightX, lightY]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -2,6 +2,7 @@
 // in src/state/. No React: canvas/diorRender.ts (the Lab contract), tools/ and tests/ run it outside the app.
 import { helpRestore } from './helpRestore';
 import { mergeLayerDown } from '../utils/mergeLayers';
+import { takeElements, commitTakenElements, giveBackElements } from './elements';
 import { pushHistory, createSnapshot, undo, redo } from './history';
 import { loadProject } from './loadProject';
 import { addImage, addImages, replaceImage } from './images';
@@ -69,6 +70,9 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'ADD_SHAPES': return addShapes(state, action);
 		case 'ADD_QUICKSHAPE': return addQuickShape(state, action);
 		case 'PERFECT_QUICKSHAPE': return perfectQuickShapeShapes(state, action);
+		case 'TAKE_ELEMENTS': return takeElements(state, action);
+		case 'COMMIT_TAKEN_ELEMENTS': return commitTakenElements(state);
+		case 'GIVE_BACK_ELEMENTS': return giveBackElements(state, action);
 		case 'UNDO': return undo(state);
 		case 'REDO': return redo(state);
 		case 'SET_MODE': return setMode(state, action);

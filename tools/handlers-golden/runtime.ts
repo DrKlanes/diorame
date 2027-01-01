@@ -108,6 +108,7 @@ const makeRefs = () => ({
 	layerTapRef: { current: { press: null, cycle: null } },
 	// Whether the pen is there, by the touches (v3.58.1). Not in the snapshot either.
 	penTouchRef: { current: { isListed: false, waiting: null } },
+	sweepRef: { current: null },
 });
 
 const mulberry32 = (seed: number) => () => {

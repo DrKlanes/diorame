@@ -32,6 +32,9 @@ const DRAG_PREVIEWS: Record<string, string[]> = {
 	SET_PALETTE_GRADIENT_INTENSITY: ['layerGradParams'],
 	SET_PALETTE_GRADIENT_TYPE: ['layerGradParams'],
 	SET_PALETTE_GRADIENT_LIGHT: ['layerGradParams'],
+	// The Eraser that takes elements whole (v3.88.0): closed by COMMIT_TAKEN_ELEMENTS, or given back as if nothing had happened.
+	TAKE_ELEMENTS: ['meta', 'shapes'],
+	GIVE_BACK_ELEMENTS: ['meta', 'shapes'],
 };
 
 /**

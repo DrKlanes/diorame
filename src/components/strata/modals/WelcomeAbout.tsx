@@ -3,49 +3,12 @@ import { T, TYPE, dk } from '../../../design-system/tokens';
 import { Ico } from '../../../design-system';
 import { hasFinePointer, formatShortcut, localizeShortcut, SHORTCUTS_GROUPS } from '../../../utils/keyboardShortcuts';
 import { useTranslation } from '../../../i18n';
-import { useStrata } from '../StrataContext';
 import { PrivacyNotice } from './PrivacyNotice';
 import { GRAINTOUCH_URL, SOUND_CREDITS, writeAboutBug } from './welcomeLinks';
-
-export function ResourceLink({ href, children, mutedColor, onClick }: { href: string; children: React.ReactNode; mutedColor?: string; onClick?: React.MouseEventHandler }) {
-	const [hovered, setHovered] = useState(false);
-	const isMuted = mutedColor !== undefined;
-	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noopener noreferrer"
-			onClick={onClick}
-			onPointerEnter={e => { if (e.pointerType === 'mouse') setHovered(true); }}
-			onPointerLeave={() => setHovered(false)}
-			style={{
-				color: isMuted ? mutedColor : T.purple,
-				textDecoration: isMuted ? 'underline' : (hovered ? 'underline' : 'none'),
-			}}
-		>
-			{children}
-		</a>
-	);
-}
+import { ResourceLink } from './WelcomeParts';
 
 // The welcome's second page: what used to hang under the buttons (Graintouch, bug report, shortcuts, UI sounds,
 // sound credits, privacy) so the first page stays short and the video keeps its frame. Same items, same behaviour.
-export function SoundsToggle({ color }: { color: string }) {
-	const { t } = useTranslation();
-	const { state, dispatch } = useStrata();
-	return (
-		<label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', color, fontFamily: TYPE.numericValue.family, fontWeight: 400, fontSize: TYPE.numericValue.size }}>
-			<input
-				type="checkbox"
-				checked={state.soundsEnabled}
-				onChange={e => dispatch({ type: 'SET_SOUNDS_ENABLED', payload: e.target.checked })}
-				style={{ cursor: 'pointer', accentColor: '#7c5cbf', margin: 0 }}
-			/>
-			<span>{t('modal.welcome.sounds.toggle')}</span>
-		</label>
-	);
-}
-
 export function WelcomeAbout({ dark, onBack, privacyOpen }: { dark: boolean; onBack: () => void; privacyOpen?: boolean }) {
 	const { t } = useTranslation();
 	const [shortcutsExpanded, setShortcutsExpanded] = useState(false);

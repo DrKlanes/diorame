@@ -4,7 +4,7 @@ import { createQuickShapeGesture } from '../components/strata/canvas/quickShapeG
 
 /** The refs of the canvas's gestures: what the pointer, touch and key handlers share, and the render loop reads. */
 export type GestureRefs = Pick<CanvasHandlerEnv,
-	| 'canvasRectRef' | 'currentPointsRef' | 'isDrawingRef' | 'drawingPointerTypeRef' | 'drawingPressureRef' | 'organicPhaseRef' | 'activePointerIdRef' | 'quickShapeRef' | 'penTouchRef'
+	| 'canvasRectRef' | 'currentPointsRef' | 'isDrawingRef' | 'drawingPointerTypeRef' | 'drawingPressureRef' | 'organicPhaseRef' | 'activePointerIdRef' | 'quickShapeRef' | 'sweepRef' | 'penTouchRef'
 	| 'gestureRef' | 'pinchEndTimestampRef' | 'isPanningRef' | 'isSpaceDownRef' | 'spacePanEngagedRef'
 	| 'orbitRef' | 'lastClickTimeRef' | 'lastClickPosRef'
 	| 'moveRef' | 'transformRef' | 'hoverGizmoModeRef' | 'pendingDeselectRef' | 'layerTapRef'>;
@@ -22,6 +22,7 @@ const createGestureRefs = (): GestureRefs => ({
 	// pointerup / cancel delivered).
 	activePointerIdRef: { current: null },
 	quickShapeRef: { current: createQuickShapeGesture() },
+	sweepRef: { current: null },
 	penTouchRef: { current: { isListed: false, waiting: null } },
 
 	// Touch, pan and zoom

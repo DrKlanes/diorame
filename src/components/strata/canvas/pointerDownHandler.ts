@@ -1,5 +1,6 @@
 import { clearQuickShape } from './quickShapeGesture';
 import { noteSample } from './drawnHand';
+import { startSweep } from './sweep';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import type { CanvasPointerInput } from '../../../types/strataTypes';
@@ -19,7 +20,7 @@ import { endLostPen } from './lostPen';
  * The pointerdown handler of the canvas: which pointers may start a gesture (pen priority, pinch
  * in progress, post-pinch cooldown), middle-button and Space pan, the CINEMA double click, and
  * in DRAW the press that may choose a layer (canvas/layerTap.ts), the text tool, the Move tool's gizmo
- * grab, and the first sample of a stroke.
+ * grab, the Eraser that takes elements whole (canvas/sweep.ts), and the first sample of a stroke.
  *
  * What it reads from the component arrives in `env` (canvas/handlerEnv.ts): the state of the render that
  * created it and the component's refs, read at event time. StrataCanvas calls this once per render and
@@ -287,10 +288,12 @@ export const createPointerDownHandler = (env: CanvasHandlerEnv) => {
 			setIsDrawing(true);
 			drawingPointerTypeRef.current = e.pointerType;
 			clearQuickShape(quickShapeRef.current);
-			currentPointsRef.current = [{ x: worldX, y: worldY, pressure: 0.5 }];
-			drawingPressureRef.current = 0.5;
-			organicPhaseRef.current = Math.random() * 1000;
-			noteSample(currentPointsRef.current[0], worldX, worldY, organicPhaseRef.current);
+			if (!startSweep(env, e)) {
+				currentPointsRef.current = [{ x: worldX, y: worldY, pressure: 0.5 }];
+				drawingPressureRef.current = 0.5;
+				organicPhaseRef.current = Math.random() * 1000;
+				noteSample(currentPointsRef.current[0], worldX, worldY, organicPhaseRef.current);
+			}
 
 			// Auto-dismiss onboarding when user starts drawing
 			if (state.isOnboardingVisible) {
