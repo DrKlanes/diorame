@@ -25,7 +25,6 @@ test('with it on, a phone downloads the look of the viewer and not the interface
 	await expect(dressed(page)).toHaveAttribute('data-nu', 'light');
 	expect(has('ViewerLook')).toBe(true);
 	expect(has('NewInterface')).toBe(false);
-	// A drawing arrives with its own theme and effects: what is pressed before it is on screen would be undone.
 	await expect(page.getByText('Preparando el diorama…')).toHaveCount(0);
 	await expect(app.button('Encuadre inicial')).toBeDisabled();
 	await app.button('Ver en oscuro').click();
@@ -102,4 +101,28 @@ test.describe('the table, on a phone that can', () => {
 		await card(page).getByRole('button', { name: 'Cerrar' }).click();
 		await expect(card(page)).toHaveCount(0);
 	});
+});
+
+for (const look of ['actual', 'nueva']) test(`what is touched while the drawing is on its way is not undone when it arrives (${look})`, async ({ app, page }) => {
+	if (look === 'nueva') await turnOn(page);
+	await page.setViewportSize(PHONE);
+	let arrive = () => {};
+	const road = new Promise<void>(go => { arrive = go; });
+	await page.route('**/examples/*.dior', async r => { await road; await r.continue(); });
+	await page.goto('/?ver');
+	await expect(page.getByText('Preparando el diorama…')).toBeVisible();
+	await app.button('Ver en oscuro').click();
+	await app.button('Efectos').click();
+	const particles = app.button('Partículas'), wiggle = app.button('Stop Motion');
+	await particles.click();
+	await wiggle.click();
+	await wiggle.click();
+	arrive();
+	await expect(page.getByText('Preparando el diorama…')).toHaveCount(0);
+	// The example has it the other way round: particles off, and this one on
+	await expect(particles).toHaveAttribute('aria-pressed', 'true');
+	await expect(wiggle).toHaveAttribute('aria-pressed', 'false');
+	if (look === 'nueva') await expect(dressed(page)).toHaveAttribute('data-nu', 'dark');
+	else await expect(app.button('Ver en claro')).toBeVisible();
+	expect(app.errors).toEqual([]);
 });
