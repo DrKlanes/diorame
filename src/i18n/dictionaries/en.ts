@@ -654,6 +654,7 @@ export const en: Dictionary = {
 	'layers.row.frame.pinned': 'Not a frame: the layer is pinned, so it stays as a fixed background',
 	'layers.action.pin': 'Pin layer',
 	'layers.action.solo': 'Only this layer',
+	'layers.action.soloOff': 'Turn off “Only this layer”',
 	'layers.action.unpin': 'Unpin layer',
 	'layers.action.pin.anim': 'Pin as background',
 	'layers.action.unpin.anim': 'Unpin background',

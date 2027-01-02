@@ -635,6 +635,7 @@ export const es: Dictionary = {
 	'layers.row.frame.pinned': 'No es fotograma: la capa está fijada, así que queda como fondo fijo',
 	'layers.action.pin': 'Fijar capa',
 	'layers.action.solo': 'Solo esta capa',
+	'layers.action.soloOff': 'Apagar «Solo esta capa»',
 	'layers.action.unpin': 'Soltar capa',
 	'layers.action.pin.anim': 'Fijar como fondo',
 	'layers.action.unpin.anim': 'Soltar fondo',

@@ -18,6 +18,7 @@ const FILE = {
 const sheet = (page: Page, i: number) => page.locator(`.nu-sheet[data-sheet="${i}"]`), chosen = (page: Page) => page.locator('.nu-sheet[aria-pressed=true]');
 const solo = (page: Page) => page.locator('.nu-tab [data-key=solo]');
 const aside = (page: Page) => page.locator('.nu-sheet[data-aside]').evaluateAll(all => all.map(el => Number((el as HTMLElement).dataset.sheet)));
+const shut = (page: Page) => page.locator('.nu-eye[data-off]').evaluateAll(all => all.map(el => Number((el as HTMLElement).dataset.eye)));
 const openTab = async (page: Page, i: number) => { if (await chosen(page).getAttribute('data-sheet') !== String(i)) await sheet(page, i).click(); await sheet(page, i).click(); await expect(page.locator('.nu-tab')).toHaveAttribute('data-open', 'true'); await page.waitForTimeout(600); };
 const spots = (page: Page) => page.locator('.nu-tab [data-key]').evaluateAll(all => all.map(el => { const { x, y } = el.getBoundingClientRect(); return [(el as HTMLElement).dataset.key, Math.round(x * 10), Math.round(y * 10)]; }));
 /** Which of the three inks is there. null: none, paper. */
@@ -40,8 +41,8 @@ test('only the chosen layer is on the canvas, whichever it is, and its button an
 	for (let i = 0; i < 6; i++) { expect(await spots(page)).toEqual(still); await page.waitForTimeout(40); }
 	await expect.poll(() => seen(app)).toEqual([1]);
 	expect(await aside(page)).toEqual([0, 2]);
-	// The eyes are not its: all of them go on open.
-	await expect(page.locator('.nu-eye[data-off]')).toHaveCount(0);
+	// The eyes of the others are shut like their sheets are dimmed, and the chosen one's is its own.
+	expect(await shut(page)).toEqual([0, 2]);
 
 	for (const [key, at] of [[']', 2], ['[', 1], ['[', 0]] as const) {
 		await page.keyboard.press(key);
@@ -70,6 +71,30 @@ test('only the chosen layer is on the canvas, whichever it is, and its button an
 	await expect.poll(() => seen(app)).toEqual([0, 1, 2]);
 	expect(await aside(page)).toEqual([]);
 	expect(app.errors).toEqual([]);
+});
+
+test('the eyes of the layers left out are shut, and pressing one turns it off and changes no eye', async ({ app, page }) => {
+	await start(app, { ...FILE, hiddenLayers: [0] });
+	const eyes = page.locator('.nu-eye'), off = app.button('Apagar «Solo esta capa»'), undo = app.button('Deshacer');
+	const places = () => eyes.evaluateAll(all => all.map(el => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height].map(Math.round); }));
+	await openTab(page, 1);
+	const still = await places();
+	expect(await shut(page)).toEqual([0]);
+	for (const at of [2, 0]) {
+		await solo(page).click();
+		expect(await shut(page)).toEqual([0, 2]);
+		await expect(off).toHaveCount(2);
+		await expect(app.button('Ocultar capa 2')).toBeVisible();
+		expect(await places()).toEqual(still);
+		await eyes.nth(at).click();
+		await expect(solo(page)).toHaveAttribute('aria-pressed', 'false');
+		await expect.poll(() => seen(app)).toEqual([1, 2]);
+		expect(await shut(page)).toEqual([0]);
+		await expect(off).toHaveCount(0);
+		expect(await places()).toEqual(still);
+	}
+	await expect(undo).toBeDisabled();
+	expect((await app.save() as unknown as { hiddenLayers: number[] }).hiddenLayers).toEqual([0]);
 });
 
 test('what is not seen is not touched: a tap of Move and the eyedropper are of that layer alone', async ({ app, page }) => {

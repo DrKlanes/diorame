@@ -154,11 +154,11 @@ const solo: Demo = {
 	for: 4.4, still: 2,
 	show: ({ t, palette }) => {
 		const on = seg(t, .95, 1.1) - seg(t, 3.15, 3.3);
-		// What is left out is only dimmed on its sheet: its eye stays as it was.
+		// What is left out is dimmed on its sheet and its eye is shut; both come back with it off.
 		return (
 			<>
 				<Pane {...PANE}><g opacity={1 - on}><Layer of="back" /><Layer of="middle" /></g><Layer of="figure" /><Layer of="front" o={1 - on} /></Pane>
-				<Strip>{[0, 1, 2].map(i => <g key={i} opacity={i === 1 ? 1 : 1 - .55 * on}><One of={BASE[i]} y={YS[i]} on={i === 1 ? 1 : 0} palette={palette} /></g>)}</Strip>
+				<Strip>{[0, 1, 2].map(i => <One key={i} of={BASE[i]} y={YS[i]} on={i === 1 ? 1 : 0} off={i === 1 ? 0 : on} palette={palette} />)}</Strip>
 				<Orb name="solo" at={AT} on={on} k={1.05} /><Press t={t} at={.85} on={AT} from={[172, 132]} to={AT} /><Press t={t} at={3.05} on={AT} from={AT} to={[176, 124]} />
 			</>
 		);
