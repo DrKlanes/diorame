@@ -21,6 +21,9 @@ const SIDE = 1024;
 const INKED = 48;
 /** Maps kept at once, and ms unused after which their canvases are given back. */
 const MAPS = 3, IDLE = 4000;
+/** A gesture that changes the layer on every frame (its thickness, the Eraser by elements) leaves no time to measure it all again on each one.
+ *  Where that takes longer than the first of these (ms), each shape keeps the light it had until the hand lifts, or is still for the second. */
+const SPARE = 8, STILL = 200;
 /** Parts of the size of what is seen in which a long straight side goes, for a lens to bend it. */
 const PARTS = 8;
 
@@ -71,9 +74,13 @@ let isListening = false;
 function listen(): void {
 	if (isListening) return;
 	isListening = true;
-	const forget = () => { grounds = []; measured = new WeakMap(); layers = new WeakMap(); };
+	const forget = () => { if (isSettling) return; grounds = []; measured = new WeakMap(); layers = new WeakMap(); };
 	document.fonts?.addEventListener?.('loadingdone', forget);
 	window.addEventListener(IMAGE_DECODED_EVENT, forget);
+	const lift = ({ pointerId }: PointerEvent) => { hands.delete(pointerId); if (!hands.size) settle(); };
+	window.addEventListener('pointerdown', e => { hands.add(e.pointerId); }, true);
+	window.addEventListener('pointerup', lift, true);
+	window.addEventListener('pointercancel', lift, true);
 }
 
 /** The piece of the plane that holds them all, in steps: one more shape rarely asks for another map. */
@@ -293,14 +300,36 @@ function seenOf(shape: Shape, under: readonly Shape[], depth: number): Seen {
 	return hull(g);
 }
 
-/** What is known of a layer: what is seen of each of its shapes that ask, and what there is under each half of the stroke under the pen. */
-type Layer = { seen: Map<string, Seen>; pens: Map<string, { under: readonly Shape[]; depth: number }>; all: readonly Shape[] };
+/** What is known of a layer: what is seen of each of its shapes that ask, and what there is under each half of the stroke under the pen.
+ *  `waits`: the turn in which some of them kept what was seen before; once it is over, they are measured. */
+type Layer = { seen: Map<string, Seen>; pens: Map<string, { under: readonly Shape[]; depth: number }>; all: readonly Shape[]; waits: number };
+
+/** Pointers that are down. */
+const hands = new Set<number>();
+/** How each plane was the last time its drawing changed: its shapes, how many, and what measuring them took. `isDue`: this time, they are measured. */
+const lasts = new Map<number, { layer: Layer; count: number; took: number; isDue: boolean }>();
+let turnNow = 1, isWaiting = false, isSettling = false, still: ReturnType<typeof setTimeout> | undefined;
+/** What waits is measured, and what was painted meanwhile is painted again. */
+function settle(): void {
+	clearTimeout(still);
+	if (!isWaiting) return;
+	isWaiting = false;
+	turnNow++;
+	for (const last of lasts.values()) last.isDue = last.layer.waits > 0;
+	isSettling = true;
+	window.dispatchEvent(new Event(IMAGE_DECODED_EVENT));
+	isSettling = false;
+}
 
 function layerOf(shapes: readonly Shape[]): Layer {
-	let layer = layers.get(shapes);
-	if (layer) return layer;
+	const known = layers.get(shapes), isLate = !!known?.waits && known.waits !== turnNow;
+	if (known && !isLate) return known;
 	listen();
-	const { seen, pens } = layer = { seen: new Map<string, Seen>(), pens: new Map<string, { under: readonly Shape[]; depth: number }>(), all: [] as readonly Shape[] };
+	// Such a gesture adds no shapes.
+	const plane = shapes[0]?.zIndex ?? 0, last = lasts.get(plane), began = performance.now();
+	const isHeld = !!last && !last.isDue && !isLate && hands.size > 0 && last.took > SPARE && shapes.length <= last.count;
+	let hasMeasured = false;
+	const layer: Layer = { seen: new Map(), pens: new Map(), all: [], waits: 0 }, { seen, pens } = layer;
 	/** One level: a group knows nothing of what is outside it. What is drawn inside adds no ink. */
 	const walk = (from: number, to: number, depth: number): readonly Shape[] => {
 		const before: Shape[] = [];
@@ -320,7 +349,11 @@ function layerOf(shapes: readonly Shape[]): Layer {
 				if (kept && compared !== kept.under) { compared = kept.under; isSame = isSameList(kept.under, list); }
 				// The list it was measured with may be an older one, of other objects: this one is for the next time.
 				if (kept && isSame && sameShape(kept.shape, s)) seen.set(s.id, kept.seen);
-				else {
+				else if (isHeld && last.layer.seen.has(s.id)) {
+					seen.set(s.id, last.layer.seen.get(s.id)!);
+					layer.waits = turnNow;
+				} else {
+					hasMeasured = true;
 					const own = seenOf(s, list, depth);
 					measured.set(s.points, { shape: s, under: list, seen: own });
 					seen.set(s.id, own);
@@ -332,6 +365,12 @@ function layerOf(shapes: readonly Shape[]): Layer {
 	};
 	layer.all = walk(0, shapes.length, 0);
 	layers.set(shapes, layer);
+	lasts.set(plane, { layer, count: shapes.length, took: hasMeasured && !layer.waits ? performance.now() - began : last?.took ?? 0, isDue: false });
+	if (layer.waits) {
+		isWaiting = true;
+		clearTimeout(still);
+		still = setTimeout(settle, STILL);
+	}
 	return layer;
 }
 

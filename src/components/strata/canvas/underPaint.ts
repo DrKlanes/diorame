@@ -35,8 +35,8 @@ let kept: { from: Shape[]; key: string; grads: unknown[]; steps: Step[]; layer: 
 
 function giveBack(): void {
 	kept = null;
-	for (const ctx of [...sheets, ...groups]) ctx.canvas.width = ctx.canvas.height = 0;
-	sheets.length = groups.length = 0;
+	// forEach goes past a hole: the first of `groups` is the whole stroke, which a layer with groups may never have needed.
+	for (const pool of [sheets, groups]) { pool.forEach(({ canvas }) => { canvas.width = canvas.height = 0; }); pool.length = 0; }
 }
 function clean(pool: Ctx[], i: number, w: number, h: number): Ctx {
 	const ctx = pool[i] ??= document.createElement('canvas').getContext('2d')!;

@@ -1,10 +1,11 @@
+import { flushSync } from 'react-dom';
 import type { Shape } from '../../../types/strataTypes';
 import { pxPerWorldOf } from '../../../utils/strokeSmoothing';
 import { mirrorOf } from '../../../utils/symmetryAxis';
 import { elementFinder, twinOf, type ElementFinder } from './elementsUnder';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { clientToWorld } from './pointerMath';
-import type { setSweep } from './sweep';
+import type { setSweep, Sweep } from './sweep';
 
 /**
  * The Eraser in its third way (constants/eraser.ts, 'element'): what it touches goes whole, and no eraser is added to the drawing.
@@ -35,7 +36,15 @@ export function finderOf(state: CanvasHandlerEnv['state'], layerZ: number): { sh
 
 type At = { clientX: number; clientY: number };
 
-export const elementSweep: Parameters<typeof setSweep>[0] = ({ state, getActiveZ }, down, from) => {
+/**
+ * The app goes to the background with the hand down. iPadOS may close it there, and what is kept then (hooks/useAutoSave.ts) is the drawing as it is:
+ * what fell and is not a step yet comes back now, and not once the app is seen again (gestureReset.ts). The window hears it before the autosave.
+ */
+let giveBack: (() => void) | null = null;
+const onHide = () => { if (document.visibilityState === 'hidden') giveBack?.(); };
+
+export const elementSweep: Parameters<typeof setSweep>[0] = (env, down, from) => {
+	const { state, getActiveZ } = env;
 	const isFinger = down.pointerType === 'touch', { reach, slop } = handOf(down.pointerType), since = Date.now();
 	const { shapes, under } = finderOf({ ...state, shapes: from }, getActiveZ(state.currentLayerIndex)), mirror = mirrorOf(state);
 	const taken = new Set<Shape>();
@@ -58,7 +67,7 @@ export const elementSweep: Parameters<typeof setSweep>[0] = ({ state, getActiveZ
 		if (fallen.length) dispatch({ type: 'TAKE_ELEMENTS', payload: fallen });
 	};
 
-	return {
+	const sweep: Sweep = {
 		from,
 		hasTaken: () => taken.size > 0,
 		begin: env => { if (!isFinger) take(env, down, reach); },
@@ -79,4 +88,11 @@ export const elementSweep: Parameters<typeof setSweep>[0] = ({ state, getActiveZ
 			return true;
 		},
 	};
+	giveBack = () => {
+		if (env.sweepRef.current !== sweep || !taken.size) return;
+		taken.clear();
+		flushSync(() => env.dispatch({ type: 'GIVE_BACK_ELEMENTS', payload: from }));
+	};
+	window.addEventListener('visibilitychange', onHide, true);   // always the same one: it is there once
+	return sweep;
 };

@@ -149,6 +149,24 @@ test('only from the layer in hand, and a second finger gives everything back', a
 	await expect.poll(async () => (await shapesOf(app)).length).toBe(before.length - 1);
 });
 
+// An iPad closes the app in the background without a word: what is recovered is what was kept as it went.
+test('the app closed in the background with the hand down keeps what had not been let go', async ({ app, page }) => {
+	await app.startDrawing();
+	await lines(app, [[500, 220], [500, 480]], [[600, 220], [600, 480]], [[700, 220], [700, 480]]);
+	await eraseBy(app, 'Elemento');
+	await page.mouse.move(460, 400);
+	await page.mouse.down();
+	await page.mouse.move(640, 400, { steps: 8 });
+	await page.evaluate(() => {
+		Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+		document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+	});
+	await page.reload();
+	await app.button('Continuar trabajo anterior').click();
+	await app.canvasInReach();
+	expect(await shapesOf(app, 'de fondo')).toHaveLength(3);
+});
+
 test('in a merged layer each stroke is still its own, and a text goes whole', async ({ app, page }) => {
 	await app.startDrawing();
 	await lines(app, [[400, 260], [900, 260]], [[400, 330], [900, 330]]);
