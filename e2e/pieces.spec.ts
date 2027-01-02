@@ -52,11 +52,12 @@ test('a part that cannot be loaded says so, and loads when asked again with the 
 	expect((await app.save('Con red otra vez')).shapes).toHaveLength(1);
 });
 
-test('the cover of the tour that does not arrive leaves the button, not a broken picture', async ({ app, page }) => {
+test('in the interface before, the cover of the tour that does not arrive leaves the button, not a broken picture', async ({ app, page }) => {
+	await interfaceBefore(page);
 	await page.route(/\/tour\/tour-\w+\.webp$/, route => route.abort());
 	await app.open();
 	const missed = page.waitForEvent('requestfailed', request => request.url().includes('/tour/tour-'));
-	await page.getByText('Tour de 2 min').first().click();
+	await page.getByText('Tour por la interfaz (2 min)').first().click();
 	await missed;
 	const play = app.button('Reproducir vídeo');
 	await expect(play).toBeVisible();

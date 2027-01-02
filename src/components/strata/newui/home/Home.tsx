@@ -2,13 +2,11 @@
 // it. What each thing does is App.tsx's and the gallery's, the same as in modals/WelcomeModalV2.tsx.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { APP_VERSION } from '../../../../constants/version';
-import { INTERFACE_TOUR_SRC } from '../../../../constants/videos';
 import { KOFI_URL } from '../../../../constants/kofi';
 import { setGalleryOpen } from '../../../../hooks/useGalleryOpen';
 import { useTranslation } from '../../../../i18n';
 import { isTouchDevice } from '../../../../utils/formatExport';
 import { recentsAvailable } from '../../../../utils/galleryRecents';
-import { setTourOpen } from '../../../../utils/tourFirstRun';
 import { setViewerOpen } from '../../../../utils/viewerOpen';
 import { DiModal } from '../../modals/DiModal';
 import { getWelcomeIllustration } from '../../modals/welcomeIllustrations';
@@ -87,7 +85,7 @@ function Video({ h }: { h: number }) {
 }
 
 function Main({ dark, onClose, onLoadExample, onRestoreAutosave, onStart, isMidSession, onPage }: WelcomeProps & { onPage: (page: Page) => void }) {
-	const { t, language } = useTranslation();
+	const { t } = useTranslation();
 	const [loading, setLoading] = useState(false);
 	const example = async () => { setLoading(true); try { await onLoadExample(); } finally { setLoading(false); } };
 
@@ -112,7 +110,6 @@ function Main({ dark, onClose, onLoadExample, onRestoreAutosave, onStart, isMidS
 			</div>
 			<div className="nu-home-links">
 				<div>
-					<a className="nu-link" href={INTERFACE_TOUR_SRC[language]} onClick={e => { e.preventDefault(); setTourOpen(true); }}>{t('home.tour')}</a>
 					<a className="nu-link" href={DUMAKER_URL} target="_blank" rel="noopener noreferrer">@dumaker</a>
 					<a className="nu-link" href={KOFI_URL} target="_blank" rel="noopener noreferrer"><Icon name="cup" size={18} />Ko-fi</a>
 				</div>

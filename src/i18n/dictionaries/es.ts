@@ -837,7 +837,6 @@ export const es: Dictionary = {
 	'modal.welcome.tagline': 'Dibuja. Métete dentro.',
 	'home.example': 'Escena de ejemplo',
 	'home.look': 'Mirar un diorama',
-	'home.tour': 'Tour de 2 min',
 	'home.search': 'Buscar',
 	'modal.welcome.tutorial': 'Tour por la interfaz (2 min)',
 	'modal.welcome.dumaker': 'por @dumaker',

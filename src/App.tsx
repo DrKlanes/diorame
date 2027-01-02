@@ -247,7 +247,8 @@ function AppContent() {
         closeWelcome();
         // The new interface has its own first time: the offer of the help (newui/help/door.tsx).
         if (New) New.offerHelp({ dispatch, getState });
-        else if (claimTourFirstRun(hadAutosave)) setTourOpen(true);
+        // The one before standing in for it does not bring the tour either: its video shows that one.
+        else if (!NEW_INTERFACE && claimTourFirstRun(hadAutosave)) setTourOpen(true);
       });
     });
   };

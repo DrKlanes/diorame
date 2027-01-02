@@ -862,7 +862,6 @@ export const en: Dictionary = {
 	'modal.welcome.tagline': 'Draw flat. Move in depth.',
 	'home.example': 'Example scene',
 	'home.look': 'Look into a diorama',
-	'home.tour': '2 min tour',
 	'home.search': 'Search',
 	'modal.welcome.tutorial': 'Interface tour (2 min)',
 	'modal.welcome.dumaker': 'by @dumaker',

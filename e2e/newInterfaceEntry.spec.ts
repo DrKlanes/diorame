@@ -3,7 +3,7 @@ import { test, expect } from './app';
 
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva')));
 
-test('the owl is in «Más» and at the end of the tour, and says nothing; in a gallery with no drawings, the small one to a reader', async ({ app, page }) => {
+test('the owl is in «Más», and says nothing; in a gallery with no drawings, the small one to a reader', async ({ app, page }) => {
 	const owl = page.locator('.nu-owl');
 	await app.open();
 	await expect(app.button('Empezar a dibujar')).toBeVisible();
@@ -32,13 +32,10 @@ test('the owl is in «Más» and at the end of the tour, and says nothing; in a 
 	await expect(app.button('Elegir varios .dior')).toBeVisible();
 	await page.keyboard.press('Escape');
 
-	await page.getByText(/Tour de 2/).click();
-	await expect(owl).toHaveCount(0);
-	await app.button('Reproducir vídeo').click();
-	await page.locator('video').last().dispatchEvent('ended');
-	await expect(owl).toHaveCount(1);
-	await app.button('Reproducir vídeo').click();
-	await expect(owl).toHaveCount(0);
+	// The tour's video shows the interface before: no way to it from here until there is a new one.
+	await expect(app.button('Empezar a dibujar')).toBeVisible();
+	await expect(page.getByText(/^@dumaker$/)).toBeVisible();
+	await expect(page.getByText(/tour/i)).toHaveCount(0);
 });
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) test.describe(reducedMotion, () => {
