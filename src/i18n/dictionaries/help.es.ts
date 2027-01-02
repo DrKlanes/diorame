@@ -17,6 +17,19 @@ export const es: Record<string, string> = {
 	'help.offer.map': 'Pieza a pieza',
 	'help.offer.no': 'Ahora no',
 
+	// The letter of the new interface, in the place of the offer until the day door.tsx says. Its words are signed: they are not touched
+	'help.letter.name': 'Le he dado la vuelta a Diorame.',
+	'help.letter.why': 'Lo que lo hace distinto ya estaba. Faltaba cuidar cómo se usa y cómo se siente, y a eso le he dedicado semanas. Quiero que te apetezca abrirlo cada día.',
+	'help.letter.new': 'Y de paso, tres cosas nuevas:',
+	'help.letter.ink': 'Arrastra un color encima de una tinta y la cambias.',
+	'help.letter.erase': 'Borra trazos enteros de una pasada.',
+	'help.letter.layers': 'Mira tus capas en 3D y sepáralas con la mano.',
+	'help.letter.yours': 'Si ya dibujabas aquí, tus dibujos siguen como los dejaste.',
+	'help.letter.sign': 'Dumaker, autor de Diorame',
+	'help.letter.draw': 'A dibujar',
+	'help.letter.show': 'Enséñamelo',
+	'help.letter.again': 'Qué ha cambiado',
+
 	// The map
 	'help.map.name': 'Ayuda',
 	'help.map.says': 'Toca cualquier pieza y te cuenta qué hace. Aquí no se activa nada.',

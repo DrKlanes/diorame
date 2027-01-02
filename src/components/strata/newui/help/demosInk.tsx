@@ -8,7 +8,7 @@ import { clamp, mix } from '../springs';
 import { Country, Figure, figureInks, Layer, Lights, SHARED, Shared, SWAP, useInks, type Light } from './drawing';
 import { along, during, H, Hand, Orb, Pic, Press, seg, W, Wave, type Demo, type Look, type Spot } from './stage';
 
-const DROP = 'M1.8 -41.6C3.1 -35.6 7.7 -30.6 11.7 -25.3C15.2 -20.7 17.2 -16.5 16.3 -11.4C15 -4 8.1 0.2 0.2 0C-8.6 -0.2 -15.6 -5.3 -16.3 -13C-16.7 -18.7 -13.6 -22.9 -9.9 -27.3C-6.2 -31.7 -3.7 -35.6 -2.9 -41.1C-2.4 -43.8 1.1 -44.2 1.8 -41.6Z';
+export const DROP = 'M1.8 -41.6C3.1 -35.6 7.7 -30.6 11.7 -25.3C15.2 -20.7 17.2 -16.5 16.3 -11.4C15 -4 8.1 0.2 0.2 0C-8.6 -0.2 -15.6 -5.3 -16.3 -13C-16.7 -18.7 -13.6 -22.9 -9.9 -27.3C-6.2 -31.7 -3.7 -35.6 -2.9 -41.1C-2.4 -43.8 1.1 -44.2 1.8 -41.6Z';
 const FAN_K = .74, CORNER: Spot = [W - 6, H - 6];
 /** The palette at rest, in its corner. */
 const swatch = (place: number): Spot => {

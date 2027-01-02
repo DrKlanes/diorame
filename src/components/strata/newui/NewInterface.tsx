@@ -37,7 +37,7 @@ import { Home } from './home/Home';
 import { TourEnd } from './home/TourEnd';
 import { ElementMark } from './ElementMark';
 import { Eyedropper } from './eyedropper/Eyedropper';
-import { HelpHost, offerHelp, useShownInk } from './help/door';
+import { HelpHost, offerHelp, sendLetter, useShownInk } from './help/door';
 import { InkDefs, useInk } from './ink';
 import { Layers } from './layers/Layers';
 import type { ExportPillProps } from '../topbar/useExportMenu';
@@ -119,5 +119,5 @@ export async function ready() {
 	setSweep(elementSweep);
 	setUnderLine(UNDER_LINE);
 	seenLight.of = SEEN_LIGHT;
-	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, owl: LogoOwl, waiting: Waiting, take: TakePill };
+	return { drawing: NewInterface, cinematic: NewInterface, modes: ModeBar, frames: FramesBar, show: ShowKey, notices: NOTICES, oneOfEach: OneOfEach, moveKeys: MoveKeys, welcome: Home, gallery: Gallery, tourFrame: TourFrame, tourEnd: TourEnd, offerHelp, sendLetter, owl: LogoOwl, waiting: Waiting, take: TakePill };
 }

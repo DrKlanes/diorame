@@ -127,6 +127,17 @@ export async function contentOf(download: Download): Promise<Buffer> {
 	return readFile(await download.path());
 }
 
+/** The page lives on another day, in its own time: its clock goes on as always, from there. */
+export async function onDay(page: Page, day: string) {
+	await page.addInitScript(day => {
+		const Today = Date, ahead = new Today(day).getTime() - Today.now();
+		window.Date = class extends Today {
+			constructor(...when: []) { if (when.length) super(...when); else super(Today.now() + ahead); }
+			static now() { return Today.now() + ahead; }
+		} as DateConstructor;
+	}, day);
+}
+
 export async function prepare(page: Page) {
 	await page.route(/goatcounter|gc\.zgo|welcome-videos/, route => route.abort());
 	await page.addInitScript(() => {
@@ -134,6 +145,7 @@ export async function prepare(page: Page) {
 		localStorage.setItem('diorame-onboarding-seen', 'true');
 		localStorage.setItem('diorame-tour-seen', 'true');
 		localStorage.setItem('diorame-help-offered', 'true');
+		if (!localStorage.getItem('e2e-first-time')) localStorage.setItem('diorame-letter-seen', 'true');
 		// Saving by download, as Safari and Firefox do; e2e/save.spec.ts brings the file picker back.
 		for (const picker of ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker']) {
 			Reflect.deleteProperty(Window.prototype, picker);

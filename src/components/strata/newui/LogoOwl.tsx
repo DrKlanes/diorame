@@ -1,5 +1,5 @@
 // The owl of the logo on its own, with its shadow (home/owlFloat.ts), where there is nothing to decide nor to lose: «Más», the end of the tour,
-// the offer and the end of the help, and the progress of a video. Never two at once. In the dark, on the blot of paper of the brand
+// the offer and the end of the help, the letter, and the progress of a video. Never two at once. In the dark, on the blot of paper of the brand
 // (waiting/brandPiece.ts), whose room is always there.
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';

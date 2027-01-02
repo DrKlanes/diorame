@@ -174,6 +174,11 @@ function AppContent() {
   const dropRef = useRef({ exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen });
   dropRef.current = { exporting: state.isExporting, welcomeOpen: state.isWelcomeModalOpen };
   const importPictures = useImageImport();
+  const forPictures = useRef(false);
+  // Every way in closes the welcome, and then comes the letter of the new interface. Pictures have windows of their own to open: not with them.
+  useEffect(() => {
+    if (New && !state.isWelcomeModalOpen && !forPictures.current) New.sendLetter({ dispatch, getState });
+  }, [New, state.isWelcomeModalOpen, dispatch, getState]);
   useImageAssetsPrune();
   const fileDragging = useFileDrop(
     files => {
@@ -183,6 +188,7 @@ function AppContent() {
         setViewerOpen(false); // they come in as layers, and that is seen in the editor
         openFromOutside(() => askAboutPendingWork(() => {
           discardPendingWork();
+          forPictures.current = true;
           if (dropRef.current.welcomeOpen) dispatch({ type: 'TOGGLE_WELCOME_MODAL' });
           importPictures(files); // all of them: the ones it cannot bring in are told
         }));
@@ -232,7 +238,7 @@ function AppContent() {
   // The X, Escape or a click outside are no answer about the last session's drawing: they ask.
   const handleCloseWelcome = () => { void readPendingWork().then(() => askAboutPendingWork(closeWelcome)); };
 
-  // "Start drawing" of a first-time user: tour video, or the offer of the help in the new interface. Never for restore, .dior or example (they use other exits).
+  // "Start drawing" of a first-time user: tour video, or the offer of the help in the new interface (once its letter is over). Never for restore, .dior or example (they use other exits).
   // With a drawing left from the last session it asks first, like every other way out.
   const handleStart = () => {
     void readPendingWork().then(() => {
