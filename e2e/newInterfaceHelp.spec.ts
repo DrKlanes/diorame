@@ -1,7 +1,7 @@
 // The help of the new interface is tried on the drawing itself: whatever is done in it, and however it ends, the drawing, its history and whether it
 // was saved are those of before; and nobody downloads it without asking for it.
 import type { Page } from '@playwright/test';
-import { test, expect, contentOf, onDay, type App } from './app';
+import { test, expect, contentOf, interfaceBefore, onDay, type App } from './app';
 
 const isHelp = (url: string) => /\/assets\/(Help-|help\/)/.test(url);
 const card = (page: Page) => page.locator('.nu-help-card');
@@ -325,11 +325,12 @@ test('who does not open it downloads nothing of it, and the effects wait for CIN
 	expect(asked.filter(url => /vignette|grunge|glow/.test(url))).toEqual([]);
 });
 
-test('with the new interface off, all is as today and nothing of the help is asked for', async ({ app, page }) => {
+test('with ?interfaz=actual, all is as it was before and nothing of the help is asked for', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (isHelp(r.url()) || /NewInterface/.test(r.url())) asked.push(r.url()); });
 	await onDay(page, '2027-02-28T10:00');
 	await page.addInitScript(() => { for (const key of ['diorame-tour-seen', 'diorame-help-offered', 'diorame-letter-seen']) localStorage.removeItem(key); });
+	await interfaceBefore(page);
 	await app.open();
 	await app.button('Empezar a dibujar').click();
 	await expect(page.locator('video[src*="tour"], [aria-label*="Tour"], [role=dialog]').first()).toBeVisible();

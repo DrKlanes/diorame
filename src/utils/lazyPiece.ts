@@ -49,8 +49,9 @@ const RETRY_MS = 600;
 /** Runs `use` with the piece loaded: in this same turn if it is here (the usual case), or once it arrives. If it does not
  *  arrive, a notice: try again, or reload when the file is gone. The drawing is not touched either way. */
 export function withPiece(piece: Piece<unknown>, t: TFunction, use: () => void): void {
-	if (piece.now()) { use(); return; }
-	piece.ask().then(() => { toast.dismiss(TOAST); use(); }, e => pieceFailed(e, t, () => withPiece(piece, t, use)));
+	// Tried again, it may be here already (the background goes on when the network is back): the notice goes all the same.
+	const ask = () => void piece.ask().then(() => { toast.dismiss(TOAST); use(); }, e => pieceFailed(e, t, ask));
+	if (piece.now()) use(); else ask();
 }
 
 function pieceFailed(error: unknown, t: TFunction, retry: () => void): void {

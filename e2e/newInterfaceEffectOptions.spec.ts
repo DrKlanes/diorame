@@ -1,4 +1,4 @@
-// The effects with options in CINEMA's row, in the new interface (?interfaz=nueva): two round buttons over the column of the last one touched.
+// The effects with options in CINEMA's row, in the new interface: two round buttons over the column of the last one touched.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from './app';

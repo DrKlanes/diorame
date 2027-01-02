@@ -66,6 +66,24 @@ describe('withPiece', () => {
 		} finally { vi.useRealTimers(); }
 	});
 
+	it('pressing the button when the background has brought it meanwhile uses it, and takes the notice away', async () => {
+		vi.useFakeTimers();
+		try {
+			const piece = lazyPiece(vi.fn<() => Promise<string>>().mockRejectedValueOnce(new ChunkError(false)).mockResolvedValue('piece'));
+			const ask = piece.ask;
+			piece.ask = () => ask().catch(() => { throw new ChunkError(false); });
+			const use = vi.fn();
+			withPiece(piece, t, use);
+			await vi.advanceTimersByTimeAsync(0);
+			await piece.ask();
+			toast.error.mock.calls[0][1].action.onClick({ preventDefault: () => {} });
+			toast.dismiss.mockClear();
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(use).toHaveBeenCalledTimes(1);
+			expect(toast.dismiss).toHaveBeenCalledWith('piece-failed');
+		} finally { vi.useRealTimers(); }
+	});
+
 	it('offers to reload when the file is no longer on the server', async () => {
 		withPiece(lazyPiece(async () => { throw new Error('404'); }), t, () => {});
 		await settle();

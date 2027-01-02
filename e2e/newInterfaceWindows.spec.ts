@@ -1,4 +1,4 @@
-// The windows of the new interface (?interfaz=nueva): the ones that decide over a drawing, «Llevar a…» and the frames of an animation.
+// The windows of the new interface: the ones that decide over a drawing, «Llevar a…» and the frames of an animation.
 // They look different and do the same: nothing is lost by pressing outside or with Escape, and the frames are undone one by one.
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from './app';

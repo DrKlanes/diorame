@@ -1,9 +1,22 @@
-import { test, expect, type App } from './app';
+import { test, expect, interfaceBefore, type App } from './app';
 
-// «Espacio»: the window that places each layer in depth. In Dibujar it is the layer panel unfolded (the arrow of the
-// layer pill opens it); in Cine its button is in the view pill, bottom left. Used with the pointer and the keyboard.
+// «Espacio», where each layer is placed in depth, with the pointer and the keyboard. First, what it may not do to a drawing, in the
+// interface that everybody has: there it is the strip of the layers, widened, with one button in both modes (how it is used: newInterfaceCinemaLayers.spec.ts and
+// severalLayers.spec.ts). Then the window that it is in the interface before: in Dibujar, the layer panel unfolded (the arrow of the
+// layer pill opens it); in Cine its button is in the view pill, bottom left.
 const OPEN = 'Expandir panel de capas';
 const OPEN_IN_CINE = 'Espacio';
+const isWide = (app: App, is: boolean) => is ? expect(app.page.locator('.nu-layers')).toHaveAttribute('data-wide', 'true') : expect(app.page.locator('.nu-layers')).not.toHaveAttribute('data-wide');
+/** The button of the strip, and the sheets in their places. */
+const turn = async (app: App, to: boolean) => { await app.button('Espacio').click(); await isWide(app, to); await app.page.waitForTimeout(700); };
+/** Pulls a layer along the rail of the strip, so many px up: farther. */
+async function pull(app: App, n: number, up: number, letGo = true) {
+	const box = (await layer(app, n).boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+	await app.page.mouse.move(x, y);
+	await app.page.mouse.down();
+	await app.page.mouse.move(x, y - up, { steps: 10 });
+	if (letGo) { await app.page.mouse.up(); await app.page.waitForTimeout(700); }
+}
 const window_ = (app: App) => app.page.getByRole('group', { name: 'Espacio' });
 const boxOf = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!;
 
@@ -26,18 +39,18 @@ test('a layer dragged in Espacio keeps its place through undo, save and reopen',
 	await app.button('Añadir capa').click();
 	await app.stroke([520, 450], [820, 480]);
 
-	await expect(app.page.getByRole('group', { name: 'Espacio' })).toBeHidden();
-	await app.button(OPEN).click();
-	await expect(layer(app, 2)).toBeVisible();
+	await isWide(app, false);
+	await turn(app, true);
 	expect([await positionOf(app, 1), await positionOf(app, 2)]).toEqual([0, 1]);
-	await expect(app.button('Repartir')).toHaveAttribute('aria-disabled', 'true');
+	await expect(app.button('Restablecer posiciones')).toHaveCount(0);
 
 	// To the far end, and no further.
-	await dragLayer(app, 2, 12);
+	await pull(app, 2, 700);
 	expect(await positionOf(app, 2)).toBe(9);
-	// The layer behind cannot pass it: it stops a gap short.
-	await dragLayer(app, 1, 12);
-	expect(await positionOf(app, 1)).toBe(8.9);
+	// The one behind, to half way.
+	await pull(app, 1, 120);
+	const half = await positionOf(app, 1);
+	expect(half).toBeGreaterThan(1);
 
 	// One drag, one step of undo.
 	await app.page.keyboard.press('Control+z');
@@ -51,41 +64,41 @@ test('a layer dragged in Espacio keeps its place through undo, save and reopen',
 	expect(saved.layerPositions).toEqual([0, 9]);
 	expect(saved.shapes).toHaveLength(2);
 
-	// A new visit: the window starts closed, and the file brings the positions back.
+	// A new visit: it starts closed, and the file brings the positions back.
 	await app.open();
 	await app.openFile('espacio.dior', saved);
-	await expect(app.page.getByRole('group', { name: 'Espacio' })).toBeHidden();
-	await app.button(OPEN).click();
+	await isWide(app, false);
+	await turn(app, true);
 	expect([await positionOf(app, 1), await positionOf(app, 2)]).toEqual([0, 9]);
 
-	// The double tap puts a layer back, «Repartir» all of them; the keyboard moves them too.
-	await layer(app, 2).dblclick();
+	// The double tap puts a layer back, «Restablecer posiciones» all of them; the keyboard moves them too.
+	const mark = (await layer(app, 2).boundingBox())!; // it is the picture under it that takes the pointer
+	await app.page.mouse.dblclick(mark.x + mark.width / 2, mark.y + mark.height / 2);
 	expect(await positionOf(app, 2)).toBe(1);
 	await layer(app, 2).focus();
-	await app.page.keyboard.press('ArrowDown');
-	await app.page.keyboard.press('ArrowDown');
+	await app.page.keyboard.press('ArrowUp');
+	await app.page.keyboard.press('ArrowUp');
 	expect(await positionOf(app, 2)).toBe(1.2);
-	await app.button('Repartir').click();
+	await app.button('Restablecer posiciones').click();
 	expect(await positionOf(app, 2)).toBe(1);
-	await app.button('Cerrar Espacio').click();
-	await expect(app.page.getByRole('group', { name: 'Espacio' })).toBeHidden();
+	await turn(app, false);
 });
 
-test('drawing with Espacio open: no stroke starts on the window, and one that crosses it is whole', async ({ app }) => {
+test('drawing with Espacio open: no stroke starts on its rail, and one that crosses it is whole', async ({ app }) => {
 	await app.startDrawing();
-	await app.button(OPEN).click();
-	const panel = (await app.page.getByRole('group', { name: 'Espacio' }).boundingBox())!;
-	const inside: [number, number] = [panel.x + panel.width / 2, panel.y + panel.height - 60];
+	await turn(app, true);
+	const panel = (await app.page.locator('.nu-tower').boundingBox())!;
+	const inside: [number, number] = [panel.x + panel.width / 2, panel.y + panel.height / 2];
 
-	// Starts on the window: nothing is drawn, on the window or past it.
+	// Starts on it: nothing is drawn, on it or past it.
 	await app.stroke(inside, [700, 400]);
-	// Starts on the canvas and runs over the window: one stroke.
+	// Starts on the canvas and runs over it: one stroke.
 	await app.stroke([700, 500], inside);
 	await app.stroke([500, 250], [800, 280]);
 
 	const saved = await app.save('trazos') as unknown as { shapes: { points: { x: number }[] }[]; layerPositions?: number[] };
 	expect(saved.shapes).toHaveLength(2);
-	// The one that ran over the window reaches as far as the pointer went.
+	// The one that ran over it reaches as far as the pointer went.
 	const xs = saved.shapes[0].points.map(p => p.x);
 	expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(Math.abs(inside[0] - 700) - 2);
 	expect(saved.layerPositions).toBeUndefined();
@@ -93,42 +106,45 @@ test('drawing with Espacio open: no stroke starts on the window, and one that cr
 
 test('in Cine the camera keeps running while a layer is dragged in Espacio', async ({ app }) => {
 	await app.open();
-	await app.button('Cargar escena de ejemplo').click();
-	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+	await app.example();
 	await app.button('Cine').click();
 	await expect.poll(() => app.colours()).toBeGreaterThan(4);
-	await app.button(OPEN_IN_CINE).click();
-	await expect(layer(app, 7)).toBeVisible();
-
-	const box = (await layer(app, 7).boundingBox())!;
-	const x = box.x + box.width / 2, y = box.y + box.height / 2;
-	await app.page.mouse.move(x, y);
-	await app.page.mouse.down();
-	await app.page.mouse.move(x + 24, y + 40, { steps: 8 });
-	expect(await positionOf(app, 7)).toBe(8);
+	await turn(app, true);
+	const first = await positionOf(app, 7);
+	await pull(app, 7, 60, false);
+	const now = await positionOf(app, 7);
+	expect(now).toBeGreaterThan(first);
 	// Still held: the picture goes on changing by itself.
 	const held = await app.canvas.screenshot();
 	await expect.poll(async () => (await app.canvas.screenshot()).equals(held), { timeout: 15_000 }).toBe(false);
 	await app.page.mouse.up();
-	expect(await positionOf(app, 7)).toBe(8);
+	expect(await positionOf(app, 7)).toBe(now);
 });
 
 test('a new file with Espacio open leaves no picture of the drawing before', async ({ app }) => {
 	await app.open();
-	await app.button('Cargar escena de ejemplo').click();
-	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+	await app.example();
 	await app.button('Cine').click();
-	await app.button(OPEN_IN_CINE).click();
-	const pictures = app.page.locator('[data-espacio-sheet] canvas');
-	await expect(pictures).toHaveCount(7);
+	await turn(app, true);
+	const ink = () => app.page.locator('.nu-sheet canvas, .nu-tower').evaluateAll(all => all.map(c => {
+		const { width, height } = c as HTMLCanvasElement, copy = new OffscreenCanvas(width, height), ctx = copy.getContext('2d')!;
+		ctx.drawImage(c as HTMLCanvasElement, 0, 0);
+		const { data } = ctx.getImageData(0, 0, width, height), seen = new Set<number>();
+		// Its colours: the drawing has many; the paper, the ink and what lies between the two, none.
+		for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200) seen.add((data[i] >> 5) << 6 | (data[i + 1] >> 5) << 3 | data[i + 2] >> 5);
+		return Math.max(0, [...seen].filter(c => Math.max(c >> 6, c >> 3 & 7, c & 7) - Math.min(c >> 6, c >> 3 & 7, c & 7) > 1).length);
+	}));
+	await expect.poll(async () => Math.max(...await ink())).toBeGreaterThan(3);
+	await expect(app.page.locator('.nu-sheet')).toHaveCount(7);
 
-	await app.button('Nuevo').click();
+	await app.startNew();
 	await app.page.getByRole('alertdialog').getByRole('button', { name: 'Borrar', exact: true }).click();
-	await expect(app.page.locator('[data-espacio-layer]')).toHaveCount(1);
-	await expect(pictures).toHaveCount(0);
+	await expect(app.page.locator('.nu-sheet')).toHaveCount(1);
+	await expect.poll(async () => Math.max(...await ink())).toBe(0);
 });
 
 test('in Dibujar Espacio is the layer panel unfolded: beside the pill, whose buttons act on the layer chosen in it', async ({ app }) => {
+	await interfaceBefore(app.page);
 	await app.startDrawing();
 	await app.stroke([300, 350], [500, 380]);
 	await app.button('Añadir capa').click();
@@ -186,6 +202,7 @@ test('in Dibujar Espacio is the layer panel unfolded: beside the pill, whose but
 });
 
 test('the eye beside a number hides that layer without going to it, and a gradient or a fade carries its letter on the number', async ({ app }) => {
+	await interfaceBefore(app.page);
 	await app.startDrawing();
 	await app.stroke([300, 350], [500, 380]);
 	await app.button('Añadir capa').click();
@@ -224,6 +241,7 @@ test('the eye beside a number hides that layer without going to it, and a gradie
 });
 
 test('in animation mode the layer panel unfolds into its list, not into Espacio', async ({ app }) => {
+	await interfaceBefore(app.page);
 	await app.startDrawing();
 	await app.stroke([300, 350], [500, 380]);
 	await app.button('Modo animación').click();
@@ -233,6 +251,7 @@ test('in animation mode the layer panel unfolds into its list, not into Espacio'
 });
 
 test('the frame list stands where Espacio does and keeps its work: order, eye, pin and choosing', async ({ app }) => {
+	await interfaceBefore(app.page);
 	await app.startDrawing();
 	await app.stroke([300, 300], [500, 330]);
 	await app.button('Añadir capa').click();
@@ -270,6 +289,7 @@ test('the frame list stands where Espacio does and keeps its work: order, eye, p
 });
 
 test('in Cine the frames of an animation are placed in Espacio, playing or not; played flat, there is nothing to place', async ({ app }) => {
+	await interfaceBefore(app.page);
 	await app.startDrawing();
 	await app.stroke([300, 300], [600, 330]);
 	for (const y of [380, 460]) {
@@ -338,37 +358,38 @@ test('in Cine undo and redo cross only what is placed there, and «Centrar vista
 	await app.button('Cine').click();
 
 	// The next step back is a stroke: not CINEMA's to undo.
-	await expect(app.button('Deshacer')).toHaveAttribute('aria-disabled', 'true');
-	await app.button(OPEN_IN_CINE).click();
-	await dragLayer(app, 2, 3);
-	expect(await positionOf(app, 2)).toBe(4);
-	await expect(app.button('Deshacer')).not.toHaveAttribute('aria-disabled', 'true');
+	await expect(app.button('Deshacer')).toBeDisabled();
+	await turn(app, true);
+	await pull(app, 2, 90);
+	const placed = await positionOf(app, 2);
+	expect(placed).toBeGreaterThan(2);
+	await expect(app.button('Deshacer')).toBeEnabled();
 	await app.button('Deshacer').click();
 	expect(await positionOf(app, 2)).toBe(1);
-	await expect(app.button('Deshacer')).toHaveAttribute('aria-disabled', 'true');
+	await expect(app.button('Deshacer')).toBeDisabled();
 	// The keyboard follows the same rule: the stroke stays.
 	await app.page.keyboard.press('Control+z');
 	await app.button('Rehacer').click();
-	expect(await positionOf(app, 2)).toBe(4);
+	expect(await positionOf(app, 2)).toBe(placed);
 	await app.page.keyboard.press('Control+z');
 	expect(await positionOf(app, 2)).toBe(1);
 	await app.page.keyboard.press('Control+Shift+z');
-	expect(await positionOf(app, 2)).toBe(4);
+	expect(await positionOf(app, 2)).toBe(placed);
 
 	// «Centrar vista» is off until a drag moves the framing.
 	const centre = app.button('Centrar vista');
-	await expect(centre).toHaveAttribute('aria-disabled', 'true');
+	await expect(centre).toBeDisabled();
 	await app.page.mouse.move(700, 400);
 	await app.page.mouse.down();
 	await app.page.mouse.move(760, 430, { steps: 6 });
 	await app.page.mouse.up();
-	await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+	await expect(centre).toBeEnabled();
 	await centre.click();
-	await expect(centre).toHaveAttribute('aria-disabled', 'true');
+	await expect(centre).toBeDisabled();
 
 	const saved = await app.save('cine') as unknown as { shapes: unknown[]; layerPositions?: number[] };
 	expect(saved.shapes).toHaveLength(2);
-	expect(saved.layerPositions).toEqual([0, 4]);
+	expect(saved.layerPositions).toEqual([0, placed]);
 	// In Dibujar every step is crossed, as always.
 	await app.button('Dibujar').click();
 	await app.page.keyboard.press('Control+z');
@@ -377,6 +398,7 @@ test('in Cine undo and redo cross only what is placed there, and «Centrar vista
 });
 
 test('the window closed with a layer still in hand: the move is a step of its own', async ({ app }) => {
+	await interfaceBefore(app.page);
 	await app.startDrawing();
 	await app.stroke([500, 350], [800, 380]);
 	await app.button('Añadir capa').click();
@@ -405,9 +427,10 @@ test.describe('with a finger or a Pencil', () => {
 		await app.stroke([500, 350], [800, 380]);
 		await app.button('Añadir capa').click();
 		await app.stroke([520, 450], [820, 480]);
-		await app.button(OPEN).click();
-		await dragLayer(app, 2, 3);
-		expect(await positionOf(app, 2)).toBe(4);
+		await turn(app, true);
+		await pull(app, 2, 90);
+		const placed = await positionOf(app, 2);
+		expect(placed).toBeGreaterThan(2);
 
 		// A real finger or Pencil never lands and lifts on the same pixel.
 		const cdp = await app.page.context().newCDPSession(app.page);
@@ -417,7 +440,7 @@ test.describe('with a finger or a Pencil', () => {
 		// Sent without waiting for each answer: on a slow machine the round trips alone outlast a double tap.
 		const tap = () => [touch('touchStart', x, y), touch('touchMove', x + 3, y + 2), touch('touchMove', x + 5, y + 4), touch('touchEnd')];
 		await Promise.all(tap());
-		expect(await positionOf(app, 2)).toBe(4);
+		expect(await positionOf(app, 2)).toBe(placed);
 		await app.page.waitForTimeout(600);
 		await Promise.all([...tap(), ...tap()]);
 		await expect.poll(() => positionOf(app, 2)).toBe(1);

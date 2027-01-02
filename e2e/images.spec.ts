@@ -13,11 +13,7 @@ const layered: Given = { name: 'capas.psd', mimeType: 'image/vnd.adobe.photoshop
 
 const toast = (app: App, text: string | RegExp) => expect(app.page.locator('[data-sonner-toast]').filter({ hasText: text }).first()).toBeVisible();
 
-const pick = async (app: App, files: Given[]) => {
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles(files);
-};
+const pick = (app: App, files: Given[]) => app.bring(files);
 /** The event the browser sends when files are dropped on the window, or pasted. */
 const send = (app: App, kind: 'drop' | 'paste', files: Given[]) => app.page.evaluate(([kind, files]) => {
 	const data = new DataTransfer();
@@ -47,7 +43,7 @@ for (const [what, bring, file, came] of [
 	await app.page.waitForTimeout(1500);
 	await mouse.move(300, 290, { steps: 10 });
 	await mouse.up();
-	await expect(app.page.getByText(`${came + 1}/${came + 1}`, { exact: true })).toBeVisible();
+	await app.onLayer(came + 1, came + 1);
 	const { shapes } = await app.save('trazo');
 	expect(shapes.filter(s => s.type === 'image')).toHaveLength(came);
 	const strokes = shapes.filter(s => s.type !== 'image');
@@ -62,7 +58,7 @@ for (const [how, bring, layers] of [['picked', pick, 5], ['dropped', drop, 5], [
 		await bring(app, [photo, layered, note, drawing]);
 		await toast(app, /No todo ha entrado.*nota\.txt/s);
 		// The SVG (a layer each group; pasted, whole on one), the two layers of the PSD and the picture.
-		await expect(app.page.getByText(`${layers}/${layers}`, { exact: true })).toBeVisible();
+		await app.onLayer(layers, layers);
 		const { shapes, totalLayers } = await app.save('mezcla');
 		expect(totalLayers).toBe(layers);
 		expect(shapes.filter(s => s.type === 'image')).toHaveLength(3);
@@ -73,7 +69,7 @@ test('what does not fit is told by name: a picture dropped along with a PSD that
 	await app.startDrawing();
 	for (let n = 1; n <= 4; n++) {
 		await drop(app, [layered]);
-		await expect(app.page.getByText(`${n * 2}/${n * 2}`, { exact: true })).toBeVisible();
+		await app.onLayer(n * 2, n * 2);
 	}
 	await drop(app, [photo, layered]);
 	await toast(app, /no cupieron: 1.*foto\.png/s);

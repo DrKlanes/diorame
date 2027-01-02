@@ -1,4 +1,4 @@
-// CINEMA's effects in the new interface, on trial (?interfaz=nueva): a tap turns one on or off, a drag is its strength. The options of the
+// CINEMA's effects in the new interface: a tap turns one on or off, a drag is its strength. The options of the
 // ones that have them, in newInterfaceEffectOptions.spec.ts.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
@@ -11,7 +11,7 @@ type Saved = { postProcessing: Record<string, number | string | object>; postPro
 const saved = async (app: App) => (await app.save()) as unknown as Saved;
 
 async function openCine(app: App, on: string[] = [], values: object = {}, isNew = true) {
-	if (isNew) await app.page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
+	await app.page.addInitScript(is => localStorage.setItem('diorame-interfaz', is ? 'nueva' : 'actual'), isNew);
 	await app.open();
 	await app.openFile('efectos.dior', { ...example, projectName: 'efectos', cinematicType: 'orbit', postProcessing: { ...example.postProcessing, ...values }, postProcessingEnabled: enabled(...on) });
 	await app.button('Cine').click();
@@ -132,7 +132,7 @@ test('all the effects on, saved and opened again: the same in the two interfaces
 	expect(first.postProcessingEnabled).toMatchObject(enabled(...KEYS));
 	for (const isNew of [true, false]) {
 		const tab = await app.tab();
-		await tab.page.addInitScript(is => { if (is) localStorage.setItem('diorame-interfaz', 'nueva'); else localStorage.removeItem('diorame-interfaz'); }, isNew);
+		await tab.page.addInitScript(is => localStorage.setItem('diorame-interfaz', is ? 'nueva' : 'actual'), isNew);
 		await tab.open();
 		await tab.openFile('efectos.dior', first);
 		// From DRAW: with all of them on, CINEMA without a graphics card takes seconds for each picture.

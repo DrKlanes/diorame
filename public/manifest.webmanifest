@@ -1,12 +1,12 @@
 {
 	"name": "Diorame",
 	"short_name": "Diorame",
-	"description": "Draw in 2D. Experience in 3D. A Risograph-inspired art tool that turns layered illustrations into immersive parallax scenes.",
+	"description": "Draw flat. Move in depth. A Risograph-inspired art tool that turns layered illustrations into immersive parallax scenes.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
-	"theme_color": "#511d65",
-	"background_color": "#511d65",
+	"theme_color": "#f7f5f0",
+	"background_color": "#f7f5f0",
 	"orientation": "any",
 	"lang": "en",
 	"launch_handler": {
@@ -48,6 +48,12 @@
 			"sizes": "512x512",
 			"type": "image/png",
 			"purpose": "any"
+		},
+		{
+			"src": "/pwa/icon-192-maskable.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "maskable"
 		},
 		{
 			"src": "/pwa/icon-512-maskable.png",

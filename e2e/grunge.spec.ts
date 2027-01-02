@@ -20,9 +20,9 @@ async function openWithGrunge(app: App) {
 }
 
 async function exportPng(app: App) {
-	await app.button('Exportar').click();
-	await app.button('Captura').click();
-	await app.page.getByRole('option', { name: 'Alta calidad' }).click();
+	await app.takeTo('capture');
+	await app.page.getByRole('radio', { name: 'Alta calidad' }).click();
+	await app.write.click();
 }
 
 test('an export waits for the texture instead of leaving without it', async ({ app }) => {
@@ -39,7 +39,7 @@ test('an export waits for the texture instead of leaving without it', async ({ a
 
 	await Promise.all(held.map(route => route.continue()));
 	const waited = await contentOf(await download);
-	await app.button('Grunge').click();
+	await app.page.locator('[data-fx=grunge]').press('Enter');
 	const again = app.page.waitForEvent('download');
 	await exportPng(app);
 	const without = await lookAt(app.page, await contentOf(await again));
@@ -55,6 +55,7 @@ test('without a connection it says so, and the effect comes on by itself when it
 
 	const files: unknown[] = [];
 	app.page.on('download', file => files.push(file));
+	await app.button('Cerrar el aviso').first().click(); // it lies over where the picture is asked for
 	await exportPng(app);
 	await expect(app.page.getByText('Exportación cancelada')).toBeVisible();
 	expect(files).toEqual([]);

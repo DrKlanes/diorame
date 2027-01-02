@@ -1,16 +1,16 @@
-// The new DRAW interface (components/strata/newui/), on trial: off unless this browser turned it on. `?interfaz=nueva` turns it
-// on and is remembered, `?interfaz=actual` turns it off. Read once, when the page starts: with it off nothing of it is
-// downloaded and the app is today's.
+// Which interface this browser gets: the new one (components/strata/newui/), or the one before it with `?interfaz=actual`, which is
+// remembered until `?interfaz=nueva` undoes it. That way back is a safety net and is told nowhere. Read once, when the page starts.
+// In the comments of the code, «today's» interface is the one before.
+// dior-render.js, which runs in somebody else's page, is built without it (vite.dior-render.config.ts).
 const KEY = 'diorame-interfaz';
 
 function isOn(): boolean {
 	if (typeof window === 'undefined') return false;
 	const asked = new URLSearchParams(window.location.search).get('interfaz');
 	try {
-		if (asked === 'nueva') window.localStorage.setItem(KEY, 'nueva');
-		else if (asked === 'actual') window.localStorage.removeItem(KEY);
-		return window.localStorage.getItem(KEY) === 'nueva';
-	} catch (_) { return asked === 'nueva'; }   // not remembered this time
+		if (asked === 'nueva' || asked === 'actual') window.localStorage.setItem(KEY, asked);
+		return window.localStorage.getItem(KEY) !== 'actual';
+	} catch (_) { return asked !== 'actual'; }   // not remembered this time
 }
 
 export const NEW_INTERFACE = isOn();

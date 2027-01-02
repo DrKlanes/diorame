@@ -5,16 +5,23 @@
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
       <title>Diorame</title>
-      <meta name="description" content="Draw in 2D. Experience in 3D. Diorame is a web-based Risograph-inspired art tool that transforms layered illustrations into immersive parallax scenes." />
-      <link rel="icon" type="image/png" href="favicon.png" />
+      <meta name="description" content="Draw flat. Move in depth. Diorame is a web-based Risograph-inspired art tool that transforms layered illustrations into immersive parallax scenes." />
+      <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+      <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+      <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
+      <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
       <link rel="manifest" href="/manifest.webmanifest" />
-      <meta name="theme-color" content="#511d65" />
+      <meta name="theme-color" content="#f7f5f0" />
       <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       <meta name="apple-mobile-web-app-capable" content="yes" />
       <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
       <meta property="og:title" content="Diorame" />
-      <meta property="og:description" content="Draw in 2D. Experience in 3D. Diorame is a web-based Risograph-inspired art tool that transforms layered illustrations into immersive parallax scenes." />
-      <meta property="og:image" content="https://diorame.dumaker.com/diorame_banner.jpg" />
+      <meta property="og:description" content="Draw flat. Move in depth. Diorame is a web-based Risograph-inspired art tool that transforms layered illustrations into immersive parallax scenes." />
+      <meta property="og:image" content="https://diorame.dumaker.com/diorame-compartir.jpg" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content="Diorame: «Draw flat. Move in depth.» beside a drawing of a goat in a red jacket, sitting on a block of earth and grass." />
+      <meta name="twitter:card" content="summary_large_image" />
       <meta property="og:url" content="https://diorame.dumaker.com/" />
       <!-- A page kept by the browser from before a deploy names scripts that are gone: without this it stays blank. It says so
            and offers to reload, which asks for the page again (v3.31.50). Inline and in both languages: nothing else loaded. -->
@@ -32,7 +39,7 @@
           var button = document.createElement('button');
           button.type = 'button';
           button.textContent = es ? 'Recargar' : 'Reload';
-          button.style.cssText = 'min-height:44px;padding:0 24px;border:0;border-radius:999px;font:600 15px system-ui,sans-serif;color:#fff;background:#511d65;cursor:pointer';
+          button.style.cssText = 'min-height:44px;padding:0 24px;border:0;border-radius:999px;font:600 15px system-ui,sans-serif;color:#fff;background:#1b1b1a;cursor:pointer';
           button.onclick = function () { button.disabled = true; location.reload(); };
           box.appendChild(button);
           document.body.appendChild(box);

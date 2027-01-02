@@ -1,6 +1,7 @@
-// The speed of the cameras, up to 3: its slider with the mouse, a finger and the keys, and the drawing that keeps it.
+// The speed of the cameras, up to 3: the slider of the interface before, with the mouse, a finger and the keys (the viewfinder of the new one,
+// newInterfaceCinema.spec.ts), and the drawing that keeps it.
 import { readFileSync } from 'node:fs';
-import { test, expect, type App } from './app';
+import { test, expect, interfaceBefore, type App } from './app';
 
 const example = JSON.parse(readFileSync('public/examples/diorame_onboarding.dior', 'utf8'));
 const speedOf = (app: App) => app.page.getByRole('slider', { name: 'Velocidad de la cámara' });
@@ -14,6 +15,7 @@ async function openAt(app: App, cinematicSpeed: number) {
 }
 
 test('the slider reaches 3, and 1 is easy to land on with the mouse and with a finger', async ({ app, page }) => {
+	await interfaceBefore(page);
 	await openAt(app, 0.5);
 	const { x, y, width, height } = (await speedOf(app).boundingBox())!;
 	const at = (px: number) => [x + width / 2 + px, y + height / 2] as const;
@@ -42,6 +44,7 @@ test('the slider reaches 3, and 1 is easy to land on with the mouse and with a f
 });
 
 test('the arrow keys go through every speed without getting stuck on 1', async ({ app, page }) => {
+	await interfaceBefore(page);
 	await openAt(app, 0.8);
 	await speedOf(app).focus();
 	for (const text of ['0.9', '1.0', '1.2', '1.4']) { await page.keyboard.press('ArrowRight'); await reads(app, text); }
@@ -54,10 +57,10 @@ test('the arrow keys go through every speed without getting stuck on 1', async (
 
 test('a drawing at more than 1 is opened, saved, recovered and shown in the viewer', async ({ app, page }) => {
 	await openAt(app, 2.4);
-	await reads(app, '2.4');
+	await reads(app, 'Velocidad ×2,4');
 	await speedOf(app).focus();
 	await page.keyboard.press('ArrowRight');
-	await reads(app, '2.6');
+	await reads(app, 'Velocidad ×2,6');
 	// The backup copy the app makes by itself.
 	const copy = () => page.evaluate(() => new Promise<number | null>(resolve => {
 		const request = indexedDB.open('keyval-store');
@@ -73,7 +76,7 @@ test('a drawing at more than 1 is opened, saved, recovered and shown in the view
 	await app.button('Continuar trabajo anterior').click();
 	await app.canvasInReach();
 	await app.button('Cine').click();
-	await reads(app, '2.6');
+	await reads(app, 'Velocidad ×2,6');
 	const saved = await app.save() as unknown as { cinematicSpeed: number };
 	expect(saved.cinematicSpeed).toBe(2.6);
 

@@ -18,7 +18,7 @@ const cellsOf = (app: App, png: string, cols: number, rows: number) => app.page.
 }, [png, cols, rows] as const);
 
 /** Three strokes and a solid patch in a 4:5 frame in Plana, with one effect. */
-async function frameWith(app: App, effect: string) {
+async function frameWith(app: App, effect: 'pixelArt' | 'glow') {
 	await app.startDrawing();
 	for (const y of [260, 420, 580]) await app.stroke([420, y], [940, y + 70]);
 	await app.button('Blob').click();
@@ -27,12 +27,9 @@ async function frameWith(app: App, effect: string) {
 	for (const [x, y] of [[730, 410], [720, 500], [640, 490], [640, 400]]) await app.page.mouse.move(x, y, { steps: 6 });
 	await app.page.mouse.up();
 	await app.button('Cine').click();
-	await app.button('Formato').click();
-	await app.page.getByRole('radio', { name: '4:5', exact: true }).click();
-	await app.page.keyboard.press('Escape');
+	await app.format('4:5');
 	await app.button(/^Plana/).click();
-	if (await app.button('Expandir panel de FX').isVisible()) await app.button('Expandir panel de FX').click();
-	await app.page.getByRole('button', { name: effect }).first().click();
+	await app.page.locator(`[data-fx=${effect}]`).press('Enter');
 }
 
 /** The frame on screen after turning the wheel, and in its PNG, by cells. */
@@ -42,17 +39,16 @@ async function seenAndExported(app: App, wheel: number) {
 	await app.page.waitForTimeout(600);
 	const seen = await app.page.locator('[data-drawing-canvas]').evaluate((c: HTMLCanvasElement, cell) => ({ png: c.toDataURL(), cols: Math.ceil(c.clientWidth / cell), rows: Math.ceil(c.clientHeight / cell) }), CELL);
 	const screen = await cellsOf(app, seen.png, seen.cols, seen.rows);
-	await app.button('Exportar').click();
-	await app.page.getByText('Captura', { exact: true }).click();
+	await app.takeTo('capture');
 	const download = app.page.waitForEvent('download');
-	await app.page.getByText('Exportar PNG', { exact: true }).click();
+	await app.write.click();
 	const file = await cellsOf(app, `data:image/png;base64,${(await contentOf(await download)).toString('base64')}`, seen.cols, seen.rows);
 	expect(file.width).toBe(1080);
 	return { screen: screen.cells, file: file.cells };
 }
 
 test('the pixel art of a frame in Plana leaves with the cells of the screen, zoomed in or out', async ({ app }) => {
-	await frameWith(app, 'Pixel Art');
+	await frameWith(app, 'pixelArt');
 	const tone = (c: number[]) => c.map(v => v >> 6).join();
 	for (const wheel of [-100, 100]) {
 		const { screen, file } = await seenAndExported(app, wheel);
@@ -64,7 +60,7 @@ test('the pixel art of a frame in Plana leaves with the cells of the screen, zoo
 });
 
 test('the Resplandor of a frame in Plana leaves as wide as on screen', async ({ app }) => {
-	await frameWith(app, 'Resplandor');
+	await frameWith(app, 'glow');
 	const { screen, file } = await seenAndExported(app, -100);
 	const light = (c: number[]) => (c[0] + c[1] + c[2]) / 3, ink = Math.min(...screen.map(light));
 	/** How many cells are neither ink nor paper. */

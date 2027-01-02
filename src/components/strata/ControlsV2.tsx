@@ -76,7 +76,7 @@ export function ControlsV2() {
 
 	const isPlaybackLocked = state.isAnimationMode && state.isAnimationPlaying;
 	const isCameraBarNarrow = useIsCameraBarNarrow();
-	// The new interface, on trial (utils/newInterface.ts). Off: `isToday`, and nothing below changes.
+	// The new interface (utils/newInterface.ts). With `?interfaz=actual`, `isToday`, and nothing below changes.
 	const { New: news, today: isToday } = useNewInterface();
 	const New = news?.[state.mode];
 	const isGalleryOpen = useGalleryOpen();

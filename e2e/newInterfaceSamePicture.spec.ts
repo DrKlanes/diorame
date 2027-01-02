@@ -1,4 +1,4 @@
-// The same settings of the effects are the same picture in the new interface of CINEMA and in today's, to the pixel. All but the particles, that are never still, and Super Riso, that takes seconds here for each picture. In a file of its own:
+// The same settings of the effects are the same picture in the new interface of CINEMA and in the one before it, to the pixel. All but the particles, that are never still, and Super Riso, that takes seconds here for each picture. In a file of its own:
 // it is compared without a graphics card, whose edges are never twice the same.
 import { readFileSync } from 'node:fs';
 import { test, expect, type App } from './app';
@@ -11,7 +11,7 @@ const saved = async (app: App) => (await app.save()) as unknown as Saved;
 const ROW = ['grain', 'grunge', 'riso', 'vignette', 'chromaticAberration', 'distortion', 'glow', 'dof', 'fog', 'wiggle', 'livingInk', 'pixelArt'];
 
 async function openCine(app: App, isNew: boolean, file: object) {
-	await app.page.addInitScript(is => { if (is) localStorage.setItem('diorame-interfaz', 'nueva'); else localStorage.removeItem('diorame-interfaz'); }, isNew);
+	await app.page.addInitScript(is => localStorage.setItem('diorame-interfaz', is ? 'nueva' : 'actual'), isNew);
 	await app.open();
 	await app.openFile('efectos.dior', file);
 	await app.button('Cine').click();

@@ -15,7 +15,6 @@ const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 120">
 const NODES = [4, 4, 8, 3, 8];
 
 const toast = (app: App, text: string | RegExp) => expect(app.page.locator('[data-sonner-toast]').filter({ hasText: text }).first()).toBeVisible();
-const layers = (app: App, text: string | RegExp) => expect(app.page.getByText(text, { exact: true })).toBeVisible();
 const press = (app: App, key: string) => app.page.keyboard.press(key);
 
 /** Nodes of each outline of an SVG, read from its path data: every step that goes on to another place, and where it starts. */
@@ -53,17 +52,17 @@ test('pasted, copied and exported, a logo has the nodes it came with: moved, mir
 
 	await app.button('Mover').click();
 	await app.stroke([560, 450], [640, 520]);
-	await app.button('Voltear horizontal').click();
+	await app.page.locator('.nu-mover [data-key=flipH]').click();
 	expect(await copied(app)).toEqual(NODES);
 	await app.button('Duplicar capa').click();
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	await app.stroke([640, 520], [600, 380]);
 	expect(await copied(app)).toEqual(NODES);
 	await app.button('Acoplar abajo').click();
-	await layers(app, '1/1');
+	await app.onLayer(1, 1);
 	expect(await exported(app)).toEqual([...NODES, ...NODES]);
 	await press(app, 'Control+z');
-	await layers(app, /^[12]\/2$/);
+	await expect(app.page.locator('.nu-sheet')).toHaveCount(2);
 	expect(await exported(app)).toEqual([...NODES, ...NODES]);
 });
 

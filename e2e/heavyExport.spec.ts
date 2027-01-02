@@ -8,9 +8,7 @@ const pathsIn = (text: string) => text.match(/<path/g)?.length;
 
 test('with more than 800 shapes, Ctrl+E asks as the menu does, and makes the same file', async ({ app, page }) => {
 	await app.startDrawing();
-	const chooser = page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles(heavy);
+	await app.bring(heavy);
 	await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'SVG importado como dibujo' })).toBeVisible();
 	const question = page.getByRole('dialog').filter({ hasText: 'Escena compleja detectada' });
 	const answer = (name: string) => question.getByRole('button', { name, exact: true }).click();
@@ -27,8 +25,8 @@ test('with more than 800 shapes, Ctrl+E asks as the menu does, and makes the sam
 	expect(pathsIn(byKey)).toBe(COUNT);
 	await expect(question).toBeHidden();
 
-	await app.button('Exportar').click();
-	await page.getByRole('option', { name: 'SVG', exact: true }).click();
+	await app.takeTo('svg');
+	await app.write.click();
 	download = page.waitForEvent('download');
 	await answer('Continuar');
 	expect((await contentOf(await download)).toString('utf8')).toBe(byKey);

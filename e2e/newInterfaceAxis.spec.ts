@@ -1,6 +1,6 @@
 // The axis of the symmetry in the new interface: moved and turned by hand, and what is drawn with it.
 import type { CDPSession, Page } from '@playwright/test';
-import { atRelease, test, expect, type App } from './app';
+import { atRelease, interfaceBefore, test, expect, type App } from './app';
 
 type Spot = [x: number, y: number];
 const middleOf = async (page: Page, id: string): Promise<Spot> => { const b = (await page.locator(`[data-axis=${id}]`).first().boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -193,7 +193,8 @@ test('the axis with the keyboard', async ({ app, page }) => {
 	await expect(page.locator('[data-axis=grip]')).toBeFocused();
 });
 
-test('with the new interface off there is nothing to move the axis with, and the symmetry is the one of always', async ({ app, page }) => {
+test('with the interface before there is nothing to move the axis with, and the symmetry is the one of always', async ({ app, page }) => {
+	await interfaceBefore(page);
 	await app.startDrawing();
 	await page.keyboard.press('l');
 	await symmetry(page);

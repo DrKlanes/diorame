@@ -71,6 +71,7 @@ export function TourModalV2({ open, onClose, dark }: TourModalV2Props) {
 				<img
 					src={INTERFACE_TOUR_COVER[language]}
 					alt=""
+					onError={e => { e.currentTarget.style.visibility = 'hidden'; }}   // with no network the button stays, not a broken picture
 					style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
 				/>
 				<span style={{

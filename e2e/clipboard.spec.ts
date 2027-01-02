@@ -57,17 +57,13 @@ const picture = async (app: App, width: number, height: number) => Buffer.from(a
 	const bytes = new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer());
 	return btoa(Array.from(bytes, v => String.fromCharCode(v)).join(''));
 }, [width, height] as const), 'base64');
-const importPicture = async (app: App, buffer: Buffer) => {
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer });
-};
+const importPicture = (app: App, buffer: Buffer) => app.bring({ name: 'foto.png', mimeType: 'image/png', buffer });
 
 test('a layer with pictures is copied as a picture with transparency, on its own, and it says so', async ({ app }) => {
 	await app.startDrawing();
 	await app.stroke([300, 200], [900, 200]);
 	await importPicture(app, await picture(app, 1200, 800));
-	await expect(app.page.getByText('2/2')).toBeVisible();
+	await app.onLayer(2, 2);
 	await app.page.keyboard.press('Control+c');
 	await toast(app, 'Capa copiada como imagen');
 	const copied = await app.page.evaluate(async () => {
@@ -116,7 +112,6 @@ const leave = (app: App, texts: Record<string, string>, png?: Buffer) => app.pag
 	await navigator.clipboard.write([new ClipboardItem(item)]);
 }, [texts, png?.toString('base64')] as const);
 const paste = (app: App) => app.page.keyboard.press('Control+v');
-const layers = (app: App, text: string) => expect(app.page.getByText(text, { exact: true })).toBeVisible();
 
 test('Ctrl+V: the vector wins over the picture that comes with it, whole on one layer, centred, in one step, ready to be moved', async ({ app }) => {
 	await app.startDrawing();
@@ -127,7 +122,7 @@ test('Ctrl+V: the vector wins over the picture that comes with it, whole on one 
 	await leave(app, { 'text/plain': fixture('illustrator') }, await picture(app, 300, 300));
 	await paste(app);
 	await toast(app, 'SVG importado como dibujo');
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	const after = await app.save();
 	const pasted = after.shapes.filter(s => s.zIndex === -150);
 	expect(after.totalLayers).toBe(2);
@@ -156,10 +151,10 @@ test('an empty active layer takes what is pasted, and with ten layers in use it 
 	await leave(app, { 'text/plain': SQUARE });
 	await paste(app);
 	await toast(app, 'SVG importado como dibujo');
-	await layers(app, '1/1');
+	await app.onLayer(1, 1);
 	for (let n = 2; n <= 10; n++) {
 		await paste(app);
-		await layers(app, `${n}/${n}`);
+		await app.onLayer(n, n);
 	}
 	const full = await app.save('lleno');
 	await app.canvasInReach();
@@ -173,7 +168,7 @@ test('two pastes in a row, the second before the first is read: both come in', a
 	await leave(app, { 'text/plain': SQUARE });
 	await paste(app);
 	await paste(app);
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	expect((await app.save('dos')).shapes.map(s => s.zIndex)).toEqual([0, -150]);
 });
 
@@ -194,7 +189,7 @@ test('a picture comes in with its transparency and says how to get the vector; w
 	await leave(app, {}, opaque);
 	await paste(app);
 	await toast(app, /La imagen tiene fondo.*Expórtalo como SVG.*Quitar fondo/s);
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 });
 
 test('what cannot be pasted is told: a normal copy in Figma, plain text, nothing', async ({ app }) => {
@@ -221,7 +216,7 @@ test('an SVG only as an image is asked for; a hostile one runs nothing and asks 
 	app.page.on('request', r => { if (!/^(data|blob):/.test(r.url()) && new URL(r.url()).origin !== new URL(app.page.url()).origin) asked.push(r.url()); });
 	await leave(app, { 'text/plain': fixture('hostil') });
 	await paste(app);
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	await app.page.waitForTimeout(500);
 	expect(asked).toEqual([]);
 	expect(await app.page.evaluate(() => (window as unknown as { __svgRan?: number }).__svgRan)).toBeUndefined();

@@ -1,5 +1,5 @@
 // The new interface's look for the diorama viewer, «Enviar al móvil» and the phone's screen (newui/viewer/ViewerLook.tsx): the
-// browser that looks decides (utils/newInterface.ts), never the link. With the switch off nothing of it is asked for. It comes with
+// browser that looks decides (utils/newInterface.ts), never the link. With `?interfaz=actual` nothing of it is asked for. It comes with
 // the screen it dresses; if it takes too long, or does not arrive, that screen comes out as today's, from beginning to end.
 import { useEffect, useState } from 'react';
 import { askedPiece } from '../../../utils/lazyPiece';

@@ -12,7 +12,7 @@ export const INTERFACE_TOUR_CAPTIONS: Readonly<Record<Language, string>> = {
 	en: '/tour/video/tour-en.vtt',
 };
 
-// Local covers (public/tour/, precached by the SW): the video is not requested until the user presses play.
+// Local covers (public/tour/, kept by the SW once seen): the video is not requested until the user presses play.
 export const INTERFACE_TOUR_COVER: Readonly<Record<Language, string>> = {
 	es: '/tour/tour-es.webp',
 	en: '/tour/tour-en.webp',

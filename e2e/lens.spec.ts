@@ -1,9 +1,8 @@
-import { test, expect, contentOf, lookAt } from './app';
+import { test, expect, contentOf, interfaceBefore, lookAt } from './app';
 
 test('the lens of Cine reaches 600 mm, the camera backs off as far as it asks, and the file brings both back', async ({ app }) => {
 	await app.open();
-	await app.button('Cargar escena de ejemplo').click();
-	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+	await app.example();
 	await app.button('Cine').click();
 	await app.button('Arco').click();
 	const lens = app.page.getByRole('slider', { name: 'Distancia focal' });
@@ -11,7 +10,7 @@ test('the lens of Cine reaches 600 mm, the camera backs off as far as it asks, a
 
 	await expect(distance).toHaveAttribute('min', '-5000');
 	await lens.press('End');
-	await expect(lens).toHaveAttribute('aria-valuetext', '600mm');
+	await expect(lens).toHaveAttribute('aria-valuetext', 'Distancia focal 600 mm');
 	await expect(distance).toHaveAttribute('min', '-10000');
 	await distance.press('Home');
 	await expect.poll(async () => Number(await distance.inputValue())).toBeLessThan(-9900);
@@ -22,23 +21,23 @@ test('the lens of Cine reaches 600 mm, the camera backs off as far as it asks, a
 	expect(saved.viewZoomOffset).toBeLessThan(-9900);
 
 	// The picture that leaves the app has the scene in it.
-	await app.button('Exportar').click();
-	await app.page.getByText('Captura', { exact: true }).click();
+	await app.takeTo('capture');
+	await app.page.getByRole('radio', { name: 'Resolución de pantalla' }).click();
 	const download = app.page.waitForEvent('download');
-	await app.page.getByText('Resolución de pantalla').click();
+	await app.write.click();
 	expect((await lookAt(app.page, await contentOf(await download))).colours).toBeGreaterThan(20);
 
 	// A new visit opens it with the same lens, and a shorter one brings the camera back inside its travel.
 	await app.open();
 	await app.openFile('tele.dior', saved);
 	if (await app.button('Cine').isVisible()) await app.button('Cine').click();
-	await expect(lens).toHaveAttribute('aria-valuetext', '600mm');
+	await expect(lens).toHaveAttribute('aria-valuetext', 'Distancia focal 600 mm');
 	await expect.poll(async () => Number(await distance.inputValue())).toBeLessThan(-9900);
 	await lens.press('Home');
-	await expect(lens).toHaveAttribute('aria-valuetext', '24mm');
+	await expect(lens).toHaveAttribute('aria-valuetext', 'Distancia focal 24 mm');
 	expect(Number(await distance.inputValue())).toBe(-5000);
 	await lens.press('ArrowRight');
-	await expect(lens).toHaveAttribute('aria-valuetext', '25mm');
+	await expect(lens).toHaveAttribute('aria-valuetext', 'Distancia focal 25 mm');
 
 	// Back to the long one, the camera is where it had been put.
 	await lens.press('End');
@@ -50,14 +49,41 @@ test('the lens a new drawing opens with can be found again after moving it', asy
 	await app.stroke([600, 380], [760, 440]);
 	await app.button('Cine').click();
 	const lens = app.page.getByRole('slider', { name: 'Distancia focal' });
-	await expect(lens).toHaveAttribute('aria-valuetext', '240mm');
+	await expect(lens).toHaveAttribute('aria-valuetext', 'Distancia focal 240 mm');
 	await lens.press('ArrowLeft');
-	await expect(lens).not.toHaveAttribute('aria-valuetext', '240mm');
+	await expect(lens).not.toHaveAttribute('aria-valuetext', 'Distancia focal 240 mm');
 	await lens.press('ArrowRight');
-	await expect(lens).toHaveAttribute('aria-valuetext', '240mm');
+	await expect(lens).toHaveAttribute('aria-valuetext', 'Distancia focal 240 mm');
 });
 
-test('in Plana the lens is off and says why, until Distortion, Fog or DoF gives it something to do', async ({ app }) => {
+test('in Plana the lens does nothing until Fog gives it something to do, and it is the same one for every camera', async ({ app }) => {
+	await app.startDrawing();
+	await app.stroke([500, 350], [800, 380]);
+	await app.button('Añadir capa').click();
+	await app.stroke([520, 450], [820, 480]);
+	await app.button('Cine').click();
+	await app.button(/^Plana/).click();
+	const slider = (name: string) => app.page.getByRole('slider', { name }), lens = slider('Distancia focal'), fog = app.page.locator('[data-fx=fog]');
+	const picture = () => app.canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+	await expect(lens).toBeDisabled();
+	await fog.press('Enter');
+	await expect(lens).toBeEnabled();
+	for (const name of ['Distancia de la cámara', 'Separación entre capas']) await expect(slider(name), name).toBeDisabled();
+	const before = await lens.inputValue(), wide = await picture();
+	await lens.press('End');
+	await expect.poll(picture).not.toBe(wide);
+	const chosen = await lens.inputValue();
+	expect(chosen).not.toBe(before);
+	await app.button('Arco').click();
+	expect(await lens.inputValue()).toBe(chosen);
+	await app.button(/^Plana/).click();
+	await fog.press('Enter');
+	await expect(lens).toBeDisabled();
+	expect(await lens.inputValue()).toBe(chosen);
+});
+
+test('in the interface before, in Plana the lens is off and says why, until Distortion, Fog or DoF gives it something to do', async ({ app }) => {
+	await interfaceBefore(app.page);
 	await app.page.addInitScript(() => localStorage.setItem('diorame-fx-expanded', 'true'));
 	await app.startDrawing();
 	await app.stroke([500, 350], [800, 380]);

@@ -26,7 +26,7 @@ async function blurredDrawing(app: App) {
 	await app.canvasInReach();
 	for (const y of [300, 380, 460]) await app.stroke([450, y], [900, y + 60]);
 	await app.button('Cine').click();
-	for (const name of ['Resplandor', 'Profundidad de campo']) await app.button(name).click();
+	for (const fx of ['glow', 'dof']) await app.page.locator(`[data-fx=${fx}]`).press('Enter');
 	await app.button('Arco').click();
 	await expect.poll(async () => (await blurs(app.page)).blurred, { timeout: 15_000 }).toBeGreaterThan(20);
 }

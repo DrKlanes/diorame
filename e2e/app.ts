@@ -1,6 +1,6 @@
 // What the tests share: opening the app as a returning visitor, drawing, saving, and reading what was saved.
 import { readFile } from 'node:fs/promises';
-import { test as base, expect, type Download, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type Download, type FileChooser, type Locator, type Page } from '@playwright/test';
 
 export { expect };
 
@@ -44,12 +44,57 @@ export class App {
 	}
 
 	/** Until the last dialog has faded out, it is what takes the pointer. */
-	async canvasInReach() {
-		await expect.poll(() => this.page.evaluate(() => document.elementFromPoint(650, 420)?.tagName)).toBe('CANVAS');
+	async canvasInReach(x = 650, y = 420) {
+		await expect.poll(() => this.page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [x, y])).toBe('CANVAS');
 	}
 
 	button(name: string | RegExp) {
 		return this.page.getByRole('button', { name, exact: true });
+	}
+
+	/** The example, from the welcome. */
+	async example() {
+		await this.button('Escena de ejemplo').click();
+		await expect(this.button('Escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+	}
+
+	/** What the chosen tool offers, around its head: out while the pointer is on it. */
+	async options() {
+		await this.page.locator('.nu-tool[aria-pressed=true]').hover();
+		await expect(this.page.locator('.nu-tools')).toHaveAttribute('data-open', /.*/);
+	}
+
+	/** The line of the Pincel: each press of its button is the next one. */
+	async lineMode(name: string) {
+		if (await this.button('Pincel').getAttribute('aria-pressed') !== 'true') await this.button('Pincel').click();
+		await this.options();
+		const line = this.page.locator('[data-option=line]');
+		for (let i = 0; i < 4 && await line.getAttribute('aria-label') !== `Modo de trazo: ${name}`; i++) await line.click();
+		await expect(line).toHaveAttribute('aria-label', `Modo de trazo: ${name}`);
+	}
+
+	/** Which layer it is on, and how many there are. */
+	async onLayer(n: number, of: number) {
+		await expect(this.page.locator('.nu-sheet')).toHaveCount(of);
+		await expect(this.button(new RegExp(`^Ir a capa ${n}(,|$)`))).toHaveAttribute('aria-pressed', 'true');
+	}
+
+	/** The sheet of «Formato». */
+	async format(name: '4:5' | '16:9' | 'free') {
+		await this.page.locator('.nu-piece [data-key=format]').click();
+		await this.page.locator(`.nu-piece [data-key="${name}"]`).click();
+		await this.page.keyboard.press('Escape');
+	}
+
+	/** «Llevar a…», open on one of its places. */
+	async takeTo(place: 'capture' | 'svg' | 'timelapse' | 'video' | 'diorama') {
+		await this.page.locator('.nu-piece [data-key=export]').click();
+		await this.page.locator(`[data-to=${place}]`).click();
+	}
+
+	/** Its button, that writes the file. */
+	get write() {
+		return this.page.locator('.nu-do');
 	}
 
 	async stroke(from: Point, to: Point) {
@@ -81,6 +126,21 @@ export class App {
 		await this.button('Abrir archivo…').click();
 		await (await chooser).setFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(JSON.stringify(content)) });
 		await this.canvasInReach();
+	}
+
+	/** Pictures, or an SVG, from the menu of the file. */
+	async bring(files: Parameters<FileChooser['setFiles']>[0]) {
+		await this.page.locator('.nu-piece [data-key=file]').click();
+		const chooser = this.page.waitForEvent('filechooser');
+		await this.button('Importar imagen o SVG').click();
+		await this.canvasInReach(120, 200); // the menu has gone: nobody picks a file sooner
+		await (await chooser).setFiles(files);
+	}
+
+	/** «Nuevo», from the menu of the file. */
+	async startNew() {
+		await this.page.locator('.nu-piece [data-key=file]').click();
+		await this.button('Nuevo').click();
 	}
 
 	/** Another tab of the same browser, still blank. */
@@ -137,6 +197,9 @@ export async function onDay(page: Page, day: string) {
 		} as DateConstructor;
 	}, day);
 }
+
+/** The interface before the new one, as `?interfaz=actual` leaves it: for what is only there. In this page and in the tabs that it opens. */
+export const interfaceBefore = (page: Page) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'actual'));
 
 export async function prepare(page: Page) {
 	await page.route(/goatcounter|gc\.zgo|welcome-videos/, route => route.abort());
