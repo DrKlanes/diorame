@@ -41,6 +41,8 @@ export type Drag = {
 	widest?: number;
 	/** With the Pencil and the mouse, it follows them from here on (px) and does not wait for more than a shaky hand: what is moved itself. */
 	from?: number;
+	/** Once it has begun, another finger that comes down beside it does not cut it short: the hand that drags rests on the same panel. */
+	goesOn?: boolean;
 };
 /** What is under a press. `open`: as soon as it is pressed. `tap`: once it has been chosen. */
 export type Control = {
@@ -49,6 +51,8 @@ export type Control = {
 	still?: number;
 	/** The same for a finger, instead of FINGER's: up to where it is a tap, from where a drag (px), and how long a tap may last (ms). */
 	finger?: { tap: number; drag: number; ms: number };
+	/** Once it has rested there (FINGER.restMs), and until it leaves, whatever it was. */
+	rest?: { on: () => void; off: () => void };
 };
 
 type Press = {
@@ -79,6 +83,9 @@ const report = (p: Pick<Press, 'size' | 'at' | 'far'>, chosen: boolean) => hearR
 export const isPressing = () => live !== null;
 /** The press that is being answered is a finger's. */
 export const isFinger = () => fingers.size > 0;
+/** With what the last press was: for whoever is asked what there is under it. */
+export const pressedBy = () => by;
+let by: 'mouse' | 'pen' | 'touch' = 'mouse';
 
 function drop() {
 	if (!live) return;
@@ -88,6 +95,7 @@ function drop() {
 	p.shown?.classList.remove('nu-pressed');
 	cancelAnimationFrame(p.frame);
 	if (p.dragging) (p.control.drag!.cancel ?? p.control.drag!.end)();
+	p.control.rest?.off();
 	if (p.finger) report(p, false);
 }
 
@@ -120,7 +128,7 @@ export function watchContacts(): () => void {
 		if (e.pointerType !== 'touch') return;
 		if (e.isPrimary) fingers.clear();   // the first finger of all: whoever was left here lifted without a word
 		fingers.add(e.pointerId);
-		if (fingers.size > 1 && live?.finger) drop();
+		if (fingers.size > 1 && live?.finger && !(live.dragging && live.control.drag?.goesOn && live.el.contains(e.target as Node))) drop();
 	};
 	const up = (e: PointerEvent) => {
 		if (e.pointerType === 'pen') { penDown = false; penLeftAt = performance.now(); }
@@ -164,9 +172,10 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		pressedAt = performance.now();
 		if (live) { turnedAway = () => press(e); return; }
 		hideTip();
+		const finger = e.pointerType === 'touch';
+		by = finger ? 'touch' : e.pointerType === 'pen' ? 'pen' : 'mouse';
 		const control = find(e.target as Element, e.clientX, e.clientY);
 		if (!control) return;
-		const finger = e.pointerType === 'touch';
 		const p: Press = {
 			id: e.pointerId, el, control, finger, pen: e.pointerType === 'pen', x: e.clientX, y: e.clientY, nowX: e.clientX, nowY: e.clientY,
 			at: e.timeStamp, size: sizeOf(e), far: 0, shown: (e.target as Element).closest('[data-option], .nu-key, .nu-eye, .nu-item'), held: false, dragging: false, frame: 0, rest: 0,
@@ -175,9 +184,9 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		live = p;
 		p.shown?.classList.add('nu-pressed');
 		try { el.setPointerCapture(e.pointerId); p.held = true; } catch (_) { /* it has already left */ }
-		if (!control.open) return;
-		if (finger) p.rest = window.setTimeout(control.open, FINGER.restMs);
-		else control.open();
+		const { open, rest } = control;
+		if (!finger) open?.();
+		if (rest || (finger && open)) p.rest = window.setTimeout(() => { if (finger) open?.(); rest?.on(); }, FINGER.restMs);
 	};
 
 	const slide = () => {
@@ -211,6 +220,7 @@ export function listen(el: HTMLElement | SVGElement, find: (target: Element, x: 
 		live = null;
 		clearTimeout(p.rest);
 		p.shown?.classList.remove('nu-pressed');
+		p.control.rest?.off();
 		// The next contact belongs to whatever it lands on, from this moment.
 		try { el.releasePointerCapture(p.id); } catch (_) { /* already released */ }
 		if (p.dragging) { p.control.drag!.end(); if (p.finger) report(p, true); return; }

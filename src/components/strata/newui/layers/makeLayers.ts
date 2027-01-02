@@ -9,7 +9,8 @@ import { EDGE } from '../fan';
 import { CLASP, claspOf, column, CURVE, EYE, GRIP, GRIP_SIX, gripPath, headOf, KEY, KEYS_MIDDLE, KEYS_TOP, LIFT, LINE, reachOf, TAB, tabOutline, TOP, towerOf, towerWidth, type Column, type Tower } from './geometry';
 import { push } from './push';
 import { holdAt, pushSeveral, spreadOf } from './group';
-import { layerAt, paintTower, type Sheet } from './tower';
+import { grabAt, type By, type Grab } from './grab';
+import { maskOf, paintTower, type Sheet } from './tower';
 
 type State = Pick<AppState, 'totalLayers' | 'currentLayerIndex' | 'hiddenLayers' | 'locked3DLayers' | 'layerPositions' | 'isAnimationMode' | 'isAnimationPlaying'>;
 export type End = 'front' | 'back';
@@ -21,11 +22,11 @@ type Hand = { layer: number; y?: number; sites?: number[]; group?: readonly numb
 const CROWN = 44;
 
 export function makeLayers(root: () => HTMLElement | null) {
-	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], /** Chosen together, to be taken nearer or further. */ several: [] as readonly number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, tab: false, /** Its options stay where they are: it is going up or down. */ stays: false, moving: false, inCinema: false, crosses: true, lower: 0 };
+	const now = { aspect: 1.5, dark: false, order: [0], positions: [0], chosen: 0, hidden: [] as number[], pinned: [] as number[], /** Chosen together, to be taken nearer or further. */ several: [] as readonly number[], pictures: [] as (HTMLCanvasElement | null)[], hand: null as Hand | null, caught: null as number | null, /** The ones a hand is on. */ lit: [] as readonly number[], tab: false, /** Its options stay where they are: it is going up or down. */ stays: false, moving: false, inCinema: false, crosses: true, lower: 0 };
 	const paint = () => draw();
-	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
+	const s = { open: spring(0, 260, paint), wide: spring(0, 170, paint), tab: spring(0, 380, paint), lit: spring(0, 900, paint), lift: [] as Spring[], off: [] as Spring[], at: [] as Spring[] };
 	/** What is on the screen now: to know where a press falls. */
-	const seen = { width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer are, or were. */ tabY: 0, /** What they hold of the strip while they stay: how wide it was, and what there is of it from the middle of them down. */ held: { width: 0, under: 0 } };
+	const seen = { /** Where the strip begins, asked of the page: in the installed app the bar of the iPad is over it, and only the style sheet knows how tall it is. */ top: TOP, width: 0, height: 0, column: null as Column | null, tower: null as Tower | null, sheets: [] as Sheet[], /** Where the options of the chosen layer are, or were. */ tabY: 0, /** What they hold of the strip while they stay: how wide it was, and what there is of it from the middle of them down. */ held: { width: 0, under: 0 } };
 	const all = <T extends HTMLElement>(selector: string) => [...root()?.querySelectorAll<T>(selector) ?? []];
 	const one = (selector: string) => root()?.querySelector<HTMLElement>(selector);
 
@@ -36,12 +37,13 @@ export function makeLayers(root: () => HTMLElement | null) {
 	};
 	/** The strip is let go as the options fold. */
 	const held = () => (now.stays ? clamp(s.tab.x, 0, 1) : 0);
-	const reach = () => reachOf(window.innerHeight, now.inCinema, now.lower);
+	const reach = () => reachOf(window.innerHeight, now.inCinema, seen.top - TOP);
 
 	function draw() {
 		const sheets = all('.nu-sheet');
 		// React has written a layer more or less, and take() is about to say which.
 		if (sheets.length !== s.lift.length || s.lift.length !== now.order.length) return;
+		seen.top = root()!.getBoundingClientRect().top;
 		const wide = clamp(s.wide.x, 0, 1), { fromTop, column: c } = measure();
 		// With fewer layers it is still there beside its options.
 		const least = mix(c.end + 8, Math.max(c.end + 8, seen.tabY + seen.held.under), held()), tall = Math.max(least, Math.min(540, reach()));
@@ -86,7 +88,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 		seen.tower = G;
 		seen.sheets = now.order.map(l => ({
 			layer: l, position: s.at[l].x, picture: now.pictures[l] ?? null, chosen: l === now.chosen, hidden: now.hidden.includes(l), pinned: now.pinned.includes(l),
-			caught: now.caught !== null && (l === now.caught || isInHand(l)), eyeY: y[l] - CROWN, reach: now.several.includes(l) ? CLASP.x : 0,
+			caught: now.caught !== null && (l === now.caught || isInHand(l)), eyeY: y[l] - CROWN, reach: now.several.includes(l) ? CLASP.x : 0, lit: now.lit.includes(l) ? clamp(s.lit.x, 0, 1) : 0,
 		}));
 		canvas.style.transform = `translate(${left.toFixed(1)}px,${CROWN}px)`;
 		const crown = one('.nu-crown')!;
@@ -127,11 +129,11 @@ export function makeLayers(root: () => HTMLElement | null) {
 
 	const zone: Zone = addZone(
 		'.nu-layers',
-		(x, y, open) => x > window.innerWidth - EDGE - seen.width - (open ? 24 : 6) && y > TOP + now.lower - (open ? 16 : 4) && y < TOP + now.lower + seen.height + (open ? 20 : 4),
+		(x, y, open) => x > window.innerWidth - EDGE - seen.width - (open ? 24 : 6) && y > seen.top - (open ? 16 : 4) && y < seen.top + seen.height + (open ? 20 : 4),
 		open => { pull(s.open, open ? 1 : 0, open ? 260 : 200); },
 	);
 	// The strip does not open under a hand that goes for an eye: it is there to be pressed again.
-	zone.quiet = (x, y) => { const c = seen.column; return !!c && x < window.innerWidth - EDGE - c.margin - c.w * (1 + LIFT) && y > TOP + now.lower + headOf(now.inCinema) - 4; };
+	zone.quiet = (x, y) => { const c = seen.column; return !!c && x < window.innerWidth - EDGE - c.margin - c.w * (1 + LIFT) && y > seen.top + headOf(now.inCinema) - 4; };
 
 	/** What was drawn the last time React wrote: most of what changes in CINEMA is not of the layers, and costs nothing here. */
 	let taken: unknown[] = [];
@@ -148,6 +150,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 		now.hand = null;
 		Object.assign(now, { order: positions.map((_, i) => i), positions, caught: null });
 		if (fresh) {
+			now.lit = [];
 			for (const list of [s.lift, s.off, s.at]) list.splice(0, list.length, ...positions.map((p, i) => spring(list === s.at ? p : list === s.lift && i === now.chosen ? 1 : 0, 300, paint)));
 		} else positions.forEach((p, i) => { if (s.at[i].to !== p) pull(s.at[i], p, 300); });
 		lift(isPlaying);
@@ -173,6 +176,7 @@ export function makeLayers(root: () => HTMLElement | null) {
 		now.pinned = now.pinned.map(l => order.indexOf(l));
 		now.chosen = order.indexOf(now.chosen);
 		now.several = now.several.map(l => order.indexOf(l)).sort((a, b) => a - b);
+		now.lit = now.lit.map(l => order.indexOf(l));
 		now.order = order.map((_, i) => i);
 	};
 
@@ -270,7 +274,11 @@ export function makeLayers(root: () => HTMLElement | null) {
 		stand: (inCinema: boolean, lower: number) => { Object.assign(now, { inCinema, lower }); },
 		/** `first`: it was already so when this came to be. */
 		widen: (wide: boolean, first: boolean) => { if (first) place(s.wide, wide ? 1 : 0); else pull(s.wide, wide ? 1 : 0, wide ? 170 : 260); draw(); },
-		/** The layer under a point of the screen, in the larger view. */
-		layerAt: (x: number, y: number) => (seen.tower ? layerAt(seen.tower, seen.sheets, x - (window.innerWidth - EDGE - seen.width), y - TOP - now.lower - CROWN) : null),
+		/** What a hand would take at a point of the screen, in the larger view. `isPlaying`: the chosen layer is another one at every frame, and comes before nobody. */
+		grabAt: (x: number, y: number, by: By, isPlaying: boolean): Grab => (seen.tower
+			? grabAt(seen.tower, seen.sheets.map(s => ({ ...s, mask: maskOf(s.picture) })), isPlaying ? [] : now.several.length > 1 ? now.several : [now.chosen], x - (window.innerWidth - EDGE - seen.width), y - seen.top - CROWN, by)
+			: { tap: null, drag: null }),
+		/** A hand is on these layers, and is about to take them; with nobody, it has left. */
+		light: (layers: readonly number[]) => { if (layers.length) now.lit = layers; pull(s.lit, layers.length ? 1 : 0); draw(); },
 	};
 }
