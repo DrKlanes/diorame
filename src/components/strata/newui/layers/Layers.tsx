@@ -103,6 +103,9 @@ export function Layers({ dark }: { dark: boolean }) {
 		if (layer !== getState().currentLayerIndex) dispatch({ type: 'SET_CURRENT_LAYER', payload: layer });
 		flashLayer(layer);
 	};
+	/** With «Solo», the eyes of the layers it leaves out are shut like their sheets are dimmed: what each layer had is untouched, and pressing one brings them back. */
+	const isShut = (layer: number) => hiddenLayers.includes(layer) || isAside(state, layer);
+	const eyeName = (layer: number) => (isAside(state, layer) ? t('layers.action.soloOff') : t(hiddenLayers.includes(layer) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: layer + 1 }));
 	const nameOf = (layer: number) => t('layers.row.name', { n: layer + 1 });
 	/** The frame a layer is, or what it is instead. */
 	const frameOf = (layer: number) => { const n = frames?.indexOf(layer) ?? -1; return n >= 0 ? t('layers.row.frame', { n: n + 1 }) : t(!small.inked[layer] ? 'layers.row.empty' : hiddenLayers.includes(layer) ? 'layers.row.hidden' : 'layers.row.background'); };
@@ -134,7 +137,7 @@ export function Layers({ dark }: { dark: boolean }) {
 		const key = target.closest('[data-key]')?.getAttribute('data-key');
 		if (key) return { open, tap: key === 'delete' && target.closest('.nu-tab') ? deleteOnce : buttons[key]?.act };
 		const eye = target.closest('[data-eye]');
-		if (eye) return { tap: () => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: Number(eye.getAttribute('data-eye')) }) };
+		if (eye) return { tap: () => { const layer = Number(eye.getAttribute('data-eye')); dispatch(isAside(getState(), layer) ? { type: 'SET_LAYER_SOLO', payload: false } : { type: 'TOGGLE_LAYER_VISIBILITY', payload: layer }); } };
 		const sheet = target.closest('[data-sheet]');
 		if (sheet) {
 			const layer = Number(sheet.getAttribute('data-sheet')), again = layer === currentLayerIndex && !wide && !isPlaying, adds = wide && (several.isOn || withShift.current);
@@ -185,7 +188,7 @@ export function Layers({ dark }: { dark: boolean }) {
 		const { key, eye, sheet } = el.dataset;
 		// Its options say it already.
 		if (tab.isOpen && Number(sheet) === currentLayerIndex) return;
-		const tip = key ? buttons[key]?.tip : { text: sheet !== undefined ? (frames ? frameOf : nameOf)(Number(sheet)) : t(hiddenLayers.includes(Number(eye)) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: Number(eye) + 1 }) };
+		const tip = key ? buttons[key]?.tip : { text: sheet !== undefined ? (frames ? frameOf : nameOf)(Number(sheet)) : eyeName(Number(eye)) };
 		if (!tip) return;
 		// Of the options and of the larger view, by each button; of the strip, beside all of it, and nothing while one of its panels is open.
 		if (wide && key) {
@@ -253,7 +256,7 @@ export function Layers({ dark }: { dark: boolean }) {
 						{frames?.includes(i) && <em aria-hidden>{frames.indexOf(i) + 1}</em>}
 						{light?.layer === i && <span key={light.id} aria-hidden className="di-layer-flash nu-lit" />}
 					</button>
-					<button type="button" className="nu-eye" data-eye={i} data-off={hiddenLayers.includes(i) || undefined} aria-label={t(hiddenLayers.includes(i) ? 'espacio.layer.show' : 'espacio.layer.hide', { n: i + 1 })}><Icon name={hiddenLayers.includes(i) ? 'eyeOff' : 'eye'} size={EYE} /></button>
+					<button type="button" className="nu-eye" data-eye={i} data-off={isShut(i) || undefined} aria-label={eyeName(i)}><Icon name={isShut(i) ? 'eyeOff' : 'eye'} size={EYE} /></button>
 				</Fragment>)}
 				<LayerTab name={nameOf(currentLayerIndex)} keys={keys} isOpen={tab.isOpen} />
 				{wide && <Large give={giveLarge} />}
