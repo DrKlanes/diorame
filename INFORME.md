@@ -58,6 +58,7 @@ El estado es `isLayerSolo`, aparte de `hiddenLayers` (`src/state/soloLayer.ts`).
 | `sceneBox`, `MoveSceneButtons`, `useOptions`, `useMoveGizmo`, `layerInk` | son de «Todas las capas», que no convive con «Solo» |
 | `pointerDownHandler`, `ElementMark`, `flipAction`, `centerAction`, `helpStore` | solo miran la capa elegida, que es la que se ve |
 | `animationFrames` | en animación no existe |
+| `renderLayerBody` | oculta la capa elegida si tiene el ojo cerrado. Recibe la lista ya filtrada por `frameLayers` |
 | `history`, `layerNav`, `layerReorder`, `loadProject`, `project`, `diorPayload`, `initialState`, `mergeLayers` | guardan o mueven los ojos del dibujo. «Solo» no es del dibujo |
 | `LayerDotsRail`, `LayerRow`, `LayersPanel` | la interfaz de antes, que no tiene el botón |
 | `makeLayers`, `tower` | la tira y la vista ampliada: enseñan los ojos como están |
