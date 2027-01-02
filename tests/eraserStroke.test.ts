@@ -93,11 +93,24 @@ describe('what it is set to', () => {
 
 describe('with a patch and Suavizado', () => {
 	const round: Point[] = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * 2 * Math.PI; return { x: 100 * Math.cos(a) + 3 * Math.sin(i * 1.7), y: 70 * Math.sin(a) + 3 * Math.cos(i * 2.1) }; });
-	it('it closes like Blob, and it is seen so under the pen', () => {
-		const state = eraser('ink', { as: 'patch' }, { blobSmoothing: true }), [hole] = shapes(round, state);
-		expect(hole.points).toEqual(smoothOutline(round, pxPerWorldOf(state, 0)));
-		expect(liveHole(round, state, 0)).toEqual(hole.points);
-		expect(liveHole(round, { ...state, blobSmoothing: false }, 0)).toBe(round);
+	const state = eraser('ink', { as: 'patch' }, { blobSmoothing: true });
+	it('it closes like Blob when it is let go', () => {
+		expect(shapes(round, state)[0].points).toEqual(smoothOutline(round, pxPerWorldOf(state, 0)));
+	});
+	it('under the pen, what is drawn already does not move as the hand goes on', () => {
+		const points = round.slice(0, 3);
+		let before: Point[] = [];
+		for (const next of round.slice(3)) {
+			points.push(next);
+			const seen = liveHole(points, state, 0);
+			expect(seen.slice(0, before.length)).toEqual(before);
+			before = seen.map(p => ({ ...p }));
+		}
+		expect(before).toEqual(round);
+	});
+	it('held into a shape, it is seen as it will stay', () => {
+		expect(liveHole(round, state, 0, wave)).toEqual(shapes(round, state)[0].points);
+		expect(liveHole(round, { ...state, blobSmoothing: false }, 0, wave)).toBe(round);
 	});
 });
 
