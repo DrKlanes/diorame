@@ -7,6 +7,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { analytics } from '../../../../analytics/analytics';
 import { MAX_LAYERS } from '../../../../constants/layers';
+import { isAside } from '../../../../state/soloLayer';
 import { setEspacioOpen, useEspacioOpen } from '../../../../hooks/useEspacioOpen';
 import { useVisitMark } from '../../../../hooks/useVisitMark';
 import { useLayerThumbs, type LayerThumbs } from '../../../../hooks/useLayerThumbs';
@@ -84,7 +85,11 @@ export function Layers({ dark }: { dark: boolean }) {
 	const [giveLarge] = useState(() => (pictures: LayerThumbs | null) => { largeRef.current = pictures; if (pictures) { layers.now.pictures = pictures.thumbs; layers.draw(); } });
 	// Before the state: put away, they stay by the layer they were of.
 	useLayoutEffect(() => { layers.tab(tab.isOpen, wide); }, [layers, tab.isOpen, wide]);
-	useLayoutEffect(() => { layers.now.several = chosen; layers.stand(inCinema, lower); layers.show(small, largeRef.current, dark); layers.take(getState()); });
+	useLayoutEffect(() => {
+		// «Solo» is looked through, layer after layer, with its button at hand: its options stay where they came out.
+		if (state.isLayerSolo && layers.now.chosen !== currentLayerIndex) layers.hold();
+		layers.now.several = chosen; layers.stand(inCinema, lower); layers.show(small, largeRef.current, dark); layers.take(getState());
+	});
 	const isPlaced = useRef(false);
 	useLayoutEffect(() => { layers.widen(wide, !isPlaced.current); isPlaced.current = true; }, [layers, wide]);
 	// The notices come out beside the strip and never over its buttons (boxes.css).
@@ -188,7 +193,9 @@ export function Layers({ dark }: { dark: boolean }) {
 			const box = el.getBoundingClientRect(), { left } = (rootRef.current!.querySelector('.nu-four') ?? rootRef.current!.querySelector('.nu-eye'))!.getBoundingClientRect();
 			if (el.closest('.nu-four')) tipBeside('left', { left, right: left, top: box.top, bottom: box.bottom }, tip);
 			else tipUnder(box, left, tip);
-		} else if (el.closest('.nu-tab') || (eye && (wide || tab.isOpen))) tipAbove(el.getBoundingClientRect(), tip, 0);
+		// Not over the eye of the sheet above.
+		} else if (el.closest('.nu-tab')) tipAbove(el.getBoundingClientRect(), tip, 0, [], rootRef.current!.querySelector('.nu-eye')!.getBoundingClientRect().left);
+		else if (eye && (wide || tab.isOpen)) tipAbove(el.getBoundingClientRect(), tip, 0);
 		else if (!wide && !tab.isOpen) { const { top, bottom } = el.getBoundingClientRect(), { left, right } = slabRef.current!.getBoundingClientRect(); tipBeside('left', { left, right, top, bottom }, tip); }
 	};
 	const latest = useRef({ find, say });
@@ -240,7 +247,7 @@ export function Layers({ dark }: { dark: boolean }) {
 				</div>}
 				{indexes.map(i => <Fragment key={i}>
 					<button type="button" className="nu-sheet" data-sheet={i} aria-label={`${t('layers.row.goTo', { n: i + 1 })}${frames ? `, ${frameOf(i)}` : ''}`} aria-pressed={i === currentLayerIndex} aria-expanded={i === currentLayerIndex && !wide && !isPlaying ? tab.isOpen : undefined}
-						data-hidden={hiddenLayers.includes(i) || undefined} data-with={whole || chosen.includes(i) || undefined}>
+						data-hidden={hiddenLayers.includes(i) || undefined} data-aside={isAside(state, i) || undefined} data-with={whole || chosen.includes(i) || undefined}>
 						<Picture source={small.thumbs[i]} />
 						{locked3DLayers.includes(i) && <b />}
 						{frames?.includes(i) && <em aria-hidden>{frames.indexOf(i) + 1}</em>}

@@ -7,6 +7,7 @@ import { GRADIENT_DEFAULTS, FIXED_PALETTE, ALTERNATIVE_PALETTE } from '../consta
 import { withInk } from '../utils/sameInk';
 import { playSound } from '../utils/soundManager';
 import { pushHistory, createSnapshot, patchCurrentSnapshot } from './history';
+import { isSeenInDraw } from './soloLayer';
 import type { AppState, LayerGradParams } from '../types/strataTypes';
 import type { Action } from '../types/strataActions';
 
@@ -140,7 +141,7 @@ export function setActivePalette(state: AppState, action: Extract<Action, { type
  *  step. `everywhere`: in all the layers one sees, and it is one step with the change it goes on from, the last one. */
 export function changeInk(state: AppState, action: Extract<Action, { type: 'CHANGE_INK' }>): AppState {
 	const { from, to, everywhere } = action.payload;
-	const layers = everywhere ? Array.from({ length: state.totalLayers }, (_, i) => i).filter(i => !state.hiddenLayers.includes(i)) : [state.currentLayerIndex];
+	const layers = everywhere ? Array.from({ length: state.totalLayers }, (_, i) => i).filter(i => isSeenInDraw(state, i)) : [state.currentLayerIndex];
 	const shapes = layers.reduce((all, layer) => withInk(all, layer, from, to), state.shapes);
 	if (shapes === state.shapes) return state;
 	playSound('click');

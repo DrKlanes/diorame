@@ -3,6 +3,7 @@
 // there, and what is on top is what counts. Nothing of this runs unless a colour is being carried, and each thing is painted once:
 // moving only looks it up.
 import { BASE_DEPTH_STEP } from '../../../../constants/layers';
+import { isSeenInDraw } from '../../../../state/soloLayer';
 import type { AppState, Shape } from '../../../../types/strataTypes';
 import { inkOf, withInk } from '../../../../utils/sameInk';
 import { scenePlaneScale } from '../../../../utils/scenePlane';
@@ -66,7 +67,7 @@ export function makeInkMap(state: AppState, rect: DOMRect, layer = state.current
 			all.width = w; all.height = h;
 			const a = all.getContext('2d', { willReadFrequently: true })!;
 			for (let i = layer + 1; i < state.totalLayers && !state.isAnimationMode; i++) {
-				if (state.hiddenLayers.includes(i)) continue;
+				if (!isSeenInDraw(state, i)) continue;
 				paint(layerShapes(state, i), state, zoom * scenePlaneScale(state, i * -BASE_DEPTH_STEP));
 				a.drawImage(canvas, 0, 0);
 			}
@@ -77,7 +78,7 @@ export function makeInkMap(state: AppState, rect: DOMRect, layer = state.current
 	};
 
 	return {
-		isOf: (s: AppState) => s.shapes === state.shapes && s.currentLayerIndex === layer && s.drawingZoom === zoom && s.drawingPan === state.drawingPan && s.hiddenLayers === state.hiddenLayers,
+		isOf: (s: AppState) => s.shapes === state.shapes && s.currentLayerIndex === layer && s.drawingZoom === zoom && s.drawingPan === state.drawingPan && s.hiddenLayers === state.hiddenLayers && s.isLayerSolo === state.isLayerSolo,
 
 		/** The colour, or null: nothing there, a picture, another layer on top, or the layer is hidden. `reach`: how far (px) from the ink
 		 *  one may point and still mean it. */

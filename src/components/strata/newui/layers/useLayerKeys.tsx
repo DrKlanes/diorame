@@ -40,6 +40,8 @@ export function useLayerKeys(isOpen: boolean): LayerKey[] {
 		{ id: 'merge', name: t('layers.action.mergeDown'), shortcut: 'Shift+M', icon: 'merge', shifts: true, off: !canMerge, act: mergeDown },
 		{ id: 'delete', name: t('layers.action.delete'), icon: 'trash', shifts: true, off: totalLayers <= 1, act: () => dispatch({ type: 'DELETE_CURRENT_LAYER' }) },
 	];
+	// In an animation the frame already is the only one there.
+	if (!inCinema && !isAnimation) keys.push({ id: 'solo', name: t('layers.action.solo'), shortcut: 'S', icon: 'solo', on: state.isLayerSolo, act: () => dispatch({ type: 'SET_LAYER_SOLO', payload: !state.isLayerSolo }) });
 	if (hasImages) keys.push({ id: 'adjust', name: t('layers.action.adjustImage'), icon: 'adjust', leaves: true, off: !image, act: () => { if (image) openImageAdjust(image); } });
 	if (state.layerPositions !== null) keys.push({ id: 'spread', name: t('espacio.spread.tooltip'), icon: 'spread', act: () => dispatch({ type: 'RESET_LAYER_POSITIONS' }) });
 	return inCinema ? keys.filter(k => !OF_DRAW.includes(k.id) && !(isAnimation && (k.id === 'up' || k.id === 'down'))) : keys;

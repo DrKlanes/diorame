@@ -51,6 +51,7 @@ export function clearCanvas(state: AppState): AppState {
 		locked3DLayers: [],
 		isLayerSelected: true,
 		moveAllLayers: false,
+		isLayerSolo: false,
 		textSession: initialState.textSession,
 		symmetryAxis: initialState.symmetryAxis,
 		drawingZoom: 1,

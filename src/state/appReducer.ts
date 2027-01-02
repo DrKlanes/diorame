@@ -11,6 +11,7 @@ import { addShapeLayers } from './shapeLayers';
 import { setBrushThickness, setBrushThicknessPreview, commitBrushThickness, setBrushMode, scaleLayerThicknessPreview, setBrushScaleProportional } from './brush';
 import { moveLayer, transformLayer, flipLayer } from './layerTransform';
 import { transformAllLayers, flipAllLayers, setMoveAllLayers, leaveMoveAllLayers } from './sceneTransform';
+import { setLayerSolo, leaveLayerSolo } from './soloLayer';
 import { nextLayer, prevLayer, addLayer, setLayerSelected, setCurrentLayer, deleteCurrentLayer, toggleLayerVisibility, toggle3dLock } from './layerNav';
 import { reorderLayers, moveLayerTo, arrangeLayers, duplicateLayer } from './layerReorder';
 import { setPaletteMode, setPaletteGradientAngle, setPaletteGradientIntensity, setPaletteGradientType, setPaletteGradientLight, setPaletteGradientSpread, commitPaletteGradient, setActivePalette, changeInk, togglePaletteApplyToAll, setColorIndex, loadColor } from './palette';
@@ -29,7 +30,7 @@ import type { Action } from '../types/strataActions';
 
 // Exported for tools/text-check (runs the real TRANSFORM_LAYER / FLIP_LAYER / LOAD_PROJECT outside React).
 export function appReducer(state: AppState, action: Action): AppState {
-	return leaveMoveAllLayers(state, reduce(state, action));
+	return leaveLayerSolo(leaveMoveAllLayers(state, reduce(state, action)));
 }
 
 function reduce(state: AppState, action: Action): AppState {
@@ -118,6 +119,7 @@ function reduce(state: AppState, action: Action): AppState {
 		case 'TRANSFORM_ALL_LAYERS': return transformAllLayers(state, action);
 		case 'FLIP_ALL_LAYERS': return flipAllLayers(state, action);
 		case 'SET_MOVE_ALL_LAYERS': return setMoveAllLayers(state, action);
+		case 'SET_LAYER_SOLO': return setLayerSolo(state, action);
 		case 'DELETE_CURRENT_LAYER': return deleteCurrentLayer(state);
 		case 'MERGE_LAYER_DOWN': return mergeLayerDown(state, next => pushHistory(state.history, state.historyIndex, createSnapshot(next)));
 		case 'START_TEXT_SESSION': return startTextSession(state, action);

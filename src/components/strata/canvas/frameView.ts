@@ -41,6 +41,9 @@ export function frameLayers(rc: RenderContext, activeZ: number): number[] {
 		renderZs = [...renderZs, activeZ].sort((a, b) => b - a);
 	}
 
+	// «Solo esta capa»: on the live canvas and nowhere else. An export, a thumbnail or a copy is the whole drawing.
+	if (state.isLayerSolo && !rc.skipCinematicOverlays) renderZs = renderZs.filter(z => z === activeZ);
+
 	// Animation override: use the explicit z list when provided
 	if (rc.renderZsOverride) {
 		renderZs = rc.renderZsOverride;

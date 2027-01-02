@@ -89,6 +89,7 @@ export type Action =
 	| { type: 'TRANSFORM_ALL_LAYERS'; payload: LayerTransform }
 	| { type: 'FLIP_ALL_LAYERS'; payload: { direction: 'horizontal' | 'vertical'; centerX: number; centerY: number } }
 	| { type: 'SET_MOVE_ALL_LAYERS'; payload: boolean }
+	| { type: 'SET_LAYER_SOLO'; payload: boolean }
 	| { type: 'TOGGLE_WELCOME_MODAL' }
 	| { type: 'TOGGLE_UI' }
 	| { type: 'SET_DRAWING_ACTIVE'; payload: boolean }

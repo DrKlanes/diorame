@@ -42,8 +42,12 @@ describe('loading it', () => {
 });
 
 describe('the layers one sees', () => {
-	const at = { totalLayers: 5, hiddenLayers: [3], isAnimationMode: false, currentLayerIndex: 2, locked3DLayers: [0] };
+	const at = { totalLayers: 5, hiddenLayers: [3], isLayerSolo: false, isAnimationMode: false, currentLayerIndex: 2, locked3DLayers: [0] };
 	it('front to back, without the hidden ones', () => expect(seenLayers(at)).toEqual([4, 2, 1, 0]));
+	it('with «Solo esta capa», that one, and none if its eye is closed', () => {
+		expect(seenLayers({ ...at, isLayerSolo: true })).toEqual([2]);
+		expect(seenLayers({ ...at, isLayerSolo: true, currentLayerIndex: 3 })).toEqual([]);
+	});
 	it('in animation, the frame on screen and what is pinned behind it', () => {
 		expect(seenLayers({ ...at, isAnimationMode: true })).toEqual([2, 0]);
 		expect(seenLayers({ ...at, isAnimationMode: true, currentLayerIndex: 3 })).toEqual([0]);

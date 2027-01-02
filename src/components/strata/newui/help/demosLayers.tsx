@@ -67,8 +67,8 @@ export const layers: Demo = {
 	for: 4.2, still: 2.2,
 	show: ({ t, palette, inCinema }) => {
 		// In CINEMA no layer is made or taken away.
-		const out = seg(t, .95, 1.35) - seg(t, 3.75, 4), is = inCinema ? { w: 112, by: 32, from: 24, keys: ['up', 'down', 'pin'] as GlyphName[] } : { w: 178, by: 26, from: 20, keys: [...MAKING, 'up', 'down', 'pin'] as GlyphName[], line: 3 }, sheet: Spot = [X, 78];
-		const key: Spot = [EDGE - is.w + is.from + (inCinema ? 0 : 3 * 26 + 8), 78];
+		const out = seg(t, .95, 1.35) - seg(t, 3.75, 4), is = inCinema ? { w: 112, by: 32, from: 24, keys: ['up', 'down', 'pin'] as GlyphName[] } : { w: 178, by: 23, from: 18, keys: [...MAKING, 'up', 'down', 'pin', 'solo'] as GlyphName[], line: 3 }, sheet: Spot = [X, 78];
+		const key: Spot = [EDGE - is.w + is.from + (inCinema ? 0 : 3 * is.by + 8), 78];
 		// The one of the middle goes up once, and its options stay.
 		const up = seg(t, 2.1, 2.5) - seg(t, 3.9, 4.15), at = along(t, [[0, 214, 128], [.65, X, 80], [1.3, X, 80], [1.9, ...key], [2.2, ...key], [2.8, key[0] + 26, 116]]);
 		const y = (i: number) => (i === 1 ? mix(YS[1], YS[2], up) : i === 2 ? mix(YS[2], YS[1], up) : YS[0]);
@@ -148,6 +148,20 @@ const eye: Demo = {
 		// Not the chosen one, that goes on being it.
 		const at: Spot = [EYE_X, YS[1]];
 		return <><Seen figure={1 - off} /><Strip>{[0, 1, 2].map(i => <One key={i} of={BASE[i]} y={YS[i]} on={i === 2 ? 1 : 0} off={i === 1 ? off : 0} palette={palette} />)}</Strip><Press t={t} at={.85} on={at} from={[172, 132]} to={at} /><Press t={t} at={2.65} on={at} from={at} to={[172, 124]} /></>;
+	},
+};
+const solo: Demo = {
+	for: 4.4, still: 2,
+	show: ({ t, palette }) => {
+		const on = seg(t, .95, 1.1) - seg(t, 3.15, 3.3);
+		// What is left out is only dimmed on its sheet: its eye stays as it was.
+		return (
+			<>
+				<Pane {...PANE}><g opacity={1 - on}><Layer of="back" /><Layer of="middle" /></g><Layer of="figure" /><Layer of="front" o={1 - on} /></Pane>
+				<Strip>{[0, 1, 2].map(i => <g key={i} opacity={i === 1 ? 1 : 1 - .55 * on}><One of={BASE[i]} y={YS[i]} on={i === 1 ? 1 : 0} palette={palette} /></g>)}</Strip>
+				<Orb name="solo" at={AT} on={on} k={1.05} /><Press t={t} at={.85} on={AT} from={[172, 132]} to={AT} /><Press t={t} at={3.05} on={AT} from={AT} to={[176, 124]} />
+			</>
+		);
 	},
 };
 const pin: Demo = {
@@ -261,4 +275,4 @@ const crown: Demo = {
 	},
 };
 
-export const LAYER_DEMOS = { add, picture, duplicate, merge, order, eye, pin, trash, closer, pass, several, home, crown };
+export const LAYER_DEMOS = { add, picture, duplicate, merge, order, eye, pin, solo, trash, closer, pass, several, home, crown };

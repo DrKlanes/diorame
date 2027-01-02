@@ -1,5 +1,6 @@
 // After a colour has been dropped on an ink that other layers have too: which ones, and where the button that changes them goes.
 import { BASE_DEPTH_STEP } from '../../../../constants/layers';
+import { isSeenInDraw } from '../../../../state/soloLayer';
 import type { AppState } from '../../../../types/strataTypes';
 import { inkOf } from '../../../../utils/sameInk';
 import { scenePlaneScale } from '../../../../utils/scenePlane';
@@ -11,13 +12,12 @@ import { clamp } from '../springs';
 export type Offer = { from: string; to: string; x: number; y: number; at: number };
 
 const shapesOf = (state: AppState, layer: number) => state.shapes.filter(s => s.zIndex === layer * -BASE_DEPTH_STEP);
-const isSeen = (state: AppState, layer: number) => !state.hiddenLayers.includes(layer);
 
 /** The other layers one sees that have that ink, back to front. In animation there is one frame on screen: none. */
 export function layersWith(state: AppState, ink: string): number[] {
 	if (state.isAnimationMode) return [];
 	return Array.from({ length: state.totalLayers }, (_, i) => i)
-		.filter(i => i !== state.currentLayerIndex && isSeen(state, i) && shapesOf(state, i).some(s => inkOf(s) === ink));
+		.filter(i => i !== state.currentLayerIndex && isSeenInDraw(state, i) && shapesOf(state, i).some(s => inkOf(s) === ink));
 }
 
 /** A point of the screen in the plane of a layer, and how many px one of its units takes. */
@@ -33,7 +33,7 @@ export function isInkElsewhere(state: AppState, rect: DOMRect, x: number, y: num
 		const { at, k } = pointOnLayer(state, rect, layer, x, y);
 		return inkDistance(shapesOf(state, layer).filter(s => withPictures || s.type !== 'image'), state, at, k, reach);
 	};
-	const frontToBack = Array.from({ length: state.totalLayers }, (_, i) => state.totalLayers - 1 - i).filter(i => isSeen(state, i));
+	const frontToBack = Array.from({ length: state.totalLayers }, (_, i) => state.totalLayers - 1 - i).filter(i => isSeenInDraw(state, i));
 	const top = pickLayersAtPoint(frontToBack, i => distanceTo(i, true))[0];
 	return top !== undefined && top !== state.currentLayerIndex && distanceTo(top, false) !== null;
 }

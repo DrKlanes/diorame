@@ -48,11 +48,11 @@ function put({ el, w, h }: { el: HTMLElement; w: number; h: number }, x: number,
 	if (ms) hiding = window.setTimeout(hideTip, ms);
 }
 
-/** Above a box. `ms`: how long it stays (0: until it is hidden). `buttons`: if it would cover any of them, above them all. */
-export function tipAbove(box: Box, tip: Tip, ms = 900, buttons: Box[] = []) {
+/** Above a box. `ms`: how long it stays (0: until it is hidden). `buttons`: if it would cover any of them, above them all. `before`: what it does not go past. */
+export function tipAbove(box: Box, tip: Tip, ms = 900, buttons: Box[] = [], before = Infinity) {
 	const size = write(tip);
 	if (!size) return;
-	const x = (box.left + box.right - size.w) / 2, y = box.top - size.h - 9;
+	const x = Math.min((box.left + box.right - size.w) / 2, before - size.w), y = box.top - size.h - 9;
 	const covers = buttons.some(b => b.left < x + size.w && b.right > x && b.top < y + size.h && b.bottom > y);
 	put(size, x, covers ? Math.min(...buttons.map(b => b.top)) - size.h - 9 : y, ms);
 }

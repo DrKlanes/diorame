@@ -12,7 +12,7 @@ import { besidePoint, layersWith, type Offer } from './offer';
 
 const STAYS_MS = 5000;
 /** While all of this is as it was when the colour fell, the offer still means the same. */
-const SAME: (keyof AppState)[] = ['history', 'shapes', 'currentLayerIndex', 'hiddenLayers', 'drawingZoom', 'drawingPan', 'mode', 'isAnimationMode', 'isDrawing'];
+const SAME: (keyof AppState)[] = ['history', 'shapes', 'currentLayerIndex', 'hiddenLayers', 'isLayerSolo', 'drawingZoom', 'drawingPan', 'mode', 'isAnimationMode', 'isDrawing'];
 
 export function EveryLayer({ offer, onEnd }: { offer: Offer; onEnd: () => void }) {
 	const { state, dispatch } = useStrataLive();

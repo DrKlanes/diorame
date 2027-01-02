@@ -107,7 +107,8 @@ export async function openTour(by: Strata): Promise<void> {
 /** What is tried is seen: on a layer of its own, empty, in front of all. With no room for one more, on the front one. It goes with everything else. */
 function inFront({ dispatch, getState }: Strata) {
 	const top = getState().totalLayers - 1;
-	flushSync(() => { dispatch({ type: 'SET_CURRENT_LAYER', payload: top }); dispatch({ type: 'ADD_LAYER' }); });
+	// With the rest of the drawing there, as it comes back: «Solo esta capa» would leave this one on nothing.
+	flushSync(() => { dispatch({ type: 'SET_LAYER_SOLO', payload: false }); dispatch({ type: 'SET_CURRENT_LAYER', payload: top }); dispatch({ type: 'ADD_LAYER' }); });
 	const { currentLayerIndex, hiddenLayers } = getState();
 	if (hiddenLayers.includes(currentLayerIndex)) flushSync(() => dispatch({ type: 'TOGGLE_LAYER_VISIBILITY', payload: currentLayerIndex }));
 }

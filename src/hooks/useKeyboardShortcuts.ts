@@ -139,6 +139,10 @@ export function useKeyboardShortcuts({ handleExportRequest, handleSaveProject, h
 					case 't': dispatch({ type: 'SET_TOOL', payload: 'text' }); return;
 					case 'm': dispatch({ type: 'SET_TOOL', payload: 'move' }); return;
 				}
+				if (NEW_INTERFACE && !e.altKey && !state.isAnimationMode && e.key.toLowerCase() === 's') {
+					if (!e.repeat) dispatch({ type: 'SET_LAYER_SOLO', payload: !getState().isLayerSolo });
+					return;
+				}
 				if (e.key === '[') { dispatch({ type: 'PREV_LAYER' }); return; }
 				if (e.key === ']') { dispatch({ type: 'NEXT_LAYER' }); return; }
 				// ' ' is NOT handled here. It is hold-to-pan /

@@ -85,7 +85,7 @@ test('over the sheets, in the options of a layer and in the larger view, each ac
 	await page.waitForTimeout(500);
 	await page.locator('.nu-sheet[aria-pressed=true]').click();
 	// What makes and deletes is over the sheets and also in the options of the layer, and nothing else is twice.
-	expect(await shown()).toEqual(['wide', ...KEYS, 'delete', 'merge', 'duplicate', 'up', 'down', 'pin']);
+	expect(await shown()).toEqual(['wide', ...KEYS, 'delete', 'merge', 'duplicate', 'up', 'down', 'pin', 'solo']);
 	await page.keyboard.press('Escape');
 	await widen(page);
 	await page.waitForTimeout(700);
@@ -99,7 +99,7 @@ test('over the sheets, in the options of a layer and in the larger view, each ac
 for (const [width, height] of [[1180, 820], [820, 1180]]) test(`the options of a layer delete, join and duplicate, at ${width} × ${height}: farthest from the eye, without moving under the hand`, async ({ app, page }) => {
 	await page.setViewportSize({ width, height });
 	const option = (name: string) => page.locator(`.nu-tab [data-key=${name}]`), chosen = page.locator('.nu-sheet[aria-pressed=true]');
-	const spots = async () => Promise.all(['delete', 'merge', 'duplicate', 'up', 'down', 'pin'].map(async n => { const b = (await option(n).boundingBox())!; return [Math.round(b.x), Math.round(b.y)]; }));
+	const spots = async () => Promise.all(['delete', 'merge', 'duplicate', 'up', 'down', 'pin', 'solo'].map(async n => { const b = (await option(n).boundingBox())!; return [Math.round(b.x), Math.round(b.y)]; }));
 	// An only layer: neither joined nor deleted.
 	await chosen.click();
 	await expect(option('delete')).toBeDisabled();
