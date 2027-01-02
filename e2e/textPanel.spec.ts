@@ -1,8 +1,9 @@
-// Today's interface: the text panel is a file of its own, and it has to be here before the canvas is tapped. iPadOS only brings its
+// The interface before the new one: its text panel is a file of its own, and it has to be here before the canvas is tapped. iPadOS only brings its
 // keyboard up for a focus given during the tap.
-import { test, expect } from './app';
+import { test, expect, interfaceBefore } from './app';
 
 test('the first text has the cursor within the tap that opens it', async ({ app, page }) => {
+	await interfaceBefore(page);
 	await app.startDrawing();
 	const panel = page.waitForResponse(/TextSessionPanel-.*\.js/);
 	await page.keyboard.press('t');

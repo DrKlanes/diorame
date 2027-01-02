@@ -12,18 +12,22 @@ import app from './vite.config';
 // asked for; inlined, its module body would load /textures/superRiso/*.png from the page's origin (the Lab's) at import.
 // The stub is what DRAW sees when the engine is unavailable.
 const SUPER_RISO_STUB = '\0dior-render:super-riso-stub';
+// Nor does it read which interface this browser has (src/utils/newInterface.ts): here the page, and what it remembers, are somebody else's.
+const INTERFACE_STUB = '\0dior-render:interface-stub';
 
 export default defineConfig({
 	resolve: app.resolve,
 	plugins: [{
-		name: 'dior-render-without-super-riso',
+		name: 'dior-render-stubs',
 		enforce: 'pre',
 		resolveId(source, importer) {
 			if (source === './applySuperRiso' && /[\\/]superRiso[\\/]flag\.ts$/.test(importer ?? '')) return SUPER_RISO_STUB;
+			if (/[\\/]newInterface$/.test(source)) return INTERFACE_STUB;
 			return null;
 		},
 		load(id) {
 			if (id === SUPER_RISO_STUB) return 'export const applySuperRiso = () => false;\nexport const beginSuperRisoFrame = () => {};\n';
+			if (id === INTERFACE_STUB) return 'export const NEW_INTERFACE = false;\n';
 			return null;
 		},
 	}],

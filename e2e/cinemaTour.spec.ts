@@ -19,10 +19,7 @@ async function openVideo(app: App, content: object, { encoder = true, prefs = {}
 	await app.button('Cine').click();
 	await showVideo(app);
 }
-async function showVideo(app: App) {
-	await app.button('Exportar').click();
-	await app.page.getByText('Vídeo', { exact: true }).first().click();
-}
+const showVideo = (app: App) => app.takeTo('video');
 const choice = (app: App, name: string) => app.page.getByText(name, { exact: true });
 
 test('Narrativa offers its whole tour first, with its seconds and without «Desde»', async ({ app }) => {

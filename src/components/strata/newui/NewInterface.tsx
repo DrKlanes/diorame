@@ -1,5 +1,5 @@
 // The new DRAW interface: the file, undo, export and view buttons in loose pieces, the layers, the palette in the corner and the five
-// tools with their options, instead of today's panels. In a file of its own, downloaded only with the switch on (newInterfaceLazy.tsx).
+// tools with their options, instead of today's panels. In a file of its own, not downloaded with `?interfaz=actual` (newInterfaceLazy.tsx).
 import '@fontsource-variable/parkinsans';
 import './newui.css';
 import './boxes.css';

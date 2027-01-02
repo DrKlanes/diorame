@@ -1,7 +1,7 @@
-// CINEMA in the new interface, on trial (?interfaz=nueva): the corner of the cameras, its viewfinder, and that nothing covers anything.
+// CINEMA in the new interface: the corner of the cameras, its viewfinder, and that nothing covers anything.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { test, expect, type App } from './app';
+import { test, expect, interfaceBefore, type App } from './app';
 
 const example = JSON.parse(readFileSync('public/examples/diorame_onboarding.dior', 'utf8'));
 type Camera = { cinematicType: string; cinematicSpeed: number; isHandheldEnabled: boolean; handheldIntensity: string; focalLength: number; layerSpacingFactor: number };
@@ -175,7 +175,8 @@ for (const [name, viewport] of Object.entries({ 'lying down': { width: 1180, hei
 	});
 }
 
-test('with the switch off, Cine is today\'s', async ({ app, page }) => {
+test('with the interface before, Cine is the one of always', async ({ app, page }) => {
+	await interfaceBefore(page);
 	await app.startDrawing();
 	await app.button('Cine').click();
 	await expect(page.getByRole('slider', { name: 'Velocidad de la cámara' })).toBeVisible();

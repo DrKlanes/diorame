@@ -5,12 +5,6 @@ import { test, expect, type App } from './app';
 // screen, one before Cine and one after, must be the same stroke in the drawing.
 const mark = (app: App) => app.stroke([600, 380], [760, 440]);
 
-async function chooseFrame(app: App, ratio: string) {
-	await app.button('Formato').click();
-	await app.page.getByRole('radio', { name: ratio, exact: true }).click();
-	await app.page.keyboard.press('Escape');
-}
-
 /** Cine's canvas is its frame: whole on the screen, or the camera would be framing out of sight. */
 async function frameIsWhole(app: App) {
 	const { width, height } = app.page.viewportSize()!;
@@ -35,7 +29,7 @@ for (const [device, viewport] of Object.entries({ 'a desktop': { width: 1366, he
 				await mark(app);
 			};
 			await app.button('Cine').click();
-			await chooseFrame(app, '4:5');
+			await app.format('4:5');
 			await app.button('Dibujar').click();
 			await app.canvasInReach();
 
@@ -77,7 +71,7 @@ for (const [device, viewport] of Object.entries({ 'a desktop': { width: 1366, he
 			// The frame taken away in Cine, and a visit without one.
 			await trip(async () => {
 				await frameIsWhole(app);
-				await chooseFrame(app, 'Libre');
+				await app.format('free');
 			});
 			await trip(middleDrag);
 			// Plana without a frame: it opens on what Dibujar showed, and once moved it is Cine's own, found again next time.
@@ -118,7 +112,7 @@ test('a tablet turned in Cine keeps the whole frame on the screen, and turned ba
 	await app.startDrawing();
 	await mark(app);
 	await app.button('Cine').click();
-	await chooseFrame(app, '16:9');
+	await app.format('16:9');
 	const place = () => app.page.locator('[data-drawing-canvas]').boundingBox();
 	for (const preset of ['Arco', /^Plana/]) {
 		await app.button(preset).click();

@@ -5,10 +5,7 @@ type LineMode = 'Tinta' | 'Tinta limpia' | 'Fluido' | 'Uniforme';
 
 const smooth = (app: App) => app.button(/^Suavizado/);
 
-async function withMode(app: App, name: LineMode) {
-	const mode = app.page.getByRole('button', { name: /^Modo de trazo/ }).first();
-	while (!(await mode.getAttribute('aria-label') ?? await mode.getAttribute('title'))?.endsWith(`: ${name}`)) await mode.click();
-}
+const withMode = (app: App, name: LineMode) => app.lineMode(name);
 
 /** A wave with a corner, drawn by a hand that is not quite steady. The button stays down. */
 async function wave(app: App) {

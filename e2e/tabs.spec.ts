@@ -36,8 +36,6 @@ async function strokes(app: App, n: number) {
 }
 /** Noise, which no compression makes lighter: 4 bytes per pixel and a third more in base64. */
 async function picture(app: App, side = 40) {
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
 	const png = await app.page.evaluate(async side => {
 		const canvas = new OffscreenCanvas(side, side), ctx = canvas.getContext('2d')!, image = ctx.createImageData(side, side);
 		for (let k = 0; k < image.data.length; k += 65536) crypto.getRandomValues(image.data.subarray(k, k + 65536));
@@ -48,7 +46,7 @@ async function picture(app: App, side = 40) {
 		await new Promise(resolve => { reader.onload = resolve; });
 		return (reader.result as string).split(',')[1];
 	}, side);
-	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+	await app.bring({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
 }
 const resume = (app: App) => app.button('Continuar trabajo anterior');
 async function recovered(app: App) {
@@ -364,7 +362,7 @@ test('ten copies of closed tabs and a copied layer live together, and the layer 
 	await resume(other).click(); // the latest of the ten
 	await other.canvasInReach();
 	await other.page.keyboard.press('Control+v');
-	await expect(other.page.getByText('2/2', { exact: true })).toBeVisible();
+	await other.onLayer(2, 2);
 	const { shapes: pasted } = await other.save();
 	expect(pasted).toHaveLength(11);
 	expect(pasted.at(-1)!.points).toHaveLength(mine.shapes[0].points.length); // the stroke itself, not its SVG
@@ -391,7 +389,7 @@ test('with no space left the copied layer goes before any drawing', async ({ app
 
 	await app.canvasInReach();
 	await page.keyboard.press('Control+v'); // still in the memory of its tab
-	await expect(page.getByText('3/3', { exact: true })).toBeVisible();
+	await app.onLayer(3, 3);
 });
 
 // Where saving is a download: the app cannot know whether the file was taken.
@@ -416,7 +414,7 @@ test('a downloaded drawing is not asked about, and the next one does not take it
 	await expect.poll(() => shapes(page)).toEqual([1]);
 
 	// In the same visit…
-	await app.button('Nuevo').click();
+	await app.startNew();
 	await app.button('Borrar').click();
 	await app.canvasInReach();
 	await strokes(app, 2);

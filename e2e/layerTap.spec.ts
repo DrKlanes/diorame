@@ -4,11 +4,10 @@ import { test, expect, type App } from './app';
 // fingers and the Pencil included, are in tests/helpers/layerTapScenarios.ts; here, what is really painted and what is saved.
 test.use({ hasTouch: true });
 
-const layers = (app: App, text: string) => expect(app.page.getByText(text, { exact: true })).toBeVisible();
 const click = (app: App, x: number, y: number) => app.page.mouse.click(x, y);
 const lit = (app: App) => app.page.locator('[data-layer-flash]');
 /** The Move box, by the buttons under it: the canvas paints the rest. */
-const chosen = (app: App, is: boolean) => expect(app.button('Centrar capa').locator('..')).toHaveCSS('opacity', is ? '1' : '0');
+const chosen = (app: App, is: boolean) => expect(app.page.locator('.nu-mover')).toHaveCSS('opacity', is ? '1' : '0');
 const box = async (app: App, x: number, y: number, w: number, h: number) => {
 	const { mouse } = app.page;
 	await mouse.move(x, y);
@@ -30,7 +29,7 @@ const three = async (app: App) => {
 	await addLayer(app);
 	await app.button('Pincel').click();
 	await app.stroke([250, 450], [1000, 450]);
-	await layers(app, '3/3');
+	await app.onLayer(3, 3);
 };
 type Xs = { type: string; zIndex: number; points: { x: number; y: number }[] };
 const layerOf = (s: { zIndex: number }) => Math.round(Math.abs(s.zIndex) / 150);
@@ -39,21 +38,21 @@ const leftOf = (shapes: unknown[], layer: number) => Math.min(...(shapes as Xs[]
 test('a tap takes the layer on top, the next ones go down and round, and nothing there deselects; the brush stays in that layer', async ({ app }) => {
 	await three(app);
 	await app.button('Mover').click();
-	for (const at of ['3/3', '2/3', '1/3', '3/3', '2/3']) {
+	for (const at of [3, 2, 1, 3, 2]) {
 		await click(app, 740, 450);
 		await expect(lit(app)).toBeVisible();
-		await layers(app, at);
+		await app.onLayer(at, 3);
 	}
 	await click(app, 500, 260);
-	await layers(app, '1/3');
+	await app.onLayer(1, 3);
 	await chosen(app, true);
 	await click(app, 200, 700);
-	await layers(app, '1/3');
+	await app.onLayer(1, 3);
 	await chosen(app, false);
 	await expect(lit(app)).toBeHidden();
 
 	await click(app, 900, 600);
-	await layers(app, '2/3');
+	await app.onLayer(2, 3);
 	await app.button('Pincel').click();
 	await app.stroke([300, 650], [500, 660]);
 	const { shapes } = await app.save('tres');
@@ -77,7 +76,7 @@ test('a drag moves the chosen layer from anywhere; with none chosen, the one it 
 
 	await click(app, 200, 700);
 	await app.stroke([500, 260], [460, 260]);
-	await layers(app, '1/3');
+	await app.onLayer(1, 3);
 	after = (await app.save()).shapes;
 	expect(leftOf(after, 0) - leftOf(before, 0)).toBeCloseTo(-40, 0);
 	expect(leftOf(after, 2) - leftOf(before, 2)).toBeCloseTo(60, 0);
@@ -89,9 +88,9 @@ test('Ctrl and a click choose from the brush, the blob, the eraser and the text,
 	await app.canvasInReach();
 	for (const tool of ['Blob', 'Borrador', 'Texto', 'Pincel']) {
 		await app.button(tool).click();
-		for (const [x, y, at] of [[500, 260, '1/3'], [900, 600, '2/3'], [300, 450, '3/3']] as const) {
+		for (const [x, y, at] of [[500, 260, 1], [900, 600, 2], [300, 450, 3]] as const) {
 			await app.canvas.click({ position: { x, y }, modifiers: ['Control'] });
-			await layers(app, at);
+			await app.onLayer(at, 3);
 		}
 	}
 	expect((await app.save()).shapes).toEqual(before);
@@ -112,23 +111,21 @@ test('what is erased and what a picture leaves clear are not there; a finger has
 		ctx.fillRect(500, 300, 200, 200);
 		return canvas.toDataURL('image/png').split(',')[1];
 	});
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-	await layers(app, '2/2');
+	await app.bring({ name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+	await app.onLayer(2, 2);
 	await app.canvasInReach();
 	await app.button('Mover').click();
 	await click(app, 683, 450);
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	await click(app, 480, 300); // inside the picture's rectangle, where it is clear
-	await layers(app, '1/2');
+	await app.onLayer(1, 2);
 
 	await app.button('Borrador').click();
 	await box(app, 380, 560, 120, 100);
 	await app.button('Mover').click();
 	await click(app, 440, 610);
 	await chosen(app, false);
-	await layers(app, '1/2');
+	await app.onLayer(1, 2);
 
 	await click(app, 288, 400);
 	await chosen(app, false);
@@ -149,5 +146,5 @@ test('the light on the layer keeps still for who asks for less motion, and in Ci
 	await app.page.waitForTimeout(200);
 	await expect(lit(app)).toBeHidden();
 	await app.button('Dibujar').click();
-	await layers(app, '1/3');
+	await app.onLayer(1, 3);
 });

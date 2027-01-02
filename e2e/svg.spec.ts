@@ -4,11 +4,7 @@ import { test, expect, contentOf, type App } from './app';
 // Importing an SVG as a drawing: tests/fixtures/svg holds files written the way each app writes them.
 const fixture = (name: string) => `tests/fixtures/svg/${name}.svg`;
 
-async function importSvg(app: App, file: string | { name: string; mimeType: string; buffer: Buffer }) {
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles(file);
-}
+const importSvg = (app: App, file: string | { name: string; mimeType: string; buffer: Buffer }) => app.bring(file);
 const toast = (app: App, text: string | RegExp) => expect(app.page.locator('[data-sonner-toast]').filter({ hasText: text }).first()).toBeVisible();
 
 /** Whether the canvas shows ink at a point of the window: anything clearly darker or more vivid than the paper. */
@@ -59,6 +55,7 @@ test('a hole is a hole: the ink behind is seen through it, and the eraser and «
 
 	// Painting inside, across frame and hole: only the frame takes it.
 	await app.button('Pincel').click();
+	await app.options();
 	await app.button('Pintar dentro').click();
 	await app.stroke([450, 380], [900, 380]);
 	await expect.poll(() => inkAt(app, 683, 380)).toBe(false);
@@ -150,9 +147,7 @@ test('more groups than layers: the notice brings it in whole on a single one, in
 
 test('several files at once: the ones behind follow when the first comes in on one layer', async ({ app }) => {
 	await app.startDrawing();
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles([{ ...groups(12), name: '1.svg' }, { ...groups(2), name: '2.svg' }]);
+	await app.bring([{ ...groups(12), name: '1.svg' }, { ...groups(2), name: '2.svg' }]);
 	await app.button('En una capa').click();
 	await toast(app, '2 capas importadas del SVG');
 	expect((await app.save('varios')).totalLayers).toBe(3);
@@ -162,9 +157,7 @@ test('several files at once: the ones behind follow when the first comes in on o
 test('a picture dropped along with an SVG comes in too', async ({ app }) => {
 	await app.startDrawing();
 	const dot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles([{ name: 'foto.png', mimeType: 'image/png', buffer: dot }, { ...groups(2), name: 'dibujo.svg' }]);
+	await app.bring([{ name: 'foto.png', mimeType: 'image/png', buffer: dot }, { ...groups(2), name: 'dibujo.svg' }]);
 	await toast(app, '2 capas importadas del SVG');
 	await expect.poll(async () => (await app.save('mezcla')).totalLayers).toBe(3);
 	expect(app.errors).toEqual([]);

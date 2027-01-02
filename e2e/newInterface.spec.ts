@@ -1,6 +1,6 @@
-// The new DRAW interface, on trial: only there with ?interfaz=nueva (src/utils/newInterface.ts).
+// The new DRAW interface, and the one before it, that ?interfaz=actual brings back (src/utils/newInterface.ts).
 import type { Page } from '@playwright/test';
-import { test, expect } from './app';
+import { test, expect, interfaceBefore } from './app';
 
 /** A contact on the palette, with a radius: 15 px is a fingertip, 60 a palm. */
 async function touch(page: Page, colour: string, radius: number) {
@@ -122,7 +122,7 @@ test('with the new interface on: layers reordered on the strip and in depth, eac
 	expect((await colours()).order).toEqual(before);
 	expect((await colours()).saved).not.toHaveProperty('layerPositions');
 
-	// The same drawing with today's interface.
+	// The same drawing with the interface before this one.
 	const today = await app.tab();
 	await today.page.goto('/?interfaz=actual');
 	await today.openFile('capas.dior', saved);
@@ -200,7 +200,8 @@ test('with the new interface on: a colour dropped on another changes it in that 
 	expect((await again.save()).shapes).toEqual(saved.shapes);
 });
 
-test('with it off, today\'s palette and toolbar, and nothing of the new one is downloaded', async ({ app, page }) => {
+test('with ?interfaz=actual, the palette and the toolbar of before, and nothing of the new one is downloaded', async ({ app, page }) => {
+	await interfaceBefore(page);
 	const asked: string[] = [];
 	page.on('request', r => { if (/NewInterface|parkinsans|new-tools/.test(r.url())) asked.push(r.url()); });
 	await app.startDrawing();

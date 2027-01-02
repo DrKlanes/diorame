@@ -1,6 +1,6 @@
-// The day the new interface takes over, once: node tools/icono-lechuza/relevo.mjs
+// node tools/icono-lechuza/relevo.mjs, once: done in v4.0.0. It stays to tell what it changed; run again, it stops before writing anything.
 // Puts the icons of `listo/` in `public/`, names them in index.html and the manifest, and turns the purple of the installed app to paper.
-// Until then nobody runs it, and what people see is what it was. The loose owls (`lechuza*`) are for the landing: they do not go in the app.
+// To put in the icons of another `hacer.mjs`, copy them by hand. The loose owls (`lechuza*`) are for the landing: they do not go in the app.
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const from = new URL('listo/', import.meta.url), root = new URL('../../', import.meta.url);

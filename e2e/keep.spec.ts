@@ -50,7 +50,7 @@ for (const way of ['the example scene', 'a picture dropped on the window']) {
 		});
 		await page.reload();
 		await expect(app.button('Empezar a dibujar')).toBeVisible();
-		if (way === 'the example scene') await app.button('Cargar escena de ejemplo').click();
+		if (way === 'the example scene') await app.button('Escena de ejemplo').click();
 		else await page.evaluate(async () => {
 			const canvas = new OffscreenCanvas(40, 40);
 			canvas.getContext('2d')!.fillRect(5, 5, 30, 30);
@@ -94,7 +94,7 @@ test('a text still being typed is in the file and in the autosave', async ({ app
 test('a text left open does not follow into a new drawing', async ({ app, page }) => {
 	await app.startDrawing();
 	await type(app, [600, 500], 'Uno');
-	await app.button('Nuevo').click();
+	await app.startNew();
 	await app.button('Borrar').click();
 	await expect(page.locator('textarea')).toHaveCount(0);
 });
@@ -103,7 +103,7 @@ test('a text left open does not follow into a new drawing', async ({ app, page }
 test('clicking elsewhere while typing leaves the text where it was', async ({ app, page }) => {
 	await app.startDrawing();
 	await type(app, [600, 500], 'Uno');
-	await page.mouse.click(600, 650);
+	await page.mouse.click(600, 300);
 	await page.keyboard.type('Dos');
 	await app.button('Listo').click();
 	expect(texts(await app.save('textos'))).toEqual(['Uno', 'Dos']);
@@ -145,11 +145,12 @@ test('a change made while a recent file opens is asked about', async ({ app, pag
 test('a stroke under way when a file finishes opening stays in its own drawing', async ({ app, page }) => {
 	await slowToRead(app, 500);
 	await app.startDrawing();
-	await page.keyboard.press('Control+o');
-	const chooser = page.waitForEvent('filechooser');
-	await app.button('Abrir archivo…').click();
-	await (await chooser).setFiles({ name: 'otro.dior', mimeType: 'application/octet-stream', buffer: Buffer.from(JSON.stringify(drawing(5))) });
-	await app.canvasInReach();
+	// Dropped on the window: from the gallery, the sheet is out of reach until the file is in.
+	await page.evaluate(text => {
+		const dataTransfer = new DataTransfer();
+		dataTransfer.items.add(new File([text], 'otro.dior'));
+		document.body.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }));
+	}, JSON.stringify(drawing(5)));
 	await page.mouse.move(500, 350);
 	await page.mouse.down();
 	await page.mouse.move(600, 360, { steps: 5 });

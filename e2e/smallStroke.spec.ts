@@ -4,9 +4,7 @@ import { test, expect, type App } from './app';
 
 async function withFluido(app: App) {
 	await app.startDrawing();
-	await app.button('Pincel').click();
-	const mode = app.page.getByRole('button', { name: /^Modo de trazo/ }).first();
-	while (!(await mode.getAttribute('aria-label') ?? await mode.getAttribute('title'))?.includes('Fluido')) await mode.click();
+	await app.lineMode('Fluido');
 }
 
 /** Dark pixels around a point of the page, in the page's own pixels. */

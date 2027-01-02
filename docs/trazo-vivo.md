@@ -66,7 +66,7 @@ que la dibujó: ese vuelve al deshacer.
 - **En una versión anterior** el dibujo se ve igual. Las del Pincel no se pueden cambiar allí. Las de Blob sí, pero Suavizado redondea unas
   esquinas más que otras.
 
-Con la interfaz nueva apagada no se guarda ninguna mano y los botones no cambian lo dibujado. Una que venga en el archivo se mueve con su trazo
+Con la interfaz de antes (`?interfaz=actual`) no se guarda ninguna mano y los botones no cambian lo dibujado. Una que venga en el archivo se mueve con su trazo
 y se vuelve a guardar.
 
 ## Hasta dónde es exacto

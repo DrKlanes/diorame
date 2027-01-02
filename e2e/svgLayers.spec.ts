@@ -1,5 +1,5 @@
 // The SVG carries only what the picture shows, in the new interface. In today's, every layer, as always.
-import { test, expect, contentOf, type App } from './app';
+import { test, expect, contentOf, interfaceBefore, type App } from './app';
 
 /** The layers that have something in the SVG that the shortcut writes. */
 async function layersInSvg(app: App) {
@@ -37,7 +37,8 @@ test('a hidden layer stays out of the SVG, and with none in sight it says so', a
 	expect(app.errors).toEqual([]);
 });
 
-test('today’s interface: a hidden layer still goes in the SVG', async ({ app, page }) => {
+test('the interface before this one: a hidden layer still goes in the SVG', async ({ app, page }) => {
+	await interfaceBefore(page);
 	await twoLayers(app);
 	const both = await layersInSvg(app);
 	await page.getByRole('button', { name: /^Ocultar capa/ }).first().click();

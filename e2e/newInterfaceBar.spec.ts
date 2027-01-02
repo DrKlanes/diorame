@@ -1,4 +1,4 @@
-// The bar of the new DRAW interface, on trial (?interfaz=nueva): the file, undo, export and view pieces.
+// The bar of the new DRAW interface: the file, undo, export and view pieces.
 import type { CDPSession, Page } from '@playwright/test';
 import { test, expect, contentOf } from './app';
 

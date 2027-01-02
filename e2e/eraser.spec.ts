@@ -56,8 +56,10 @@ test('the eraser held still cuts a clean window; undo gives back the erasing by 
 test('the eraser has its own switches: a perfect window is round, and Orgánico can be seen and turned off', async ({ app }) => {
 	await app.startDrawing();
 	await sheet(app);
+	await app.options();
 	await app.button('Orgánico').click();
 	await app.button('Borrador').click();
+	await app.options();
 	await expect(app.button('Orgánico')).toHaveAttribute('aria-pressed', 'true');
 	await app.button('Orgánico').click();
 	await app.button(/^Forma perfecta/).click();
@@ -76,7 +78,7 @@ test('the eraser has its own switches: a perfect window is round, and Orgánico 
 test('a new drawing starts with the Brush in Ink, the first of the line modes', async ({ app }) => {
 	await app.startDrawing();
 	await app.button('Pincel').click();
-	await expect(app.page.getByRole('button', { name: 'Modo de trazo: Tinta', exact: true }).first()).toBeVisible();
+	await expect(app.button('Modo de trazo: Tinta')).toBeVisible();
 	await app.stroke([500, 350], [800, 380]);
 	expect(((await app.save('tinta')).shapes as unknown as { brushMode: string }[])[0].brushMode).toBe('ink');
 });

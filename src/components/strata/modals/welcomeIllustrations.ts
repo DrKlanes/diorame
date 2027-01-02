@@ -3,16 +3,16 @@
 // To add a new illustration: add a new entry and drop the asset in public/welcome-illustrations/.
 
 const WELCOME_ILLUSTRATIONS: Record<string, string> = {
-	'1.15': '/welcome-illustrations/v1-15.png',
+	'1.15': '/welcome-illustrations/v1-15.webp',
 };
 
-const DEFAULT_ILLUSTRATION = '/welcome-illustrations/v1-15.png';
+const DEFAULT_ILLUSTRATION = '/welcome-illustrations/v1-15.webp';
 
 /**
  * Returns the illustration path for a given app version.
  * Resolves by major.minor, ignores patch. Falls back to DEFAULT_ILLUSTRATION.
  *
- * @example getWelcomeIllustration("1.15.1") → "/welcome-illustrations/v1-15.png"
+ * @example getWelcomeIllustration("1.15.1") → "/welcome-illustrations/v1-15.webp"
  */
 export function getWelcomeIllustration(version: string): string {
 	const parts = version.split('.');

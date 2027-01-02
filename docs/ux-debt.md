@@ -9,7 +9,7 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 
 ---
 
-## Interfaz nueva, a prueba (v3.56.0 a v3.67.0, 29 dic 2026): lo que queda
+## Interfaz nueva (desde la v4.0.0, la de todo el mundo): lo que queda
 
 - **Visto en el iPad (v3.56.0):** la palma no interfiere y las esquinas van bien.
 - **Resuelto en el iPad con la v3.56.1:** el primer trazo después de un botón y los rastros del disco.
@@ -26,7 +26,8 @@ reaparezca, no se vuelva a diagnosticar desde cero.
 - **De la v3.75.0, sin ver en el iPad** [POR CONFIRMAR]: la ayuda entera con el dedo y con el Pencil, en horizontal y en vertical; si la escena de ejemplo llega a tiempo con el lienzo vacío (5,7 MB; a los 4 s el recorrido empieza sin ella); y si con «Por dentro» cada panel vuelve como estaba.
 - **Sin ver en el iPad** [POR CONFIRMAR], de la v3.74.2: el filete de las herramientas sobre colores parecidos, y la lechuza del logo en «Más» y en el final del tour.
 - **De la v3.76.0, sin ver en iPad ni en móvil** [POR CONFIRMAR]: si la línea de tinta sobre el dibujo y el papel de alrededor van fluidos al inclinar, si las losas y la caja se aciertan con el dedo tumbado y en vertical, el código QR leído con una cámara de verdad en oscuro, y la pantalla de móvil con el sistema en oscuro.
-- **El icono de la lechuza está preparado y sin conectar** (`tools/icono-lechuza/`, v3.82.0): el día del relevo de la interfaz, `node tools/icono-lechuza/relevo.mjs` cambia a la vez los iconos, los de los `.dior` y el morado de la app instalada, que pasa a papel.
+- **La interfaz de antes sigue entera en el código** (v4.0.0), detrás de `?interfaz=actual`: su limpieza es un trabajo aparte.
+- **Lo que aún lleva el logo de colores** (v4.0.0): la imagen al compartir un enlace de la app (`public/diorame_banner.jpg`) y el vídeo del tour con sus portadas (abajo).
 - **De la v3.87.0, sin ver en el iPad** [POR CONFIRMAR]: que las cabezas de Blob y Pincel cambien con el color y con los ajustes del degradado (en WebKit de escritorio no fallaba); y el disco en gris: que arrastrar la bola vaya tan fluido como antes y que el grano se note sin saltar a la vista.
 - **De la v3.90.0, sin ver en el iPad** [POR CONFIRMAR]: el asa del corchete con el dedo y con el Pencil. Se coge en 33 px de ancho y no en 44, para no pisar los ojos ni las marcas: si se escapa, el sitio hay que ganarlo separando la columna de los ojos.
 - **De la v3.89.0, sin ver en el iPad** [POR CONFIRMAR]: «Varias» con el dedo y con el Pencil, y si los tiradores del corchete se cogen sin querer al ir a una marca; la G con un teclado puesto y el Pencil; la luz de Dentro en una capa cargada; y si la herramienta elegida se distingue de un vistazo. Illustrator y Figma, sin abrir: que el degradado del SVG entre editable.

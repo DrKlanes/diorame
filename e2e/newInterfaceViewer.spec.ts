@@ -1,14 +1,15 @@
 // The diorama viewer and «Enviar al móvil» with the new interface (newui/viewer/): the browser that looks decides, never the link, and the editor
 // behind keeps its drawing, its history and its theme.
 import type { Page } from '@playwright/test';
-import { test, expect } from './app';
+import { test, expect, interfaceBefore } from './app';
 
 const PHONE = { width: 390, height: 844 };
 const dressed = (page: Page) => page.locator('.nv[data-nu]').first();
 const asked = (page: Page) => { const files: string[] = []; page.on('request', r => files.push(r.url())); return (name: string) => files.some(f => f.includes(`/assets/${name}-`)); };
 const turnOn = (page: Page) => page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
 
-test('with the switch off the viewer is the one of always, and nothing new is downloaded', async ({ app, page }) => {
+test('with ?interfaz=actual the viewer is the one before, and nothing new is downloaded', async ({ app, page }) => {
+	await interfaceBefore(page);
 	const has = asked(page);
 	await page.setViewportSize(PHONE);
 	await page.goto('/?ver');
@@ -17,7 +18,7 @@ test('with the switch off the viewer is the one of always, and nothing new is do
 	for (const file of ['ViewerLook', 'NewInterface', 'Logo', 'owl-qr', 'parkinsans-latin-wght-normal']) expect(has(file), file).toBe(false);
 });
 
-test('with it on, a phone downloads the look of the viewer and not the interface to draw with', async ({ app, page }) => {
+test('a phone downloads the look of the viewer and not the interface to draw with', async ({ app, page }) => {
 	const has = asked(page);
 	await turnOn(page);
 	await page.setViewportSize(PHONE);
@@ -109,10 +110,10 @@ test.describe('the table, on a phone that can', () => {
 	test.use({ viewport: PHONE, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1' });
 	const card = (page: Page) => page.getByRole('dialog', { name: 'Ponerlo en la mesa' });
 
-	for (const on of [true, false]) test(on ? 'dressed: its card, its settings and the piece of the brand for a stamp' : 'with the switch off, its card is the one of always, and its stamp too', async ({ app, page }) => {
+	for (const on of [true, false]) test(on ? 'dressed: its card, its settings and the piece of the brand for a stamp' : 'with ?interfaz=actual, its card is the one before, and its stamp too', async ({ app, page }) => {
 		const files: string[] = [];
 		page.on('request', r => files.push(r.url()));
-		if (on) await turnOn(page);
+		await (on ? turnOn : interfaceBefore)(page);
 		await page.goto('/?ver');
 		await app.button('En la mesa').or(app.button('Ponerlo en la mesa')).click();
 		await expect(card(page).locator('button', { hasText: 'Ponerlo en la mesa' })).toBeEnabled({ timeout: 60_000 });
@@ -130,7 +131,7 @@ test.describe('the table, on a phone that can', () => {
 });
 
 for (const look of ['actual', 'nueva']) test(`what is touched while the drawing is on its way is not undone when it arrives (${look})`, async ({ app, page }) => {
-	if (look === 'nueva') await turnOn(page);
+	await (look === 'nueva' ? turnOn : interfaceBefore)(page);
 	await page.setViewportSize(PHONE);
 	let arrive = () => {};
 	const road = new Promise<void>(go => { arrive = go; });

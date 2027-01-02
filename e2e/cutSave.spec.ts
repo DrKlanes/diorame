@@ -12,7 +12,7 @@ const cutting = (after: number) => {
 	Object.assign(window, { __cut: cut });
 	// The waits before a write, five times shorter: this opens the app a few dozen times.
 	const later = window.setTimeout;
-	window.setTimeout = ((run: () => void, ms = 0) => later(run, ms >= 400 && ms <= 1500 ? ms / 5 : ms)) as typeof setTimeout;
+	window.setTimeout = ((run: () => void, ms = 0, ...rest: unknown[]) => later(run, ms >= 400 && ms <= 1500 ? ms / 5 : ms, ...rest)) as typeof setTimeout;
 	const dies = (transaction: IDBTransaction) => {
 		if (!cut.gone && ++cut.seen <= cut.after) return false;
 		cut.gone = true;

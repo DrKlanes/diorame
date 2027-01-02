@@ -1,4 +1,7 @@
-import { test, expect } from './app';
+// The top bar of the interface before the new one (?interfaz=actual).
+import { test, expect, interfaceBefore } from './app';
+
+test.beforeEach(({ page }) => interfaceBefore(page));
 
 // With the animation on, the top bar has to fit: until v3.35.1 its controls pushed Exportar, the theme and their own
 // last buttons off the screen of a tablet.

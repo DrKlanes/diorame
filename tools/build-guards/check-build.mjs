@@ -89,8 +89,7 @@ export const OUT_OF_CACHE = [
 	{ chunk: /^psdRead\.worker-[^/]+\.js$/, from: /^importPieces-/, told: 'src/utils/psdImport.ts' },
 	{ chunk: /^svgOpen-[^/]+\.js$/, from: /^importPieces-/, told: 'src/utils/svgImport.ts' },
 	{ chunk: /^svgRead\.worker-[^/]+\.js$/, from: /^importPieces-/, told: 'src/utils/svgImport.ts' },
-	{ chunk: /^NewInterface-[^/]+\.js$/, from: /^index-/, told: 'src/components/strata/newInterfaceLazy.tsx' },
-	{ chunk: /^ViewerLook-[^/]+\.js$/, from: /^index-/, told: 'src/components/strata/viewer/look.ts' },
+	{ chunk: /^Help-[^/]+\.js$/, from: /^NewInterface-/, told: 'src/components/strata/newui/help/door.tsx' },
 ];
 
 /** What a built chunk asks for: static imports, import()s and workers (`new URL("/assets/x.js", …)`), as file names. */

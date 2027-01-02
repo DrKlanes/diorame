@@ -7,26 +7,34 @@ const test = base.extend({
 		await use(context);
 	},
 });
-type Drawn = { id: string; type: string; zIndex: number; t: number; points: { x: number; y: number }[]; originalPoints?: { x: number; y: number }[]; eraserPolygon?: { x: number; y: number }[]; brushThickness?: number; brushMode?: string; inkSeed?: number; image?: { id: string } };
+type Drawn = { id: string; type: string; zIndex: number; t: number; points: { x: number; y: number }[]; originalPoints?: { x: number; y: number }[]; eraserPolygon?: { x: number; y: number }[]; brushThickness?: number; brushMode?: string; inkSeed?: number; image?: { id: string }; hand?: { moved?: number[]; wide?: number } };
 type Saved = { shapes: Drawn[]; totalLayers: number; layerRenderModes: Record<number, string>; layerGradParams: Record<number, object>; layerBrushSettings: Record<number, object>; images?: Record<string, object> };
 
 const toast = (app: App, text: string | RegExp) => expect(app.page.locator('[data-sonner-toast]').filter({ hasText: text }).first()).toBeVisible();
-const layers = (app: App, text: string) => expect(app.page.getByText(text, { exact: true })).toBeVisible();
 const press = (app: App, key: string) => app.page.keyboard.press(key);
 const saved = async (app: App, name?: string) => await app.save(name) as unknown as Saved;
 const on = (s: Saved, layer: number) => s.shapes.filter(x => Math.round(x.zIndex / -150) === layer);
 
 /** Four coordinates of a file against each other, each to the thousandth (src/utils/diorFile.ts). */
 const NEAR = 0.0021;
-/** The same shapes, in another place of the sheet: everything but the name, the layer, the time and one same shift for all their points. */
+/** The same shapes, in another place of the sheet: everything but the name, the layer, the time and one same shift for all their points,
+ *  which is what the hand of a stroke says it has been moved (utils/strokeHand.ts). */
 function expectSame(copy: Drawn[], original: Drawn[]) {
 	expect(copy).toHaveLength(original.length);
 	expect(copy.length).toBeGreaterThan(0);
 	const dx = copy[0].points[0].x - original[0].points[0].x, dy = copy[0].points[0].y - original[0].points[0].y;
 	copy.forEach((c, i) => {
 		const o = original[i];
-		const rest = ({ id: _i, zIndex: _z, t: _t, points: _p, originalPoints: _o, eraserPolygon: _e, ...x }: Drawn) => x;
+		const rest = ({ id: _i, zIndex: _z, t: _t, points: _p, originalPoints: _o, eraserPolygon: _e, hand: _h, ...x }: Drawn) => x;
 		expect(rest(c)).toEqual(rest(o));
+		const { moved, wide, ...hand } = c.hand ?? {}, { moved: was = [1, 0, 0, 1, 0, 0], wide: _w, ...drawn } = o.hand ?? {};
+		expect(hand).toEqual(drawn);
+		if (c.hand) {
+			expect(moved?.slice(0, 4)).toEqual(was.slice(0, 4));
+			expect(Math.abs(moved![4] - was[4] - dx)).toBeLessThan(NEAR);
+			expect(Math.abs(moved![5] - was[5] - dy)).toBeLessThan(NEAR);
+			expect(wide).toBe(o.hand?.wide ?? (o.originalPoints && o.brushThickness));
+		}
 		for (const k of ['points', 'originalPoints', 'eraserPolygon'] as const) {
 			expect(c[k]?.length).toBe(o[k]?.length);
 			c[k]?.forEach((p, j) => {
@@ -52,7 +60,7 @@ test('a layer in Ink comes back in Ink, centred, on a new layer and in one step;
 	await press(app, 'Control+c');
 	await toast(app, 'Capa copiada');
 	await press(app, 'Control+v');
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	const after = await saved(app);
 	expect(on(after, 0)).toEqual(before.shapes);
 	expectSame(on(after, 1), before.shapes);
@@ -90,10 +98,8 @@ test('a layer with pictures comes back whole, though other apps get a picture of
 		ctx.fillStyle = g; ctx.fillRect(0, 0, 400, 300);
 		return btoa(Array.from(new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer()), v => String.fromCharCode(v)).join(''));
 	}), 'base64');
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png });
-	await layers(app, '1/1');
+	await app.bring({ name: 'foto.png', mimeType: 'image/png', buffer: png });
+	await app.onLayer(1, 1);
 	await expect.poll(() => app.colours()).toBeGreaterThan(1);
 	await app.button('Pincel').click();
 	await app.stroke([500, 300], [860, 620]);
@@ -103,7 +109,7 @@ test('a layer with pictures comes back whole, though other apps get a picture of
 	await press(app, 'Control+c');
 	await toast(app, 'Capa copiada como imagen');
 	await press(app, 'Control+v');
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	const after = await saved(app);
 	expectSame(on(after, 1), before.shapes);
 	expect(Object.keys(after.images!)).toEqual(Object.keys(before.images!)); // the same picture, once
@@ -119,7 +125,7 @@ test('a layer with pictures comes back whole, though other apps get a picture of
 		await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvas.convertToBlob() })]);
 	});
 	await press(app, 'Control+v');
-	await layers(app, '3/3');
+	await app.onLayer(3, 3);
 	expect(on(await saved(app), 2).map(s => s.type)).toEqual(['image']);
 });
 
@@ -128,7 +134,7 @@ test('with the ten layers in use, it says so and pastes nothing', async ({ app }
 	await app.stroke([300, 300], [500, 340]);
 	await press(app, 'Control+c');
 	await toast(app, 'Capa copiada');
-	for (let n = 2; n <= 10; n++) { await press(app, 'Control+v'); await layers(app, `${n}/${n}`); }
+	for (let n = 2; n <= 10; n++) { await press(app, 'Control+v'); await app.onLayer(n, n); }
 	const full = await saved(app, 'lleno');
 	await app.canvasInReach();
 	await press(app, 'Control+v');
@@ -153,7 +159,7 @@ test('pasted before the copy has finished, it is the layer just copied, not what
 	await press(app, 'Control+c');
 	await press(app, 'Control+v');
 	await toast(app, 'Capa copiada');
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	expectSame(on(await saved(app), 1), before.shapes);
 });
 
@@ -173,12 +179,13 @@ const boxLayers = async (app: App, n: number) => {
 		await app.canvasInReach();
 		await box(app, ...BOXES[i]);
 	}
-	await layers(app, `${n}/${n}`);
+	await app.onLayer(n, n);
 };
-const allLayers = (app: App) => app.page.getByRole('button').filter({ hasText: 'Todas las capas' });
+const allLayers = (app: App) => app.button('Todas las capas');
+const pressAll = async (app: App) => { await app.options(); await allLayers(app).click(); };
 const moveAll = async (app: App) => {
 	await app.button('Mover').click();
-	await allLayers(app).click();
+	await pressAll(app);
 	await app.canvasInReach();
 };
 /** Middle of what a layer has, where DRAW shows it with `active` in hand. */
@@ -191,14 +198,13 @@ const copiedSvg = (app: App) => app.page.evaluate(async () => (await (await navi
 test('with «Todas las capas» on, Ctrl+C copies every visible layer: a group each, where DRAW shows them; off, the active one', async ({ app }) => {
 	await app.startDrawing();
 	await app.button('Pincel').click();
-	const mode = app.page.getByRole('button', { name: /^Modo de trazo/ }).first();
-	while (!(await mode.getAttribute('aria-label') ?? await mode.getAttribute('title'))?.includes('Fluido')) await mode.click();
+	await app.lineMode('Fluido');
 	await app.page.mouse.click(300, 420); // a tap: a dot, which a layer enlarged as such would lose
 	await app.button('Blob').click();
 	await boxLayers(app, 4);
 	await press(app, '[');
-	await layers(app, '3/4');
-	await app.button('Ocultar capa').click();
+	await app.onLayer(3, 4);
+	await app.button('Ocultar capa 3').click();
 	await press(app, ']');
 	const drawn = await saved(app, 'cuatro');
 	await app.canvasInReach();
@@ -239,13 +245,13 @@ test('several layers come back on top, as they were and in one step; alone in a 
 	await toast(app, '3 capas copiadas');
 	await press(app, 'Control+v');
 	await toast(app, '3 capas pegadas');
-	await layers(app, '6/6');
+	await app.onLayer(6, 6);
 	const after = await saved(app);
 	expect(after.shapes.slice(0, before.shapes.length)).toEqual(before.shapes);
 	for (const i of [0, 1, 2]) expectSame(on(after, 3 + i), on(before, i));
 	await app.canvasInReach();
 	await press(app, 'Control+z');
-	await layers(app, '3/3');
+	await app.onLayer(3, 3);
 	expect((await saved(app)).shapes).toEqual(before.shapes);
 
 	await app.page.reload();
@@ -253,7 +259,7 @@ test('several layers come back on top, as they were and in one step; alone in a 
 	await app.canvasInReach();
 	await press(app, 'Control+v');
 	await toast(app, '«Todas las capas» está encendido');
-	await layers(app, '3/3');
+	await app.onLayer(3, 3);
 	await expect(allLayers(app)).toHaveAttribute('aria-pressed', 'true');
 	const pasted = await saved(app, 'pegado');
 	await app.canvasInReach();
@@ -273,14 +279,14 @@ test('when they do not all fit nothing is pasted, and «En una capa» brings the
 	await moveAll(app);
 	await press(app, 'Control+c');
 	await toast(app, '3 capas copiadas');
-	for (const n of [6, 9]) { await press(app, 'Control+v'); await layers(app, `${n}/${n}`); }
+	for (const n of [6, 9]) { await press(app, 'Control+v'); await app.onLayer(n, n); }
 	const full = await saved(app, 'nueve');
 	await app.canvasInReach();
 	await press(app, 'Control+v');
 	await toast(app, 'No caben las 3 capas copiadas');
 	expect((await saved(app)).shapes).toEqual(full.shapes);
 	await app.button('En una capa').click();
-	await layers(app, '10/10');
+	await app.onLayer(10, 10);
 	const after = await saved(app);
 	expect(after.shapes.slice(0, full.shapes.length)).toEqual(full.shapes);
 	const one = on(after, 9), apart = [0, 1, 2].map(i => seen(full, i, 2));
@@ -301,18 +307,16 @@ test('with pictures among them they go out as one picture, it says so, and here 
 		ctx.fillRect(75, 50, 150, 100);
 		return btoa(Array.from(new Uint8Array(await (await canvas.convertToBlob()).arrayBuffer()), v => String.fromCharCode(v)).join(''));
 	}), 'base64');
-	const chooser = app.page.waitForEvent('filechooser');
-	await app.button('Importar imagen o SVG').click();
-	await (await chooser).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png });
-	await expect(allLayers(app)).toBeVisible(); // the picture is in: it comes with the Move tool
+	await app.bring({ name: 'foto.png', mimeType: 'image/png', buffer: png });
+	await expect(app.button('Mover')).toHaveAttribute('aria-pressed', 'true'); // the picture is in: it comes with the Move tool
 	const before = await saved(app, 'con foto');
 	await app.canvasInReach();
-	await allLayers(app).click();
+	await pressAll(app);
 	await press(app, 'Control+c');
 	await toast(app, '3 capas copiadas en una imagen');
 	expect(await app.page.evaluate(async () => (await navigator.clipboard.read())[0].types)).toEqual(['image/png']);
 	await press(app, 'Control+v');
-	await layers(app, '6/6');
+	await app.onLayer(6, 6);
 	const after = await saved(app);
 	for (const i of [0, 1, 2]) expectSame(on(after, 3 + i), on(before, i));
 	expect(Object.keys(after.images!)).toEqual(Object.keys(before.images!));
@@ -329,15 +333,15 @@ test('every layer, pasted before the copy has finished and twice in a row: both 
 	await press(app, 'Control+v');
 	await press(app, 'Control+v');
 	await toast(app, '3 capas pegadas');
-	await layers(app, '9/9');
+	await app.onLayer(9, 9);
 	const after = await saved(app);
 	expect(after.shapes.slice(0, before.shapes.length)).toEqual(before.shapes);
 	for (const i of [0, 1, 2]) for (const first of [3, 6]) expectSame(on(after, first + i), on(before, i));
 	await app.canvasInReach();
 	await press(app, 'Control+z');
-	await layers(app, '6/6');
+	await app.onLayer(6, 6);
 	await press(app, 'Control+z');
-	await layers(app, '3/3');
+	await app.onLayer(3, 3);
 });
 
 test('every layer, copied in two tabs with the same SVG: the last copy is the one that comes back, in either tab', async ({ app, context }) => {
@@ -348,7 +352,7 @@ test('every layer, copied in two tabs with the same SVG: the last copy is the on
 	await app.page.reload();
 	await app.openFile('plano.dior', flat);
 	await press(app, ']');
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	await moveAll(app);
 	await press(app, 'Control+c');
 	await toast(app, '2 capas copiadas');
@@ -361,7 +365,7 @@ test('every layer, copied in two tabs with the same SVG: the last copy is the on
 	const angled = { angle: 40, intensity: 0.6, gradType: 'solid' };
 	await other.openFile('otro.dior', { ...flat, layerGradParams: { ...flat.layerGradParams, 0: angled } });
 	await press(other, ']'); // the same layer in hand: DRAW shows the drawing from it
-	await layers(other, '2/2');
+	await other.onLayer(2, 2);
 	await moveAll(other);
 	await press(other, 'Control+c');
 	await toast(other, '2 capas copiadas');
@@ -370,7 +374,7 @@ test('every layer, copied in two tabs with the same SVG: the last copy is the on
 
 	await app.page.bringToFront();
 	await press(app, 'Control+v');
-	await layers(app, '4/4');
+	await app.onLayer(4, 4);
 	const after = await saved(app);
 	expect(after.layerGradParams[2]).toEqual(angled);
 	expect(after.layerGradParams[3]).not.toEqual(angled);
@@ -392,7 +396,7 @@ test('a layer with a gradient goes out with it, and comes back as it was', async
 	expect(svg).toMatch(/<path d="[^"]+" fill="url\(#gradient-1\)"\/>/);
 	expect(svg).not.toMatch(/<mask|<clipPath/);
 	await press(app, 'Control+v');
-	await layers(app, '2/2');
+	await app.onLayer(2, 2);
 	const after = await saved(app);
 	expectSame(on(after, 1), plain.shapes);
 	expect([after.layerRenderModes[1], after.layerGradParams[1]]).toEqual(['grad', light]);
@@ -409,7 +413,7 @@ test('every layer, with little room left on the disk: whole in this tab, and not
 	await press(app, 'Control+c');
 	await toast(app, '2 capas copiadas');
 	await press(app, 'Control+v');
-	await layers(app, '4/4');
+	await app.onLayer(4, 4);
 	const after = await saved(app);
 	for (const i of [0, 1]) expectSame(on(after, 2 + i), on(before, i));
 	const stored = () => app.page.evaluate(() => new Promise<number>((resolve, reject) => {

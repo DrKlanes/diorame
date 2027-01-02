@@ -2,8 +2,7 @@ import { test, expect, contentOf, lookAt } from './app';
 
 test('the example scene plays in Cine: the camera moves on its own', async ({ app }) => {
 	await app.open();
-	await app.button('Cargar escena de ejemplo').click();
-	await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+	await app.example();
 	await app.button('Cine').click();
 	await expect.poll(() => app.colours()).toBeGreaterThan(4);
 	const before = await app.canvas.screenshot();
@@ -13,10 +12,9 @@ test('the example scene plays in Cine: the camera moves on its own', async ({ ap
 test('the PNG of a drawing has the drawing in it', async ({ app }) => {
 	await app.startDrawing();
 	await app.stroke([500, 350], [800, 380]);
-	await app.button('Exportar').click();
-	await app.page.getByText('Captura', { exact: true }).click();
+	await app.takeTo('capture');
 	const download = app.page.waitForEvent('download');
-	await app.page.getByText('Exportar PNG').click();
+	await app.write.click();
 	const png = await contentOf(await download);
 	expect((await lookAt(app.page, png)).colours).toBeGreaterThan(1);
 });
@@ -29,8 +27,7 @@ test.describe('with fingers', () => {
 		// Long: about 30 s on the CI machine, and half as much again when it is a slow one.
 		test.setTimeout(90_000);
 		await app.open();
-		await app.button('Cargar escena de ejemplo').click();
-		await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+		await app.example();
 		await app.button('Cine').click();
 		await app.button('Arco').click();
 		const slider = app.page.getByRole('slider', { name: 'Distancia de la cámara' });
@@ -78,18 +75,18 @@ test.describe('with fingers', () => {
 		// Taps frame nothing in a preset. Two fingers twice in a row, sent back to back, well inside the 300 ms of a
 		// double tap: the framing stays as it was.
 		await centre.click();
-		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeDisabled();
 		const two = fingers(60);
 		await Promise.all([touch('touchStart', [two[0]]), touch('touchStart', two), touch('touchEnd', []), touch('touchStart', [two[0]]), touch('touchStart', two), touch('touchEnd', [])]);
 		// Nor a pinch followed at once by one finger.
 		await Promise.all([touch('touchStart', [two[0]]), touch('touchStart', two), touch('touchMove', fingers(90)), touch('touchEnd', []), touch('touchStart', [two[0]]), touch('touchEnd', [])]);
 		await app.page.waitForTimeout(400);
-		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeDisabled();
 
 		// Nor one finger twice: the double tap frames in Libre alone.
 		await Promise.all([touch('touchStart', [two[0]]), touch('touchEnd', []), touch('touchStart', [two[0]]), touch('touchEnd', [])]);
 		await app.page.waitForTimeout(400);
-		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeDisabled();
 
 		// The wheel: up is closer, down is farther.
 		const before = await distance();
@@ -123,17 +120,17 @@ test.describe('with fingers', () => {
 			await touch('touchEnd', []);
 		};
 		const start = await distance();
-		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeDisabled();
 
 		// A tap that trembles is not a drag.
 		await drag([{ x: 650, y: 410, id: 1 }], 5, 3, 3);
 		await app.page.waitForTimeout(400);
-		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeDisabled();
 
 		// One finger to the right and a little down: the drawing goes with it, so the camera goes left and up. It is the
 		// drawing's framing: saved with it. The distance is not touched.
 		await drag([{ x: 650, y: 410, id: 1 }], 220, 60);
-		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeEnabled();
 		const one = await app.save('encuadre');
 		expect(one.pointOfInterest!.x).toBeLessThan(-100);
 		expect(one.pointOfInterest!.y).toBeLessThan(-20);
@@ -142,12 +139,12 @@ test.describe('with fingers', () => {
 
 		// «Centrar vista» takes it all back.
 		await centre.click();
-		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeDisabled();
 		expect((await app.save()).pointOfInterest).toBeNull();
 
 		// Two fingers travelling together drag it too, the other way this time, and their distance kept moves no camera.
 		await drag([{ x: 560, y: 410, id: 1 }, { x: 740, y: 410, id: 2 }], -220, 0);
-		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeEnabled();
 		const two = await app.save();
 		expect(two.pointOfInterest!.x).toBeGreaterThan(100);
 		expect(Math.abs(two.pointOfInterest!.y)).toBeLessThan(20);
@@ -168,10 +165,10 @@ test.describe('with fingers', () => {
 		const doubleTap = () => Promise.all([touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', []), touch('touchStart', [{ x: 760, y: 470, id: 1 }]), touch('touchEnd', [])]);
 		await doubleTap();
 		await app.page.waitForTimeout(400);
-		await expect(centre).toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeDisabled();
 		await app.button('Libre').click();
 		await doubleTap();
-		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeEnabled();
 		const tapped = (await app.save()).pointOfInterest!;
 		expect(tapped.x).toBeGreaterThan(30);
 		await app.button('Arco').click();
@@ -185,14 +182,13 @@ test.describe('with fingers', () => {
 		await app.page.reload();
 		await app.openFile('encuadre.dior', one);
 		await app.button('Cine').click();
-		await expect(centre).not.toHaveAttribute('aria-disabled', 'true');
+		await expect(centre).toBeEnabled();
 		expect((await app.save()).pointOfInterest).toEqual(one.pointOfInterest);
 	});
 
 	test('in Libre a pinch and the wheel go the way they go everywhere: fingers apart and wheel up bring the camera closer', async ({ app }) => {
 		await app.open();
-		await app.button('Cargar escena de ejemplo').click();
-		await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+		await app.example();
 		await app.button('Cine').click();
 		await app.button('Libre').click();
 		const distance = () => app.page.getByRole('slider', { name: 'Distancia de la cámara' }).evaluate((el: HTMLInputElement) => Number(el.value));
@@ -224,14 +220,13 @@ test.describe('with fingers', () => {
 
 	test('Narrativa frames by itself: the distance is dimmed and neither a pinch nor the wheel moves it', async ({ app }) => {
 		await app.open();
-		await app.button('Cargar escena de ejemplo').click();
-		await expect(app.button('Cargar escena de ejemplo')).toBeHidden({ timeout: 20_000 });
+		await app.example();
 		await app.button('Cine').click();
 		await app.button('Narrativa').click();
 		const slider = app.page.getByRole('slider', { name: 'Distancia de la cámara' });
 		const distance = () => slider.evaluate((el: HTMLInputElement) => Number(el.value));
-		await expect(slider).toHaveCSS('pointer-events', 'none');
-		await expect(app.page.getByRole('slider', { name: 'Distancia focal' })).not.toHaveCSS('pointer-events', 'none');
+		await expect(slider).toBeDisabled();
+		await expect(app.page.getByRole('slider', { name: 'Distancia focal' })).toBeEnabled();
 		const start = await distance();
 		const cdp = await app.page.context().newCDPSession(app.page);
 		const at = (half: number) => [{ x: 660 - half, y: 430, id: 1 }, { x: 660 + half, y: 430, id: 2 }];
@@ -248,6 +243,6 @@ test.describe('with fingers', () => {
 
 		// Back in another preset it is live again.
 		await app.button('Arco').click();
-		await expect(slider).not.toHaveCSS('pointer-events', 'none');
+		await expect(slider).toBeEnabled();
 	});
 });
