@@ -1,7 +1,7 @@
 // The help of the new interface is tried on the drawing itself: whatever is done in it, and however it ends, the drawing, its history and whether it
 // was saved are those of before; and nobody downloads it without asking for it.
 import type { Page } from '@playwright/test';
-import { test, expect, contentOf, type App } from './app';
+import { test, expect, contentOf, onDay, type App } from './app';
 
 const isHelp = (url: string) => /\/assets\/(Help-|help\/)/.test(url);
 const card = (page: Page) => page.locator('.nu-help-card');
@@ -261,8 +261,12 @@ test('without the scene, it is done on what there is; and with Animation on ther
 	await expect(card(page).getByRole('button', { name: /^Recorrido/ })).toHaveCount(0);
 });
 
+// Until its day, the letter goes in the place of the offer (newInterfaceLetter.spec.ts).
+const AFTER_THE_LETTER = '2027-03-01T10:00';
+
 test('it is offered once, after «Empezar a dibujar», and leaves the sheet to draw on', async ({ app, page }) => {
-	await page.addInitScript(() => { if (!sessionStorage.getItem('again')) for (const key of ['diorame-help-offered', 'diorame-onboarding-seen', 'diorame-tour-seen']) localStorage.removeItem(key); sessionStorage.setItem('again', '1'); });
+	await onDay(page, AFTER_THE_LETTER);
+	await page.addInitScript(() => { if (!sessionStorage.getItem('again')) for (const key of ['diorame-letter-seen', 'diorame-help-offered', 'diorame-onboarding-seen', 'diorame-tour-seen']) localStorage.removeItem(key); sessionStorage.setItem('again', '1'); });
 	await page.addInitScript(() => localStorage.setItem('diorame-interfaz', 'nueva'));
 	await app.open();
 	await app.button('Empezar a dibujar').click();
@@ -286,7 +290,8 @@ test('it is offered once, after «Empezar a dibujar», and leaves the sheet to d
 });
 
 test('it can also be said no to', async ({ app, page }) => {
-	await page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); localStorage.removeItem('diorame-help-offered'); });
+	await onDay(page, AFTER_THE_LETTER);
+	await page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); localStorage.removeItem('diorame-help-offered'); localStorage.removeItem('diorame-letter-seen'); });
 	await app.open();
 	await app.button('Empezar a dibujar').click();
 	await expect(heading(page)).toHaveText('Una vuelta por Diorame');
@@ -295,7 +300,8 @@ test('it can also be said no to', async ({ app, page }) => {
 });
 
 test('the round begins from the offer, on an empty sheet', async ({ app, page }) => {
-	await page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); localStorage.removeItem('diorame-help-offered'); });
+	await onDay(page, AFTER_THE_LETTER);
+	await page.addInitScript(() => { localStorage.setItem('diorame-interfaz', 'nueva'); localStorage.removeItem('diorame-help-offered'); localStorage.removeItem('diorame-letter-seen'); });
 	await app.open();
 	await app.button('Empezar a dibujar').click();
 	await expect(heading(page)).toHaveText('Una vuelta por Diorame');
@@ -322,7 +328,8 @@ test('who does not open it downloads nothing of it, and the effects wait for CIN
 test('with the new interface off, all is as today and nothing of the help is asked for', async ({ app, page }) => {
 	const asked: string[] = [];
 	page.on('request', r => { if (isHelp(r.url()) || /NewInterface/.test(r.url())) asked.push(r.url()); });
-	await page.addInitScript(() => { localStorage.removeItem('diorame-tour-seen'); localStorage.removeItem('diorame-help-offered'); });
+	await onDay(page, '2027-02-28T10:00');
+	await page.addInitScript(() => { for (const key of ['diorame-tour-seen', 'diorame-help-offered', 'diorame-letter-seen']) localStorage.removeItem(key); });
 	await app.open();
 	await app.button('Empezar a dibujar').click();
 	await expect(page.locator('video[src*="tour"], [aria-label*="Tour"], [role=dialog]').first()).toBeVisible();

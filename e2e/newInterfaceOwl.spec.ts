@@ -1,6 +1,6 @@
 // The owl of the logo floats in the welcome of the new interface (newui/home/Logo.tsx), and the logo is the still one whenever it cannot.
 import type { Page } from '@playwright/test';
-import { test, expect } from './app';
+import { test, expect, onDay } from './app';
 
 type Counting = { owlPaints: number };
 const logo = (page: Page) => page.locator('.nu-home-logo');
@@ -51,7 +51,8 @@ test('in «Más» it floats whole, and it is the only one', async ({ app, page }
 });
 
 test('on its own it has a blot of paper in the dark, and its room in both: what is around it does not move', async ({ app, page }) => {
-	await page.addInitScript(() => localStorage.removeItem('diorame-help-offered'));
+	await onDay(page, '2027-03-01T10:00');
+	await page.addInitScript(() => { localStorage.removeItem('diorame-help-offered'); localStorage.removeItem('diorame-letter-seen'); });
 	const size = async (what: string) => { const b = (await page.locator(what).boundingBox())!; return [b.width, b.height].map(Math.round); };
 	const seen: { row: number; card: number[] }[] = [];
 	for (const paper of ['light', 'dark']) {

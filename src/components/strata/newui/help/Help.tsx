@@ -13,17 +13,18 @@ import { isPressing } from '../press';
 import { clamp, place as putAt, pull, spring } from '../springs';
 import { Scene, type SceneId } from './demos';
 import { loadEffects } from './demosEffects';
-import { showInk } from './door';
-import { CINEMA, IN_DRAW, leaveHelp, openMap, openTour, setHelp, STEPS, useHelp, ZONES, type Help as Now, type StepId } from './helpStore';
+import { isLetterTime, letterSeen, showInk } from './door';
+import { CINEMA, IN_DRAW, leaveHelp, openMap, openTour, readLetter, setHelp, STEPS, useHelp, ZONES, type Help as Now, type StepId } from './helpStore';
 import type { InnerId, PlaceId } from './ids';
 import { BARE, boxIn, cardIn, inkFor, roomOf, ROOMS } from './inside';
 import { isUnderAWindow, watchKeyPresses } from './keys';
-import { CARD, cardAt, placeOf, stepOf, type Box, type Spot } from './places';
+import { Letter } from './Letter';
+import { CARD, EDGE, cardAt, placeOf, stepOf, type Box, type Spot } from './places';
 import { H, W } from './stage';
 import { STEP, type Apart } from './steps';
 import { useHelpWords } from './useHelpWords';
 
-export { offer, openMap } from './helpStore';
+export { bringLetter, offer, openMap } from './helpStore';
 
 const PLACES: Record<AppState['mode'], PlaceId[]> = {
 	drawing: ['file', 'modes', 'hide', 'export', 'depth', 'layers', 'ink', 'finish', 'view', 'blob', 'brush', 'eraser', 'move', 'text'],
@@ -48,6 +49,8 @@ function Way({ step, says }: { step: number; says: string }) {
 		</span>
 	);
 }
+
+const dismiss = (help: Now) => { if (help.is === 'letter') letterSeen(); leaveHelp(); };
 
 export function Help({ dark }: { dark: boolean }) {
 	const help = useHelp();
@@ -112,8 +115,14 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	// With the first stroke the offer has been answered. Before it is seen again, now that the hand is off (and not at once: React is still at it).
 	// The scene that the round brings to an empty sheet is not a stroke.
 	const [blank] = useState(state.shapes);
-	const isAnswered = help.is === 'offer' && !isComing && state.shapes !== blank;
+	const isLetter = help.is === 'letter', isAnswered = (help.is === 'offer' || isLetter) && !isComing && state.shapes !== blank;
 	useLayoutEffect(() => { if (isAnswered) queueMicrotask(() => leaveHelp()); }, [isAnswered]);
+	// Seen: there for a while, with somebody in front of it. A button, the cross and Escape say it at once (`dismiss`).
+	useEffect(() => {
+		if (!isLetter) return;
+		const timer = window.setTimeout(() => { if (document.visibilityState === 'visible') letterSeen(); }, SEEN_MS);
+		return () => clearTimeout(timer);
+	}, [isLetter]);
 
 	const panel = isIn ? room : null;
 	// A panel is open while the card is in it, and is left as it was found.
@@ -169,7 +178,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 		const { s, paint } = move;
 		/** Where everything goes, as things are now. */
 		const targets = () => {
-			const h = el.offsetHeight, middle = { x: Math.round((innerWidth - CARD) / 2), y: Math.round(help.is === 'end' && getState().mode === 'cinematic' ? 84 : (innerHeight - h) / 2 - 20) };
+			const h = el.offsetHeight, middle = { x: Math.round((innerWidth - el.offsetWidth) / 2), y: Math.round(help.is === 'end' && getState().mode === 'cinematic' ? 84 : Math.max(EDGE, (innerHeight - h) / 2 - 20)) };
 			const to = (room && item && cardIn(room, item, h)) ?? (id ? cardAt(step ? 'tour' : 'map', id, h) : middle), ring = room && item && boxIn(room, item);
 			let dot: Spot = (step ? stepOf(step) : at ? placeOf(at) : null)?.dot ?? { x: to.x + CARD / 2, y: to.y + h / 2 };
 			// In a panel, on the edge of the ring, on the side of the card.
@@ -212,7 +221,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 				// The stroke and the text that are being made have it first.
 				if (help.is !== 'map' && (getState().isDrawing || getState().textSession.isActive)) return;
 				e.stopImmediatePropagation();
-				if (help.is === 'map' && help.inside !== undefined) setHelp({ is: 'map', at: help.at }); else leaveHelp();
+				if (help.is === 'map' && help.inside !== undefined) setHelp({ is: 'map', at: help.at }); else dismiss(help);
 				return;
 			}
 			// A dial or a field in the hand of the keyboard keeps its arrows.
@@ -268,7 +277,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	useEffect(() => watchKeyPresses(card, inMap), [inMap]);
 
 	const act = (name: string, does: () => void, first?: boolean) => <button type="button" className={first ? 'nu-act nu-first' : 'nu-act'} disabled={isComing} aria-busy={isComing || undefined} onClick={does}>{name}</button>;
-	const said = (of: 'name' | 'says') => step ? t(`help.step.${step}.${of}`) : item ? t(`help.inner.${item}.${of}`) : at ? t(`help.place.${at}.${of}`) : help.is === 'offer' ? t(`help.offer.${of}`) : help.is === 'end' ? t(`help.end.${of}`) : t(`help.map.${of}`);
+	const said = (of: 'name' | 'says') => step ? t(`help.step.${step}.${of}`) : item ? t(`help.inner.${item}.${of}`) : at ? t(`help.place.${at}.${of}`) : help.is === 'offer' ? t(`help.offer.${of}`) : isLetter ? t('help.letter.name') : help.is === 'end' ? t(`help.end.${of}`) : t(`help.map.${of}`);
 	let foot: ReactNode = null;
 	// The door to CINEMA is only crossed one way: DRAWING again is its own button.
 	const back = help.is === 'tour' && help.step > 0 && help.step !== CINEMA && <button type="button" className="nu-key" aria-label={t('help.back')} onClick={() => go(help.step - 1)}><Icon name="back" size={18} /></button>;
@@ -282,6 +291,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 		</>
 	);
 	else if (help.is === 'offer') foot = <>{act(t('help.offer.map'), () => void openMap({ dispatch, getState }))}{act(t('help.offer.yes'), begin, true)}</>;
+	else if (isLetter) foot = <>{act(t('help.letter.draw'), () => dismiss(help))}{act(t('help.letter.show'), () => { letterSeen(); begin(); }, true)}</>;
 	else if (help.is === 'end') foot = inCinema ? <>{act(t('help.end.stay'), () => leaveHelp())}{act(t('help.end.draw'), () => leaveHelp('drawing'), true)}</> : act(t('help.end.ok'), () => leaveHelp(), true);
 	else if (panel) foot = (
 		<>
@@ -292,7 +302,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	);
 	else if (door) foot = act(`${t('help.enter')} (${items.length})`, () => setHelp({ is: 'map', at, inside: door.from }), true);
 	// With Animation on, only the map: the round is told in layers with depth.
-	else if (!at && !state.isAnimationMode) foot = act(inCinema ? t('help.map.cinema') : t('help.map.tour'), begin);
+	else if (!at && !state.isAnimationMode) foot = <>{isLetterTime() && <button type="button" className="nu-help-letter" disabled={isComing} onClick={readLetter}>{t('help.letter.again')}</button>}{act(inCinema ? t('help.map.cinema') : t('help.map.tour'), begin)}</>;
 
 	const tie: React.CSSProperties = { animation: 'none', transition: 'opacity .2s', opacity: item && BARE.includes(item) ? 0 : 1 };
 	const scene: SceneId | null = step === 'mirror' ? 'options' : item ?? (id as PlaceId | null), tool = at && ['blob', 'brush', 'eraser', 'move', 'text'].includes(at) ? at : state.tool;
@@ -300,7 +310,7 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 	return (
 		<>
 			{inCinema && <InkDefs />}
-			<div className="nu-help-veil" data-on={!isWatching && help.is !== 'end' || undefined} style={{ '--veil': step ? VEIL[step] : help.is === 'offer' ? .4 : undefined } as React.CSSProperties} />
+			<div className="nu-help-veil" data-on={!isWatching && help.is !== 'end' || undefined} style={{ '--veil': step ? VEIL[step] : help.is === 'offer' || isLetter ? .4 : undefined } as React.CSSProperties} />
 			{help.is === 'map' && <div className="nu-help-shield" />}
 			{!isWatching && (
 				<svg ref={marks} className="nu-help-marks" aria-hidden="true">
@@ -311,12 +321,12 @@ function Shown({ help, dark }: { help: Exclude<Now, { is: 'off' }>; dark: boolea
 				</svg>
 			)}
 			{!isWatching && (
-				<div ref={card} className="nu-help-card" data-greets={help.is === 'offer' || help.is === 'end' || undefined} data-box role="dialog" aria-labelledby="nu-help-name" aria-describedby="nu-help-says" tabIndex={-1}>
+				<div ref={card} className="nu-help-card" data-greets={help.is === 'offer' || help.is === 'end' || undefined} data-letter={isLetter || undefined} data-box role="dialog" aria-labelledby="nu-help-name" aria-describedby="nu-help-says" tabIndex={-1}>
 					{scene && <Framed w={W} h={H} radius={10} line><div key={scene} className="nu-help-in"><Scene of={scene} dark={dark} palette={state.palette} paletteId={state.activePaletteId} color={ink.color} tool={tool} inCinema={inCinema} words={{ draw: t('topbar.mode.draw'), cinema: t('topbar.mode.view'), text: t('help.scene.text'), take: t('topbar.export.takeTo'), free: t('viewport.format.free') }} /></div></Framed>}
 					{(help.is === 'end' || help.is === 'offer') && <div className="nu-help-end"><LogoOwl tall={114} /></div>}
 					<div key={item ?? id ?? help.is} className="nu-help-in">
-						<header><h2 id="nu-help-name">{said('name')}</h2>{help.is !== 'end' && <button type="button" className="nu-key" aria-label={help.is === 'offer' ? t('help.offer.no') : t('help.close')} onClick={() => leaveHelp()}><Icon name="close" size={18} /></button>}</header>
-						<p id="nu-help-says">{said('says')}</p>
+						<header><h2 id="nu-help-name">{said('name')}</h2>{help.is !== 'end' && <button type="button" className="nu-key" aria-label={help.is === 'offer' ? t('help.offer.no') : isLetter ? t('common.close') : t('help.close')} onClick={() => dismiss(help)}><Icon name="close" size={18} /></button>}</header>
+						{isLetter ? <Letter t={t} /> : <p id="nu-help-says">{said('says')}</p>}
 					</div>
 					{foot && <footer>{foot}</footer>}
 				</div>

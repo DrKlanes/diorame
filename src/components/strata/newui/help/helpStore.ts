@@ -1,14 +1,18 @@
-// Whether the help is on, and which one: the offer of the first time, the round of the zones, its end, or the map of every piece. And its way in
+// Whether the help is on, and which one: the offer of the first time or the letter that goes in its place, the round of the zones, its end, or the map of every piece. And its way in
 // and out, that put the drawing aside and give it back.
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import type { Action } from '../../../../types/strataActions';
 import type { AppState } from '../../../../types/strataTypes';
+import { getCanvasWait } from '../../../../utils/canvasWait';
 import { showExampleWhole } from '../../../../utils/exampleView';
 import { heldDrawing, helpOpened, holdDrawing, letGo } from '../../../../utils/heldDrawing';
 import { savesDone } from '../../../../utils/saveQueue';
+import { isViewerOpen } from '../../../../utils/viewerOpen';
+import { isPressing } from '../press';
 import type { Strata } from './door';
 import type { PlaceId } from './ids';
+import { isUnderAWindow } from './keys';
 
 /** The round: two steps in each zone, what it is for and what is in it, first in DRAW and then in CINEMA; between the two, a door where it can also be left.
  *  `piece`: what of the interface is there meanwhile (help.css). What each step does and when it is done, in steps.ts. */
@@ -26,7 +30,7 @@ export const ZONES = 6, IN_DRAW = 3;
 /** The first one in CINEMA. */
 export const CINEMA = STEPS.findIndex(s => s.id === 'cameras');
 /** `inside`: within the panel of `at`, at which one of its things (inside.ts). */
-export type Help = { is: 'off' } | { is: 'offer' } | { is: 'tour'; step: number } | { is: 'end' } | { is: 'map'; at: PlaceId | null; inside?: number };
+export type Help = { is: 'off' } | { is: 'offer' } | { is: 'letter' } | { is: 'tour'; step: number } | { is: 'end' } | { is: 'map'; at: PlaceId | null; inside?: number };
 
 let now: Help = { is: 'off' };
 const hears = new Set<() => void>();
@@ -57,6 +61,26 @@ export function offer(by: Strata): boolean {
 	setHelp({ is: 'offer' });
 	return true;
 }
+
+/** Nothing on top, nor on its way in or out; nothing in the hand; and somebody in front of it. */
+const isQuiet = (is: AppState) => !is.isDrawing && !is.isWelcomeModalOpen && !is.isAnimationMode && !is.isExporting && !is.textSession.isActive
+	&& !isPressing() && !getCanvasWait() && !isViewerOpen() && !isUnderAWindow(null) && document.visibilityState === 'visible';
+
+/** The letter, on the drawing one came in with (`shapes`) and once it is painted. The welcome takes a moment to go, and a save, to end: it waits for a
+ *  while, and if there is no good moment in it, or something has been drawn, it is for the next time. Like the offer, it holds nothing. */
+export async function bringLetter(by: Strata, shapes: AppState['shapes']): Promise<void> {
+	await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	for (let i = 0; i < 40; i++) {
+		await savesDone();
+		const is = by.getState();
+		if (now.is !== 'off' || is.shapes !== shapes) return;
+		if (isQuiet(is)) { showLetter(); return; }
+		await pause(100);
+	}
+}
+function showLetter() { helpOpened(leaveHelp); setHelp({ is: 'letter' }); }
+/** Again, from the map. First the drawing comes back: with the letter there one draws on it, and not on what the help would take away. */
+export function readLetter(): void { leaveHelp(); showLetter(); }
 
 export async function openMap(by: Strata): Promise<void> {
 	const from = now;
