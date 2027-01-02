@@ -327,6 +327,15 @@ Petición de Moisés, tras descubrir que en Cine la animación apagaba Espacio y
 - **Animación:** los fotogramas no se cruzan, elegir uno en pausa va a él y con «Animación plana» no hay nada que colocar: el botón lo dice.
 - **Teclado:** cada marca es un `slider`; las flechas mueven una décima, con Mayús una marca entera, y Retroceso devuelve la capa a su sitio.
 
+### Coger una hoja (v4.1.2, 2 ene 2027)
+
+- **Tocar y tirar no preguntan lo mismo** (`newui/layers/grab.ts`). Tocar elige lo que se ve bajo la mano. Tirar mueve la capa elegida desde cualquier punto de su hoja, aunque otra la tape; fuera de ella, lo que se ve. En una pila en perspectiva las hojas se pisan casi enteras: si siempre ganara la de delante, las de detrás apenas se podrían arrastrar.
+- **Orden al tocar:** la marca del carril; lo pintado más cerca, con margen alrededor si es fino; lo pintado de una capa oculta; el papel más cerca; y, fuera de todas, la hoja que esté a unos píxeles. Los márgenes de cada mano están en `HAND`.
+- **Aviso antes de mover:** con la mano quieta 70 ms se enciende la hoja que se va a coger y las de encima se transparentan.
+- **Con varias elegidas** manda la de delante de ellas; con la animación en marcha, ninguna.
+- **Después del lápiz,** los dedos siguen sin contar 600 ms: es lo que para la palma.
+- **Lección:** en la app instalada en el iPad la barra del sistema baja todo lo que usa `env(safe-area-inset-top)`, y en el navegador esa medida es cero. Una posición que fija el CSS se le pregunta a la página, no se repite en JS. Para probarlo sin iPad: `Emulation.setSafeAreaInsetsOverride` (`e2e/newInterfaceGrab.spec.ts`).
+
 ### Varias capas a la vez (v3.89.0; con asa desde la v3.90.0, 1 ene 2027)
 
 - **Elegir:** Mayús y clic en el ordenador; «Varias» donde hay pantalla táctil (`any-pointer: coarse`), a la izquierda del nombre, donde nada la mueve. En la vista ampliada, tocando la hoja, su marca o su miniatura de la tira. La capa en la que se dibuja entra la primera (v3.90.0): con la lista vacía, el primer Mayús y clic la elige junto a la que se toca, y «Varias» se enciende con ella ya marcada. Si no se quiere, se toca y sale, como cualquier otra; con «Varias» encendida no vuelve sola al vaciar la lista. Elegir no cambia la capa en la que se dibuja.

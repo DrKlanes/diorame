@@ -21,7 +21,7 @@ import { useIsAnimationBarStacked } from '../../../../hooks/useTopBarRoom';
 import { useStrata } from '../../StrataContext';
 import { DIAL } from '../gesture';
 import { Icon } from '../glyphs';
-import { isFinger, listen, type Control } from '../press';
+import { FINGER, isFinger, listen, pressedBy, type Control } from '../press';
 import { hideTip, nameOnHover, tipAbove, tipBeside, tipUnder, type Tip } from '../tip';
 import { openZone, removeZone } from '../zones';
 import { carryPictures } from './carry';
@@ -40,6 +40,10 @@ const SMALL = { width: 180, frame: framed, carry: carryPictures }, LARGE = { wid
  *  options of each layer, with the rest (LayerTab.tsx). */
 const AT_HAND = ['duplicate', 'merge', 'delete'];
 const TWICE_MS = 450;
+/** Knobs, on the sheets of the larger view. Finger: a tap up to where a drag begins, with nothing lost in between, and long enough to see which one lights up (px, ms). */
+const PRESS = { tap: FINGER.dragFrom, drag: FINGER.dragFrom, ms: 1500 };
+/** Pencil and mouse: from here on it is a drag (px). */
+const PULL_FROM = 8;
 /** Knob: this soon after deleting a layer from its options, another press is the same one, that bounced or was doubled (ms). */
 const BOUNCE_MS = 350;
 /** The row of the animation, under the top bar. */
@@ -153,20 +157,24 @@ export function Layers({ dark }: { dark: boolean }) {
 		// By the handle of the bracket, as by any of their sheets: the one in front answers for them all.
 		const grip = !!target.closest('.nu-grip');
 		if (!end && !grip && !target.closest('.nu-tower')) return { open, tap: several.clear };
-		const layer = end || grip ? chosen[end === 'back' ? 0 : chosen.length - 1] : layers.layerAt(x, y);
-		if (layer === null) return { tap: several.clear };
+		const held = chosen[end === 'back' ? 0 : chosen.length - 1], { tap: seen, drag: layer } = end || grip ? { tap: held, drag: held } : layers.grabAt(x, y, pressedBy(), isPlaying);
+		if (seen === null || layer === null) return { tap: several.clear };
 		const group = several.groupOf(layer);
 		root.toggleAttribute('data-carries', !!group && !end);
 		let sites: readonly number[] = [];
+		const light = () => layers.light(group ?? [layer]);
 		return {
-			tap: end || grip ? undefined : several.isOn || withShift.current ? () => several.toggle(layer) : () => {
+			tap: end || grip ? undefined : several.isOn || withShift.current ? () => several.toggle(seen) : () => {
 				several.clear();
-				const now = performance.now(), again = lastTap.current.layer === layer && now - lastTap.current.at < TWICE_MS;
-				lastTap.current = { layer: again ? -1 : layer, at: now };
-				if (again) dispatch({ type: 'RESET_LAYER_POSITION', payload: layer }); else choose(layer);
+				const now = performance.now(), again = lastTap.current.layer === seen && now - lastTap.current.at < TWICE_MS;
+				lastTap.current = { layer: again ? -1 : seen, at: now };
+				if (again) dispatch({ type: 'RESET_LAYER_POSITION', payload: seen }); else choose(seen);
 			},
+			finger: PRESS, rest: { on: light, off: () => layers.light([]) },
 			drag: {
+				from: PULL_FROM, goesOn: true,
 				begin: () => {
+					light();
 					layers.depth.begin(layer, group, end);
 					sites = positionList(getState().layerPositions, totalLayers);
 					if (!group) { several.set([]); goTo(layer); }
