@@ -1,6 +1,6 @@
 // The light of what is drawn with Dentro, measured on what is seen of it (canvas/seenLight.ts). What there was is here a disc of a made-up
 // canvas; the real one, and that nothing jumps when the pen is let go: e2e/seenLight.spec.ts.
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectorOf } from '../src/components/strata/canvas/layerProjector';
 import { dropBadFields } from '../src/utils/safeFields';
 import { generateStrokeForMode } from '../src/utils/strokeGenerators';
@@ -32,7 +32,12 @@ function fakeCanvas() {
 	return canvas;
 }
 vi.stubGlobal('document', { createElement: fakeCanvas });
-vi.stubGlobal('window', { addEventListener: () => {} });
+let hears: Record<string, ((e: { pointerId: number }) => void)[]> = {}, repaints = 0;
+const fire = (type: string) => { for (const hear of hears[type] ?? []) hear({ pointerId: 1 }); };
+vi.stubGlobal('window', {
+	addEventListener: (type: string, hear: () => void) => { (hears[type] ??= []).push(hear); },
+	dispatchEvent: ({ type }: Event) => { repaints++; fire(type); },
+});
 afterAll(() => vi.unstubAllGlobals());
 
 const discOf = (points: Point[]) => {
@@ -47,7 +52,7 @@ const ACROSS: LayerGradParams = { angle: 0, intensity: .7, gradType: 'solid' }, 
 const project = projectorOf((x, y, out) => { out.x = x; out.y = y; out.scale = 1; out.opacity = 1; });
 
 let SEEN_LIGHT: typeof import('../src/components/strata/canvas/seenLight').SEEN_LIGHT;
-beforeEach(async () => { vi.resetModules(); painted.length = 0; reads = 0; ({ SEEN_LIGHT } = await import('../src/components/strata/canvas/seenLight')); });
+beforeEach(async () => { vi.resetModules(); painted.length = 0; reads = repaints = 0; hears = {}; ({ SEEN_LIGHT } = await import('../src/components/strata/canvas/seenLight')); });
 const lit = (layer: Shape[], s: Shape, grad = ACROSS) => SEEN_LIGHT(layer, s, grad, project, 0, 0);
 /** From where to where the light goes, left to right. */
 const ends = (layer: Shape[], s: Shape) => { const l = lit(layer, s)!; return [Math.min(l.ax, l.bx), Math.max(l.ax, l.bx)]; };
@@ -116,6 +121,57 @@ describe('the light of Dentro', () => {
 		const more = [...layer, box(0, 0, 50, 50)];
 		for (const s of more.slice(1)) lit(more, s);
 		expect(reads).toBe(1);
+	});
+});
+
+describe('a gesture that changes the layer on every frame, when measuring it takes long', () => {
+	let now = 0, slow = 20;
+	beforeEach(() => { now = 0; slow = 20; vi.useFakeTimers(); vi.spyOn(performance, 'now').mockImplementation(() => (now += slow)); });
+	afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+	/** The layer at each frame: what is under, wider. */
+	const s = box(-2000, -50, 2000, 50), frame = (r: number) => [disc(0, 0, r, { id: 'under' }), s];
+
+	it('each keeps its light while the hand is down, and has its own when it lifts', () => {
+		const first = frame(100), was = ends(first, s), last = frame(300);
+		fire('pointerdown');
+		for (let r = 110; r < 300; r += 10) expect(ends(frame(r), s)).toEqual(was);
+		expect(ends(last, s)).toEqual(was);
+		expect(reads).toBe(1);
+		fire('pointerup');
+		expect(repaints).toBe(1);
+		near(ends(last, s), [-300, -50, 300, 50]);
+		// Nothing waits: lifting again paints nothing.
+		fire('pointerdown'); fire('pointerup');
+		expect(repaints).toBe(1);
+	});
+	it('or when the hand is still, in every list of the layer', () => {
+		const picture = frame(300), view = [...picture];
+		ends(frame(100), s);
+		fire('pointerdown');
+		ends(view, s); ends(picture, s);
+		vi.advanceTimersByTime(250);
+		expect(repaints).toBe(1);
+		for (const list of [view, picture]) near(ends(list, s), [-300, -50, 300, 50]);
+	});
+	it('also in what was left behind by an undo meanwhile', () => {
+		const first = frame(100), last = frame(300), was = ends(first, s);
+		fire('pointerdown');
+		ends(last, s);
+		expect(ends(first, s)).toEqual(was);
+		fire('pointerup');
+		near(ends(last, s), [-300, -50, 300, 50]);
+	});
+	it('with no hand down, something new, or time to spare, it is measured there and then', () => {
+		ends(frame(100), s);
+		near(ends(frame(200), s), [-200, -50, 200, 50]);
+		fire('pointerdown');
+		near(ends([disc(0, 0, 50), ...frame(300)], s), [-300, -50, 300, 50]);
+		fire('pointerup');
+		slow = 1;
+		ends(frame(100), s);
+		fire('pointerdown');
+		near(ends(frame(200), s), [-200, -50, 200, 50]);
+		expect(repaints).toBe(0);
 	});
 });
 
