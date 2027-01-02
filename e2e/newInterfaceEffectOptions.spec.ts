@@ -209,3 +209,17 @@ for (const [name, viewport] of Object.entries({ 'lying down': { width: 1180, hei
 		});
 	});
 }
+
+test('in the installed app, with the bar of the iPad under the row: an option answers from its very top, and the name is not over it', async ({ app, page }) => {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 20, bottomMax: 20 } });
+	await openCine(app);
+	await press(page, 'particles');
+	await expect(options(page)).toHaveCount(2);
+	const b = (await option(page, 'form').boundingBox())!, name = (await tip(page).boundingBox())!;
+	expect(name.y + name.height).toBeLessThanOrEqual(b.y);
+	// The Pencil: whatever is out of the row puts its options away as soon as it is pressed.
+	for (const type of ['mousePressed', 'mouseReleased'] as const) await cdp.send('Input.dispatchMouseEvent', { type, x: b.x + b.width / 2, y: b.y + 3, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1, pointerType: 'pen' });
+	await page.waitForTimeout(500);
+	await expect(options(page)).toHaveCount(2);
+});

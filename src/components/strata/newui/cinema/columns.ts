@@ -89,11 +89,13 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 	const open = spring(0, 260, paint);
 	const columns: Column[] = Array.from({ length: n }, () => ({ on: spring(0, 170, paint), share: spring(0, 400, paint), arrows: false }));
 	let at = rowIn(innerWidth, n), covered: DOMRect | null = null, options: Options | null = null, inHand = false;
+	/** The bottom of the band on the screen, asked of the page: in the installed app the bar of the iPad is under it, and only the style sheet knows how tall it is. */
+	let floor = innerHeight - OFF_EDGE;
 	const centreOf = (i: number) => at.left + PAD + at.pitch * (i + .5);
 	/** Where the top of a column is going to be, from the bottom of the band. */
 	const goingTo = (i: number) => { const c = columns[i]; return c ? Math.max(BAND, c.on.to * (UNDER + AROUND + (c.more ? MORE : 0) + heightAt(c, c.share.to, open.to))) : BAND; };
 	const zone = addZone('.nu-effects, .nu-fx-options', (x, y, isOpen) => {
-		const bottom = innerHeight - OFF_EDGE, top = isOpen ? Math.max(...columns.map((_, i) => goingTo(i))) : BAND;
+		const bottom = floor, top = isOpen ? Math.max(...columns.map((_, i) => goingTo(i))) : BAND;
 		if (covered && x > covered.left - NEAR && x < covered.right + NEAR && y > covered.top - NEAR && y < bottom) return true;
 		return x > at.left - NEAR && x < at.left + at.wide + NEAR && y > bottom - top - NEAR && y < bottom + NEAR;
 	}, isOpen => { pull(open, isOpen ? 1 : 0, isOpen ? 260 : 170); if (!isOpen) closed(); }, 'effects');
@@ -112,7 +114,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 		},
 		/** Where to say something of one: over it and over the ones beside it, that the name would cover. */
 		boxOf(i: number) {
-			const x = centreOf(i), over = innerHeight - OFF_EDGE - Math.max(...[-2, -1, 0, 1, 2].map(d => goingTo(i + d)));
+			const x = centreOf(i), over = floor - Math.max(...[-2, -1, 0, 1, 2].map(d => goingTo(i + d)));
 			const top = covered && x > covered.left - 60 && x < covered.right + 60 ? Math.min(over, covered.top) : over;
 			return { left: x, right: x, top, bottom: top };
 		},
@@ -128,9 +130,10 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 		 *  has been pressed (`isPressed`): what is under the finger stays, and only goes up if the column would touch it. They are part of
 		 *  the zone: going up to them is not leaving it. */
 		settle(isPressed = false) {
-			paint();
 			const isHeld = inHand;
 			inHand = false;
+			if (!isHeld) floor = root()?.getBoundingClientRect().bottom ?? floor;
+			paint();
 			if (!options) return;
 			const { i, wide, tall, y } = options, reach = WIDE / 2 + AROUND, own = goingTo(i), isFirst = !options.own, moves = own !== options.own;
 			const left = options.left = Math.min(centreOf(i) - wide / 2, innerWidth - RIGHT - wide);
@@ -146,7 +149,7 @@ export function makeRow(root: () => HTMLElement | null, n: number, closed: () =>
 				options.isLoose = y.to > least;
 			}
 			y.paint();
-			covered = new DOMRect(left, innerHeight - OFF_EDGE - GAP - y.to - tall, wide, tall);
+			covered = new DOMRect(left, floor - GAP - y.to - tall, wide, tall);
 		},
 	};
 }
