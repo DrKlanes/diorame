@@ -7,7 +7,7 @@ en `newui/grain.ts`. Aquí, la regla y su porqué.
 ## Pictogramas
 
 1. **Línea y punto.** La línea dice qué es; el punto, dónde está o cuánto hay. Sin punto solo lo que ya es un signo: flechas, más, cruz, volver, alinear.
-2. **Lo macizo es tinta.** Los cuatro trazos del Pincel son manchas enteras. Nada más va relleno.
+2. **Lo macizo es tinta.** Los cuatro trazos del Pincel son manchas enteras. Nada más va relleno, salvo la hoja de `solo` (v4.1.0).
 3. **Cuadrícula de 24**, dibujo entre 2 y 22, línea de 1,7 con extremos y uniones redondos. Punto de radio 1,9; entre 2,3 y 4,5 si manda; nunca menos de 1,2. 1,4 de aire entre dos partes que no se tocan.
 4. **Irregularidad, una para todos.** Lo recto, recto; lo redondo, un pelo desigual y siempre hacia el mismo lado. No se hace a mano: la da `tools/pictogramas/pulso.mjs`.
 5. **Un dibujo, un significado.** Ni dos dibujos para lo mismo ni dos cosas con el mismo. Y dos vecinos no se parecen: el menú de Archivo (`file`) son tres líneas con su punto, y Guardar es un disquete, que con el tic (`saved`) conserva su pestaña. Hasta la v3.83.0 el menú era una hoja con punto, y se confundían.
@@ -22,6 +22,8 @@ en `newui/grain.ts`. Aquí, la regla y su porqué.
 
 `tests/pictograms.test.ts` falla si un pictograma no ha salido de ahí. Un panel de los de hoy pide sus iconos por nombre (`Ico`): los que tienen
 pictograma están en `newui/pictures.tsx`, y los que no están conservan el suyo.
+
+**Nuevos en la v4.1.0:** uno, `solo`, «Solo esta capa»: una hoja en tinta y, por encima y por debajo, el canto de las otras dos. Va maciza porque es la única que se ve. Sin punto: no se parece al ojo ni al alfiler, que tiene al lado. Elegido a 22 px junto a sus vecinos, frente a las hojas apiladas, en rombo y de puntos.
 
 **Nuevos en la v3.89.0:** uno, `several`, «Varias»: tres capas de canto y el corchete que coge la primera y la tercera, seguidas o no. Sin el asa de la v3.90.0: a 20 px no se leería.
 

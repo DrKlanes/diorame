@@ -53,7 +53,7 @@ export const ROOMS: Record<RoomId, Room> = {
 		items: ['carry', 'pick', 'other', 'all', 'flat', 'gradient', 'fade', ...OF_DIAL], panel: '.nu-palette', open: () => holdZone('palette', true), shut: () => holdZone('palette', false),
 		needs: item => showDial(OF_DIAL.includes(item)),
 	},
-	layers: { items: ['add', 'trash', 'merge', 'duplicate', 'order', 'eye', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
+	layers: { items: ['add', 'trash', 'merge', 'duplicate', 'order', 'eye', 'solo', 'pin'], panel: '.nu-tab', open: () => tab(true), shut: () => tab(false) },
 	depth: { items: ['closer', 'pass', 'several', 'home', 'crown'], panel: '.nu-slab', open: () => setEspacioOpen(true), shut: () => setEspacioOpen(false) },
 	blob: byTool('blob', ['split', 'organic', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes', 'perfect']),
 	brush: byTool('brush', ['split', 'kind', 'size', 'smooth', 'inside', 'behind', 'under', 'symmetry', 'shapes', 'perfect']),
@@ -112,7 +112,7 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 		case 'way': return out(around('[data-spread=linear]', '[data-spread=radial]'), 2);
 		case 'add': return key('.nu-four', item);
 		// Over the sheets too, but told where the layer has the rest.
-		case 'duplicate': case 'merge': return key('.nu-tab', item);
+		case 'duplicate': case 'merge': case 'solo': return key('.nu-tab', item);
 		case 'order': return key('.nu-tab', 'up', 'down');
 		case 'pin': return key(room === 'depth' ? '.nu-crown' : '.nu-tab', item);
 		case 'trash': return key('.nu-tab', 'delete');
@@ -149,7 +149,7 @@ export function boxIn(room: RoomId, item: InnerId): Box | null {
 /** With others of its panel between it and the card: its ring is enough, a thread would cross them. */
 export const BARE: readonly InnerId[] = ['eye', 'svg', 'timelapse', 'print', 'video', 'speed', 'focal', 'distance', 'hand', ...CAMERAS.map(c => `cam_${c.type}` as const)];
 
-const OF_TAB: InnerId[] = ['trash', 'merge', 'duplicate', 'order', 'pin'];
+const OF_TAB: InnerId[] = ['trash', 'merge', 'duplicate', 'order', 'pin', 'solo'];
 /** The top left corner of the card, once in the panel: the same for everything in it, but for the options of a layer, that are told from under them. */
 export function cardIn(room: RoomId, item: InnerId, h: number): Spot | null {
 	const W = innerWidth, H = innerHeight, p = boxOf(ROOMS[room].panel);

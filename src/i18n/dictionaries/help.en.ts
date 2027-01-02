@@ -152,6 +152,8 @@ export const en: Record<string, string> = {
 	'help.inner.order.says': 'One place at a time. The options stay put, so you can keep tapping.',
 	'help.inner.eye.name': 'Hide',
 	'help.inner.eye.says': 'Tap the eye of any layer: it is not seen, not in a capture either. It is still there.',
+	'help.inner.solo.name': 'Only this layer',
+	'help.inner.solo.says': 'You see just the chosen layer, and the next one when you change. Exports have it all.',
 	'help.inner.pin.name': 'Pin',
 	'help.inner.pin.says': 'In Cinema it does not move with the camera. For skies and backdrops.',
 	'help.inner.trash.name': 'Delete',

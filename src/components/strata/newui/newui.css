@@ -89,7 +89,7 @@
 .nu-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; background: var(--nu-paper); box-shadow: 0 0 0 1px var(--nu-soft); }
 .nu-sheet[aria-pressed=true] canvas { border-radius: 9px; box-shadow: 0 0 0 2.4px var(--nu-ink); }
 .nu-sheet[data-with] canvas { box-shadow: 0 0 0 2px var(--nu-ink); }
-.nu-sheet[data-hidden] canvas { filter: opacity(.38); }
+.nu-sheet:is([data-hidden], [data-aside]) canvas { filter: opacity(.38); }
 .nu-sheet > b { position: absolute; left: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--nu-ink); box-shadow: 0 0 0 1.5px var(--nu-paper); }
 .nu-layers[data-locked] { opacity: .34; }
 .nu-sheet > em { position: absolute; left: 4px; bottom: 4px; min-width: 8px; padding: 2px 3px; border-radius: 7px; background: var(--nu-paper); font-size: 10px; font-style: normal; text-align: center; }

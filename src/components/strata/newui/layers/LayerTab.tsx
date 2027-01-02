@@ -11,11 +11,11 @@ export function LayerKeyButton({ of: k }: { of: LayerKey }) {
 
 /** In the same order beside the strip and in the larger view: first what is only there at times; and next to the strip, where nothing moves them,
  *  the rest. `making`: also the ones over the sheets (Layers.tsx), farthest from the eye, the one that deletes at the very end. The larger view
- *  has those in sight. */
+ *  has those in sight. The one that leaves this layer alone on the canvas is only here, beside the eye. */
 export function LayerActions({ name, keys, making }: { name: string; keys: LayerKey[]; making?: boolean }) {
 	const { t } = useTranslation();
 	const of = (...ids: string[]) => ids.flatMap(id => keys.filter(k => k.id === id)).map(k => <LayerKeyButton key={k.id} of={k} />);
-	return <><span data-most={t('layers.row.name', { n: MAX_LAYERS })}>{name}</span>{making ? of('delete', 'merge', 'duplicate') : null}<u />{of(...making ? [] : ['spread'], 'adjust', 'up', 'down', 'pin')}</>;
+	return <><span data-most={t('layers.row.name', { n: MAX_LAYERS })}>{name}</span>{making ? of('delete', 'merge', 'duplicate') : null}<u />{of(...making ? [] : ['spread'], 'adjust', 'up', 'down', 'pin', ...making ? ['solo'] : [])}</>;
 }
 
 export function LayerTab({ name, keys, isOpen }: { name: string; keys: LayerKey[]; isOpen: boolean }) {

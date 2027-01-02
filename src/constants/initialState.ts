@@ -103,6 +103,7 @@ export const initialState: AppState = {
 	// Booting deselected would also cost a click before the tool could do anything.
 	isLayerSelected: true,
 	moveAllLayers: false,
+	isLayerSolo: false,
 	isWelcomeModalOpen: true,
 	isOnboardingVisible: true,
 	isUIHidden: false,

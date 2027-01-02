@@ -138,6 +138,7 @@ export const SHORTCUTS_GROUPS: ShortcutGroup[] = [
 		{ labelKey: 'shortcuts.label.nextLayer',     shortcut: ']' },
 		{ labelKey: 'shortcuts.label.pickLayer',     shortcut: 'Ctrl+Click' },
 		{ labelKey: 'shortcuts.label.severalLayers', shortcut: 'Shift+Click', isNew: true },
+		{ labelKey: 'layers.action.solo',            shortcut: 'S', isNew: true },
 		{ labelKey: 'shortcuts.label.mergeDown',     shortcut: 'Shift+M' },
 	] },
 	{ categoryKey: 'shortcuts.category.shapesDraw', items: [

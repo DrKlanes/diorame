@@ -94,8 +94,8 @@ for (const size of SIZES) for (const n of [1, 10]) test(`${n} layers at ${size.j
 		for (let i = 0; i < 8; i++) { await inRow(); await page.waitForTimeout(30); }
 		await page.waitForTimeout(350);
 		await expect(tab).toHaveAttribute('data-open', 'true');
-		expect(await tab.locator('[data-key]').evaluateAll(all => all.map(el => (el as HTMLElement).dataset.key))).toEqual(['delete', 'merge', 'duplicate', 'up', 'down', 'pin']);
-		expect((await tab.boundingBox())!.width).toBeLessThan(330);
+		expect(await tab.locator('[data-key]').evaluateAll(all => all.map(el => (el as HTMLElement).dataset.key))).toEqual(['delete', 'merge', 'duplicate', 'up', 'down', 'pin', 'solo']);
+		expect((await tab.boundingBox())!.width).toBeLessThan(330 + 38); // 38: «Solo esta capa» (v4.1.0)
 		// Its eye, with them out: they stay.
 		await app.button(`Ocultar capa ${at + 1}`).click();
 		expect(await hidden(page)).toEqual([at]);

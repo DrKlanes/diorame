@@ -3,6 +3,7 @@ import type { Action } from '../../../types/strataActions';
 import type { CanvasHandlerEnv } from './handlerEnv';
 import { BASE_DEPTH_STEP } from '../../../constants/layers';
 import { isMac } from '../../../utils/keyboardShortcuts';
+import { isSeenInDraw } from '../../../state/soloLayer';
 import { flashLayer } from '../../../utils/layerFlash';
 import { scenePlaneScale } from '../../../utils/scenePlane';
 import { inkDistance } from './layerInk';
@@ -38,7 +39,7 @@ export type LayerPress = {
 };
 
 /** The last tap: the layers under it, the one it chose and the drawing it saw. Another one there, with all of it the same, goes on down. */
-type LayerCycle = Pick<AppState, 'shapes' | 'hiddenLayers' | 'isAnimationMode' | 'drawingZoom' | 'drawingPan'> & { x: number; y: number; pile: number[]; at: number };
+type LayerCycle = Pick<AppState, 'shapes' | 'hiddenLayers' | 'isLayerSolo' | 'isAnimationMode' | 'drawingZoom' | 'drawingPan'> & { x: number; y: number; pile: number[]; at: number };
 export type LayerTapState = { press: LayerPress | null; cycle: LayerCycle | null };
 
 type Env = Pick<CanvasHandlerEnv, 'state' | 'dispatch' | 'dispatchNow' | 'canvasRef' | 'canvasRectRef' | 'layerTapRef' | 'transformRef' | 'transformHandlesRef' | 'drawingPointerTypeRef' | 'setIsDrawing'>;
@@ -72,9 +73,9 @@ export const isPickClick = (e: CanvasPointerInput, state: AppState) =>
 
 /** The layers one may mean by pointing there, as pickLayersAtPoint orders them: only those DRAW shows. */
 function layersUnder(state: AppState, rect: DOMRect, press: LayerPress): number[] {
-	const { drawingZoom: zoom, drawingPan: pan, currentLayerIndex, hiddenLayers } = state;
+	const { drawingZoom: zoom, drawingPan: pan, currentLayerIndex } = state;
 	// In animation, the frame on screen alone: going to a pinned background would take that frame out of sight.
-	const isShown = (i: number) => !hiddenLayers.includes(i) && (!state.isAnimationMode || i === currentLayerIndex);
+	const isShown = (i: number) => isSeenInDraw(state, i) && (!state.isAnimationMode || i === currentLayerIndex);
 	const frontToBack = Array.from({ length: state.totalLayers }, (_, i) => state.totalLayers - 1 - i).filter(isShown);
 	const x = (press.x - rect.left - rect.width / 2 - pan.x) / zoom, y = (press.y - rect.top - rect.height / 2 - pan.y) / zoom;
 	return pickLayersAtPoint(frontToBack, i => {
@@ -171,14 +172,14 @@ export function endLayerPress(env: Env, press: LayerPress, e: { clientX: number;
 
 function tapLayer(env: Env, press: LayerPress): void {
 	const { state, dispatch, layerTapRef, transformHandlesRef } = env;
-	const { shapes, hiddenLayers, isAnimationMode, drawingZoom, drawingPan } = state;
+	const { shapes, hiddenLayers, isLayerSolo, isAnimationMode, drawingZoom, drawingPan } = state;
 	if (state.isAnimationPlaying) return;
 	const rect = canvasRect(env);
 	if (press.kind === 'drag' && state.isLayerSelected
 		&& hitTestGizmo(press.x - rect.left, press.y - rect.top, transformHandlesRef.current, KNOB_RADIUS) !== 'move') return;
 
 	const last = layerTapRef.current.cycle;
-	const isAgain = !!last && last.shapes === shapes && last.hiddenLayers === hiddenLayers
+	const isAgain = !!last && last.shapes === shapes && last.hiddenLayers === hiddenLayers && last.isLayerSolo === isLayerSolo
 		&& last.isAnimationMode === isAnimationMode && last.drawingZoom === drawingZoom && last.drawingPan === drawingPan
 		&& state.isLayerSelected && last.pile[last.at] === state.currentLayerIndex
 		&& Math.hypot(press.x - last.x, press.y - last.y) <= handOf(press.pointerType).spot;
@@ -189,7 +190,7 @@ function tapLayer(env: Env, press: LayerPress): void {
 		return;
 	}
 	const at = isAgain ? (last.at + 1) % pile.length : 0;
-	layerTapRef.current.cycle = { x: isAgain ? last.x : press.x, y: isAgain ? last.y : press.y, pile, at, shapes, hiddenLayers, isAnimationMode, drawingZoom, drawingPan };
+	layerTapRef.current.cycle = { x: isAgain ? last.x : press.x, y: isAgain ? last.y : press.y, pile, at, shapes, hiddenLayers, isLayerSolo, isAnimationMode, drawingZoom, drawingPan };
 	// A text still open on the canvas belongs to the layer it was begun on.
 	if (state.textSession.isActive) dispatch({ type: 'COMMIT_TEXT_SESSION' });
 	const action = choose(state, pile[at]);

@@ -152,6 +152,8 @@ export const es: Record<string, string> = {
 	'help.inner.order.says': 'Un puesto cada vez. Los botones no se mueven: toca seguido.',
 	'help.inner.eye.name': 'Ocultar',
 	'help.inner.eye.says': 'Toca el ojo de cualquier capa: deja de verse, también en la captura. Sigue ahí.',
+	'help.inner.solo.name': 'Solo esta capa',
+	'help.inner.solo.says': 'Ves solo la capa elegida, y al cambiar de capa, esa. Lo que exportas va entero.',
 	'help.inner.pin.name': 'Fijar',
 	'help.inner.pin.says': 'En Cine esa capa no se mueve con la cámara. Para fondos y cielos.',
 	'help.inner.trash.name': 'Eliminar',

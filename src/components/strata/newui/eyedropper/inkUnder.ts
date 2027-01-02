@@ -2,6 +2,7 @@
 // its plain colour. Painted by the painters of the render on a patch around the point (canvas/layerInk.ts).
 import { BASE_DEPTH_STEP } from '../../../../constants/layers';
 import { ALTERNATIVE_PALETTE, FIXED_PALETTE } from '../../../../constants/palette';
+import { isSeenInDraw } from '../../../../state/soloLayer';
 import type { AppState, Shape } from '../../../../types/strataTypes';
 import { inkOf } from '../../../../utils/sameInk';
 import { inkDistance, paintLayerInk, type InkLook } from '../../canvas/layerInk';
@@ -25,9 +26,9 @@ export function swatchOf(color: string, inHand: Swatch['paletteId']): Swatch | n
 }
 
 /** The layers one sees, front to back. In animation, the frame on screen and, behind it, what is pinned. */
-export function seenLayers(state: Pick<AppState, 'totalLayers' | 'hiddenLayers' | 'isAnimationMode' | 'currentLayerIndex' | 'locked3DLayers'>): number[] {
+export function seenLayers(state: Pick<AppState, 'totalLayers' | 'hiddenLayers' | 'isLayerSolo' | 'isAnimationMode' | 'currentLayerIndex' | 'locked3DLayers'>): number[] {
 	const { currentLayerIndex: now, locked3DLayers: pinned } = state;
-	const seen = Array.from({ length: state.totalLayers }, (_, i) => state.totalLayers - 1 - i).filter(i => !state.hiddenLayers.includes(i));
+	const seen = Array.from({ length: state.totalLayers }, (_, i) => state.totalLayers - 1 - i).filter(i => isSeenInDraw(state, i));
 	if (!state.isAnimationMode) return seen;
 	const behind = seen.filter(i => pinned.includes(i));
 	return pinned.includes(now) || !seen.includes(now) ? behind : [now, ...behind];

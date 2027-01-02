@@ -215,6 +215,7 @@ export function loadProject(state: AppState, action: Extract<Action, { type: 'LO
 		// project always starts selected, like a fresh session.
 		isLayerSelected: true,
 		moveAllLayers: false,
+		isLayerSolo: false,
 		drawingZoom: 1,
 		drawingPan: { x: 0, y: 0 },
 		otherView: null,

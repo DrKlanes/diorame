@@ -392,6 +392,8 @@ export interface AppState {
   // «Todas las capas»: the Move tool acts on the whole scene as one block instead of on the active layer.
   // Same category as isLayerSelected: pure view state. Turned off by leaveMoveAllLayers (state/sceneTransform.ts).
   moveAllLayers: boolean;
+  // «Solo esta capa»: the canvas of DRAW shows the active layer alone (state/soloLayer.ts). Same category: pure view state.
+  isLayerSolo: boolean;
   isWelcomeModalOpen: boolean;
   isOnboardingVisible: boolean;
   isUIHidden: boolean; // Toggle UI visibility in View mode
