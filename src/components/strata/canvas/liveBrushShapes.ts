@@ -31,10 +31,10 @@ export function liveBrushShapes(points: Point[], state: CommitStrokeState, z: nu
 
 let hole: { points: Point[]; count: number; px: number; outline: Point[] } | null = null;
 
-/** The outline the Eraser that works with a patch shows under the pen, and Blob in a flat layer. With the Suavizado of the new interface, the hole that
- *  will stay; and of Blob, the shape that will, once it is held into one (`hand`). */
+/** The outline the Eraser that works with a patch shows under the pen, and Blob in a flat layer: the hand's until it is let go, as above, so that what is
+ *  drawn already does not move. Held into a shape (`hand`), with the Suavizado of the new interface, the one that will stay. */
 export function liveHole(points: Point[], state: CommitStrokeState, z: number, hand?: Point[] | null): Point[] {
-	if (!NEW_INTERFACE || !(state.tool === 'eraser' || (state.tool === 'blob' && hand)) || !state.blobSmoothing || points.length < 4) return points;
+	if (!NEW_INTERFACE || !hand || !(state.tool === 'eraser' || state.tool === 'blob') || !state.blobSmoothing || points.length < 4) return points;
 	const px = pxPerWorldOf(state, z);
 	if (hole?.points !== points || hole.count !== points.length || hole.px !== px) hole = { points, count: points.length, px, outline: smoothOutline(onceEach(points), px) };
 	return hole.outline;
