@@ -21,20 +21,6 @@ export type Sheet = {
 type Look = { dark: boolean; /** The view opening, 0 to 1. */ lifted: number };
 
 const RADIUS = 13, TURN = Math.PI * 2;
-/** The shadow of each picture, small: it falls blurred on the sheet below. */
-const shadows = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
-function shadowOf(picture: HTMLCanvasElement): HTMLCanvasElement {
-	const kept = shadows.get(picture);
-	if (kept) return kept;
-	const c = document.createElement('canvas');
-	c.width = 160; c.height = Math.max(1, Math.round(160 * picture.height / picture.width));
-	const g = c.getContext('2d')!;
-	g.drawImage(picture, 0, 0, c.width, c.height);
-	g.globalCompositeOperation = 'source-in';
-	g.fillRect(0, 0, c.width, c.height);
-	shadows.set(picture, c);
-	return c;
-}
 const usable = (c: HTMLCanvasElement | null): c is HTMLCanvasElement => !!c && c.width > 0;
 
 export function paintTower(canvas: HTMLCanvasElement, G: Tower, sheets: readonly Sheet[], { dark, lifted }: Look): void {
@@ -64,12 +50,7 @@ export function paintTower(canvas: HTMLCanvasElement, G: Tower, sheets: readonly
 		g.transform(m.a, m.b, m.c, m.d, m.e, m.f);
 		g.globalAlpha = (s.hidden ? .12 : 1) * clear;
 		if (usable(s.picture)) g.drawImage(s.picture, 0, 0, G.w, G.h);
-		const over = sheets.slice(i + 1).find(o => !o.hidden && usable(o.picture));
-		if (over && !dark) {
-			const far = (over.position - s.position) * lifted;
-			g.globalAlpha = Math.min(.24, Math.max(.06, .26 - far * .05)) * clear;
-			g.drawImage(shadowOf(over.picture!), -far * 4, far * 6, G.w, G.h);
-		}
+		// No sheet carries the shape of what is drawn on another one, not even as a shadow: it was taken for its own drawing.
 		g.restore();
 		g.strokeStyle = ink;
 		g.globalAlpha = s.caught || s.reach ? 1 : mix(dark ? .5 : .42, 1, s.lit);

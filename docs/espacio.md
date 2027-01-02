@@ -334,6 +334,7 @@ Petición de Moisés, tras descubrir que en Cine la animación apagaba Espacio y
 - **Aviso antes de mover:** con la mano quieta 70 ms se enciende la hoja que se va a coger y las de encima se transparentan.
 - **Con varias elegidas** manda la de delante de ellas; con la animación en marcha, ninguna.
 - **Después del lápiz,** los dedos siguen sin contar 600 ms: es lo que para la palma.
+- **Sin sombras entre hojas** (v4.1.4): con la silueta de un dibujo se leen como dibujo de la hoja donde caen, también claras y solo al arrastrar. La altura la dicen la perspectiva, el carril y el número.
 - **Lección:** en la app instalada en el iPad la barra del sistema baja todo lo que usa `env(safe-area-inset-top)`, y en el navegador esa medida es cero. Una posición que fija el CSS se le pregunta a la página, no se repite en JS. Para probarlo sin iPad: `Emulation.setSafeAreaInsetsOverride` (`e2e/newInterfaceGrab.spec.ts`).
 
 ### Varias capas a la vez (v3.89.0; con asa desde la v3.90.0, 1 ene 2027)
